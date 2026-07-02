@@ -1,0 +1,47 @@
+{
+  "$schema": "https://buildloop.local/schemas/workspace-metadata.json",
+  "project": "night-owl-learning-platform",
+  "sourceType": "new",
+  "validation": {
+    "requiredForFeatureCompletion": true,
+    "skipPolicy": "No feature work can be marked complete with skipped target validation.",
+    "targets": [
+      {
+        "id": "frontend-typecheck",
+        "requirement": "REQ-553",
+        "command": "pnpm typecheck",
+        "scope": "frontend"
+      },
+      {
+        "id": "frontend-lint",
+        "requirement": "REQ-554",
+        "command": "pnpm lint",
+        "scope": "frontend"
+      },
+      {
+        "id": "frontend-unit",
+        "requirement": "REQ-555",
+        "command": "pnpm test",
+        "scope": "frontend"
+      },
+      {
+        "id": "frontend-accessibility",
+        "requirement": "REQ-556",
+        "command": "pnpm test:a11y",
+        "scope": "frontend"
+      },
+      {
+        "id": "frontend-e2e",
+        "requirement": "REQ-557",
+        "command": "pnpm test:e2e",
+        "scope": "frontend"
+      },
+      {
+        "id": "frontend-build",
+        "requirement": "REQ-558",
+        "command": "pnpm build",
+        "scope": "frontend"
+      }
+    ]
+  }
+}

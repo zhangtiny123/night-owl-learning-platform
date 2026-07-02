@@ -42,6 +42,8 @@ python manage.py runserver 8000
 pnpm typecheck
 pnpm lint
 pnpm test
+pnpm test:a11y
+pnpm test:e2e
 pnpm build
 
 cd services/api
@@ -51,5 +53,7 @@ ruff check .
 mypy .
 pytest
 ```
+
+BuildLoop metadata in `.buildloop/workspace.json` marks all frontend validation targets as required for feature completion. Do not mark feature work complete when any required target is skipped.
 
 The scaffold avoids hard-coded secrets and keeps vendor integrations behind adapters so Open edX, assessment, proctoring, SIS, CRM, and notification providers can be replaced without rewriting core domain logic.

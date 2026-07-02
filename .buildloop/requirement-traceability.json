@@ -1,0 +1,141 @@
+{
+  "$schema": "https://buildloop.local/schemas/requirement-traceability.json",
+  "project": "night-owl-learning-platform",
+  "atoms": [
+    {
+      "id": "REQ-033",
+      "category": "nonfunctional",
+      "priority": "P1",
+      "statement": "Accessible by default: WCAG 2.2 AA should be a baseline requirement.",
+      "coverage": [
+        "apps/web/eslint.config.js",
+        "apps/web/tests/a11y.spec.ts",
+        "package.json#scripts.test:a11y"
+      ]
+    },
+    {
+      "id": "REQ-127",
+      "category": "policy",
+      "priority": "P1",
+      "statement": "Reports must not expose secure test items, answer keys, or restricted assessment content.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1assessments",
+        "packages/schemas/events/canonical-event.schema.json"
+      ]
+    },
+    {
+      "id": "REQ-553",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Run frontend typecheck before feature completion.",
+      "coverage": [
+        "package.json#scripts.typecheck",
+        ".buildloop/workspace.json#validation.targets.frontend-typecheck"
+      ]
+    },
+    {
+      "id": "REQ-554",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Run frontend lint before feature completion.",
+      "coverage": [
+        "package.json#scripts.lint",
+        ".buildloop/workspace.json#validation.targets.frontend-lint"
+      ]
+    },
+    {
+      "id": "REQ-555",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Run frontend unit tests before feature completion.",
+      "coverage": [
+        "package.json#scripts.test",
+        ".buildloop/workspace.json#validation.targets.frontend-unit"
+      ]
+    },
+    {
+      "id": "REQ-556",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Run frontend accessibility tests before feature completion.",
+      "coverage": [
+        "package.json#scripts.test:a11y",
+        ".buildloop/workspace.json#validation.targets.frontend-accessibility"
+      ]
+    },
+    {
+      "id": "REQ-557",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Run frontend E2E tests before feature completion.",
+      "coverage": [
+        "package.json#scripts.test:e2e",
+        ".buildloop/workspace.json#validation.targets.frontend-e2e"
+      ]
+    },
+    {
+      "id": "REQ-558",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Run frontend build before feature completion.",
+      "coverage": [
+        "package.json#scripts.build",
+        ".buildloop/workspace.json#validation.targets.frontend-build"
+      ]
+    },
+    {
+      "id": "UI-001",
+      "category": "ui-quality",
+      "priority": "P1",
+      "statement": "Student dashboard surfaces progress, blockers, next actions, and role-specific work areas with accessible semantics.",
+      "coverage": [
+        "apps/web/src/App.tsx",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/a11y.spec.ts"
+      ]
+    },
+    {
+      "id": "WF-001",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Course, assessment, mentor, evaluator, and admin workflows are represented in the platform shell.",
+      "coverage": [
+        "apps/web/src/App.tsx",
+        "apps/web/src/data/mockPlatform.ts"
+      ]
+    },
+    {
+      "id": "SCR-001",
+      "category": "screen",
+      "priority": "P1",
+      "statement": "Primary dashboard screen includes student navigation, degree plan, assessment center, mentor workbench, evaluator queue, admin health, and audit event sections.",
+      "coverage": [
+        "apps/web/src/App.tsx",
+        "apps/web/tests/e2e.spec.ts"
+      ]
+    },
+    {
+      "id": "INT-001",
+      "category": "integration",
+      "priority": "P1",
+      "statement": "Integration boundaries exist for LMS, assessment, proctoring, SIS, CRM, notification, and audit workflows.",
+      "coverage": [
+        "services/api/api/integrations.py",
+        "packages/schemas/openapi/night-owl-api.yaml",
+        "infra/docker/docker-compose.yml"
+      ]
+    },
+    {
+      "id": "DATA-001",
+      "category": "data",
+      "priority": "P1",
+      "statement": "Canonical data contracts cover student context, degree plan, courses, assessments, audit events, and domain events.",
+      "coverage": [
+        "services/api/api/models.py",
+        "services/api/api/serializers.py",
+        "packages/schemas/events/canonical-event.schema.json"
+      ]
+    }
+  ]
+}
