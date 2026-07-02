@@ -82,6 +82,14 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(competencyGraph).toContainText("Network security foundations");
   await expect(competencyGraph).toContainText("Apply least privilege");
   await expect(competencyGraph).toContainText("Linux Foundations prerequisite evidence must be demonstrated first");
+  const plainLanguageProgress = competencyGraph.getByRole("region", { name: /REQ-065 plain-language competency progress/i });
+  await expect(plainLanguageProgress).toBeVisible();
+  await expect(plainLanguageProgress).toContainText("Competency progress in plain language");
+  await expect(plainLanguageProgress).toContainText("You have shown mastery for this competency");
+  await expect(plainLanguageProgress).toContainText("Your evidence has been submitted and is waiting for evaluator feedback");
+  await expect(plainLanguageProgress).toContainText("You cannot move this competency forward yet because prerequisite evidence is still missing");
+  await expect(plainLanguageProgress).toContainText("REQ-065:plain-language-progress");
+  await expect(plainLanguageProgress).toContainText("REQ-065:competency-next-step");
   const competencyStateCatalog = competencyGraph.getByRole("region", { name: /REQ-061 competency state catalog/i });
   for (const state of ["not started", "learning", "ready", "attempted", "demonstrated", "not demonstrated", "under review", "appealed", "waived"]) {
     await expect(competencyStateCatalog.getByText(state, { exact: true }).first()).toBeVisible();
@@ -208,6 +216,12 @@ test("student can review the dedicated Degree Plan screen", async ({ page }) => 
   await expect(competencyGraph).toContainText("Network security foundations");
   await expect(competencyGraph).toContainText("Cloud deployment automation");
   await expect(competencyGraph).toContainText("Design resilient workloads, Select managed services, Apply least privilege, Monitor incidents");
+  const plainLanguageProgress = competencyGraph.getByRole("region", { name: /REQ-065 plain-language competency progress/i });
+  await expect(plainLanguageProgress).toBeVisible();
+  await expect(plainLanguageProgress).toContainText("Competency progress in plain language");
+  await expect(plainLanguageProgress).toContainText("Finish Manage users first");
+  await expect(plainLanguageProgress.getByText("REQ-065:plain-language-progress", { exact: true })).toBeVisible();
+  await expect(plainLanguageProgress.getByText("REQ-065:competency-next-step", { exact: true })).toBeVisible();
   await expect(competencyGraph.getByText("REQ-057:competency-nodes", { exact: true })).toBeVisible();
   await expect(competencyGraph.getByText("REQ-057:competency-relationships", { exact: true })).toBeVisible();
   await expect(competencyGraph.getByText("REQ-057:competency-status", { exact: true })).toBeVisible();

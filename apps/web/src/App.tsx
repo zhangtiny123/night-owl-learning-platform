@@ -67,6 +67,8 @@ import {
   courseAddRequestTraceEvidence,
   courses,
   competencyGraphNodes,
+  competencyProgressPlainLanguage,
+  competencyProgressTraceEvidence,
   competencyStateCatalog,
   competencyStateTraceEvidence,
   competencyGraphTraceEvidence,
@@ -1345,6 +1347,41 @@ function CompetencyGraph({ compact = false, showTraceEvidence = false }: { compa
           </div>
         ))}
       </div>
+      <section className="mt-4 rounded-md border border-border p-4" aria-label="REQ-065 plain-language competency progress">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Competency progress in plain language</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Each competency explains what your current progress means and what to do next.
+            </p>
+          </div>
+          <Badge tone="info">{competencyProgressPlainLanguage.length} competencies</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {competencyProgressPlainLanguage.map((item) => (
+            <article className="rounded-md border border-border p-3" key={item.competencyId}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="font-semibold">{item.competency}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{item.course}</p>
+                </div>
+                <Badge tone={statusTone(item.status)}>{item.status}</Badge>
+              </div>
+              <p className="mt-3 text-sm">{item.plainLanguage}</p>
+              <p className="mt-2 text-sm text-muted-foreground">{item.nextStep}</p>
+            </article>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {competencyProgressTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
       <div className={`mt-5 grid gap-3 ${compact ? "" : "lg:grid-cols-2"}`}>
         {competencyGraphNodes.map((node) => {
           const prerequisites = node.prerequisiteIds

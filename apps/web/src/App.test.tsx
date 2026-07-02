@@ -11,6 +11,8 @@ import {
   canonicalEvents,
   competencyGraphNodes,
   competencyGraphTraceEvidence,
+  competencyProgressPlainLanguage,
+  competencyProgressTraceEvidence,
   competencyStateCatalog,
   competencyStateTraceEvidence,
   competencyFirstProgressPolicy,
@@ -405,6 +407,14 @@ describe("App", () => {
       "REQ-057:competency-status"
     ]);
     expect(competencyGraphTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(competencyProgressPlainLanguage).toHaveLength(competencyGraphNodes.length);
+    expect(competencyProgressPlainLanguage.map((item) => item.competency)).toContain("Apply least privilege");
+    expect(competencyProgressPlainLanguage.every((item) => item.plainLanguage.length > 0 && item.nextStep.length > 0)).toBe(true);
+    expect(competencyProgressTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-065:plain-language-progress",
+      "REQ-065:competency-next-step"
+    ]);
+    expect(competencyProgressTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(competencyStateCatalog.map((item) => item.state)).toEqual([
       "Not Started",
       "Learning",
@@ -494,6 +504,14 @@ describe("App", () => {
     expect(competencyGraph.getAllByText("Cloud deployment automation").length).toBeGreaterThan(0);
     expect(competencyGraph.getByText(/Acceleration path opens after cloud architecture and security prerequisites are cleared/i)).toBeInTheDocument();
     expect(competencyGraph.getByText(/Design resilient workloads, Select managed services, Apply least privilege, Monitor incidents/i)).toBeInTheDocument();
+    const plainLanguageProgress = within(competencyGraph.getByRole("region", { name: /REQ-065 plain-language competency progress/i }));
+    expect(plainLanguageProgress.getByRole("heading", { name: /competency progress in plain language/i })).toBeInTheDocument();
+    expect(plainLanguageProgress.getByText(/you have shown mastery for this competency/i)).toBeInTheDocument();
+    expect(plainLanguageProgress.getAllByText(/your evidence has been submitted and is waiting for evaluator feedback/i).length).toBeGreaterThan(0);
+    expect(plainLanguageProgress.getAllByText(/you cannot move this competency forward yet because prerequisite evidence is still missing/i).length).toBeGreaterThan(0);
+    expect(plainLanguageProgress.getByText(/finish manage users first/i)).toBeInTheDocument();
+    expect(plainLanguageProgress.getByText("REQ-065:plain-language-progress")).toBeInTheDocument();
+    expect(plainLanguageProgress.getByText("REQ-065:competency-next-step")).toBeInTheDocument();
     expect(competencyGraph.getByText("REQ-057:competency-nodes")).toBeInTheDocument();
     expect(competencyGraph.getByText("REQ-057:competency-relationships")).toBeInTheDocument();
     expect(competencyGraph.getByText("REQ-057:competency-status")).toBeInTheDocument();

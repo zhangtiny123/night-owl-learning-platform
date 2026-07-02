@@ -597,6 +597,87 @@ export const competencyGraphTraceEvidence = [
   }
 ];
 
+export type CompetencyProgressPlainLanguageItem = {
+  competencyId: string;
+  competency: string;
+  course: string;
+  status: CompetencyGraphStatus;
+  plainLanguage: string;
+  nextStep: string;
+};
+
+export const competencyProgressPlainLanguage: CompetencyProgressPlainLanguageItem[] = competencyGraphNodes.map((node) => {
+  if (node.status === "Demonstrated") {
+    return {
+      competencyId: node.id,
+      competency: node.competency,
+      course: node.course,
+      status: node.status,
+      plainLanguage: "You have shown mastery for this competency. It counts toward your degree progress.",
+      nextStep: node.unlocks.length > 0 ? `This helps unlock ${node.unlocks.join(", ")}.` : "This competency is complete."
+    };
+  }
+
+  if (node.status === "Ready") {
+    return {
+      competencyId: node.id,
+      competency: node.competency,
+      course: node.course,
+      status: node.status,
+      plainLanguage: "You are ready to prove this competency on an assessment.",
+      nextStep: "Schedule or complete the assessment when you are ready."
+    };
+  }
+
+  if (node.status === "Under Review") {
+    return {
+      competencyId: node.id,
+      competency: node.competency,
+      course: node.course,
+      status: node.status,
+      plainLanguage: "Your evidence has been submitted and is waiting for evaluator feedback.",
+      nextStep: "Watch for the evaluator decision before changing this competency plan."
+    };
+  }
+
+  if (node.status === "Blocked") {
+    const prerequisiteNames = node.prerequisiteIds
+      .map((id) => competencyGraphNodes.find((candidate) => candidate.id === id)?.competency)
+      .filter((competency): competency is string => Boolean(competency));
+
+    return {
+      competencyId: node.id,
+      competency: node.competency,
+      course: node.course,
+      status: node.status,
+      plainLanguage: "You cannot move this competency forward yet because prerequisite evidence is still missing.",
+      nextStep: prerequisiteNames.length > 0 ? `Finish ${prerequisiteNames.join(", ")} first.` : "Ask your mentor which prerequisite needs attention."
+    };
+  }
+
+  return {
+    competencyId: node.id,
+    competency: node.competency,
+    course: node.course,
+    status: node.status,
+    plainLanguage: "This competency is planned for a later course milestone.",
+    nextStep: "It will become active after the required earlier competencies are complete."
+  };
+});
+
+export const competencyProgressTraceEvidence = [
+  {
+    capability: "Plain-language competency progress",
+    evidence: "Student competency graph translates demonstrated, ready, under-review, blocked, and planned competency states into learner-facing progress statements.",
+    trace: "REQ-065:plain-language-progress"
+  },
+  {
+    capability: "Actionable competency next step",
+    evidence: "Each competency progress statement explains what the current state means and the next step the student should take.",
+    trace: "REQ-065:competency-next-step"
+  }
+];
+
 export type AcademicReviewDecision = "Approve" | "Deny" | "Escalate";
 
 export type ExceptionalCompetencyReview = {
