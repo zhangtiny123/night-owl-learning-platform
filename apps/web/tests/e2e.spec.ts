@@ -4,7 +4,10 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /active courses/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /upload artifacts/i })).toBeVisible();
-  await expect(page.getByRole("button", { name: /schedule/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Schedule", exact: true })).toBeVisible();
+  await expect(page.getByText(/completed, active, planned, blocked, and remaining requirements/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /student support/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /workflow events/i })).toBeVisible();
 });
 
 test("student dashboard supports desktop and mobile screenshot review", async ({ page }) => {
@@ -26,11 +29,25 @@ test("student can open an active course from dashboard and degree plan", async (
   await page.getByRole("button", { name: /open course/i }).first().click();
   await expect(page).toHaveURL(/\/student\/courses\/cloud-architecture$/);
   await expect(page.getByRole("heading", { name: /course workspace: cloud architecture/i })).toBeVisible();
+  await expect(page.getByText(/gateway: open edx adapter/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /learning resources/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /assessment requirements/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /instructor support/i })).toBeVisible();
 
   await page.getByRole("button", { name: /back to dashboard/i }).click();
   await page.getByRole("button", { name: /open linux foundations/i }).click();
   await expect(page).toHaveURL(/\/student\/courses\/linux-foundations$/);
   await expect(page.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeVisible();
+});
+
+test("mentor can inspect student plan, attempts, support cases, and activity", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /^mentor$/i }).click();
+  await expect(page.getByRole("heading", { name: /mentor view: avery johnson/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /assessment attempts/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /support cases/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /degree plan/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /recent audit events/i })).toBeVisible();
 });
 
 test("student dashboard exposes loading empty error and degraded analytics states", async ({ page }) => {

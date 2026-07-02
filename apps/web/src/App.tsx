@@ -7,24 +7,46 @@ import {
   CalendarCheck,
   CheckCircle2,
   ClipboardCheck,
+  ExternalLink,
   Flag,
+  FileText,
   GraduationCap,
   HeartHandshake,
   HelpCircle,
   Home,
+  Library,
   LifeBuoy,
+  ListChecks,
   LockKeyhole,
   Menu,
   MessageSquare,
   MonitorCheck,
+  Rocket,
   Search,
   ShieldCheck,
+  Wrench,
   Users,
   WifiOff,
   X
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { analyticsHealth, assessments, auditEvents, blockers, courses, degreePlan, evaluatorQueue, mentorRoster, messages, student } from "./data/mockPlatform";
+import { openEdxLearningContentGateway, type CourseOutline } from "./data/learningContentGateway";
+import {
+  analyticsHealth,
+  assessmentAttempts,
+  assessments,
+  auditEvents,
+  blockers,
+  courses,
+  degreePlan,
+  evaluatorQueue,
+  mentorRoster,
+  messages,
+  platformEvents,
+  student,
+  supportCases,
+  supportResources
+} from "./data/mockPlatform";
 import { Alert, Badge, Button, Panel, ProgressBar, Skeleton, StatusState, Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui";
 
 type Role = "student" | "mentor" | "instructor" | "evaluator" | "support" | "admin";
@@ -100,9 +122,9 @@ const roleAssignments = [
 ];
 
 function statusTone(status: string) {
-  if (["Active", "Completed", "Enabled", "Passed", "On track", "Ready", "Ready for Assessment"].includes(status)) return "success";
+  if (["Active", "Completed", "Enabled", "Passed", "On track", "Ready", "Ready for Assessment", "Resolved"].includes(status)) return "success";
   if (["Blocked", "Disabled", "Needs outreach", "Revision Needed"].includes(status)) return "danger";
-  if (["In Review", "Review", "Scheduled", "Submitted", "Testing"].includes(status)) return "warning";
+  if (["In Review", "Open", "Planned", "Review", "Scheduled", "Submitted", "Testing"].includes(status)) return "warning";
   return "info";
 }
 
@@ -341,6 +363,7 @@ function Workspace({ currentPath, onNavigate, role }: { currentPath: string; onN
       <aside className="space-y-5" aria-label="Platform context">
         <AssessmentCenter />
         <PlatformHealth />
+        <WorkflowEvents />
         <AuditEvents />
       </aside>
     </div>
@@ -352,7 +375,22 @@ function StudentWorkspace({ currentPath, onNavigate }: { currentPath: string; on
   const selectedCourse = courses.find((course) => course.id === selectedCourseId);
 
   if (selectedCourse) {
-    return <StudentCourseWorkspace course={selectedCourse} onNavigate={onNavigate} />;
+    return (
+      <StudentCourseWorkspace
+        course={selectedCourse}
+        outline={openEdxLearningContentGateway.getCourseOutline(selectedCourse.id)}
+        onNavigate={onNavigate}
+      />
+    );
+  }
+
+  if (currentPath === "/student/degree-plan" || currentPath === "/student/courses") {
+    return (
+      <>
+        <CourseAndPlan onNavigate={onNavigate} />
+        <SupportDirectory />
+      </>
+    );
   }
 
   return <StudentDashboard onNavigate={onNavigate} state={getDashboardState()} />;
@@ -448,6 +486,7 @@ function StudentDashboard({ onNavigate, state }: { onNavigate: (path: string) =>
       </Alert>
 
       <CourseAndPlan onNavigate={onNavigate} />
+      <SupportDirectory />
       <StudentSignals />
     </>
   );
@@ -482,7 +521,17 @@ function DashboardMetric({ detail, label, value }: { detail: string; label: stri
   );
 }
 
-function StudentCourseWorkspace({ course, onNavigate }: { course: (typeof courses)[number]; onNavigate: (path: string) => void }) {
+function StudentCourseWorkspace({
+  course,
+  outline,
+  onNavigate
+}: {
+  course: (typeof courses)[number];
+  outline: CourseOutline;
+  onNavigate: (path: string) => void;
+}) {
+  const resources = outline.sections.flatMap((section) => section.units.flatMap((unit) => unit.resources));
+
   return (
     <>
       <Button onClick={() => onNavigate("/student")} variant="ghost">Back to dashboard</Button>
@@ -491,7 +540,7 @@ function StudentCourseWorkspace({ course, onNavigate }: { course: (typeof course
           <div>
             <p className="text-sm font-semibold text-muted-foreground">{course.code}</p>
             <h2 className="mt-1 text-2xl font-bold">Course workspace: {course.title}</h2>
-            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{course.lastActivity}</p>
+            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{course.overview}</p>
           </div>
           <Badge tone={statusTone(course.status)}>{course.status}</Badge>
         </div>
@@ -499,25 +548,171 @@ function StudentCourseWorkspace({ course, onNavigate }: { course: (typeof course
           <ProgressBar value={course.progress} label="Learning progress" />
           <ProgressBar value={course.readiness} label="Assessment readiness" />
         </div>
-      </Panel>
-      <Panel>
-        <h2 className="text-xl font-bold">Competency mastery</h2>
-        <div className="mt-4 grid gap-3">
-          {course.competencies.map((competency, index) => (
-            <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3" key={competency}>
-              <span className="font-medium">{competency}</span>
-              <Badge tone={index === course.competencies.length - 1 ? "warning" : "success"}>{index === course.competencies.length - 1 ? "Practicing" : "Demonstrated"}</Badge>
-            </div>
-          ))}
+        <div className="mt-5 flex flex-wrap gap-2 text-sm">
+          <Badge tone="info">Gateway: Open edX adapter</Badge>
+          <Badge tone="neutral">{outline.providerCourseKey}</Badge>
         </div>
       </Panel>
+      <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]" aria-label="Course requirements and actions">
+        <Panel>
+          <h2 className="text-xl font-bold">Competency mastery</h2>
+          <div className="mt-4 grid gap-3">
+            {course.competencies.map((competency, index) => (
+              <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3" key={competency}>
+                <span className="font-medium">{competency}</span>
+                <Badge tone={index === course.competencies.length - 1 ? "warning" : "success"}>{index === course.competencies.length - 1 ? "Practicing" : "Demonstrated"}</Badge>
+              </div>
+            ))}
+          </div>
+        </Panel>
+        <Panel>
+          <h2 className="text-xl font-bold">Next actions</h2>
+          <ol className="mt-4 space-y-3">
+            {course.nextActions.map((action) => (
+              <li className="flex gap-3 text-sm" key={action}>
+                <ListChecks className="mt-0.5 shrink-0 text-primary" size={18} aria-hidden="true" />
+                <span>{action}</span>
+              </li>
+            ))}
+          </ol>
+          <Button className="mt-5 w-full" variant="secondary"><Rocket size={16} aria-hidden="true" />Request acceleration</Button>
+        </Panel>
+      </section>
+      <section className="grid gap-5 lg:grid-cols-2" aria-label="Learning content and assessment requirements">
+        <Panel>
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h2 className="text-xl font-bold">Learning resources</h2>
+              <p className="text-sm text-muted-foreground">Outline, sections, units, resources, and completion status come through the gateway.</p>
+            </div>
+            <a
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              href={outline.launchUrl}
+            >
+              <ExternalLink size={16} aria-hidden="true" />Open courseware
+            </a>
+          </div>
+          <div className="mt-4 space-y-4">
+            {outline.sections.map((section) => (
+              <div className="rounded-md border border-border p-4" key={section.id}>
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-semibold">{section.title}</h3>
+                  <Badge tone={completionTone(section.completion)}>{formatCompletion(section.completion)}</Badge>
+                </div>
+                <div className="mt-3 space-y-3">
+                  {section.units.map((unit) => (
+                    <div className="border-t border-border pt-3" key={unit.id}>
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-sm font-semibold">{unit.title}</p>
+                        <Badge tone={completionTone(unit.completion)}>{formatCompletion(unit.completion)}</Badge>
+                      </div>
+                      <ul className="mt-2 space-y-2">
+                        {unit.resources.map((resource) => (
+                          <li className="flex items-center justify-between gap-3 text-sm" key={resource.id}>
+                            <span className="flex items-center gap-2"><FileText size={16} aria-hidden="true" />{resource.title}</span>
+                            <Badge tone={completionTone(resource.completion)}>{resource.type}</Badge>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Panel>
+        <Panel>
+          <h2 className="text-xl font-bold">Assessment requirements</h2>
+          <div className="mt-4 space-y-4">
+            <div className="rounded-md border border-border p-4">
+              <p className="font-semibold">{course.assessmentStatus}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{course.readiness}% readiness based on competencies and {resources.length} learning resources.</p>
+            </div>
+            {assessments.filter((assessment) => assessment.course === course.title).map((assessment) => (
+              <AssessmentItem assessment={assessment} key={assessment.id} />
+            ))}
+          </div>
+        </Panel>
+      </section>
+      <section className="grid gap-5 lg:grid-cols-2" aria-label="Course support">
+        <Panel>
+          <h2 className="text-xl font-bold">Instructor support</h2>
+          <div className="mt-4 space-y-3">
+            {course.instructorContacts.map((contact) => (
+              <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3" key={contact}>
+                <span className="font-medium">{contact}</span>
+                <Button variant="secondary"><MessageSquare size={16} aria-hidden="true" />Contact</Button>
+              </div>
+            ))}
+          </div>
+        </Panel>
+        <SupportDirectory compact />
+      </section>
     </>
   );
+}
+
+function completionTone(completion: CourseOutline["sections"][number]["completion"]) {
+  if (completion === "completed") return "success";
+  if (completion === "in_progress") return "warning";
+  return "neutral";
+}
+
+function formatCompletion(completion: CourseOutline["sections"][number]["completion"]) {
+  return completion.split("_").map((part) => part[0].toUpperCase() + part.slice(1)).join(" ");
+}
+
+function SupportDirectory({ compact = false }: { compact?: boolean }) {
+  return (
+    <Panel>
+      <div className="flex items-center gap-2">
+        <LifeBuoy className="text-primary" size={20} aria-hidden="true" />
+        <h2 className="text-xl font-bold">Student support</h2>
+      </div>
+      <div className={`mt-4 grid gap-3 ${compact ? "" : "md:grid-cols-2 xl:grid-cols-3"}`}>
+        {supportResources.map((resource) => (
+          <div className="rounded-md border border-border p-3" key={resource.label}>
+            <div className="flex items-start gap-2">
+              {resourceIcon(resource.label)}
+              <div>
+                <p className="font-semibold">{resource.label}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{resource.detail}</p>
+              </div>
+            </div>
+            <Button className="mt-3 w-full" variant="secondary">{resource.channel}</Button>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+function resourceIcon(label: string) {
+  if (label.includes("Library")) return <Library className="mt-0.5 shrink-0 text-primary" size={18} aria-hidden="true" />;
+  if (label.includes("Technical")) return <Wrench className="mt-0.5 shrink-0 text-primary" size={18} aria-hidden="true" />;
+  if (label.includes("Accessibility")) return <ShieldCheck className="mt-0.5 shrink-0 text-primary" size={18} aria-hidden="true" />;
+  if (label.includes("Assessment")) return <ClipboardCheck className="mt-0.5 shrink-0 text-primary" size={18} aria-hidden="true" />;
+  return <HeartHandshake className="mt-0.5 shrink-0 text-primary" size={18} aria-hidden="true" />;
 }
 
 function MentorWorkspace() {
   return (
     <>
+      <Panel>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">{student.program}</p>
+            <h2 className="mt-1 text-xl font-bold">Mentor view: {student.name}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Current term Jun 1 - Nov 30 with {student.activeCourses} active courses.</p>
+          </div>
+          <Badge tone="success">On track</Badge>
+        </div>
+        <div className="mt-5 grid gap-5 md:grid-cols-3">
+          <DashboardMetric label="Active courses" value={`${student.activeCourses}`} detail="Current term load" />
+          <DashboardMetric label="Assessment attempts" value={`${assessmentAttempts.length}`} detail="Submitted, eligible, blocked" />
+          <DashboardMetric label="Support cases" value={`${supportCases.length}`} detail="Open and resolved" />
+        </div>
+      </Panel>
       <Panel>
         <h2 className="text-xl font-bold">Mentor roster</h2>
         <div className="mt-4 divide-y divide-border">
@@ -533,6 +728,37 @@ function MentorWorkspace() {
           ))}
         </div>
       </Panel>
+      <section className="grid gap-5 lg:grid-cols-2" aria-label="Mentor student context">
+        <Panel>
+          <h2 className="text-xl font-bold">Assessment attempts</h2>
+          <div className="mt-4 space-y-3">
+            {assessmentAttempts.map((attempt) => (
+              <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3" key={`${attempt.course}-${attempt.attempt}`}>
+                <div>
+                  <p className="font-semibold">{attempt.course}</p>
+                  <p className="text-sm text-muted-foreground">{attempt.attempt} - {attempt.submittedAt}</p>
+                </div>
+                <Badge tone={statusTone(attempt.status)}>{attempt.status}</Badge>
+              </div>
+            ))}
+          </div>
+        </Panel>
+        <Panel>
+          <h2 className="text-xl font-bold">Support cases</h2>
+          <div className="mt-4 space-y-3">
+            {supportCases.map((supportCase) => (
+              <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3" key={supportCase.id}>
+                <div>
+                  <p className="font-semibold">{supportCase.id}: {supportCase.topic}</p>
+                  <p className="text-sm text-muted-foreground">{supportCase.owner}</p>
+                </div>
+                <Badge tone={statusTone(supportCase.status)}>{supportCase.status}</Badge>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      </section>
+      <CourseAndPlan />
       <StatusGrid />
     </>
   );
@@ -659,6 +885,8 @@ function AdminWorkspace() {
 }
 
 function CourseAndPlan({ onNavigate }: { onNavigate?: (path: string) => void }) {
+  const planStatuses = ["Completed", "Active", "Planned", "Blocked", "Remaining"];
+
   return (
     <>
       <section className="space-y-3" aria-labelledby="active-courses-heading">
@@ -696,13 +924,27 @@ function CourseAndPlan({ onNavigate }: { onNavigate?: (path: string) => void }) 
       </section>
       <section className="grid gap-5 lg:grid-cols-2" aria-label="Degree plan and competency graph">
         <Panel>
-          <h2 className="text-xl font-bold">Degree plan</h2>
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h2 className="text-xl font-bold">Degree plan</h2>
+              <p className="text-sm text-muted-foreground">Completed, active, planned, blocked, and remaining requirements.</p>
+            </div>
+            <Button variant="secondary"><Rocket size={16} aria-hidden="true" />Request acceleration</Button>
+          </div>
+          <div className="mt-4 grid gap-2 sm:grid-cols-5">
+            {planStatuses.map((status) => (
+              <div className="rounded-md border border-border p-3" key={status}>
+                <p className="text-xs font-semibold text-muted-foreground">{status}</p>
+                <p className="mt-1 text-xl font-bold">{degreePlan.filter((item) => item.status === status).length}</p>
+              </div>
+            ))}
+          </div>
           <div className="mt-4 space-y-3">
             {degreePlan.map((item) => (
               <div className="flex items-center justify-between gap-3 border-b border-border pb-3 last:border-0" key={item.course}>
                 <div>
                   <p className="font-semibold">{item.course}</p>
-                  <p className="text-sm text-muted-foreground">{item.credits} competency units{item.blocker ? ` - ${item.blocker}` : ""}</p>
+                  <p className="text-sm text-muted-foreground">{item.credits} competency units - {item.term}{item.blocker ? ` - ${item.blocker}` : ""}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <Badge tone={statusTone(item.status)}>{item.status}</Badge>
@@ -771,6 +1013,22 @@ function StudentSignals() {
         </ol>
       </Panel>
     </section>
+  );
+}
+
+function WorkflowEvents() {
+  return (
+    <Panel>
+      <h2 className="text-xl font-bold">Workflow events</h2>
+      <ol className="mt-4 space-y-3">
+        {platformEvents.map((event) => (
+          <li className="text-sm" key={`${event.event}-${event.time}`}>
+            <p className="font-semibold">{event.event}</p>
+            <p className="text-muted-foreground">{event.actor} - {event.subject}</p>
+          </li>
+        ))}
+      </ol>
+    </Panel>
   );
 }
 

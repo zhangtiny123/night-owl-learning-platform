@@ -15,20 +15,29 @@ describe("App", () => {
     expect(screen.getByRole("link", { name: /role assignments/i })).toHaveAttribute("href", "/admin");
     expect(screen.getByRole("link", { name: /feature flags/i })).toHaveAttribute("href", "/admin/feature-flags");
     expect(screen.getByRole("heading", { name: /assessment center/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /workflow events/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /recent audit events/i })).toBeInTheDocument();
   });
 
-  it("renders the student dashboard quality slice and opens courses from dashboard and degree plan", async () => {
+  it("renders degree plan states and opens course workspaces with gateway content", async () => {
     render(<App />);
 
     expect(screen.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /next best action/i })).toBeInTheDocument();
     expect(screen.getByText(/assessment: submitted/i)).toBeInTheDocument();
+    expect(screen.getByText(/completed, active, planned, blocked, and remaining requirements/i)).toBeInTheDocument();
+    expect(screen.getByText(/data management foundations/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /student support/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /messages/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole("button", { name: /open course/i })[0]);
     expect(await screen.findByRole("heading", { name: /course workspace: cloud architecture/i })).toBeInTheDocument();
     expect(window.location.pathname).toBe("/student/courses/cloud-architecture");
+    expect(screen.getByText(/gateway: open edx adapter/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /learning resources/i })).toBeInTheDocument();
+    expect(screen.getByText(/architecture assessment rubric/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /assessment requirements/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /instructor support/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /back to dashboard/i }));
     fireEvent.click(screen.getByRole("button", { name: /open linux foundations/i }));
@@ -68,11 +77,18 @@ describe("App", () => {
     expect(screen.getByText(/adaptive-degree-plan/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    expect(await screen.findByRole("heading", { name: /mentor view: avery johnson/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /assessment attempts/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /support cases/i })).toBeInTheDocument();
     expect(await screen.findByRole("status", { name: /plan synced/i })).toBeInTheDocument();
     expect(screen.getByRole("status", { name: /loading recommendations/i })).toBeInTheDocument();
     expect(screen.getByRole("status", { name: /no pending artifacts/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /no evidence to upload/i })).toBeDisabled();
     expect(screen.getByRole("tab", { name: /ready/i })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: /submitted/i })).toBeEnabled();
+    expect(screen.getByText(/course.added/i)).toBeInTheDocument();
+    expect(screen.getByText(/course.completed/i)).toBeInTheDocument();
+    expect(screen.getByText(/plan.changed/i)).toBeInTheDocument();
+    expect(screen.getByText(/acceleration.requested/i)).toBeInTheDocument();
   });
 });
