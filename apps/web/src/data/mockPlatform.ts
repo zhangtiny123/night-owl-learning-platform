@@ -70,6 +70,8 @@ export type AssessmentSubmission = {
 export const student = {
   name: "Avery Johnson",
   program: "B.S. Cloud Computing",
+  modality: "Online",
+  programModel: "Competency-based degree program",
   termStart: "2026-06-01",
   termEnd: "2026-11-30",
   completedCourses: 21,

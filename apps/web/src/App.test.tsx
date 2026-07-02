@@ -26,9 +26,10 @@ describe("App", () => {
     render(<App />);
 
     expect(screen.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeInTheDocument();
+    expect(screen.getByText(/online student in a competency-based degree program/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /next best action/i })).toBeInTheDocument();
     expect(screen.getByText(/assessment: submitted/i)).toBeInTheDocument();
-    expect(screen.getByText(/completed, active, planned, blocked, and remaining requirements/i)).toBeInTheDocument();
+    expect(screen.getByText(/remaining requirements for an online competency-based degree program/i)).toBeInTheDocument();
     expect(screen.getByText(/data management foundations/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /student support/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /messages/i })).toBeInTheDocument();

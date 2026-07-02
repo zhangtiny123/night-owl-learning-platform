@@ -5,7 +5,8 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page.getByRole("heading", { name: /active courses/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /upload artifacts/i })).toBeVisible();
   await expect(page.getByRole("button", { name: "Schedule", exact: true })).toBeVisible();
-  await expect(page.getByText(/completed, active, planned, blocked, and remaining requirements/i)).toBeVisible();
+  await expect(page.getByText(/online student in a competency-based degree program/i)).toBeVisible();
+  await expect(page.getByText(/remaining requirements for an online competency-based degree program/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /student support/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /workflow events/i })).toBeVisible();
 });

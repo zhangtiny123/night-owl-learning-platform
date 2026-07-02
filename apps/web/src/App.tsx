@@ -552,7 +552,8 @@ function StudentDashboard({ onNavigate, state }: { onNavigate: (path: string) =>
               <p className="text-sm font-semibold text-primary">{student.program}</p>
               <h2 className="mt-1 text-2xl font-bold" id="student-dashboard-heading">{student.name}'s dashboard</h2>
               <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-                Current term runs Jun 1 - Nov 30 with {student.activeCourses} active courses and {student.remainingCourses} courses remaining.
+                {student.modality} student in a {student.programModel.toLowerCase()}. Current term runs Jun 1 - Nov 30 with{" "}
+                {student.activeCourses} active courses and {student.remainingCourses} courses remaining.
               </p>
             </div>
             <Badge tone="success">On track</Badge>
@@ -1410,7 +1411,9 @@ function CourseAndPlan({ onNavigate }: { onNavigate?: (path: string) => void }) 
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-xl font-bold">Degree plan</h2>
-              <p className="text-sm text-muted-foreground">Completed, active, planned, blocked, and remaining requirements.</p>
+              <p className="text-sm text-muted-foreground">
+                Completed, active, planned, blocked, and remaining requirements for an online competency-based degree program.
+              </p>
             </div>
             <Button variant="secondary"><Rocket size={16} aria-hidden="true" />Request acceleration</Button>
           </div>
