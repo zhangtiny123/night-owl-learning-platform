@@ -21,6 +21,18 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(termSummary.getByText("9", { exact: true })).toBeVisible();
   await expect(termSummary.getByText("REQ-040:term-dates", { exact: true })).toBeVisible();
   await expect(termSummary.getByText("REQ-040:course-status-counts", { exact: true })).toBeVisible();
+  const upcomingItems = page.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i });
+  await upcomingItems.scrollIntoViewIfNeeded();
+  await expect(upcomingItems).toBeVisible();
+  await expect(upcomingItems).toContainText("Linux Foundations objective assessment");
+  await expect(upcomingItems).toContainText("July 5, 2026 at 10:00 AM ET");
+  await expect(upcomingItems).toContainText("Weekly progress call with Morgan Lee");
+  await expect(upcomingItems).toContainText("July 6, 2026 at 2:30 PM ET");
+  await expect(upcomingItems).toContainText("Upload assessment access screenshot");
+  await expect(upcomingItems).toContainText("Due July 3, 2026");
+  await expect(upcomingItems).toContainText("REQ-043:assessment-appointments");
+  await expect(upcomingItems).toContainText("REQ-043:mentor-meetings");
+  await expect(upcomingItems).toContainText("REQ-043:support-tasks");
   await expect(page.getByRole("heading", { name: /self-paced acceleration/i })).toBeVisible();
   await expect(page.getByText(/students who already know the material can prove readiness/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /competency-based progression/i })).toBeVisible();
@@ -66,6 +78,10 @@ test("student dashboard supports desktop and mobile screenshot review", async ({
   await expect(page.getByRole("region", { name: /REQ-040 current term course summary/i })).toBeVisible();
   await expect(page.getByText("REQ-040:term-dates", { exact: true })).toBeVisible();
   await expect(page.getByText("REQ-040:course-status-counts", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i })).toBeVisible();
+  await expect(page.getByText("REQ-043:assessment-appointments", { exact: true })).toBeVisible();
+  await expect(page.getByText("REQ-043:mentor-meetings", { exact: true })).toBeVisible();
+  await expect(page.getByText("REQ-043:support-tasks", { exact: true })).toBeVisible();
   await page.screenshot({ fullPage: true, path: "test-results/student-dashboard-desktop.png" });
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -74,6 +90,7 @@ test("student dashboard supports desktop and mobile screenshot review", async ({
   await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /active courses/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-040 current term course summary/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i })).toBeVisible();
   await page.screenshot({ fullPage: true, path: "test-results/student-dashboard-mobile.png" });
 });
 

@@ -80,6 +80,8 @@ import {
   supportCases,
   supportKnowledgeResults,
   supportResources,
+  upcomingStudentItems,
+  upcomingStudentItemsTraceEvidence,
   upgradeabilityGuardrails,
   wguPlatformValueEvidence
 } from "./data/mockPlatform";
@@ -708,6 +710,7 @@ function StudentDashboard({
         requestedAccelerationCourseIds={requestedAccelerationCourseIds}
       />
       <CurrentTermCourseSummary />
+      <UpcomingStudentItems />
       <StudentDashboardTraceEvidence />
       <SupportDirectory />
       <StudentSupportTeamPanel />
@@ -858,6 +861,72 @@ function CurrentTermCourseSummary() {
       </dl>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {currentTermCourseSummaryTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function getUpcomingItemIcon(type: string) {
+  if (type === "Assessment appointment") return ClipboardCheck;
+  if (type === "Mentor meeting") return HeartHandshake;
+  return LifeBuoy;
+}
+
+function UpcomingStudentItems() {
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-043 upcoming student appointments and tasks">
+      <div className="flex items-center gap-2">
+        <CalendarCheck className="text-primary" size={20} aria-hidden="true" />
+        <h2 className="text-xl font-bold">Upcoming appointments and tasks</h2>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Assessment appointments, mentor meetings, and support tasks are shown together so the next scheduled obligations are visible from the student dashboard.
+      </p>
+      <div className="mt-4 grid gap-3 lg:grid-cols-3">
+        {upcomingStudentItems.map((item) => {
+          const ItemIcon = getUpcomingItemIcon(item.type);
+          return (
+            <article className="rounded-md border border-border p-4" key={item.id}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-3">
+                  <ItemIcon className="mt-1 shrink-0 text-primary" size={18} aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase text-muted-foreground">{item.type}</p>
+                    <h3 className="mt-1 text-base font-bold">{item.title}</h3>
+                  </div>
+                </div>
+                <Badge tone={statusTone(item.status)}>{item.status}</Badge>
+              </div>
+              <dl className="mt-3 space-y-2 text-sm">
+                <div>
+                  <dt className="text-muted-foreground">When</dt>
+                  <dd className="font-semibold">{item.scheduledFor}</dd>
+                </div>
+                {item.course ? (
+                  <div>
+                    <dt className="text-muted-foreground">Course</dt>
+                    <dd>{item.course}</dd>
+                  </div>
+                ) : null}
+                <div>
+                  <dt className="text-muted-foreground">Owner</dt>
+                  <dd>{item.owner}</dd>
+                </div>
+              </dl>
+              <p className="mt-3 text-sm text-muted-foreground">{item.detail}</p>
+              <Button className="mt-4 w-full" variant="secondary">{item.action}</Button>
+            </article>
+          );
+        })}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-3">
+        {upcomingStudentItemsTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

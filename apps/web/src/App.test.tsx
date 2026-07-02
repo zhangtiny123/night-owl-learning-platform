@@ -16,6 +16,7 @@ import {
   publicOpenEdxDiscussionEvidence,
   studentDashboardTraceEvidence,
   studentJourneyObservability,
+  upcomingStudentItemsTraceEvidence,
   upgradeabilityGuardrails,
   wguPlatformValueEvidence
 } from "./data/mockPlatform";
@@ -68,6 +69,17 @@ describe("App", () => {
     expect(termSummary.getByText("3")).toBeInTheDocument();
     expect(termSummary.getByText("Remaining courses")).toBeInTheDocument();
     expect(termSummary.getByText("9")).toBeInTheDocument();
+    const upcomingItems = within(screen.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i }));
+    expect(upcomingItems.getByRole("heading", { name: /upcoming appointments and tasks/i })).toBeInTheDocument();
+    expect(upcomingItems.getByText(/linux foundations objective assessment/i)).toBeInTheDocument();
+    expect(upcomingItems.getByText(/july 5, 2026 at 10:00 AM ET/i)).toBeInTheDocument();
+    expect(upcomingItems.getByText(/weekly progress call with morgan lee/i)).toBeInTheDocument();
+    expect(upcomingItems.getByText(/july 6, 2026 at 2:30 PM ET/i)).toBeInTheDocument();
+    expect(upcomingItems.getByText(/upload assessment access screenshot/i)).toBeInTheDocument();
+    expect(upcomingItems.getByText(/due july 3, 2026/i)).toBeInTheDocument();
+    expect(upcomingItems.getByText(/REQ-043:assessment-appointments/i)).toBeInTheDocument();
+    expect(upcomingItems.getByText(/REQ-043:mentor-meetings/i)).toBeInTheDocument();
+    expect(upcomingItems.getByText(/REQ-043:support-tasks/i)).toBeInTheDocument();
     expect(screen.getByText(/data management foundations/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /self-paced acceleration/i })).toBeInTheDocument();
     expect(screen.getByText(/students who already know the material can prove readiness/i)).toBeInTheDocument();
@@ -183,6 +195,26 @@ describe("App", () => {
     expect(screen.getByText(/student dashboard shows completed, active, and remaining course counts/i)).toBeInTheDocument();
     expect(screen.getByText(/REQ-040:term-dates/i)).toBeInTheDocument();
     expect(screen.getByText(/REQ-040:course-status-counts/i)).toBeInTheDocument();
+  });
+
+  it("traces upcoming appointments, mentor meetings, and support tasks for REQ-043", () => {
+    expect(upcomingStudentItemsTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-043:assessment-appointments",
+      "REQ-043:mentor-meetings",
+      "REQ-043:support-tasks"
+    ]);
+    expect(upcomingStudentItemsTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const upcomingItems = within(screen.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i }));
+    expect(upcomingItems.getByText(/assessment appointments, mentor meetings, and support tasks are shown together/i)).toBeInTheDocument();
+    expect(upcomingItems.getByText(/proctored objective assessment window is reserved/i)).toBeInTheDocument();
+    expect(upcomingItems.getByText(/confirm cloud architecture submission status/i)).toBeInTheDocument();
+    expect(upcomingItems.getByText(/attach browser and proctoring screenshots to CASE-312/i)).toBeInTheDocument();
+    expect(upcomingItems.getByRole("button", { name: /review assessment appointment/i })).toBeInTheDocument();
+    expect(upcomingItems.getByRole("button", { name: /open mentor meeting/i })).toBeInTheDocument();
+    expect(upcomingItems.getByRole("button", { name: /open support task/i })).toBeInTheDocument();
   });
 
   it("renders role management, feature flags, component states, and keyboard accessible tabs", async () => {

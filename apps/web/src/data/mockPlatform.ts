@@ -123,6 +123,73 @@ export const currentTermCourseSummaryTraceEvidence = [
   }
 ];
 
+export type UpcomingStudentItemType = "Assessment appointment" | "Mentor meeting" | "Support task";
+
+export type UpcomingStudentItem = {
+  id: string;
+  type: UpcomingStudentItemType;
+  title: string;
+  scheduledFor: string;
+  course?: string;
+  owner: string;
+  status: "Scheduled" | "Due soon" | "Open";
+  detail: string;
+  action: string;
+};
+
+export const upcomingStudentItems: UpcomingStudentItem[] = [
+  {
+    id: "appt-linux-oa",
+    type: "Assessment appointment",
+    title: "Linux Foundations objective assessment",
+    scheduledFor: "July 5, 2026 at 10:00 AM ET",
+    course: "Linux Foundations",
+    owner: "Assessment support",
+    status: "Scheduled",
+    detail: "Proctored objective assessment window is reserved after readiness quiz completion.",
+    action: "Review assessment appointment"
+  },
+  {
+    id: "meet-mentor-weekly",
+    type: "Mentor meeting",
+    title: "Weekly progress call with Morgan Lee",
+    scheduledFor: "July 6, 2026 at 2:30 PM ET",
+    owner: "Morgan Lee",
+    status: "Scheduled",
+    detail: "Confirm Cloud Architecture submission status and unblock Linux evidence for the security course.",
+    action: "Open mentor meeting"
+  },
+  {
+    id: "task-case-312",
+    type: "Support task",
+    title: "Upload assessment access screenshot",
+    scheduledFor: "Due July 3, 2026",
+    course: "Cloud Architecture",
+    owner: "Student success support",
+    status: "Due soon",
+    detail: "Attach browser and proctoring screenshots to CASE-312 so support can finish assessment access triage.",
+    action: "Open support task"
+  }
+];
+
+export const upcomingStudentItemsTraceEvidence = [
+  {
+    capability: "Assessment appointments",
+    evidence: "Student dashboard shows the next scheduled assessment appointment with course, time, owner, status, and action context.",
+    trace: "REQ-043:assessment-appointments"
+  },
+  {
+    capability: "Mentor meetings",
+    evidence: "Student dashboard shows upcoming mentor meetings with date, owner, and preparation detail.",
+    trace: "REQ-043:mentor-meetings"
+  },
+  {
+    capability: "Support tasks",
+    evidence: "Student dashboard shows student-facing support tasks with due date, assigned support owner, status, and next action.",
+    trace: "REQ-043:support-tasks"
+  }
+];
+
 export const courses = [
   {
     id: "cloud-architecture",
