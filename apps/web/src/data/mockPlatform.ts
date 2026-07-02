@@ -141,6 +141,24 @@ export const degreePlan = [
   { id: "data-management", course: "Data Management Foundations", status: "Remaining" as DegreePlanStatus, credits: 3, term: "Unscheduled" }
 ];
 
+export const selfPacedAcceleration = {
+  headline: "Self-paced acceleration",
+  summary: "Students who already know the material can prove readiness, skip optional practice, and pull an eligible course forward.",
+  readyCourseId: "cloud-operations",
+  readyCourse: "Cloud Deployment and Operations",
+  targetTerm: "Current term acceleration",
+  readinessEvidence: [
+    { label: "Prior knowledge check", value: "Passed at 92%" },
+    { label: "Mentor policy gate", value: "Current-term courses on track" },
+    { label: "Assessment path", value: "Pre-assessment or performance task can open immediately" }
+  ],
+  steps: [
+    "Review the competency map for gaps instead of repeating mastered lessons.",
+    "Request acceleration when readiness evidence is available.",
+    "Mentor approves the course add and the assessment path opens."
+  ]
+};
+
 export const supportResources = [
   { label: "Assigned mentor", detail: `${student.mentor}, ${student.mentorAvailability}`, channel: "Schedule mentor call" },
   { label: "Assessment support", detail: "Eligibility, scheduling, and submission questions", channel: "Open assessment help" },

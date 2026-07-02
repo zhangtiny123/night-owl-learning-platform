@@ -57,6 +57,7 @@ import {
   normalizedAnalyticsModels,
   platformMaintenanceTeams,
   platformEvents,
+  selfPacedAcceleration,
   staffAuthorizationScopes,
   student,
   studentSupportTeams,
@@ -183,6 +184,7 @@ export function App() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [submissionRecords, setSubmissionRecords] = useState(assessmentSubmissions);
   const [auditLog, setAuditLog] = useState(auditEvents);
+  const [accelerationRequests, setAccelerationRequests] = useState<string[]>([]);
   const activeRole = getRoleFromPath(currentPath);
   const activeNavItem = useMemo(
     () => roleNavigation[activeRole].find((item) => isActivePath(currentPath, item.path)) ?? roleNavigation[activeRole][0],
@@ -243,6 +245,13 @@ export function App() {
     recordAuditEvents([
       { event: "assessment.submitted", actor: "student:Avery", subject: submissionId },
       { event: "competency.state_changed", actor: "system", subject: "course:cloud-architecture" }
+    ]);
+  }
+
+  function requestAcceleration(courseId: string) {
+    setAccelerationRequests((requests) => Array.from(new Set([...requests, courseId])));
+    recordAuditEvents([
+      { event: "degree_plan.acceleration_requested", actor: "student:Avery", subject: `course:${courseId}` }
     ]);
   }
 
@@ -316,9 +325,11 @@ export function App() {
               </header>
               <Workspace
                 auditEvents={auditLog}
+                accelerationRequests={accelerationRequests}
                 currentPath={currentPath}
                 onFinalizeAssessment={finalizeAssessmentResult}
                 onNavigate={navigate}
+                onRequestAcceleration={requestAcceleration}
                 onSubmitAssessment={submitAssessmentArtifacts}
                 role={activeRole}
                 submissions={submissionRecords}
@@ -459,18 +470,22 @@ function TopNavigation({
 }
 
 function Workspace({
+  accelerationRequests,
   auditEvents,
   currentPath,
   onFinalizeAssessment,
   onNavigate,
+  onRequestAcceleration,
   onSubmitAssessment,
   role,
   submissions
 }: {
+  accelerationRequests: string[];
   auditEvents: AuditLogEvent[];
   currentPath: string;
   onFinalizeAssessment: (submissionId: string) => void;
   onNavigate: (path: string) => void;
+  onRequestAcceleration: (courseId: string) => void;
   onSubmitAssessment: (submissionId: string) => void;
   role: Role;
   submissions: AssessmentSubmission[];
@@ -478,7 +493,15 @@ function Workspace({
   return (
     <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
       <section className="min-w-0 space-y-5" aria-label={`${roleLabels[role]} workspace`}>
-        {role === "student" ? <StudentWorkspace currentPath={currentPath} onNavigate={onNavigate} submissions={submissions} /> : null}
+        {role === "student" ? (
+          <StudentWorkspace
+            accelerationRequests={accelerationRequests}
+            currentPath={currentPath}
+            onNavigate={onNavigate}
+            onRequestAcceleration={onRequestAcceleration}
+            submissions={submissions}
+          />
+        ) : null}
         {role === "mentor" ? <MentorWorkspace /> : null}
         {role === "instructor" ? <InstructorWorkspace /> : null}
         {role === "author" ? <CurriculumAuthorWorkspace /> : null}
@@ -503,12 +526,16 @@ function Workspace({
 }
 
 function StudentWorkspace({
+  accelerationRequests,
   currentPath,
   onNavigate,
+  onRequestAcceleration,
   submissions
 }: {
+  accelerationRequests: string[];
   currentPath: string;
   onNavigate: (path: string) => void;
+  onRequestAcceleration: (courseId: string) => void;
   submissions: AssessmentSubmission[];
 }) {
   const selectedCourseId = currentPath.match(/^\/student\/courses\/([^/]+)/)?.[1];
@@ -520,6 +547,8 @@ function StudentWorkspace({
         course={selectedCourse}
         outline={openEdxLearningContentGateway.getCourseOutline(selectedCourse.id)}
         onNavigate={onNavigate}
+        onRequestAcceleration={onRequestAcceleration}
+        requestedAccelerationCourseIds={accelerationRequests}
         submissions={submissions}
       />
     );
@@ -528,16 +557,37 @@ function StudentWorkspace({
   if (currentPath === "/student/degree-plan" || currentPath === "/student/courses") {
     return (
       <>
-        <CourseAndPlan onNavigate={onNavigate} />
+        <CourseAndPlan
+          onNavigate={onNavigate}
+          onRequestAcceleration={onRequestAcceleration}
+          requestedAccelerationCourseIds={accelerationRequests}
+        />
         <SupportDirectory />
       </>
     );
   }
 
-  return <StudentDashboard onNavigate={onNavigate} state={getDashboardState()} />;
+  return (
+    <StudentDashboard
+      onNavigate={onNavigate}
+      onRequestAcceleration={onRequestAcceleration}
+      requestedAccelerationCourseIds={accelerationRequests}
+      state={getDashboardState()}
+    />
+  );
 }
 
-function StudentDashboard({ onNavigate, state }: { onNavigate: (path: string) => void; state: DashboardState }) {
+function StudentDashboard({
+  onNavigate,
+  onRequestAcceleration,
+  requestedAccelerationCourseIds,
+  state
+}: {
+  onNavigate: (path: string) => void;
+  onRequestAcceleration: (courseId: string) => void;
+  requestedAccelerationCourseIds: string[];
+  state: DashboardState;
+}) {
   if (state === "loading") {
     return <StudentDashboardLoading />;
   }
@@ -627,7 +677,11 @@ function StudentDashboard({ onNavigate, state }: { onNavigate: (path: string) =>
         </div>
       </Alert>
 
-      <CourseAndPlan onNavigate={onNavigate} />
+      <CourseAndPlan
+        onNavigate={onNavigate}
+        onRequestAcceleration={onRequestAcceleration}
+        requestedAccelerationCourseIds={requestedAccelerationCourseIds}
+      />
       <SupportDirectory />
       <StudentSupportTeamPanel />
       <StudentSignals />
@@ -668,15 +722,20 @@ function StudentCourseWorkspace({
   course,
   outline,
   onNavigate,
+  onRequestAcceleration,
+  requestedAccelerationCourseIds,
   submissions
 }: {
   course: (typeof courses)[number];
   outline: CourseOutline;
   onNavigate: (path: string) => void;
+  onRequestAcceleration: (courseId: string) => void;
+  requestedAccelerationCourseIds: string[];
   submissions: AssessmentSubmission[];
 }) {
   const resources = outline.sections.flatMap((section) => section.units.flatMap((unit) => unit.resources));
   const courseSubmissions = submissions.filter((submission) => submission.courseId === course.id);
+  const accelerationRequested = requestedAccelerationCourseIds.includes(selfPacedAcceleration.readyCourseId);
 
   return (
     <>
@@ -721,7 +780,14 @@ function StudentCourseWorkspace({
               </li>
             ))}
           </ol>
-          <Button className="mt-5 w-full" variant="secondary"><Rocket size={16} aria-hidden="true" />Request acceleration</Button>
+          <Button
+            className="mt-5 w-full"
+            disabled={accelerationRequested}
+            onClick={() => onRequestAcceleration(selfPacedAcceleration.readyCourseId)}
+            variant="secondary"
+          >
+            <Rocket size={16} aria-hidden="true" />{accelerationRequested ? "Acceleration requested" : "Request acceleration"}
+          </Button>
         </Panel>
       </section>
       <section className="grid gap-5 lg:grid-cols-2" aria-label="Learning content and assessment requirements">
@@ -1804,8 +1870,17 @@ function AdminWorkspace() {
   );
 }
 
-function CourseAndPlan({ onNavigate }: { onNavigate?: (path: string) => void }) {
+function CourseAndPlan({
+  onNavigate,
+  onRequestAcceleration,
+  requestedAccelerationCourseIds = []
+}: {
+  onNavigate?: (path: string) => void;
+  onRequestAcceleration?: (courseId: string) => void;
+  requestedAccelerationCourseIds?: string[];
+}) {
   const planStatuses = ["Completed", "Active", "Planned", "Blocked", "Remaining"];
+  const accelerationRequested = requestedAccelerationCourseIds.includes(selfPacedAcceleration.readyCourseId);
 
   return (
     <>
@@ -1851,7 +1926,13 @@ function CourseAndPlan({ onNavigate }: { onNavigate?: (path: string) => void }) 
                 Completed, active, planned, blocked, and remaining requirements for an online competency-based degree program.
               </p>
             </div>
-            <Button variant="secondary"><Rocket size={16} aria-hidden="true" />Request acceleration</Button>
+            <Button
+              disabled={accelerationRequested}
+              onClick={() => onRequestAcceleration?.(selfPacedAcceleration.readyCourseId)}
+              variant="secondary"
+            >
+              <Rocket size={16} aria-hidden="true" />{accelerationRequested ? "Acceleration requested" : "Request acceleration"}
+            </Button>
           </div>
           <div className="mt-4 grid gap-2 sm:grid-cols-5">
             {planStatuses.map((status) => (
@@ -1896,6 +1977,48 @@ function CourseAndPlan({ onNavigate }: { onNavigate?: (path: string) => void }) 
           </div>
         </Panel>
       </section>
+      <Panel aria-labelledby="self-paced-acceleration-heading">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">WGU-style pacing</p>
+            <h2 className="mt-1 text-xl font-bold" id="self-paced-acceleration-heading">{selfPacedAcceleration.headline}</h2>
+            <p className="mt-2 max-w-3xl text-sm text-muted-foreground">{selfPacedAcceleration.summary}</p>
+          </div>
+          <Badge tone={accelerationRequested ? "warning" : "success"}>
+            {accelerationRequested ? "Mentor review requested" : "Ready to accelerate"}
+          </Badge>
+        </div>
+        <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="grid gap-3 md:grid-cols-3">
+            {selfPacedAcceleration.readinessEvidence.map((item) => (
+              <div className="rounded-md border border-border p-3" key={item.label}>
+                <p className="text-xs font-semibold text-muted-foreground">{item.label}</p>
+                <p className="mt-1 text-sm font-bold">{item.value}</p>
+              </div>
+            ))}
+          </div>
+          <div className="rounded-md border border-border bg-muted p-4">
+            <p className="text-sm font-semibold">{selfPacedAcceleration.readyCourse}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{selfPacedAcceleration.targetTerm}</p>
+            <Button
+              className="mt-4 w-full"
+              disabled={accelerationRequested}
+              onClick={() => onRequestAcceleration?.(selfPacedAcceleration.readyCourseId)}
+              variant="secondary"
+            >
+              <Rocket size={16} aria-hidden="true" />{accelerationRequested ? "Acceleration requested" : "Request course acceleration"}
+            </Button>
+          </div>
+        </div>
+        <ol className="mt-5 grid gap-3 md:grid-cols-3">
+          {selfPacedAcceleration.steps.map((step) => (
+            <li className="flex gap-3 text-sm" key={step}>
+              <CheckCircle2 className="mt-0.5 shrink-0 text-success" size={18} aria-hidden="true" />
+              <span>{step}</span>
+            </li>
+          ))}
+        </ol>
+      </Panel>
     </>
   );
 }

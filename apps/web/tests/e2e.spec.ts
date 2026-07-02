@@ -7,9 +7,25 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page.getByRole("button", { name: "Schedule", exact: true })).toBeVisible();
   await expect(page.getByText(/online student in a competency-based degree program/i)).toBeVisible();
   await expect(page.getByText(/remaining requirements for an online competency-based degree program/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /self-paced acceleration/i })).toBeVisible();
+  await expect(page.getByText(/students who already know the material can prove readiness/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Student support", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Student support teams", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: /workflow events/i })).toBeVisible();
+});
+
+test("student can request self-paced acceleration after proving readiness", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /self-paced acceleration/i })).toBeVisible();
+  await expect(page.getByText(/Prior knowledge check/i)).toBeVisible();
+  await expect(page.getByText(/Pre-assessment or performance task can open immediately/i)).toBeVisible();
+  await page.getByRole("button", { name: /request course acceleration/i }).click();
+  await expect(page.getByText(/Mentor review requested/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: /acceleration requested/i }).first()).toBeDisabled();
+
+  await page.getByRole("button", { name: /^admin$/i }).click();
+  await expect(page.getByText("degree_plan.acceleration_requested", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("student:Avery - course:cloud-operations", { exact: true }).first()).toBeVisible();
 });
 
 test("student dashboard supports desktop and mobile screenshot review", async ({ page }) => {

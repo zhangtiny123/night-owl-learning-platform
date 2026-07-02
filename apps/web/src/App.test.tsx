@@ -31,6 +31,9 @@ describe("App", () => {
     expect(screen.getByText(/assessment: submitted/i)).toBeInTheDocument();
     expect(screen.getByText(/remaining requirements for an online competency-based degree program/i)).toBeInTheDocument();
     expect(screen.getByText(/data management foundations/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /self-paced acceleration/i })).toBeInTheDocument();
+    expect(screen.getByText(/students who already know the material can prove readiness/i)).toBeInTheDocument();
+    expect(screen.getByText(/prior knowledge check/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^student support$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^student support teams$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /messages/i })).toBeInTheDocument();
@@ -50,6 +53,22 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /back to dashboard/i }));
     fireEvent.click(screen.getByRole("button", { name: /open linux foundations/i }));
     expect(await screen.findByRole("heading", { name: /course workspace: linux foundations/i })).toBeInTheDocument();
+  });
+
+  it("supports self-paced acceleration requests for students who already know the material", async () => {
+    render(<App />);
+
+    expect(screen.getByRole("heading", { name: /self-paced acceleration/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/Cloud Deployment and Operations/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Pre-assessment or performance task can open immediately/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /request course acceleration/i }));
+    expect(screen.getByText(/mentor review requested/i)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /acceleration requested/i })[0]).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    expect((await screen.findAllByText(/degree_plan.acceleration_requested/i)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/course:cloud-operations/i).length).toBeGreaterThan(0);
   });
 
   it("renders student dashboard loading, empty, error, and degraded analytics states", () => {
