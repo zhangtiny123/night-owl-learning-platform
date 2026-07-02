@@ -102,12 +102,20 @@ class ProgressReportView(views.APIView):
 
 
 class CourseListView(generics.ListAPIView):
-    queryset = Course.objects.all().order_by("code")
+    queryset = Course.objects.select_related("program").prefetch_related(
+        "competencies",
+        "learning_units",
+        "learning_units__competencies",
+    ).order_by("code")
     serializer_class = CourseSerializer
 
 
 class CourseDetailView(generics.RetrieveAPIView):
-    queryset = Course.objects.all()
+    queryset = Course.objects.select_related("program").prefetch_related(
+        "competencies",
+        "learning_units",
+        "learning_units__competencies",
+    )
     serializer_class = CourseSerializer
 
 

@@ -54,6 +54,13 @@ class AssessmentAttemptState(models.TextChoices):
 
 class StudentProfile(TimestampedModel):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    program = models.ForeignKey(
+        "Program",
+        on_delete=models.PROTECT,
+        related_name="students",
+        null=True,
+        blank=True,
+    )
     program_name = models.CharField(max_length=160)
     external_ref = models.CharField(max_length=80, unique=True)
 
@@ -61,7 +68,24 @@ class StudentProfile(TimestampedModel):
         return f"{self.user.get_full_name()} - {self.program_name}"
 
 
+class Program(TimestampedModel):
+    code = models.CharField(max_length=40, unique=True)
+    title = models.CharField(max_length=160)
+    credential = models.CharField(max_length=80)
+    description = models.TextField(blank=True)
+
+    def __str__(self) -> str:
+        return self.title
+
+
 class Course(TimestampedModel):
+    program = models.ForeignKey(
+        Program,
+        on_delete=models.PROTECT,
+        related_name="courses",
+        null=True,
+        blank=True,
+    )
     code = models.CharField(max_length=24, unique=True)
     title = models.CharField(max_length=180)
     description = models.TextField(blank=True)
@@ -80,8 +104,26 @@ class Competency(TimestampedModel):
         return self.title
 
 
+class LearningUnit(TimestampedModel):
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="learning_units")
+    key = models.CharField(max_length=80, unique=True)
+    title = models.CharField(max_length=180)
+    description = models.TextField(blank=True)
+    competencies = models.ManyToManyField(Competency, related_name="learning_units", blank=True)
+
+    def __str__(self) -> str:
+        return self.title
+
+
 class DegreePlan(TimestampedModel):
     student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name="degree_plans")
+    program = models.ForeignKey(
+        Program,
+        on_delete=models.PROTECT,
+        related_name="degree_plans",
+        null=True,
+        blank=True,
+    )
     program_name = models.CharField(max_length=160)
     active = models.BooleanField(default=True)
 

@@ -11,7 +11,10 @@ from .models import (
     Competency,
     CompetencyState,
     Course,
+    DegreePlan,
     Evidence,
+    LearningUnit,
+    Program,
     StudentProfile,
 )
 
@@ -317,6 +320,118 @@ class StaffWorkbenchAuthorizationTests(TestCase):
 
         self.assertEqual(support_response.status_code, 403)
         self.assertEqual(admin_response.status_code, 200)
+
+
+class CurriculumDomainObjectTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="avery-domain",
+            first_name="Avery",
+            last_name="Johnson",
+        )
+        self.program = Program.objects.create(
+            code="BSCC",
+            title="B.S. Cloud Computing",
+            credential="Bachelor of Science",
+            description="Competency-based cloud degree program.",
+        )
+        self.student = StudentProfile.objects.create(
+            user=self.user,
+            program=self.program,
+            program_name=self.program.title,
+            external_ref="student:AveryDomain",
+        )
+        self.course = Course.objects.create(
+            program=self.program,
+            code="D338",
+            title="Cloud Architecture",
+            description="Cloud workload design.",
+        )
+        self.competency = Competency.objects.create(
+            key="cloud.resilience",
+            title="Design resilient workloads",
+            plain_language="Design cloud workloads that recover from failures.",
+        )
+        self.competency.courses.add(self.course)
+        self.learning_unit = LearningUnit.objects.create(
+            course=self.course,
+            key="cloud.resilience.unit",
+            title="Fault domains and recovery objectives",
+            description="Atomic learning unit for cloud resilience.",
+        )
+        self.learning_unit.competencies.add(self.competency)
+        self.assessment = Assessment.objects.create(
+            course=self.course,
+            title="Architecture design task",
+            assessment_type="Performance",
+        )
+        self.assessment.competencies.add(self.competency)
+        self.attempt = AssessmentAttempt.objects.create(
+            assessment=self.assessment,
+            student=self.student,
+            state=AssessmentAttemptState.SUBMITTED,
+            attempt_number=1,
+        )
+        self.evidence = Evidence.objects.create(
+            student=self.student,
+            attempt=self.attempt,
+            state=CompetencyState.UNDER_REVIEW,
+            source_ref="SUB-REQ-058",
+        )
+        self.evidence.competencies.add(self.competency)
+        self.degree_plan = DegreePlan.objects.create(
+            student=self.student,
+            program=self.program,
+            program_name=self.program.title,
+        )
+
+    def test_stores_required_curriculum_entities_as_distinct_domain_objects(self):
+        domain_objects = {
+            "program": self.program,
+            "course": self.course,
+            "competency": self.competency,
+            "learning_unit": self.learning_unit,
+            "assessment": self.assessment,
+            "evidence": self.evidence,
+        }
+
+        self.assertEqual(
+            {
+                name: domain_object._meta.model_name
+                for name, domain_object in domain_objects.items()
+            },
+            {
+                "program": "program",
+                "course": "course",
+                "competency": "competency",
+                "learning_unit": "learningunit",
+                "assessment": "assessment",
+                "evidence": "evidence",
+            },
+        )
+        self.assertEqual(
+            len({domain_object._meta.db_table for domain_object in domain_objects.values()}),
+            6,
+        )
+        self.assertEqual(self.course.program, self.program)
+        self.assertEqual(self.learning_unit.course, self.course)
+        self.assertEqual(list(self.learning_unit.competencies.all()), [self.competency])
+        self.assertEqual(list(self.assessment.competencies.all()), [self.competency])
+        self.assertEqual(list(self.evidence.competencies.all()), [self.competency])
+        self.assertEqual(self.degree_plan.program, self.program)
+
+    def test_course_api_exposes_program_and_learning_unit_context(self):
+        response = self.client.get(reverse("course-detail", kwargs={"pk": self.course.pk}))
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["program"]["code"], "BSCC")
+        self.assertEqual(payload["learning_units"][0]["key"], "cloud.resilience.unit")
+        self.assertEqual(
+            payload["learning_units"][0]["competencies"],
+            ["Design resilient workloads"],
+        )
+        self.assertEqual(payload["competencies"], ["Design resilient workloads"])
 
 
 class EvidenceReviewTests(TestCase):

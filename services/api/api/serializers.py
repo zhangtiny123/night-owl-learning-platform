@@ -4,19 +4,47 @@ from .models import (
     Assessment,
     AssessmentAttempt,
     AuditEvent,
+    Competency,
     Course,
     DegreePlan,
     DegreePlanItem,
     Evidence,
+    LearningUnit,
+    Program,
 )
 
 
-class CourseSerializer(serializers.ModelSerializer):
+class ProgramSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Program
+        fields = ["id", "code", "title", "credential", "description"]
+
+
+class LearningUnitSerializer(serializers.ModelSerializer):
     competencies = serializers.StringRelatedField(many=True)
 
     class Meta:
+        model = LearningUnit
+        fields = ["id", "key", "title", "description", "competencies"]
+
+
+class CourseSerializer(serializers.ModelSerializer):
+    learning_units = LearningUnitSerializer(many=True, read_only=True)
+    competencies = serializers.StringRelatedField(many=True)
+    program = ProgramSerializer(read_only=True)
+
+    class Meta:
         model = Course
-        fields = ["id", "code", "title", "description", "competencies"]
+        fields = ["id", "code", "title", "description", "program", "competencies", "learning_units"]
+
+
+class CompetencySerializer(serializers.ModelSerializer):
+    courses = serializers.StringRelatedField(many=True)
+    learning_units = LearningUnitSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Competency
+        fields = ["id", "key", "title", "plain_language", "courses", "learning_units"]
 
 
 class DegreePlanItemSerializer(serializers.ModelSerializer):
