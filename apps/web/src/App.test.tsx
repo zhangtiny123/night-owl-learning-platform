@@ -162,9 +162,18 @@ describe("App", () => {
     expect(screen.getAllByText(/competency.state_changed/i).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
-    expect(await screen.findByRole("heading", { name: /structured rubric review/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /performance assessment rubric review/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /evaluator queue/i })).toBeInTheDocument();
+    expect(screen.getByText(/assigned evaluators review performance assessment submissions/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/submission status/i)).toHaveValue("All statuses");
+    expect(screen.getByLabelText(/assessment type/i)).toHaveValue("All assessment types");
+    expect(screen.getByText(/performance tasks/i)).toBeInTheDocument();
+    expect(screen.getByText(/rubric decision/i)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /evaluator decision evidence/i })).toBeInTheDocument();
     expect(screen.getAllByLabelText(/rubric score/i)[0]).toHaveValue(3);
     expect(screen.getAllByLabelText(/rubric feedback/i)[0]).toHaveValue("The design includes multi-zone redundancy and recovery targets.");
+    fireEvent.change(screen.getByLabelText(/assessment type/i), { target: { value: "Performance" } });
+    expect(screen.getByText(/cloud architecture - performance assessment/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /finalize result/i }));
     fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));

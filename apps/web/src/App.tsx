@@ -1202,18 +1202,51 @@ function EvaluatorWorkspace({
   onFinalizeAssessment: (submissionId: string) => void;
   submissions: AssessmentSubmission[];
 }) {
-  const activeSubmission = submissions[0];
+  const [statusFilter, setStatusFilter] = useState("All statuses");
+  const [assessmentTypeFilter, setAssessmentTypeFilter] = useState("All assessment types");
+  const reviewQueue = submissions.filter((submission) => {
+    const statusMatches = statusFilter === "All statuses" || submission.status === statusFilter;
+    const typeMatches = assessmentTypeFilter === "All assessment types" || submission.type === assessmentTypeFilter;
+    return statusMatches && typeMatches;
+  });
+  const activeSubmission = reviewQueue[0] ?? submissions[0];
+  const rubricTotal = activeSubmission?.rubricCriteria.reduce((total, criterion) => total + criterion.score, 0) ?? 0;
+  const rubricMax = activeSubmission?.rubricCriteria.reduce((total, criterion) => total + criterion.maxScore, 0) ?? 0;
 
   return (
     <>
       <Panel>
-        <h2 className="text-xl font-bold">Evaluator queue</h2>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Evaluator queue</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Assigned evaluators review performance assessment submissions, rubric evidence, and competency state changes.</p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <FilterSelect
+              label="Submission status"
+              onChange={setStatusFilter}
+              options={["All statuses", ...Array.from(new Set(submissions.map((submission) => submission.status)))]}
+              value={statusFilter}
+            />
+            <FilterSelect
+              label="Assessment type"
+              onChange={setAssessmentTypeFilter}
+              options={["All assessment types", ...Array.from(new Set(submissions.map((submission) => submission.type)))]}
+              value={assessmentTypeFilter}
+            />
+          </div>
+        </div>
+        <div className="mt-5 grid gap-4 md:grid-cols-3">
+          <DashboardMetric label="Assigned reviews" value={`${submissions.length}`} detail="Evaluator-scoped submissions" />
+          <DashboardMetric label="Performance tasks" value={`${submissions.filter((submission) => submission.type === "Performance").length}`} detail="Rubric-based reviews" />
+          <DashboardMetric label="Ready queue" value={`${submissions.filter((submission) => submission.status === "Ready for Evaluation").length}`} detail="Awaiting decision" />
+        </div>
         <div className="mt-4 divide-y divide-border">
-          {submissions.map((item) => (
+          {reviewQueue.map((item) => (
             <div className="grid gap-3 py-4 md:grid-cols-[1fr_auto_auto]" key={item.id}>
               <div>
                 <p className="font-semibold">{item.id}</p>
-                <p className="text-sm text-muted-foreground">{item.course} - {item.rubric} - {item.submittedAt}</p>
+                <p className="text-sm text-muted-foreground">{item.course} - {item.type} assessment - {item.rubric} - {item.submittedAt}</p>
               </div>
               <Badge tone={statusTone(item.status)}>{item.status}</Badge>
               <Button variant="secondary"><ClipboardCheck size={16} aria-hidden="true" />Open review</Button>
@@ -1235,12 +1268,15 @@ function EvaluatorWorkspace({
         <Panel>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
-              <h2 className="text-xl font-bold">Structured rubric review</h2>
+              <h2 className="text-xl font-bold">Performance assessment rubric review</h2>
               <p className="mt-1 text-sm text-muted-foreground">{activeSubmission.studentName} - {activeSubmission.course} - {activeSubmission.id}</p>
             </div>
-            <Badge tone={statusTone(activeSubmission.courseState)}>{activeSubmission.courseState}</Badge>
+            <div className="flex flex-wrap gap-2">
+              <Badge tone="info">{activeSubmission.type}</Badge>
+              <Badge tone={statusTone(activeSubmission.courseState)}>{activeSubmission.courseState}</Badge>
+            </div>
           </div>
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
+          <div className="mt-4 grid gap-3 md:grid-cols-3">
             <div className="rounded-md border border-border p-3">
               <p className="text-sm font-semibold">Artifacts</p>
               <p className="mt-1 text-sm text-muted-foreground">{activeSubmission.artifacts.join(", ")}</p>
@@ -1248,6 +1284,10 @@ function EvaluatorWorkspace({
             <div className="rounded-md border border-border p-3">
               <p className="text-sm font-semibold">Evaluator</p>
               <p className="mt-1 text-sm text-muted-foreground">{activeSubmission.assignedEvaluator}</p>
+            </div>
+            <div className="rounded-md border border-border p-3">
+              <p className="text-sm font-semibold">Rubric decision</p>
+              <p className="mt-1 text-sm text-muted-foreground">{rubricTotal}/{rubricMax} points across {activeSubmission.rubricCriteria.length} criteria</p>
             </div>
           </div>
           <div className="mt-5 space-y-4">
@@ -1278,6 +1318,27 @@ function EvaluatorWorkspace({
               </fieldset>
             ))}
           </div>
+          <section className="mt-5 grid gap-4 lg:grid-cols-2" aria-label="Evaluator decision evidence">
+            <div className="rounded-md border border-border p-4">
+              <h3 className="font-semibold">Competency evidence updates</h3>
+              <div className="mt-3 space-y-2">
+                {activeSubmission.competencyEvidence.map((evidence) => (
+                  <div className="flex items-center justify-between gap-3 text-sm" key={evidence.competency}>
+                    <span>{evidence.competency}</span>
+                    <Badge tone={statusTone(evidence.state)}>{evidence.state}</Badge>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="rounded-md border border-border p-4">
+              <h3 className="font-semibold">Review audit trail</h3>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {activeSubmission.auditTrail.map((event) => (
+                  <Badge key={event} tone="neutral">{event}</Badge>
+                ))}
+              </div>
+            </div>
+          </section>
           <div className="mt-5 flex flex-wrap gap-3">
             <Button variant="secondary"><MessageSquare size={16} aria-hidden="true" />Send feedback</Button>
             <Button onClick={() => onFinalizeAssessment(activeSubmission.id)}>

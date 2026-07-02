@@ -57,3 +57,11 @@ pytest
 BuildLoop metadata in `.buildloop/workspace.json` marks all frontend validation targets as required for feature completion. Do not mark feature work complete when any required target is skipped.
 
 The scaffold avoids hard-coded secrets and keeps vendor integrations behind adapters so Open edX, assessment, proctoring, SIS, CRM, and notification providers can be replaced without rewriting core domain logic.
+
+## Requirement Traceability
+
+| Requirement | Evidence |
+| --- | --- |
+| REQ-006: Evaluators who review performance assessments and rubric-based submissions. | `apps/web/src/App.tsx` exposes an evaluator queue scoped to assigned submissions, filters performance assessment reviews, shows rubric criteria, score totals, competency evidence updates, and audit trail before finalizing results. |
+| REQ-006 validation | `apps/web/src/App.test.tsx` covers evaluator queue filters and rubric decision evidence; `apps/web/tests/e2e.spec.ts` verifies the student submission to evaluator rubric review to finalized audit trail workflow. |
+| REQ-006 API support | `services/api/api/views.py`, `services/api/api/serializers.py`, and `services/api/api/tests.py` expose and verify evaluator-authorized evidence review with assessment, competency, and activity context. |

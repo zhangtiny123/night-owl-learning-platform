@@ -51,7 +51,14 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(page.getByText(/competency.state_changed/i).first()).toBeVisible();
 
   await page.getByRole("button", { name: /^evaluator$/i }).click();
-  await expect(page.getByRole("heading", { name: /structured rubric review/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /performance assessment rubric review/i })).toBeVisible();
+  await expect(page.getByLabel(/submission status/i)).toHaveValue("All statuses");
+  await expect(page.getByLabel(/assessment type/i)).toHaveValue("All assessment types");
+  await expect(page.getByText(/assigned evaluators review performance assessment submissions/i)).toBeVisible();
+  await expect(page.getByText(/rubric decision/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /evaluator decision evidence/i })).toBeVisible();
+  await page.getByLabel(/assessment type/i).selectOption("Performance");
+  await expect(page.getByText(/cloud architecture - performance assessment/i)).toBeVisible();
   await expect(page.getByLabel(/rubric feedback/i).first()).toHaveValue(/multi-zone redundancy/i);
   await page.getByRole("button", { name: /finalize result/i }).click();
   await page.getByRole("button", { name: /^admin$/i }).click();
