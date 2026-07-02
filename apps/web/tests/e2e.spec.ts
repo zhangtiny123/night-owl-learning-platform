@@ -9,6 +9,10 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page.getByText(/remaining requirements for an online competency-based degree program/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /self-paced acceleration/i })).toBeVisible();
   await expect(page.getByText(/students who already know the material can prove readiness/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /competency-based progression/i })).toBeVisible();
+  await expect(page.getByText(/progress updates when mastery is demonstrated through assessment evidence/i)).toBeVisible();
+  await expect(page.getByText(/no term-end wait required/i)).toBeVisible();
+  await expect(page.getByText(/demonstrated mastery unlocks the next course milestone/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Student support", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Student support teams", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: /workflow events/i })).toBeVisible();

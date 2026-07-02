@@ -45,6 +45,7 @@ import {
   auditEvents,
   blockers,
   canonicalEvents,
+  competencyBasedProgression,
   courses,
   degreePlan,
   evaluatorQueue,
@@ -2026,6 +2027,38 @@ function CourseAndPlan({
             <li className="flex gap-3 text-sm" key={step}>
               <CheckCircle2 className="mt-0.5 shrink-0 text-success" size={18} aria-hidden="true" />
               <span>{step}</span>
+            </li>
+          ))}
+        </ol>
+      </Panel>
+      <Panel aria-labelledby="competency-progression-heading">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">Mastery-based workflow</p>
+            <h2 className="mt-1 text-xl font-bold" id="competency-progression-heading">{competencyBasedProgression.headline}</h2>
+            <p className="mt-2 max-w-3xl text-sm text-muted-foreground">{competencyBasedProgression.summary}</p>
+          </div>
+          <Badge tone="success">Mastery unlocks progress</Badge>
+        </div>
+        <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="grid gap-3 md:grid-cols-3">
+            {competencyBasedProgression.evidence.map((item) => (
+              <div className="rounded-md border border-border p-3" key={item.label}>
+                <p className="text-xs font-semibold text-muted-foreground">{item.label}</p>
+                <p className="mt-1 text-sm font-bold">{item.value}</p>
+              </div>
+            ))}
+          </div>
+          <div className="rounded-md border border-border bg-muted p-4">
+            <p className="text-sm font-semibold">{competencyBasedProgression.progressionRule}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{competencyBasedProgression.termRule}</p>
+          </div>
+        </div>
+        <ol className="mt-5 grid gap-3 md:grid-cols-3">
+          {competencyBasedProgression.checkpoints.map((checkpoint) => (
+            <li className="flex gap-3 text-sm" key={checkpoint}>
+              <CheckCircle2 className="mt-0.5 shrink-0 text-success" size={18} aria-hidden="true" />
+              <span>{checkpoint}</span>
             </li>
           ))}
         </ol>

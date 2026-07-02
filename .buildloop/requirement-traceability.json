@@ -90,6 +90,19 @@
       ]
     },
     {
+      "id": "REQ-018",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "WGU's learning model is competency-based: students progress when they demonstrate mastery rather than only when a semester or term ends.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#competencyBasedProgression",
+        "apps/web/src/App.tsx#CourseAndPlan",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-033",
       "category": "nonfunctional",
       "priority": "P1",

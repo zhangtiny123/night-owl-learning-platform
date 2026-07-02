@@ -34,6 +34,11 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /self-paced acceleration/i })).toBeInTheDocument();
     expect(screen.getByText(/students who already know the material can prove readiness/i)).toBeInTheDocument();
     expect(screen.getByText(/prior knowledge check/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /competency-based progression/i })).toBeInTheDocument();
+    expect(screen.getByText(/progress updates when mastery is demonstrated through assessment evidence/i)).toBeInTheDocument();
+    expect(screen.getByText(/students do not wait for a semester or term end to advance/i)).toBeInTheDocument();
+    expect(screen.getByText(/no term-end wait required/i)).toBeInTheDocument();
+    expect(screen.getByText(/demonstrated mastery unlocks the next course milestone/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^student support$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^student support teams$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /messages/i })).toBeInTheDocument();

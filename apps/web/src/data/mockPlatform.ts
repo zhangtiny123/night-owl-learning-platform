@@ -159,6 +159,23 @@ export const selfPacedAcceleration = {
   ]
 };
 
+export const competencyBasedProgression = {
+  headline: "Competency-based progression",
+  summary: "Progress updates when mastery is demonstrated through assessment evidence; students do not wait for a semester or term end to advance.",
+  progressionRule: "Demonstrated mastery unlocks the next course milestone",
+  termRule: "Term dates guide pacing and registration, but they do not hold completed competency work",
+  evidence: [
+    { label: "Mastery signal", value: "3 competencies demonstrated" },
+    { label: "Progress trigger", value: "Evaluator result posts immediately" },
+    { label: "Term dependency", value: "No term-end wait required" }
+  ],
+  checkpoints: [
+    "Assessment evidence is evaluated against course competencies.",
+    "When the result is passed, competency states change to Demonstrated.",
+    "The degree plan marks the course complete and opens the next eligible milestone."
+  ]
+};
+
 export const supportResources = [
   { label: "Assigned mentor", detail: `${student.mentor}, ${student.mentorAvailability}`, channel: "Schedule mentor call" },
   { label: "Assessment support", detail: "Eligibility, scheduling, and submission questions", channel: "Open assessment help" },
