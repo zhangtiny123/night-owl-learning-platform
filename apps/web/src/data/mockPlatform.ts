@@ -110,6 +110,19 @@ export const studentDashboardTraceEvidence = [
   }
 ];
 
+export const currentTermCourseSummaryTraceEvidence = [
+  {
+    capability: "Current term dates",
+    evidence: "Student dashboard shows the current term start date and term end date from the learner's term record.",
+    trace: "REQ-040:term-dates"
+  },
+  {
+    capability: "Course status counts",
+    evidence: "Student dashboard shows completed, active, and remaining course counts in the current term overview.",
+    trace: "REQ-040:course-status-counts"
+  }
+];
+
 export const courses = [
   {
     id: "cloud-architecture",

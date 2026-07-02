@@ -47,6 +47,7 @@ import {
   assessmentAttempts,
   curriculumAuthorAssignments,
   curriculumDesignReviews,
+  currentTermCourseSummaryTraceEvidence,
   type AssessmentSubmission,
   assessments,
   auditEvents,
@@ -706,6 +707,7 @@ function StudentDashboard({
         onRequestAcceleration={onRequestAcceleration}
         requestedAccelerationCourseIds={requestedAccelerationCourseIds}
       />
+      <CurrentTermCourseSummary />
       <StudentDashboardTraceEvidence />
       <SupportDirectory />
       <StudentSupportTeamPanel />
@@ -819,6 +821,51 @@ function DashboardMetric({ detail, label, value }: { detail: string; label: stri
       <p className="mt-1 text-2xl font-bold">{value}</p>
       <p className="text-sm text-muted-foreground">{detail}</p>
     </div>
+  );
+}
+
+function formatTermDate(date: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+    year: "numeric"
+  }).format(new Date(date));
+}
+
+function CurrentTermCourseSummary() {
+  const summaryItems = [
+    { label: "Term start date", value: formatTermDate(student.termStart) },
+    { label: "Term end date", value: formatTermDate(student.termEnd) },
+    { label: "Completed courses", value: `${student.completedCourses}` },
+    { label: "Active courses", value: `${student.activeCourses}` },
+    { label: "Remaining courses", value: `${student.remainingCourses}` }
+  ];
+
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-040 current term course summary">
+      <div className="flex items-center gap-2">
+        <CalendarCheck className="text-primary" size={20} aria-hidden="true" />
+        <h2 className="text-xl font-bold">Current term course summary</h2>
+      </div>
+      <dl className="mt-4 grid gap-3 md:grid-cols-5">
+        {summaryItems.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.label}>
+            <dt className="text-sm text-muted-foreground">{item.label}</dt>
+            <dd className="mt-1 text-lg font-bold">{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {currentTermCourseSummaryTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 

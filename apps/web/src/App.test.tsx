@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 import {
@@ -7,6 +7,7 @@ import {
   apiFirstBackendApiEvidence,
   canonicalEvents,
   competencyFirstProgressPolicy,
+  currentTermCourseSummaryTraceEvidence,
   humanSupportRoleTools,
   integrationHealth,
   openEdxDocumentedStackEvidence,
@@ -55,6 +56,18 @@ describe("App", () => {
     expect(screen.getByText(/REQ-039:support-context/i)).toBeInTheDocument();
     expect(screen.getByText(/assessment: submitted/i)).toBeInTheDocument();
     expect(screen.getByText(/remaining requirements for an online competency-based degree program/i)).toBeInTheDocument();
+    const termSummary = within(screen.getByRole("region", { name: /REQ-040 current term course summary/i }));
+    expect(termSummary.getByRole("heading", { name: /current term course summary/i })).toBeInTheDocument();
+    expect(termSummary.getByText("Term start date")).toBeInTheDocument();
+    expect(termSummary.getByText("June 1, 2026")).toBeInTheDocument();
+    expect(termSummary.getByText("Term end date")).toBeInTheDocument();
+    expect(termSummary.getByText("November 30, 2026")).toBeInTheDocument();
+    expect(termSummary.getByText("Completed courses")).toBeInTheDocument();
+    expect(termSummary.getByText("21")).toBeInTheDocument();
+    expect(termSummary.getByText("Active courses")).toBeInTheDocument();
+    expect(termSummary.getByText("3")).toBeInTheDocument();
+    expect(termSummary.getByText("Remaining courses")).toBeInTheDocument();
+    expect(termSummary.getByText("9")).toBeInTheDocument();
     expect(screen.getByText(/data management foundations/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /self-paced acceleration/i })).toBeInTheDocument();
     expect(screen.getByText(/students who already know the material can prove readiness/i)).toBeInTheDocument();
@@ -154,6 +167,22 @@ describe("App", () => {
     expect(screen.getByText(/dashboard computes a student-facing next action/i)).toBeInTheDocument();
     expect(screen.getByText(/dashboard exposes active courses, remaining degree-plan requirements/i)).toBeInTheDocument();
     expect(screen.getByText(/dashboard surfaces mentor, assessment, technical, accessibility/i)).toBeInTheDocument();
+  });
+
+  it("traces current term date and course count evidence for REQ-040", () => {
+    expect(currentTermCourseSummaryTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-040:term-dates",
+      "REQ-040:course-status-counts"
+    ]);
+    expect(currentTermCourseSummaryTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    expect(screen.getByRole("region", { name: /REQ-040 current term course summary/i })).toBeInTheDocument();
+    expect(screen.getByText(/student dashboard shows the current term start date and term end date/i)).toBeInTheDocument();
+    expect(screen.getByText(/student dashboard shows completed, active, and remaining course counts/i)).toBeInTheDocument();
+    expect(screen.getByText(/REQ-040:term-dates/i)).toBeInTheDocument();
+    expect(screen.getByText(/REQ-040:course-status-counts/i)).toBeInTheDocument();
   });
 
   it("renders role management, feature flags, component states, and keyboard accessible tabs", async () => {

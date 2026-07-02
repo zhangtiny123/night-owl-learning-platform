@@ -7,6 +7,20 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page.getByRole("button", { name: "Schedule", exact: true })).toBeVisible();
   await expect(page.getByText(/online student in a competency-based degree program/i)).toBeVisible();
   await expect(page.getByText(/remaining requirements for an online competency-based degree program/i)).toBeVisible();
+  const termSummary = page.getByRole("region", { name: /REQ-040 current term course summary/i });
+  await expect(termSummary).toBeVisible();
+  await expect(termSummary.getByText("Term start date", { exact: true })).toBeVisible();
+  await expect(termSummary.getByText("June 1, 2026", { exact: true })).toBeVisible();
+  await expect(termSummary.getByText("Term end date", { exact: true })).toBeVisible();
+  await expect(termSummary.getByText("November 30, 2026", { exact: true })).toBeVisible();
+  await expect(termSummary.getByText("Completed courses", { exact: true })).toBeVisible();
+  await expect(termSummary.getByText("21", { exact: true })).toBeVisible();
+  await expect(termSummary.getByText("Active courses", { exact: true })).toBeVisible();
+  await expect(termSummary.getByText("3", { exact: true })).toBeVisible();
+  await expect(termSummary.getByText("Remaining courses", { exact: true })).toBeVisible();
+  await expect(termSummary.getByText("9", { exact: true })).toBeVisible();
+  await expect(termSummary.getByText("REQ-040:term-dates", { exact: true })).toBeVisible();
+  await expect(termSummary.getByText("REQ-040:course-status-counts", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: /self-paced acceleration/i })).toBeVisible();
   await expect(page.getByText(/students who already know the material can prove readiness/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /competency-based progression/i })).toBeVisible();
@@ -49,6 +63,9 @@ test("student dashboard supports desktop and mobile screenshot review", async ({
   await expect(page.getByText("REQ-039:next-best-action", { exact: true })).toBeVisible();
   await expect(page.getByText("REQ-039:course-plan-access", { exact: true })).toBeVisible();
   await expect(page.getByText("REQ-039:support-context", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-040 current term course summary/i })).toBeVisible();
+  await expect(page.getByText("REQ-040:term-dates", { exact: true })).toBeVisible();
+  await expect(page.getByText("REQ-040:course-status-counts", { exact: true })).toBeVisible();
   await page.screenshot({ fullPage: true, path: "test-results/student-dashboard-desktop.png" });
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -56,6 +73,7 @@ test("student dashboard supports desktop and mobile screenshot review", async ({
   await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeVisible();
   await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /active courses/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-040 current term course summary/i })).toBeVisible();
   await page.screenshot({ fullPage: true, path: "test-results/student-dashboard-mobile.png" });
 });
 
