@@ -243,6 +243,28 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             ],
         )
 
+    def test_admin_integration_catalog_exposes_api_first_backend_api_evidence(self):
+        response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        api_evidence = response.json()["api_first_backend_api_evidence"]
+        self.assertEqual(
+            [item["consumer"] for item in api_evidence],
+            ["web_app", "mobile_app", "staff_tools", "integrations"],
+        )
+        self.assertEqual(
+            [item["trace"] for item in api_evidence],
+            [
+                "REQ-034:web-api",
+                "REQ-034:mobile-api",
+                "REQ-034:staff-api",
+                "REQ-034:integration-api",
+            ],
+        )
+        self.assertEqual(api_evidence[0]["endpoints"], api_evidence[1]["endpoints"])
+        self.assertIn("/api/staff/{role}/workbench", api_evidence[2]["endpoints"])
+        self.assertIn("/api/admin/integrations", api_evidence[3]["endpoints"])
+
     def test_audit_events_are_admin_scoped(self):
         support_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "support"})
         admin_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "admin"})

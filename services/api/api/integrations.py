@@ -377,6 +377,59 @@ def wgu_platform_value_evidence() -> list[dict[str, str]]:
     ]
 
 
+def api_first_backend_api_evidence() -> list[dict[str, object]]:
+    return [
+        {
+            "consumer": "web_app",
+            "api_surface": "student_workspace_api",
+            "endpoints": [
+                "/api/me/student-context",
+                "/api/me/dashboard",
+                "/api/me/degree-plan",
+                "/api/courses/{courseId}",
+                "/api/assessments",
+            ],
+            "evidence": "student_workflows_are_composed_through_backend_api_contracts",
+            "trace": "REQ-034:web-api",
+        },
+        {
+            "consumer": "mobile_app",
+            "api_surface": "student_workspace_api",
+            "endpoints": [
+                "/api/me/student-context",
+                "/api/me/dashboard",
+                "/api/me/degree-plan",
+                "/api/courses/{courseId}",
+                "/api/assessments",
+            ],
+            "evidence": "mobile_clients_reuse_the_same_student_workspace_contracts",
+            "trace": "REQ-034:mobile-api",
+        },
+        {
+            "consumer": "staff_tools",
+            "api_surface": "staff_workbench_api",
+            "endpoints": [
+                "/api/staff/{role}/workbench",
+                "/api/evidence/review",
+                "/api/admin/audit-events",
+            ],
+            "evidence": "role_scoped_staff_tools_use_consistent_backend_authorization_and_payloads",
+            "trace": "REQ-034:staff-api",
+        },
+        {
+            "consumer": "integrations",
+            "api_surface": "integration_operations_api",
+            "endpoints": [
+                "/api/admin/integrations",
+                "/api/assessments",
+                "/api/evidence/review",
+            ],
+            "evidence": "vendor_adapters_and_operational_catalogs_stay_behind_backend_api_boundaries",
+            "trace": "REQ-034:integration-api",
+        },
+    ]
+
+
 def integration_catalog() -> list[dict[str, object]]:
     return [
         {

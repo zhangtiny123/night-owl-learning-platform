@@ -5,6 +5,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from .integrations import (
+    api_first_backend_api_evidence,
     integration_catalog,
     open_edx_documented_stack_evidence,
     platform_reliability_evidence,
@@ -68,6 +69,7 @@ class IntegrationCatalogView(views.APIView):
         return Response(
             {
                 "integrations": integration_catalog(),
+                "api_first_backend_api_evidence": api_first_backend_api_evidence(),
                 "open_edx_documented_stack_evidence": open_edx_documented_stack_evidence(),
                 "platform_reliability_evidence": platform_reliability_evidence(),
                 "public_open_edx_discussion_evidence": public_open_edx_discussion_evidence(),

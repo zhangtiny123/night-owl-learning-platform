@@ -40,6 +40,7 @@ import { openEdxLearningContentGateway, type CourseOutline } from "./data/learni
 import {
   analyticsHealth,
   academicOperationsAdministrators,
+  apiFirstBackendApiEvidence,
   assessmentFacultyTeams,
   assessmentOperationsTeams,
   assessmentAttempts,
@@ -2523,6 +2524,21 @@ function PlatformHealth() {
               <p className="font-semibold">{tool.role}: {tool.tool}</p>
               <p className="mt-1 text-muted-foreground">{tool.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{tool.actions.join(", ")} - {tool.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-034 API-first backend API evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">API-first backend contracts</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Web, mobile, staff tools, and integrations share consistent backend APIs instead of separate consumer-specific data shapes.
+        </p>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-2">
+          {apiFirstBackendApiEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.consumer}: {item.apiSurface}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.endpoints.join(", ")} - {item.trace}</p>
             </div>
           ))}
         </div>

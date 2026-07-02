@@ -797,6 +797,37 @@ export const wguPlatformValueEvidence = [
   }
 ];
 
+export const apiFirstBackendApiEvidence = [
+  {
+    consumer: "Web app",
+    apiSurface: "Student workspace API",
+    endpoints: ["/api/me/student-context", "/api/me/dashboard", "/api/me/degree-plan", "/api/courses/{courseId}", "/api/assessments"],
+    evidence: "Student dashboards, course workspaces, degree planning, and assessment reads are composed through backend API contracts.",
+    trace: "REQ-034:web-api"
+  },
+  {
+    consumer: "Mobile app",
+    apiSurface: "Student workspace API",
+    endpoints: ["/api/me/student-context", "/api/me/dashboard", "/api/me/degree-plan", "/api/courses/{courseId}", "/api/assessments"],
+    evidence: "Mobile clients reuse the same student workspace contracts instead of receiving a separate mobile-only backend shape.",
+    trace: "REQ-034:mobile-api"
+  },
+  {
+    consumer: "Staff tools",
+    apiSurface: "Staff workbench API",
+    endpoints: ["/api/staff/{role}/workbench", "/api/evidence/review", "/api/admin/audit-events"],
+    evidence: "Mentor, instructor, evaluator, support, author, and admin tools use role-scoped backend APIs with consistent authorization.",
+    trace: "REQ-034:staff-api"
+  },
+  {
+    consumer: "Integrations",
+    apiSurface: "Integration operations API",
+    endpoints: ["/api/admin/integrations", "/api/assessments", "/api/evidence/review"],
+    evidence: "Vendor adapters, assessment orchestration, evidence review, and operational catalog data stay behind backend API boundaries.",
+    trace: "REQ-034:integration-api"
+  }
+];
+
 export const staffAuthorizationScopes = {
   mentor: ["Assigned roster", "Degree plan summary", "Assessment blockers", "Support case status"],
   instructor: ["Assigned courses", "Instructional domains", "Assessment faculty teams", "Competency readiness", "Assessment status", "Course engagement metrics"],

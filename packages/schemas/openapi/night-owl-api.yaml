@@ -2,30 +2,53 @@ openapi: 3.1.0
 info:
   title: Night Owl Learning Platform API
   version: 0.1.0
+  description: API-first backend contract shared by web, mobile, staff tools, and integrations.
 servers:
   - url: http://localhost:8000/api
 paths:
   /me/student-context:
     get:
       summary: Get authorized student context for the current user
+      tags:
+        - Student workspace
+      x-night-owl-consumers:
+        - web
+        - mobile
       responses:
         "200":
           description: Student context
   /me/dashboard:
     get:
       summary: Get composed dashboard state
+      tags:
+        - Student workspace
+      x-night-owl-consumers:
+        - web
+        - mobile
       responses:
         "200":
           description: Dashboard state
   /me/degree-plan:
     get:
       summary: Get the current student degree plan
+      tags:
+        - Student workspace
+      x-night-owl-consumers:
+        - web
+        - mobile
       responses:
         "200":
           description: Degree plan read model
   /courses/{courseId}:
     get:
       summary: Get course workspace metadata
+      tags:
+        - Student workspace
+        - Staff tools
+      x-night-owl-consumers:
+        - web
+        - mobile
+        - staff
       parameters:
         - name: courseId
           in: path
@@ -38,20 +61,75 @@ paths:
   /assessments:
     get:
       summary: List authorized assessments
+      tags:
+        - Student workspace
+        - Staff tools
+        - Integrations
+      x-night-owl-consumers:
+        - web
+        - mobile
+        - staff
+        - integrations
       responses:
         "200":
           description: Assessment list
   /evidence/review:
     get:
       summary: Review competency evidence with related assessment and student activity
+      tags:
+        - Staff tools
+        - Integrations
+      x-night-owl-consumers:
+        - staff
+        - integrations
       responses:
         "200":
           description: Competency evidence review list
         "403":
           description: Role cannot access evidence review
+  /staff/{role}/workbench:
+    get:
+      summary: Get role-scoped staff workbench configuration and assignments
+      tags:
+        - Staff tools
+      x-night-owl-consumers:
+        - staff
+      parameters:
+        - name: role
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [mentor, instructor, author, evaluator, support, admin]
+      responses:
+        "200":
+          description: Staff workbench state
+        "403":
+          description: Role cannot access staff workbench
+  /admin/integrations:
+    get:
+      summary: Get integration catalog, platform evidence, and API-first trace evidence
+      tags:
+        - Integrations
+        - Admin
+      x-night-owl-consumers:
+        - staff
+        - integrations
+      responses:
+        "200":
+          description: Integration catalog and trace evidence
+        "403":
+          description: Role cannot access integration catalog
   /admin/audit-events:
     get:
       summary: Search audit events
+      tags:
+        - Staff tools
+        - Admin
+      x-night-owl-consumers:
+        - staff
       responses:
         "200":
           description: Audit event list
+        "403":
+          description: Role cannot access audit events

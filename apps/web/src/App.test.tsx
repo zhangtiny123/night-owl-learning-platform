@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 import {
   auditEvents,
+  apiFirstBackendApiEvidence,
   canonicalEvents,
   competencyFirstProgressPolicy,
   humanSupportRoleTools,
@@ -503,5 +504,31 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /request course acceleration/i }));
     expect(await screen.findByText(/mentor review requested/i)).toBeInTheDocument();
     expect((await screen.findAllByRole("button", { name: /acceleration requested/i }))[0]).toBeDisabled();
+  });
+
+  it("traces API-first backend APIs for web, mobile, staff tools, and integrations", async () => {
+    expect(apiFirstBackendApiEvidence.map((item) => item.trace)).toEqual([
+      "REQ-034:web-api",
+      "REQ-034:mobile-api",
+      "REQ-034:staff-api",
+      "REQ-034:integration-api"
+    ]);
+    expect(apiFirstBackendApiEvidence.map((item) => item.consumer)).toEqual([
+      "Web app",
+      "Mobile app",
+      "Staff tools",
+      "Integrations"
+    ]);
+    expect(apiFirstBackendApiEvidence[0].endpoints).toEqual(apiFirstBackendApiEvidence[1].endpoints);
+    expect(apiFirstBackendApiEvidence.flatMap((item) => item.endpoints)).toContain("/api/staff/{role}/workbench");
+    expect(apiFirstBackendApiEvidence.flatMap((item) => item.endpoints)).toContain("/api/admin/integrations");
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    expect(await screen.findByRole("region", { name: /REQ-034 API-first backend API evidence/i })).toBeInTheDocument();
+    expect(screen.getByText("Web app: Student workspace API")).toBeInTheDocument();
+    expect(screen.getByText("Mobile app: Student workspace API")).toBeInTheDocument();
+    expect(screen.getByText("Staff tools: Staff workbench API")).toBeInTheDocument();
+    expect(screen.getByText("Integrations: Integration operations API")).toBeInTheDocument();
   });
 });
