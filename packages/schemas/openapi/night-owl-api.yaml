@@ -1,0 +1,49 @@
+openapi: 3.1.0
+info:
+  title: Night Owl Learning Platform API
+  version: 0.1.0
+servers:
+  - url: http://localhost:8000/api
+paths:
+  /me/student-context:
+    get:
+      summary: Get authorized student context for the current user
+      responses:
+        "200":
+          description: Student context
+  /me/dashboard:
+    get:
+      summary: Get composed dashboard state
+      responses:
+        "200":
+          description: Dashboard state
+  /me/degree-plan:
+    get:
+      summary: Get the current student degree plan
+      responses:
+        "200":
+          description: Degree plan read model
+  /courses/{courseId}:
+    get:
+      summary: Get course workspace metadata
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Course workspace
+  /assessments:
+    get:
+      summary: List authorized assessments
+      responses:
+        "200":
+          description: Assessment list
+  /admin/audit-events:
+    get:
+      summary: Search audit events
+      responses:
+        "200":
+          description: Audit event list

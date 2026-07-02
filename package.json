@@ -1,0 +1,23 @@
+{
+  "name": "night-owl-learning-platform",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "dev": "pnpm --filter @night-owl/web dev",
+    "typecheck": "pnpm --filter @night-owl/web typecheck",
+    "lint": "pnpm --filter @night-owl/web lint",
+    "test": "pnpm --filter @night-owl/web test",
+    "test:a11y": "pnpm --filter @night-owl/web test:a11y",
+    "test:e2e": "pnpm --filter @night-owl/web test:e2e",
+    "build": "pnpm --filter @night-owl/web build"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

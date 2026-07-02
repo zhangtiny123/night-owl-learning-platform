@@ -1,0 +1,16 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = []
+ignore_missing_imports = true
+strict = true
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "night_owl_api.settings"
+python_files = ["tests.py", "test_*.py", "*_tests.py"]

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://night-owl.example/schemas/canonical-event.schema.json",
+  "title": "CanonicalEvent",
+  "type": "object",
+  "required": [
+    "event_id",
+    "event_type",
+    "actor_id",
+    "subject_id",
+    "timestamp",
+    "source_service",
+    "correlation_id",
+    "schema_version"
+  ],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "student.logged_in",
+        "student.dashboard_viewed",
+        "degree_plan.viewed",
+        "degree_plan.course_added",
+        "degree_plan.course_completed",
+        "degree_plan.acceleration_requested",
+        "degree_plan.acceleration_approved",
+        "course.opened",
+        "learning_unit.started",
+        "learning_unit.completed",
+        "resource.viewed",
+        "assessment.eligibility_checked",
+        "assessment.scheduled",
+        "assessment.started",
+        "assessment.submitted",
+        "assessment.result_received",
+        "assessment.coaching_report_available",
+        "assessment.retake_requested",
+        "assessment.appeal_requested",
+        "competency.state_changed",
+        "mentor.student_contacted",
+        "instructor.study_plan_recommended",
+        "support.case_created",
+        "support.case_resolved",
+        "notification.sent",
+        "integration.request_failed"
+      ]
+    },
+    "actor_id": { "type": "string", "minLength": 1 },
+    "subject_id": { "type": "string", "minLength": 1 },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "source_service": { "type": "string", "minLength": 1 },
+    "correlation_id": { "type": "string", "minLength": 1 },
+    "schema_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "payload": { "type": "object", "additionalProperties": true }
+  },
+  "additionalProperties": false
+}

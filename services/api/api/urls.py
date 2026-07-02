@@ -1,0 +1,13 @@
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path("health/", views.health, name="health"),
+    path("me/student-context", views.StudentContextView.as_view(), name="student-context"),
+    path("me/dashboard", views.DashboardView.as_view(), name="dashboard"),
+    path("courses", views.CourseListView.as_view(), name="courses"),
+    path("courses/<int:pk>", views.CourseDetailView.as_view(), name="course-detail"),
+    path("assessments", views.AssessmentListView.as_view(), name="assessments"),
+    path("admin/audit-events", views.AuditEventListView.as_view(), name="audit-events"),
+]

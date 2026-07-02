@@ -1,0 +1,15 @@
+services:
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/docker/web.Dockerfile
+    ports:
+      - "5173:5173"
+    command: pnpm --filter @night-owl/web dev
+  api:
+    build:
+      context: ../../services/api
+      dockerfile: ../../infra/docker/api.Dockerfile
+    ports:
+      - "8000:8000"
+    command: python manage.py runserver 0.0.0.0:8000
