@@ -431,6 +431,7 @@ class EvidenceReviewListView(generics.ListAPIView):
                 "attempt__assessment__course",
             )
             .prefetch_related("competencies", "attempt__assessment__competencies")
+            .prefetch_related("mastery_trail", "mastery_trail__competency")
             .order_by("-updated_at")
         )
 

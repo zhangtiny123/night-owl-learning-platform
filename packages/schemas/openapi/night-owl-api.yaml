@@ -98,9 +98,11 @@ paths:
       x-night-owl-consumers:
         - staff
         - integrations
+      x-requirement-trace:
+        - REQ-064
       responses:
         "200":
-          description: Competency evidence review list
+          description: Competency evidence review list with immutable demonstrated-mastery trail snapshots
         "403":
           description: Role cannot access evidence review
   /staff/{role}/workbench:

@@ -10,6 +10,7 @@ from .models import (
     DegreePlanItem,
     Evidence,
     LearningUnit,
+    MasteryEvidenceTrailEntry,
     Program,
 )
 
@@ -95,10 +96,31 @@ class AssessmentAttemptSerializer(serializers.ModelSerializer):
         fields = ["id", "assessment", "state", "attempt_number", "normalized_score", "result_source"]
 
 
+class MasteryEvidenceTrailEntrySerializer(serializers.ModelSerializer):
+    competency = serializers.StringRelatedField()
+
+    class Meta:
+        model = MasteryEvidenceTrailEntry
+        fields = [
+            "id",
+            "competency",
+            "source_ref",
+            "demonstrated_at",
+            "actor_id",
+            "source_system",
+            "correlation_id",
+            "artifact_refs",
+            "rubric_snapshot",
+            "evidence_hash",
+            "created_at",
+        ]
+
+
 class EvidenceReviewSerializer(serializers.ModelSerializer):
     attempt = AssessmentAttemptSerializer()
     competencies = serializers.StringRelatedField(many=True)
     activity = serializers.SerializerMethodField()
+    mastery_trail = MasteryEvidenceTrailEntrySerializer(many=True, read_only=True)
 
     class Meta:
         model = Evidence
@@ -110,6 +132,7 @@ class EvidenceReviewSerializer(serializers.ModelSerializer):
             "state",
             "source_ref",
             "activity",
+            "mastery_trail",
             "updated_at",
         ]
 

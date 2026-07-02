@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -14,6 +15,7 @@ from .models import (
     DegreePlan,
     Evidence,
     LearningUnit,
+    MasteryEvidenceTrailEntry,
     Program,
     StudentProfile,
 )
@@ -519,43 +521,43 @@ class CurriculumDomainObjectTests(TestCase):
 
 class EvidenceReviewTests(TestCase):
     def setUp(self):
-        user = get_user_model().objects.create_user(
+        self.user = get_user_model().objects.create_user(
             username="avery",
             first_name="Avery",
             last_name="Johnson",
         )
-        student = StudentProfile.objects.create(
-            user=user,
+        self.student = StudentProfile.objects.create(
+            user=self.user,
             program_name="B.S. Cloud Computing",
             external_ref="student:Avery",
         )
-        course = Course.objects.create(code="D338", title="Cloud Architecture")
-        competency = Competency.objects.create(
+        self.course = Course.objects.create(code="D338", title="Cloud Architecture")
+        self.competency = Competency.objects.create(
             key="cloud.tradeoffs",
             title="Document tradeoffs",
             plain_language="Document architecture tradeoffs and failure modes.",
         )
-        competency.courses.add(course)
-        assessment = Assessment.objects.create(
-            course=course,
+        self.competency.courses.add(self.course)
+        self.assessment = Assessment.objects.create(
+            course=self.course,
             title="Architecture design task",
             assessment_type="Performance",
         )
-        assessment.competencies.add(competency)
-        attempt = AssessmentAttempt.objects.create(
-            assessment=assessment,
-            student=student,
+        self.assessment.competencies.add(self.competency)
+        self.attempt = AssessmentAttempt.objects.create(
+            assessment=self.assessment,
+            student=self.student,
             state=AssessmentAttemptState.SUBMITTED,
             attempt_number=1,
             result_source="assessment-vendor",
         )
-        evidence = Evidence.objects.create(
-            student=student,
-            attempt=attempt,
+        self.evidence = Evidence.objects.create(
+            student=self.student,
+            attempt=self.attempt,
             state=CompetencyState.UNDER_REVIEW,
             source_ref="SUB-1042",
         )
-        evidence.competencies.add(competency)
+        self.evidence.competencies.add(self.competency)
         AuditEvent.objects.create(
             actor_id="student:Avery",
             subject_id="SUB-1042",
@@ -579,6 +581,77 @@ class EvidenceReviewTests(TestCase):
         self.assertEqual(evidence["competencies"], ["Document tradeoffs"])
         self.assertEqual(evidence["attempt"]["assessment"]["course"]["code"], "D338")
         self.assertEqual(evidence["activity"][0]["action"], "assessment.submitted")
+
+    def test_demonstrated_mastery_creates_immutable_evidence_trail(self):
+        self.evidence.state = CompetencyState.DEMONSTRATED
+        self.evidence.save()
+
+        entries = MasteryEvidenceTrailEntry.create_for_demonstrated_evidence(
+            evidence=self.evidence,
+            actor_id="evaluator:Priya",
+            source_system="assessment-vendor",
+            correlation_id="result-1042",
+            artifact_refs=["architecture-diagram.pdf", "tradeoff-analysis.docx"],
+            rubric_snapshot={"rubric": "Architecture design task", "score": "passed"},
+        )
+
+        self.assertEqual(len(entries), 1)
+        entry = entries[0]
+        self.assertEqual(entry.student, self.student)
+        self.assertEqual(entry.attempt, self.attempt)
+        self.assertEqual(entry.competency, self.competency)
+        self.assertEqual(entry.source_ref, "SUB-1042")
+        self.assertEqual(len(entry.evidence_hash), 64)
+
+        entry.actor_id = "evaluator:Changed"
+        with self.assertRaisesMessage(ValidationError, "immutable after creation"):
+            entry.save()
+
+        with self.assertRaisesMessage(ValidationError, "cannot be deleted"):
+            entry.delete()
+
+        with self.assertRaisesMessage(ValidationError, "immutable after creation"):
+            MasteryEvidenceTrailEntry.objects.filter(pk=entry.pk).update(actor_id="evaluator:Bulk")
+
+        with self.assertRaisesMessage(ValidationError, "cannot be deleted"):
+            MasteryEvidenceTrailEntry.objects.filter(pk=entry.pk).delete()
+
+    def test_mastery_evidence_trail_requires_demonstrated_state(self):
+        with self.assertRaisesMessage(ValidationError, "require demonstrated evidence"):
+            MasteryEvidenceTrailEntry.create_for_demonstrated_evidence(
+                evidence=self.evidence,
+                actor_id="evaluator:Priya",
+                source_system="assessment-vendor",
+                correlation_id="result-1042",
+            )
+
+    def test_evidence_review_exposes_demonstrated_mastery_trail(self):
+        self.evidence.state = CompetencyState.DEMONSTRATED
+        self.evidence.save()
+        MasteryEvidenceTrailEntry.create_for_demonstrated_evidence(
+            evidence=self.evidence,
+            actor_id="evaluator:Priya",
+            source_system="assessment-vendor",
+            correlation_id="result-1042",
+            artifact_refs=["architecture-diagram.pdf"],
+            rubric_snapshot={"rubric": "Architecture design task"},
+        )
+
+        response = self.client.get(
+            reverse("evidence-review"),
+            headers={"X-Night-Owl-Role": "evaluator"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        mastery_trail = response.json()["results"][0]["mastery_trail"]
+        self.assertEqual(len(mastery_trail), 1)
+        self.assertEqual(mastery_trail[0]["competency"], "Document tradeoffs")
+        self.assertEqual(mastery_trail[0]["source_ref"], "SUB-1042")
+        self.assertEqual(mastery_trail[0]["actor_id"], "evaluator:Priya")
+        self.assertEqual(mastery_trail[0]["source_system"], "assessment-vendor")
+        self.assertEqual(mastery_trail[0]["correlation_id"], "result-1042")
+        self.assertEqual(mastery_trail[0]["artifact_refs"], ["architecture-diagram.pdf"])
+        self.assertEqual(len(mastery_trail[0]["evidence_hash"]), 64)
 
     def test_student_cannot_access_evidence_review(self):
         response = self.client.get(

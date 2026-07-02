@@ -1,5 +1,10 @@
+import hashlib
+import json
+
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 
 
 class TimestampedModel(models.Model):
@@ -162,6 +167,97 @@ class Evidence(TimestampedModel):
     competencies = models.ManyToManyField(Competency, related_name="evidence")
     state = models.CharField(max_length=40, choices=CompetencyState.choices)
     source_ref = models.CharField(max_length=160)
+
+
+class ImmutableEvidenceTrailQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError("Mastery evidence trail entries are immutable after creation.")
+
+    def delete(self):
+        raise ValidationError("Mastery evidence trail entries cannot be deleted.")
+
+
+class MasteryEvidenceTrailEntry(models.Model):
+    objects = ImmutableEvidenceTrailQuerySet.as_manager()
+
+    evidence = models.ForeignKey(Evidence, on_delete=models.PROTECT, related_name="mastery_trail")
+    student = models.ForeignKey(StudentProfile, on_delete=models.PROTECT, related_name="mastery_trail")
+    attempt = models.ForeignKey(AssessmentAttempt, on_delete=models.PROTECT, related_name="mastery_trail")
+    competency = models.ForeignKey(Competency, on_delete=models.PROTECT, related_name="mastery_trail")
+    source_ref = models.CharField(max_length=160)
+    demonstrated_at = models.DateTimeField(default=timezone.now)
+    actor_id = models.CharField(max_length=120)
+    source_system = models.CharField(max_length=80)
+    correlation_id = models.CharField(max_length=120)
+    artifact_refs = models.JSONField(default=list, blank=True)
+    rubric_snapshot = models.JSONField(default=dict, blank=True)
+    evidence_hash = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-demonstrated_at", "-id"]
+
+    @classmethod
+    def create_for_demonstrated_evidence(
+        cls,
+        *,
+        evidence: Evidence,
+        actor_id: str,
+        source_system: str,
+        correlation_id: str,
+        artifact_refs: list[str] | None = None,
+        rubric_snapshot: dict | None = None,
+    ) -> list["MasteryEvidenceTrailEntry"]:
+        if evidence.state != CompetencyState.DEMONSTRATED:
+            raise ValidationError("Mastery evidence trail entries require demonstrated evidence.")
+
+        demonstrated_at = timezone.now()
+        entries = []
+        for competency in evidence.competencies.all():
+            entry = cls(
+                evidence=evidence,
+                student=evidence.student,
+                attempt=evidence.attempt,
+                competency=competency,
+                source_ref=evidence.source_ref,
+                demonstrated_at=demonstrated_at,
+                actor_id=actor_id,
+                source_system=source_system,
+                correlation_id=correlation_id,
+                artifact_refs=artifact_refs or [],
+                rubric_snapshot=rubric_snapshot or {},
+            )
+            entry.evidence_hash = entry._calculate_hash()
+            entry.save()
+            entries.append(entry)
+        return entries
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError("Mastery evidence trail entries are immutable after creation.")
+        if not self.evidence_hash:
+            self.evidence_hash = self._calculate_hash()
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Mastery evidence trail entries cannot be deleted.")
+
+    def _calculate_hash(self) -> str:
+        payload = {
+            "evidence_id": self.evidence_id,
+            "student_id": self.student_id,
+            "attempt_id": self.attempt_id,
+            "competency_id": self.competency_id,
+            "source_ref": self.source_ref,
+            "demonstrated_at": self.demonstrated_at.isoformat(),
+            "actor_id": self.actor_id,
+            "source_system": self.source_system,
+            "correlation_id": self.correlation_id,
+            "artifact_refs": self.artifact_refs,
+            "rubric_snapshot": self.rubric_snapshot,
+        }
+        encoded_payload = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+        return hashlib.sha256(encoded_payload).hexdigest()
 
 
 class LearningEvent(models.Model):
