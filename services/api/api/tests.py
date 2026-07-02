@@ -17,6 +17,7 @@ from .models import (
     Program,
     StudentProfile,
 )
+from .serializers import CompetencySerializer
 
 
 class HealthTests(TestCase):
@@ -452,6 +453,41 @@ class CurriculumDomainObjectTests(TestCase):
         self.assertEqual(
             sorted(response.json()["competencies"]),
             ["Design resilient workloads", "Secure cloud access"],
+        )
+
+    def test_competency_can_map_to_many_learning_units_and_assessments(self):
+        secondary_learning_unit = LearningUnit.objects.create(
+            course=self.course,
+            key="cloud.resilience.review",
+            title="Resilience scenario review",
+            description="Practice selecting recovery patterns for cloud failure scenarios.",
+        )
+        secondary_learning_unit.competencies.add(self.competency)
+        secondary_assessment = Assessment.objects.create(
+            course=self.course,
+            title="Resilience objective check",
+            assessment_type="Objective",
+        )
+        secondary_assessment.competencies.add(self.competency)
+
+        self.assertEqual(
+            list(self.competency.learning_units.order_by("key").values_list("title", flat=True)),
+            ["Fault domains and recovery objectives", "Resilience scenario review"],
+        )
+        self.assertEqual(
+            list(self.competency.assessments.order_by("title").values_list("title", flat=True)),
+            ["Architecture design task", "Resilience objective check"],
+        )
+
+        payload = CompetencySerializer(self.competency).data
+
+        self.assertEqual(
+            sorted(learning_unit["key"] for learning_unit in payload["learning_units"]),
+            ["cloud.resilience.review", "cloud.resilience.unit"],
+        )
+        self.assertEqual(
+            sorted(assessment["title"] for assessment in payload["assessments"]),
+            ["Architecture design task", "Resilience objective check"],
         )
 
 

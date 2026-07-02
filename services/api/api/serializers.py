@@ -38,13 +38,28 @@ class CourseSerializer(serializers.ModelSerializer):
         fields = ["id", "code", "title", "description", "program", "competencies", "learning_units"]
 
 
+class CompetencyAssessmentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Assessment
+        fields = ["id", "title", "assessment_type"]
+
+
 class CompetencySerializer(serializers.ModelSerializer):
     courses = serializers.StringRelatedField(many=True)
     learning_units = LearningUnitSerializer(many=True, read_only=True)
+    assessments = CompetencyAssessmentSerializer(many=True, read_only=True)
 
     class Meta:
         model = Competency
-        fields = ["id", "key", "title", "plain_language", "courses", "learning_units"]
+        fields = [
+            "id",
+            "key",
+            "title",
+            "plain_language",
+            "courses",
+            "learning_units",
+            "assessments",
+        ]
 
 
 class DegreePlanItemSerializer(serializers.ModelSerializer):
