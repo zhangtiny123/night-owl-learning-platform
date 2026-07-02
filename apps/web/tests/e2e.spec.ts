@@ -208,6 +208,9 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByRole("region", { name: /REQ-031 human-supported role tools evidence/i })).toBeVisible();
   await expect(page.getByText(/mentor: mentor intervention planner/i)).toBeVisible();
   await expect(page.getByText(/evaluator: evaluator decision workbench/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-036 academic action audit evidence/i })).toBeVisible();
+  await expect(page.getByText(/assessment submission and results/i)).toBeVisible();
+  await expect(page.getByText(/event_id, actor_id, subject_id, timestamp, source_service, correlation_id - REQ-036:assessment-actions/i)).toBeVisible();
   await expect(page.getByText(/learningcontentgateway v1/i)).toBeVisible();
   await expect(page.getByText(/cached course outline fallback - active/i)).toBeVisible();
   await expect(page.getByText(/course_resource_day, learning_activity_event/i)).toBeVisible();

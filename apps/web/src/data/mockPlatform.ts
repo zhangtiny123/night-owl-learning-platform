@@ -828,6 +828,30 @@ export const apiFirstBackendApiEvidence = [
   }
 ];
 
+export const academicActionAuditEvidence = [
+  {
+    actionGroup: "Assessment submission and results",
+    eventTypes: ["assessment.eligibility_checked", "assessment.submitted", "assessment.result_received", "assessment.coaching_report_available"],
+    traceFields: ["event_id", "actor_id", "subject_id", "timestamp", "source_service", "correlation_id"],
+    evidence: "Assessment eligibility, submissions, evaluator results, and coaching reports are written as canonical audit events with actor, subject, source, time, and correlation metadata.",
+    trace: "REQ-036:assessment-actions"
+  },
+  {
+    actionGroup: "Competency and degree-plan changes",
+    eventTypes: ["competency.state_changed", "degree_plan.course_added", "degree_plan.course_completed", "degree_plan.acceleration_requested"],
+    traceFields: ["event_id", "actor_id", "subject_id", "timestamp", "source_service", "correlation_id"],
+    evidence: "Competency state transitions and degree-plan changes are traceable from the admin event stream back to the initiating actor and affected academic record.",
+    trace: "REQ-036:progress-actions"
+  },
+  {
+    actionGroup: "Learning and mentoring activity",
+    eventTypes: ["course.opened", "learning_unit.started", "learning_unit.completed", "resource.viewed", "mentor.student_contacted"],
+    traceFields: ["event_id", "actor_id", "subject_id", "timestamp", "source_service", "correlation_id"],
+    evidence: "Learning-resource activity and mentor contact actions share the same canonical audit contract, so academic support decisions can be reconstructed during review.",
+    trace: "REQ-036:learning-support-actions"
+  }
+];
+
 export const staffAuthorizationScopes = {
   mentor: ["Assigned roster", "Degree plan summary", "Assessment blockers", "Support case status"],
   instructor: ["Assigned courses", "Instructional domains", "Assessment faculty teams", "Competency readiness", "Assessment status", "Course engagement metrics"],
@@ -982,6 +1006,16 @@ export const canonicalEvents: CanonicalEvent[] = [
     correlationId: "seed-assessment-001"
   }),
   createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000018",
+    eventType: "assessment.eligibility_checked",
+    actorId: "assessment-ops:Jordan",
+    subjectId: "assessment:pa-cloud",
+    timestamp: "2026-07-02T14:11:45Z",
+    sourceService: "assessment-vendor-adapter",
+    correlationId: "seed-assessment-002",
+    payload: { eligible: true, policy_gate: "artifacts_uploaded" }
+  }),
+  createCanonicalEvent({
     eventId: "00000000-0000-4000-8000-000000000008",
     eventType: "assessment.submitted",
     actorId: "student:Avery",
@@ -1000,6 +1034,16 @@ export const canonicalEvents: CanonicalEvent[] = [
     sourceService: "assessment-vendor-adapter",
     correlationId: "seed-assessment-003",
     payload: { normalized_score: 88, passed: true }
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000019",
+    eventType: "assessment.coaching_report_available",
+    actorId: "system",
+    subjectId: "SUB-1042",
+    timestamp: "2026-07-02T14:12:45Z",
+    sourceService: "night-owl-api",
+    correlationId: "seed-assessment-003",
+    payload: { report_type: "rubric_feedback", evaluator_visible: true }
   }),
   createCanonicalEvent({
     eventId: "00000000-0000-4000-8000-000000000010",
@@ -1078,6 +1122,6 @@ export const canonicalEvents: CanonicalEvent[] = [
   })
 ];
 
-export const auditEvents = canonicalEvents.slice(0, 13).map(canonicalEventToAuditLog);
+export const auditEvents = canonicalEvents.slice(0, 15).map(canonicalEventToAuditLog);
 
-export const platformEvents = canonicalEvents.slice(13).map(canonicalEventToAuditLog);
+export const platformEvents = canonicalEvents.slice(15).map(canonicalEventToAuditLog);

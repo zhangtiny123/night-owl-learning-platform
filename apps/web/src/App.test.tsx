@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 import {
   auditEvents,
+  academicActionAuditEvidence,
   apiFirstBackendApiEvidence,
   canonicalEvents,
   competencyFirstProgressPolicy,
@@ -530,5 +531,37 @@ describe("App", () => {
     expect(screen.getByText("Mobile app: Student workspace API")).toBeInTheDocument();
     expect(screen.getByText("Staff tools: Staff workbench API")).toBeInTheDocument();
     expect(screen.getByText("Integrations: Integration operations API")).toBeInTheDocument();
+  });
+
+  it("traces academic actions for audit readiness under REQ-036", async () => {
+    expect(academicActionAuditEvidence.map((item) => item.trace)).toEqual([
+      "REQ-036:assessment-actions",
+      "REQ-036:progress-actions",
+      "REQ-036:learning-support-actions"
+    ]);
+    expect(academicActionAuditEvidence.every((item) =>
+      ["event_id", "actor_id", "subject_id", "timestamp", "source_service", "correlation_id"].every((field) =>
+        item.traceFields.includes(field)
+      )
+    )).toBe(true);
+
+    const academicEventTypes = new Set(academicActionAuditEvidence.flatMap((item) => item.eventTypes));
+    const academicEvents = canonicalEvents.filter((event) => academicEventTypes.has(event.event_type));
+
+    expect(academicEvents.length).toBeGreaterThanOrEqual(academicEventTypes.size);
+    expect(academicEvents.every((event) => event.event_id.length > 0)).toBe(true);
+    expect(academicEvents.every((event) => event.actor_id.length > 0)).toBe(true);
+    expect(academicEvents.every((event) => event.subject_id.length > 0)).toBe(true);
+    expect(academicEvents.every((event) => Number.isFinite(Date.parse(event.timestamp)))).toBe(true);
+    expect(academicEvents.every((event) => event.source_service.length > 0)).toBe(true);
+    expect(academicEvents.every((event) => event.correlation_id.length > 0)).toBe(true);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    expect(await screen.findByRole("region", { name: /REQ-036 academic action audit evidence/i })).toBeInTheDocument();
+    expect(screen.getByText("Assessment submission and results")).toBeInTheDocument();
+    expect(screen.getByText("Competency and degree-plan changes")).toBeInTheDocument();
+    expect(screen.getByText("Learning and mentoring activity")).toBeInTheDocument();
+    expect(screen.getByText(/event_id, actor_id, subject_id, timestamp, source_service, correlation_id - REQ-036:assessment-actions/i)).toBeInTheDocument();
   });
 });

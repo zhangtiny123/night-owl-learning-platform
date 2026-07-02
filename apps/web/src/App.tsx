@@ -40,6 +40,7 @@ import { openEdxLearningContentGateway, type CourseOutline } from "./data/learni
 import {
   analyticsHealth,
   academicOperationsAdministrators,
+  academicActionAuditEvidence,
   apiFirstBackendApiEvidence,
   assessmentFacultyTeams,
   assessmentOperationsTeams,
@@ -2539,6 +2540,22 @@ function PlatformHealth() {
               <p className="font-semibold">{item.consumer}: {item.apiSurface}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{item.endpoints.join(", ")} - {item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-036 academic action audit evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Academic action audit traceability</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Academic actions are written as canonical audit records with required actor, subject, timestamp, source, correlation, and event identifiers.
+        </p>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+          {academicActionAuditEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.actionGroup}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.eventTypes.join(", ")}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{item.traceFields.join(", ")} - {item.trace}</p>
             </div>
           ))}
         </div>
