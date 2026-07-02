@@ -339,6 +339,22 @@ test("student dashboard exposes loading empty error and degraded analytics state
   await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
   await expect(page.getByText(/submit performance assessment/i)).toBeVisible();
   await expect(page.getByRole("status", { name: /analytics degraded/i })).toBeVisible();
+  await expect(page.getByRole("status", { name: /analytics recommendations unavailable/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /upload artifacts/i })).toBeEnabled();
+});
+
+test("dashboard remains usable when analytics recommendations are unavailable", async ({ page }) => {
+  await page.goto("/?analyticsRecommendations=unavailable");
+  await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
+  await expect(page.getByText(/submit performance assessment/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: /upload artifacts/i })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /open course/i }).first()).toBeEnabled();
+  await expect(page.getByRole("region", { name: /REQ-044 urgent blocker priority queue/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i })).toBeVisible();
+  await expect(page.getByRole("status", { name: /analytics recommendations unavailable/i })).toBeVisible();
+  await expect(page.getByText(/core dashboard actions remain available from local student state/i)).toBeVisible();
+  await expect(page.getByText("REQ-047:analytics-recommendations-isolated", { exact: true })).toBeVisible();
+  await expect(page.getByText("REQ-047:dashboard-usable-fallback", { exact: true })).toBeVisible();
 });
 
 test("navigation uses paths and exposes admin role management", async ({ page }) => {

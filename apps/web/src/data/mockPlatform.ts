@@ -128,6 +128,19 @@ export const studentDashboardPersonalizationTraceEvidence = [
   }
 ];
 
+export const dashboardNoncriticalServiceTraceEvidence = [
+  {
+    capability: "Analytics recommendation isolation",
+    evidence: "Student dashboard isolates analytics recommendation failures from core progress, next-action, course, blocker, upcoming-task, and support workflows.",
+    trace: "REQ-047:analytics-recommendations-isolated"
+  },
+  {
+    capability: "Usable fallback",
+    evidence: "When analytics recommendations are unavailable, the dashboard shows a nonblocking fallback message while local student-state actions remain available.",
+    trace: "REQ-047:dashboard-usable-fallback"
+  }
+];
+
 export const currentTermCourseSummaryTraceEvidence = [
   {
     capability: "Current term dates",

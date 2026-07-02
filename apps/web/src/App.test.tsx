@@ -8,6 +8,7 @@ import {
   canonicalEvents,
   competencyFirstProgressPolicy,
   currentTermCourseSummaryTraceEvidence,
+  dashboardNoncriticalServiceTraceEvidence,
   dashboardCoreStudentStatePerformance,
   dashboardCoreStudentStateTraceEvidence,
   getCoreStudentDashboardState,
@@ -187,6 +188,31 @@ describe("App", () => {
     expect(screen.getByText(/what should i do next\?/i)).toBeInTheDocument();
     expect(screen.getByText(/submit performance assessment/i)).toBeInTheDocument();
     expect(screen.getByRole("status", { name: /analytics degraded/i })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: /analytics recommendations unavailable/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /upload artifacts/i })).toBeEnabled();
+  });
+
+  it("keeps the dashboard usable when analytics recommendations are unavailable", () => {
+    expect(dashboardNoncriticalServiceTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-047:analytics-recommendations-isolated",
+      "REQ-047:dashboard-usable-fallback"
+    ]);
+    expect(dashboardNoncriticalServiceTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    window.history.pushState({}, "", "/?analyticsRecommendations=unavailable");
+    render(<App />);
+
+    expect(screen.getByText(/what should i do next\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/submit performance assessment/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /upload artifacts/i })).toBeEnabled();
+    expect(screen.getAllByRole("button", { name: /open course/i }).some((button) => !button.hasAttribute("disabled"))).toBe(true);
+    expect(screen.getByRole("region", { name: /REQ-044 urgent blocker priority queue/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: /analytics recommendations unavailable/i })).toBeInTheDocument();
+    expect(screen.getByText(/core dashboard actions remain available from local student state/i)).toBeInTheDocument();
+    expect(screen.getByText(/use core dashboard actions/i)).toBeInTheDocument();
+    expect(screen.getByText(/REQ-047:analytics-recommendations-isolated/i)).toBeInTheDocument();
+    expect(screen.getByText(/REQ-047:dashboard-usable-fallback/i)).toBeInTheDocument();
   });
 
   it("traces student dashboard acceptance evidence for REQ-039", async () => {

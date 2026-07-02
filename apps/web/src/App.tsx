@@ -48,6 +48,7 @@ import {
   curriculumAuthorAssignments,
   curriculumDesignReviews,
   currentTermCourseSummaryTraceEvidence,
+  dashboardNoncriticalServiceTraceEvidence,
   dashboardCoreStudentStatePerformance,
   dashboardCoreStudentStateTraceEvidence,
   type AssessmentSubmission,
@@ -197,6 +198,7 @@ function statusTone(status: string) {
 }
 
 type DashboardState = "ready" | "loading" | "empty" | "error" | "degraded";
+type NoncriticalServiceState = "available" | "unavailable";
 type StudentNextStep = {
   actionLabel: string;
   buttonLabel: string;
@@ -218,7 +220,9 @@ type StudentDashboardPersonalization = {
   termContext: string;
   courseStatusContext: string;
   assessmentStateContext: string;
+  recommendationsServiceState: NoncriticalServiceState;
   recommendations: PersonalizationRecommendation[];
+  serviceMessage?: string;
 };
 
 function getInitialPath() {
@@ -228,6 +232,11 @@ function getInitialPath() {
 function getDashboardState(): DashboardState {
   const state = new URLSearchParams(window.location.search).get("dashboardState");
   return ["loading", "empty", "error", "degraded"].includes(state ?? "") ? (state as DashboardState) : "ready";
+}
+
+function getAnalyticsRecommendationsState(): NoncriticalServiceState {
+  const state = new URLSearchParams(window.location.search).get("analyticsRecommendations");
+  return state === "unavailable" ? "unavailable" : "available";
 }
 
 function getRoleFromPath(path: string): Role {
@@ -671,6 +680,7 @@ function StudentDashboard({
   }
 
   const nextStep = getStudentNextStep(state);
+  const recommendationsState = state === "degraded" ? "unavailable" : getAnalyticsRecommendationsState();
 
   return (
     <>
@@ -712,7 +722,7 @@ function StudentDashboard({
       ) : null}
 
       <UrgentBlockerPriorityQueue />
-      <StudentDashboardPersonalizationPanel personalization={getStudentDashboardPersonalization()} />
+      <StudentDashboardPersonalizationPanel personalization={getStudentDashboardPersonalization(recommendationsState)} />
       <DashboardCoreStudentStatePanel coreState={getCoreStudentDashboardState()} />
 
       <CourseAndPlan
@@ -776,7 +786,9 @@ function DashboardCoreStudentStatePanel({ coreState }: { coreState: ReturnType<t
   );
 }
 
-function getStudentDashboardPersonalization(): StudentDashboardPersonalization {
+function getStudentDashboardPersonalization(
+  recommendationsServiceState: NoncriticalServiceState = "available"
+): StudentDashboardPersonalization {
   const currentTermCourses = degreePlan.filter((item) => item.term === "Current term");
   const readyCourses = courses.filter((course) => course.status === "Ready for Assessment");
   const activeCourses = courses.filter((course) => course.status === "Active");
@@ -786,6 +798,19 @@ function getStudentDashboardPersonalization(): StudentDashboardPersonalization {
   const inReviewAssessments = assessments.filter((assessment) => assessment.status === "In Review");
 
   const recommendations: PersonalizationRecommendation[] = [];
+
+  if (recommendationsServiceState === "unavailable") {
+    return {
+      assessmentStateContext: `${submittedAssessments.length} submitted, ${eligibleAssessments.length} eligible, ${inReviewAssessments.length} in review`,
+      courseStatusContext: `${activeCourses.length} active, ${readyCourses.length} ready for assessment, ${blockedCourses.length} blocked`,
+      programContext: `${student.program} - ${student.programModel}`,
+      recommendations,
+      recommendationsServiceState,
+      roleContext: "Student role workspace",
+      serviceMessage: "Analytics recommendations are unavailable. Core dashboard actions remain available from local student state.",
+      termContext: `${formatTermDate(student.termStart)} to ${formatTermDate(student.termEnd)} with ${currentTermCourses.length} current-term courses`
+    };
+  }
 
   if (submittedAssessments.length > 0) {
     recommendations.push({
@@ -822,6 +847,7 @@ function getStudentDashboardPersonalization(): StudentDashboardPersonalization {
     courseStatusContext: `${activeCourses.length} active, ${readyCourses.length} ready for assessment, ${blockedCourses.length} blocked`,
     programContext: `${student.program} - ${student.programModel}`,
     recommendations,
+    recommendationsServiceState,
     roleContext: "Student role workspace",
     termContext: `${formatTermDate(student.termStart)} to ${formatTermDate(student.termEnd)} with ${currentTermCourses.length} current-term courses`
   };
@@ -849,6 +875,17 @@ function StudentDashboardPersonalizationPanel({
       <p className="mt-1 text-sm text-muted-foreground">
         Dashboard content is tailored from student role, program, term window, course status, and assessment state.
       </p>
+      {personalization.recommendationsServiceState === "unavailable" ? (
+        <Alert aria-label="Analytics recommendations unavailable" className="mt-4" tone="warning">
+          <div className="flex gap-3">
+            <WifiOff className="mt-1 shrink-0 text-warning" aria-hidden="true" />
+            <div>
+              <h3 className="font-semibold">Analytics recommendations unavailable</h3>
+              <p className="mt-1 text-sm text-foreground">{personalization.serviceMessage}</p>
+            </div>
+          </div>
+        </Alert>
+      ) : null}
       <dl className="mt-4 grid gap-3 md:grid-cols-5">
         {contextItems.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.label}>
@@ -858,7 +895,7 @@ function StudentDashboardPersonalizationPanel({
         ))}
       </dl>
       <div className="mt-4 grid gap-3 lg:grid-cols-3">
-        {personalization.recommendations.map((recommendation) => (
+        {personalization.recommendations.length > 0 ? personalization.recommendations.map((recommendation) => (
           <article className="rounded-md border border-border p-3" key={recommendation.id}>
             <div className="flex items-start justify-between gap-3">
               <h3 className="font-semibold">{recommendation.title}</h3>
@@ -866,10 +903,20 @@ function StudentDashboardPersonalizationPanel({
             </div>
             <p className="mt-2 text-sm text-muted-foreground">{recommendation.detail}</p>
           </article>
-        ))}
+        )) : (
+          <article className="rounded-md border border-border p-3">
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="font-semibold">Use core dashboard actions</h3>
+              <Badge tone="warning">Local fallback</Badge>
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Continue with the next best action, urgent blockers, active courses, upcoming tasks, and support contacts while recommendations recover.
+            </p>
+          </article>
+        )}
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-3">
-        {studentDashboardPersonalizationTraceEvidence.map((item) => (
+        {[...studentDashboardPersonalizationTraceEvidence, ...dashboardNoncriticalServiceTraceEvidence].map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
