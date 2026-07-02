@@ -14,6 +14,7 @@ import {
   platformEvents,
   platformReliabilityEvidence,
   publicOpenEdxDiscussionEvidence,
+  studentDashboardPersonalizationTraceEvidence,
   studentDashboardTraceEvidence,
   studentJourneyObservability,
   urgentBlockerPriorityTraceEvidence,
@@ -56,6 +57,20 @@ describe("App", () => {
     expect(screen.getByText(/REQ-039:next-best-action/i)).toBeInTheDocument();
     expect(screen.getByText(/REQ-039:course-plan-access/i)).toBeInTheDocument();
     expect(screen.getByText(/REQ-039:support-context/i)).toBeInTheDocument();
+    const personalizedDashboard = within(screen.getByRole("region", { name: /REQ-045 personalized dashboard content/i }));
+    expect(personalizedDashboard.getByRole("heading", { name: /personalized dashboard content/i })).toBeInTheDocument();
+    expect(personalizedDashboard.getByText(/dashboard content is tailored from student role, program, term window, course status, and assessment state/i)).toBeInTheDocument();
+    expect(personalizedDashboard.getByText("Student role workspace")).toBeInTheDocument();
+    expect(personalizedDashboard.getByText(/B\.S\. Cloud Computing - Competency-based degree program/i)).toBeInTheDocument();
+    expect(personalizedDashboard.getByText(/June 1, 2026 to November 30, 2026 with 3 current-term courses/i)).toBeInTheDocument();
+    expect(personalizedDashboard.getByText(/1 active, 1 ready for assessment, 1 blocked/i)).toBeInTheDocument();
+    expect(personalizedDashboard.getByText(/1 submitted, 1 eligible, 1 in review/i)).toBeInTheDocument();
+    expect(personalizedDashboard.getByText(/track submitted performance assessment/i)).toBeInTheDocument();
+    expect(personalizedDashboard.getByText(/schedule eligible objective assessment/i)).toBeInTheDocument();
+    expect(personalizedDashboard.getByText(/clear blocked current-term course/i)).toBeInTheDocument();
+    expect(personalizedDashboard.getByText(/REQ-045:role-program-context/i)).toBeInTheDocument();
+    expect(personalizedDashboard.getByText(/REQ-045:term-course-status-targeting/i)).toBeInTheDocument();
+    expect(personalizedDashboard.getByText(/REQ-045:assessment-state-targeting/i)).toBeInTheDocument();
     expect(screen.getByText(/assessment: submitted/i)).toBeInTheDocument();
     expect(screen.getByText(/remaining requirements for an online competency-based degree program/i)).toBeInTheDocument();
     const termSummary = within(screen.getByRole("region", { name: /REQ-040 current term course summary/i }));
@@ -189,6 +204,22 @@ describe("App", () => {
     expect(screen.getByText(/dashboard computes a student-facing next action/i)).toBeInTheDocument();
     expect(screen.getByText(/dashboard exposes active courses, remaining degree-plan requirements/i)).toBeInTheDocument();
     expect(screen.getByText(/dashboard surfaces mentor, assessment, technical, accessibility/i)).toBeInTheDocument();
+  });
+
+  it("traces personalized dashboard content for REQ-045", () => {
+    expect(studentDashboardPersonalizationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-045:role-program-context",
+      "REQ-045:term-course-status-targeting",
+      "REQ-045:assessment-state-targeting"
+    ]);
+    expect(studentDashboardPersonalizationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const personalizedDashboard = within(screen.getByRole("region", { name: /REQ-045 personalized dashboard content/i }));
+    expect(personalizedDashboard.getByText(/signed-in Student role, B\.S\. Cloud Computing program/i)).toBeInTheDocument();
+    expect(personalizedDashboard.getByText(/active courses, ready-for-assessment courses, blocked courses/i)).toBeInTheDocument();
+    expect(personalizedDashboard.getByText(/submitted performance assessments, eligible objective assessments/i)).toBeInTheDocument();
   });
 
   it("traces current term date and course count evidence for REQ-040", () => {

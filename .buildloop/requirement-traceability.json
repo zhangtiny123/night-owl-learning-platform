@@ -126,6 +126,18 @@
       ]
     },
     {
+      "id": "REQ-045",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "system personalizes dashboard content using student role, program, term, course status, and assessment state.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#studentDashboardPersonalizationTraceEvidence",
+        "apps/web/src/App.tsx#getStudentDashboardPersonalization",
+        "apps/web/src/App.tsx#StudentDashboardPersonalizationPanel",
+        "apps/web/src/App.test.tsx"
+      ]
+    },
+    {
       "id": "REQ-127",
       "category": "policy",
       "priority": "P1",

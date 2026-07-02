@@ -74,6 +74,7 @@ import {
   selfPacedAcceleration,
   staffAuthorizationScopes,
   student,
+  studentDashboardPersonalizationTraceEvidence,
   studentDashboardTraceEvidence,
   studentJourneyObservability,
   studentSupportTeams,
@@ -200,6 +201,21 @@ type StudentNextStep = {
   disabled?: boolean;
   icon: typeof Home;
   navigateTo?: string;
+};
+type PersonalizationRecommendation = {
+  id: string;
+  title: string;
+  detail: string;
+  source: string;
+  tone: ReturnType<typeof statusTone>;
+};
+type StudentDashboardPersonalization = {
+  roleContext: string;
+  programContext: string;
+  termContext: string;
+  courseStatusContext: string;
+  assessmentStateContext: string;
+  recommendations: PersonalizationRecommendation[];
 };
 
 function getInitialPath() {
@@ -693,6 +709,7 @@ function StudentDashboard({
       ) : null}
 
       <UrgentBlockerPriorityQueue />
+      <StudentDashboardPersonalizationPanel personalization={getStudentDashboardPersonalization()} />
 
       <CourseAndPlan
         onNavigate={onNavigate}
@@ -706,6 +723,111 @@ function StudentDashboard({
       <StudentSupportTeamPanel />
       <StudentSignals />
     </>
+  );
+}
+
+function getStudentDashboardPersonalization(): StudentDashboardPersonalization {
+  const currentTermCourses = degreePlan.filter((item) => item.term === "Current term");
+  const readyCourses = courses.filter((course) => course.status === "Ready for Assessment");
+  const activeCourses = courses.filter((course) => course.status === "Active");
+  const blockedCourses = courses.filter((course) => course.status === "Blocked");
+  const submittedAssessments = assessments.filter((assessment) => assessment.status === "Submitted");
+  const eligibleAssessments = assessments.filter((assessment) => assessment.status === "Eligible");
+  const inReviewAssessments = assessments.filter((assessment) => assessment.status === "In Review");
+
+  const recommendations: PersonalizationRecommendation[] = [];
+
+  if (submittedAssessments.length > 0) {
+    recommendations.push({
+      id: "submitted-assessment",
+      title: "Track submitted performance assessment",
+      detail: `${submittedAssessments[0].course} is submitted; watch evaluator feedback before starting another major assessment task.`,
+      source: "Assessment state: Submitted",
+      tone: "warning"
+    });
+  }
+
+  if (eligibleAssessments.length > 0) {
+    recommendations.push({
+      id: "eligible-assessment",
+      title: "Schedule eligible objective assessment",
+      detail: `${eligibleAssessments[0].course} is eligible; schedule the assessment after the readiness quiz review is complete.`,
+      source: "Assessment state: Eligible",
+      tone: "info"
+    });
+  }
+
+  if (blockedCourses.length > 0) {
+    recommendations.push({
+      id: "blocked-course",
+      title: "Clear blocked current-term course",
+      detail: `${blockedCourses[0].title} is blocked; resolve the prerequisite evidence before adding new current-term work.`,
+      source: "Course status: Blocked",
+      tone: "danger"
+    });
+  }
+
+  return {
+    assessmentStateContext: `${submittedAssessments.length} submitted, ${eligibleAssessments.length} eligible, ${inReviewAssessments.length} in review`,
+    courseStatusContext: `${activeCourses.length} active, ${readyCourses.length} ready for assessment, ${blockedCourses.length} blocked`,
+    programContext: `${student.program} - ${student.programModel}`,
+    recommendations,
+    roleContext: "Student role workspace",
+    termContext: `${formatTermDate(student.termStart)} to ${formatTermDate(student.termEnd)} with ${currentTermCourses.length} current-term courses`
+  };
+}
+
+function StudentDashboardPersonalizationPanel({
+  personalization
+}: {
+  personalization: StudentDashboardPersonalization;
+}) {
+  const contextItems = [
+    { label: "Role", value: personalization.roleContext },
+    { label: "Program", value: personalization.programContext },
+    { label: "Term", value: personalization.termContext },
+    { label: "Course status", value: personalization.courseStatusContext },
+    { label: "Assessment state", value: personalization.assessmentStateContext }
+  ];
+
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-045 personalized dashboard content">
+      <div className="flex items-center gap-2">
+        <Activity className="text-primary" size={20} aria-hidden="true" />
+        <h2 className="text-xl font-bold">Personalized dashboard content</h2>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Dashboard content is tailored from student role, program, term window, course status, and assessment state.
+      </p>
+      <dl className="mt-4 grid gap-3 md:grid-cols-5">
+        {contextItems.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.label}>
+            <dt className="text-sm text-muted-foreground">{item.label}</dt>
+            <dd className="mt-1 text-sm font-semibold">{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-4 grid gap-3 lg:grid-cols-3">
+        {personalization.recommendations.map((recommendation) => (
+          <article className="rounded-md border border-border p-3" key={recommendation.id}>
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="font-semibold">{recommendation.title}</h3>
+              <Badge tone={recommendation.tone}>{recommendation.source}</Badge>
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">{recommendation.detail}</p>
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-3">
+        {studentDashboardPersonalizationTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 

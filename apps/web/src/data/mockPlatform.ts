@@ -110,6 +110,24 @@ export const studentDashboardTraceEvidence = [
   }
 ];
 
+export const studentDashboardPersonalizationTraceEvidence = [
+  {
+    capability: "Role and program context",
+    evidence: "Student dashboard renders a personalized panel scoped to the signed-in Student role, B.S. Cloud Computing program, and active online competency-based degree model.",
+    trace: "REQ-045:role-program-context"
+  },
+  {
+    capability: "Term and course-status targeting",
+    evidence: "Dashboard recommendations are derived from current-term dates, current-term course enrollment, active courses, ready-for-assessment courses, blocked courses, and remaining requirements.",
+    trace: "REQ-045:term-course-status-targeting"
+  },
+  {
+    capability: "Assessment-state targeting",
+    evidence: "Dashboard prioritizes submitted performance assessments, eligible objective assessments, and in-review assessment states when choosing student-facing next steps.",
+    trace: "REQ-045:assessment-state-targeting"
+  }
+];
+
 export const currentTermCourseSummaryTraceEvidence = [
   {
     capability: "Current term dates",
