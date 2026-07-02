@@ -335,14 +335,53 @@ export const studentSupportTeams = [
   }
 ];
 
-export const blockers = [
+export type StudentBlocker = {
+  id: string;
+  title: string;
+  course?: string;
+  detail: string;
+  owner: string;
+  severity: "Blocked";
+  category: "Academic" | "Operational";
+  priority: number;
+  nextAction: string;
+};
+
+export const blockers: StudentBlocker[] = [
   {
     id: "security-prereq",
     title: "Prerequisite evidence required",
     course: "Managing Cloud Security",
     detail: "Complete the Linux Foundations shell workflow evidence before the security task can advance.",
     owner: "Student",
-    severity: "Blocked"
+    severity: "Blocked",
+    category: "Academic",
+    priority: 1,
+    nextAction: "Complete prerequisite evidence"
+  },
+  {
+    id: "assessment-access",
+    title: "Assessment access case blocks submission",
+    course: "Cloud Architecture",
+    detail: "Upload browser and proctoring screenshots so support can restore assessment access before the performance task deadline.",
+    owner: "Student success support",
+    severity: "Blocked",
+    category: "Operational",
+    priority: 2,
+    nextAction: "Open support task"
+  }
+];
+
+export const urgentBlockerPriorityTraceEvidence = [
+  {
+    capability: "Urgent blocker prioritization",
+    evidence: "Student dashboard renders academic and operational blockers in priority order before active courses, upcoming appointments, support tasks, and lower-priority dashboard content.",
+    trace: "REQ-044:blockers-above-lower-priority"
+  },
+  {
+    capability: "Academic and operational coverage",
+    evidence: "Priority queue includes academic prerequisite blockers and operational assessment-access blockers with owner, course, severity, and next action context.",
+    trace: "REQ-044:academic-operational-blockers"
   }
 ];
 

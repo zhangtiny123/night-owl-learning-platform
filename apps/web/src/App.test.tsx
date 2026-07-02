@@ -16,6 +16,7 @@ import {
   publicOpenEdxDiscussionEvidence,
   studentDashboardTraceEvidence,
   studentJourneyObservability,
+  urgentBlockerPriorityTraceEvidence,
   upcomingStudentItemsTraceEvidence,
   upgradeabilityGuardrails,
   wguPlatformValueEvidence
@@ -80,6 +81,15 @@ describe("App", () => {
     expect(upcomingItems.getByText(/REQ-043:assessment-appointments/i)).toBeInTheDocument();
     expect(upcomingItems.getByText(/REQ-043:mentor-meetings/i)).toBeInTheDocument();
     expect(upcomingItems.getByText(/REQ-043:support-tasks/i)).toBeInTheDocument();
+    const urgentBlockers = screen.getByRole("region", { name: /REQ-044 urgent blocker priority queue/i });
+    expect(urgentBlockers).toHaveTextContent(/priority 1 - academic blocker/i);
+    expect(urgentBlockers).toHaveTextContent(/prerequisite evidence required/i);
+    expect(urgentBlockers).toHaveTextContent(/priority 2 - operational blocker/i);
+    expect(urgentBlockers).toHaveTextContent(/assessment access case blocks submission/i);
+    expect(urgentBlockers).toHaveTextContent(/REQ-044:blockers-above-lower-priority/i);
+    expect(urgentBlockers).toHaveTextContent(/REQ-044:academic-operational-blockers/i);
+    expect(Boolean(urgentBlockers.compareDocumentPosition(screen.getByRole("heading", { name: /active courses/i })) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(Boolean(urgentBlockers.compareDocumentPosition(screen.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i })) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     expect(screen.getByText(/data management foundations/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /self-paced acceleration/i })).toBeInTheDocument();
     expect(screen.getByText(/students who already know the material can prove readiness/i)).toBeInTheDocument();
@@ -215,6 +225,25 @@ describe("App", () => {
     expect(upcomingItems.getByRole("button", { name: /review assessment appointment/i })).toBeInTheDocument();
     expect(upcomingItems.getByRole("button", { name: /open mentor meeting/i })).toBeInTheDocument();
     expect(upcomingItems.getByRole("button", { name: /open support task/i })).toBeInTheDocument();
+  });
+
+  it("traces urgent academic and operational blocker priority for REQ-044", () => {
+    expect(urgentBlockerPriorityTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-044:blockers-above-lower-priority",
+      "REQ-044:academic-operational-blockers"
+    ]);
+    expect(urgentBlockerPriorityTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const urgentBlockers = screen.getByRole("region", { name: /REQ-044 urgent blocker priority queue/i });
+    const lowerPriorityItems = screen.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i });
+    expect(urgentBlockers).toHaveTextContent(/urgent blockers first/i);
+    expect(urgentBlockers).toHaveTextContent(/complete prerequisite evidence/i);
+    expect(urgentBlockers).toHaveTextContent(/open support task/i);
+    expect(urgentBlockers).toHaveTextContent(/student dashboard renders academic and operational blockers in priority order/i);
+    expect(urgentBlockers).toHaveTextContent(/priority queue includes academic prerequisite blockers and operational assessment-access blockers/i);
+    expect(Boolean(urgentBlockers.compareDocumentPosition(lowerPriorityItems) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
   });
 
   it("renders role management, feature flags, component states, and keyboard accessible tabs", async () => {

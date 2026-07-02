@@ -21,6 +21,14 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(termSummary.getByText("9", { exact: true })).toBeVisible();
   await expect(termSummary.getByText("REQ-040:term-dates", { exact: true })).toBeVisible();
   await expect(termSummary.getByText("REQ-040:course-status-counts", { exact: true })).toBeVisible();
+  const urgentBlockers = page.getByRole("region", { name: /REQ-044 urgent blocker priority queue/i });
+  await expect(urgentBlockers).toBeVisible();
+  await expect(urgentBlockers).toContainText("Priority 1 - Academic blocker");
+  await expect(urgentBlockers).toContainText("Prerequisite evidence required");
+  await expect(urgentBlockers).toContainText("Priority 2 - Operational blocker");
+  await expect(urgentBlockers).toContainText("Assessment access case blocks submission");
+  await expect(urgentBlockers).toContainText("REQ-044:blockers-above-lower-priority");
+  await expect(urgentBlockers).toContainText("REQ-044:academic-operational-blockers");
   const upcomingItems = page.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i });
   await upcomingItems.scrollIntoViewIfNeeded();
   await expect(upcomingItems).toBeVisible();
@@ -33,6 +41,12 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(upcomingItems).toContainText("REQ-043:assessment-appointments");
   await expect(upcomingItems).toContainText("REQ-043:mentor-meetings");
   await expect(upcomingItems).toContainText("REQ-043:support-tasks");
+  await expect(
+    urgentBlockers.evaluate((blockerNode) => {
+      const upcomingNode = document.querySelector("[aria-label='REQ-043 upcoming student appointments and tasks']");
+      return Boolean(upcomingNode && blockerNode.compareDocumentPosition(upcomingNode) & Node.DOCUMENT_POSITION_FOLLOWING);
+    })
+  ).resolves.toBe(true);
   await expect(page.getByRole("heading", { name: /self-paced acceleration/i })).toBeVisible();
   await expect(page.getByText(/students who already know the material can prove readiness/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /competency-based progression/i })).toBeVisible();
@@ -78,6 +92,9 @@ test("student dashboard supports desktop and mobile screenshot review", async ({
   await expect(page.getByRole("region", { name: /REQ-040 current term course summary/i })).toBeVisible();
   await expect(page.getByText("REQ-040:term-dates", { exact: true })).toBeVisible();
   await expect(page.getByText("REQ-040:course-status-counts", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-044 urgent blocker priority queue/i })).toBeVisible();
+  await expect(page.getByText("REQ-044:blockers-above-lower-priority", { exact: true })).toBeVisible();
+  await expect(page.getByText("REQ-044:academic-operational-blockers", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i })).toBeVisible();
   await expect(page.getByText("REQ-043:assessment-appointments", { exact: true })).toBeVisible();
   await expect(page.getByText("REQ-043:mentor-meetings", { exact: true })).toBeVisible();
@@ -90,6 +107,7 @@ test("student dashboard supports desktop and mobile screenshot review", async ({
   await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /active courses/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-040 current term course summary/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-044 urgent blocker priority queue/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i })).toBeVisible();
   await page.screenshot({ fullPage: true, path: "test-results/student-dashboard-mobile.png" });
 });

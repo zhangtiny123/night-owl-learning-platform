@@ -80,6 +80,7 @@ import {
   supportCases,
   supportKnowledgeResults,
   supportResources,
+  urgentBlockerPriorityTraceEvidence,
   upcomingStudentItems,
   upcomingStudentItemsTraceEvidence,
   upgradeabilityGuardrails,
@@ -691,18 +692,7 @@ function StudentDashboard({
         </Alert>
       ) : null}
 
-      <Alert aria-label="Assessment blocker needs attention" tone="danger">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="flex gap-3">
-            <AlertTriangle className="mt-1 shrink-0 text-danger" aria-hidden="true" />
-            <div>
-              <h2 className="text-lg font-bold">{blockers[0].title}</h2>
-              <p className="text-sm text-foreground">{blockers[0].detail}</p>
-            </div>
-          </div>
-          <Button variant="secondary">Review blocker</Button>
-        </div>
-      </Alert>
+      <UrgentBlockerPriorityQueue />
 
       <CourseAndPlan
         onNavigate={onNavigate}
@@ -824,6 +814,71 @@ function DashboardMetric({ detail, label, value }: { detail: string; label: stri
       <p className="mt-1 text-2xl font-bold">{value}</p>
       <p className="text-sm text-muted-foreground">{detail}</p>
     </div>
+  );
+}
+
+function UrgentBlockerPriorityQueue() {
+  const prioritizedBlockers = [...blockers].sort((a, b) => a.priority - b.priority);
+
+  return (
+    <section className="space-y-4" aria-label="REQ-044 urgent blocker priority queue">
+      <Alert aria-label="Assessment blocker needs attention" tone="danger">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div className="flex gap-3">
+            <AlertTriangle className="mt-1 shrink-0 text-danger" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold text-danger">Urgent blockers first</p>
+              <h2 className="mt-1 text-lg font-bold">Academic and operational blockers</h2>
+              <p className="mt-1 text-sm text-foreground">
+                These blockers are ordered ahead of courses, appointments, messages, and support directory content.
+              </p>
+            </div>
+          </div>
+          <Badge tone="danger">{prioritizedBlockers.length} blocked</Badge>
+        </div>
+      </Alert>
+      <div className="grid gap-3 lg:grid-cols-2">
+        {prioritizedBlockers.map((blocker) => (
+          <article className="rounded-md border border-danger/30 bg-danger/5 p-4" key={blocker.id}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase text-danger">
+                  Priority {blocker.priority} - {blocker.category} blocker
+                </p>
+                <h3 className="mt-1 text-base font-bold">{blocker.title}</h3>
+              </div>
+              <Badge tone="danger">{blocker.severity}</Badge>
+            </div>
+            <p className="mt-2 text-sm text-foreground">{blocker.detail}</p>
+            <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
+              {blocker.course ? (
+                <div>
+                  <dt className="text-muted-foreground">Course</dt>
+                  <dd className="font-semibold">{blocker.course}</dd>
+                </div>
+              ) : null}
+              <div>
+                <dt className="text-muted-foreground">Owner</dt>
+                <dd className="font-semibold">{blocker.owner}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Next action</dt>
+                <dd className="font-semibold">{blocker.nextAction}</dd>
+              </div>
+            </dl>
+          </article>
+        ))}
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        {urgentBlockerPriorityTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
