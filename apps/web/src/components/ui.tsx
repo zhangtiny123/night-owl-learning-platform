@@ -173,15 +173,26 @@ export const TabsList = forwardRef<
 ));
 TabsList.displayName = TabsPrimitive.List.displayName;
 
+const tabsTriggerVariants = cva(
+  "rounded-sm px-3 py-1.5 font-semibold text-muted-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+  {
+    variants: {
+      state: {
+        interactive: "data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+      }
+    },
+    defaultVariants: {
+      state: "interactive"
+    }
+  }
+);
+
 export const TabsTrigger = forwardRef<
   ElementRef<typeof TabsPrimitive.Trigger>,
   ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.Trigger
-    className={cn(
-      "rounded-sm px-3 py-1.5 font-semibold text-muted-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm",
-      className
-    )}
+    className={cn(tabsTriggerVariants({ className }))}
     ref={ref}
     {...props}
   />
