@@ -32,12 +32,20 @@ import {
   upgradeabilityGuardrails,
   wguPlatformValueEvidence
 } from "./data/mockPlatform";
-import { platformServerStateTraceEvidence } from "./data/platformServerState";
+import {
+  decideAccelerationRequest,
+  degreePlanChangeLedgerTraceEvidence,
+  getInitialPlatformServerState,
+  platformServerStateTraceEvidence,
+  requestCourseAcceleration,
+  resetPlatformServerState
+} from "./data/platformServerState";
 import { canonicalObservableDomains, isCanonicalEventType } from "./events/canonicalEvents";
 import { createNightOwlQueryClient } from "./queryClient";
 
 describe("App", () => {
   beforeEach(() => {
+    resetPlatformServerState();
     window.history.pushState({}, "", "/");
   });
 
@@ -258,6 +266,74 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
     expect((await screen.findAllByText(eventType)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/mentor:Morgan - course:cloud-operations/i).length).toBeGreaterThan(0);
+  });
+
+  it("records degree-plan changes with actor, timestamp, reason, previous state, and new state for REQ-054", async () => {
+    expect(degreePlanChangeLedgerTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-054:degree-plan-change-ledger"
+    ]);
+    expect(degreePlanChangeLedgerTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(getInitialPlatformServerState().degreePlanChanges).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          actor: "mentor:Morgan",
+          action: "degree_plan.course_added",
+          reason: expect.any(String),
+          timestamp: "2026-06-01T14:00:00Z",
+          previousState: expect.objectContaining({ courseId: "linux-foundations", status: "Planned" }),
+          newState: expect.objectContaining({ courseId: "linux-foundations", status: "Active" })
+        })
+      ])
+    );
+
+    const requestedState = await requestCourseAcceleration("cloud-operations");
+    const requestChange = requestedState.degreePlanChanges[0];
+    expect(requestChange).toMatchObject({
+      action: "degree_plan.acceleration_requested",
+      actor: "student:Avery",
+      subject: "course:cloud-operations",
+      timestamp: "2026-07-02T15:18:00Z",
+      previousState: { courseId: "cloud-operations", course: "Cloud Deployment and Operations", status: "Planned", term: "Next term" },
+      newState: {
+        courseId: "cloud-operations",
+        course: "Cloud Deployment and Operations",
+        status: "Planned",
+        term: "Current term acceleration",
+        requestStatus: "Pending"
+      }
+    });
+    expect(requestChange.reason).toContain("Student requested");
+
+    const decidedState = await decideAccelerationRequest({ decision: "approve", requestId: "acceleration-cloud-operations" });
+    const decisionChange = decidedState.degreePlanChanges[0];
+    expect(decisionChange).toMatchObject({
+      action: "degree_plan.acceleration_approved",
+      actor: "mentor:Morgan",
+      subject: "course:cloud-operations",
+      timestamp: "2026-07-02T15:27:00Z",
+      previousState: expect.objectContaining({ requestStatus: "Pending", term: "Current term acceleration" }),
+      newState: expect.objectContaining({ requestStatus: "Approved", status: "Active", term: "Current term" })
+    });
+    expect(decisionChange.reason).toContain("Approved");
+
+    resetPlatformServerState();
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /request course acceleration/i }));
+    expect(await screen.findByText(/mentor review requested/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+
+    const history = within(await screen.findByRole("region", { name: /REQ-054 degree plan change history/i }));
+    expect(history.getByRole("heading", { name: /degree plan change history/i })).toBeInTheDocument();
+    expect(history.getByText("REQ-054:degree-plan-change-ledger")).toBeInTheDocument();
+    expect(history.getByText(/degree-plan changes retain actor, timestamp, reason, previous state, and new state/i)).toBeInTheDocument();
+    expect(history.getAllByText("degree_plan.acceleration_requested").length).toBeGreaterThan(0);
+    expect(history.getAllByText("student:Avery - course:cloud-operations").length).toBeGreaterThan(0);
+    expect(history.getByText("2026-07-02T15:18:00Z")).toBeInTheDocument();
+    expect(history.getByText(/reason: student requested an eligible course add/i)).toBeInTheDocument();
+    expect(history.getAllByText("Previous state").length).toBeGreaterThan(0);
+    expect(history.getAllByText("New state").length).toBeGreaterThan(0);
+    expect(history.getAllByText("Cloud Deployment and Operations | Planned | Next term").length).toBeGreaterThan(0);
+    expect(history.getAllByText("Cloud Deployment and Operations | Planned | Current term acceleration | request Pending").length).toBeGreaterThan(0);
   });
 
   it("renders the dedicated Degree Plan screen and traces REQ-048", async () => {

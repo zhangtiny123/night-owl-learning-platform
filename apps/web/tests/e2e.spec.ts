@@ -92,6 +92,13 @@ test("student can request self-paced acceleration after proving readiness", asyn
   await page.getByRole("button", { name: /^admin$/i }).click();
   await expect(page.getByText("degree_plan.acceleration_requested", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("student:Avery - course:cloud-operations", { exact: true }).first()).toBeVisible();
+  const history = page.getByRole("region", { name: /REQ-054 degree plan change history/i });
+  await expect(history).toBeVisible();
+  await expect(history.getByText("REQ-054:degree-plan-change-ledger", { exact: true })).toBeVisible();
+  await expect(history.getByText("2026-07-02T15:18:00Z", { exact: true })).toBeVisible();
+  await expect(history.getByText(/Reason: Student requested an eligible course add/i)).toBeVisible();
+  await expect(history.getByText("Cloud Deployment and Operations | Planned | Next term", { exact: true }).first()).toBeVisible();
+  await expect(history.getByText("Cloud Deployment and Operations | Planned | Current term acceleration | request Pending", { exact: true }).first()).toBeVisible();
 });
 
 test("student can request an eligible course add after planned term work is complete", async ({ page }) => {

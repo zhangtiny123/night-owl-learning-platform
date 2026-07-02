@@ -101,6 +101,7 @@ import {
 import {
   fetchPlatformServerState,
   decideAccelerationRequest,
+  degreePlanChangeLedgerTraceEvidence,
   finalizeAssessmentResult as finalizeAssessmentResultOnServer,
   getInitialPlatformServerState,
   optimisticallyRequestCourseAcceleration,
@@ -110,6 +111,7 @@ import {
   submitAssessmentArtifacts as submitAssessmentArtifactsOnServer,
   type AccelerationDecision,
   type AccelerationRequest,
+  type DegreePlanChangeRecord,
   type PlatformServerState
 } from "./data/platformServerState";
 import { createNightOwlQueryClient } from "./queryClient";
@@ -445,6 +447,7 @@ function AppWorkspace() {
                 auditEvents={platformState.auditEvents}
                 canonicalEvents={platformState.canonicalEvents}
                 accelerationRequests={platformState.accelerationRequests}
+                degreePlanChanges={platformState.degreePlanChanges}
                 requestedAccelerationCourseIds={requestedAccelerationCourseIds}
                 currentPath={currentPath}
                 onDecideAcceleration={decideAcceleration}
@@ -595,6 +598,7 @@ function Workspace({
   auditEvents,
   canonicalEvents,
   currentPath,
+  degreePlanChanges,
   onDecideAcceleration,
   onFinalizeAssessment,
   onNavigate,
@@ -608,6 +612,7 @@ function Workspace({
   auditEvents: AuditLogEvent[];
   canonicalEvents: CanonicalEvent[];
   currentPath: string;
+  degreePlanChanges: DegreePlanChangeRecord[];
   onDecideAcceleration: (requestId: string, decision: AccelerationDecision) => void;
   onFinalizeAssessment: (submissionId: string) => void;
   onNavigate: (path: string) => void;
@@ -643,6 +648,7 @@ function Workspace({
             <PlatformHealth />
             <CanonicalEventStream events={canonicalEvents} />
             <AuditEvents events={auditEvents} />
+            <DegreePlanChangeHistory changes={degreePlanChanges} />
           </>
         ) : (
           <AuthorizationScope role={role} />
@@ -3664,6 +3670,64 @@ function AuditEvents({ events }: { events: AuditLogEvent[] }) {
           <li className="text-sm" key={`${event.event}-${event.time}`}>
             <p className="font-semibold">{event.event}</p>
             <p className="text-muted-foreground">{event.actor} - {event.subject}</p>
+          </li>
+        ))}
+      </ol>
+    </Panel>
+  );
+}
+
+function formatDegreePlanSnapshot(state: DegreePlanChangeRecord["previousState"]) {
+  return [
+    state.course,
+    state.status,
+    state.term,
+    state.requestStatus ? `request ${state.requestStatus}` : null
+  ].filter(Boolean).join(" | ");
+}
+
+function DegreePlanChangeHistory({ changes }: { changes: DegreePlanChangeRecord[] }) {
+  return (
+    <Panel aria-label="REQ-054 degree plan change history">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold">Degree plan change history</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Degree-plan changes retain actor, timestamp, reason, previous state, and new state.
+          </p>
+        </div>
+        <Badge tone="info">{changes.length} records</Badge>
+      </div>
+      <div className="mt-4 grid gap-3 text-sm">
+        {degreePlanChangeLedgerTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+      <ol className="mt-4 space-y-3">
+        {changes.map((change) => (
+          <li className="rounded-md border border-border p-3 text-sm" key={change.id}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="font-semibold">{change.action}</p>
+                <p className="text-muted-foreground">{change.actor} - {change.subject}</p>
+              </div>
+              <time className="text-xs text-muted-foreground" dateTime={change.timestamp}>{change.timestamp}</time>
+            </div>
+            <p className="mt-2 text-muted-foreground">Reason: {change.reason}</p>
+            <dl className="mt-3 grid gap-2 text-xs">
+              <div>
+                <dt className="font-semibold text-foreground">Previous state</dt>
+                <dd className="text-muted-foreground">{formatDegreePlanSnapshot(change.previousState)}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">New state</dt>
+                <dd className="text-muted-foreground">{formatDegreePlanSnapshot(change.newState)}</dd>
+              </div>
+            </dl>
           </li>
         ))}
       </ol>

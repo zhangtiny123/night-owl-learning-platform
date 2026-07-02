@@ -2,6 +2,7 @@ import {
   assessmentSubmissions,
   auditEvents,
   canonicalEvents,
+  degreePlan,
   type AssessmentSubmission
 } from "./mockPlatform";
 import {
@@ -27,19 +28,84 @@ export type AccelerationRequest = {
   updatedAt?: string;
 };
 
+export type DegreePlanStateSnapshot = {
+  courseId: string;
+  course: string;
+  status: string;
+  term: string;
+  requestStatus?: string;
+};
+
+export type DegreePlanChangeRecord = {
+  id: string;
+  action: CanonicalEventType;
+  actor: string;
+  timestamp: string;
+  reason: string;
+  subject: string;
+  previousState: DegreePlanStateSnapshot;
+  newState: DegreePlanStateSnapshot;
+};
+
 export type PlatformServerState = {
   accelerationRequests: AccelerationRequest[];
   auditEvents: AuditLogEvent[];
   canonicalEvents: CanonicalEvent[];
+  degreePlanChanges: DegreePlanChangeRecord[];
   submissions: AssessmentSubmission[];
 };
 
 export const platformServerStateQueryKey = ["platform-server-state"] as const;
 
+function getDegreePlanSnapshot(courseId: string): DegreePlanStateSnapshot {
+  const requirement = degreePlan.find((item) => item.id === courseId);
+
+  return {
+    courseId,
+    course: requirement?.course ?? courseId,
+    status: requirement?.status ?? "Unknown",
+    term: requirement?.term ?? "Unknown"
+  };
+}
+
+const seedDegreePlanChanges: DegreePlanChangeRecord[] = [
+  {
+    id: "degree-plan-change-seed-linux",
+    action: "degree_plan.course_added",
+    actor: "mentor:Morgan",
+    timestamp: "2026-06-01T14:00:00Z",
+    reason: "Initial current-term course sequencing approved by mentor.",
+    subject: "course:linux-foundations",
+    previousState: { courseId: "linux-foundations", course: "Linux Foundations", status: "Planned", term: "Next term" },
+    newState: { courseId: "linux-foundations", course: "Linux Foundations", status: "Active", term: "Current term" }
+  },
+  {
+    id: "degree-plan-change-seed-network",
+    action: "degree_plan.course_completed",
+    actor: "system",
+    timestamp: "2026-05-28T20:30:00Z",
+    reason: "Assessment result demonstrated required competencies.",
+    subject: "course:network-security",
+    previousState: { courseId: "network-security", course: "Network and Security Foundations", status: "Active", term: "Completed" },
+    newState: { courseId: "network-security", course: "Network and Security Foundations", status: "Completed", term: "Completed" }
+  },
+  {
+    id: "degree-plan-change-seed-acceleration",
+    action: "degree_plan.acceleration_requested",
+    actor: "student:Avery",
+    timestamp: "2026-07-02T15:00:00Z",
+    reason: "Student requested acceleration after readiness evidence was available.",
+    subject: "course:cloud-operations",
+    previousState: getDegreePlanSnapshot("cloud-operations"),
+    newState: { ...getDegreePlanSnapshot("cloud-operations"), term: "Current term acceleration", requestStatus: "Pending" }
+  }
+];
+
 const initialPlatformServerState: PlatformServerState = {
   accelerationRequests: [],
   auditEvents,
   canonicalEvents,
+  degreePlanChanges: seedDegreePlanChanges,
   submissions: assessmentSubmissions
 };
 
@@ -50,6 +116,11 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
     accelerationRequests: state.accelerationRequests.map((request) => ({ ...request })),
     auditEvents: state.auditEvents.map((event) => ({ ...event })),
     canonicalEvents: state.canonicalEvents.map((event) => ({ ...event })),
+    degreePlanChanges: state.degreePlanChanges.map((change) => ({
+      ...change,
+      previousState: { ...change.previousState },
+      newState: { ...change.newState }
+    })),
     submissions: state.submissions.map((submission) => ({
       ...submission,
       artifacts: [...submission.artifacts],
@@ -90,6 +161,27 @@ function recordAuditEvents(
   };
 }
 
+function createDegreePlanChange(input: {
+  action: CanonicalEventType;
+  actor: string;
+  courseId: string;
+  newState: DegreePlanStateSnapshot;
+  previousState: DegreePlanStateSnapshot;
+  reason: string;
+  timestamp: string;
+}): DegreePlanChangeRecord {
+  return {
+    id: `${input.action}-${input.courseId}-${Date.parse(input.timestamp)}`,
+    action: input.action,
+    actor: input.actor,
+    timestamp: input.timestamp,
+    reason: input.reason,
+    subject: `course:${input.courseId}`,
+    previousState: input.previousState,
+    newState: input.newState
+  };
+}
+
 export async function fetchPlatformServerState() {
   return clonePlatformServerState(serverState);
 }
@@ -126,6 +218,8 @@ export async function submitAssessmentArtifacts(submissionId: string) {
 }
 
 export async function requestCourseAcceleration(courseId: string) {
+  const timestamp = "2026-07-02T15:18:00Z";
+  const previousState = getDegreePlanSnapshot(courseId);
   const request: AccelerationRequest = {
     id: `acceleration-${courseId}`,
     requestedCourseId: courseId,
@@ -135,6 +229,19 @@ export async function requestCourseAcceleration(courseId: string) {
     student: "Avery Johnson",
     submittedAt: "2026-07-02 11:18 AM ET"
   };
+  const degreePlanChange = createDegreePlanChange({
+    action: "degree_plan.acceleration_requested",
+    actor: "student:Avery",
+    courseId,
+    timestamp,
+    reason: "Student requested an eligible course add after planned term work and readiness gates were complete.",
+    previousState,
+    newState: {
+      ...previousState,
+      term: request.requestedTerm,
+      requestStatus: request.status
+    }
+  });
 
   serverState = recordAuditEvents(
     {
@@ -142,6 +249,10 @@ export async function requestCourseAcceleration(courseId: string) {
       accelerationRequests: [
         request,
         ...serverState.accelerationRequests.filter((existingRequest) => existingRequest.requestedCourseId !== courseId)
+      ],
+      degreePlanChanges: [
+        degreePlanChange,
+        ...serverState.degreePlanChanges.filter((change) => change.id !== degreePlanChange.id)
       ]
     },
     [{ event: "degree_plan.acceleration_requested", actor: "student:Avery", subject: `course:${courseId}` }]
@@ -168,6 +279,43 @@ export async function decideAccelerationRequest(input: { decision: AccelerationD
   };
 
   const targetRequest = serverState.accelerationRequests.find((request) => request.id === input.requestId);
+  const courseId = targetRequest?.requestedCourseId ?? input.requestId;
+  const previousPlanState = getDegreePlanSnapshot(courseId);
+  const previousState: DegreePlanStateSnapshot = targetRequest
+    ? {
+        ...previousPlanState,
+        term: targetRequest.requestedTerm,
+        requestStatus: targetRequest.status
+      }
+    : previousPlanState;
+  const nextRequestTerm = input.decision === "modify" ? "Next term acceleration preview" : targetRequest?.requestedTerm ?? previousPlanState.term;
+  const newStateByDecision: Record<AccelerationDecision, DegreePlanStateSnapshot> = {
+    approve: {
+      ...previousPlanState,
+      status: "Active",
+      term: "Current term",
+      requestStatus: "Approved"
+    },
+    deny: {
+      ...previousPlanState,
+      requestStatus: "Denied"
+    },
+    modify: {
+      ...previousPlanState,
+      term: nextRequestTerm,
+      requestStatus: "Modified"
+    }
+  };
+  const timestamp = "2026-07-02T15:27:00Z";
+  const degreePlanChange = createDegreePlanChange({
+    action: eventByDecision[input.decision],
+    actor: "mentor:Morgan",
+    courseId,
+    timestamp,
+    reason: noteByDecision[input.decision],
+    previousState,
+    newState: newStateByDecision[input.decision]
+  });
 
   serverState = recordAuditEvents(
     {
@@ -183,7 +331,8 @@ export async function decideAccelerationRequest(input: { decision: AccelerationD
               updatedAt: "2026-07-02 11:27 AM ET"
             }
           : request
-      )
+      ),
+      degreePlanChanges: [degreePlanChange, ...serverState.degreePlanChanges]
     },
     [
       {
@@ -232,6 +381,7 @@ export async function finalizeAssessmentResult(submissionId: string) {
 
 export function optimisticallyRequestCourseAcceleration(state: PlatformServerState | undefined, courseId: string) {
   const currentState = state ?? clonePlatformServerState(initialPlatformServerState);
+  const previousState = getDegreePlanSnapshot(courseId);
   const request: AccelerationRequest = {
     id: `acceleration-${courseId}`,
     requestedCourseId: courseId,
@@ -247,6 +397,22 @@ export function optimisticallyRequestCourseAcceleration(state: PlatformServerSta
     accelerationRequests: [
       request,
       ...currentState.accelerationRequests.filter((existingRequest) => existingRequest.requestedCourseId !== courseId)
+    ],
+    degreePlanChanges: [
+      createDegreePlanChange({
+        action: "degree_plan.acceleration_requested",
+        actor: "student:Avery",
+        courseId,
+        timestamp: "2026-07-02T15:18:00Z",
+        reason: "Pending sync: student requested an eligible course add after readiness gates were complete.",
+        previousState,
+        newState: {
+          ...previousState,
+          term: request.requestedTerm,
+          requestStatus: request.status
+        }
+      }),
+      ...currentState.degreePlanChanges
     ]
   };
 }
@@ -270,5 +436,13 @@ export const platformServerStateTraceEvidence = [
     capability: "Optimistic updates",
     evidence: "Acceleration requests update the TanStack Query cache in onMutate and roll back on mutation failure.",
     trace: "REQ-028:optimistic-updates"
+  }
+];
+
+export const degreePlanChangeLedgerTraceEvidence = [
+  {
+    capability: "Degree-plan change ledger",
+    evidence: "Every degree-plan mutation writes a ledger record with actor, timestamp, reason, previous state, and new state.",
+    trace: "REQ-054:degree-plan-change-ledger"
   }
 ];
