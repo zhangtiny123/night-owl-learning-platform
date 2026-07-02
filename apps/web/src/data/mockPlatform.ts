@@ -25,7 +25,8 @@ export const student = {
   nextAction: {
     label: "Submit performance assessment",
     detail: "Cloud Architecture task is ready for evaluator review.",
-    target: "Upload artifacts"
+    target: "Upload artifacts",
+    courseId: "cloud-architecture"
   }
 };
 
@@ -37,6 +38,7 @@ export const courses = [
     status: "Ready for Assessment" as CourseStatus,
     progress: 82,
     readiness: 91,
+    assessmentStatus: "Submitted" as AssessmentStatus,
     lastActivity: "Learning unit completed today",
     competencies: ["Design resilient workloads", "Select managed services", "Document tradeoffs"]
   },
@@ -47,6 +49,7 @@ export const courses = [
     status: "Active" as CourseStatus,
     progress: 46,
     readiness: 58,
+    assessmentStatus: "Eligible" as AssessmentStatus,
     lastActivity: "Practice lab started yesterday",
     competencies: ["Manage users", "Configure services", "Troubleshoot shell workflows"]
   },
@@ -57,18 +60,52 @@ export const courses = [
     status: "Blocked" as CourseStatus,
     progress: 12,
     readiness: 21,
+    assessmentStatus: "In Review" as AssessmentStatus,
     lastActivity: "Waiting on prerequisite evidence",
     competencies: ["Apply least privilege", "Assess cloud risk", "Monitor incidents"]
   }
 ];
 
 export const degreePlan = [
-  { course: "Network and Security Foundations", status: "Completed", credits: 3 },
-  { course: "Linux Foundations", status: "Active", credits: 3 },
-  { course: "Cloud Architecture", status: "Ready for Assessment", credits: 4 },
-  { course: "Managing Cloud Security", status: "Blocked", credits: 3, blocker: "Complete Linux Foundations" },
-  { course: "Cloud Deployment and Operations", status: "Eligible", credits: 4 }
+  { id: "network-security", course: "Network and Security Foundations", status: "Completed", credits: 3 },
+  { id: "linux-foundations", course: "Linux Foundations", status: "Active", credits: 3 },
+  { id: "cloud-architecture", course: "Cloud Architecture", status: "Ready for Assessment", credits: 4 },
+  { id: "security", course: "Managing Cloud Security", status: "Blocked", credits: 3, blocker: "Complete Linux Foundations" },
+  { id: "cloud-operations", course: "Cloud Deployment and Operations", status: "Eligible", credits: 4 }
 ];
+
+export const blockers = [
+  {
+    id: "security-prereq",
+    title: "Prerequisite evidence required",
+    course: "Managing Cloud Security",
+    detail: "Complete the Linux Foundations shell workflow evidence before the security task can advance.",
+    owner: "Student",
+    severity: "Blocked"
+  }
+];
+
+export const messages = [
+  {
+    id: "mentor-checkin",
+    from: "Morgan Lee",
+    subject: "Assessment submission check-in",
+    preview: "Your Cloud Architecture task is ready. Send me a note if you want a final rubric pass.",
+    age: "1h ago"
+  },
+  {
+    id: "evaluator-feedback",
+    from: "Evaluation team",
+    subject: "Linux practice results posted",
+    preview: "Review the command-line troubleshooting feedback before scheduling the objective assessment.",
+    age: "Yesterday"
+  }
+];
+
+export const analyticsHealth = {
+  state: "degraded",
+  summary: "Learning activity is current. Readiness predictions are delayed while the analytics adapter retries."
+};
 
 export const assessments = [
   {
@@ -109,7 +146,15 @@ export const evaluatorQueue = [
 ];
 
 export const auditEvents = [
+  { event: "auth.login", actor: "student:Avery", subject: "session:current", time: "2026-07-02T13:48:00Z" },
+  { event: "course.opened", actor: "student:Avery", subject: "course:cloud-architecture", time: "2026-07-02T14:00:00Z" },
+  { event: "learning_unit.started", actor: "student:Avery", subject: "unit:cloud-resilience", time: "2026-07-02T14:02:00Z" },
+  { event: "learning_unit.completed", actor: "student:Avery", subject: "unit:cloud-resilience", time: "2026-07-02T14:10:00Z" },
+  { event: "resource.viewed", actor: "student:Avery", subject: "resource:architecture-rubric", time: "2026-07-02T14:11:00Z" },
+  { event: "assessment.scheduled", actor: "student:Avery", subject: "assessment:oa-linux", time: "2026-07-02T14:11:30Z" },
   { event: "assessment.submitted", actor: "student:Avery", subject: "SUB-1042", time: "2026-07-02T14:12:00Z" },
+  { event: "assessment.resulted", actor: "evaluator:Priya", subject: "assessment:linux-practice", time: "2026-07-02T14:12:30Z" },
   { event: "competency.state_changed", actor: "system", subject: "cloud.resilience", time: "2026-07-02T14:13:00Z" },
-  { event: "mentor.student_contacted", actor: "mentor:Morgan", subject: "student:Avery", time: "2026-07-01T18:30:00Z" }
+  { event: "mentor.interaction_created", actor: "mentor:Morgan", subject: "student:Avery", time: "2026-07-01T18:30:00Z" },
+  { event: "support_case.created", actor: "student:Avery", subject: "case:assessment-access", time: "2026-07-01T19:04:00Z" }
 ];

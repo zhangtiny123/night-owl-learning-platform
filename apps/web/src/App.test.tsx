@@ -1,8 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 
 describe("App", () => {
+  beforeEach(() => {
+    window.history.pushState({}, "", "/");
+  });
+
   it("renders the role-aware shell and default student workspace", () => {
     render(<App />);
 
@@ -12,6 +16,44 @@ describe("App", () => {
     expect(screen.getByRole("link", { name: /feature flags/i })).toHaveAttribute("href", "/admin/feature-flags");
     expect(screen.getByRole("heading", { name: /assessment center/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /recent audit events/i })).toBeInTheDocument();
+  });
+
+  it("renders the student dashboard quality slice and opens courses from dashboard and degree plan", async () => {
+    render(<App />);
+
+    expect(screen.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /next best action/i })).toBeInTheDocument();
+    expect(screen.getByText(/assessment: submitted/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /messages/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole("button", { name: /open course/i })[0]);
+    expect(await screen.findByRole("heading", { name: /course workspace: cloud architecture/i })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/student/courses/cloud-architecture");
+
+    fireEvent.click(screen.getByRole("button", { name: /back to dashboard/i }));
+    fireEvent.click(screen.getByRole("button", { name: /open linux foundations/i }));
+    expect(await screen.findByRole("heading", { name: /course workspace: linux foundations/i })).toBeInTheDocument();
+  });
+
+  it("renders student dashboard loading, empty, error, and degraded analytics states", () => {
+    window.history.pushState({}, "", "/?dashboardState=loading");
+    const loading = render(<App />);
+    expect(screen.getByRole("status", { name: /loading student dashboard/i })).toBeInTheDocument();
+    loading.unmount();
+
+    window.history.pushState({}, "", "/?dashboardState=empty");
+    const empty = render(<App />);
+    expect(screen.getByRole("status", { name: /no active courses yet/i })).toBeInTheDocument();
+    empty.unmount();
+
+    window.history.pushState({}, "", "/?dashboardState=error");
+    const error = render(<App />);
+    expect(screen.getByRole("alert", { name: /dashboard could not load/i })).toBeInTheDocument();
+    error.unmount();
+
+    window.history.pushState({}, "", "/?dashboardState=degraded");
+    render(<App />);
+    expect(screen.getByRole("status", { name: /analytics degraded/i })).toBeInTheDocument();
   });
 
   it("renders role management, feature flags, component states, and keyboard accessible tabs", async () => {

@@ -1,5 +1,7 @@
 import {
+  Activity,
   AlertTriangle,
+  ArrowRight,
   Bell,
   BookOpen,
   CalendarCheck,
@@ -13,14 +15,16 @@ import {
   LifeBuoy,
   LockKeyhole,
   Menu,
+  MessageSquare,
   MonitorCheck,
   Search,
   ShieldCheck,
   Users,
+  WifiOff,
   X
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { assessments, auditEvents, courses, degreePlan, evaluatorQueue, mentorRoster, student } from "./data/mockPlatform";
+import { analyticsHealth, assessments, auditEvents, blockers, courses, degreePlan, evaluatorQueue, mentorRoster, messages, student } from "./data/mockPlatform";
 import { Alert, Badge, Button, Panel, ProgressBar, Skeleton, StatusState, Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui";
 
 type Role = "student" | "mentor" | "instructor" | "evaluator" | "support" | "admin";
@@ -102,8 +106,15 @@ function statusTone(status: string) {
   return "info";
 }
 
+type DashboardState = "ready" | "loading" | "empty" | "error" | "degraded";
+
 function getInitialPath() {
   return window.location.pathname === "/" ? "/student" : window.location.pathname;
+}
+
+function getDashboardState(): DashboardState {
+  const state = new URLSearchParams(window.location.search).get("dashboardState");
+  return ["loading", "empty", "error", "degraded"].includes(state ?? "") ? (state as DashboardState) : "ready";
 }
 
 function getRoleFromPath(path: string): Role {
@@ -180,7 +191,7 @@ export function App() {
                   </div>
                 </div>
               </header>
-              <Workspace role={activeRole} />
+              <Workspace currentPath={currentPath} onNavigate={navigate} role={activeRole} />
             </div>
           </main>
         </div>
@@ -316,11 +327,11 @@ function TopNavigation({
   );
 }
 
-function Workspace({ role }: { role: Role }) {
+function Workspace({ currentPath, onNavigate, role }: { currentPath: string; onNavigate: (path: string) => void; role: Role }) {
   return (
     <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
       <section className="min-w-0 space-y-5" aria-label={`${roleLabels[role]} workspace`}>
-        {role === "student" ? <StudentWorkspace /> : null}
+        {role === "student" ? <StudentWorkspace currentPath={currentPath} onNavigate={onNavigate} /> : null}
         {role === "mentor" ? <MentorWorkspace /> : null}
         {role === "instructor" ? <InstructorWorkspace /> : null}
         {role === "evaluator" ? <EvaluatorWorkspace /> : null}
@@ -336,48 +347,170 @@ function Workspace({ role }: { role: Role }) {
   );
 }
 
-function StudentWorkspace() {
+function StudentWorkspace({ currentPath, onNavigate }: { currentPath: string; onNavigate: (path: string) => void }) {
+  const selectedCourseId = currentPath.match(/^\/student\/courses\/([^/]+)/)?.[1];
+  const selectedCourse = courses.find((course) => course.id === selectedCourseId);
+
+  if (selectedCourse) {
+    return <StudentCourseWorkspace course={selectedCourse} onNavigate={onNavigate} />;
+  }
+
+  return <StudentDashboard onNavigate={onNavigate} state={getDashboardState()} />;
+}
+
+function StudentDashboard({ onNavigate, state }: { onNavigate: (path: string) => void; state: DashboardState }) {
+  if (state === "loading") {
+    return <StudentDashboardLoading />;
+  }
+
+  if (state === "empty") {
+    return (
+      <StatusState
+        action={<Button onClick={() => onNavigate("/student/degree-plan")} variant="secondary">Review degree plan</Button>}
+        state="empty"
+        title="No active courses yet"
+      >
+        Your mentor has not assigned current-term courses. Degree progress and messages will appear after enrollment is confirmed.
+      </StatusState>
+    );
+  }
+
+  if (state === "error") {
+    return (
+      <StatusState
+        action={<Button variant="secondary">Retry dashboard</Button>}
+        state="error"
+        title="Dashboard could not load"
+      >
+        Degree progress, active courses, and assessment readiness are temporarily unavailable.
+      </StatusState>
+    );
+  }
+
   return (
     <>
+      <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]" aria-labelledby="student-dashboard-heading">
+        <div className="min-w-0 rounded-lg border border-primary/20 bg-card p-5 shadow-soft">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-primary">{student.program}</p>
+              <h2 className="mt-1 text-2xl font-bold" id="student-dashboard-heading">{student.name}'s dashboard</h2>
+              <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+                Current term runs Jun 1 - Nov 30 with {student.activeCourses} active courses and {student.remainingCourses} courses remaining.
+              </p>
+            </div>
+            <Badge tone="success">On track</Badge>
+          </div>
+          <div className="mt-5 grid gap-5 md:grid-cols-3">
+            <DashboardMetric label="Degree completed" value={`${student.completedCourses} courses`} detail={`${student.remainingCourses} remaining`} />
+            <DashboardMetric label="Current term" value="54%" detail="Term progress" />
+            <DashboardMetric label="Assessment readiness" value="2 ready" detail="1 blocker to resolve" />
+          </div>
+          <div className="mt-5">
+            <ProgressBar value={70} label="Overall degree progress" />
+          </div>
+        </div>
+        <Panel aria-labelledby="next-best-action-heading" className="border-primary/20">
+          <div>
+            <h2 className="text-xl font-bold" id="next-best-action-heading">Next best action</h2>
+            <p className="mt-1 text-sm font-semibold text-primary">{student.nextAction.label}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{student.nextAction.detail}</p>
+          </div>
+          <Button className="mt-5 w-full" onClick={() => onNavigate(`/student/courses/${student.nextAction.courseId}`)}>
+            <ClipboardCheck size={16} aria-hidden="true" />{student.nextAction.target}
+          </Button>
+        </Panel>
+      </section>
+
+      {state === "degraded" ? (
+        <Alert aria-label="Analytics degraded" tone="warning">
+          <div className="flex gap-3">
+            <WifiOff className="mt-1 shrink-0 text-warning" aria-hidden="true" />
+            <div>
+              <h2 className="text-lg font-bold">Analytics degraded</h2>
+              <p className="text-sm text-foreground">{analyticsHealth.summary}</p>
+            </div>
+          </div>
+        </Alert>
+      ) : null}
+
       <Alert aria-label="Assessment blocker needs attention" tone="danger">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="flex gap-3">
             <AlertTriangle className="mt-1 shrink-0 text-danger" aria-hidden="true" />
             <div>
-              <h2 className="text-lg font-bold">Assessment blocker needs attention</h2>
-              <p className="text-sm text-foreground">Cloud Security is waiting on prerequisite evidence from Linux Foundations.</p>
+              <h2 className="text-lg font-bold">{blockers[0].title}</h2>
+              <p className="text-sm text-foreground">{blockers[0].detail}</p>
             </div>
           </div>
           <Button variant="secondary">Review blocker</Button>
         </div>
       </Alert>
-      <div className="grid gap-5 md:grid-cols-3">
-        <Panel>
-          <p className="text-sm text-muted-foreground">Current term</p>
-          <p className="mt-2 text-2xl font-bold">Jun 1 - Nov 30</p>
-          <ProgressBar value={54} label="Term progress" />
-        </Panel>
-        <Panel>
-          <p className="text-sm text-muted-foreground">Completed courses</p>
-          <p className="mt-2 text-3xl font-bold">{student.completedCourses}</p>
-          <p className="text-sm text-muted-foreground">{student.remainingCourses} remaining in program</p>
-        </Panel>
-        <Panel>
-          <p className="text-sm text-muted-foreground">Assigned mentor</p>
-          <p className="mt-2 text-2xl font-bold">{student.mentor}</p>
-          <Button className="mt-4 w-full" variant="secondary"><HeartHandshake size={16} aria-hidden="true" />Message mentor</Button>
-        </Panel>
+
+      <CourseAndPlan onNavigate={onNavigate} />
+      <StudentSignals />
+    </>
+  );
+}
+
+function StudentDashboardLoading() {
+  return (
+    <section className="space-y-5" aria-label="Loading student dashboard">
+      <StatusState state="loading" title="Loading student dashboard">
+        <div className="mt-4 grid gap-4 md:grid-cols-3">
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+        </div>
+      </StatusState>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Skeleton className="h-56" />
+        <Skeleton className="h-56" />
+        <Skeleton className="h-56" />
       </div>
+    </section>
+  );
+}
+
+function DashboardMetric({ detail, label, value }: { detail: string; label: string; value: string }) {
+  return (
+    <div className="border-t border-border pt-4">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="mt-1 text-2xl font-bold">{value}</p>
+      <p className="text-sm text-muted-foreground">{detail}</p>
+    </div>
+  );
+}
+
+function StudentCourseWorkspace({ course, onNavigate }: { course: (typeof courses)[number]; onNavigate: (path: string) => void }) {
+  return (
+    <>
+      <Button onClick={() => onNavigate("/student")} variant="ghost">Back to dashboard</Button>
       <Panel>
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div>
-            <h2 className="text-xl font-bold">Next best action</h2>
-            <p className="text-muted-foreground">{student.nextAction.detail}</p>
+            <p className="text-sm font-semibold text-muted-foreground">{course.code}</p>
+            <h2 className="mt-1 text-2xl font-bold">Course workspace: {course.title}</h2>
+            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{course.lastActivity}</p>
           </div>
-          <Button><ClipboardCheck size={16} aria-hidden="true" />{student.nextAction.target}</Button>
+          <Badge tone={statusTone(course.status)}>{course.status}</Badge>
+        </div>
+        <div className="mt-6 grid gap-5 md:grid-cols-2">
+          <ProgressBar value={course.progress} label="Learning progress" />
+          <ProgressBar value={course.readiness} label="Assessment readiness" />
         </div>
       </Panel>
-      <CourseAndPlan />
+      <Panel>
+        <h2 className="text-xl font-bold">Competency mastery</h2>
+        <div className="mt-4 grid gap-3">
+          {course.competencies.map((competency, index) => (
+            <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3" key={competency}>
+              <span className="font-medium">{competency}</span>
+              <Badge tone={index === course.competencies.length - 1 ? "warning" : "success"}>{index === course.competencies.length - 1 ? "Practicing" : "Demonstrated"}</Badge>
+            </div>
+          ))}
+        </div>
+      </Panel>
     </>
   );
 }
@@ -525,7 +658,7 @@ function AdminWorkspace() {
   );
 }
 
-function CourseAndPlan() {
+function CourseAndPlan({ onNavigate }: { onNavigate?: (path: string) => void }) {
   return (
     <>
       <section className="space-y-3" aria-labelledby="active-courses-heading">
@@ -545,8 +678,18 @@ function CourseAndPlan() {
               </div>
               <ProgressBar value={course.progress} label={`${course.title} progress`} />
               <ProgressBar value={course.readiness} label={`${course.title} assessment readiness`} />
-              <p className="text-sm text-muted-foreground">{course.lastActivity}</p>
-              <Button className="w-full" disabled={course.status === "Blocked"} variant="secondary"><BookOpen size={16} aria-hidden="true" />Open course</Button>
+              <div className="space-y-1 text-sm text-muted-foreground">
+                <p>{course.lastActivity}</p>
+                <p>Assessment: {course.assessmentStatus}</p>
+              </div>
+              <Button
+                className="w-full"
+                disabled={course.status === "Blocked"}
+                onClick={() => onNavigate?.(`/student/courses/${course.id}`)}
+                variant="secondary"
+              >
+                <BookOpen size={16} aria-hidden="true" />Open course
+              </Button>
             </Panel>
           ))}
         </div>
@@ -561,7 +704,18 @@ function CourseAndPlan() {
                   <p className="font-semibold">{item.course}</p>
                   <p className="text-sm text-muted-foreground">{item.credits} competency units{item.blocker ? ` - ${item.blocker}` : ""}</p>
                 </div>
-                <Badge tone={statusTone(item.status)}>{item.status}</Badge>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Badge tone={statusTone(item.status)}>{item.status}</Badge>
+                  {courses.some((course) => course.id === item.id) ? (
+                    <Button
+                      aria-label={`Open ${item.course}`}
+                      onClick={() => onNavigate?.(`/student/courses/${item.id}`)}
+                      variant="ghost"
+                    >
+                      <ArrowRight size={16} aria-hidden="true" />
+                    </Button>
+                  ) : null}
+                </div>
               </div>
             ))}
           </div>
@@ -579,6 +733,44 @@ function CourseAndPlan() {
         </Panel>
       </section>
     </>
+  );
+}
+
+function StudentSignals() {
+  return (
+    <section className="grid gap-5 lg:grid-cols-2" aria-label="Blockers messages and activity">
+      <Panel>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-bold">Messages</h2>
+          <Button variant="secondary"><MessageSquare size={16} aria-hidden="true" />New message</Button>
+        </div>
+        <div className="mt-4 divide-y divide-border">
+          {messages.map((message) => (
+            <article className="py-4 first:pt-0 last:pb-0" key={message.id}>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-semibold">{message.subject}</h3>
+                <span className="text-xs font-semibold text-muted-foreground">{message.age}</span>
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">{message.from} - {message.preview}</p>
+            </article>
+          ))}
+        </div>
+      </Panel>
+      <Panel>
+        <div className="flex items-center gap-2">
+          <Activity className="text-primary" size={20} aria-hidden="true" />
+          <h2 className="text-xl font-bold">Recent learning activity</h2>
+        </div>
+        <ol className="mt-4 space-y-3">
+          {auditEvents.slice(1, 6).map((event) => (
+            <li className="text-sm" key={`${event.event}-${event.time}`}>
+              <p className="font-semibold">{event.event}</p>
+              <p className="text-muted-foreground">{event.actor} - {event.subject}</p>
+            </li>
+          ))}
+        </ol>
+      </Panel>
+    </section>
   );
 }
 

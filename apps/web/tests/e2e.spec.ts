@@ -7,6 +7,46 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page.getByRole("button", { name: /schedule/i })).toBeVisible();
 });
 
+test("student dashboard supports desktop and mobile screenshot review", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /next best action/i })).toBeVisible();
+  await page.screenshot({ fullPage: true, path: "test-results/student-dashboard-desktop.png" });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /active courses/i })).toBeVisible();
+  await page.screenshot({ fullPage: true, path: "test-results/student-dashboard-mobile.png" });
+});
+
+test("student can open an active course from dashboard and degree plan", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /open course/i }).first().click();
+  await expect(page).toHaveURL(/\/student\/courses\/cloud-architecture$/);
+  await expect(page.getByRole("heading", { name: /course workspace: cloud architecture/i })).toBeVisible();
+
+  await page.getByRole("button", { name: /back to dashboard/i }).click();
+  await page.getByRole("button", { name: /open linux foundations/i }).click();
+  await expect(page).toHaveURL(/\/student\/courses\/linux-foundations$/);
+  await expect(page.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeVisible();
+});
+
+test("student dashboard exposes loading empty error and degraded analytics states", async ({ page }) => {
+  await page.goto("/?dashboardState=loading");
+  await expect(page.getByRole("status", { name: /loading student dashboard/i })).toBeVisible();
+
+  await page.goto("/?dashboardState=empty");
+  await expect(page.getByRole("status", { name: /no active courses yet/i })).toBeVisible();
+
+  await page.goto("/?dashboardState=error");
+  await expect(page.getByRole("alert", { name: /dashboard could not load/i })).toBeVisible();
+
+  await page.goto("/?dashboardState=degraded");
+  await expect(page.getByRole("status", { name: /analytics degraded/i })).toBeVisible();
+});
+
 test("navigation uses paths and exposes admin role management", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: /role assignments/i }).click();
