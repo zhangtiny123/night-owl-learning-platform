@@ -6,6 +6,7 @@ import {
   auditEvents,
   academicActionAuditEvidence,
   apiFirstBackendApiEvidence,
+  blockedSelfEnrollmentRequest,
   canonicalEvents,
   competencyFirstProgressPolicy,
   courseVisibilityTraceEvidence,
@@ -24,6 +25,7 @@ import {
   platformEvents,
   platformReliabilityEvidence,
   publicOpenEdxDiscussionEvidence,
+  selfEnrollmentPolicyTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
   studentDashboardTraceEvidence,
   studentJourneyObservability,
@@ -38,7 +40,8 @@ import {
   getInitialPlatformServerState,
   platformServerStateTraceEvidence,
   requestCourseAcceleration,
-  resetPlatformServerState
+  resetPlatformServerState,
+  validateSelfEnrollmentRequest
 } from "./data/platformServerState";
 import { canonicalObservableDomains, isCanonicalEventType } from "./events/canonicalEvents";
 import { createNightOwlQueryClient } from "./queryClient";
@@ -235,6 +238,44 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
     expect((await screen.findAllByText(/degree_plan.acceleration_requested/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/course:cloud-operations/i).length).toBeGreaterThan(0);
+  });
+
+  it("prevents self-enrollment that violates prerequisites, program rules, or academic policy for REQ-055", async () => {
+    expect(selfEnrollmentPolicyTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-055:prerequisite-policy",
+      "REQ-055:program-rules",
+      "REQ-055:academic-policy"
+    ]);
+    expect(selfEnrollmentPolicyTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    expect(validateSelfEnrollmentRequest("cloud-operations")).toEqual({ allowed: true, courseId: "cloud-operations" });
+    const blockedValidation = validateSelfEnrollmentRequest(blockedSelfEnrollmentRequest.courseId);
+    expect(blockedValidation).toEqual({
+      allowed: false,
+      courseId: blockedSelfEnrollmentRequest.courseId,
+      violations: blockedSelfEnrollmentRequest.violations
+    });
+    if (!blockedValidation.allowed) {
+      expect(blockedValidation.violations.map((violation) => violation.category)).toEqual([
+        "Prerequisite",
+        "Program rule",
+        "Academic policy"
+      ]);
+    }
+    await expect(requestCourseAcceleration(blockedSelfEnrollmentRequest.courseId)).rejects.toThrow(/Self-enrollment blocked/);
+
+    render(<App />);
+
+    const prevention = within(screen.getByRole("region", { name: /REQ-055 self-enrollment policy prevention/i }));
+    expect(prevention.getByRole("heading", { name: /self-enrollment policy prevention/i })).toBeInTheDocument();
+    expect(prevention.getByText(/Managing Cloud Security cannot be self-enrolled/i)).toBeInTheDocument();
+    expect(prevention.getByText(/Linux Foundations prerequisite evidence is still blocked/i)).toBeInTheDocument();
+    expect(prevention.getByText(/Blocked current-term requirements cannot be self-enrolled/i)).toBeInTheDocument();
+    expect(prevention.getByText(/mentor or academic operations administrator must clear/i)).toBeInTheDocument();
+    expect(prevention.getByRole("button", { name: /self-enrollment blocked/i })).toBeDisabled();
+    expect(prevention.getByText("REQ-055:prerequisite-policy")).toBeInTheDocument();
+    expect(prevention.getByText("REQ-055:program-rules")).toBeInTheDocument();
+    expect(prevention.getByText("REQ-055:academic-policy")).toBeInTheDocument();
   });
 
   it.each([

@@ -57,6 +57,7 @@ import {
   type DegreePlanStatus,
   assessments,
   auditEvents,
+  blockedSelfEnrollmentRequest,
   blockers,
   competencyBasedProgression,
   competencyFirstProgressPolicy,
@@ -83,6 +84,7 @@ import {
   platformEvents,
   publicOpenEdxDiscussionEvidence,
   selfPacedAcceleration,
+  selfEnrollmentPolicyTraceEvidence,
   staffAuthorizationScopes,
   student,
   studentDashboardPersonalizationTraceEvidence,
@@ -109,6 +111,7 @@ import {
   platformServerStateTraceEvidence,
   requestCourseAcceleration,
   submitAssessmentArtifacts as submitAssessmentArtifactsOnServer,
+  validateSelfEnrollmentRequest,
   type AccelerationDecision,
   type AccelerationRequest,
   type DegreePlanChangeRecord,
@@ -388,6 +391,8 @@ function AppWorkspace() {
   }
 
   function requestAcceleration(courseId: string) {
+    if (!validateSelfEnrollmentRequest(courseId).allowed) return;
+
     accelerationMutation.mutate(courseId);
   }
 
@@ -3097,6 +3102,38 @@ function CourseAndPlan({
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {courseAddRequestTraceEvidence.map((item) => (
               <div className="rounded-md border border-border p-3" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="mt-5 rounded-md border border-danger/40 bg-danger/5 p-4" aria-label="REQ-055 self-enrollment policy prevention">
+          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+            <div>
+              <h3 className="text-lg font-bold">Self-enrollment policy prevention</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {blockedSelfEnrollmentRequest.course} cannot be self-enrolled until prerequisite, program-rule, and academic-policy gates are clear.
+              </p>
+            </div>
+            <Badge tone="danger">{blockedSelfEnrollmentRequest.actionLabel}</Badge>
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-3">
+            {blockedSelfEnrollmentRequest.violations.map((violation) => (
+              <div className="rounded-md border border-border bg-card p-3" key={violation.category}>
+                <p className="text-xs font-semibold text-muted-foreground">{violation.category}</p>
+                <p className="mt-1 text-sm font-bold">{violation.label}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{violation.detail}</p>
+              </div>
+            ))}
+          </div>
+          <Button className="mt-4" disabled variant="secondary">
+            <LockKeyhole size={16} aria-hidden="true" />{blockedSelfEnrollmentRequest.actionLabel}
+          </Button>
+          <div className="mt-4 grid gap-3 md:grid-cols-3">
+            {selfEnrollmentPolicyTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border bg-card p-3" key={item.trace}>
                 <p className="font-semibold">{item.capability}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
                 <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>

@@ -1,9 +1,12 @@
 import {
   assessmentSubmissions,
   auditEvents,
+  blockedSelfEnrollmentRequest,
   canonicalEvents,
   degreePlan,
-  type AssessmentSubmission
+  selfPacedAcceleration,
+  type AssessmentSubmission,
+  type SelfEnrollmentPolicyViolation
 } from "./mockPlatform";
 import {
   canonicalEventToAuditLog,
@@ -54,6 +57,10 @@ export type PlatformServerState = {
   degreePlanChanges: DegreePlanChangeRecord[];
   submissions: AssessmentSubmission[];
 };
+
+export type SelfEnrollmentValidationResult =
+  | { allowed: true; courseId: string }
+  | { allowed: false; courseId: string; violations: SelfEnrollmentPolicyViolation[] };
 
 export const platformServerStateQueryKey = ["platform-server-state"] as const;
 
@@ -190,6 +197,54 @@ export function getInitialPlatformServerState() {
   return clonePlatformServerState(initialPlatformServerState);
 }
 
+export function validateSelfEnrollmentRequest(courseId: string): SelfEnrollmentValidationResult {
+  const requirement = degreePlan.find((item) => item.id === courseId);
+
+  if (courseId === selfPacedAcceleration.readyCourseId && requirement?.status === "Planned") {
+    return { allowed: true, courseId };
+  }
+
+  if (courseId === blockedSelfEnrollmentRequest.courseId) {
+    return { allowed: false, courseId, violations: blockedSelfEnrollmentRequest.violations };
+  }
+
+  const violations: SelfEnrollmentPolicyViolation[] = [];
+
+  if (!requirement) {
+    violations.push({
+      category: "Program rule",
+      label: "Course is not in the active program plan",
+      detail: "Students can self-enroll only in courses that belong to their approved degree plan."
+    });
+  } else {
+    if (requirement.status !== "Planned") {
+      violations.push({
+        category: "Program rule",
+        label: "Course is not an eligible planned add",
+        detail: `${requirement.course} is ${requirement.status.toLowerCase()} and cannot be self-enrolled through acceleration.`
+      });
+    }
+
+    if (requirement.status === "Blocked" || requirement.blocker) {
+      violations.push({
+        category: "Prerequisite",
+        label: "Prerequisite or blocker remains open",
+        detail: requirement.blocker ?? "A prerequisite blocker must be cleared before enrollment changes."
+      });
+    }
+  }
+
+  if (courseId !== selfPacedAcceleration.readyCourseId) {
+    violations.push({
+      category: "Academic policy",
+      label: "Mentor review required",
+      detail: "Only the policy-approved next course can be student-requested; other enrollment changes require staff review."
+    });
+  }
+
+  return { allowed: false, courseId, violations };
+}
+
 export async function submitAssessmentArtifacts(submissionId: string) {
   serverState = recordAuditEvents(
     {
@@ -218,6 +273,11 @@ export async function submitAssessmentArtifacts(submissionId: string) {
 }
 
 export async function requestCourseAcceleration(courseId: string) {
+  const validation = validateSelfEnrollmentRequest(courseId);
+  if (!validation.allowed) {
+    throw new Error(`Self-enrollment blocked: ${validation.violations.map((violation) => violation.label).join("; ")}`);
+  }
+
   const timestamp = "2026-07-02T15:18:00Z";
   const previousState = getDegreePlanSnapshot(courseId);
   const request: AccelerationRequest = {

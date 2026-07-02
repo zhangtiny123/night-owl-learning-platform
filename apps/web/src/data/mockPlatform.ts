@@ -358,6 +358,53 @@ export const courseAddRequestTraceEvidence = [
   }
 ];
 
+export type SelfEnrollmentPolicyViolation = {
+  category: "Prerequisite" | "Program rule" | "Academic policy";
+  label: string;
+  detail: string;
+};
+
+export const selfEnrollmentPolicyTraceEvidence = [
+  {
+    capability: "Prerequisite enforcement",
+    evidence: "Self-enrollment validation blocks course-add requests when prerequisite evidence is incomplete or blocked.",
+    trace: "REQ-055:prerequisite-policy"
+  },
+  {
+    capability: "Program-rule enforcement",
+    evidence: "Self-enrollment validation blocks course-add requests that are outside the eligible next-course path for the student's program.",
+    trace: "REQ-055:program-rules"
+  },
+  {
+    capability: "Academic-policy enforcement",
+    evidence: "Self-enrollment validation blocks student-submitted course adds that require mentor or academic operations exception review.",
+    trace: "REQ-055:academic-policy"
+  }
+];
+
+export const blockedSelfEnrollmentRequest = {
+  courseId: "security",
+  course: "Managing Cloud Security",
+  actionLabel: "Self-enrollment blocked",
+  violations: [
+    {
+      category: "Prerequisite",
+      label: "Prerequisite not satisfied",
+      detail: "Linux Foundations prerequisite evidence is still blocked."
+    },
+    {
+      category: "Program rule",
+      label: "Not eligible for student add",
+      detail: "Blocked current-term requirements cannot be self-enrolled as acceleration adds."
+    },
+    {
+      category: "Academic policy",
+      label: "Exception review required",
+      detail: "A mentor or academic operations administrator must clear the policy exception before enrollment changes."
+    }
+  ] satisfies SelfEnrollmentPolicyViolation[]
+};
+
 export const selfPacedAcceleration = {
   headline: "Self-paced acceleration",
   summary: "Students who already know the material can prove readiness, skip optional practice, and pull an eligible course forward.",

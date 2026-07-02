@@ -119,6 +119,21 @@ test("student can request an eligible course add after planned term work is comp
   await expect(page.getByText("student:Avery - course:cloud-operations", { exact: true }).first()).toBeVisible();
 });
 
+test("student self-enrollment is blocked when policy gates fail", async ({ page }) => {
+  await page.goto("/");
+  const prevention = page.getByRole("region", { name: /REQ-055 self-enrollment policy prevention/i });
+
+  await expect(prevention).toBeVisible();
+  await expect(prevention).toContainText("Managing Cloud Security cannot be self-enrolled");
+  await expect(prevention).toContainText("Linux Foundations prerequisite evidence is still blocked");
+  await expect(prevention).toContainText("Blocked current-term requirements cannot be self-enrolled");
+  await expect(prevention).toContainText("mentor or academic operations administrator must clear");
+  await expect(prevention.getByRole("button", { name: /self-enrollment blocked/i })).toBeDisabled();
+  await expect(prevention.getByText("REQ-055:prerequisite-policy", { exact: true })).toBeVisible();
+  await expect(prevention.getByText("REQ-055:program-rules", { exact: true })).toBeVisible();
+  await expect(prevention.getByText("REQ-055:academic-policy", { exact: true })).toBeVisible();
+});
+
 test("mentor can approve acceleration requests", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /request course acceleration/i }).click();
