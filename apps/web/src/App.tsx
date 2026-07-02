@@ -61,6 +61,7 @@ import {
   competencyFirstProgressPolicy,
   courseVisibilityTraceEvidence,
   courseProgramCompletionTraceEvidence,
+  courseAddRequestTraceEvidence,
   courses,
   degreePlan,
   degreePlanTraceEvidence,
@@ -2959,6 +2960,44 @@ function CourseAndPlan({
             </li>
           ))}
         </ol>
+        <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-052 eligible course add request">
+          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+            <div>
+              <h3 className="text-lg font-bold">Eligible course add request</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {selfPacedAcceleration.plannedTermWorkStatus}; {selfPacedAcceleration.readyCourse} can be requested for the current term.
+              </p>
+            </div>
+            <Badge tone={accelerationRequested ? "warning" : "success"}>
+              {accelerationRequested ? selfPacedAcceleration.courseAddRequestedLabel : "Eligible to request"}
+            </Badge>
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-3">
+            {selfPacedAcceleration.courseAddEligibility.map((item) => (
+              <div className="rounded-md border border-border p-3" key={item.label}>
+                <p className="text-xs font-semibold text-muted-foreground">{item.label}</p>
+                <p className="mt-1 text-sm font-bold">{item.value}</p>
+              </div>
+            ))}
+          </div>
+          <Button
+            className="mt-4"
+            disabled={accelerationRequested}
+            onClick={() => onRequestAcceleration?.(selfPacedAcceleration.readyCourseId)}
+            variant="secondary"
+          >
+            <Rocket size={16} aria-hidden="true" />{accelerationRequested ? selfPacedAcceleration.courseAddRequestedLabel : selfPacedAcceleration.courseAddRequestLabel}
+          </Button>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            {courseAddRequestTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border p-3" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+              </div>
+            ))}
+          </div>
+        </section>
       </Panel>
       <Panel aria-labelledby="competency-progression-heading">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">

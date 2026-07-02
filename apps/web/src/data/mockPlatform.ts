@@ -345,16 +345,37 @@ export const courseProgramCompletionTraceEvidence = [
   }
 ];
 
+export const courseAddRequestTraceEvidence = [
+  {
+    capability: "Planned term completion gate",
+    evidence: "Self-paced acceleration shows the planned term work completion status before presenting the eligible course add request.",
+    trace: "REQ-052:planned-term-complete"
+  },
+  {
+    capability: "Eligible course add request",
+    evidence: "Students can request to add the eligible next course after planned term work is complete, and the request moves into mentor review.",
+    trace: "REQ-052:eligible-course-add-request"
+  }
+];
+
 export const selfPacedAcceleration = {
   headline: "Self-paced acceleration",
   summary: "Students who already know the material can prove readiness, skip optional practice, and pull an eligible course forward.",
   readyCourseId: "cloud-operations",
   readyCourse: "Cloud Deployment and Operations",
   targetTerm: "Current term acceleration",
+  plannedTermWorkStatus: "Planned term work complete",
+  courseAddRequestLabel: "Request course add",
+  courseAddRequestedLabel: "Course add requested",
   readinessEvidence: [
     { label: "Prior knowledge check", value: "Passed at 92%" },
     { label: "Mentor policy gate", value: "Current-term courses on track" },
     { label: "Assessment path", value: "Pre-assessment or performance task can open immediately" }
+  ],
+  courseAddEligibility: [
+    { label: "Term work", value: "Required planned work is complete" },
+    { label: "Eligible course", value: "Prerequisites and mentor policy gate are satisfied" },
+    { label: "Request status", value: "Ready for mentor review" }
   ],
   steps: [
     "Review the competency map for gaps instead of repeating mastered lessons.",

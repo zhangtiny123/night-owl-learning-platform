@@ -94,6 +94,24 @@ test("student can request self-paced acceleration after proving readiness", asyn
   await expect(page.getByText("student:Avery - course:cloud-operations", { exact: true }).first()).toBeVisible();
 });
 
+test("student can request an eligible course add after planned term work is complete", async ({ page }) => {
+  await page.goto("/");
+  const addRequest = page.getByRole("region", { name: /REQ-052 eligible course add request/i });
+  await expect(addRequest).toBeVisible();
+  await expect(addRequest).toContainText("Planned term work complete");
+  await expect(addRequest).toContainText("Cloud Deployment and Operations can be requested for the current term");
+  await expect(addRequest).toContainText("Required planned work is complete");
+  await expect(addRequest.getByText("REQ-052:planned-term-complete", { exact: true })).toBeVisible();
+  await expect(addRequest.getByText("REQ-052:eligible-course-add-request", { exact: true })).toBeVisible();
+
+  await addRequest.getByRole("button", { name: /request course add/i }).click();
+  await expect(addRequest.getByRole("button", { name: /course add requested/i })).toBeDisabled();
+
+  await page.getByRole("button", { name: /^admin$/i }).click();
+  await expect(page.getByText("degree_plan.acceleration_requested", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("student:Avery - course:cloud-operations", { exact: true }).first()).toBeVisible();
+});
+
 test("student can review the dedicated Degree Plan screen", async ({ page }) => {
   await page.goto("/student/degree-plan");
   await expect(page.getByRole("heading", { name: /^degree plan$/i })).toBeVisible();

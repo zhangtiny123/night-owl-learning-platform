@@ -9,6 +9,7 @@ import {
   competencyFirstProgressPolicy,
   courseVisibilityTraceEvidence,
   courseProgramCompletionTraceEvidence,
+  courseAddRequestTraceEvidence,
   currentTermCourseSummaryTraceEvidence,
   dashboardNoncriticalServiceTraceEvidence,
   dashboardCoreStudentStatePerformance,
@@ -195,6 +196,32 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /request course acceleration/i }));
     expect(await screen.findByText(/mentor review requested/i)).toBeInTheDocument();
     expect((await screen.findAllByRole("button", { name: /acceleration requested/i }))[0]).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    expect((await screen.findAllByText(/degree_plan.acceleration_requested/i)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/course:cloud-operations/i).length).toBeGreaterThan(0);
+  });
+
+  it("supports eligible course add requests after planned term work is complete", async () => {
+    expect(courseAddRequestTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-052:planned-term-complete",
+      "REQ-052:eligible-course-add-request"
+    ]);
+    expect(courseAddRequestTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const addRequest = within(screen.getByRole("region", { name: /REQ-052 eligible course add request/i }));
+    expect(addRequest.getByRole("heading", { name: /eligible course add request/i })).toBeInTheDocument();
+    expect(addRequest.getByText(/planned term work complete/i)).toBeInTheDocument();
+    expect(addRequest.getByText(/Cloud Deployment and Operations can be requested for the current term/i)).toBeInTheDocument();
+    expect(addRequest.getByText(/Required planned work is complete/i)).toBeInTheDocument();
+    expect(addRequest.getByText(/Prerequisites and mentor policy gate are satisfied/i)).toBeInTheDocument();
+    expect(addRequest.getByText("REQ-052:planned-term-complete")).toBeInTheDocument();
+    expect(addRequest.getByText("REQ-052:eligible-course-add-request")).toBeInTheDocument();
+
+    fireEvent.click(addRequest.getByRole("button", { name: /request course add/i }));
+    expect(await addRequest.findByRole("button", { name: /course add requested/i })).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
     expect((await screen.findAllByText(/degree_plan.acceleration_requested/i)).length).toBeGreaterThan(0);
