@@ -85,6 +85,13 @@ describe("App", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
     expect(await screen.findByRole("heading", { name: /mentor view: avery johnson/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /degree progress guidance/i })).toBeInTheDocument();
+    expect(screen.getByText(/guiding avery through current-term completion/i)).toBeInTheDocument();
+    expect(screen.getByText(/clear linux foundations evidence/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /term planning/i })).toBeInTheDocument();
+    expect(screen.getByText(/mentor-guided course sequencing/i)).toBeInTheDocument();
+    expect(screen.getByText(/resolve prerequisite blocker after linux evidence is accepted/i)).toBeInTheDocument();
+    expect(screen.getByText(/weekly/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /assessment attempts/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /support cases/i })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^risk$/i), { target: { value: "Blocked" } });

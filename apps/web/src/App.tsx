@@ -45,6 +45,7 @@ import {
   instructorCourseMetrics,
   instructorLearners,
   integrationHealth,
+  mentorGuidance,
   mentorRoster,
   messages,
   normalizedAnalyticsModels,
@@ -890,6 +891,80 @@ function MentorWorkspace() {
           <DashboardMetric label="Active courses" value={`${student.activeCourses}`} detail="Current term load" />
           <DashboardMetric label="Assessment attempts" value={`${assessmentAttempts.length}`} detail="Submitted, eligible, blocked" />
           <DashboardMetric label="Support cases" value={`${supportCases.length}`} detail="Open and resolved" />
+        </div>
+      </Panel>
+      <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]" aria-label="Mentor degree progress and term planning">
+        <Panel>
+          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+            <div>
+              <h2 className="text-xl font-bold">Degree progress guidance</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{mentorGuidance.degreeProgress.mentorSummary}</p>
+            </div>
+            <Badge tone="success">{mentorGuidance.degreeProgress.completionTarget}</Badge>
+          </div>
+          <div className="mt-5 grid gap-3 sm:grid-cols-4">
+            <DashboardMetric label="Completed CU" value={`${mentorGuidance.degreeProgress.completedCredits}`} detail="Degree progress" />
+            <DashboardMetric label="Active CU" value={`${mentorGuidance.degreeProgress.activeCredits}`} detail="Current term" />
+            <DashboardMetric label="Planned CU" value={`${mentorGuidance.degreeProgress.plannedCredits}`} detail="Next term" />
+            <DashboardMetric label="Remaining CU" value={`${mentorGuidance.degreeProgress.remainingCredits}`} detail="Unscheduled" />
+          </div>
+          <ul className="mt-5 space-y-2">
+            {mentorGuidance.degreeProgress.priorities.map((priority) => (
+              <li className="flex gap-2 text-sm" key={priority}>
+                <CheckCircle2 className="mt-0.5 shrink-0 text-success" size={16} aria-hidden="true" />
+                <span>{priority}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+        <Panel>
+          <h2 className="text-xl font-bold">Mentor check-ins</h2>
+          <div className="mt-4 space-y-3">
+            {mentorGuidance.checkIns.map((checkIn) => (
+              <div className="rounded-md border border-border p-3" key={`${checkIn.cadence}-${checkIn.nextMeeting}`}>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-semibold">{checkIn.cadence}</p>
+                  <Badge tone="info">{checkIn.nextMeeting}</Badge>
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground">{checkIn.focus}</p>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      </section>
+      <Panel>
+        <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Term planning</h2>
+            <p className="text-sm text-muted-foreground">Mentor-guided course sequencing, blocker resolution, and next-term planning actions.</p>
+          </div>
+          <Button variant="secondary"><CalendarCheck size={16} aria-hidden="true" />Update term plan</Button>
+        </div>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="border-b border-border text-xs uppercase tracking-normal text-muted-foreground">
+              <tr>
+                <th className="py-3 pr-4">Course</th>
+                <th className="py-3 pr-4">Term</th>
+                <th className="py-3 pr-4">Mentor guidance</th>
+                <th className="py-3 pr-4">Student action</th>
+                <th className="py-3 pr-4">Target</th>
+                <th className="py-3">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {mentorGuidance.termPlan.map((item) => (
+                <tr key={`${item.course}-${item.targetDate}`}>
+                  <td className="py-3 pr-4 font-semibold">{item.course}</td>
+                  <td className="py-3 pr-4">{item.term}</td>
+                  <td className="py-3 pr-4">{item.mentorAction}</td>
+                  <td className="py-3 pr-4">{item.studentAction}</td>
+                  <td className="py-3 pr-4">{item.targetDate}</td>
+                  <td className="py-3"><Badge tone={statusTone(item.status)}>{item.status}</Badge></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </Panel>
       <Panel>

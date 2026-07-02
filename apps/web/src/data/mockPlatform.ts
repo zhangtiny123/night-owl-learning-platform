@@ -254,6 +254,60 @@ export const mentorRoster = [
   }
 ];
 
+export const mentorGuidance = {
+  degreeProgress: {
+    completedCredits: 63,
+    activeCredits: 10,
+    plannedCredits: 4,
+    remainingCredits: 24,
+    completionTarget: "April 2027",
+    mentorSummary: "Morgan Lee is guiding Avery through current-term completion, blocked security prerequisites, and next-term acceleration options.",
+    priorities: [
+      "Clear Linux Foundations evidence so Managing Cloud Security can move out of blocked status.",
+      "Review Cloud Architecture evaluator feedback before adding next-term acceleration.",
+      "Confirm Data Management Foundations timing after current-term assessment outcomes post."
+    ]
+  },
+  termPlan: [
+    {
+      course: "Cloud Architecture",
+      term: "Current term",
+      mentorAction: "Coach final performance assessment revisions",
+      studentAction: "Submit clarified tradeoff evidence",
+      targetDate: "Jul 8",
+      status: "Active"
+    },
+    {
+      course: "Linux Foundations",
+      term: "Current term",
+      mentorAction: "Validate readiness quiz and approve objective assessment scheduling",
+      studentAction: "Complete shell workflow lab",
+      targetDate: "Jul 12",
+      status: "Active"
+    },
+    {
+      course: "Managing Cloud Security",
+      term: "Current term",
+      mentorAction: "Resolve prerequisite blocker after Linux evidence is accepted",
+      studentAction: "Prepare security scenario outline",
+      targetDate: "Jul 19",
+      status: "Blocked"
+    },
+    {
+      course: "Cloud Deployment and Operations",
+      term: "Next term",
+      mentorAction: "Hold acceleration decision until current-term readiness is stable",
+      studentAction: "Review preview module after assessment completion",
+      targetDate: "Aug 2",
+      status: "Planned"
+    }
+  ],
+  checkIns: [
+    { cadence: "Weekly", focus: "Degree progress and current-term course sequencing", nextMeeting: "Jul 7, 2:30 PM ET" },
+    { cadence: "As needed", focus: "Assessment blockers and term-plan adjustments", nextMeeting: "After Linux readiness quiz" }
+  ]
+};
+
 export const instructorLearners = [
   {
     student: "Avery Johnson",

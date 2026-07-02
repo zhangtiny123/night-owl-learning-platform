@@ -32,6 +32,18 @@
       ]
     },
     {
+      "id": "REQ-004",
+      "category": "user_role",
+      "priority": "P1",
+      "statement": "Program Mentors who guide students through degree progress and term planning.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#mentorGuidance",
+        "apps/web/src/App.tsx#MentorWorkspace",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts"
+      ]
+    },
+    {
       "id": "REQ-033",
       "category": "nonfunctional",
       "priority": "P1",

@@ -64,6 +64,11 @@ test("mentor can inspect student plan, attempts, support cases, and activity", a
   await page.goto("/");
   await page.getByRole("button", { name: /^mentor$/i }).click();
   await expect(page.getByRole("heading", { name: /mentor view: avery johnson/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /degree progress guidance/i })).toBeVisible();
+  await expect(page.getByText(/guiding avery through current-term completion/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /term planning/i })).toBeVisible();
+  await expect(page.getByText(/resolve prerequisite blocker after linux evidence is accepted/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: /update term plan/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /assessment attempts/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /support cases/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /degree plan/i })).toBeVisible();
