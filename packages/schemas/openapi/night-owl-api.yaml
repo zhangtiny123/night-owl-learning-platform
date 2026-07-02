@@ -41,6 +41,14 @@ paths:
       responses:
         "200":
           description: Assessment list
+  /evidence/review:
+    get:
+      summary: Review competency evidence with related assessment and student activity
+      responses:
+        "200":
+          description: Competency evidence review list
+        "403":
+          description: Role cannot access evidence review
   /admin/audit-events:
     get:
       summary: Search audit events

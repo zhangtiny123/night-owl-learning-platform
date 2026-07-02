@@ -4,8 +4,13 @@ from rest_framework import generics, views
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
-from .models import Assessment, AuditEvent, Course
-from .serializers import AssessmentSerializer, AuditEventSerializer, CourseSerializer
+from .models import Assessment, AuditEvent, Course, Evidence
+from .serializers import (
+    AssessmentSerializer,
+    AuditEventSerializer,
+    CourseSerializer,
+    EvidenceReviewSerializer,
+)
 
 
 def health(request):
@@ -84,6 +89,12 @@ def _enforce_role_scope(request, requested_role):
         raise PermissionDenied("Active role cannot access this staff workbench.")
 
 
+def _enforce_any_role_scope(request, allowed_roles):
+    active_role = _request_role(request)
+    if active_role not in {*allowed_roles, "admin"}:
+        raise PermissionDenied("Active role cannot access this evidence review.")
+
+
 class StaffWorkbenchView(views.APIView):
     def get(self, request, role):
         if role not in STAFF_WORKBENCHES:
@@ -107,4 +118,34 @@ class AuditEventListView(generics.ListAPIView):
 
     def list(self, request, *args, **kwargs):
         _enforce_role_scope(request, "admin")
+        return super().list(request, *args, **kwargs)
+
+
+class EvidenceReviewListView(generics.ListAPIView):
+    serializer_class = EvidenceReviewSerializer
+
+    def get_queryset(self):
+        return (
+            Evidence.objects.select_related(
+                "student",
+                "attempt",
+                "attempt__assessment",
+                "attempt__assessment__course",
+            )
+            .prefetch_related("competencies", "attempt__assessment__competencies")
+            .order_by("-updated_at")
+        )
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        source_refs = list(self.get_queryset().values_list("source_ref", flat=True))
+        audit_events = AuditEvent.objects.filter(subject_id__in=source_refs).order_by("-occurred_at")
+        audit_events_by_subject: dict[str, list[AuditEvent]] = {}
+        for event in audit_events:
+            audit_events_by_subject.setdefault(event.subject_id, []).append(event)
+        context["audit_events_by_subject"] = audit_events_by_subject
+        return context
+
+    def list(self, request, *args, **kwargs):
+        _enforce_any_role_scope(request, {"evaluator", "instructor", "mentor"})
         return super().list(request, *args, **kwargs)

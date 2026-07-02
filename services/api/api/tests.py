@@ -1,5 +1,19 @@
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
+
+from .models import (
+    Assessment,
+    AssessmentAttempt,
+    AssessmentAttemptState,
+    AuditEvent,
+    Competency,
+    CompetencyState,
+    Course,
+    Evidence,
+    StudentProfile,
+)
 
 
 class HealthTests(TestCase):
@@ -43,3 +57,75 @@ class StaffWorkbenchAuthorizationTests(TestCase):
 
         self.assertEqual(support_response.status_code, 403)
         self.assertEqual(admin_response.status_code, 200)
+
+
+class EvidenceReviewTests(TestCase):
+    def setUp(self):
+        user = get_user_model().objects.create_user(
+            username="avery",
+            first_name="Avery",
+            last_name="Johnson",
+        )
+        student = StudentProfile.objects.create(
+            user=user,
+            program_name="B.S. Cloud Computing",
+            external_ref="student:Avery",
+        )
+        course = Course.objects.create(code="D338", title="Cloud Architecture")
+        competency = Competency.objects.create(
+            key="cloud.tradeoffs",
+            title="Document tradeoffs",
+            plain_language="Document architecture tradeoffs and failure modes.",
+        )
+        competency.courses.add(course)
+        assessment = Assessment.objects.create(
+            course=course,
+            title="Architecture design task",
+            assessment_type="Performance",
+        )
+        assessment.competencies.add(competency)
+        attempt = AssessmentAttempt.objects.create(
+            assessment=assessment,
+            student=student,
+            state=AssessmentAttemptState.SUBMITTED,
+            attempt_number=1,
+            result_source="assessment-vendor",
+        )
+        evidence = Evidence.objects.create(
+            student=student,
+            attempt=attempt,
+            state=CompetencyState.UNDER_REVIEW,
+            source_ref="SUB-1042",
+        )
+        evidence.competencies.add(competency)
+        AuditEvent.objects.create(
+            actor_id="student:Avery",
+            subject_id="SUB-1042",
+            action="assessment.submitted",
+            occurred_at=timezone.now(),
+            source_system="night-owl-web",
+            correlation_id="test-submission",
+            new_state={"state": "submitted"},
+        )
+
+    def test_evaluator_can_review_competency_evidence_with_student_activity(self):
+        response = self.client.get(
+            reverse("evidence-review"),
+            headers={"X-Night-Owl-Role": "evaluator"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        evidence = response.json()["results"][0]
+        self.assertEqual(evidence["source_ref"], "SUB-1042")
+        self.assertEqual(evidence["state"], CompetencyState.UNDER_REVIEW)
+        self.assertEqual(evidence["competencies"], ["Document tradeoffs"])
+        self.assertEqual(evidence["attempt"]["assessment"]["course"]["code"], "D338")
+        self.assertEqual(evidence["activity"][0]["action"], "assessment.submitted")
+
+    def test_student_cannot_access_evidence_review(self):
+        response = self.client.get(
+            reverse("evidence-review"),
+            headers={"X-Night-Owl-Role": "student"},
+        )
+
+        self.assertEqual(response.status_code, 403)

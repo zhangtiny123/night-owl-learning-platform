@@ -3,6 +3,22 @@
   "project": "night-owl-learning-platform",
   "atoms": [
     {
+      "id": "REQ-002",
+      "category": "data_model",
+      "priority": "P1",
+      "statement": "Review competency evidence and student activity.",
+      "coverage": [
+        "services/api/api/models.py#Evidence",
+        "services/api/api/serializers.py#EvidenceReviewSerializer",
+        "services/api/api/views.py#EvidenceReviewListView",
+        "services/api/api/tests.py#EvidenceReviewTests",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1evidence~1review",
+        "apps/web/src/App.tsx#StudentAssessmentResult",
+        "apps/web/src/App.tsx#EvaluatorWorkspace",
+        "apps/web/src/App.test.tsx"
+      ]
+    },
+    {
       "id": "REQ-033",
       "category": "nonfunctional",
       "priority": "P1",

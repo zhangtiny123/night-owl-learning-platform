@@ -1,6 +1,14 @@
 from rest_framework import serializers
 
-from .models import Assessment, AssessmentAttempt, AuditEvent, Course, DegreePlan, DegreePlanItem
+from .models import (
+    Assessment,
+    AssessmentAttempt,
+    AuditEvent,
+    Course,
+    DegreePlan,
+    DegreePlanItem,
+    Evidence,
+)
 
 
 class CourseSerializer(serializers.ModelSerializer):
@@ -42,6 +50,39 @@ class AssessmentAttemptSerializer(serializers.ModelSerializer):
     class Meta:
         model = AssessmentAttempt
         fields = ["id", "assessment", "state", "attempt_number", "normalized_score", "result_source"]
+
+
+class EvidenceReviewSerializer(serializers.ModelSerializer):
+    attempt = AssessmentAttemptSerializer()
+    competencies = serializers.StringRelatedField(many=True)
+    activity = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Evidence
+        fields = [
+            "id",
+            "student_id",
+            "attempt",
+            "competencies",
+            "state",
+            "source_ref",
+            "activity",
+            "updated_at",
+        ]
+
+    def get_activity(self, evidence: Evidence) -> list[dict[str, str]]:
+        audit_events = self.context.get("audit_events_by_subject", {})
+        events = audit_events.get(evidence.source_ref, [])
+        return [
+            {
+                "action": event.action,
+                "actor_id": event.actor_id,
+                "source_system": event.source_system,
+                "occurred_at": event.occurred_at.isoformat(),
+                "reason": event.reason,
+            }
+            for event in events
+        ]
 
 
 class AuditEventSerializer(serializers.ModelSerializer):
