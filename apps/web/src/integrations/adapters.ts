@@ -22,6 +22,11 @@ export type IntegrationMetrics = {
   contentLaunchFailures24h: number;
 };
 
+export type PlatformResilienceControl = {
+  label: string;
+  status: "Active" | "Ready";
+};
+
 export type LearningLmsAdapter = {
   domain: "learning";
   getCourseOutline: (courseId: string) => CourseOutline;
@@ -76,6 +81,10 @@ export type IntegrationBoundary = {
   detail: string;
   adapter: VendorAdapter;
   metrics: IntegrationMetrics;
+  reliabilityControls: PlatformResilienceControl[];
+  upgradeContract: string;
+  extractionFeeds: string[];
+  lmsOnlyRiskReduction: string;
   lastFailure?: VendorFailureLog;
 };
 
@@ -100,7 +109,14 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       status: "Mock adapter",
       detail: "Course outlines, unit starts, completions, resources, and launch URLs are normalized behind the LMS boundary.",
       adapter: learningAdapter,
-      metrics: { ...baselineMetrics, apiLatencyMs: 145, eventLagSeconds: 8 }
+      metrics: { ...baselineMetrics, apiLatencyMs: 145, eventLagSeconds: 8 },
+      reliabilityControls: [
+        { label: "Cached course outline fallback", status: "Active" },
+        { label: "Safe launch failure telemetry", status: "Active" }
+      ],
+      upgradeContract: "LearningContentGateway v1",
+      extractionFeeds: ["course_resource_day", "learning_activity_event"],
+      lmsOnlyRiskReduction: "Courseware upgrades stay behind the gateway instead of rewriting student dashboards."
     },
     {
       id: "third-party-tools",
@@ -113,7 +129,14 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         domain: "tooling",
         launchTool: (toolId) => ({ launchUrl: `https://tools.example/launch/${toolId}`, toolSessionId: `tool-${toolId}` })
       },
-      metrics: { ...baselineMetrics, apiLatencyMs: 160, contentLaunchFailures24h: 1 }
+      metrics: { ...baselineMetrics, apiLatencyMs: 160, contentLaunchFailures24h: 1 },
+      reliabilityControls: [
+        { label: "Normalized launch session references", status: "Active" },
+        { label: "Retryable launch error capture", status: "Active" }
+      ],
+      upgradeContract: "ToolLaunchAdapter v1",
+      extractionFeeds: ["tool_session_event"],
+      lmsOnlyRiskReduction: "External learning tools can change independently from LMS page rendering."
     },
     {
       id: "assessment-vendor",
@@ -127,7 +150,14 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         scheduleAssessment: (assessmentId) => ({ sessionId: `assessment-${assessmentId}`, status: "scheduled" }),
         submitAssessment: () => ({ status: "submitted" })
       },
-      metrics: { ...baselineMetrics, assessmentResultIngestionLatencySeconds: 38 }
+      metrics: { ...baselineMetrics, assessmentResultIngestionLatencySeconds: 38 },
+      reliabilityControls: [
+        { label: "Idempotent scheduling handoff", status: "Active" },
+        { label: "Result ingestion queue", status: "Active" }
+      ],
+      upgradeContract: "AssessmentAdapter v1",
+      extractionFeeds: ["assessment_attempt", "assessment_result_event"],
+      lmsOnlyRiskReduction: "Assessment vendor replacement does not change course progress or evaluator workflows."
     },
     {
       id: "proctoring",
@@ -141,6 +171,13 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         createSession: (assessmentId) => ({ sessionId: `proctor-${assessmentId}`, launchUrl: "https://proctoring.example/session" })
       },
       metrics: { ...baselineMetrics, apiLatencyMs: 220, vendorFailures24h: 1 },
+      reliabilityControls: [
+        { label: "Degraded-state reporting", status: "Active" },
+        { label: "Vendor-neutral session creation", status: "Active" }
+      ],
+      upgradeContract: "ProctoringAdapter v1",
+      extractionFeeds: ["proctoring_session_event"],
+      lmsOnlyRiskReduction: "Proctoring outages are isolated from assessment eligibility and courseware access.",
       lastFailure: {
         adapterId: "proctoring",
         event: "integration.request_failed",
@@ -160,7 +197,14 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         domain: "crm",
         createStudentInteraction: () => ({ interactionId: "crm-interaction-1042" })
       },
-      metrics: { ...baselineMetrics, apiLatencyMs: 190 }
+      metrics: { ...baselineMetrics, apiLatencyMs: 190 },
+      reliabilityControls: [
+        { label: "Interaction write boundary", status: "Active" },
+        { label: "Correlation ids for support traces", status: "Active" }
+      ],
+      upgradeContract: "StudentInteractionAdapter v1",
+      extractionFeeds: ["mentor_interaction_event", "support_contact_event"],
+      lmsOnlyRiskReduction: "Mentor and contact-center records are extractable without scraping LMS activity."
     },
     {
       id: "sis",
@@ -173,7 +217,14 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         domain: "sis",
         getEnrollment: () => ({ program: "B.S. Cloud Computing", status: "active" })
       },
-      metrics: { ...baselineMetrics, queueDepth: 1 }
+      metrics: { ...baselineMetrics, queueDepth: 1 },
+      reliabilityControls: [
+        { label: "Read-only enrollment boundary", status: "Active" },
+        { label: "Program fact normalization", status: "Active" }
+      ],
+      upgradeContract: "EnrollmentReadAdapter v1",
+      extractionFeeds: ["student_program_snapshot", "enrollment_status_event"],
+      lmsOnlyRiskReduction: "Student records stay authoritative in SIS instead of being duplicated inside the LMS."
     },
     {
       id: "contact-center",
@@ -186,7 +237,14 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         domain: "support",
         createCase: () => ({ caseId: "CASE-312", status: "open" })
       },
-      metrics: { ...baselineMetrics, apiLatencyMs: 170 }
+      metrics: { ...baselineMetrics, apiLatencyMs: 170 },
+      reliabilityControls: [
+        { label: "Case creation boundary", status: "Active" },
+        { label: "Support status event stream", status: "Active" }
+      ],
+      upgradeContract: "SupportCaseAdapter v1",
+      extractionFeeds: ["support_case_event"],
+      lmsOnlyRiskReduction: "Support operations remain available when LMS course pages are degraded."
     }
   ];
 }

@@ -56,6 +56,7 @@ import {
   mentorRoster,
   messages,
   normalizedAnalyticsModels,
+  platformReliabilityEvidence,
   platformMaintenanceTeams,
   platformEvents,
   selfPacedAcceleration,
@@ -2219,10 +2220,43 @@ function AssessmentItem({ assessment }: { assessment: (typeof assessments)[numbe
 }
 
 function PlatformHealth() {
+  const extractionFeedCount = new Set(integrationHealth.flatMap((integration) => integration.extractionFeeds)).size;
+
   return (
     <Panel>
       <h2 className="text-xl font-bold">Platform health</h2>
       <p className="mt-1 text-sm text-muted-foreground">Replaceable integration adapters and acceptance metrics for vendor requests, events, dashboards, and content launch.</p>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-017 reliability upgradeability and extraction evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Compared with {platformReliabilityEvidence.baseline}</p>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+          <div>
+            <p className="font-semibold">Reliability</p>
+            <p className="mt-1 text-muted-foreground">{platformReliabilityEvidence.reliability}</p>
+          </div>
+          <div>
+            <p className="font-semibold">Upgradeability</p>
+            <p className="mt-1 text-muted-foreground">{platformReliabilityEvidence.upgradeability}</p>
+          </div>
+          <div>
+            <p className="font-semibold">Data extraction</p>
+            <p className="mt-1 text-muted-foreground">{platformReliabilityEvidence.dataExtraction}</p>
+          </div>
+        </div>
+        <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
+          <div>
+            <dt className="font-semibold">Adapter contracts</dt>
+            <dd className="text-muted-foreground">{integrationHealth.length}</dd>
+          </div>
+          <div>
+            <dt className="font-semibold">Extraction feeds</dt>
+            <dd className="text-muted-foreground">{extractionFeedCount}</dd>
+          </div>
+          <div>
+            <dt className="font-semibold">Reliability controls</dt>
+            <dd className="text-muted-foreground">{integrationHealth.reduce((total, integration) => total + integration.reliabilityControls.length, 0)}</dd>
+          </div>
+        </dl>
+      </section>
       <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
         {integrationHealth.map((integration) => (
           <div className="rounded-md border border-border p-3" key={integration.name}>
@@ -2230,6 +2264,20 @@ function PlatformHealth() {
             <p className="mt-2 font-semibold">{integration.name}</p>
             <p className="text-muted-foreground">{integration.vendor} adapter - {integration.status}</p>
             <p className="mt-1 text-xs text-muted-foreground">{integration.detail}</p>
+            <p className="mt-2 text-xs font-semibold">Upgrade contract: {integration.upgradeContract}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{integration.lmsOnlyRiskReduction}</p>
+            <div className="mt-3">
+              <p className="text-xs font-semibold">Reliability controls</p>
+              <ul className="mt-1 space-y-1 text-xs text-muted-foreground">
+                {integration.reliabilityControls.map((control) => (
+                  <li key={control.label}>{control.label} - {control.status}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="mt-3">
+              <p className="text-xs font-semibold">Extraction feeds</p>
+              <p className="mt-1 text-xs text-muted-foreground">{integration.extractionFeeds.join(", ")}</p>
+            </div>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
               <div>
                 <dt className="font-semibold">API latency</dt>

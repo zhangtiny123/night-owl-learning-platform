@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
-import { auditEvents, canonicalEvents, integrationHealth, platformEvents } from "./data/mockPlatform";
+import { auditEvents, canonicalEvents, integrationHealth, platformEvents, platformReliabilityEvidence } from "./data/mockPlatform";
 import { canonicalObservableDomains, isCanonicalEventType } from "./events/canonicalEvents";
 
 describe("App", () => {
@@ -226,6 +226,13 @@ describe("App", () => {
     expect(screen.getByText(/sis adapter/i)).toBeInTheDocument();
     expect(screen.getAllByText(/api latency/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/event lag/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/compared with tightly coupled lms-only architecture/i)).toBeInTheDocument();
+    expect(screen.getByText(/adapter fallbacks, degraded-state reporting/i)).toBeInTheDocument();
+    expect(screen.getByText(/versioned adapter contracts let open edx/i)).toBeInTheDocument();
+    expect(screen.getByText(/canonical event streams and normalized analytics models extract/i)).toBeInTheDocument();
+    expect(screen.getByText(/learningcontentgateway v1/i)).toBeInTheDocument();
+    expect(screen.getByText(/cached course outline fallback - active/i)).toBeInTheDocument();
+    expect(screen.getByText(/course_resource_day, learning_activity_event/i)).toBeInTheDocument();
     expect(screen.getByText(/integration.request_failed: 503 vendor unavailable/i)).toBeInTheDocument();
   });
 
@@ -284,5 +291,15 @@ describe("App", () => {
       "sis",
       "support"
     ]);
+    expect(platformReliabilityEvidence.baseline).toBe("Tightly coupled LMS-only architecture");
+    expect(platformReliabilityEvidence.reliability).toContain("isolate vendor outages");
+    expect(platformReliabilityEvidence.upgradeability).toContain("Versioned adapter contracts");
+    expect(platformReliabilityEvidence.dataExtraction).toContain("without LMS scraping");
+    expect(integrationHealth.every((integration) => integration.reliabilityControls.length > 0)).toBe(true);
+    expect(integrationHealth.every((integration) => integration.upgradeContract.endsWith("v1"))).toBe(true);
+    expect(integrationHealth.flatMap((integration) => integration.extractionFeeds)).toEqual(
+      expect.arrayContaining(["course_resource_day", "assessment_attempt", "support_case_event"])
+    );
+    expect(integrationHealth.every((integration) => integration.lmsOnlyRiskReduction.length > 0)).toBe(true);
   });
 });

@@ -631,6 +631,13 @@ export const normalizedAnalyticsModels = [
 
 export const integrationHealth = createMockIntegrationBoundaries(openEdxLearningContentGateway);
 
+export const platformReliabilityEvidence = {
+  baseline: "Tightly coupled LMS-only architecture",
+  reliability: "Adapter fallbacks, degraded-state reporting, queue metrics, and failure telemetry isolate vendor outages.",
+  upgradeability: "Versioned adapter contracts let Open edX, assessment, proctoring, CRM, contact-center, and SIS providers change independently.",
+  dataExtraction: "Canonical event streams and normalized analytics models extract learning, assessment, support, and enrollment facts without LMS scraping."
+};
+
 export const staffAuthorizationScopes = {
   mentor: ["Assigned roster", "Degree plan summary", "Assessment blockers", "Support case status"],
   instructor: ["Assigned courses", "Instructional domains", "Assessment faculty teams", "Competency readiness", "Assessment status", "Course engagement metrics"],
@@ -649,6 +656,7 @@ export const staffAuthorizationScopes = {
     "Student support team assignments",
     "Assessment team assignments",
     "Integration health",
+    "Platform reliability evidence",
     "Audit log",
     "Analytics model registry"
   ]

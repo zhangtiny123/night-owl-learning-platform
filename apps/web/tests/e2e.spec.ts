@@ -167,6 +167,13 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/salesforce\/contact-center adapter/i).first()).toBeVisible();
   await expect(page.getByText(/sis adapter/i)).toBeVisible();
   await expect(page.getByText(/api latency/i).first()).toBeVisible();
+  await expect(page.getByText(/compared with tightly coupled lms-only architecture/i)).toBeVisible();
+  await expect(page.getByText(/adapter fallbacks, degraded-state reporting/i)).toBeVisible();
+  await expect(page.getByText(/versioned adapter contracts let open edx/i)).toBeVisible();
+  await expect(page.getByText(/canonical event streams and normalized analytics models extract/i)).toBeVisible();
+  await expect(page.getByText(/learningcontentgateway v1/i)).toBeVisible();
+  await expect(page.getByText(/cached course outline fallback - active/i)).toBeVisible();
+  await expect(page.getByText(/course_resource_day, learning_activity_event/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /recent audit events/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /normalized analytics models/i })).toBeVisible();
 });

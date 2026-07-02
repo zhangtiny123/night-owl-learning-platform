@@ -26,6 +26,10 @@ class IntegrationBoundary:
     detail: str
     adapter: str
     operations: tuple[str, ...]
+    reliability_controls: tuple[str, ...]
+    upgrade_contract: str
+    extraction_feeds: tuple[str, ...]
+    lms_only_risk_reduction: str
 
 
 class IntegrationAdapter(Protocol):
@@ -153,9 +157,16 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         domain="learning",
         vendor="Open edX",
         status=IntegrationStatus.HEALTHY,
-        detail="Course outlines, unit starts, completions, resources, and launch URLs are normalized behind the LMS boundary.",
+        detail=(
+            "Course outlines, unit starts, completions, resources, and launch URLs are "
+            "normalized behind the LMS boundary."
+        ),
         adapter="LearningContentGateway",
         operations=("course_outline",),
+        reliability_controls=("cached_course_outline_fallback", "safe_launch_failure_telemetry"),
+        upgrade_contract="LearningContentGateway v1",
+        extraction_feeds=("course_resource_day", "learning_activity_event"),
+        lms_only_risk_reduction="courseware_upgrades_stay_behind_the_gateway",
     ),
     IntegrationBoundary(
         key="third-party-tools",
@@ -166,6 +177,10 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         detail="LTI-style third-party tool launches return normalized launch and session references.",
         adapter="ThirdPartyToolAdapter",
         operations=("launch",),
+        reliability_controls=("normalized_launch_session_references", "retryable_launch_error_capture"),
+        upgrade_contract="ToolLaunchAdapter v1",
+        extraction_feeds=("tool_session_event",),
+        lms_only_risk_reduction="external_tools_change_independently_from_lms_rendering",
     ),
     IntegrationBoundary(
         key="assessment-vendor",
@@ -173,9 +188,18 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         domain="assessment",
         vendor="Assessment vendor",
         status=IntegrationStatus.HEALTHY,
-        detail="Assessment scheduling, submission handoff, and result ingestion stay behind an assessment adapter.",
+        detail=(
+            "Assessment scheduling, submission handoff, and result ingestion stay behind an "
+            "assessment adapter."
+        ),
         adapter="AssessmentVendorAdapter",
         operations=("schedule",),
+        reliability_controls=("idempotent_scheduling_handoff", "result_ingestion_queue"),
+        upgrade_contract="AssessmentAdapter v1",
+        extraction_feeds=("assessment_attempt", "assessment_result_event"),
+        lms_only_risk_reduction=(
+            "assessment_vendor_replacement_preserves_progress_and_evaluation_workflows"
+        ),
     ),
     IntegrationBoundary(
         key="proctoring",
@@ -183,9 +207,16 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         domain="proctoring",
         vendor="Proctoring vendor",
         status=IntegrationStatus.DEGRADED,
-        detail="Proctoring session creation is separated from assessment workflows through a vendor-neutral API.",
+        detail=(
+            "Proctoring session creation is separated from assessment workflows through a "
+            "vendor-neutral API."
+        ),
         adapter="ProctoringVendorAdapter",
         operations=("create_session",),
+        reliability_controls=("degraded_state_reporting", "vendor_neutral_session_creation"),
+        upgrade_contract="ProctoringAdapter v1",
+        extraction_feeds=("proctoring_session_event",),
+        lms_only_risk_reduction="proctoring_outages_are_isolated_from_courseware_access",
     ),
     IntegrationBoundary(
         key="salesforce-contact-center",
@@ -196,6 +227,12 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         detail="Student-service interactions and contact-center cases are written through a CRM adapter.",
         adapter="SalesforceContactCenterAdapter",
         operations=("create_interaction",),
+        reliability_controls=("interaction_write_boundary", "correlation_ids_for_support_traces"),
+        upgrade_contract="StudentInteractionAdapter v1",
+        extraction_feeds=("mentor_interaction_event", "support_contact_event"),
+        lms_only_risk_reduction=(
+            "mentor_and_contact_center_records_are_extractable_without_lms_scraping"
+        ),
     ),
     IntegrationBoundary(
         key="sis",
@@ -206,8 +243,36 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         detail="Enrollment and program facts are read through a student information system boundary.",
         adapter="StudentInformationSystemAdapter",
         operations=("enrollment",),
+        reliability_controls=("read_only_enrollment_boundary", "program_fact_normalization"),
+        upgrade_contract="EnrollmentReadAdapter v1",
+        extraction_feeds=("student_program_snapshot", "enrollment_status_event"),
+        lms_only_risk_reduction="student_records_stay_authoritative_in_sis",
     ),
 )
+
+
+def platform_reliability_evidence() -> dict[str, object]:
+    return {
+        "baseline": "tightly_coupled_lms_only_architecture",
+        "reliability": "adapter_fallbacks_degraded_state_reporting_queue_metrics_and_failure_telemetry",
+        "upgradeability": (
+            "versioned_adapter_contracts_allow_vendor_replacement_without_core_workflow_rewrites"
+        ),
+        "data_extraction": (
+            "canonical_events_and_normalized_models_extract_platform_facts_without_lms_scraping"
+        ),
+        "adapter_contracts": len(INTEGRATION_BOUNDARIES),
+        "extraction_feeds": sorted(
+            {feed for boundary in INTEGRATION_BOUNDARIES for feed in boundary.extraction_feeds}
+        ),
+        "reliability_controls": sorted(
+            {
+                control
+                for boundary in INTEGRATION_BOUNDARIES
+                for control in boundary.reliability_controls
+            }
+        ),
+    }
 
 
 def integration_catalog() -> list[dict[str, object]]:
@@ -221,6 +286,10 @@ def integration_catalog() -> list[dict[str, object]]:
             "detail": boundary.detail,
             "adapter": boundary.adapter,
             "operations": list(boundary.operations),
+            "reliability_controls": list(boundary.reliability_controls),
+            "upgrade_contract": boundary.upgrade_contract,
+            "extraction_feeds": list(boundary.extraction_feeds),
+            "lms_only_risk_reduction": boundary.lms_only_risk_reduction,
         }
         for boundary in INTEGRATION_BOUNDARIES
     ]

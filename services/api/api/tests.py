@@ -147,6 +147,26 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             {"course_outline", "launch", "schedule", "create_session", "create_interaction", "enrollment"},
         )
 
+    def test_admin_integration_catalog_exposes_reliability_upgrade_and_extraction_evidence(self):
+        response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        evidence = response.json()["platform_reliability_evidence"]
+        self.assertEqual(evidence["baseline"], "tightly_coupled_lms_only_architecture")
+        self.assertIn("adapter_fallbacks", evidence["reliability"])
+        self.assertIn("versioned_adapter_contracts", evidence["upgradeability"])
+        self.assertIn("without_lms_scraping", evidence["data_extraction"])
+        self.assertEqual(evidence["adapter_contracts"], 6)
+        self.assertIn("course_resource_day", evidence["extraction_feeds"])
+        self.assertIn("assessment_attempt", evidence["extraction_feeds"])
+        self.assertIn("cached_course_outline_fallback", evidence["reliability_controls"])
+
+        integrations = response.json()["integrations"]
+        self.assertTrue(all(integration["reliability_controls"] for integration in integrations))
+        self.assertTrue(all(integration["upgrade_contract"].endswith("v1") for integration in integrations))
+        self.assertTrue(all(integration["extraction_feeds"] for integration in integrations))
+        self.assertTrue(all(integration["lms_only_risk_reduction"] for integration in integrations))
+
     def test_audit_events_are_admin_scoped(self):
         support_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "support"})
         admin_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "admin"})
