@@ -33,6 +33,8 @@ import { useEffect, useMemo, useState } from "react";
 import { openEdxLearningContentGateway, type CourseOutline } from "./data/learningContentGateway";
 import {
   analyticsHealth,
+  assessmentFacultyTeams,
+  assessmentOperationsTeams,
   assessmentAttempts,
   assessmentSubmissions,
   type AssessmentSubmission,
@@ -127,8 +129,9 @@ const featureFlags = [
 const roleAssignments = [
   { user: "Avery Johnson", roles: "Student", program: "B.S. Cloud Computing", status: "Active" },
   { user: "Morgan Lee", roles: "Mentor, Instructor", program: "Cloud programs", status: "Active" },
+  { user: "Dr. Elena Park", roles: "Assessment Faculty, Instructor", program: "Technology college", status: "Active" },
   { user: "Priya Shah", roles: "Evaluator", program: "Technology college", status: "Review" },
-  { user: "Jordan Smith", roles: "Support, Admin", program: "Platform operations", status: "Active" }
+  { user: "Jordan Smith", roles: "Assessment Operations, Support, Admin", program: "Platform operations", status: "Active" }
 ];
 
 function statusTone(status: string) {
@@ -1090,6 +1093,7 @@ function InstructorWorkspace() {
           ))}
         </div>
       </Panel>
+      <AssessmentFacultyTeamPanel />
       <Panel>
         <h2 className="text-xl font-bold">Section readiness</h2>
         <div className="mt-4 grid gap-4 lg:grid-cols-3">
@@ -1379,6 +1383,7 @@ function SupportWorkspace() {
           </StatusState>
         </div>
       </Panel>
+      <AssessmentOperationsTeamPanel />
       <Panel>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -1439,6 +1444,63 @@ function SupportWorkspace() {
   );
 }
 
+function AssessmentFacultyTeamPanel() {
+  return (
+    <Panel>
+      <h2 className="text-xl font-bold">Assessment faculty teams</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Faculty teams own assessment quality, rubric calibration, and competency evidence guidance by assessment domain.</p>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        {assessmentFacultyTeams.map((team) => (
+          <article className="rounded-md border border-border p-4" key={team.name}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-primary">{team.college}</p>
+                <h3 className="mt-1 font-bold">{team.name}</h3>
+              </div>
+              <Badge tone="info">{team.assessmentTypes.join(", ")}</Badge>
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">{team.coverage}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {team.responsibilities.map((responsibility) => (
+                <Badge key={responsibility} tone="neutral">{responsibility}</Badge>
+              ))}
+            </div>
+            <p className="mt-3 text-sm"><span className="font-semibold">Escalation:</span> {team.escalationChannel}</p>
+          </article>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+function AssessmentOperationsTeamPanel() {
+  return (
+    <Panel>
+      <h2 className="text-xl font-bold">Assessment operations teams</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Operations teams coordinate eligibility, scheduling, submissions, vendor exceptions, and result reconciliation.</p>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        {assessmentOperationsTeams.map((team) => (
+          <article className="rounded-md border border-border p-4" key={team.name}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-primary">{team.queue}</p>
+                <h3 className="mt-1 font-bold">{team.name}</h3>
+              </div>
+              <Badge tone="warning">{team.serviceLevel}</Badge>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {team.responsibilities.map((responsibility) => (
+                <Badge key={responsibility} tone="neutral">{responsibility}</Badge>
+              ))}
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">Systems: {team.systems.join(", ")}</p>
+          </article>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
 function AdminWorkspace() {
   return (
     <>
@@ -1473,6 +1535,10 @@ function AdminWorkspace() {
           </table>
         </div>
       </Panel>
+      <section className="grid gap-5 lg:grid-cols-2" aria-label="Assessment team assignments">
+        <AssessmentFacultyTeamPanel />
+        <AssessmentOperationsTeamPanel />
+      </section>
       <Panel>
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>

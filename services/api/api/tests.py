@@ -46,8 +46,19 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("assigned_courses", response.json()["scope"])
         self.assertIn("instructional_domains", response.json()["scope"])
+        self.assertIn("assessment_faculty_teams", response.json()["scope"])
         self.assertEqual(response.json()["assignments"][0]["domain"], "Cloud Architecture")
         self.assertIn("D338", response.json()["assignments"][0]["assigned_courses"])
+        self.assertEqual(response.json()["teams"][0]["team_type"], "assessment_faculty")
+        self.assertIn("rubric_calibration", response.json()["teams"][0]["responsibilities"])
+
+    def test_support_workbench_exposes_assessment_operations_teams(self):
+        response = self.client.get(reverse("staff-workbench", kwargs={"role": "support"}), headers={"X-Night-Owl-Role": "support"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("assessment_operations_teams", response.json()["scope"])
+        self.assertEqual(response.json()["teams"][0]["team_type"], "assessment_operations")
+        self.assertIn("eligibility_checks", response.json()["teams"][0]["responsibilities"])
 
     def test_staff_role_cannot_access_another_workbench(self):
         response = self.client.get(reverse("staff-workbench", kwargs={"role": "instructor"}), headers={"X-Night-Owl-Role": "support"})
@@ -59,6 +70,12 @@ class StaffWorkbenchAuthorizationTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("knowledge_base", response.json()["scope"])
+
+    def test_admin_scope_includes_assessment_team_assignments(self):
+        response = self.client.get(reverse("staff-workbench", kwargs={"role": "admin"}), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("assessment_team_assignments", response.json()["scope"])
 
     def test_audit_events_are_admin_scoped(self):
         support_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "support"})

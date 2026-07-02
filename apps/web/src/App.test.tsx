@@ -124,6 +124,9 @@ describe("App", () => {
     expect(screen.getByText(/dr\. elena park/i)).toBeInTheDocument();
     expect(screen.getByText(/cloud architecture, cloud deployment and operations/i)).toBeInTheDocument();
     expect(screen.getByText(/linux administration/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /assessment faculty teams/i })).toBeInTheDocument();
+    expect(screen.getByText(/cloud assessment faculty/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/rubric calibration/i).length).toBeGreaterThan(0);
     expect(await screen.findByRole("heading", { name: /instructor learner filters/i })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^assessment$/i), { target: { value: "Failed attempt" } });
     expect(screen.getByText(/sam rivera/i)).toBeInTheDocument();
@@ -135,12 +138,19 @@ describe("App", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^support$/i }));
     expect(await screen.findByRole("heading", { name: /support knowledge search/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /assessment operations teams/i })).toBeInTheDocument();
+    expect(screen.getByText(/assessment operations scheduling/i)).toBeInTheDocument();
+    expect(screen.getByText(/eligibility checks/i)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^topic$/i), { target: { value: "Accessibility resources" } });
     expect(screen.getByText(/accessibility accommodation request steps/i)).toBeInTheDocument();
     expect(screen.queryByText(/linux lab connectivity checklist/i)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
     expect(await screen.findByRole("heading", { name: /platform health/i })).toBeInTheDocument();
+    expect(screen.getByText(/assessment faculty, instructor/i)).toBeInTheDocument();
+    expect(screen.getByText(/assessment operations, support, admin/i)).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { name: /assessment faculty teams/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("heading", { name: /assessment operations teams/i }).length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: /recent audit events/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /normalized analytics models/i })).toBeInTheDocument();
     expect(screen.getByText(/student progress/i)).toBeInTheDocument();

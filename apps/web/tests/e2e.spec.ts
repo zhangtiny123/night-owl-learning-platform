@@ -89,6 +89,8 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByRole("heading", { name: /course instructor support/i })).toBeVisible();
   await expect(page.getByText(/dr\. elena park/i)).toBeVisible();
   await expect(page.getByText(/cloud architecture, cloud deployment and operations/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /assessment faculty teams/i })).toBeVisible();
+  await expect(page.getByText(/cloud assessment faculty/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /instructor learner filters/i })).toBeVisible();
   await page.getByLabel(/^Assessment$/).selectOption("Failed attempt");
   await expect(page.getByText(/sam rivera/i)).toBeVisible();
@@ -97,11 +99,15 @@ test("staff workbenches expose filters and admin-only platform controls", async 
 
   await page.getByRole("button", { name: /^support$/i }).click();
   await expect(page.getByRole("heading", { name: /support knowledge search/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /assessment operations teams/i })).toBeVisible();
+  await expect(page.getByText(/assessment operations scheduling/i)).toBeVisible();
   await page.getByLabel(/^Topic$/).selectOption("Accessibility resources");
   await expect(page.getByText(/accessibility accommodation request steps/i)).toBeVisible();
 
   await page.getByRole("button", { name: /^admin$/i }).click();
   await expect(page.getByRole("heading", { name: /platform health/i })).toBeVisible();
+  await expect(page.getByText(/assessment faculty, instructor/i)).toBeVisible();
+  await expect(page.getByText(/assessment operations, support, admin/i)).toBeVisible();
   await expect(page.getByText(/open edx adapter/i)).toBeVisible();
   await expect(page.getByText(/assessment vendor adapter/i)).toBeVisible();
   await expect(page.getByText(/proctoring system adapter/i)).toBeVisible();

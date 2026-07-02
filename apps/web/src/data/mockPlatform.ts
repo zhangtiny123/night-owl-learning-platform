@@ -362,6 +362,42 @@ export const instructorSupportAssignments = [
   }
 ];
 
+export const assessmentFacultyTeams = [
+  {
+    name: "Cloud assessment faculty",
+    college: "Technology college",
+    assessmentTypes: ["Performance"],
+    responsibilities: ["Rubric calibration", "Competency evidence review", "Revision guidance"],
+    coverage: "Cloud Architecture and Cloud Deployment assessments",
+    escalationChannel: "Assessment faculty calibration queue"
+  },
+  {
+    name: "Linux objective assessment faculty",
+    college: "Technology college",
+    assessmentTypes: ["Objective"],
+    responsibilities: ["Item quality review", "Readiness policy guidance", "Retake evidence review"],
+    coverage: "Linux Foundations objective assessments",
+    escalationChannel: "Objective assessment faculty queue"
+  }
+];
+
+export const assessmentOperationsTeams = [
+  {
+    name: "Assessment operations scheduling",
+    queue: "Eligibility and scheduling",
+    responsibilities: ["Eligibility checks", "Proctoring handoff", "Retake window coordination"],
+    serviceLevel: "Same business day",
+    systems: ["Assessment vendor", "Proctoring system", "SIS"]
+  },
+  {
+    name: "Assessment operations submissions",
+    queue: "Submission intake and vendor exceptions",
+    responsibilities: ["Artifact intake", "Vendor exception triage", "Result posting reconciliation"],
+    serviceLevel: "4 business hours",
+    systems: ["Assessment vendor", "Support system", "Audit log"]
+  }
+];
+
 export const instructorCourseMetrics = [
   {
     course: "Cloud Architecture",
@@ -425,10 +461,10 @@ export const integrationHealth = createMockIntegrationBoundaries(openEdxLearning
 
 export const staffAuthorizationScopes = {
   mentor: ["Assigned roster", "Degree plan summary", "Assessment blockers", "Support case status"],
-  instructor: ["Assigned courses", "Instructional domains", "Competency readiness", "Assessment status", "Course engagement metrics"],
+  instructor: ["Assigned courses", "Instructional domains", "Assessment faculty teams", "Competency readiness", "Assessment status", "Course engagement metrics"],
   evaluator: ["Assigned submissions", "Rubric evidence", "Competency state updates"],
-  support: ["Support cases", "Knowledge base", "Student service contacts"],
-  admin: ["Role assignments", "Integration health", "Audit log", "Analytics model registry"]
+  support: ["Support cases", "Knowledge base", "Assessment operations teams", "Student service contacts"],
+  admin: ["Role assignments", "Assessment team assignments", "Integration health", "Audit log", "Analytics model registry"]
 };
 
 export const evaluatorQueue = [

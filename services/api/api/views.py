@@ -61,7 +61,14 @@ STAFF_WORKBENCHES = {
         "filters": ["risk", "pace", "term_status", "assessment_blocker", "inactivity", "upcoming_deadline"],
     },
     "instructor": {
-        "scope": ["assigned_courses", "instructional_domains", "competency_readiness", "assessment_status", "course_metrics"],
+        "scope": [
+            "assigned_courses",
+            "instructional_domains",
+            "assessment_faculty_teams",
+            "competency_readiness",
+            "assessment_status",
+            "course_metrics",
+        ],
         "filters": ["course", "competency", "assessment_status", "failed_attempt", "low_activity", "support_request"],
         "assignments": [
             {
@@ -83,17 +90,49 @@ STAFF_WORKBENCHES = {
                 "support_focus": "Security scenarios, prerequisite evidence, and least-privilege competency coaching",
             },
         ],
+        "teams": [
+            {
+                "name": "Cloud assessment faculty",
+                "team_type": "assessment_faculty",
+                "assessment_types": ["performance"],
+                "responsibilities": ["rubric_calibration", "competency_evidence_review", "revision_guidance"],
+                "coverage": ["D338", "D342"],
+            },
+            {
+                "name": "Linux objective assessment faculty",
+                "team_type": "assessment_faculty",
+                "assessment_types": ["objective"],
+                "responsibilities": ["item_quality_review", "readiness_policy_guidance", "retake_evidence_review"],
+                "coverage": ["D281"],
+            },
+        ],
     },
     "evaluator": {
         "scope": ["assigned_submissions", "rubric_evidence", "competency_state_updates"],
         "filters": ["assessment_type", "submission_status", "rubric", "age"],
     },
     "support": {
-        "scope": ["support_cases", "knowledge_base", "student_service_contacts"],
+        "scope": ["support_cases", "knowledge_base", "assessment_operations_teams", "student_service_contacts"],
         "filters": ["course", "competency", "resource_type", "support_topic", "assessment_type"],
+        "teams": [
+            {
+                "name": "Assessment operations scheduling",
+                "team_type": "assessment_operations",
+                "queue": "eligibility_and_scheduling",
+                "responsibilities": ["eligibility_checks", "proctoring_handoff", "retake_window_coordination"],
+                "systems": ["assessment_vendor", "proctoring_system", "sis"],
+            },
+            {
+                "name": "Assessment operations submissions",
+                "team_type": "assessment_operations",
+                "queue": "submission_intake_and_vendor_exceptions",
+                "responsibilities": ["artifact_intake", "vendor_exception_triage", "result_posting_reconciliation"],
+                "systems": ["assessment_vendor", "support_system", "audit_log"],
+            },
+        ],
     },
     "admin": {
-        "scope": ["role_assignments", "integration_health", "audit_log", "analytics_model_registry"],
+        "scope": ["role_assignments", "assessment_team_assignments", "integration_health", "audit_log", "analytics_model_registry"],
         "filters": ["actor", "action", "source_system", "integration_status"],
     },
 }
@@ -128,6 +167,7 @@ class StaffWorkbenchView(views.APIView):
                 "scope": workbench["scope"],
                 "filters": workbench["filters"],
                 "assignments": workbench.get("assignments", []),
+                "teams": workbench.get("teams", []),
                 "generated_at": timezone.now().isoformat(),
             }
         )
