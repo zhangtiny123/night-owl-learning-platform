@@ -179,6 +179,10 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText("Better data extraction", { exact: true })).toBeVisible();
   await expect(page.getByText("Libraries of atomic learning units", { exact: true })).toBeVisible();
   await expect(page.getByText("Improved upgrade experience", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-021 Open edX documented platform stack evidence/i })).toBeVisible();
+  await expect(page.getByText(/Open edX documents Django as the primary backend services framework/i)).toBeVisible();
+  await expect(page.getByText(/Open edX documents frontend applications as React apps/i)).toBeVisible();
+  await expect(page.getByText(/Python\/Django\/React target stack/i)).toBeVisible();
   await expect(page.getByText(/learningcontentgateway v1/i)).toBeVisible();
   await expect(page.getByText(/cached course outline fallback - active/i)).toBeVisible();
   await expect(page.getByText(/course_resource_day, learning_activity_event/i)).toBeVisible();

@@ -304,6 +304,32 @@ def public_open_edx_discussion_evidence() -> list[dict[str, str]]:
     ]
 
 
+def open_edx_documented_stack_evidence() -> list[dict[str, str]]:
+    return [
+        {
+            "layer": "backend_services",
+            "documented_technology": "Django",
+            "evidence": "Open edX documents Django as the primary backend services framework.",
+            "stack_alignment": "python_django_backend_services",
+            "trace": "REQ-021:django-backend-services",
+        },
+        {
+            "layer": "frontend_applications",
+            "documented_technology": "React MFEs",
+            "evidence": "Open edX documents frontend applications as React MFEs.",
+            "stack_alignment": "react_micro_frontend_applications",
+            "trace": "REQ-021:react-micro-frontends",
+        },
+        {
+            "layer": "engineering_stack_fit",
+            "documented_technology": "Python/Django/React",
+            "evidence": "Open edX documented stack aligns with a Python, Django, and React engineering stack.",
+            "stack_alignment": "night_owl_python_django_react_target_stack",
+            "trace": "REQ-021:stack-alignment",
+        },
+    ]
+
+
 def integration_catalog() -> list[dict[str, object]]:
     return [
         {

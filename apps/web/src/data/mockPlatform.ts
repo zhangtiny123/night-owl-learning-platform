@@ -676,6 +676,30 @@ export const publicOpenEdxDiscussionEvidence = [
   }
 ];
 
+export const openEdxDocumentedStackEvidence = [
+  {
+    layer: "Backend services",
+    documentedTechnology: "Django",
+    evidence: "Open edX documents Django as the primary backend services framework for the platform.",
+    stackAlignment: "Python/Django backend services",
+    trace: "REQ-021:django-backend-services"
+  },
+  {
+    layer: "Frontend applications",
+    documentedTechnology: "React MFEs",
+    evidence: "Open edX documents frontend applications as React apps commonly called MFEs, or Micro-FrontEnds, in its ecosystem.",
+    stackAlignment: "React micro-frontend applications",
+    trace: "REQ-021:react-micro-frontends"
+  },
+  {
+    layer: "Engineering stack fit",
+    documentedTechnology: "Python/Django/React",
+    evidence: "The documented Open edX platform stack aligns with a Python, Django, and React engineering stack for extensible learning platform work.",
+    stackAlignment: "Night Owl Python/Django/React target stack",
+    trace: "REQ-021:stack-alignment"
+  }
+];
+
 export const staffAuthorizationScopes = {
   mentor: ["Assigned roster", "Degree plan summary", "Assessment blockers", "Support case status"],
   instructor: ["Assigned courses", "Instructional domains", "Assessment faculty teams", "Competency readiness", "Assessment status", "Course engagement metrics"],

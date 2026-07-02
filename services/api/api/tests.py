@@ -191,6 +191,26 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             ],
         )
 
+    def test_admin_integration_catalog_exposes_open_edx_documented_stack_evidence(self):
+        response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        stack_evidence = response.json()["open_edx_documented_stack_evidence"]
+        self.assertEqual(
+            [item["documented_technology"] for item in stack_evidence],
+            ["Django", "React MFEs", "Python/Django/React"],
+        )
+        self.assertEqual(
+            [item["trace"] for item in stack_evidence],
+            [
+                "REQ-021:django-backend-services",
+                "REQ-021:react-micro-frontends",
+                "REQ-021:stack-alignment",
+            ],
+        )
+        self.assertTrue(any("python_django" in item["stack_alignment"] for item in stack_evidence))
+        self.assertTrue(any("react_micro_frontend" in item["stack_alignment"] for item in stack_evidence))
+
     def test_audit_events_are_admin_scoped(self):
         support_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "support"})
         admin_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "admin"})

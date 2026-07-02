@@ -5,6 +5,7 @@ import {
   auditEvents,
   canonicalEvents,
   integrationHealth,
+  openEdxDocumentedStackEvidence,
   platformEvents,
   platformReliabilityEvidence,
   publicOpenEdxDiscussionEvidence
@@ -335,5 +336,27 @@ describe("App", () => {
     expect(screen.getByText("Better data extraction")).toBeInTheDocument();
     expect(screen.getByText("Libraries of atomic learning units")).toBeInTheDocument();
     expect(screen.getByText("Improved upgrade experience")).toBeInTheDocument();
+  });
+
+  it("traces Open edX documented Django and React MFE stack evidence for REQ-021", async () => {
+    expect(openEdxDocumentedStackEvidence.map((item) => item.documentedTechnology)).toEqual([
+      "Django",
+      "React MFEs",
+      "Python/Django/React"
+    ]);
+    expect(openEdxDocumentedStackEvidence.map((item) => item.trace)).toEqual([
+      "REQ-021:django-backend-services",
+      "REQ-021:react-micro-frontends",
+      "REQ-021:stack-alignment"
+    ]);
+    expect(openEdxDocumentedStackEvidence.some((item) => item.stackAlignment.includes("Python/Django"))).toBe(true);
+    expect(openEdxDocumentedStackEvidence.some((item) => item.stackAlignment.includes("React micro-frontend"))).toBe(true);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    expect(await screen.findByRole("region", { name: /REQ-021 Open edX documented platform stack evidence/i })).toBeInTheDocument();
+    expect(screen.getByText("Backend services")).toBeInTheDocument();
+    expect(screen.getByText("Frontend applications")).toBeInTheDocument();
+    expect(screen.getByText("Engineering stack fit")).toBeInTheDocument();
   });
 });
