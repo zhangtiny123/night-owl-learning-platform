@@ -53,6 +53,7 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(page.getByRole("heading", { name: /structured rubric review/i })).toBeVisible();
   await expect(page.getByLabel(/rubric feedback/i).first()).toHaveValue(/multi-zone redundancy/i);
   await page.getByRole("button", { name: /finalize result/i }).click();
+  await page.getByRole("button", { name: /^admin$/i }).click();
   await expect(page.getByText("assessment.result_finalized", { exact: true })).toBeVisible();
   await expect(page.getByText("competency.evidence_updated", { exact: true })).toBeVisible();
   await expect(page.getByText("Completed").first()).toBeVisible();
@@ -65,7 +66,28 @@ test("mentor can inspect student plan, attempts, support cases, and activity", a
   await expect(page.getByRole("heading", { name: /assessment attempts/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /support cases/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /degree plan/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /access scope/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /recent audit events/i })).toBeHidden();
+});
+
+test("staff workbenches expose filters and admin-only platform controls", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /^instructor$/i }).click();
+  await expect(page.getByRole("heading", { name: /instructor learner filters/i })).toBeVisible();
+  await page.getByLabel(/^Assessment$/).selectOption("Failed attempt");
+  await expect(page.getByText(/sam rivera/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /course-level metrics/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /platform health/i })).toBeHidden();
+
+  await page.getByRole("button", { name: /^support$/i }).click();
+  await expect(page.getByRole("heading", { name: /support knowledge search/i })).toBeVisible();
+  await page.getByLabel(/^Topic$/).selectOption("Accessibility resources");
+  await expect(page.getByText(/accessibility accommodation request steps/i)).toBeVisible();
+
+  await page.getByRole("button", { name: /^admin$/i }).click();
+  await expect(page.getByRole("heading", { name: /platform health/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /recent audit events/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /normalized analytics models/i })).toBeVisible();
 });
 
 test("student dashboard exposes loading empty error and degraded analytics states", async ({ page }) => {

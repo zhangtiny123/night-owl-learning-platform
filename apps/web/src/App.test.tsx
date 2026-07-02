@@ -16,7 +16,8 @@ describe("App", () => {
     expect(screen.getByRole("link", { name: /feature flags/i })).toHaveAttribute("href", "/admin/feature-flags");
     expect(screen.getByRole("heading", { name: /assessment center/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /workflow events/i })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /recent audit events/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /access scope/i })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /recent audit events/i })).not.toBeInTheDocument();
   });
 
   it("renders degree plan states and opens course workspaces with gateway content", async () => {
@@ -83,16 +84,51 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: /mentor view: avery johnson/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /assessment attempts/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /support cases/i })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^risk$/i), { target: { value: "Blocked" } });
+    expect(screen.getByText(/taylor kim/i)).toBeInTheDocument();
+    expect(screen.queryByText(/ahead by 8 days/i)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^sort$/i), { target: { value: "inactivity" } });
+    fireEvent.click(screen.getByLabelText(/inactive/i));
+    expect(screen.getByText(/9 inactive days/i)).toBeInTheDocument();
     expect(await screen.findByRole("status", { name: /plan synced/i })).toBeInTheDocument();
     expect(screen.getByRole("status", { name: /loading recommendations/i })).toBeInTheDocument();
     expect(screen.getByRole("status", { name: /no pending artifacts/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /no evidence to upload/i })).toBeDisabled();
+    expect(screen.queryByRole("tab", { name: /ready/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^student$/i }));
     expect(screen.getByRole("tab", { name: /ready/i })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: /submitted/i })).toBeEnabled();
     expect(screen.getByText(/course.added/i)).toBeInTheDocument();
     expect(screen.getByText(/course.completed/i)).toBeInTheDocument();
     expect(screen.getByText(/plan.changed/i)).toBeInTheDocument();
     expect(screen.getByText(/acceleration.requested/i)).toBeInTheDocument();
+  });
+
+  it("renders staff filters, scoped context, and admin-only health and audit panels", async () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    expect(await screen.findByRole("heading", { name: /instructor learner filters/i })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^assessment$/i), { target: { value: "Failed attempt" } });
+    expect(screen.getByText(/sam rivera/i)).toBeInTheDocument();
+    expect(screen.queryByText(/taylor kim/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /course-level metrics/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/common competency gap/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: /access scope/i })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /platform health/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^support$/i }));
+    expect(await screen.findByRole("heading", { name: /support knowledge search/i })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^topic$/i), { target: { value: "Accessibility resources" } });
+    expect(screen.getByText(/accessibility accommodation request steps/i)).toBeInTheDocument();
+    expect(screen.queryByText(/linux lab connectivity checklist/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    expect(await screen.findByRole("heading", { name: /platform health/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /recent audit events/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /normalized analytics models/i })).toBeInTheDocument();
+    expect(screen.getByText(/student progress/i)).toBeInTheDocument();
   });
 
   it("supports artifact submission and evaluator finalization audit trails", async () => {
@@ -109,6 +145,7 @@ describe("App", () => {
     expect(screen.getAllByLabelText(/rubric feedback/i)[0]).toHaveValue("The design includes multi-zone redundancy and recovery targets.");
 
     fireEvent.click(screen.getByRole("button", { name: /finalize result/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
     expect((await screen.findAllByText(/assessment.result_finalized/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/competency.evidence_updated/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Completed/i).length).toBeGreaterThan(0);

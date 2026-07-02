@@ -42,11 +42,17 @@ import {
   courses,
   degreePlan,
   evaluatorQueue,
+  instructorCourseMetrics,
+  instructorLearners,
+  integrationHealth,
   mentorRoster,
   messages,
+  normalizedAnalyticsModels,
   platformEvents,
+  staffAuthorizationScopes,
   student,
   supportCases,
+  supportKnowledgeResults,
   supportResources
 } from "./data/mockPlatform";
 import { Alert, Badge, Button, Panel, ProgressBar, Skeleton, StatusState, Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui";
@@ -450,10 +456,16 @@ function Workspace({
         {role === "admin" ? <AdminWorkspace /> : null}
       </section>
       <aside className="space-y-5" aria-label="Platform context">
-        <AssessmentCenter onSubmitAssessment={onSubmitAssessment} submissions={submissions} />
-        <PlatformHealth />
-        <WorkflowEvents />
-        <AuditEvents events={auditEvents} />
+        {role === "student" ? <AssessmentCenter onSubmitAssessment={onSubmitAssessment} submissions={submissions} /> : null}
+        {role === "admin" ? (
+          <>
+            <PlatformHealth />
+            <AuditEvents events={auditEvents} />
+          </>
+        ) : (
+          <AuthorizationScope role={role} />
+        )}
+        {role === "admin" || role === "student" ? <WorkflowEvents /> : null}
       </aside>
     </div>
   );
@@ -840,6 +852,20 @@ function resourceIcon(label: string) {
 }
 
 function MentorWorkspace() {
+  const [riskFilter, setRiskFilter] = useState("All risks");
+  const [sortBy, setSortBy] = useState("risk");
+  const [onlyInactive, setOnlyInactive] = useState(false);
+  const riskRank: Record<string, number> = { Blocked: 0, "Needs outreach": 1, "On track": 2 };
+  const filteredRoster = [...mentorRoster]
+    .filter((row) => riskFilter === "All risks" || row.risk === riskFilter)
+    .filter((row) => !onlyInactive || row.inactivityDays > 0)
+    .sort((a, b) => {
+      if (sortBy === "risk") return riskRank[a.risk] - riskRank[b.risk];
+      if (sortBy === "inactivity") return b.inactivityDays - a.inactivityDays;
+      if (sortBy === "deadline") return a.upcomingDeadline.localeCompare(b.upcomingDeadline);
+      return a.pace.localeCompare(b.pace);
+    });
+
   return (
     <>
       <Panel>
@@ -858,13 +884,51 @@ function MentorWorkspace() {
         </div>
       </Panel>
       <Panel>
-        <h2 className="text-xl font-bold">Mentor roster</h2>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Mentor roster</h2>
+            <p className="text-sm text-muted-foreground">Sort and filter by risk, pace, term status, blockers, inactivity, and deadlines.</p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+            <label className="text-sm font-semibold">
+              Risk
+              <select
+                className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onChange={(event) => setRiskFilter(event.target.value)}
+                value={riskFilter}
+              >
+                <option>All risks</option>
+                <option>Blocked</option>
+                <option>Needs outreach</option>
+                <option>On track</option>
+              </select>
+            </label>
+            <label className="text-sm font-semibold">
+              Sort
+              <select
+                className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onChange={(event) => setSortBy(event.target.value)}
+                value={sortBy}
+              >
+                <option value="risk">Risk</option>
+                <option value="pace">Pace</option>
+                <option value="inactivity">Inactivity</option>
+                <option value="deadline">Deadline</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-2 self-end rounded-md border border-border px-3 py-2 text-sm font-semibold">
+              <input checked={onlyInactive} onChange={(event) => setOnlyInactive(event.target.checked)} type="checkbox" />
+              Inactive
+            </label>
+          </div>
+        </div>
         <div className="mt-4 divide-y divide-border">
-          {mentorRoster.map((row) => (
+          {filteredRoster.map((row) => (
             <div className="grid gap-3 py-4 md:grid-cols-[1fr_auto_auto]" key={row.name}>
               <div>
                 <p className="font-semibold">{row.name}</p>
-                <p className="text-sm text-muted-foreground">{row.pace} - {row.blocker}</p>
+                <p className="text-sm text-muted-foreground">{row.pace} - {row.termStatus} - {row.assessmentBlocker}</p>
+                <p className="text-sm text-muted-foreground">{row.inactivityDays} inactive days - {row.upcomingDeadline}</p>
               </div>
               <Badge tone={statusTone(row.risk)}>{row.risk}</Badge>
               <Button variant="secondary"><HeartHandshake size={16} aria-hidden="true" />Plan outreach</Button>
@@ -909,6 +973,18 @@ function MentorWorkspace() {
 }
 
 function InstructorWorkspace() {
+  const [courseFilter, setCourseFilter] = useState("All courses");
+  const [competencyFilter, setCompetencyFilter] = useState("All competencies");
+  const [assessmentFilter, setAssessmentFilter] = useState("All assessment statuses");
+  const [signalFilter, setSignalFilter] = useState("All signals");
+  const filteredLearners = instructorLearners.filter((learner) => {
+    const courseMatches = courseFilter === "All courses" || learner.course === courseFilter;
+    const competencyMatches = competencyFilter === "All competencies" || learner.competency === competencyFilter;
+    const assessmentMatches = assessmentFilter === "All assessment statuses" || learner.assessmentStatus === assessmentFilter;
+    const signalMatches = signalFilter === "All signals" || learner.signal === signalFilter;
+    return courseMatches && competencyMatches && assessmentMatches && signalMatches;
+  });
+
   return (
     <>
       <Panel>
@@ -926,8 +1002,93 @@ function InstructorWorkspace() {
           ))}
         </div>
       </Panel>
-      <CourseAndPlan />
+      <Panel>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Instructor learner filters</h2>
+            <p className="text-sm text-muted-foreground">Filter assigned learners by course, competency, assessment status, failed attempt, low activity, or support request.</p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            <FilterSelect label="Course" onChange={setCourseFilter} options={["All courses", ...courses.map((course) => course.title)]} value={courseFilter} />
+            <FilterSelect
+              label="Competency"
+              onChange={setCompetencyFilter}
+              options={["All competencies", ...Array.from(new Set(instructorLearners.map((learner) => learner.competency)))]}
+              value={competencyFilter}
+            />
+            <FilterSelect
+              label="Assessment"
+              onChange={setAssessmentFilter}
+              options={["All assessment statuses", ...Array.from(new Set(instructorLearners.map((learner) => learner.assessmentStatus)))]}
+              value={assessmentFilter}
+            />
+            <FilterSelect
+              label="Signal"
+              onChange={setSignalFilter}
+              options={["All signals", ...Array.from(new Set(instructorLearners.map((learner) => learner.signal)))]}
+              value={signalFilter}
+            />
+          </div>
+        </div>
+        <div className="mt-4 divide-y divide-border">
+          {filteredLearners.map((learner) => (
+            <div className="grid gap-3 py-4 md:grid-cols-[1fr_auto_auto]" key={`${learner.student}-${learner.course}`}>
+              <div>
+                <p className="font-semibold">{learner.student}</p>
+                <p className="text-sm text-muted-foreground">{learner.course} - {learner.competency}</p>
+                <p className="text-sm text-muted-foreground">{learner.activity}</p>
+              </div>
+              <Badge tone={statusTone(learner.assessmentStatus)}>{learner.assessmentStatus}</Badge>
+              <Badge tone={statusTone(learner.signal)}>{learner.signal}</Badge>
+            </div>
+          ))}
+        </div>
+      </Panel>
+      <Panel>
+        <h2 className="text-xl font-bold">Course-level metrics</h2>
+        <div className="mt-4 grid gap-4 lg:grid-cols-3">
+          {instructorCourseMetrics.map((metric) => (
+            <div className="rounded-md border border-border p-4" key={metric.course}>
+              <h3 className="font-bold">{metric.course}</h3>
+              <div className="mt-4 space-y-3">
+                <ProgressBar value={metric.passRate} label="Assessment pass rate" />
+                <ProgressBar value={metric.contentEngagement} label="Content engagement" />
+                <p className="text-sm"><span className="font-semibold">Common competency gap:</span> {metric.commonGap}</p>
+                <p className="text-sm text-muted-foreground">{metric.supportRequests} support requests</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Panel>
     </>
+  );
+}
+
+function FilterSelect({
+  label,
+  onChange,
+  options,
+  value
+}: {
+  label: string;
+  onChange: (value: string) => void;
+  options: string[];
+  value: string;
+}) {
+  return (
+    <label className="text-sm font-semibold">
+      {label}
+      <select
+        aria-label={label}
+        className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        onChange={(event) => onChange(event.target.value)}
+        value={value}
+      >
+        {options.map((option) => (
+          <option key={option}>{option}</option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -1027,6 +1188,20 @@ function EvaluatorWorkspace({
 }
 
 function SupportWorkspace() {
+  const [courseFilter, setCourseFilter] = useState("All courses");
+  const [competencyFilter, setCompetencyFilter] = useState("All competencies");
+  const [resourceFilter, setResourceFilter] = useState("All resource types");
+  const [topicFilter, setTopicFilter] = useState("All support topics");
+  const [assessmentTypeFilter, setAssessmentTypeFilter] = useState("All assessment types");
+  const filteredResults = supportKnowledgeResults.filter((result) => {
+    const courseMatches = courseFilter === "All courses" || result.course === courseFilter;
+    const competencyMatches = competencyFilter === "All competencies" || result.competency === competencyFilter;
+    const resourceMatches = resourceFilter === "All resource types" || result.resourceType === resourceFilter;
+    const topicMatches = topicFilter === "All support topics" || result.supportTopic === topicFilter;
+    const assessmentMatches = assessmentTypeFilter === "All assessment types" || result.assessmentType === assessmentTypeFilter;
+    return courseMatches && competencyMatches && resourceMatches && topicMatches && assessmentMatches;
+  });
+
   return (
     <>
       <Panel>
@@ -1040,6 +1215,61 @@ function SupportWorkspace() {
           </StatusState>
         </div>
       </Panel>
+      <Panel>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Support knowledge search</h2>
+            <p className="text-sm text-muted-foreground">Filter results by course, competency, resource type, support topic, and assessment type.</p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+            <FilterSelect
+              label="Course"
+              onChange={setCourseFilter}
+              options={Array.from(new Set(["All courses", ...supportKnowledgeResults.map((result) => result.course)]))}
+              value={courseFilter}
+            />
+            <FilterSelect
+              label="Competency"
+              onChange={setCompetencyFilter}
+              options={Array.from(new Set(["All competencies", ...supportKnowledgeResults.map((result) => result.competency)]))}
+              value={competencyFilter}
+            />
+            <FilterSelect
+              label="Resource"
+              onChange={setResourceFilter}
+              options={["All resource types", ...Array.from(new Set(supportKnowledgeResults.map((result) => result.resourceType)))]}
+              value={resourceFilter}
+            />
+            <FilterSelect
+              label="Topic"
+              onChange={setTopicFilter}
+              options={["All support topics", ...Array.from(new Set(supportKnowledgeResults.map((result) => result.supportTopic)))]}
+              value={topicFilter}
+            />
+            <FilterSelect
+              label="Assessment"
+              onChange={setAssessmentTypeFilter}
+              options={Array.from(new Set(["All assessment types", ...supportKnowledgeResults.map((result) => result.assessmentType)]))}
+              value={assessmentTypeFilter}
+            />
+          </div>
+        </div>
+        <div className="mt-4 grid gap-3">
+          {filteredResults.map((result) => (
+            <article className="rounded-md border border-border p-4" key={result.title}>
+              <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                <div>
+                  <h3 className="font-bold">{result.title}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{result.course} - {result.competency}</p>
+                </div>
+                <Badge tone="info">{result.resourceType}</Badge>
+              </div>
+              <p className="mt-3 text-sm text-muted-foreground">{result.supportTopic} - {result.assessmentType}</p>
+            </article>
+          ))}
+        </div>
+      </Panel>
+      <SupportDirectory compact />
       <StatusGrid />
     </>
   );
@@ -1097,6 +1327,32 @@ function AdminWorkspace() {
               <Badge tone={statusTone(flag.state)}>{flag.state}</Badge>
             </div>
           ))}
+        </div>
+      </Panel>
+      <Panel>
+        <h2 className="text-xl font-bold">Normalized analytics models</h2>
+        <p className="text-sm text-muted-foreground">Progress, engagement, competency, assessment, and support models used by staff workbenches.</p>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[680px] text-left text-sm">
+            <thead className="border-b border-border text-muted-foreground">
+              <tr>
+                <th className="py-3 pr-4 font-semibold">Model</th>
+                <th className="py-3 pr-4 font-semibold">Grain</th>
+                <th className="py-3 pr-4 font-semibold">Owner</th>
+                <th className="py-3 font-semibold">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {normalizedAnalyticsModels.map((model) => (
+                <tr key={model.model}>
+                  <td className="py-3 pr-4 font-semibold">{model.model}</td>
+                  <td className="py-3 pr-4">{model.grain}</td>
+                  <td className="py-3 pr-4 text-muted-foreground">{model.owner}</td>
+                  <td className="py-3"><Badge tone={statusTone(model.status)}>{model.status}</Badge></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </Panel>
     </>
@@ -1251,6 +1507,28 @@ function WorkflowEvents() {
   );
 }
 
+function AuthorizationScope({ role }: { role: Role }) {
+  const scopes = role === "student" ? ["Own degree plan", "Own courses", "Own assessments", "Student support directory"] : staffAuthorizationScopes[role];
+
+  return (
+    <Panel>
+      <div className="flex items-center gap-2">
+        <LockKeyhole className="text-primary" size={20} aria-hidden="true" />
+        <h2 className="text-xl font-bold">Access scope</h2>
+      </div>
+      <p className="mt-2 text-sm text-muted-foreground">This workbench only exposes records assigned to the active role.</p>
+      <ul className="mt-4 space-y-2">
+        {scopes.map((scope) => (
+          <li className="flex items-center gap-2 text-sm" key={scope}>
+            <ShieldCheck className="shrink-0 text-success" size={16} aria-hidden="true" />
+            <span>{scope}</span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
 function StatusGrid() {
   return (
     <section className="grid gap-4 lg:grid-cols-3" aria-label="Visible platform states">
@@ -1364,11 +1642,15 @@ function PlatformHealth() {
   return (
     <Panel>
       <h2 className="text-xl font-bold">Platform health</h2>
-      <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-        <div><ShieldCheck className="text-success" aria-hidden="true" /><p className="font-semibold">OIDC</p><p className="text-muted-foreground">Healthy</p></div>
-        <div><Users className="text-warning" aria-hidden="true" /><p className="font-semibold">CRM</p><p className="text-muted-foreground">Stubbed</p></div>
-        <div><ClipboardCheck className="text-success" aria-hidden="true" /><p className="font-semibold">Events</p><p className="text-muted-foreground">Active</p></div>
-        <div><BookOpen className="text-warning" aria-hidden="true" /><p className="font-semibold">Open edX</p><p className="text-muted-foreground">Mock adapter</p></div>
+      <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+        {integrationHealth.map((integration) => (
+          <div className="rounded-md border border-border p-3" key={integration.name}>
+            <ShieldCheck className={integration.status === "Healthy" || integration.status === "Active" ? "text-success" : "text-warning"} aria-hidden="true" />
+            <p className="mt-2 font-semibold">{integration.name}</p>
+            <p className="text-muted-foreground">{integration.status}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{integration.detail}</p>
+          </div>
+        ))}
       </div>
     </Panel>
   );

@@ -216,10 +216,138 @@ export const supportCases = [
 ];
 
 export const mentorRoster = [
-  { name: "Avery Johnson", risk: "On track", pace: "Ahead by 8 days", blocker: "None" },
-  { name: "Sam Rivera", risk: "Needs outreach", pace: "Behind by 11 days", blocker: "Assessment retake approval" },
-  { name: "Taylor Kim", risk: "Blocked", pace: "Behind by 19 days", blocker: "Inactive 9 days" }
+  {
+    name: "Avery Johnson",
+    risk: "On track",
+    pace: "Ahead by 8 days",
+    termStatus: "Current term",
+    assessmentBlocker: "None",
+    inactivityDays: 0,
+    upcomingDeadline: "Cloud Architecture PA due Jul 8",
+    blocker: "None"
+  },
+  {
+    name: "Sam Rivera",
+    risk: "Needs outreach",
+    pace: "Behind by 11 days",
+    termStatus: "Current term",
+    assessmentBlocker: "Retake approval",
+    inactivityDays: 4,
+    upcomingDeadline: "Linux OA window closes Jul 5",
+    blocker: "Assessment retake approval"
+  },
+  {
+    name: "Taylor Kim",
+    risk: "Blocked",
+    pace: "Behind by 19 days",
+    termStatus: "Extension review",
+    assessmentBlocker: "Eligibility review",
+    inactivityDays: 9,
+    upcomingDeadline: "Mentor intervention due Jul 3",
+    blocker: "Inactive 9 days"
+  }
 ];
+
+export const instructorLearners = [
+  {
+    student: "Avery Johnson",
+    course: "Cloud Architecture",
+    competency: "Document tradeoffs",
+    assessmentStatus: "Submitted",
+    signal: "Support request",
+    activity: "Active today"
+  },
+  {
+    student: "Sam Rivera",
+    course: "Linux Foundations",
+    competency: "Troubleshoot shell workflows",
+    assessmentStatus: "Failed attempt",
+    signal: "Low activity",
+    activity: "No lab activity for 6 days"
+  },
+  {
+    student: "Taylor Kim",
+    course: "Managing Cloud Security",
+    competency: "Apply least privilege",
+    assessmentStatus: "In Review",
+    signal: "Assessment blocker",
+    activity: "Prerequisite evidence pending"
+  }
+];
+
+export const instructorCourseMetrics = [
+  {
+    course: "Cloud Architecture",
+    passRate: 78,
+    commonGap: "Document tradeoffs",
+    contentEngagement: 84,
+    supportRequests: 7
+  },
+  {
+    course: "Linux Foundations",
+    passRate: 64,
+    commonGap: "Troubleshoot shell workflows",
+    contentEngagement: 58,
+    supportRequests: 12
+  },
+  {
+    course: "Managing Cloud Security",
+    passRate: 71,
+    commonGap: "Apply least privilege",
+    contentEngagement: 49,
+    supportRequests: 9
+  }
+];
+
+export const supportKnowledgeResults = [
+  {
+    title: "Cloud Architecture performance assessment guide",
+    course: "Cloud Architecture",
+    competency: "Document tradeoffs",
+    resourceType: "Assessment guide",
+    supportTopic: "Assessment access",
+    assessmentType: "Performance"
+  },
+  {
+    title: "Linux lab connectivity checklist",
+    course: "Linux Foundations",
+    competency: "Troubleshoot shell workflows",
+    resourceType: "Knowledge article",
+    supportTopic: "Technical support",
+    assessmentType: "Objective"
+  },
+  {
+    title: "Accessibility accommodation request steps",
+    course: "All courses",
+    competency: "All competencies",
+    resourceType: "Student service",
+    supportTopic: "Accessibility resources",
+    assessmentType: "All assessment types"
+  }
+];
+
+export const normalizedAnalyticsModels = [
+  { model: "Student progress", grain: "student_course_day", owner: "Mentor workbench", status: "Current" },
+  { model: "Course engagement", grain: "course_resource_day", owner: "Instructor workbench", status: "Current" },
+  { model: "Competency mastery", grain: "student_competency_state", owner: "Evaluator workflow", status: "Current" },
+  { model: "Assessment outcomes", grain: "assessment_attempt", owner: "Instructor metrics", status: "Current" },
+  { model: "Support activity", grain: "support_case_event", owner: "Support workbench", status: "Current" }
+];
+
+export const integrationHealth = [
+  { name: "OIDC", status: "Healthy", detail: "Staff identity and role claims accepted" },
+  { name: "CRM", status: "Stubbed", detail: "Student services contacts use mock adapter" },
+  { name: "Events", status: "Active", detail: "Audit and workflow event ingestion online" },
+  { name: "Open edX", status: "Mock adapter", detail: "Course content gateway is simulated" }
+];
+
+export const staffAuthorizationScopes = {
+  mentor: ["Assigned roster", "Degree plan summary", "Assessment blockers", "Support case status"],
+  instructor: ["Assigned courses", "Competency readiness", "Assessment status", "Course engagement metrics"],
+  evaluator: ["Assigned submissions", "Rubric evidence", "Competency state updates"],
+  support: ["Support cases", "Knowledge base", "Student service contacts"],
+  admin: ["Role assignments", "Integration health", "Audit log", "Analytics model registry"]
+};
 
 export const evaluatorQueue = [
   { id: "SUB-1042", course: "Cloud Architecture", age: "2h", rubric: "Architecture design task", status: "Ready" },
