@@ -79,6 +79,9 @@ test("mentor can inspect student plan, attempts, support cases, and activity", a
 test("staff workbenches expose filters and admin-only platform controls", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /^instructor$/i }).click();
+  await expect(page.getByRole("heading", { name: /course instructor support/i })).toBeVisible();
+  await expect(page.getByText(/dr\. elena park/i)).toBeVisible();
+  await expect(page.getByText(/cloud architecture, cloud deployment and operations/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /instructor learner filters/i })).toBeVisible();
   await page.getByLabel(/^Assessment$/).selectOption("Failed attempt");
   await expect(page.getByText(/sam rivera/i)).toBeVisible();

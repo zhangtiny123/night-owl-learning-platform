@@ -61,8 +61,28 @@ STAFF_WORKBENCHES = {
         "filters": ["risk", "pace", "term_status", "assessment_blocker", "inactivity", "upcoming_deadline"],
     },
     "instructor": {
-        "scope": ["assigned_courses", "competency_readiness", "assessment_status", "course_metrics"],
+        "scope": ["assigned_courses", "instructional_domains", "competency_readiness", "assessment_status", "course_metrics"],
         "filters": ["course", "competency", "assessment_status", "failed_attempt", "low_activity", "support_request"],
+        "assignments": [
+            {
+                "instructor": "Dr. Elena Park",
+                "domain": "Cloud Architecture",
+                "assigned_courses": ["D338", "D342"],
+                "support_focus": "Performance assessment artifacts, resilient workload design, and architecture tradeoffs",
+            },
+            {
+                "instructor": "Prof. Nia Brooks",
+                "domain": "Linux Administration",
+                "assigned_courses": ["D281"],
+                "support_focus": "Objective assessment readiness, command-line labs, and shell troubleshooting",
+            },
+            {
+                "instructor": "Dr. Mateo Singh",
+                "domain": "Cloud Security",
+                "assigned_courses": ["D320"],
+                "support_focus": "Security scenarios, prerequisite evidence, and least-privilege competency coaching",
+            },
+        ],
     },
     "evaluator": {
         "scope": ["assigned_submissions", "rubric_evidence", "competency_state_updates"],
@@ -107,6 +127,7 @@ class StaffWorkbenchView(views.APIView):
                 "role": role,
                 "scope": workbench["scope"],
                 "filters": workbench["filters"],
+                "assignments": workbench.get("assignments", []),
                 "generated_at": timezone.now().isoformat(),
             }
         )

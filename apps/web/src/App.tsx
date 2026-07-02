@@ -44,6 +44,7 @@ import {
   evaluatorQueue,
   instructorCourseMetrics,
   instructorLearners,
+  instructorSupportAssignments,
   integrationHealth,
   mentorGuidance,
   mentorRoster,
@@ -1071,6 +1072,24 @@ function InstructorWorkspace() {
 
   return (
     <>
+      <Panel>
+        <h2 className="text-xl font-bold">Course instructor support</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Instructors are assigned to specific courses and instructional domains so student support stays scoped to the right expertise.</p>
+        <div className="mt-4 grid gap-4 xl:grid-cols-3">
+          {instructorSupportAssignments.map((assignment) => (
+            <div className="rounded-md border border-border p-4" key={assignment.instructor}>
+              <p className="text-sm font-semibold text-primary">{assignment.domain}</p>
+              <h3 className="mt-1 font-bold">{assignment.instructor}</h3>
+              <p className="mt-2 text-sm text-muted-foreground">{assignment.supportFocus}</p>
+              <div className="mt-3 space-y-2 text-sm">
+                <p><span className="font-semibold">Assigned courses:</span> {assignment.assignedCourses.join(", ")}</p>
+                <p><span className="font-semibold">Channels:</span> {assignment.supportChannels.join(", ")}</p>
+                <p><span className="font-semibold">Active learners:</span> {assignment.activeLearners}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Panel>
       <Panel>
         <h2 className="text-xl font-bold">Section readiness</h2>
         <div className="mt-4 grid gap-4 lg:grid-cols-3">

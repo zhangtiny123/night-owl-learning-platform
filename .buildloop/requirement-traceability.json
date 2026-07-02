@@ -44,6 +44,20 @@
       ]
     },
     {
+      "id": "REQ-005",
+      "category": "user_role",
+      "priority": "P1",
+      "statement": "Course Instructors who support students in specific courses or domains.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#instructorSupportAssignments",
+        "apps/web/src/App.tsx#InstructorWorkspace",
+        "services/api/api/views.py#STAFF_WORKBENCHES.instructor",
+        "services/api/api/tests.py#StaffWorkbenchAuthorizationTests.test_instructor_workbench_exposes_course_and_domain_assignments",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts"
+      ]
+    },
+    {
       "id": "REQ-033",
       "category": "nonfunctional",
       "priority": "P1",

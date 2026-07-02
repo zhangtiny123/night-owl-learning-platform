@@ -335,6 +335,33 @@ export const instructorLearners = [
   }
 ];
 
+export const instructorSupportAssignments = [
+  {
+    instructor: "Dr. Elena Park",
+    domain: "Cloud Architecture",
+    assignedCourses: ["Cloud Architecture", "Cloud Deployment and Operations"],
+    supportFocus: "Performance assessment artifacts, resilient workload design, and architecture tradeoffs",
+    supportChannels: ["Course messaging", "Cloud faculty group chat"],
+    activeLearners: 42
+  },
+  {
+    instructor: "Prof. Nia Brooks",
+    domain: "Linux Administration",
+    assignedCourses: ["Linux Foundations"],
+    supportFocus: "Objective assessment readiness, command-line labs, and shell troubleshooting",
+    supportChannels: ["Course messaging", "Linux lab support queue"],
+    activeLearners: 37
+  },
+  {
+    instructor: "Dr. Mateo Singh",
+    domain: "Cloud Security",
+    assignedCourses: ["Managing Cloud Security"],
+    supportFocus: "Security scenarios, prerequisite evidence, and least-privilege competency coaching",
+    supportChannels: ["Course messaging", "Security assessment support"],
+    activeLearners: 29
+  }
+];
+
 export const instructorCourseMetrics = [
   {
     course: "Cloud Architecture",
@@ -398,7 +425,7 @@ export const integrationHealth = createMockIntegrationBoundaries(openEdxLearning
 
 export const staffAuthorizationScopes = {
   mentor: ["Assigned roster", "Degree plan summary", "Assessment blockers", "Support case status"],
-  instructor: ["Assigned courses", "Competency readiness", "Assessment status", "Course engagement metrics"],
+  instructor: ["Assigned courses", "Instructional domains", "Competency readiness", "Assessment status", "Course engagement metrics"],
   evaluator: ["Assigned submissions", "Rubric evidence", "Competency state updates"],
   support: ["Support cases", "Knowledge base", "Student service contacts"],
   admin: ["Role assignments", "Integration health", "Audit log", "Analytics model registry"]

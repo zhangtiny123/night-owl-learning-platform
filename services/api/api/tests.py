@@ -40,6 +40,15 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(response.json()["role"], "mentor")
         self.assertIn("risk", response.json()["filters"])
 
+    def test_instructor_workbench_exposes_course_and_domain_assignments(self):
+        response = self.client.get(reverse("staff-workbench", kwargs={"role": "instructor"}), headers={"X-Night-Owl-Role": "instructor"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("assigned_courses", response.json()["scope"])
+        self.assertIn("instructional_domains", response.json()["scope"])
+        self.assertEqual(response.json()["assignments"][0]["domain"], "Cloud Architecture")
+        self.assertIn("D338", response.json()["assignments"][0]["assigned_courses"])
+
     def test_staff_role_cannot_access_another_workbench(self):
         response = self.client.get(reverse("staff-workbench", kwargs={"role": "instructor"}), headers={"X-Night-Owl-Role": "support"})
 

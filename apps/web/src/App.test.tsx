@@ -119,6 +119,11 @@ describe("App", () => {
     render(<App />);
 
     fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    expect(await screen.findByRole("heading", { name: /course instructor support/i })).toBeInTheDocument();
+    expect(screen.getByText(/instructors are assigned to specific courses and instructional domains/i)).toBeInTheDocument();
+    expect(screen.getByText(/dr\. elena park/i)).toBeInTheDocument();
+    expect(screen.getByText(/cloud architecture, cloud deployment and operations/i)).toBeInTheDocument();
+    expect(screen.getByText(/linux administration/i)).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: /instructor learner filters/i })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^assessment$/i), { target: { value: "Failed attempt" } });
     expect(screen.getByText(/sam rivera/i)).toBeInTheDocument();
