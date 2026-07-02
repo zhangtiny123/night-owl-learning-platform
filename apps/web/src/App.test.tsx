@@ -11,7 +11,9 @@ import {
   publicOpenEdxDiscussionEvidence,
   wguPlatformValueEvidence
 } from "./data/mockPlatform";
+import { platformServerStateTraceEvidence } from "./data/platformServerState";
 import { canonicalObservableDomains, isCanonicalEventType } from "./events/canonicalEvents";
+import { createNightOwlQueryClient } from "./queryClient";
 
 describe("App", () => {
   beforeEach(() => {
@@ -77,8 +79,8 @@ describe("App", () => {
     expect(screen.getByText(/Pre-assessment or performance task can open immediately/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /request course acceleration/i }));
-    expect(screen.getByText(/mentor review requested/i)).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /acceleration requested/i })[0]).toBeDisabled();
+    expect(await screen.findByText(/mentor review requested/i)).toBeInTheDocument();
+    expect((await screen.findAllByRole("button", { name: /acceleration requested/i }))[0]).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
     expect((await screen.findAllByText(/degree_plan.acceleration_requested/i)).length).toBeGreaterThan(0);
@@ -264,7 +266,7 @@ describe("App", () => {
 
     expect(screen.getByRole("heading", { name: /assessment center/i })).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: /submit artifacts/i })[0]);
-    expect(screen.getByText(/implementation-evidence.zip/i)).toBeInTheDocument();
+    expect(await screen.findByText(/implementation-evidence.zip/i)).toBeInTheDocument();
     expect(screen.getAllByText(/competency.state_changed/i).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
@@ -397,5 +399,31 @@ describe("App", () => {
     expect(await screen.findByRole("region", { name: /REQ-022 WGU platform value evidence/i })).toBeInTheDocument();
     expect(screen.getByText(/courseware is one platform component/i)).toBeInTheDocument();
     expect(screen.getByText(/eligibility, scheduling, submissions, evaluator review/i)).toBeInTheDocument();
+  });
+
+  it("traces TanStack Query server-state caching, retries, and optimistic updates for REQ-028", async () => {
+    const queryClient = createNightOwlQueryClient();
+
+    expect(queryClient.getDefaultOptions().queries?.staleTime).toBe(60 * 1000);
+    expect(queryClient.getDefaultOptions().queries?.gcTime).toBe(10 * 60 * 1000);
+    expect(queryClient.getDefaultOptions().queries?.retry).toBe(2);
+    expect(queryClient.getDefaultOptions().mutations?.retry).toBe(1);
+    expect(platformServerStateTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-028:query-cache",
+      "REQ-028:retries",
+      "REQ-028:optimistic-updates"
+    ]);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    expect(await screen.findByRole("region", { name: /REQ-028 TanStack Query evidence/i })).toBeInTheDocument();
+    expect(screen.getByText("Server-state fetching and caching")).toBeInTheDocument();
+    expect(screen.getByText("Retry policy")).toBeInTheDocument();
+    expect(screen.getByText("Optimistic updates")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^student$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /request course acceleration/i }));
+    expect(await screen.findByText(/mentor review requested/i)).toBeInTheDocument();
+    expect((await screen.findAllByRole("button", { name: /acceleration requested/i }))[0]).toBeDisabled();
   });
 });

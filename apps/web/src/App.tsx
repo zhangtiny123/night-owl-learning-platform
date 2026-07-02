@@ -1,4 +1,10 @@
 import {
+  QueryClientProvider,
+  useMutation,
+  useQuery,
+  useQueryClient
+} from "@tanstack/react-query";
+import {
   Activity,
   AlertTriangle,
   ArrowRight,
@@ -37,14 +43,12 @@ import {
   assessmentFacultyTeams,
   assessmentOperationsTeams,
   assessmentAttempts,
-  assessmentSubmissions,
   curriculumAuthorAssignments,
   curriculumDesignReviews,
   type AssessmentSubmission,
   assessments,
   auditEvents,
   blockers,
-  canonicalEvents,
   competencyBasedProgression,
   courses,
   degreePlan,
@@ -71,8 +75,20 @@ import {
   supportResources,
   wguPlatformValueEvidence
 } from "./data/mockPlatform";
+import {
+  fetchPlatformServerState,
+  finalizeAssessmentResult as finalizeAssessmentResultOnServer,
+  getInitialPlatformServerState,
+  optimisticallyRequestCourseAcceleration,
+  platformServerStateQueryKey,
+  platformServerStateTraceEvidence,
+  requestCourseAcceleration,
+  submitAssessmentArtifacts as submitAssessmentArtifactsOnServer,
+  type PlatformServerState
+} from "./data/platformServerState";
+import { createNightOwlQueryClient } from "./queryClient";
 import { Alert, Badge, Button, Panel, ProgressBar, Skeleton, StatusState, Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui";
-import { canonicalEventToAuditLog, createCanonicalEvent, type AuditLogEvent, type CanonicalEvent, type CanonicalEventType } from "./events/canonicalEvents";
+import { type AuditLogEvent, type CanonicalEvent } from "./events/canonicalEvents";
 
 type Role = "student" | "mentor" | "instructor" | "author" | "evaluator" | "support" | "admin";
 type NavItem = {
@@ -186,12 +202,59 @@ function isActivePath(path: string, itemPath: string) {
 }
 
 export function App() {
+  const queryClient = useMemo(() => createNightOwlQueryClient(), []);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AppWorkspace />
+    </QueryClientProvider>
+  );
+}
+
+function AppWorkspace() {
   const [currentPath, setCurrentPath] = useState(getInitialPath);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [submissionRecords, setSubmissionRecords] = useState(assessmentSubmissions);
-  const [auditLog, setAuditLog] = useState(auditEvents);
-  const [canonicalEventLog, setCanonicalEventLog] = useState(canonicalEvents);
-  const [accelerationRequests, setAccelerationRequests] = useState<string[]>([]);
+  const queryClient = useQueryClient();
+  const platformStateQuery = useQuery({
+    initialData: getInitialPlatformServerState,
+    queryFn: fetchPlatformServerState,
+    queryKey: platformServerStateQueryKey
+  });
+  const platformState = platformStateQuery.data;
+  const submitAssessmentMutation = useMutation({
+    mutationFn: submitAssessmentArtifactsOnServer,
+    onSuccess: (updatedState) => {
+      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
+    }
+  });
+  const accelerationMutation = useMutation<
+    PlatformServerState,
+    Error,
+    string,
+    { previousState: PlatformServerState | undefined }
+  >({
+    mutationFn: requestCourseAcceleration,
+    onError: (_error, _courseId, context) => {
+      if (context?.previousState) {
+        queryClient.setQueryData(platformServerStateQueryKey, context.previousState);
+      }
+    },
+    onMutate: (courseId) => {
+      void queryClient.cancelQueries({ queryKey: platformServerStateQueryKey });
+      const previousState = queryClient.getQueryData<PlatformServerState>(platformServerStateQueryKey);
+      queryClient.setQueryData(platformServerStateQueryKey, optimisticallyRequestCourseAcceleration(previousState, courseId));
+      return { previousState };
+    },
+    onSuccess: (updatedState) => {
+      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
+    }
+  });
+  const finalizeAssessmentMutation = useMutation({
+    mutationFn: finalizeAssessmentResultOnServer,
+    onSuccess: (updatedState) => {
+      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
+    }
+  });
   const activeRole = getRoleFromPath(currentPath);
   const activeNavItem = useMemo(
     () => roleNavigation[activeRole].find((item) => isActivePath(currentPath, item.path)) ?? roleNavigation[activeRole][0],
@@ -214,84 +277,16 @@ export function App() {
     navigate(defaultPathByRole[role]);
   }
 
-  function recordAuditEvents(events: { event: CanonicalEventType; actor: string; subject: string }[]) {
-    const now = new Date().toISOString();
-    const newCanonicalEvents = events.map((event, index) =>
-      createCanonicalEvent({
-        eventType: event.event,
-        actorId: event.actor,
-        subjectId: event.subject,
-        timestamp: new Date(Date.parse(now) + index).toISOString(),
-        sourceService: "night-owl-web",
-        correlationId: `ui-${Date.parse(now)}-${index}`
-      })
-    );
-
-    setCanonicalEventLog((currentEvents) => [
-      ...newCanonicalEvents,
-      ...currentEvents
-    ]);
-    setAuditLog((currentEvents) => [
-      ...newCanonicalEvents.map(canonicalEventToAuditLog),
-      ...currentEvents
-    ]);
-  }
-
   function submitAssessmentArtifacts(submissionId: string) {
-    setSubmissionRecords((records) =>
-      records.map((record) =>
-        record.id === submissionId
-          ? {
-              ...record,
-              status: "Ready for Evaluation",
-              courseState: "Assessment in Progress",
-              submittedAt: "2026-07-02 11:04 AM ET",
-              artifacts: Array.from(new Set([...record.artifacts, "implementation-evidence.zip"])),
-              competencyEvidence: record.competencyEvidence.map((evidence) => ({ ...evidence, state: "Under Review" })),
-              auditTrail: Array.from(new Set([...record.auditTrail, "assessment.submitted", "competency.state_changed"]))
-            }
-          : record
-      )
-    );
-    recordAuditEvents([
-      { event: "assessment.submitted", actor: "student:Avery", subject: submissionId },
-      { event: "competency.state_changed", actor: "system", subject: "course:cloud-architecture" }
-    ]);
+    submitAssessmentMutation.mutate(submissionId);
   }
 
   function requestAcceleration(courseId: string) {
-    setAccelerationRequests((requests) => Array.from(new Set([...requests, courseId])));
-    recordAuditEvents([
-      { event: "degree_plan.acceleration_requested", actor: "student:Avery", subject: `course:${courseId}` }
-    ]);
+    accelerationMutation.mutate(courseId);
   }
 
   function finalizeAssessmentResult(submissionId: string) {
-    setSubmissionRecords((records) =>
-      records.map((record) =>
-        record.id === submissionId
-          ? {
-              ...record,
-              status: "Passed",
-              courseState: "Completed",
-              competencyEvidence: record.competencyEvidence.map((evidence) => ({ ...evidence, state: "Demonstrated" })),
-              coachingReport: {
-                summary: "Assessment result finalized. Competency evidence and course completion are now updated.",
-                strengths: ["Architecture requirements are satisfied", "Operational tradeoffs are linked to business constraints"],
-                nextSteps: ["Review the coaching report with your mentor", "Archive final artifacts for portfolio evidence"]
-              },
-              auditTrail: Array.from(
-                new Set([...record.auditTrail, "assessment.result_received", "assessment.coaching_report_available", "competency.state_changed"])
-              )
-            }
-          : record
-      )
-    );
-    recordAuditEvents([
-      { event: "assessment.result_received", actor: "evaluator:Priya", subject: submissionId },
-      { event: "assessment.coaching_report_available", actor: "system", subject: submissionId },
-      { event: "competency.state_changed", actor: "system", subject: "cloud-architecture" }
-    ]);
+    finalizeAssessmentMutation.mutate(submissionId);
   }
 
   return (
@@ -335,16 +330,16 @@ export function App() {
                 </div>
               </header>
               <Workspace
-                auditEvents={auditLog}
-                canonicalEvents={canonicalEventLog}
-                accelerationRequests={accelerationRequests}
+                auditEvents={platformState.auditEvents}
+                canonicalEvents={platformState.canonicalEvents}
+                accelerationRequests={platformState.accelerationRequests}
                 currentPath={currentPath}
                 onFinalizeAssessment={finalizeAssessmentResult}
                 onNavigate={navigate}
                 onRequestAcceleration={requestAcceleration}
                 onSubmitAssessment={submitAssessmentArtifacts}
                 role={activeRole}
-                submissions={submissionRecords}
+                submissions={platformState.submissions}
               />
             </div>
           </main>
@@ -2328,6 +2323,18 @@ function PlatformHealth() {
               <p className="font-semibold">{item.platformArea}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{item.platformRole} - {item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-028 TanStack Query evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">TanStack Query server state</p>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+          {platformServerStateTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
             </div>
           ))}
         </div>
