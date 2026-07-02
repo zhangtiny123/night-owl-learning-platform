@@ -59,6 +59,7 @@ import {
   competencyFirstProgressPolicy,
   courses,
   degreePlan,
+  degreePlanTraceEvidence,
   evaluatorQueue,
   humanSupportRoleTools,
   getCoreStudentDashboardState,
@@ -245,7 +246,9 @@ function getRoleFromPath(path: string): Role {
 }
 
 function isActivePath(path: string, itemPath: string) {
-  return path === itemPath || path.startsWith(`${itemPath}/`);
+  if (path === itemPath) return true;
+  if (itemPath.split("/").filter(Boolean).length === 1) return false;
+  return path.startsWith(`${itemPath}/`);
 }
 
 export function App() {
@@ -611,7 +614,20 @@ function StudentWorkspace({
     );
   }
 
-  if (currentPath === "/student/degree-plan" || currentPath === "/student/courses") {
+  if (currentPath === "/student/degree-plan") {
+    return (
+      <>
+        <DegreePlanWorkspace
+          onNavigate={onNavigate}
+          onRequestAcceleration={onRequestAcceleration}
+          requestedAccelerationCourseIds={accelerationRequests}
+        />
+        <SupportDirectory />
+      </>
+    );
+  }
+
+  if (currentPath === "/student/courses") {
     return (
       <>
         <CourseAndPlan
@@ -1021,6 +1037,194 @@ function StudentDashboardLoading({ nextStep }: { nextStep: StudentNextStep }) {
         <Skeleton className="h-56" />
         <Skeleton className="h-56" />
         <Skeleton className="h-56" />
+      </div>
+    </section>
+  );
+}
+
+function DegreePlanWorkspace({
+  onNavigate,
+  onRequestAcceleration,
+  requestedAccelerationCourseIds
+}: {
+  onNavigate: (path: string) => void;
+  onRequestAcceleration: (courseId: string) => void;
+  requestedAccelerationCourseIds: string[];
+}) {
+  const accelerationRequested = requestedAccelerationCourseIds.includes(selfPacedAcceleration.readyCourseId);
+  const totalCredits = degreePlan.reduce((sum, item) => sum + item.credits, 0);
+  const completedCredits = degreePlan
+    .filter((item) => item.status === "Completed")
+    .reduce((sum, item) => sum + item.credits, 0);
+  const currentTermCredits = degreePlan
+    .filter((item) => item.term === "Current term")
+    .reduce((sum, item) => sum + item.credits, 0);
+  const blockedRequirements = degreePlan.filter((item) => item.status === "Blocked");
+
+  return (
+    <>
+      <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]" aria-label="REQ-048 degree plan screen">
+        <Panel>
+          <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-primary">{student.program}</p>
+              <h2 className="mt-1 text-2xl font-bold">Program map</h2>
+              <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+                Completed, current-term, planned, blocked, and unscheduled requirements for {student.name}'s competency-based degree path.
+              </p>
+            </div>
+            <Badge tone={blockedRequirements.length > 0 ? "warning" : "success"}>
+              {blockedRequirements.length > 0 ? `${blockedRequirements.length} blocker` : "On track"}
+            </Badge>
+          </div>
+          <div className="mt-5 grid gap-3 md:grid-cols-4">
+            <DashboardMetric label="Competency units completed" value={`${completedCredits}/${totalCredits}`} detail="Tracked requirements" />
+            <DashboardMetric label="Current term load" value={`${currentTermCredits} CUs`} detail={`${student.termStart} to ${student.termEnd}`} />
+            <DashboardMetric label="Remaining courses" value={`${student.remainingCourses}`} detail="Across future terms" />
+            <DashboardMetric label="Acceleration target" value="1 course" detail={selfPacedAcceleration.readyCourse} />
+          </div>
+          <div className="mt-5">
+            <ProgressBar value={Math.round((completedCredits / totalCredits) * 100)} label="Degree plan completion" />
+          </div>
+        </Panel>
+        <Panel>
+          <div className="flex items-start gap-3">
+            <GraduationCap className="mt-1 shrink-0 text-primary" size={20} aria-hidden="true" />
+            <div>
+              <h2 className="text-xl font-bold">Planning focus</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Clear blocked current-term evidence before pulling additional requirements into the term.
+              </p>
+            </div>
+          </div>
+          <Button
+            className="mt-5 w-full"
+            disabled={accelerationRequested}
+            onClick={() => onRequestAcceleration(selfPacedAcceleration.readyCourseId)}
+            variant="secondary"
+          >
+            <Rocket size={16} aria-hidden="true" />{accelerationRequested ? "Acceleration requested" : "Request acceleration"}
+          </Button>
+        </Panel>
+      </section>
+      <DegreePlanRequirements onNavigate={onNavigate} showTraceEvidence />
+      <DegreePlanBlockers onNavigate={onNavigate} />
+    </>
+  );
+}
+
+function DegreePlanRequirements({
+  onNavigate,
+  showTraceEvidence = false
+}: {
+  onNavigate?: (path: string) => void;
+  showTraceEvidence?: boolean;
+}) {
+  const planStatuses = ["Completed", "Active", "Planned", "Blocked", "Remaining"];
+
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="Degree plan requirements">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div>
+          <h2 className="text-xl font-bold">Degree plan requirements</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Completed, active, planned, blocked, and remaining requirements for an online competency-based degree program.
+          </p>
+        </div>
+        <Badge tone="info">{degreePlan.length} requirements</Badge>
+      </div>
+      <div className="mt-4 grid gap-2 sm:grid-cols-5">
+        {planStatuses.map((status) => (
+          <div className="rounded-md border border-border p-3" key={status}>
+            <p className="text-xs font-semibold text-muted-foreground">{status}</p>
+            <p className="mt-1 text-xl font-bold">{degreePlan.filter((item) => item.status === status).length}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[760px] text-left text-sm">
+          <thead className="border-b border-border text-muted-foreground">
+            <tr>
+              <th className="py-3 pr-4 font-semibold">Requirement</th>
+              <th className="py-3 pr-4 font-semibold">Term</th>
+              <th className="py-3 pr-4 font-semibold">Competency units</th>
+              <th className="py-3 pr-4 font-semibold">Status</th>
+              <th className="py-3 font-semibold">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {degreePlan.map((item) => {
+              const courseAvailable = courses.some((course) => course.id === item.id);
+              return (
+                <tr key={item.course}>
+                  <td className="py-3 pr-4">
+                    <p className="font-semibold">{item.course}</p>
+                    {item.blocker ? <p className="mt-1 text-xs text-danger">{item.blocker}</p> : null}
+                  </td>
+                  <td className="py-3 pr-4 text-muted-foreground">{item.term}</td>
+                  <td className="py-3 pr-4">{item.credits}</td>
+                  <td className="py-3 pr-4"><Badge tone={statusTone(item.status)}>{item.status}</Badge></td>
+                  <td className="py-3">
+                    {courseAvailable ? (
+                      <Button
+                        aria-label={`Open ${item.course}`}
+                        disabled={item.status === "Blocked"}
+                        onClick={() => onNavigate?.(`/student/courses/${item.id}`)}
+                        variant="ghost"
+                      >
+                        <ArrowRight size={16} aria-hidden="true" />
+                      </Button>
+                    ) : (
+                      <span className="text-muted-foreground">Planned</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {showTraceEvidence ? (
+        <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-048 degree plan trace evidence">
+          {degreePlanTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </section>
+      ) : null}
+    </section>
+  );
+}
+
+function DegreePlanBlockers({ onNavigate }: { onNavigate: (path: string) => void }) {
+  const blockedRequirements = degreePlan.filter((item) => item.status === "Blocked");
+
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="Degree plan blockers">
+      <div className="flex items-center gap-2">
+        <AlertTriangle className="text-danger" size={20} aria-hidden="true" />
+        <h2 className="text-xl font-bold">Blocked requirements</h2>
+      </div>
+      <div className="mt-4 grid gap-3 lg:grid-cols-2">
+        {blockedRequirements.map((item) => (
+          <article className="rounded-md border border-danger/30 bg-danger/5 p-4" key={item.id}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase text-danger">Current-term blocker</p>
+                <h3 className="mt-1 text-base font-bold">{item.course}</h3>
+              </div>
+              <Badge tone="danger">{item.status}</Badge>
+            </div>
+            <p className="mt-2 text-sm text-foreground">{item.blocker}</p>
+            <p className="mt-2 text-sm text-muted-foreground">Owner: Student and mentor</p>
+            <Button className="mt-4" onClick={() => onNavigate(`/student/courses/${item.id}`)} variant="secondary">
+              <BookOpen size={16} aria-hidden="true" />Review requirement
+            </Button>
+          </article>
+        ))}
       </div>
     </section>
   );

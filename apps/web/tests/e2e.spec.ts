@@ -83,6 +83,35 @@ test("student can request self-paced acceleration after proving readiness", asyn
   await expect(page.getByText("student:Avery - course:cloud-operations", { exact: true }).first()).toBeVisible();
 });
 
+test("student can review the dedicated Degree Plan screen", async ({ page }) => {
+  await page.goto("/student/degree-plan");
+  await expect(page.getByRole("heading", { name: /^degree plan$/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-048 degree plan screen/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /program map/i })).toBeVisible();
+  await expect(page.getByText(/Competency units completed/i)).toBeVisible();
+  await expect(page.getByText(/Current term load/i)).toBeVisible();
+  await expect(page.getByText(/Acceleration target/i)).toBeVisible();
+
+  const requirements = page.getByRole("region", { name: /degree plan requirements/i });
+  await expect(requirements).toBeVisible();
+  await expect(requirements.getByText(/Network and Security Foundations/i)).toBeVisible();
+  await expect(requirements.getByText("Linux Foundations", { exact: true })).toBeVisible();
+  await expect(requirements.getByText(/Managing Cloud Security/i)).toBeVisible();
+  await expect(requirements.getByText(/Cloud Deployment and Operations/i)).toBeVisible();
+  await expect(requirements.getByText(/Data Management Foundations/i)).toBeVisible();
+  await expect(requirements.getByText("REQ-048:requirement-status", { exact: true })).toBeVisible();
+  await expect(requirements.getByText("REQ-048:blocker-actions", { exact: true })).toBeVisible();
+  await expect(requirements.getByText("REQ-048:completion-planning", { exact: true })).toBeVisible();
+
+  const blockers = page.getByRole("region", { name: /degree plan blockers/i });
+  await expect(blockers).toBeVisible();
+  await expect(blockers).toContainText("Complete Linux Foundations");
+  await expect(blockers).toContainText("Owner: Student and mentor");
+  await blockers.getByRole("button", { name: /review requirement/i }).click();
+  await expect(page).toHaveURL(/\/student\/courses\/security$/);
+  await expect(page.getByRole("heading", { name: /course workspace: managing cloud security/i })).toBeVisible();
+});
+
 test("student dashboard supports desktop and mobile screenshot review", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");

@@ -11,6 +11,7 @@ import {
   dashboardNoncriticalServiceTraceEvidence,
   dashboardCoreStudentStatePerformance,
   dashboardCoreStudentStateTraceEvidence,
+  degreePlanTraceEvidence,
   getCoreStudentDashboardState,
   humanSupportRoleTools,
   integrationHealth,
@@ -158,6 +159,44 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
     expect((await screen.findAllByText(/degree_plan.acceleration_requested/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/course:cloud-operations/i).length).toBeGreaterThan(0);
+  });
+
+  it("renders the dedicated Degree Plan screen and traces REQ-048", async () => {
+    expect(degreePlanTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-048:requirement-status",
+      "REQ-048:blocker-actions",
+      "REQ-048:completion-planning"
+    ]);
+    expect(degreePlanTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    window.history.pushState({}, "", "/student/degree-plan");
+    render(<App />);
+
+    expect(screen.getByRole("heading", { name: /^degree plan$/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-048 degree plan screen/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /program map/i })).toBeInTheDocument();
+    expect(screen.getByText(/competency units completed/i)).toBeInTheDocument();
+    expect(screen.getByText(/current term load/i)).toBeInTheDocument();
+    expect(screen.getByText(/acceleration target/i)).toBeInTheDocument();
+
+    const requirements = within(screen.getByRole("region", { name: /degree plan requirements/i }));
+    expect(requirements.getByRole("heading", { name: /degree plan requirements/i })).toBeInTheDocument();
+    expect(requirements.getByText(/network and security foundations/i)).toBeInTheDocument();
+    expect(requirements.getByText("Linux Foundations", { exact: true })).toBeInTheDocument();
+    expect(requirements.getByText(/managing cloud security/i)).toBeInTheDocument();
+    expect(requirements.getByText(/cloud deployment and operations/i)).toBeInTheDocument();
+    expect(requirements.getByText(/data management foundations/i)).toBeInTheDocument();
+    expect(requirements.getByText(/REQ-048:requirement-status/i)).toBeInTheDocument();
+    expect(requirements.getByText(/REQ-048:blocker-actions/i)).toBeInTheDocument();
+    expect(requirements.getByText(/REQ-048:completion-planning/i)).toBeInTheDocument();
+
+    const blockersPanel = within(screen.getByRole("region", { name: /degree plan blockers/i }));
+    expect(blockersPanel.getByRole("heading", { name: /blocked requirements/i })).toBeInTheDocument();
+    expect(blockersPanel.getByText(/complete linux foundations/i)).toBeInTheDocument();
+    expect(blockersPanel.getByText(/owner: student and mentor/i)).toBeInTheDocument();
+
+    fireEvent.click(blockersPanel.getByRole("button", { name: /review requirement/i }));
+    expect(await screen.findByRole("heading", { name: /course workspace: managing cloud security/i })).toBeInTheDocument();
   });
 
   it("renders student dashboard loading, empty, error, and degraded analytics states", () => {

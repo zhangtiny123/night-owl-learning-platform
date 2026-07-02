@@ -275,6 +275,24 @@ export const degreePlan = [
   { id: "data-management", course: "Data Management Foundations", status: "Remaining" as DegreePlanStatus, credits: 3, term: "Unscheduled" }
 ];
 
+export const degreePlanTraceEvidence = [
+  {
+    capability: "Program requirement status",
+    evidence: "Degree Plan screen groups completed, active, planned, blocked, and remaining requirements with competency-unit totals and current-term context.",
+    trace: "REQ-048:requirement-status"
+  },
+  {
+    capability: "Actionable blockers",
+    evidence: "Degree Plan screen highlights blocked requirements with prerequisite detail, owner context, and direct course navigation when the related course is available.",
+    trace: "REQ-048:blocker-actions"
+  },
+  {
+    capability: "Completion planning",
+    evidence: "Degree Plan screen shows completed, current-term, next-term, and unscheduled requirements so students can understand remaining path and acceleration options.",
+    trace: "REQ-048:completion-planning"
+  }
+];
+
 export const selfPacedAcceleration = {
   headline: "Self-paced acceleration",
   summary: "Students who already know the material can prove readiness, skip optional practice, and pull an eligible course forward.",
