@@ -293,6 +293,19 @@ export const degreePlanTraceEvidence = [
   }
 ];
 
+export const degreePlanGroupingTraceEvidence = [
+  {
+    capability: "Full degree plan grouping",
+    evidence: "Degree Plan screen renders the complete plan in separate completed, in-progress, planned, blocked, and remaining course groups.",
+    trace: "REQ-049:grouped-degree-plan"
+  },
+  {
+    capability: "Grouped course detail",
+    evidence: "Each degree-plan group preserves course title, term, competency units, status, blocker detail, and available course navigation.",
+    trace: "REQ-049:course-group-detail"
+  }
+];
+
 export const selfPacedAcceleration = {
   headline: "Self-paced acceleration",
   summary: "Students who already know the material can prove readiness, skip optional practice, and pull an eligible course forward.",

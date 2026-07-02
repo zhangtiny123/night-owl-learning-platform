@@ -11,6 +11,7 @@ import {
   dashboardNoncriticalServiceTraceEvidence,
   dashboardCoreStudentStatePerformance,
   dashboardCoreStudentStateTraceEvidence,
+  degreePlanGroupingTraceEvidence,
   degreePlanTraceEvidence,
   getCoreStudentDashboardState,
   humanSupportRoleTools,
@@ -168,6 +169,11 @@ describe("App", () => {
       "REQ-048:completion-planning"
     ]);
     expect(degreePlanTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(degreePlanGroupingTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-049:grouped-degree-plan",
+      "REQ-049:course-group-detail"
+    ]);
+    expect(degreePlanGroupingTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
     window.history.pushState({}, "", "/student/degree-plan");
     render(<App />);
@@ -189,6 +195,24 @@ describe("App", () => {
     expect(requirements.getByText(/REQ-048:requirement-status/i)).toBeInTheDocument();
     expect(requirements.getByText(/REQ-048:blocker-actions/i)).toBeInTheDocument();
     expect(requirements.getByText(/REQ-048:completion-planning/i)).toBeInTheDocument();
+    expect(requirements.getByText(/REQ-049:grouped-degree-plan/i)).toBeInTheDocument();
+    expect(requirements.getByText(/REQ-049:course-group-detail/i)).toBeInTheDocument();
+
+    const groupedPlan = within(screen.getByRole("region", { name: /REQ-049 grouped full degree plan/i }));
+    const completedCourses = within(groupedPlan.getByRole("region", { name: /completed courses/i }));
+    expect(completedCourses.getByText(/network and security foundations/i)).toBeInTheDocument();
+    expect(completedCourses.getAllByText(/^completed$/i).length).toBeGreaterThan(0);
+    const inProgressCourses = within(groupedPlan.getByRole("region", { name: /in-progress courses/i }));
+    expect(inProgressCourses.getByText("Linux Foundations", { exact: true })).toBeInTheDocument();
+    expect(inProgressCourses.getByText(/cloud architecture/i)).toBeInTheDocument();
+    expect(inProgressCourses.getAllByText(/in progress/i)).toHaveLength(2);
+    const plannedCourses = within(groupedPlan.getByRole("region", { name: /planned courses/i }));
+    expect(plannedCourses.getByText(/cloud deployment and operations/i)).toBeInTheDocument();
+    const blockedCourses = within(groupedPlan.getByRole("region", { name: /blocked courses/i }));
+    expect(blockedCourses.getByText(/managing cloud security/i)).toBeInTheDocument();
+    expect(blockedCourses.getByText(/complete linux foundations/i)).toBeInTheDocument();
+    const remainingCourses = within(groupedPlan.getByRole("region", { name: /remaining courses/i }));
+    expect(remainingCourses.getByText(/data management foundations/i)).toBeInTheDocument();
 
     const blockersPanel = within(screen.getByRole("region", { name: /degree plan blockers/i }));
     expect(blockersPanel.getByRole("heading", { name: /blocked requirements/i })).toBeInTheDocument();

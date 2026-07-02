@@ -51,6 +51,7 @@ import {
   dashboardNoncriticalServiceTraceEvidence,
   dashboardCoreStudentStatePerformance,
   dashboardCoreStudentStateTraceEvidence,
+  degreePlanGroupingTraceEvidence,
   type AssessmentSubmission,
   assessments,
   auditEvents,
@@ -1113,6 +1114,18 @@ function DegreePlanWorkspace({
   );
 }
 
+const degreePlanGroups = [
+  { status: "Completed", label: "Completed courses", emptyLabel: "No completed courses yet." },
+  { status: "Active", label: "In-progress courses", emptyLabel: "No in-progress courses right now." },
+  { status: "Planned", label: "Planned courses", emptyLabel: "No planned courses yet." },
+  { status: "Blocked", label: "Blocked courses", emptyLabel: "No blocked courses." },
+  { status: "Remaining", label: "Remaining courses", emptyLabel: "No remaining unscheduled courses." }
+] as const;
+
+function degreePlanDisplayStatus(status: string) {
+  return status === "Active" ? "In progress" : status;
+}
+
 function DegreePlanRequirements({
   onNavigate,
   showTraceEvidence = false
@@ -1120,8 +1133,6 @@ function DegreePlanRequirements({
   onNavigate?: (path: string) => void;
   showTraceEvidence?: boolean;
 }) {
-  const planStatuses = ["Completed", "Active", "Planned", "Blocked", "Remaining"];
-
   return (
     <section className="rounded-md border border-border p-4" aria-label="Degree plan requirements">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -1134,59 +1145,64 @@ function DegreePlanRequirements({
         <Badge tone="info">{degreePlan.length} requirements</Badge>
       </div>
       <div className="mt-4 grid gap-2 sm:grid-cols-5">
-        {planStatuses.map((status) => (
-          <div className="rounded-md border border-border p-3" key={status}>
-            <p className="text-xs font-semibold text-muted-foreground">{status}</p>
-            <p className="mt-1 text-xl font-bold">{degreePlan.filter((item) => item.status === status).length}</p>
+        {degreePlanGroups.map((group) => (
+          <div className="rounded-md border border-border p-3" key={group.status}>
+            <p className="text-xs font-semibold text-muted-foreground">{group.label}</p>
+            <p className="mt-1 text-xl font-bold">{degreePlan.filter((item) => item.status === group.status).length}</p>
           </div>
         ))}
       </div>
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="border-b border-border text-muted-foreground">
-            <tr>
-              <th className="py-3 pr-4 font-semibold">Requirement</th>
-              <th className="py-3 pr-4 font-semibold">Term</th>
-              <th className="py-3 pr-4 font-semibold">Competency units</th>
-              <th className="py-3 pr-4 font-semibold">Status</th>
-              <th className="py-3 font-semibold">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {degreePlan.map((item) => {
-              const courseAvailable = courses.some((course) => course.id === item.id);
-              return (
-                <tr key={item.course}>
-                  <td className="py-3 pr-4">
-                    <p className="font-semibold">{item.course}</p>
-                    {item.blocker ? <p className="mt-1 text-xs text-danger">{item.blocker}</p> : null}
-                  </td>
-                  <td className="py-3 pr-4 text-muted-foreground">{item.term}</td>
-                  <td className="py-3 pr-4">{item.credits}</td>
-                  <td className="py-3 pr-4"><Badge tone={statusTone(item.status)}>{item.status}</Badge></td>
-                  <td className="py-3">
-                    {courseAvailable ? (
-                      <Button
-                        aria-label={`Open ${item.course}`}
-                        disabled={item.status === "Blocked"}
-                        onClick={() => onNavigate?.(`/student/courses/${item.id}`)}
-                        variant="ghost"
-                      >
-                        <ArrowRight size={16} aria-hidden="true" />
-                      </Button>
-                    ) : (
-                      <span className="text-muted-foreground">Planned</span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <section className="mt-5 space-y-5" aria-label="REQ-049 grouped full degree plan">
+        {degreePlanGroups.map((group) => {
+          const groupCourses = degreePlan.filter((item) => item.status === group.status);
+
+          return (
+            <section className="rounded-md border border-border p-4" key={group.status} aria-label={group.label}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <h3 className="text-base font-bold">{group.label}</h3>
+                <Badge tone="info">{groupCourses.length} courses</Badge>
+              </div>
+              {groupCourses.length > 0 ? (
+                <div className="mt-3 divide-y divide-border">
+                  {groupCourses.map((item) => {
+                    const courseAvailable = courses.some((course) => course.id === item.id);
+                    return (
+                      <article className="grid gap-3 py-3 md:grid-cols-[minmax(0,1fr)_140px_120px_120px_56px] md:items-center" key={item.id}>
+                        <div>
+                          <p className="font-semibold">{item.course}</p>
+                          {item.blocker ? <p className="mt-1 text-xs text-danger">{item.blocker}</p> : null}
+                        </div>
+                        <p className="text-sm text-muted-foreground">{item.term}</p>
+                        <p className="text-sm">{item.credits} CUs</p>
+                        <Badge className="w-fit" tone={statusTone(item.status)}>{degreePlanDisplayStatus(item.status)}</Badge>
+                        <div className="md:justify-self-end">
+                          {courseAvailable ? (
+                            <Button
+                              aria-label={`Open ${item.course}`}
+                              disabled={item.status === "Blocked"}
+                              onClick={() => onNavigate?.(`/student/courses/${item.id}`)}
+                              variant="ghost"
+                            >
+                              <ArrowRight size={16} aria-hidden="true" />
+                            </Button>
+                          ) : (
+                            <span className="text-sm text-muted-foreground">Planned</span>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-muted-foreground">{group.emptyLabel}</p>
+              )}
+            </section>
+          );
+        })}
+      </section>
       {showTraceEvidence ? (
-        <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-048 degree plan trace evidence">
-          {degreePlanTraceEvidence.map((item) => (
+        <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-048 and REQ-049 degree plan trace evidence">
+          {[...degreePlanTraceEvidence, ...degreePlanGroupingTraceEvidence].map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

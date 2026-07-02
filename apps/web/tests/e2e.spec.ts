@@ -94,14 +94,26 @@ test("student can review the dedicated Degree Plan screen", async ({ page }) => 
 
   const requirements = page.getByRole("region", { name: /degree plan requirements/i });
   await expect(requirements).toBeVisible();
-  await expect(requirements.getByText(/Network and Security Foundations/i)).toBeVisible();
-  await expect(requirements.getByText("Linux Foundations", { exact: true })).toBeVisible();
-  await expect(requirements.getByText(/Managing Cloud Security/i)).toBeVisible();
-  await expect(requirements.getByText(/Cloud Deployment and Operations/i)).toBeVisible();
-  await expect(requirements.getByText(/Data Management Foundations/i)).toBeVisible();
+  await expect(requirements).toContainText("Network and Security Foundations");
+  await expect(requirements).toContainText("Linux Foundations");
+  await expect(requirements).toContainText("Managing Cloud Security");
+  await expect(requirements).toContainText("Cloud Deployment and Operations");
+  await expect(requirements).toContainText("Data Management Foundations");
   await expect(requirements.getByText("REQ-048:requirement-status", { exact: true })).toBeVisible();
   await expect(requirements.getByText("REQ-048:blocker-actions", { exact: true })).toBeVisible();
   await expect(requirements.getByText("REQ-048:completion-planning", { exact: true })).toBeVisible();
+  await expect(requirements.getByText("REQ-049:grouped-degree-plan", { exact: true })).toBeVisible();
+  await expect(requirements.getByText("REQ-049:course-group-detail", { exact: true })).toBeVisible();
+
+  const groupedPlan = page.getByRole("region", { name: /REQ-049 grouped full degree plan/i });
+  await groupedPlan.scrollIntoViewIfNeeded();
+  await expect(groupedPlan).toBeVisible();
+  await expect(groupedPlan.getByRole("region", { name: /completed courses/i })).toContainText("Network and Security Foundations");
+  await expect(groupedPlan.getByRole("region", { name: /in-progress courses/i })).toContainText("Linux Foundations");
+  await expect(groupedPlan.getByRole("region", { name: /in-progress courses/i })).toContainText("Cloud Architecture");
+  await expect(groupedPlan.getByRole("region", { name: /planned courses/i })).toContainText("Cloud Deployment and Operations");
+  await expect(groupedPlan.getByRole("region", { name: /blocked courses/i })).toContainText("Managing Cloud Security");
+  await expect(groupedPlan.getByRole("region", { name: /remaining courses/i })).toContainText("Data Management Foundations");
 
   const blockers = page.getByRole("region", { name: /degree plan blockers/i });
   await expect(blockers).toBeVisible();
