@@ -7,7 +7,8 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page.getByRole("button", { name: "Schedule", exact: true })).toBeVisible();
   await expect(page.getByText(/online student in a competency-based degree program/i)).toBeVisible();
   await expect(page.getByText(/remaining requirements for an online competency-based degree program/i)).toBeVisible();
-  await expect(page.getByRole("heading", { name: /student support/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Student support", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Student support teams", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: /workflow events/i })).toBeVisible();
 });
 
@@ -111,6 +112,12 @@ test("staff workbenches expose filters and admin-only platform controls", async 
 
   await page.getByRole("button", { name: /^support$/i }).click();
   await expect(page.getByRole("heading", { name: /support knowledge search/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Student support teams", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Student success support", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Technical learning support", exact: true })).toBeVisible();
+  await page.getByLabel(/^Support team$/).selectOption("Technical learning support");
+  await expect(page.getByText(/case-287: linux lab connection/i)).toBeVisible();
+  await expect(page.getByText(/case-312: assessment access/i)).toBeHidden();
   await expect(page.getByRole("heading", { name: /assessment operations teams/i })).toBeVisible();
   await expect(page.getByText(/assessment operations scheduling/i)).toBeVisible();
   await page.getByLabel(/^Topic$/).selectOption("Accessibility resources");
@@ -120,7 +127,8 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByRole("heading", { name: /platform health/i })).toBeVisible();
   await expect(page.getByText(/curriculum author, course designer/i)).toBeVisible();
   await expect(page.getByText(/assessment faculty, instructor/i)).toBeVisible();
-  await expect(page.getByText(/assessment operations, support, admin/i)).toBeVisible();
+  await expect(page.getByText(/assessment operations, student support, admin/i)).toBeVisible();
+  await expect(page.getByText(/student success support, accessibility support/i)).toBeVisible();
   await expect(page.getByText(/open edx adapter/i)).toBeVisible();
   await expect(page.getByText(/assessment vendor adapter/i)).toBeVisible();
   await expect(page.getByText(/proctoring system adapter/i)).toBeVisible();

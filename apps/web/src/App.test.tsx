@@ -31,7 +31,8 @@ describe("App", () => {
     expect(screen.getByText(/assessment: submitted/i)).toBeInTheDocument();
     expect(screen.getByText(/remaining requirements for an online competency-based degree program/i)).toBeInTheDocument();
     expect(screen.getByText(/data management foundations/i)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /student support/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^student support$/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^student support teams$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /messages/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole("button", { name: /open course/i })[0]);
@@ -155,6 +156,12 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /assessment operations teams/i })).toBeInTheDocument();
     expect(screen.getByText(/assessment operations scheduling/i)).toBeInTheDocument();
     expect(screen.getByText(/eligibility checks/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^student support teams$/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/student success support/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/technical learning support/i).length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByLabelText(/^support team$/i), { target: { value: "Technical learning support" } });
+    expect(screen.getByText(/case-287: linux lab connection/i)).toBeInTheDocument();
+    expect(screen.queryByText(/case-312: assessment access/i)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^topic$/i), { target: { value: "Accessibility resources" } });
     expect(screen.getByText(/accessibility accommodation request steps/i)).toBeInTheDocument();
     expect(screen.queryByText(/linux lab connectivity checklist/i)).not.toBeInTheDocument();
@@ -163,7 +170,9 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: /platform health/i })).toBeInTheDocument();
     expect(screen.getByText(/curriculum author, course designer/i)).toBeInTheDocument();
     expect(screen.getByText(/assessment faculty, instructor/i)).toBeInTheDocument();
-    expect(screen.getByText(/assessment operations, support, admin/i)).toBeInTheDocument();
+    expect(screen.getByText(/assessment operations, student support, admin/i)).toBeInTheDocument();
+    expect(screen.getByText(/student success support, accessibility support/i)).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { name: /student support teams/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("heading", { name: /assessment faculty teams/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("heading", { name: /assessment operations teams/i }).length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: /recent audit events/i })).toBeInTheDocument();

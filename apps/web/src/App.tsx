@@ -57,6 +57,7 @@ import {
   platformEvents,
   staffAuthorizationScopes,
   student,
+  studentSupportTeams,
   supportCases,
   supportKnowledgeResults,
   supportResources
@@ -140,7 +141,8 @@ const roleAssignments = [
   { user: "Riley Chen", roles: "Curriculum Author, Course Designer", program: "Technology college", status: "Active" },
   { user: "Dr. Elena Park", roles: "Assessment Faculty, Instructor", program: "Technology college", status: "Active" },
   { user: "Priya Shah", roles: "Evaluator", program: "Technology college", status: "Review" },
-  { user: "Jordan Smith", roles: "Assessment Operations, Support, Admin", program: "Platform operations", status: "Active" }
+  { user: "Jordan Smith", roles: "Assessment Operations, Student Support, Admin", program: "Platform operations", status: "Active" },
+  { user: "Camila Nguyen", roles: "Student Success Support, Accessibility Support", program: "Student services", status: "Active" }
 ];
 
 function statusTone(status: string) {
@@ -621,6 +623,7 @@ function StudentDashboard({ onNavigate, state }: { onNavigate: (path: string) =>
 
       <CourseAndPlan onNavigate={onNavigate} />
       <SupportDirectory />
+      <StudentSupportTeamPanel />
       <StudentSignals />
     </>
   );
@@ -788,6 +791,7 @@ function StudentCourseWorkspace({
         </Panel>
         <SupportDirectory compact />
       </section>
+      <StudentSupportTeamPanel />
     </>
   );
 }
@@ -1056,7 +1060,7 @@ function MentorWorkspace() {
               <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3" key={supportCase.id}>
                 <div>
                   <p className="font-semibold">{supportCase.id}: {supportCase.topic}</p>
-                  <p className="text-sm text-muted-foreground">{supportCase.owner}</p>
+                  <p className="text-sm text-muted-foreground">{supportCase.owner} - {supportCase.team}</p>
                 </div>
                 <Badge tone={statusTone(supportCase.status)}>{supportCase.status}</Badge>
               </div>
@@ -1454,6 +1458,7 @@ function SupportWorkspace() {
   const [resourceFilter, setResourceFilter] = useState("All resource types");
   const [topicFilter, setTopicFilter] = useState("All support topics");
   const [assessmentTypeFilter, setAssessmentTypeFilter] = useState("All assessment types");
+  const [teamFilter, setTeamFilter] = useState("All teams");
   const filteredResults = supportKnowledgeResults.filter((result) => {
     const courseMatches = courseFilter === "All courses" || result.course === courseFilter;
     const competencyMatches = competencyFilter === "All competencies" || result.competency === competencyFilter;
@@ -1462,20 +1467,37 @@ function SupportWorkspace() {
     const assessmentMatches = assessmentTypeFilter === "All assessment types" || result.assessmentType === assessmentTypeFilter;
     return courseMatches && competencyMatches && resourceMatches && topicMatches && assessmentMatches;
   });
+  const filteredSupportCases = supportCases.filter((supportCase) => teamFilter === "All teams" || supportCase.team === teamFilter);
 
   return (
     <>
       <Panel>
-        <h2 className="text-xl font-bold">Support cases</h2>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Support cases</h2>
+            <p className="text-sm text-muted-foreground">Route student cases to the assigned support team while preserving case status and owner context.</p>
+          </div>
+          <FilterSelect
+            label="Support team"
+            onChange={setTeamFilter}
+            options={["All teams", ...studentSupportTeams.map((team) => team.name)]}
+            value={teamFilter}
+          />
+        </div>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <StatusState action={<Button variant="secondary">Open case</Button>} state="error" title="Assessment access">
-            Student reports a scheduling block after eligibility changed.
-          </StatusState>
-          <StatusState action={<Button variant="secondary">Review article</Button>} state="success" title="Policy match found">
-            Knowledge base article is linked to the active case.
-          </StatusState>
+          {filteredSupportCases.map((supportCase) => (
+            <StatusState
+              action={<Button variant="secondary">{supportCase.status === "Open" ? "Open case" : "Review case"}</Button>}
+              key={supportCase.id}
+              state={supportCase.status === "Open" ? "error" : "success"}
+              title={`${supportCase.id}: ${supportCase.topic}`}
+            >
+              {supportCase.team} - {supportCase.owner}
+            </StatusState>
+          ))}
         </div>
       </Panel>
+      <StudentSupportTeamPanel />
       <AssessmentOperationsTeamPanel />
       <Panel>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
@@ -1566,6 +1588,36 @@ function AssessmentFacultyTeamPanel() {
   );
 }
 
+function StudentSupportTeamPanel() {
+  return (
+    <Panel>
+      <h2 className="text-xl font-bold">Student support teams</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Support teams coordinate student-facing service, technical, and accessibility cases with clear coverage and escalation paths.</p>
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        {studentSupportTeams.map((team) => (
+          <article className="rounded-md border border-border p-4" key={team.name}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-primary">{team.teamType}</p>
+                <h3 className="mt-1 font-bold">{team.name}</h3>
+              </div>
+              <Badge tone="info">{team.serviceLevel}</Badge>
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">{team.coverage}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {team.responsibilities.map((responsibility) => (
+                <Badge key={responsibility} tone="neutral">{responsibility}</Badge>
+              ))}
+            </div>
+            <p className="mt-3 text-sm"><span className="font-semibold">Channels:</span> {team.channels.join(", ")}</p>
+            <p className="mt-2 text-sm"><span className="font-semibold">Escalation:</span> {team.escalationPath}</p>
+          </article>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
 function AssessmentOperationsTeamPanel() {
   return (
     <Panel>
@@ -1628,6 +1680,7 @@ function AdminWorkspace() {
           </table>
         </div>
       </Panel>
+      <StudentSupportTeamPanel />
       <section className="grid gap-5 lg:grid-cols-2" aria-label="Assessment team assignments">
         <AssessmentFacultyTeamPanel />
         <AssessmentOperationsTeamPanel />

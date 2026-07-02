@@ -52,10 +52,14 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(response.json()["teams"][0]["team_type"], "assessment_faculty")
         self.assertIn("rubric_calibration", response.json()["teams"][0]["responsibilities"])
 
-    def test_support_workbench_exposes_assessment_operations_teams(self):
+    def test_support_workbench_exposes_student_support_and_assessment_operations_teams(self):
         response = self.client.get(reverse("staff-workbench", kwargs={"role": "support"}), headers={"X-Night-Owl-Role": "support"})
 
         self.assertEqual(response.status_code, 200)
+        self.assertIn("student_support_teams", response.json()["scope"])
+        self.assertIn("support_team", response.json()["filters"])
+        self.assertEqual(response.json()["support_teams"][0]["team_type"], "student_success")
+        self.assertIn("triage_academic_support_requests", response.json()["support_teams"][0]["responsibilities"])
         self.assertIn("assessment_operations_teams", response.json()["scope"])
         self.assertEqual(response.json()["teams"][0]["team_type"], "assessment_operations")
         self.assertIn("eligibility_checks", response.json()["teams"][0]["responsibilities"])
@@ -85,6 +89,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         response = self.client.get(reverse("staff-workbench", kwargs={"role": "admin"}), headers={"X-Night-Owl-Role": "admin"})
 
         self.assertEqual(response.status_code, 200)
+        self.assertIn("student_support_team_assignments", response.json()["scope"])
         self.assertIn("assessment_team_assignments", response.json()["scope"])
 
     def test_audit_events_are_admin_scoped(self):

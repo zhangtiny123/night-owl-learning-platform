@@ -150,6 +150,36 @@ export const supportResources = [
   { label: "Student services", detail: "General advising, records, and policy support", channel: "Contact services" }
 ];
 
+export const studentSupportTeams = [
+  {
+    name: "Student success support",
+    teamType: "Student success",
+    serviceLevel: "Same business day",
+    coverage: "Current-term progress, enrollment questions, and mentor handoffs",
+    channels: ["Case queue", "Mentor referral", "Student portal"],
+    responsibilities: ["Triage academic support requests", "Coordinate mentor handoffs", "Track student-facing service levels"],
+    escalationPath: "Student services leadership"
+  },
+  {
+    name: "Technical learning support",
+    teamType: "Technical support",
+    serviceLevel: "2 business hours",
+    coverage: "Login, lab, browser, and courseware access issues",
+    channels: ["Live chat", "Support case", "Courseware incident queue"],
+    responsibilities: ["Resolve platform access issues", "Coordinate courseware incidents", "Document learner-impacting outages"],
+    escalationPath: "Platform operations"
+  },
+  {
+    name: "Accessibility support",
+    teamType: "Accessibility resources",
+    serviceLevel: "1 business day",
+    coverage: "Accommodation requests and accessible learning material coordination",
+    channels: ["Accommodation request", "Secure message", "Student services referral"],
+    responsibilities: ["Coordinate accommodation requests", "Verify accessible materials", "Route urgent access barriers"],
+    escalationPath: "Accessibility services"
+  }
+];
+
 export const blockers = [
   {
     id: "security-prereq",
@@ -217,8 +247,8 @@ export const assessmentAttempts = [
 ];
 
 export const supportCases = [
-  { id: "CASE-312", topic: "Assessment access", status: "Open", owner: "Assessment support" },
-  { id: "CASE-287", topic: "Linux lab connection", status: "Resolved", owner: "Technical support" }
+  { id: "CASE-312", topic: "Assessment access", status: "Open", owner: "Assessment support", team: "Student success support" },
+  { id: "CASE-287", topic: "Linux lab connection", status: "Resolved", owner: "Technical support", team: "Technical learning support" }
 ];
 
 export const mentorRoster = [
@@ -524,8 +554,8 @@ export const staffAuthorizationScopes = {
   instructor: ["Assigned courses", "Instructional domains", "Assessment faculty teams", "Competency readiness", "Assessment status", "Course engagement metrics"],
   author: ["Curriculum blueprints", "Competency maps", "Learning resources", "Assessment alignment", "Accessibility review"],
   evaluator: ["Assigned submissions", "Rubric evidence", "Competency state updates"],
-  support: ["Support cases", "Knowledge base", "Assessment operations teams", "Student service contacts"],
-  admin: ["Role assignments", "Assessment team assignments", "Integration health", "Audit log", "Analytics model registry"]
+  support: ["Support cases", "Knowledge base", "Student support teams", "Assessment operations teams", "Student service contacts"],
+  admin: ["Role assignments", "Student support team assignments", "Assessment team assignments", "Integration health", "Audit log", "Analytics model registry"]
 };
 
 export const evaluatorQueue = [

@@ -138,8 +138,52 @@ STAFF_WORKBENCHES = {
         "filters": ["assessment_type", "submission_status", "rubric", "age"],
     },
     "support": {
-        "scope": ["support_cases", "knowledge_base", "assessment_operations_teams", "student_service_contacts"],
-        "filters": ["course", "competency", "resource_type", "support_topic", "assessment_type"],
+        "scope": [
+            "support_cases",
+            "knowledge_base",
+            "student_support_teams",
+            "assessment_operations_teams",
+            "student_service_contacts",
+        ],
+        "filters": ["course", "competency", "resource_type", "support_topic", "assessment_type", "support_team"],
+        "support_teams": [
+            {
+                "name": "Student success support",
+                "team_type": "student_success",
+                "service_level": "same_business_day",
+                "responsibilities": [
+                    "triage_academic_support_requests",
+                    "coordinate_mentor_handoffs",
+                    "track_student_facing_service_levels",
+                ],
+                "channels": ["case_queue", "mentor_referral", "student_portal"],
+                "escalation_path": "student_services_leadership",
+            },
+            {
+                "name": "Technical learning support",
+                "team_type": "technical_support",
+                "service_level": "two_business_hours",
+                "responsibilities": [
+                    "resolve_platform_access_issues",
+                    "coordinate_courseware_incidents",
+                    "document_learner_impacting_outages",
+                ],
+                "channels": ["live_chat", "support_case", "courseware_incident_queue"],
+                "escalation_path": "platform_operations",
+            },
+            {
+                "name": "Accessibility support",
+                "team_type": "accessibility_resources",
+                "service_level": "one_business_day",
+                "responsibilities": [
+                    "coordinate_accommodation_requests",
+                    "verify_accessible_materials",
+                    "route_urgent_access_barriers",
+                ],
+                "channels": ["accommodation_request", "secure_message", "student_services_referral"],
+                "escalation_path": "accessibility_services",
+            },
+        ],
         "teams": [
             {
                 "name": "Assessment operations scheduling",
@@ -158,7 +202,14 @@ STAFF_WORKBENCHES = {
         ],
     },
     "admin": {
-        "scope": ["role_assignments", "assessment_team_assignments", "integration_health", "audit_log", "analytics_model_registry"],
+        "scope": [
+            "role_assignments",
+            "student_support_team_assignments",
+            "assessment_team_assignments",
+            "integration_health",
+            "audit_log",
+            "analytics_model_registry",
+        ],
         "filters": ["actor", "action", "source_system", "integration_status"],
     },
 }
@@ -193,6 +244,7 @@ class StaffWorkbenchView(views.APIView):
                 "scope": workbench["scope"],
                 "filters": workbench["filters"],
                 "assignments": workbench.get("assignments", []),
+                "support_teams": workbench.get("support_teams", []),
                 "teams": workbench.get("teams", []),
                 "generated_at": timezone.now().isoformat(),
             }
