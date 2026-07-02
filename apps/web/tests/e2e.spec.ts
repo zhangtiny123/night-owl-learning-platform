@@ -41,12 +41,15 @@ test("student dashboard supports desktop and mobile screenshot review", async ({
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeVisible();
+  await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /next best action/i })).toBeVisible();
+  await expect(page.getByText(/submit performance assessment/i)).toBeVisible();
   await page.screenshot({ fullPage: true, path: "test-results/student-dashboard-desktop.png" });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeVisible();
+  await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /active courses/i })).toBeVisible();
   await page.screenshot({ fullPage: true, path: "test-results/student-dashboard-mobile.png" });
 });
@@ -206,15 +209,23 @@ test("staff workbenches expose filters and admin-only platform controls", async 
 
 test("student dashboard exposes loading empty error and degraded analytics states", async ({ page }) => {
   await page.goto("/?dashboardState=loading");
+  await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
+  await expect(page.getByText(/wait for your dashboard to finish loading/i)).toBeVisible();
   await expect(page.getByRole("status", { name: /loading student dashboard/i })).toBeVisible();
 
   await page.goto("/?dashboardState=empty");
+  await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
+  await expect(page.getByText(/review your degree plan/i)).toBeVisible();
   await expect(page.getByRole("status", { name: /no active courses yet/i })).toBeVisible();
 
   await page.goto("/?dashboardState=error");
+  await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
+  await expect(page.getByText(/retry the dashboard, then contact support if it still fails/i)).toBeVisible();
   await expect(page.getByRole("alert", { name: /dashboard could not load/i })).toBeVisible();
 
   await page.goto("/?dashboardState=degraded");
+  await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
+  await expect(page.getByText(/submit performance assessment/i)).toBeVisible();
   await expect(page.getByRole("status", { name: /analytics degraded/i })).toBeVisible();
 });
 

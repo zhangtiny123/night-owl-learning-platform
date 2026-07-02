@@ -39,7 +39,9 @@ describe("App", () => {
 
     expect(screen.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeInTheDocument();
     expect(screen.getByText(/online student in a competency-based degree program/i)).toBeInTheDocument();
+    expect(screen.getByText(/what should i do next\?/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /next best action/i })).toBeInTheDocument();
+    expect(screen.getByText(/submit performance assessment/i)).toBeInTheDocument();
     expect(screen.getByText(/assessment: submitted/i)).toBeInTheDocument();
     expect(screen.getByText(/remaining requirements for an online competency-based degree program/i)).toBeInTheDocument();
     expect(screen.getByText(/data management foundations/i)).toBeInTheDocument();
@@ -96,21 +98,30 @@ describe("App", () => {
   it("renders student dashboard loading, empty, error, and degraded analytics states", () => {
     window.history.pushState({}, "", "/?dashboardState=loading");
     const loading = render(<App />);
+    expect(screen.getByText(/what should i do next\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/wait for your dashboard to finish loading/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /loading current plan/i })).toBeDisabled();
     expect(screen.getByRole("status", { name: /loading student dashboard/i })).toBeInTheDocument();
     loading.unmount();
 
     window.history.pushState({}, "", "/?dashboardState=empty");
     const empty = render(<App />);
+    expect(screen.getByText(/what should i do next\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/review your degree plan/i)).toBeInTheDocument();
     expect(screen.getByRole("status", { name: /no active courses yet/i })).toBeInTheDocument();
     empty.unmount();
 
     window.history.pushState({}, "", "/?dashboardState=error");
     const error = render(<App />);
+    expect(screen.getByText(/what should i do next\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/retry the dashboard, then contact support if it still fails/i)).toBeInTheDocument();
     expect(screen.getByRole("alert", { name: /dashboard could not load/i })).toBeInTheDocument();
     error.unmount();
 
     window.history.pushState({}, "", "/?dashboardState=degraded");
     render(<App />);
+    expect(screen.getByText(/what should i do next\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/submit performance assessment/i)).toBeInTheDocument();
     expect(screen.getByRole("status", { name: /analytics degraded/i })).toBeInTheDocument();
   });
 

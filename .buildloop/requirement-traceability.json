@@ -103,6 +103,18 @@
       ]
     },
     {
+      "id": "REQ-030",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "Student-centered: The dashboard should always answer: \"What should I do next?\"",
+      "coverage": [
+        "apps/web/src/App.tsx#StudentNextStepPanel",
+        "apps/web/src/App.tsx#getStudentNextStep",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts"
+      ]
+    },
+    {
       "id": "REQ-033",
       "category": "nonfunctional",
       "priority": "P1",

@@ -183,6 +183,14 @@ function statusTone(status: string) {
 }
 
 type DashboardState = "ready" | "loading" | "empty" | "error" | "degraded";
+type StudentNextStep = {
+  actionLabel: string;
+  buttonLabel: string;
+  detail: string;
+  disabled?: boolean;
+  icon: typeof Home;
+  navigateTo?: string;
+};
 
 function getInitialPath() {
   return window.location.pathname === "/" ? "/student" : window.location.pathname;
@@ -600,32 +608,40 @@ function StudentDashboard({
   state: DashboardState;
 }) {
   if (state === "loading") {
-    return <StudentDashboardLoading />;
+    return <StudentDashboardLoading nextStep={getStudentNextStep("loading")} />;
   }
 
   if (state === "empty") {
     return (
-      <StatusState
-        action={<Button onClick={() => onNavigate("/student/degree-plan")} variant="secondary">Review degree plan</Button>}
-        state="empty"
-        title="No active courses yet"
-      >
-        Your mentor has not assigned current-term courses. Degree progress and messages will appear after enrollment is confirmed.
-      </StatusState>
+      <section className="space-y-5" aria-label="Student dashboard next step">
+        <StudentNextStepPanel nextStep={getStudentNextStep("empty")} onNavigate={onNavigate} />
+        <StatusState
+          action={<Button onClick={() => onNavigate("/student/degree-plan")} variant="secondary">Review degree plan</Button>}
+          state="empty"
+          title="No active courses yet"
+        >
+          Your mentor has not assigned current-term courses. Degree progress and messages will appear after enrollment is confirmed.
+        </StatusState>
+      </section>
     );
   }
 
   if (state === "error") {
     return (
-      <StatusState
-        action={<Button variant="secondary">Retry dashboard</Button>}
-        state="error"
-        title="Dashboard could not load"
-      >
-        Degree progress, active courses, and assessment readiness are temporarily unavailable.
-      </StatusState>
+      <section className="space-y-5" aria-label="Student dashboard next step">
+        <StudentNextStepPanel nextStep={getStudentNextStep("error")} onNavigate={onNavigate} />
+        <StatusState
+          action={<Button onClick={() => onNavigate("/student")} variant="secondary">Retry dashboard</Button>}
+          state="error"
+          title="Dashboard could not load"
+        >
+          Degree progress, active courses, and assessment readiness are temporarily unavailable.
+        </StatusState>
+      </section>
     );
   }
+
+  const nextStep = getStudentNextStep(state);
 
   return (
     <>
@@ -651,16 +667,7 @@ function StudentDashboard({
             <ProgressBar value={70} label="Overall degree progress" />
           </div>
         </div>
-        <Panel aria-labelledby="next-best-action-heading" className="border-primary/20">
-          <div>
-            <h2 className="text-xl font-bold" id="next-best-action-heading">Next best action</h2>
-            <p className="mt-1 text-sm font-semibold text-primary">{student.nextAction.label}</p>
-            <p className="mt-2 text-sm text-muted-foreground">{student.nextAction.detail}</p>
-          </div>
-          <Button className="mt-5 w-full" onClick={() => onNavigate(`/student/courses/${student.nextAction.courseId}`)}>
-            <ClipboardCheck size={16} aria-hidden="true" />{student.nextAction.target}
-          </Button>
-        </Panel>
+        <StudentNextStepPanel nextStep={nextStep} onNavigate={onNavigate} />
       </section>
 
       {state === "degraded" ? (
@@ -700,9 +707,88 @@ function StudentDashboard({
   );
 }
 
-function StudentDashboardLoading() {
+function getStudentNextStep(state: DashboardState): StudentNextStep {
+  if (state === "loading") {
+    return {
+      actionLabel: "Wait for your dashboard to finish loading",
+      buttonLabel: "Loading current plan",
+      detail: "Your courses, progress, and assessment readiness are being refreshed.",
+      disabled: true,
+      icon: Activity
+    };
+  }
+
+  if (state === "empty") {
+    return {
+      actionLabel: "Review your degree plan",
+      buttonLabel: "Open degree plan",
+      detail: "Confirm your remaining requirements while your mentor finalizes current-term courses.",
+      icon: GraduationCap,
+      navigateTo: "/student/degree-plan"
+    };
+  }
+
+  if (state === "error") {
+    return {
+      actionLabel: "Retry the dashboard, then contact support if it still fails",
+      buttonLabel: "Retry dashboard",
+      detail: "Your next learning action cannot be confirmed until dashboard data is available.",
+      icon: WifiOff,
+      navigateTo: "/student"
+    };
+  }
+
+  return {
+    actionLabel: student.nextAction.label,
+    buttonLabel: student.nextAction.target,
+    detail: student.nextAction.detail,
+    icon: ClipboardCheck,
+    navigateTo: `/student/courses/${student.nextAction.courseId}`
+  };
+}
+
+function StudentNextStepPanel({
+  nextStep,
+  onNavigate
+}: {
+  nextStep: StudentNextStep;
+  onNavigate?: (path: string) => void;
+}) {
+  const StepIcon = nextStep.icon;
+  const handleNextStep = nextStep.navigateTo && onNavigate
+    ? () => {
+        if (nextStep.navigateTo) {
+          onNavigate(nextStep.navigateTo);
+        }
+      }
+    : undefined;
+
+  return (
+    <Panel aria-labelledby="next-best-action-heading" className="border-primary/20">
+      <div className="flex items-start gap-3">
+        <StepIcon className="mt-1 shrink-0 text-primary" size={20} aria-hidden="true" />
+        <div>
+          <p className="text-sm font-semibold text-primary">What should I do next?</p>
+          <h2 className="mt-1 text-xl font-bold" id="next-best-action-heading">Next best action</h2>
+          <p className="mt-2 text-sm font-semibold text-foreground">{nextStep.actionLabel}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{nextStep.detail}</p>
+        </div>
+      </div>
+      <Button
+        className="mt-5 w-full"
+        disabled={nextStep.disabled}
+        onClick={handleNextStep}
+      >
+        <StepIcon size={16} aria-hidden="true" />{nextStep.buttonLabel}
+      </Button>
+    </Panel>
+  );
+}
+
+function StudentDashboardLoading({ nextStep }: { nextStep: StudentNextStep }) {
   return (
     <section className="space-y-5" aria-label="Loading student dashboard">
+      <StudentNextStepPanel nextStep={nextStep} />
       <StatusState state="loading" title="Loading student dashboard">
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           <Skeleton className="h-24" />
