@@ -134,6 +134,16 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/academic calendar and term operations/i)).toBeVisible();
   await expect(page.getByText(/enrollment and records operations/i)).toBeVisible();
   await expect(page.getByText(/approve term policy exceptions/i)).toBeVisible();
+  await expect(page.getByText(/engineering, devops, data, platform maintenance/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /platform maintenance teams/i })).toBeVisible();
+  await expect(page.getByText(/engineering reliability/i)).toBeVisible();
+  await expect(page.getByText(/devops platform operations/i)).toBeVisible();
+  await expect(page.getByText(/data platform stewardship/i)).toBeVisible();
+  await expect(page.getByText(/platform integrations/i)).toBeVisible();
+  await expect(page.getByText("Maintain service health", { exact: true })).toBeVisible();
+  await expect(page.getByText("Operate deployment pipelines", { exact: true })).toBeVisible();
+  await expect(page.getByText("Monitor event ingestion", { exact: true })).toBeVisible();
+  await expect(page.getByText("Maintain integration adapters", { exact: true })).toBeVisible();
   await expect(page.getByText(/open edx adapter/i)).toBeVisible();
   await expect(page.getByText(/assessment vendor adapter/i)).toBeVisible();
   await expect(page.getByText(/proctoring system adapter/i)).toBeVisible();

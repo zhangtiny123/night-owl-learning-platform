@@ -449,6 +449,49 @@ export const academicOperationsAdministrators = [
   }
 ];
 
+export const platformMaintenanceTeams = [
+  {
+    name: "Engineering reliability",
+    teamType: "Engineering",
+    ownership: "Application services, release readiness, and defect remediation",
+    serviceLevel: "24/7 production escalation",
+    responsibilities: ["Maintain service health", "Review release changes", "Remediate production defects"],
+    systems: ["Web application", "API services", "Audit log"],
+    escalationPath: "Engineering incident commander",
+    status: "Active"
+  },
+  {
+    name: "DevOps platform operations",
+    teamType: "DevOps",
+    ownership: "Cloud infrastructure, CI/CD, Kubernetes, and environment configuration",
+    serviceLevel: "15 minute incident response",
+    responsibilities: ["Operate deployment pipelines", "Maintain infrastructure as code", "Coordinate environment rollbacks"],
+    systems: ["GitHub Actions", "Kubernetes", "Terraform"],
+    escalationPath: "Platform operations lead",
+    status: "Active"
+  },
+  {
+    name: "Data platform stewardship",
+    teamType: "Data",
+    ownership: "Analytics models, event pipelines, data quality, and schema governance",
+    serviceLevel: "Same business day data quality review",
+    responsibilities: ["Monitor event ingestion", "Govern analytics model changes", "Validate schema compatibility"],
+    systems: ["Canonical events", "Analytics warehouse", "Schema registry"],
+    escalationPath: "Data governance council",
+    status: "Active"
+  },
+  {
+    name: "Platform integrations",
+    teamType: "Platform",
+    ownership: "Vendor adapter boundaries, integration health, and cross-system observability",
+    serviceLevel: "30 minute vendor-impact triage",
+    responsibilities: ["Maintain integration adapters", "Triage vendor failures", "Publish operational runbooks"],
+    systems: ["Open edX", "Assessment vendor", "SIS"],
+    escalationPath: "Platform architecture review",
+    status: "Active"
+  }
+];
+
 export const instructorCourseMetrics = [
   {
     course: "Cloud Architecture",
@@ -579,6 +622,10 @@ export const staffAuthorizationScopes = {
   admin: [
     "Role assignments",
     "Academic operations administrator assignments",
+    "Engineering maintenance team assignments",
+    "DevOps platform operation assignments",
+    "Data platform stewardship assignments",
+    "Platform integration team assignments",
     "Academic calendar controls",
     "Enrollment exception queues",
     "Student support team assignments",

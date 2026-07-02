@@ -98,6 +98,21 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(response.json()["assignments"][0]["role"], "academic_operations_administrator")
         self.assertIn("approve_term_policy_exceptions", response.json()["assignments"][0]["responsibilities"])
 
+    def test_admin_scope_includes_platform_maintenance_teams(self):
+        response = self.client.get(reverse("staff-workbench", kwargs={"role": "admin"}), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("engineering_maintenance_team_assignments", response.json()["scope"])
+        self.assertIn("devops_platform_operation_assignments", response.json()["scope"])
+        self.assertIn("data_platform_stewardship_assignments", response.json()["scope"])
+        self.assertIn("platform_integration_team_assignments", response.json()["scope"])
+        team_types = {team["team_type"] for team in response.json()["teams"]}
+        self.assertEqual(team_types, {"engineering", "devops", "data", "platform"})
+        self.assertIn("maintain_service_health", response.json()["teams"][0]["responsibilities"])
+        self.assertIn("operate_deployment_pipelines", response.json()["teams"][1]["responsibilities"])
+        self.assertIn("monitor_event_ingestion", response.json()["teams"][2]["responsibilities"])
+        self.assertIn("maintain_integration_adapters", response.json()["teams"][3]["responsibilities"])
+
     def test_audit_events_are_admin_scoped(self):
         support_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "support"})
         admin_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "admin"})

@@ -55,6 +55,7 @@ import {
   mentorRoster,
   messages,
   normalizedAnalyticsModels,
+  platformMaintenanceTeams,
   platformEvents,
   staffAuthorizationScopes,
   student,
@@ -146,7 +147,8 @@ const roleAssignments = [
   { user: "Noah Patel", roles: "Academic Operations Administrator", program: "Academic operations", status: "Active" },
   { user: "Elise Carter", roles: "Academic Operations Administrator", program: "Enrollment operations", status: "Active" },
   { user: "Jordan Smith", roles: "Assessment Operations, Student Support, Admin", program: "Platform operations", status: "Active" },
-  { user: "Camila Nguyen", roles: "Student Success Support, Accessibility Support", program: "Student services", status: "Active" }
+  { user: "Camila Nguyen", roles: "Student Success Support, Accessibility Support", program: "Student services", status: "Active" },
+  { user: "Samira Khan", roles: "Engineering, DevOps, Data, Platform Maintenance", program: "Platform operations", status: "Active" }
 ];
 
 function statusTone(status: string) {
@@ -1680,6 +1682,37 @@ function AcademicOperationsAdministratorPanel() {
   );
 }
 
+function PlatformMaintenanceTeamPanel() {
+  return (
+    <Panel>
+      <h2 className="text-xl font-bold">Platform maintenance teams</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Engineering, DevOps, data, and platform teams maintain service health, delivery pipelines, event quality, and vendor integrations.</p>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        {platformMaintenanceTeams.map((team) => (
+          <article className="rounded-md border border-border p-4" key={team.name}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-primary">{team.teamType}</p>
+                <h3 className="mt-1 font-bold">{team.name}</h3>
+              </div>
+              <Badge tone={statusTone(team.status)}>{team.status}</Badge>
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">{team.ownership}</p>
+            <p className="mt-3 text-sm"><span className="font-semibold">Service level:</span> {team.serviceLevel}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {team.responsibilities.map((responsibility) => (
+                <Badge key={responsibility} tone="neutral">{responsibility}</Badge>
+              ))}
+            </div>
+            <p className="mt-3 text-sm"><span className="font-semibold">Systems:</span> {team.systems.join(", ")}</p>
+            <p className="mt-2 text-sm"><span className="font-semibold">Escalation:</span> {team.escalationPath}</p>
+          </article>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
 function AdminWorkspace() {
   return (
     <>
@@ -1715,6 +1748,7 @@ function AdminWorkspace() {
         </div>
       </Panel>
       <AcademicOperationsAdministratorPanel />
+      <PlatformMaintenanceTeamPanel />
       <StudentSupportTeamPanel />
       <section className="grid gap-5 lg:grid-cols-2" aria-label="Assessment team assignments">
         <AssessmentFacultyTeamPanel />
