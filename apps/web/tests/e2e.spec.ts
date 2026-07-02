@@ -32,12 +32,30 @@ test("student can open an active course from dashboard and degree plan", async (
   await expect(page.getByText(/gateway: open edx adapter/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /learning resources/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /assessment requirements/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /assessment result: sub-1042/i })).toBeVisible();
+  await expect(page.getByText(/competency evidence/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: /view coaching report/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /instructor support/i })).toBeVisible();
 
   await page.getByRole("button", { name: /back to dashboard/i }).click();
   await page.getByRole("button", { name: /open linux foundations/i }).click();
   await expect(page).toHaveURL(/\/student\/courses\/linux-foundations$/);
   await expect(page.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeVisible();
+});
+
+test("assessment submission and evaluator rubric finalization update audit trail", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /submit artifacts/i }).first().click();
+  await expect(page.getByText(/implementation-evidence.zip/i)).toBeVisible();
+  await expect(page.getByText(/competency.evidence_received/i).first()).toBeVisible();
+
+  await page.getByRole("button", { name: /^evaluator$/i }).click();
+  await expect(page.getByRole("heading", { name: /structured rubric review/i })).toBeVisible();
+  await expect(page.getByLabel(/rubric feedback/i).first()).toHaveValue(/multi-zone redundancy/i);
+  await page.getByRole("button", { name: /finalize result/i }).click();
+  await expect(page.getByText("assessment.result_finalized", { exact: true })).toBeVisible();
+  await expect(page.getByText("competency.evidence_updated", { exact: true })).toBeVisible();
+  await expect(page.getByText("Completed").first()).toBeVisible();
 });
 
 test("mentor can inspect student plan, attempts, support cases, and activity", async ({ page }) => {

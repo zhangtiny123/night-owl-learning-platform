@@ -16,6 +16,53 @@ export type AssessmentStatus =
   | "Passed"
   | "Revision Needed";
 
+export type AssessmentSubmissionStatus =
+  | "Eligible"
+  | "Ready for Evaluation"
+  | "In Review"
+  | "Passed"
+  | "Revision Needed";
+
+export type RubricCriterionStatus = "Exceeds" | "Meets" | "Approaching" | "Not Evident";
+
+export type RubricCriterion = {
+  id: string;
+  label: string;
+  competency: string;
+  score: number;
+  maxScore: number;
+  status: RubricCriterionStatus;
+  feedback: string;
+};
+
+export type AssessmentSubmission = {
+  id: string;
+  assessmentId: string;
+  studentName: string;
+  courseId: string;
+  course: string;
+  type: "Objective" | "Performance";
+  status: AssessmentSubmissionStatus;
+  eligibility: string;
+  assignedEvaluator: string;
+  submittedAt: string;
+  artifacts: string[];
+  rubric: string;
+  rubricCriteria: RubricCriterion[];
+  coachingReport?: {
+    summary: string;
+    strengths: string[];
+    nextSteps: string[];
+  };
+  competencyEvidence: {
+    competency: string;
+    state: "Ready" | "Under Review" | "Demonstrated" | "Revision Needed";
+    source: string;
+  }[];
+  courseState: "Ready for Assessment" | "Assessment in Progress" | "Completed";
+  auditTrail: string[];
+};
+
 export const student = {
   name: "Avery Johnson",
   program: "B.S. Cloud Computing",
@@ -177,6 +224,64 @@ export const mentorRoster = [
 export const evaluatorQueue = [
   { id: "SUB-1042", course: "Cloud Architecture", age: "2h", rubric: "Architecture design task", status: "Ready" },
   { id: "SUB-1041", course: "Data Management", age: "5h", rubric: "SQL performance task", status: "Quality review" }
+];
+
+export const assessmentSubmissions: AssessmentSubmission[] = [
+  {
+    id: "SUB-1042",
+    assessmentId: "pa-cloud",
+    studentName: student.name,
+    courseId: "cloud-architecture",
+    course: "Cloud Architecture",
+    type: "Performance",
+    status: "Ready for Evaluation",
+    eligibility: "Eligible: all learning resources complete and artifacts uploaded",
+    assignedEvaluator: "Priya Shah",
+    submittedAt: "2026-07-02 10:12 AM ET",
+    artifacts: ["architecture-diagram.pdf", "tradeoff-analysis.docx"],
+    rubric: "Architecture design task",
+    rubricCriteria: [
+      {
+        id: "resilient-workloads",
+        label: "Design resilient workloads",
+        competency: "cloud.resilience",
+        score: 3,
+        maxScore: 4,
+        status: "Meets",
+        feedback: "The design includes multi-zone redundancy and recovery targets."
+      },
+      {
+        id: "managed-services",
+        label: "Select managed services",
+        competency: "cloud.managed-services",
+        score: 3,
+        maxScore: 4,
+        status: "Meets",
+        feedback: "Service choices align to operational needs and cost constraints."
+      },
+      {
+        id: "tradeoffs",
+        label: "Document tradeoffs",
+        competency: "cloud.tradeoffs",
+        score: 2,
+        maxScore: 4,
+        status: "Approaching",
+        feedback: "Add clearer failure-mode reasoning for the data tier."
+      }
+    ],
+    coachingReport: {
+      summary: "Evaluator feedback is available for the Cloud Architecture performance task.",
+      strengths: ["Resilient architecture pattern is clearly justified", "Managed service selection is appropriate"],
+      nextSteps: ["Clarify data-tier failure modes", "Link each tradeoff to a rubric requirement"]
+    },
+    competencyEvidence: [
+      { competency: "Design resilient workloads", state: "Under Review", source: "SUB-1042" },
+      { competency: "Select managed services", state: "Under Review", source: "SUB-1042" },
+      { competency: "Document tradeoffs", state: "Ready", source: "SUB-1042" }
+    ],
+    courseState: "Assessment in Progress",
+    auditTrail: ["assessment.submitted", "assessment.eligibility_decided", "competency.evidence_received"]
+  }
 ];
 
 export const auditEvents = [

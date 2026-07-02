@@ -37,6 +37,9 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /learning resources/i })).toBeInTheDocument();
     expect(screen.getByText(/architecture assessment rubric/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /assessment requirements/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /assessment result: sub-1042/i })).toBeInTheDocument();
+    expect(screen.getByText(/competency evidence/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /view coaching report/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /instructor support/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /back to dashboard/i }));
@@ -90,5 +93,24 @@ describe("App", () => {
     expect(screen.getByText(/course.completed/i)).toBeInTheDocument();
     expect(screen.getByText(/plan.changed/i)).toBeInTheDocument();
     expect(screen.getByText(/acceleration.requested/i)).toBeInTheDocument();
+  });
+
+  it("supports artifact submission and evaluator finalization audit trails", async () => {
+    render(<App />);
+
+    expect(screen.getByRole("heading", { name: /assessment center/i })).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: /submit artifacts/i })[0]);
+    expect(screen.getByText(/implementation-evidence.zip/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/competency.evidence_received/i).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
+    expect(await screen.findByRole("heading", { name: /structured rubric review/i })).toBeInTheDocument();
+    expect(screen.getAllByLabelText(/rubric score/i)[0]).toHaveValue(3);
+    expect(screen.getAllByLabelText(/rubric feedback/i)[0]).toHaveValue("The design includes multi-zone redundancy and recovery targets.");
+
+    fireEvent.click(screen.getByRole("button", { name: /finalize result/i }));
+    expect((await screen.findAllByText(/assessment.result_finalized/i)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/competency.evidence_updated/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Completed/i).length).toBeGreaterThan(0);
   });
 });

@@ -34,6 +34,8 @@ import { openEdxLearningContentGateway, type CourseOutline } from "./data/learni
 import {
   analyticsHealth,
   assessmentAttempts,
+  assessmentSubmissions,
+  type AssessmentSubmission,
   assessments,
   auditEvents,
   blockers,
@@ -56,6 +58,7 @@ type NavItem = {
   icon: typeof Home;
   description: string;
 };
+type AuditLogEvent = (typeof auditEvents)[number];
 
 const roleLabels: Record<Role, string> = {
   student: "Student",
@@ -122,9 +125,9 @@ const roleAssignments = [
 ];
 
 function statusTone(status: string) {
-  if (["Active", "Completed", "Enabled", "Passed", "On track", "Ready", "Ready for Assessment", "Resolved"].includes(status)) return "success";
+  if (["Active", "Completed", "Demonstrated", "Enabled", "Passed", "On track", "Ready", "Ready for Assessment", "Resolved"].includes(status)) return "success";
   if (["Blocked", "Disabled", "Needs outreach", "Revision Needed"].includes(status)) return "danger";
-  if (["In Review", "Open", "Planned", "Review", "Scheduled", "Submitted", "Testing"].includes(status)) return "warning";
+  if (["Assessment in Progress", "In Review", "Open", "Planned", "Ready for Evaluation", "Review", "Scheduled", "Submitted", "Testing", "Under Review"].includes(status)) return "warning";
   return "info";
 }
 
@@ -151,6 +154,8 @@ function isActivePath(path: string, itemPath: string) {
 export function App() {
   const [currentPath, setCurrentPath] = useState(getInitialPath);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [submissionRecords, setSubmissionRecords] = useState(assessmentSubmissions);
+  const [auditLog, setAuditLog] = useState(auditEvents);
   const activeRole = getRoleFromPath(currentPath);
   const activeNavItem = useMemo(
     () => roleNavigation[activeRole].find((item) => isActivePath(currentPath, item.path)) ?? roleNavigation[activeRole][0],
@@ -171,6 +176,66 @@ export function App() {
 
   function updateRole(role: Role) {
     navigate(defaultPathByRole[role]);
+  }
+
+  function recordAuditEvents(events: { event: string; actor: string; subject: string }[]) {
+    const now = new Date().toISOString();
+    setAuditLog((currentEvents) => [
+      ...events.map((event, index) => ({ ...event, time: new Date(Date.parse(now) + index).toISOString() })),
+      ...currentEvents
+    ]);
+  }
+
+  function submitAssessmentArtifacts(submissionId: string) {
+    setSubmissionRecords((records) =>
+      records.map((record) =>
+        record.id === submissionId
+          ? {
+              ...record,
+              status: "Ready for Evaluation",
+              courseState: "Assessment in Progress",
+              submittedAt: "2026-07-02 11:04 AM ET",
+              artifacts: Array.from(new Set([...record.artifacts, "implementation-evidence.zip"])),
+              competencyEvidence: record.competencyEvidence.map((evidence) => ({ ...evidence, state: "Under Review" })),
+              auditTrail: Array.from(new Set([...record.auditTrail, "assessment.submitted", "competency.evidence_received"]))
+            }
+          : record
+      )
+    );
+    recordAuditEvents([
+      { event: "assessment.submitted", actor: "student:Avery", subject: submissionId },
+      { event: "competency.evidence_received", actor: "system", subject: "course:cloud-architecture" },
+      { event: "course.state_changed", actor: "system", subject: "course:cloud-architecture" }
+    ]);
+  }
+
+  function finalizeAssessmentResult(submissionId: string) {
+    setSubmissionRecords((records) =>
+      records.map((record) =>
+        record.id === submissionId
+          ? {
+              ...record,
+              status: "Passed",
+              courseState: "Completed",
+              competencyEvidence: record.competencyEvidence.map((evidence) => ({ ...evidence, state: "Demonstrated" })),
+              coachingReport: {
+                summary: "Assessment result finalized. Competency evidence and course completion are now updated.",
+                strengths: ["Architecture requirements are satisfied", "Operational tradeoffs are linked to business constraints"],
+                nextSteps: ["Review the coaching report with your mentor", "Archive final artifacts for portfolio evidence"]
+              },
+              auditTrail: Array.from(
+                new Set([...record.auditTrail, "assessment.result_finalized", "competency.state_changed", "competency.evidence_updated"])
+              )
+            }
+          : record
+      )
+    );
+    recordAuditEvents([
+      { event: "assessment.result_finalized", actor: "evaluator:Priya", subject: submissionId },
+      { event: "competency.state_changed", actor: "system", subject: "cloud-architecture" },
+      { event: "competency.evidence_updated", actor: "system", subject: submissionId },
+      { event: "course.state_changed", actor: "system", subject: "course:cloud-architecture" }
+    ]);
   }
 
   return (
@@ -213,7 +278,15 @@ export function App() {
                   </div>
                 </div>
               </header>
-              <Workspace currentPath={currentPath} onNavigate={navigate} role={activeRole} />
+              <Workspace
+                auditEvents={auditLog}
+                currentPath={currentPath}
+                onFinalizeAssessment={finalizeAssessmentResult}
+                onNavigate={navigate}
+                onSubmitAssessment={submitAssessmentArtifacts}
+                role={activeRole}
+                submissions={submissionRecords}
+              />
             </div>
           </main>
         </div>
@@ -349,28 +422,52 @@ function TopNavigation({
   );
 }
 
-function Workspace({ currentPath, onNavigate, role }: { currentPath: string; onNavigate: (path: string) => void; role: Role }) {
+function Workspace({
+  auditEvents,
+  currentPath,
+  onFinalizeAssessment,
+  onNavigate,
+  onSubmitAssessment,
+  role,
+  submissions
+}: {
+  auditEvents: AuditLogEvent[];
+  currentPath: string;
+  onFinalizeAssessment: (submissionId: string) => void;
+  onNavigate: (path: string) => void;
+  onSubmitAssessment: (submissionId: string) => void;
+  role: Role;
+  submissions: AssessmentSubmission[];
+}) {
   return (
     <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
       <section className="min-w-0 space-y-5" aria-label={`${roleLabels[role]} workspace`}>
-        {role === "student" ? <StudentWorkspace currentPath={currentPath} onNavigate={onNavigate} /> : null}
+        {role === "student" ? <StudentWorkspace currentPath={currentPath} onNavigate={onNavigate} submissions={submissions} /> : null}
         {role === "mentor" ? <MentorWorkspace /> : null}
         {role === "instructor" ? <InstructorWorkspace /> : null}
-        {role === "evaluator" ? <EvaluatorWorkspace /> : null}
+        {role === "evaluator" ? <EvaluatorWorkspace onFinalizeAssessment={onFinalizeAssessment} submissions={submissions} /> : null}
         {role === "support" ? <SupportWorkspace /> : null}
         {role === "admin" ? <AdminWorkspace /> : null}
       </section>
       <aside className="space-y-5" aria-label="Platform context">
-        <AssessmentCenter />
+        <AssessmentCenter onSubmitAssessment={onSubmitAssessment} submissions={submissions} />
         <PlatformHealth />
         <WorkflowEvents />
-        <AuditEvents />
+        <AuditEvents events={auditEvents} />
       </aside>
     </div>
   );
 }
 
-function StudentWorkspace({ currentPath, onNavigate }: { currentPath: string; onNavigate: (path: string) => void }) {
+function StudentWorkspace({
+  currentPath,
+  onNavigate,
+  submissions
+}: {
+  currentPath: string;
+  onNavigate: (path: string) => void;
+  submissions: AssessmentSubmission[];
+}) {
   const selectedCourseId = currentPath.match(/^\/student\/courses\/([^/]+)/)?.[1];
   const selectedCourse = courses.find((course) => course.id === selectedCourseId);
 
@@ -380,6 +477,7 @@ function StudentWorkspace({ currentPath, onNavigate }: { currentPath: string; on
         course={selectedCourse}
         outline={openEdxLearningContentGateway.getCourseOutline(selectedCourse.id)}
         onNavigate={onNavigate}
+        submissions={submissions}
       />
     );
   }
@@ -524,13 +622,16 @@ function DashboardMetric({ detail, label, value }: { detail: string; label: stri
 function StudentCourseWorkspace({
   course,
   outline,
-  onNavigate
+  onNavigate,
+  submissions
 }: {
   course: (typeof courses)[number];
   outline: CourseOutline;
   onNavigate: (path: string) => void;
+  submissions: AssessmentSubmission[];
 }) {
   const resources = outline.sections.flatMap((section) => section.units.flatMap((unit) => unit.resources));
+  const courseSubmissions = submissions.filter((submission) => submission.courseId === course.id);
 
   return (
     <>
@@ -631,6 +732,9 @@ function StudentCourseWorkspace({
             {assessments.filter((assessment) => assessment.course === course.title).map((assessment) => (
               <AssessmentItem assessment={assessment} key={assessment.id} />
             ))}
+            {courseSubmissions.map((submission) => (
+              <StudentAssessmentResult submission={submission} key={submission.id} />
+            ))}
           </div>
         </Panel>
       </section>
@@ -649,6 +753,46 @@ function StudentCourseWorkspace({
         <SupportDirectory compact />
       </section>
     </>
+  );
+}
+
+function StudentAssessmentResult({ submission }: { submission: AssessmentSubmission }) {
+  return (
+    <article className="rounded-md border border-border p-4" aria-labelledby={`${submission.id}-result-heading`}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="font-bold" id={`${submission.id}-result-heading`}>Assessment result: {submission.id}</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{submission.eligibility}</p>
+        </div>
+        <Badge tone={statusTone(submission.status)}>{submission.status}</Badge>
+      </div>
+      <div className="mt-4 grid gap-3 text-sm">
+        <div>
+          <p className="font-semibold">Submitted artifacts</p>
+          <p className="text-muted-foreground">{submission.artifacts.join(", ")}</p>
+        </div>
+        <div>
+          <p className="font-semibold">Competency evidence</p>
+          <div className="mt-2 space-y-2">
+            {submission.competencyEvidence.map((evidence) => (
+              <div className="flex items-center justify-between gap-3" key={evidence.competency}>
+                <span>{evidence.competency}</span>
+                <Badge tone={statusTone(evidence.state)}>{evidence.state}</Badge>
+              </div>
+            ))}
+          </div>
+        </div>
+        {submission.coachingReport ? (
+          <div className="rounded-md bg-muted p-3">
+            <p className="font-semibold">Coaching report</p>
+            <p className="mt-1 text-muted-foreground">{submission.coachingReport.summary}</p>
+            <Button className="mt-3 w-full" variant="secondary">
+              <FileText size={16} aria-hidden="true" />View coaching report
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    </article>
   );
 }
 
@@ -787,23 +931,98 @@ function InstructorWorkspace() {
   );
 }
 
-function EvaluatorWorkspace() {
+function EvaluatorWorkspace({
+  onFinalizeAssessment,
+  submissions
+}: {
+  onFinalizeAssessment: (submissionId: string) => void;
+  submissions: AssessmentSubmission[];
+}) {
+  const activeSubmission = submissions[0];
+
   return (
-    <Panel>
-      <h2 className="text-xl font-bold">Evaluator queue</h2>
-      <div className="mt-4 divide-y divide-border">
-        {evaluatorQueue.map((item) => (
-          <div className="grid gap-3 py-4 md:grid-cols-[1fr_auto_auto]" key={item.id}>
-            <div>
-              <p className="font-semibold">{item.id}</p>
-              <p className="text-sm text-muted-foreground">{item.course} - {item.rubric} - {item.age}</p>
+    <>
+      <Panel>
+        <h2 className="text-xl font-bold">Evaluator queue</h2>
+        <div className="mt-4 divide-y divide-border">
+          {submissions.map((item) => (
+            <div className="grid gap-3 py-4 md:grid-cols-[1fr_auto_auto]" key={item.id}>
+              <div>
+                <p className="font-semibold">{item.id}</p>
+                <p className="text-sm text-muted-foreground">{item.course} - {item.rubric} - {item.submittedAt}</p>
+              </div>
+              <Badge tone={statusTone(item.status)}>{item.status}</Badge>
+              <Button variant="secondary"><ClipboardCheck size={16} aria-hidden="true" />Open review</Button>
             </div>
-            <Badge tone="info">{item.status}</Badge>
-            <Button variant="secondary"><ClipboardCheck size={16} aria-hidden="true" />Open review</Button>
+          ))}
+          {evaluatorQueue.filter((item) => !submissions.some((submission) => submission.id === item.id)).map((item) => (
+            <div className="grid gap-3 py-4 md:grid-cols-[1fr_auto_auto]" key={item.id}>
+              <div>
+                <p className="font-semibold">{item.id}</p>
+                <p className="text-sm text-muted-foreground">{item.course} - {item.rubric} - {item.age}</p>
+              </div>
+              <Badge tone="info">{item.status}</Badge>
+              <Button variant="secondary"><ClipboardCheck size={16} aria-hidden="true" />Open review</Button>
+            </div>
+          ))}
+        </div>
+      </Panel>
+      {activeSubmission ? (
+        <Panel>
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <div>
+              <h2 className="text-xl font-bold">Structured rubric review</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{activeSubmission.studentName} - {activeSubmission.course} - {activeSubmission.id}</p>
+            </div>
+            <Badge tone={statusTone(activeSubmission.courseState)}>{activeSubmission.courseState}</Badge>
           </div>
-        ))}
-      </div>
-    </Panel>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            <div className="rounded-md border border-border p-3">
+              <p className="text-sm font-semibold">Artifacts</p>
+              <p className="mt-1 text-sm text-muted-foreground">{activeSubmission.artifacts.join(", ")}</p>
+            </div>
+            <div className="rounded-md border border-border p-3">
+              <p className="text-sm font-semibold">Evaluator</p>
+              <p className="mt-1 text-sm text-muted-foreground">{activeSubmission.assignedEvaluator}</p>
+            </div>
+          </div>
+          <div className="mt-5 space-y-4">
+            {activeSubmission.rubricCriteria.map((criterion) => (
+              <fieldset className="rounded-md border border-border p-4" key={criterion.id}>
+                <legend className="px-1 font-semibold">{criterion.label}</legend>
+                <p className="mt-1 text-sm text-muted-foreground">Competency: {criterion.competency}</p>
+                <div className="mt-3 grid gap-3 md:grid-cols-[160px_1fr_auto] md:items-center">
+                  <label className="text-sm font-semibold" htmlFor={`${criterion.id}-score`}>Rubric score</label>
+                  <input
+                    className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    id={`${criterion.id}-score`}
+                    max={criterion.maxScore}
+                    min={0}
+                    readOnly
+                    type="number"
+                    value={criterion.score}
+                  />
+                  <Badge tone={statusTone(criterion.status)}>{criterion.status}</Badge>
+                </div>
+                <label className="mt-3 block text-sm font-semibold" htmlFor={`${criterion.id}-feedback`}>Rubric feedback</label>
+                <textarea
+                  className="mt-2 min-h-20 w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  id={`${criterion.id}-feedback`}
+                  readOnly
+                  value={criterion.feedback}
+                />
+              </fieldset>
+            ))}
+          </div>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Button variant="secondary"><MessageSquare size={16} aria-hidden="true" />Send feedback</Button>
+            <Button onClick={() => onFinalizeAssessment(activeSubmission.id)}>
+              <CheckCircle2 size={16} aria-hidden="true" />Finalize result
+            </Button>
+          </div>
+        </Panel>
+      ) : null}
+    </>
   );
 }
 
@@ -1051,7 +1270,15 @@ function StatusGrid() {
   );
 }
 
-function AssessmentCenter() {
+function AssessmentCenter({
+  onSubmitAssessment,
+  submissions
+}: {
+  onSubmitAssessment: (submissionId: string) => void;
+  submissions: AssessmentSubmission[];
+}) {
+  const activeSubmission = submissions[0];
+
   return (
     <Panel>
       <h2 className="text-xl font-bold">Assessment center</h2>
@@ -1065,10 +1292,13 @@ function AssessmentCenter() {
           {assessments.slice(0, 1).map((assessment) => (
             <AssessmentItem assessment={assessment} key={assessment.id} />
           ))}
+          {activeSubmission ? (
+            <StudentSubmissionCard onSubmitAssessment={onSubmitAssessment} submission={activeSubmission} />
+          ) : null}
         </TabsContent>
         <TabsContent className="space-y-4" value="submitted">
-          {assessments.slice(1).map((assessment) => (
-            <AssessmentItem assessment={assessment} key={assessment.id} />
+          {submissions.map((submission) => (
+            <StudentSubmissionCard onSubmitAssessment={onSubmitAssessment} submission={submission} key={submission.id} />
           ))}
         </TabsContent>
         <TabsContent value="errors">
@@ -1078,6 +1308,42 @@ function AssessmentCenter() {
         </TabsContent>
       </Tabs>
     </Panel>
+  );
+}
+
+function StudentSubmissionCard({
+  onSubmitAssessment,
+  submission
+}: {
+  onSubmitAssessment: (submissionId: string) => void;
+  submission: AssessmentSubmission;
+}) {
+  return (
+    <article className="rounded-md border border-border p-3" aria-labelledby={`${submission.id}-center-heading`}>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-semibold" id={`${submission.id}-center-heading`}>{submission.course}</h3>
+        <Badge tone={statusTone(submission.status)}>{submission.status}</Badge>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">{submission.type} - {submission.eligibility}</p>
+      <dl className="mt-3 grid gap-2 text-sm">
+        <div>
+          <dt className="font-semibold">Artifacts</dt>
+          <dd className="text-muted-foreground">{submission.artifacts.join(", ")}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Audit trail</dt>
+          <dd className="text-muted-foreground">{submission.auditTrail.join(", ")}</dd>
+        </div>
+      </dl>
+      <div className="mt-3 grid gap-2">
+        <Button onClick={() => onSubmitAssessment(submission.id)} variant="secondary">
+          <ClipboardCheck size={16} aria-hidden="true" />Submit artifacts
+        </Button>
+        <Button variant="secondary">
+          <FileText size={16} aria-hidden="true" />View feedback
+        </Button>
+      </div>
+    </article>
   );
 }
 
@@ -1108,12 +1374,12 @@ function PlatformHealth() {
   );
 }
 
-function AuditEvents() {
+function AuditEvents({ events }: { events: AuditLogEvent[] }) {
   return (
     <Panel>
       <h2 className="text-xl font-bold">Recent audit events</h2>
       <ol className="mt-4 space-y-3">
-        {auditEvents.map((event) => (
+        {events.map((event) => (
           <li className="text-sm" key={`${event.event}-${event.time}`}>
             <p className="font-semibold">{event.event}</p>
             <p className="text-muted-foreground">{event.actor} - {event.subject}</p>
