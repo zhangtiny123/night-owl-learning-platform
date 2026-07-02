@@ -107,6 +107,32 @@ STAFF_WORKBENCHES = {
             },
         ],
     },
+    "author": {
+        "scope": [
+            "curriculum_blueprints",
+            "competency_maps",
+            "learning_resources",
+            "assessment_alignment",
+            "accessibility_review",
+        ],
+        "filters": ["program", "course", "publish_state", "assessment_alignment", "accessibility_status"],
+        "assignments": [
+            {
+                "author": "Riley Chen",
+                "role": "curriculum_author",
+                "program": "B.S. Cloud Computing",
+                "courses": ["D338", "D342"],
+                "responsibilities": ["competency_map", "learning_resources", "assessment_alignment"],
+            },
+            {
+                "author": "Dr. Hana Okafor",
+                "role": "course_designer",
+                "program": "Technology college",
+                "courses": ["D281"],
+                "responsibilities": ["module_sequencing", "practice_labs", "accessibility_review"],
+            },
+        ],
+    },
     "evaluator": {
         "scope": ["assigned_submissions", "rubric_evidence", "competency_state_updates"],
         "filters": ["assessment_type", "submission_status", "rubric", "age"],

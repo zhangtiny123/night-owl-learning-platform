@@ -37,6 +37,8 @@ import {
   assessmentOperationsTeams,
   assessmentAttempts,
   assessmentSubmissions,
+  curriculumAuthorAssignments,
+  curriculumDesignReviews,
   type AssessmentSubmission,
   assessments,
   auditEvents,
@@ -62,7 +64,7 @@ import {
 import { Alert, Badge, Button, Panel, ProgressBar, Skeleton, StatusState, Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui";
 import { canonicalEventToAuditLog, createCanonicalEvent, type AuditLogEvent, type CanonicalEventType } from "./events/canonicalEvents";
 
-type Role = "student" | "mentor" | "instructor" | "evaluator" | "support" | "admin";
+type Role = "student" | "mentor" | "instructor" | "author" | "evaluator" | "support" | "admin";
 type NavItem = {
   label: string;
   path: string;
@@ -73,6 +75,7 @@ const roleLabels: Record<Role, string> = {
   student: "Student",
   mentor: "Mentor",
   instructor: "Instructor",
+  author: "Curriculum Author",
   evaluator: "Evaluator",
   support: "Support",
   admin: "Admin"
@@ -91,6 +94,10 @@ const roleNavigation: Record<Role, NavItem[]> = {
   instructor: [
     { label: "Sections", path: "/instructor", icon: ClipboardCheck, description: "Course sections and readiness" },
     { label: "Content Health", path: "/instructor/content-health", icon: MonitorCheck, description: "Learning resources and assessment prep" }
+  ],
+  author: [
+    { label: "Blueprints", path: "/author", icon: Library, description: "Curriculum maps, competencies, and learning resources" },
+    { label: "Design Review", path: "/author/design-review", icon: FileText, description: "Course design readiness and publishing checks" }
   ],
   evaluator: [
     { label: "Queue", path: "/evaluator", icon: CheckCircle2, description: "Submissions ready for evaluation" },
@@ -115,6 +122,7 @@ const roleSummaries: Record<Role, string> = {
   student: "Personal learning workspace",
   mentor: "Student progress and intervention",
   instructor: "Course delivery operations",
+  author: "Curriculum design operations",
   evaluator: "Assessment evaluation queue",
   support: "Learner support operations",
   admin: "Access and platform controls"
@@ -129,15 +137,16 @@ const featureFlags = [
 const roleAssignments = [
   { user: "Avery Johnson", roles: "Student", program: "B.S. Cloud Computing", status: "Active" },
   { user: "Morgan Lee", roles: "Mentor, Instructor", program: "Cloud programs", status: "Active" },
+  { user: "Riley Chen", roles: "Curriculum Author, Course Designer", program: "Technology college", status: "Active" },
   { user: "Dr. Elena Park", roles: "Assessment Faculty, Instructor", program: "Technology college", status: "Active" },
   { user: "Priya Shah", roles: "Evaluator", program: "Technology college", status: "Review" },
   { user: "Jordan Smith", roles: "Assessment Operations, Support, Admin", program: "Platform operations", status: "Active" }
 ];
 
 function statusTone(status: string) {
-  if (["Active", "Completed", "Demonstrated", "Enabled", "Passed", "On track", "Ready", "Ready for Assessment", "Resolved"].includes(status)) return "success";
+  if (["Active", "Completed", "Demonstrated", "Enabled", "Passed", "On track", "Published", "Ready", "Ready for Assessment", "Resolved"].includes(status)) return "success";
   if (["Blocked", "Disabled", "Needs outreach", "Revision Needed"].includes(status)) return "danger";
-  if (["Assessment in Progress", "In Review", "Open", "Planned", "Ready for Evaluation", "Review", "Scheduled", "Submitted", "Testing", "Under Review"].includes(status)) return "warning";
+  if (["Assessment in Progress", "Draft", "In Review", "Needs Review", "Open", "Planned", "Ready for Evaluation", "Review", "Scheduled", "Submitted", "Testing", "Under Review"].includes(status)) return "warning";
   return "info";
 }
 
@@ -464,6 +473,7 @@ function Workspace({
         {role === "student" ? <StudentWorkspace currentPath={currentPath} onNavigate={onNavigate} submissions={submissions} /> : null}
         {role === "mentor" ? <MentorWorkspace /> : null}
         {role === "instructor" ? <InstructorWorkspace /> : null}
+        {role === "author" ? <CurriculumAuthorWorkspace /> : null}
         {role === "evaluator" ? <EvaluatorWorkspace onFinalizeAssessment={onFinalizeAssessment} submissions={submissions} /> : null}
         {role === "support" ? <SupportWorkspace /> : null}
         {role === "admin" ? <AdminWorkspace /> : null}
@@ -1167,6 +1177,89 @@ function InstructorWorkspace() {
           ))}
         </div>
       </Panel>
+    </>
+  );
+}
+
+function CurriculumAuthorWorkspace() {
+  const [programFilter, setProgramFilter] = useState("All programs");
+  const [stateFilter, setStateFilter] = useState("All states");
+  const filteredReviews = curriculumDesignReviews.filter((review) => {
+    const assignment = curriculumAuthorAssignments.find((item) => item.courses.includes(review.course));
+    const programMatches = programFilter === "All programs" || assignment?.program === programFilter;
+    const stateMatches = stateFilter === "All states" || review.publishState === stateFilter;
+    return programMatches && stateMatches;
+  });
+
+  return (
+    <>
+      <Panel>
+        <h2 className="text-xl font-bold">Curriculum authors and course designers</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Authors and designers own curriculum blueprints, competency maps, learning resources, and assessment alignment before course publishing.</p>
+        <div className="mt-4 grid gap-4 xl:grid-cols-3">
+          {curriculumAuthorAssignments.map((assignment) => (
+            <article className="rounded-md border border-border p-4" key={assignment.author}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-primary">{assignment.role}</p>
+                  <h3 className="mt-1 font-bold">{assignment.author}</h3>
+                </div>
+                <Badge tone={statusTone(assignment.status)}>{assignment.status}</Badge>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">{assignment.program}</p>
+              <p className="mt-3 text-sm"><span className="font-semibold">Workflow:</span> {assignment.workflow}</p>
+              <p className="mt-2 text-sm"><span className="font-semibold">Courses:</span> {assignment.courses.join(", ")}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {assignment.responsibilities.map((responsibility) => (
+                  <Badge key={responsibility} tone="neutral">{responsibility}</Badge>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+      </Panel>
+      <Panel>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Course design review</h2>
+            <p className="text-sm text-muted-foreground">Filter curriculum review evidence by program and publishing state.</p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <FilterSelect
+              label="Program"
+              onChange={setProgramFilter}
+              options={["All programs", ...Array.from(new Set(curriculumAuthorAssignments.map((assignment) => assignment.program)))]}
+              value={programFilter}
+            />
+            <FilterSelect
+              label="Publishing state"
+              onChange={setStateFilter}
+              options={["All states", ...Array.from(new Set(curriculumDesignReviews.map((review) => review.publishState)))]}
+              value={stateFilter}
+            />
+          </div>
+        </div>
+        <div className="mt-4 grid gap-4 lg:grid-cols-3">
+          {filteredReviews.map((review) => (
+            <article className="rounded-md border border-border p-4" key={review.course}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-muted-foreground">{review.blueprint}</p>
+                  <h3 className="mt-1 font-bold">{review.course}</h3>
+                </div>
+                <Badge tone={statusTone(review.publishState)}>{review.publishState}</Badge>
+              </div>
+              <div className="mt-4 space-y-3">
+                <ProgressBar value={review.competencyCoverage} label="Competency coverage" />
+                <ProgressBar value={review.resourceReadiness} label="Resource readiness" />
+                <p className="text-sm"><span className="font-semibold">Assessment alignment:</span> {review.assessmentAlignment}</p>
+                <p className="text-sm"><span className="font-semibold">Accessibility review:</span> {review.accessibilityStatus}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </Panel>
+      <StatusGrid />
     </>
   );
 }

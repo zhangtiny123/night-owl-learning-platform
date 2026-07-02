@@ -422,6 +422,66 @@ export const instructorCourseMetrics = [
   }
 ];
 
+export const curriculumAuthorAssignments = [
+  {
+    author: "Riley Chen",
+    role: "Curriculum Author",
+    program: "B.S. Cloud Computing",
+    courses: ["Cloud Architecture", "Cloud Deployment and Operations"],
+    responsibilities: ["Competency map", "Learning resources", "Assessment alignment"],
+    workflow: "Cloud curriculum blueprint",
+    status: "Active"
+  },
+  {
+    author: "Dr. Hana Okafor",
+    role: "Course Designer",
+    program: "Technology college",
+    courses: ["Linux Foundations"],
+    responsibilities: ["Module sequencing", "Practice labs", "Accessibility review"],
+    workflow: "Linux Foundations redesign",
+    status: "Needs Review"
+  },
+  {
+    author: "Miguel Torres",
+    role: "Course Designer",
+    program: "Security programs",
+    courses: ["Managing Cloud Security"],
+    responsibilities: ["Scenario design", "Resource refresh", "Outcome mapping"],
+    workflow: "Security scenario update",
+    status: "Draft"
+  }
+];
+
+export const curriculumDesignReviews = [
+  {
+    course: "Cloud Architecture",
+    blueprint: "Cloud curriculum blueprint",
+    competencyCoverage: 96,
+    resourceReadiness: 88,
+    assessmentAlignment: "Ready",
+    accessibilityStatus: "Passed",
+    publishState: "Published"
+  },
+  {
+    course: "Linux Foundations",
+    blueprint: "Linux Foundations redesign",
+    competencyCoverage: 82,
+    resourceReadiness: 74,
+    assessmentAlignment: "Needs Review",
+    accessibilityStatus: "In Review",
+    publishState: "Draft"
+  },
+  {
+    course: "Managing Cloud Security",
+    blueprint: "Security scenario update",
+    competencyCoverage: 69,
+    resourceReadiness: 61,
+    assessmentAlignment: "Draft",
+    accessibilityStatus: "Needs Review",
+    publishState: "Draft"
+  }
+];
+
 export const supportKnowledgeResults = [
   {
     title: "Cloud Architecture performance assessment guide",
@@ -462,6 +522,7 @@ export const integrationHealth = createMockIntegrationBoundaries(openEdxLearning
 export const staffAuthorizationScopes = {
   mentor: ["Assigned roster", "Degree plan summary", "Assessment blockers", "Support case status"],
   instructor: ["Assigned courses", "Instructional domains", "Assessment faculty teams", "Competency readiness", "Assessment status", "Course engagement metrics"],
+  author: ["Curriculum blueprints", "Competency maps", "Learning resources", "Assessment alignment", "Accessibility review"],
   evaluator: ["Assigned submissions", "Rubric evidence", "Competency state updates"],
   support: ["Support cases", "Knowledge base", "Assessment operations teams", "Student service contacts"],
   admin: ["Role assignments", "Assessment team assignments", "Integration health", "Audit log", "Analytics model registry"]

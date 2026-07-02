@@ -136,6 +136,20 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /access scope/i })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /platform health/i })).not.toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("button", { name: /^curriculum author$/i }));
+    expect(await screen.findByRole("heading", { name: /curriculum authors and course designers/i })).toBeInTheDocument();
+    expect(screen.getByText(/authors and designers own curriculum blueprints/i)).toBeInTheDocument();
+    expect(screen.getByText(/riley chen/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/cloud curriculum blueprint/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: /course design review/i })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^program$/i), { target: { value: "Technology college" } });
+    expect(screen.getAllByText(/linux foundations redesign/i).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("heading", { name: /^managing cloud security$/i })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^publishing state$/i), { target: { value: "Draft" } });
+    expect(screen.getByRole("heading", { name: /^linux foundations$/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/assessment alignment/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/accessibility review/i).length).toBeGreaterThan(0);
+
     fireEvent.click(screen.getByRole("button", { name: /^support$/i }));
     expect(await screen.findByRole("heading", { name: /support knowledge search/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /assessment operations teams/i })).toBeInTheDocument();
@@ -147,6 +161,7 @@ describe("App", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
     expect(await screen.findByRole("heading", { name: /platform health/i })).toBeInTheDocument();
+    expect(screen.getByText(/curriculum author, course designer/i)).toBeInTheDocument();
     expect(screen.getByText(/assessment faculty, instructor/i)).toBeInTheDocument();
     expect(screen.getByText(/assessment operations, support, admin/i)).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { name: /assessment faculty teams/i }).length).toBeGreaterThan(0);

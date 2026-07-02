@@ -58,6 +58,21 @@
       ]
     },
     {
+      "id": "REQ-008",
+      "category": "user_role",
+      "priority": "P1",
+      "statement": "Curriculum authors and course designers.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#curriculumAuthorAssignments",
+        "apps/web/src/data/mockPlatform.ts#curriculumDesignReviews",
+        "apps/web/src/App.tsx#CurriculumAuthorWorkspace",
+        "services/api/api/views.py#STAFF_WORKBENCHES.author",
+        "services/api/api/tests.py#StaffWorkbenchAuthorizationTests.test_author_workbench_exposes_curriculum_design_scope",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts"
+      ]
+    },
+    {
       "id": "REQ-033",
       "category": "nonfunctional",
       "priority": "P1",

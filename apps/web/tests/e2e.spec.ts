@@ -97,6 +97,18 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByRole("heading", { name: /course-level metrics/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /platform health/i })).toBeHidden();
 
+  await page.getByRole("button", { name: /^curriculum author$/i }).click();
+  await expect(page.getByRole("heading", { name: /curriculum authors and course designers/i })).toBeVisible();
+  await expect(page.getByText(/riley chen/i)).toBeVisible();
+  await expect(page.getByText(/cloud curriculum blueprint/i).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /course design review/i })).toBeVisible();
+  await page.getByLabel(/^Program$/).selectOption("Technology college");
+  await expect(page.getByText(/linux foundations redesign/i).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^managing cloud security$/i })).toBeHidden();
+  await page.getByLabel(/^Publishing state$/).selectOption("Draft");
+  await expect(page.getByText(/assessment alignment/i).first()).toBeVisible();
+  await expect(page.getByText(/accessibility review/i).first()).toBeVisible();
+
   await page.getByRole("button", { name: /^support$/i }).click();
   await expect(page.getByRole("heading", { name: /support knowledge search/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /assessment operations teams/i })).toBeVisible();
@@ -106,6 +118,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
 
   await page.getByRole("button", { name: /^admin$/i }).click();
   await expect(page.getByRole("heading", { name: /platform health/i })).toBeVisible();
+  await expect(page.getByText(/curriculum author, course designer/i)).toBeVisible();
   await expect(page.getByText(/assessment faculty, instructor/i)).toBeVisible();
   await expect(page.getByText(/assessment operations, support, admin/i)).toBeVisible();
   await expect(page.getByText(/open edx adapter/i)).toBeVisible();
