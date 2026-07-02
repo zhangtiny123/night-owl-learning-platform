@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 import {
   accelerationDecisionTraceEvidence,
+  academicReviewTraceEvidence,
   auditEvents,
   academicActionAuditEvidence,
   apiFirstBackendApiEvidence,
@@ -23,6 +24,7 @@ import {
   degreePlanGroupingTraceEvidence,
   degreePlan,
   degreePlanTraceEvidence,
+  exceptionalCompetencyReviews,
   calculateProgressSummary,
   getCoreStudentDashboardState,
   humanSupportRoleTools,
@@ -504,6 +506,46 @@ describe("App", () => {
 
     fireEvent.click(blockersPanel.getByRole("button", { name: /review requirement/i }));
     expect(await screen.findByRole("heading", { name: /course workspace: managing cloud security/i })).toBeInTheDocument();
+  });
+
+  it("supports manual academic review for exceptional competency changes", async () => {
+    expect(academicReviewTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-063:manual-review-queue",
+      "REQ-063:exceptional-change-review"
+    ]);
+    expect(academicReviewTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(exceptionalCompetencyReviews).toHaveLength(2);
+    expect(exceptionalCompetencyReviews[0]).toMatchObject({
+      competency: "Apply least privilege",
+      previousState: "Not Started",
+      requestedState: "Waived",
+      status: "Manual Review Required",
+      trace: "REQ-063:manual-review-queue"
+    });
+    expect(exceptionalCompetencyReviews.every((review) =>
+      review.allowedDecisions.includes("Approve") &&
+      review.allowedDecisions.includes("Deny") &&
+      review.allowedDecisions.includes("Escalate") &&
+      review.auditControls.length > 0
+    )).toBe(true);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+
+    const reviewPanel = within(await screen.findByRole("region", { name: /REQ-063 manual academic review for exceptional competency changes/i }));
+    expect(reviewPanel.getByRole("heading", { name: /manual academic review/i })).toBeInTheDocument();
+    expect(reviewPanel.getByText(/exceptional competency changes require assigned academic review/i)).toBeInTheDocument();
+    expect(reviewPanel.getByText("ACR-2048 - Avery Johnson")).toBeInTheDocument();
+    expect(reviewPanel.getByText("Apply least privilege")).toBeInTheDocument();
+    expect(reviewPanel.getByText(/Not Started to Waived/i)).toBeInTheDocument();
+    expect(reviewPanel.getByText(/academic-operations:Noah/i)).toBeInTheDocument();
+    expect(reviewPanel.getByText(/Industry certification verification/i)).toBeInTheDocument();
+    expect(reviewPanel.getByText(/Reviewer identity required; Reason required; Previous and requested competency states retained/i)).toBeInTheDocument();
+    expect(reviewPanel.getAllByRole("button", { name: /approve review/i }).length).toBeGreaterThan(0);
+    expect(reviewPanel.getAllByRole("button", { name: /deny review/i }).length).toBeGreaterThan(0);
+    expect(reviewPanel.getAllByRole("button", { name: /escalate review/i }).length).toBeGreaterThan(0);
+    expect(reviewPanel.getByText("REQ-063:manual-review-queue")).toBeInTheDocument();
+    expect(reviewPanel.getAllByText("REQ-063:exceptional-change-review").length).toBeGreaterThan(0);
   });
 
   it("calculates progress consistently across student, mentor, and reporting evidence for REQ-056", async () => {

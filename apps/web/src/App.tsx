@@ -40,6 +40,7 @@ import { openEdxLearningContentGateway, type CourseOutline } from "./data/learni
 import {
   accelerationDecisionTraceEvidence,
   analyticsHealth,
+  academicReviewTraceEvidence,
   academicOperationsAdministrators,
   academicActionAuditEvidence,
   apiFirstBackendApiEvidence,
@@ -72,6 +73,7 @@ import {
   degreePlan,
   degreePlanTraceEvidence,
   evaluatorQueue,
+  exceptionalCompetencyReviews,
   getCourseProgramContribution,
   humanSupportRoleTools,
   getCoreStudentDashboardState,
@@ -2913,6 +2915,81 @@ function PlatformMaintenanceTeamPanel() {
   );
 }
 
+function AcademicReviewPanel() {
+  const pendingCount = exceptionalCompetencyReviews.filter((review) => review.status !== "Decision Ready").length;
+
+  return (
+    <Panel aria-label="REQ-063 manual academic review for exceptional competency changes">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">Academic operations</p>
+          <h2 className="mt-1 text-xl font-bold">Manual academic review</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Exceptional competency changes require assigned academic review before state changes are approved.
+          </p>
+        </div>
+        <Badge tone={pendingCount > 0 ? "warning" : "success"}>{pendingCount} pending</Badge>
+      </div>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        {exceptionalCompetencyReviews.map((review) => (
+          <article className="rounded-md border border-border p-4" key={review.id}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-primary">{review.id} - {review.student}</p>
+                <h3 className="mt-1 font-bold">{review.competency}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{review.course}</p>
+              </div>
+              <Badge tone={statusTone(review.status)}>{review.status}</Badge>
+            </div>
+            <p className="mt-3 text-sm">{review.requestedChange}</p>
+            <dl className="mt-3 grid gap-2 text-sm md:grid-cols-2">
+              <div>
+                <dt className="text-xs font-semibold uppercase text-muted-foreground">State change</dt>
+                <dd>{review.previousState} to {review.requestedState}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold uppercase text-muted-foreground">Reviewer</dt>
+                <dd>{review.assignedReviewer}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold uppercase text-muted-foreground">Submitted by</dt>
+                <dd>{review.submittedBy}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold uppercase text-muted-foreground">Due by</dt>
+                <dd>{review.dueBy}</dd>
+              </div>
+            </dl>
+            <p className="mt-3 text-sm text-muted-foreground">{review.reason}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {review.evidence.map((item) => (
+                <Badge key={item} tone="neutral">{item}</Badge>
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {review.allowedDecisions.map((decision) => (
+                <Button key={decision} variant="secondary">
+                  <ClipboardCheck size={16} aria-hidden="true" />{decision} review
+                </Button>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">{review.auditControls.join("; ")} - {review.trace}</p>
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {academicReviewTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
 function AdminWorkspace() {
   return (
     <>
@@ -2948,6 +3025,7 @@ function AdminWorkspace() {
         </div>
       </Panel>
       <AcademicOperationsAdministratorPanel />
+      <AcademicReviewPanel />
       <PlatformMaintenanceTeamPanel />
       <StudentSupportTeamPanel />
       <section className="grid gap-5 lg:grid-cols-2" aria-label="Assessment team assignments">

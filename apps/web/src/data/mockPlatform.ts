@@ -597,6 +597,79 @@ export const competencyGraphTraceEvidence = [
   }
 ];
 
+export type AcademicReviewDecision = "Approve" | "Deny" | "Escalate";
+
+export type ExceptionalCompetencyReview = {
+  id: string;
+  student: string;
+  course: string;
+  competency: string;
+  requestedChange: string;
+  previousState: CompetencyState;
+  requestedState: CompetencyState;
+  reason: string;
+  evidence: string[];
+  submittedBy: string;
+  assignedReviewer: string;
+  dueBy: string;
+  status: "Manual Review Required" | "In Academic Review" | "Decision Ready";
+  allowedDecisions: AcademicReviewDecision[];
+  auditControls: string[];
+  trace: string;
+};
+
+export const exceptionalCompetencyReviews: ExceptionalCompetencyReview[] = [
+  {
+    id: "ACR-2048",
+    student: "Avery Johnson",
+    course: "Managing Cloud Security",
+    competency: "Apply least privilege",
+    requestedChange: "Waive blocked prerequisite after equivalent prior learning evidence",
+    previousState: "Not Started",
+    requestedState: "Waived",
+    reason: "Industry certification and evaluator notes may satisfy the competency without repeating the blocked task.",
+    evidence: ["Industry certification verification", "Evaluator note EV-882", "Mentor exception rationale"],
+    submittedBy: "mentor:Morgan",
+    assignedReviewer: "academic-operations:Noah",
+    dueBy: "2026-07-05T17:00:00Z",
+    status: "Manual Review Required",
+    allowedDecisions: ["Approve", "Deny", "Escalate"],
+    auditControls: ["Reviewer identity required", "Reason required", "Previous and requested competency states retained"],
+    trace: "REQ-063:manual-review-queue"
+  },
+  {
+    id: "ACR-2051",
+    student: "Avery Johnson",
+    course: "Cloud Architecture",
+    competency: "Design resilient workloads",
+    requestedChange: "Convert under-review evidence to demonstrated after exceptional rubric reconciliation",
+    previousState: "Under Review",
+    requestedState: "Demonstrated",
+    reason: "Assessment faculty flagged conflicting rubric comments that require academic review before progress changes.",
+    evidence: ["SUB-1042 rubric", "Assessment faculty reconciliation note", "Original evaluator decision log"],
+    submittedBy: "assessment-faculty:Elena",
+    assignedReviewer: "academic-operations:Elise",
+    dueBy: "2026-07-04T20:00:00Z",
+    status: "In Academic Review",
+    allowedDecisions: ["Approve", "Deny", "Escalate"],
+    auditControls: ["Reviewer identity required", "Decision timestamp required", "Canonical competency state-change event required"],
+    trace: "REQ-063:exceptional-change-review"
+  }
+];
+
+export const academicReviewTraceEvidence = [
+  {
+    capability: "Manual academic review queue",
+    evidence: "Exceptional competency changes are routed to academic operations reviewers with student, course, competency, requested state change, reason, due date, and owner context.",
+    trace: "REQ-063:manual-review-queue"
+  },
+  {
+    capability: "Exceptional competency change decisions",
+    evidence: "Manual review records expose approve, deny, and escalate decisions while retaining previous state, requested state, evidence, and audit controls.",
+    trace: "REQ-063:exceptional-change-review"
+  }
+];
+
 export const courseAddRequestTraceEvidence = [
   {
     capability: "Planned term completion gate",

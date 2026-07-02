@@ -468,6 +468,25 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByRole("heading", { name: /normalized analytics models/i })).toBeVisible();
 });
 
+test("admin can see manual academic review for exceptional competency changes", async ({ page }) => {
+  await page.goto("/");
+
+  await page.getByRole("button", { name: /^admin$/i }).click();
+  const reviewPanel = page.getByRole("region", { name: /REQ-063 manual academic review for exceptional competency changes/i });
+
+  await expect(reviewPanel).toBeVisible();
+  await expect(reviewPanel).toContainText("Manual academic review");
+  await expect(reviewPanel).toContainText("ACR-2048 - Avery Johnson");
+  await expect(reviewPanel).toContainText("Apply least privilege");
+  await expect(reviewPanel).toContainText("Not Started to Waived");
+  await expect(reviewPanel).toContainText("academic-operations:Noah");
+  await expect(reviewPanel.getByRole("button", { name: /approve review/i }).first()).toBeVisible();
+  await expect(reviewPanel.getByRole("button", { name: /deny review/i }).first()).toBeVisible();
+  await expect(reviewPanel.getByRole("button", { name: /escalate review/i }).first()).toBeVisible();
+  await expect(reviewPanel.getByText("REQ-063:manual-review-queue", { exact: true }).first()).toBeVisible();
+  await expect(reviewPanel.getByText("REQ-063:exceptional-change-review", { exact: true }).first()).toBeVisible();
+});
+
 test("human-supported roles expose role-specific tools", async ({ page }) => {
   await page.goto("/");
 
