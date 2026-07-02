@@ -30,6 +30,7 @@ export type CourseOutline = {
 };
 
 export type LearningContentGateway = {
+  domain: "learning";
   getCourseOutline: (courseId: string) => CourseOutline;
 };
 
@@ -122,6 +123,7 @@ const openEdxCourseware: Record<string, CourseOutline> = {
 };
 
 export const openEdxLearningContentGateway: LearningContentGateway = {
+  domain: "learning",
   getCourseOutline(courseId) {
     return openEdxCourseware[courseId] ?? {
       courseId,

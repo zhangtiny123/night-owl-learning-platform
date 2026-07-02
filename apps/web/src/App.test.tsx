@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
+import { auditEvents, integrationHealth, platformEvents } from "./data/mockPlatform";
+import { isCanonicalEventType } from "./events/canonicalEvents";
 
 describe("App", () => {
   beforeEach(() => {
@@ -99,10 +101,10 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /^student$/i }));
     expect(screen.getByRole("tab", { name: /ready/i })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: /submitted/i })).toBeEnabled();
-    expect(screen.getByText(/course.added/i)).toBeInTheDocument();
-    expect(screen.getByText(/course.completed/i)).toBeInTheDocument();
-    expect(screen.getByText(/plan.changed/i)).toBeInTheDocument();
-    expect(screen.getByText(/acceleration.requested/i)).toBeInTheDocument();
+    expect(screen.getByText(/degree_plan.course_added/i)).toBeInTheDocument();
+    expect(screen.getByText(/degree_plan.course_completed/i)).toBeInTheDocument();
+    expect(screen.getByText(/degree_plan.viewed/i)).toBeInTheDocument();
+    expect(screen.getByText(/degree_plan.acceleration_requested/i)).toBeInTheDocument();
   });
 
   it("renders staff filters, scoped context, and admin-only health and audit panels", async () => {
@@ -129,6 +131,13 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /recent audit events/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /normalized analytics models/i })).toBeInTheDocument();
     expect(screen.getByText(/student progress/i)).toBeInTheDocument();
+    expect(screen.getByText(/proctoring system adapter/i)).toBeInTheDocument();
+    expect(screen.getByText(/salesforce adapter/i)).toBeInTheDocument();
+    expect(screen.getByText(/sis adapter/i)).toBeInTheDocument();
+    expect(screen.getByText(/support system adapter/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/api latency/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/event lag/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/integration.request_failed: 503 vendor unavailable/i)).toBeInTheDocument();
   });
 
   it("supports artifact submission and evaluator finalization audit trails", async () => {
@@ -137,7 +146,7 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /assessment center/i })).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: /submit artifacts/i })[0]);
     expect(screen.getByText(/implementation-evidence.zip/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/competency.evidence_received/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/competency.state_changed/i).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
     expect(await screen.findByRole("heading", { name: /structured rubric review/i })).toBeInTheDocument();
@@ -146,8 +155,22 @@ describe("App", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /finalize result/i }));
     fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
-    expect((await screen.findAllByText(/assessment.result_finalized/i)).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/competency.evidence_updated/i).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/assessment.result_received/i)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/assessment.coaching_report_available/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Completed/i).length).toBeGreaterThan(0);
+  });
+
+  it("keeps seeded events canonical and exposes required vendor adapter boundaries", () => {
+    const allEvents = [...auditEvents, ...platformEvents];
+    expect(allEvents.every((event) => isCanonicalEventType(event.event))).toBe(true);
+    expect(integrationHealth.map((integration) => integration.vendor)).toEqual([
+      "Open edX",
+      "Assessment vendor",
+      "Proctoring system",
+      "Salesforce",
+      "SIS",
+      "Support system"
+    ]);
+    expect(integrationHealth.every((integration) => integration.metrics.apiLatencyMs > 0)).toBe(true);
   });
 });

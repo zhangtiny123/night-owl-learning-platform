@@ -1,3 +1,7 @@
+import { openEdxLearningContentGateway } from "./learningContentGateway";
+import type { AuditLogEvent } from "../events/canonicalEvents";
+import { createMockIntegrationBoundaries } from "../integrations/adapters";
+
 export type CourseStatus =
   | "Active"
   | "Ready for Assessment"
@@ -334,12 +338,7 @@ export const normalizedAnalyticsModels = [
   { model: "Support activity", grain: "support_case_event", owner: "Support workbench", status: "Current" }
 ];
 
-export const integrationHealth = [
-  { name: "OIDC", status: "Healthy", detail: "Staff identity and role claims accepted" },
-  { name: "CRM", status: "Stubbed", detail: "Student services contacts use mock adapter" },
-  { name: "Events", status: "Active", detail: "Audit and workflow event ingestion online" },
-  { name: "Open edX", status: "Mock adapter", detail: "Course content gateway is simulated" }
-];
+export const integrationHealth = createMockIntegrationBoundaries(openEdxLearningContentGateway);
 
 export const staffAuthorizationScopes = {
   mentor: ["Assigned roster", "Degree plan summary", "Assessment blockers", "Support case status"],
@@ -408,27 +407,29 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
       { competency: "Document tradeoffs", state: "Ready", source: "SUB-1042" }
     ],
     courseState: "Assessment in Progress",
-    auditTrail: ["assessment.submitted", "assessment.eligibility_decided", "competency.evidence_received"]
+    auditTrail: ["assessment.submitted", "assessment.eligibility_checked", "competency.state_changed"]
   }
 ];
 
-export const auditEvents = [
-  { event: "auth.login", actor: "student:Avery", subject: "session:current", time: "2026-07-02T13:48:00Z" },
+export const auditEvents: AuditLogEvent[] = [
+  { event: "student.logged_in", actor: "student:Avery", subject: "session:current", time: "2026-07-02T13:48:00Z" },
+  { event: "student.dashboard_viewed", actor: "student:Avery", subject: "dashboard:student", time: "2026-07-02T13:49:00Z" },
   { event: "course.opened", actor: "student:Avery", subject: "course:cloud-architecture", time: "2026-07-02T14:00:00Z" },
   { event: "learning_unit.started", actor: "student:Avery", subject: "unit:cloud-resilience", time: "2026-07-02T14:02:00Z" },
   { event: "learning_unit.completed", actor: "student:Avery", subject: "unit:cloud-resilience", time: "2026-07-02T14:10:00Z" },
   { event: "resource.viewed", actor: "student:Avery", subject: "resource:architecture-rubric", time: "2026-07-02T14:11:00Z" },
   { event: "assessment.scheduled", actor: "student:Avery", subject: "assessment:oa-linux", time: "2026-07-02T14:11:30Z" },
   { event: "assessment.submitted", actor: "student:Avery", subject: "SUB-1042", time: "2026-07-02T14:12:00Z" },
-  { event: "assessment.resulted", actor: "evaluator:Priya", subject: "assessment:linux-practice", time: "2026-07-02T14:12:30Z" },
+  { event: "assessment.result_received", actor: "evaluator:Priya", subject: "assessment:linux-practice", time: "2026-07-02T14:12:30Z" },
   { event: "competency.state_changed", actor: "system", subject: "cloud.resilience", time: "2026-07-02T14:13:00Z" },
-  { event: "mentor.interaction_created", actor: "mentor:Morgan", subject: "student:Avery", time: "2026-07-01T18:30:00Z" },
-  { event: "support_case.created", actor: "student:Avery", subject: "case:assessment-access", time: "2026-07-01T19:04:00Z" }
+  { event: "mentor.student_contacted", actor: "mentor:Morgan", subject: "student:Avery", time: "2026-07-01T18:30:00Z" },
+  { event: "support.case_created", actor: "student:Avery", subject: "case:assessment-access", time: "2026-07-01T19:04:00Z" },
+  { event: "integration.request_failed", actor: "system", subject: "integration:proctoring", time: "2026-07-02T14:14:00Z" }
 ];
 
-export const platformEvents = [
-  { event: "course.added", actor: "mentor:Morgan", subject: "course:linux-foundations", time: "2026-06-01T14:00:00Z" },
-  { event: "course.completed", actor: "system", subject: "course:network-security", time: "2026-05-28T20:30:00Z" },
-  { event: "plan.changed", actor: "mentor:Morgan", subject: "student:Avery", time: "2026-06-20T17:10:00Z" },
-  { event: "acceleration.requested", actor: "student:Avery", subject: "course:cloud-operations", time: "2026-07-02T15:00:00Z" }
+export const platformEvents: AuditLogEvent[] = [
+  { event: "degree_plan.course_added", actor: "mentor:Morgan", subject: "course:linux-foundations", time: "2026-06-01T14:00:00Z" },
+  { event: "degree_plan.course_completed", actor: "system", subject: "course:network-security", time: "2026-05-28T20:30:00Z" },
+  { event: "degree_plan.viewed", actor: "student:Avery", subject: "student:Avery", time: "2026-06-20T17:10:00Z" },
+  { event: "degree_plan.acceleration_requested", actor: "student:Avery", subject: "course:cloud-operations", time: "2026-07-02T15:00:00Z" }
 ];

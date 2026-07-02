@@ -47,15 +47,15 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await page.goto("/");
   await page.getByRole("button", { name: /submit artifacts/i }).first().click();
   await expect(page.getByText(/implementation-evidence.zip/i)).toBeVisible();
-  await expect(page.getByText(/competency.evidence_received/i).first()).toBeVisible();
+  await expect(page.getByText(/competency.state_changed/i).first()).toBeVisible();
 
   await page.getByRole("button", { name: /^evaluator$/i }).click();
   await expect(page.getByRole("heading", { name: /structured rubric review/i })).toBeVisible();
   await expect(page.getByLabel(/rubric feedback/i).first()).toHaveValue(/multi-zone redundancy/i);
   await page.getByRole("button", { name: /finalize result/i }).click();
   await page.getByRole("button", { name: /^admin$/i }).click();
-  await expect(page.getByText("assessment.result_finalized", { exact: true })).toBeVisible();
-  await expect(page.getByText("competency.evidence_updated", { exact: true })).toBeVisible();
+  await expect(page.getByText("assessment.result_received", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("assessment.coaching_report_available", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Completed").first()).toBeVisible();
 });
 
@@ -86,6 +86,13 @@ test("staff workbenches expose filters and admin-only platform controls", async 
 
   await page.getByRole("button", { name: /^admin$/i }).click();
   await expect(page.getByRole("heading", { name: /platform health/i })).toBeVisible();
+  await expect(page.getByText(/open edx adapter/i)).toBeVisible();
+  await expect(page.getByText(/assessment vendor adapter/i)).toBeVisible();
+  await expect(page.getByText(/proctoring system adapter/i)).toBeVisible();
+  await expect(page.getByText(/salesforce adapter/i)).toBeVisible();
+  await expect(page.getByText(/sis adapter/i)).toBeVisible();
+  await expect(page.getByText(/support system adapter/i)).toBeVisible();
+  await expect(page.getByText(/api latency/i).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: /recent audit events/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /normalized analytics models/i })).toBeVisible();
 });

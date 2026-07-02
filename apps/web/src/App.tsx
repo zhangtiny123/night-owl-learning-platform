@@ -56,6 +56,7 @@ import {
   supportResources
 } from "./data/mockPlatform";
 import { Alert, Badge, Button, Panel, ProgressBar, Skeleton, StatusState, Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui";
+import { canonicalEventToAuditLog, createCanonicalEvent, type AuditLogEvent, type CanonicalEventType } from "./events/canonicalEvents";
 
 type Role = "student" | "mentor" | "instructor" | "evaluator" | "support" | "admin";
 type NavItem = {
@@ -64,8 +65,6 @@ type NavItem = {
   icon: typeof Home;
   description: string;
 };
-type AuditLogEvent = (typeof auditEvents)[number];
-
 const roleLabels: Record<Role, string> = {
   student: "Student",
   mentor: "Mentor",
@@ -184,10 +183,21 @@ export function App() {
     navigate(defaultPathByRole[role]);
   }
 
-  function recordAuditEvents(events: { event: string; actor: string; subject: string }[]) {
+  function recordAuditEvents(events: { event: CanonicalEventType; actor: string; subject: string }[]) {
     const now = new Date().toISOString();
     setAuditLog((currentEvents) => [
-      ...events.map((event, index) => ({ ...event, time: new Date(Date.parse(now) + index).toISOString() })),
+      ...events.map((event, index) =>
+        canonicalEventToAuditLog(
+          createCanonicalEvent({
+            eventType: event.event,
+            actorId: event.actor,
+            subjectId: event.subject,
+            timestamp: new Date(Date.parse(now) + index).toISOString(),
+            sourceService: "night-owl-web",
+            correlationId: `ui-${Date.parse(now)}-${index}`
+          })
+        )
+      ),
       ...currentEvents
     ]);
   }
@@ -203,15 +213,14 @@ export function App() {
               submittedAt: "2026-07-02 11:04 AM ET",
               artifacts: Array.from(new Set([...record.artifacts, "implementation-evidence.zip"])),
               competencyEvidence: record.competencyEvidence.map((evidence) => ({ ...evidence, state: "Under Review" })),
-              auditTrail: Array.from(new Set([...record.auditTrail, "assessment.submitted", "competency.evidence_received"]))
+              auditTrail: Array.from(new Set([...record.auditTrail, "assessment.submitted", "competency.state_changed"]))
             }
           : record
       )
     );
     recordAuditEvents([
       { event: "assessment.submitted", actor: "student:Avery", subject: submissionId },
-      { event: "competency.evidence_received", actor: "system", subject: "course:cloud-architecture" },
-      { event: "course.state_changed", actor: "system", subject: "course:cloud-architecture" }
+      { event: "competency.state_changed", actor: "system", subject: "course:cloud-architecture" }
     ]);
   }
 
@@ -230,17 +239,16 @@ export function App() {
                 nextSteps: ["Review the coaching report with your mentor", "Archive final artifacts for portfolio evidence"]
               },
               auditTrail: Array.from(
-                new Set([...record.auditTrail, "assessment.result_finalized", "competency.state_changed", "competency.evidence_updated"])
+                new Set([...record.auditTrail, "assessment.result_received", "assessment.coaching_report_available", "competency.state_changed"])
               )
             }
           : record
       )
     );
     recordAuditEvents([
-      { event: "assessment.result_finalized", actor: "evaluator:Priya", subject: submissionId },
-      { event: "competency.state_changed", actor: "system", subject: "cloud-architecture" },
-      { event: "competency.evidence_updated", actor: "system", subject: submissionId },
-      { event: "course.state_changed", actor: "system", subject: "course:cloud-architecture" }
+      { event: "assessment.result_received", actor: "evaluator:Priya", subject: submissionId },
+      { event: "assessment.coaching_report_available", actor: "system", subject: submissionId },
+      { event: "competency.state_changed", actor: "system", subject: "cloud-architecture" }
     ]);
   }
 
@@ -1642,13 +1650,53 @@ function PlatformHealth() {
   return (
     <Panel>
       <h2 className="text-xl font-bold">Platform health</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Replaceable integration adapters and acceptance metrics for vendor requests, events, dashboards, and content launch.</p>
       <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
         {integrationHealth.map((integration) => (
           <div className="rounded-md border border-border p-3" key={integration.name}>
-            <ShieldCheck className={integration.status === "Healthy" || integration.status === "Active" ? "text-success" : "text-warning"} aria-hidden="true" />
+            <ShieldCheck className={integration.status === "Healthy" ? "text-success" : "text-warning"} aria-hidden="true" />
             <p className="mt-2 font-semibold">{integration.name}</p>
-            <p className="text-muted-foreground">{integration.status}</p>
+            <p className="text-muted-foreground">{integration.vendor} adapter - {integration.status}</p>
             <p className="mt-1 text-xs text-muted-foreground">{integration.detail}</p>
+            <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <dt className="font-semibold">API latency</dt>
+                <dd className="text-muted-foreground">{integration.metrics.apiLatencyMs} ms</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Error rate</dt>
+                <dd className="text-muted-foreground">{integration.metrics.errorRatePercent}%</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Queue depth</dt>
+                <dd className="text-muted-foreground">{integration.metrics.queueDepth}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Event lag</dt>
+                <dd className="text-muted-foreground">{integration.metrics.eventLagSeconds}s</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Vendor failures</dt>
+                <dd className="text-muted-foreground">{integration.metrics.vendorFailures24h}/24h</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Result ingestion</dt>
+                <dd className="text-muted-foreground">{integration.metrics.assessmentResultIngestionLatencySeconds}s</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Dashboard load</dt>
+                <dd className="text-muted-foreground">{integration.metrics.dashboardLoadTimeMs} ms</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Launch failures</dt>
+                <dd className="text-muted-foreground">{integration.metrics.contentLaunchFailures24h}/24h</dd>
+              </div>
+            </dl>
+            {integration.lastFailure ? (
+              <p className="mt-3 rounded-md bg-muted p-2 text-xs text-muted-foreground">
+                {integration.lastFailure.event}: {integration.lastFailure.statusCode} {integration.lastFailure.reason} ({integration.lastFailure.safeRequestRef})
+              </p>
+            ) : null}
           </div>
         ))}
       </div>
