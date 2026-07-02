@@ -14,7 +14,7 @@ import {
   Users
 } from "lucide-react";
 import { assessments, auditEvents, courses, degreePlan, evaluatorQueue, mentorRoster, student } from "./data/mockPlatform";
-import { Badge, Button, Panel, ProgressBar } from "./components/ui";
+import { Alert, Badge, Button, Panel, ProgressBar, Skeleton, StatusState, Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui";
 
 const studentNav = ["Home", "Degree Plan", "Courses", "Assessments", "Support", "Messages", "Resources", "Settings"];
 
@@ -32,7 +32,7 @@ export function App() {
         Skip to content
       </a>
       <div className="grid min-h-screen lg:grid-cols-[272px_1fr]">
-        <aside className="border-r border-border bg-white px-5 py-6">
+        <aside className="border-r border-border bg-card px-5 py-6">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <GraduationCap aria-hidden="true" />
@@ -46,7 +46,7 @@ export function App() {
             {studentNav.map((item, index) => (
               <a
                 className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium ${
-                  index === 0 ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  index === 0 ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 }`}
                 href={`#${item.toLowerCase().replaceAll(" ", "-")}`}
                 key={item}
@@ -68,7 +68,7 @@ export function App() {
               <label className="relative">
                 <span className="sr-only">Search resources</span>
                 <Search className="pointer-events-none absolute left-3 top-2.5 text-muted-foreground" size={18} aria-hidden="true" />
-                <input className="h-10 rounded-md border border-border bg-white pl-10 pr-3 text-sm" placeholder="Search courses, support, policies" />
+                <input className="h-10 w-full rounded-md border border-input bg-card pl-10 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:w-72" placeholder="Search courses, support, policies" />
               </label>
               <Button variant="secondary"><Bell size={16} aria-hidden="true" />Notifications</Button>
             </div>
@@ -76,18 +76,18 @@ export function App() {
 
           <div className="mt-5 grid gap-5 xl:grid-cols-[1fr_360px]">
             <section className="space-y-5" aria-label="Student dashboard">
-              <Panel className="border-l-4 border-l-danger">
+              <Alert aria-label="Assessment blocker needs attention" tone="danger">
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div className="flex gap-3">
                     <AlertTriangle className="mt-1 text-danger" aria-hidden="true" />
                     <div>
                       <h2 className="text-lg font-bold">Assessment blocker needs attention</h2>
-                      <p className="text-sm text-muted-foreground">Cloud Security is waiting on prerequisite evidence from Linux Foundations.</p>
+                      <p className="text-sm text-foreground">Cloud Security is waiting on prerequisite evidence from Linux Foundations.</p>
                     </div>
                   </div>
                   <Button variant="secondary">Review blocker</Button>
                 </div>
-              </Panel>
+              </Alert>
 
               <div className="grid gap-5 md:grid-cols-3">
                 <Panel>
@@ -117,6 +117,29 @@ export function App() {
                 </div>
               </Panel>
 
+              <section className="grid gap-4 lg:grid-cols-3" aria-label="Visible platform states">
+                <StatusState
+                  action={<Button variant="secondary">Refresh plan</Button>}
+                  state="success"
+                  title="Plan synced"
+                >
+                  Degree plan updates were saved for student and mentor views.
+                </StatusState>
+                <StatusState state="loading" title="Loading recommendations">
+                  <div className="mt-3 space-y-2">
+                    <Skeleton className="h-3 w-11/12" />
+                    <Skeleton className="h-3 w-8/12" />
+                  </div>
+                </StatusState>
+                <StatusState
+                  action={<Button disabled variant="secondary">No evidence to upload</Button>}
+                  state="empty"
+                  title="No pending artifacts"
+                >
+                  New uploads appear here after an evaluator requests revision.
+                </StatusState>
+              </section>
+
               <section id="courses" className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h2 className="text-xl font-bold">Active courses</h2>
@@ -135,7 +158,7 @@ export function App() {
                       <ProgressBar value={course.progress} label="Course progress" />
                       <ProgressBar value={course.readiness} label="Assessment readiness" />
                       <p className="text-sm text-muted-foreground">{course.lastActivity}</p>
-                      <Button className="w-full" variant="secondary"><BookOpen size={16} aria-hidden="true" />Open course</Button>
+                      <Button className="w-full" disabled={course.status === "Blocked"} variant="secondary"><BookOpen size={16} aria-hidden="true" />Open course</Button>
                     </Panel>
                   ))}
                 </div>
@@ -173,18 +196,46 @@ export function App() {
             <aside className="space-y-5" aria-label="Assessment and support summary">
               <Panel id="assessments">
                 <h2 className="text-xl font-bold">Assessment center</h2>
-                <div className="mt-4 space-y-4">
-                  {assessments.map((assessment) => (
-                    <div className="rounded-md border border-border p-3" key={assessment.id}>
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-semibold">{assessment.course}</p>
-                        <Badge tone={statusTone(assessment.status)}>{assessment.status}</Badge>
+                <Tabs className="mt-4" defaultValue="ready">
+                  <TabsList aria-label="Assessment queues">
+                    <TabsTrigger value="ready">Ready</TabsTrigger>
+                    <TabsTrigger value="submitted">Submitted</TabsTrigger>
+                    <TabsTrigger value="errors">Issues</TabsTrigger>
+                  </TabsList>
+                  <TabsContent className="space-y-4" value="ready">
+                    {assessments.slice(0, 1).map((assessment) => (
+                      <div className="rounded-md border border-border p-3" key={assessment.id}>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-semibold">{assessment.course}</p>
+                          <Badge tone={statusTone(assessment.status)}>{assessment.status}</Badge>
+                        </div>
+                        <p className="mt-1 text-sm text-muted-foreground">{assessment.type} - {assessment.eligibility}</p>
+                        <Button className="mt-3 w-full" variant="secondary"><CalendarCheck size={16} aria-hidden="true" />{assessment.action}</Button>
                       </div>
-                      <p className="mt-1 text-sm text-muted-foreground">{assessment.type} - {assessment.eligibility}</p>
-                      <Button className="mt-3 w-full" variant="secondary"><CalendarCheck size={16} aria-hidden="true" />{assessment.action}</Button>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </TabsContent>
+                  <TabsContent className="space-y-4" value="submitted">
+                    {assessments.slice(1).map((assessment) => (
+                      <div className="rounded-md border border-border p-3" key={assessment.id}>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-semibold">{assessment.course}</p>
+                          <Badge tone={statusTone(assessment.status)}>{assessment.status}</Badge>
+                        </div>
+                        <p className="mt-1 text-sm text-muted-foreground">{assessment.type} - {assessment.eligibility}</p>
+                        <Button className="mt-3 w-full" variant="secondary"><CalendarCheck size={16} aria-hidden="true" />{assessment.action}</Button>
+                      </div>
+                    ))}
+                  </TabsContent>
+                  <TabsContent value="errors">
+                    <StatusState
+                      action={<Button variant="destructive">Resolve revision</Button>}
+                      state="error"
+                      title="One rubric revision needs review"
+                    >
+                      Faculty feedback is ready for the Cloud Security artifact.
+                    </StatusState>
+                  </TabsContent>
+                </Tabs>
               </Panel>
 
               <Panel>

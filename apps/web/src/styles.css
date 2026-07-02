@@ -16,6 +16,7 @@
 
 body {
   margin: 0;
+  min-width: 320px;
 }
 
 button,
@@ -26,6 +27,6 @@ textarea {
 }
 
 :focus-visible {
-  outline: 3px solid hsl(38 92% 51%);
+  outline: 2px solid hsl(38 92% 51%);
   outline-offset: 2px;
 }

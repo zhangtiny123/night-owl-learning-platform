@@ -1,62 +1,201 @@
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
+import * as ProgressPrimitive from "@radix-ui/react-progress";
+import * as TabsPrimitive from "@radix-ui/react-tabs";
+import { cva, type VariantProps } from "class-variance-authority";
+import type { ButtonHTMLAttributes, ComponentPropsWithoutRef, ElementRef, HTMLAttributes, ReactNode } from "react";
+import { forwardRef } from "react";
 import { cn } from "../lib/utils";
 
-export function Button({
-  className,
-  variant = "primary",
-  ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" }) {
+const buttonVariants = cva(
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
+  {
+    variants: {
+      variant: {
+        primary: "bg-primary text-primary-foreground hover:bg-primary/90",
+        secondary: "border border-border bg-card text-foreground hover:bg-muted",
+        ghost: "text-foreground hover:bg-muted",
+        destructive: "bg-danger text-danger-foreground hover:bg-danger/90"
+      }
+    },
+    defaultVariants: {
+      variant: "primary"
+    }
+  }
+);
+
+export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & VariantProps<typeof buttonVariants>;
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({ className, variant, ...props }, ref) => {
   return (
     <button
-      className={cn(
-        "inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition",
-        variant === "primary" && "bg-primary text-primary-foreground hover:bg-primary/90",
-        variant === "secondary" && "border border-border bg-white text-foreground hover:bg-muted",
-        variant === "ghost" && "text-foreground hover:bg-muted",
-        className
-      )}
+      className={cn(buttonVariants({ variant, className }))}
+      ref={ref}
       {...props}
     />
   );
-}
+});
+Button.displayName = "Button";
 
-export function Panel({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <section className={cn("rounded-lg border border-border bg-white p-5 shadow-soft", className)} {...props} />;
-}
+export const Card = forwardRef<HTMLElement, HTMLAttributes<HTMLElement>>(({ className, ...props }, ref) => {
+  return <section className={cn("rounded-lg border border-border bg-card p-5 shadow-soft", className)} ref={ref} {...props} />;
+});
+Card.displayName = "Card";
+
+export const Panel = Card;
+
+const badgeVariants = cva("inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold", {
+  variants: {
+    tone: {
+      neutral: "bg-muted text-muted-foreground",
+      success: "bg-success-muted text-success",
+      warning: "bg-warning-muted text-warning",
+      danger: "bg-danger-muted text-danger",
+      info: "bg-info-muted text-info"
+    }
+  },
+  defaultVariants: {
+    tone: "neutral"
+  }
+});
 
 export function Badge({
   children,
-  tone = "neutral"
+  className,
+  tone
 }: {
   children: ReactNode;
-  tone?: "neutral" | "success" | "warning" | "danger" | "info";
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold",
-        tone === "neutral" && "bg-muted text-muted-foreground",
-        tone === "success" && "bg-emerald-50 text-success",
-        tone === "warning" && "bg-amber-50 text-warning",
-        tone === "danger" && "bg-rose-50 text-danger",
-        tone === "info" && "bg-cyan-50 text-primary"
-      )}
-    >
-      {children}
-    </span>
-  );
+  className?: string;
+} & VariantProps<typeof badgeVariants>) {
+  return <span className={cn(badgeVariants({ tone, className }))}>{children}</span>;
+}
+
+const alertVariants = cva("rounded-lg border p-4 text-sm", {
+  variants: {
+    tone: {
+      neutral: "border-border bg-card text-foreground",
+      success: "border-success/30 bg-success-muted text-success",
+      warning: "border-warning/30 bg-warning-muted text-warning",
+      danger: "border-danger/30 bg-danger-muted text-danger",
+      info: "border-info/30 bg-info-muted text-info"
+    }
+  },
+  defaultVariants: {
+    tone: "neutral"
+  }
+});
+
+export function Alert({
+  children,
+  className,
+  tone,
+  ...props
+}: HTMLAttributes<HTMLDivElement> & VariantProps<typeof alertVariants>) {
+  return <div className={cn(alertVariants({ tone, className }))} role="status" {...props}>{children}</div>;
 }
 
 export function ProgressBar({ value, label }: { value: number; label: string }) {
+  const normalizedValue = Math.max(0, Math.min(100, value));
+
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-sm">
         <span>{label}</span>
-        <span className="font-semibold">{value}%</span>
+        <span className="font-semibold">{normalizedValue}%</span>
       </div>
-      <div className="h-2 rounded-full bg-muted" aria-hidden="true">
-        <div className="h-2 rounded-full bg-primary" style={{ width: `${value}%` }} />
-      </div>
+      <ProgressPrimitive.Root
+        aria-label={label}
+        className="relative h-2 overflow-hidden rounded-full bg-muted"
+        value={normalizedValue}
+      >
+        <ProgressPrimitive.Indicator
+          className="h-full rounded-full bg-primary transition-transform"
+          style={{ transform: `translateX(-${100 - normalizedValue}%)` }}
+        />
+      </ProgressPrimitive.Root>
     </div>
   );
 }
+
+export function Skeleton({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("animate-pulse rounded-md bg-muted", className)} aria-hidden="true" {...props} />;
+}
+
+const stateVariants = cva("rounded-lg border p-5", {
+  variants: {
+    state: {
+      empty: "border-dashed border-border bg-card",
+      loading: "border-border bg-card",
+      error: "border-danger/30 bg-danger-muted",
+      success: "border-success/30 bg-success-muted"
+    }
+  },
+  defaultVariants: {
+    state: "empty"
+  }
+});
+
+export function StatusState({
+  action,
+  children,
+  className,
+  state,
+  title,
+  ...props
+}: HTMLAttributes<HTMLDivElement> &
+  VariantProps<typeof stateVariants> & {
+    action?: ReactNode;
+    title: string;
+  }) {
+  return (
+    <div
+      aria-label={props["aria-label"] ?? title}
+      className={cn(stateVariants({ state, className }))}
+      role={state === "error" ? "alert" : "status"}
+      {...props}
+    >
+      <p className="font-semibold text-foreground">{title}</p>
+      {children ? <div className="mt-1 text-sm text-muted-foreground">{children}</div> : null}
+      {action ? <div className="mt-4">{action}</div> : null}
+    </div>
+  );
+}
+
+export const Tabs = TabsPrimitive.Root;
+
+export const TabsList = forwardRef<
+  ElementRef<typeof TabsPrimitive.List>,
+  ComponentPropsWithoutRef<typeof TabsPrimitive.List>
+>(({ className, ...props }, ref) => (
+  <TabsPrimitive.List
+    className={cn("inline-flex rounded-md bg-muted p-1 text-sm", className)}
+    ref={ref}
+    {...props}
+  />
+));
+TabsList.displayName = TabsPrimitive.List.displayName;
+
+export const TabsTrigger = forwardRef<
+  ElementRef<typeof TabsPrimitive.Trigger>,
+  ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
+>(({ className, ...props }, ref) => (
+  <TabsPrimitive.Trigger
+    className={cn(
+      "rounded-sm px-3 py-1.5 font-semibold text-muted-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm",
+      className
+    )}
+    ref={ref}
+    {...props}
+  />
+));
+TabsTrigger.displayName = TabsPrimitive.Trigger.displayName;
+
+export const TabsContent = forwardRef<
+  ElementRef<typeof TabsPrimitive.Content>,
+  ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
+>(({ className, ...props }, ref) => (
+  <TabsPrimitive.Content
+    className={cn("mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", className)}
+    ref={ref}
+    {...props}
+  />
+));
+TabsContent.displayName = TabsPrimitive.Content.displayName;
