@@ -44,6 +44,11 @@ test("student dashboard supports desktop and mobile screenshot review", async ({
   await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /next best action/i })).toBeVisible();
   await expect(page.getByText(/submit performance assessment/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-039 student dashboard trace evidence/i })).toBeVisible();
+  await expect(page.getByText("REQ-039:progress-summary", { exact: true })).toBeVisible();
+  await expect(page.getByText("REQ-039:next-best-action", { exact: true })).toBeVisible();
+  await expect(page.getByText("REQ-039:course-plan-access", { exact: true })).toBeVisible();
+  await expect(page.getByText("REQ-039:support-context", { exact: true })).toBeVisible();
   await page.screenshot({ fullPage: true, path: "test-results/student-dashboard-desktop.png" });
 
   await page.setViewportSize({ width: 390, height: 844 });

@@ -73,6 +73,7 @@ import {
   selfPacedAcceleration,
   staffAuthorizationScopes,
   student,
+  studentDashboardTraceEvidence,
   studentJourneyObservability,
   studentSupportTeams,
   supportCases,
@@ -705,6 +706,7 @@ function StudentDashboard({
         onRequestAcceleration={onRequestAcceleration}
         requestedAccelerationCourseIds={requestedAccelerationCourseIds}
       />
+      <StudentDashboardTraceEvidence />
       <SupportDirectory />
       <StudentSupportTeamPanel />
       <StudentSignals />
@@ -817,6 +819,29 @@ function DashboardMetric({ detail, label, value }: { detail: string; label: stri
       <p className="mt-1 text-2xl font-bold">{value}</p>
       <p className="text-sm text-muted-foreground">{detail}</p>
     </div>
+  );
+}
+
+function StudentDashboardTraceEvidence() {
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-039 student dashboard trace evidence">
+      <div className="flex items-center gap-2">
+        <MonitorCheck className="text-primary" size={20} aria-hidden="true" />
+        <h2 className="text-xl font-bold">Student dashboard trace evidence</h2>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Student home combines progress, next action, course access, and support context in one default workspace.
+      </p>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {studentDashboardTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 

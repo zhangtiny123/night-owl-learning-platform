@@ -87,6 +87,29 @@ export const student = {
   }
 };
 
+export const studentDashboardTraceEvidence = [
+  {
+    capability: "Personal progress summary",
+    evidence: "Dashboard presents program, current term, degree progress, active-course count, remaining-course count, and assessment readiness in the default student workspace.",
+    trace: "REQ-039:progress-summary"
+  },
+  {
+    capability: "Next best action",
+    evidence: "Dashboard computes a student-facing next action with a direct route into the relevant course or assessment workflow.",
+    trace: "REQ-039:next-best-action"
+  },
+  {
+    capability: "Course and plan access",
+    evidence: "Dashboard exposes active courses, remaining degree-plan requirements, blockers, and course workspace entry points from the student home view.",
+    trace: "REQ-039:course-plan-access"
+  },
+  {
+    capability: "Support and messages",
+    evidence: "Dashboard surfaces mentor, assessment, technical, accessibility, library, student-services, and message context for student support.",
+    trace: "REQ-039:support-context"
+  }
+];
+
 export const courses = [
   {
     id: "cloud-architecture",

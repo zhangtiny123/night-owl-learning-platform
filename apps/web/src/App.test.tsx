@@ -13,6 +13,7 @@ import {
   platformEvents,
   platformReliabilityEvidence,
   publicOpenEdxDiscussionEvidence,
+  studentDashboardTraceEvidence,
   studentJourneyObservability,
   upgradeabilityGuardrails,
   wguPlatformValueEvidence
@@ -47,6 +48,11 @@ describe("App", () => {
     expect(screen.getByText(/what should i do next\?/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /next best action/i })).toBeInTheDocument();
     expect(screen.getByText(/submit performance assessment/i)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-039 student dashboard trace evidence/i })).toBeInTheDocument();
+    expect(screen.getByText(/REQ-039:progress-summary/i)).toBeInTheDocument();
+    expect(screen.getByText(/REQ-039:next-best-action/i)).toBeInTheDocument();
+    expect(screen.getByText(/REQ-039:course-plan-access/i)).toBeInTheDocument();
+    expect(screen.getByText(/REQ-039:support-context/i)).toBeInTheDocument();
     expect(screen.getByText(/assessment: submitted/i)).toBeInTheDocument();
     expect(screen.getByText(/remaining requirements for an online competency-based degree program/i)).toBeInTheDocument();
     expect(screen.getByText(/data management foundations/i)).toBeInTheDocument();
@@ -128,6 +134,26 @@ describe("App", () => {
     expect(screen.getByText(/what should i do next\?/i)).toBeInTheDocument();
     expect(screen.getByText(/submit performance assessment/i)).toBeInTheDocument();
     expect(screen.getByRole("status", { name: /analytics degraded/i })).toBeInTheDocument();
+  });
+
+  it("traces student dashboard acceptance evidence for REQ-039", async () => {
+    expect(studentDashboardTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-039:progress-summary",
+      "REQ-039:next-best-action",
+      "REQ-039:course-plan-access",
+      "REQ-039:support-context"
+    ]);
+    expect(studentDashboardTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    expect(screen.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /student dashboard trace evidence/i })).toBeInTheDocument();
+    expect(screen.getByText(/student home combines progress, next action, course access, and support context/i)).toBeInTheDocument();
+    expect(screen.getByText(/dashboard presents program, current term, degree progress/i)).toBeInTheDocument();
+    expect(screen.getByText(/dashboard computes a student-facing next action/i)).toBeInTheDocument();
+    expect(screen.getByText(/dashboard exposes active courses, remaining degree-plan requirements/i)).toBeInTheDocument();
+    expect(screen.getByText(/dashboard surfaces mentor, assessment, technical, accessibility/i)).toBeInTheDocument();
   });
 
   it("renders role management, feature flags, component states, and keyboard accessible tabs", async () => {
