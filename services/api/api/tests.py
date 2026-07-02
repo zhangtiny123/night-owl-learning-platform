@@ -433,6 +433,27 @@ class CurriculumDomainObjectTests(TestCase):
         )
         self.assertEqual(payload["competencies"], ["Design resilient workloads"])
 
+    def test_course_can_map_to_many_competencies(self):
+        secondary_competency = Competency.objects.create(
+            key="cloud.security",
+            title="Secure cloud access",
+            plain_language="Design least-privilege access controls for cloud workloads.",
+        )
+        secondary_competency.courses.add(self.course)
+
+        self.assertEqual(
+            list(self.course.competencies.order_by("key").values_list("title", flat=True)),
+            ["Design resilient workloads", "Secure cloud access"],
+        )
+
+        response = self.client.get(reverse("course-detail", kwargs={"pk": self.course.pk}))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            sorted(response.json()["competencies"]),
+            ["Design resilient workloads", "Secure cloud access"],
+        )
+
 
 class EvidenceReviewTests(TestCase):
     def setUp(self):
