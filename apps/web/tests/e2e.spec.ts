@@ -116,6 +116,9 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await page.goto("/");
   await page.getByRole("button", { name: /^instructor$/i }).click();
   await expect(page.getByRole("heading", { name: /course instructor support/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-031 role-specific human support tools/i })).toBeVisible();
+  await expect(page.getByText(/instructional intervention planner/i)).toBeVisible();
+  await expect(page.getByText(/filter learners/i)).toBeVisible();
   await expect(page.getByText(/dr\. elena park/i)).toBeVisible();
   await expect(page.getByText(/cloud architecture, cloud deployment and operations/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /assessment faculty teams/i })).toBeVisible();
@@ -140,6 +143,8 @@ test("staff workbenches expose filters and admin-only platform controls", async 
 
   await page.getByRole("button", { name: /^support$/i }).click();
   await expect(page.getByRole("heading", { name: /support knowledge search/i })).toBeVisible();
+  await expect(page.getByText(/support case command center/i)).toBeVisible();
+  await expect(page.getByText("Route case", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Student support teams", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Student success support", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Technical learning support", exact: true })).toBeVisible();
@@ -200,11 +205,31 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/Open edX documents Django as the primary backend services framework/i)).toBeVisible();
   await expect(page.getByText(/Open edX documents frontend applications as React apps/i)).toBeVisible();
   await expect(page.getByText(/Python\/Django\/React target stack/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-031 human-supported role tools evidence/i })).toBeVisible();
+  await expect(page.getByText(/mentor: mentor intervention planner/i)).toBeVisible();
+  await expect(page.getByText(/evaluator: evaluator decision workbench/i)).toBeVisible();
   await expect(page.getByText(/learningcontentgateway v1/i)).toBeVisible();
   await expect(page.getByText(/cached course outline fallback - active/i)).toBeVisible();
   await expect(page.getByText(/course_resource_day, learning_activity_event/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /recent audit events/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /normalized analytics models/i })).toBeVisible();
+});
+
+test("human-supported roles expose role-specific tools", async ({ page }) => {
+  await page.goto("/");
+
+  await page.getByRole("button", { name: /^mentor$/i }).click();
+  await expect(page.getByRole("region", { name: /REQ-031 role-specific human support tools/i })).toBeVisible();
+  await expect(page.getByText(/mentor intervention planner/i)).toBeVisible();
+  await expect(page.getByText(/sort risk roster/i)).toBeVisible();
+
+  await page.getByRole("button", { name: /^evaluator$/i }).click();
+  await expect(page.getByText(/evaluator decision workbench/i)).toBeVisible();
+  await expect(page.getByText(/open review/i).first()).toBeVisible();
+
+  await page.getByRole("button", { name: /^support$/i }).click();
+  await expect(page.getByText(/support case command center/i)).toBeVisible();
+  await expect(page.getByText("Search knowledge", { exact: true })).toBeVisible();
 });
 
 test("student dashboard exposes loading empty error and degraded analytics states", async ({ page }) => {

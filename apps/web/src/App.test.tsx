@@ -5,6 +5,7 @@ import {
   auditEvents,
   canonicalEvents,
   competencyFirstProgressPolicy,
+  humanSupportRoleTools,
   integrationHealth,
   openEdxDocumentedStackEvidence,
   platformEvents,
@@ -305,6 +306,46 @@ describe("App", () => {
     expect((await screen.findAllByText(/assessment.result_received/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/assessment.coaching_report_available/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Completed/i).length).toBeGreaterThan(0);
+  });
+
+  it("traces role-specific tools for human-supported staff workflows", async () => {
+    expect(humanSupportRoleTools.map((tool) => tool.role)).toEqual([
+      "Mentor",
+      "Instructor",
+      "Evaluator",
+      "Support staff"
+    ]);
+    expect(humanSupportRoleTools.map((tool) => tool.trace)).toEqual([
+      "REQ-031:mentor-tools",
+      "REQ-031:instructor-tools",
+      "REQ-031:evaluator-tools",
+      "REQ-031:support-tools"
+    ]);
+    expect(humanSupportRoleTools.every((tool) => tool.actions.length >= 3 && tool.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    expect(await screen.findByRole("region", { name: /REQ-031 role-specific human support tools/i })).toBeInTheDocument();
+    expect(screen.getByText(/mentor intervention planner/i)).toBeInTheDocument();
+    expect(screen.getByText(/sort risk roster/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    expect(await screen.findByText(/instructional intervention planner/i)).toBeInTheDocument();
+    expect(screen.getByText(/filter learners/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
+    expect(await screen.findByText(/evaluator decision workbench/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/finalize result/i).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: /^support$/i }));
+    expect(await screen.findByText(/support case command center/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/route case/i).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    expect(await screen.findByRole("region", { name: /REQ-031 human-supported role tools evidence/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/REQ-031:mentor-tools/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-031:support-tools/i).length).toBeGreaterThan(0);
   });
 
   it("keeps seeded events canonical and exposes required vendor adapter boundaries", () => {

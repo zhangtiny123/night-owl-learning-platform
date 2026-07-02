@@ -54,6 +54,7 @@ import {
   courses,
   degreePlan,
   evaluatorQueue,
+  humanSupportRoleTools,
   instructorCourseMetrics,
   instructorLearners,
   instructorSupportAssignments,
@@ -1048,6 +1049,42 @@ function resourceIcon(label: string) {
   return <HeartHandshake className="mt-0.5 shrink-0 text-primary" size={18} aria-hidden="true" />;
 }
 
+function RoleSpecificToolsPanel({ roles }: { roles: string[] }) {
+  const tools = humanSupportRoleTools.filter((tool) => roles.includes(tool.role));
+
+  return (
+    <Panel aria-label="REQ-031 role-specific human support tools">
+      <div className="flex items-center gap-2">
+        <Users className="text-primary" size={20} aria-hidden="true" />
+        <h2 className="text-xl font-bold">Role-specific human support tools</h2>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Mentors, instructors, evaluators, and support staff work from distinct tools scoped to their responsibilities.
+      </p>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        {tools.map((tool) => (
+          <article className="rounded-md border border-border p-4" key={tool.trace}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-primary">{tool.role}</p>
+                <h3 className="mt-1 font-bold">{tool.tool}</h3>
+              </div>
+              <Badge tone="info">{tool.trace}</Badge>
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">{tool.workflow}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {tool.actions.map((action) => (
+                <Badge key={action} tone="neutral">{action}</Badge>
+              ))}
+            </div>
+            <p className="mt-3 text-sm">{tool.evidence}</p>
+          </article>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
 function MentorWorkspace() {
   const [riskFilter, setRiskFilter] = useState("All risks");
   const [sortBy, setSortBy] = useState("risk");
@@ -1080,6 +1117,7 @@ function MentorWorkspace() {
           <DashboardMetric label="Support cases" value={`${supportCases.length}`} detail="Open and resolved" />
         </div>
       </Panel>
+      <RoleSpecificToolsPanel roles={["Mentor"]} />
       <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]" aria-label="Mentor degree progress and term planning">
         <Panel>
           <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -1276,6 +1314,7 @@ function InstructorWorkspace() {
           ))}
         </div>
       </Panel>
+      <RoleSpecificToolsPanel roles={["Instructor"]} />
       <AssessmentFacultyTeamPanel />
       <Panel>
         <h2 className="text-xl font-bold">Section readiness</h2>
@@ -1534,6 +1573,7 @@ function EvaluatorWorkspace({
           ))}
         </div>
       </Panel>
+      <RoleSpecificToolsPanel roles={["Evaluator"]} />
       {activeSubmission ? (
         <Panel>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
@@ -1666,6 +1706,7 @@ function SupportWorkspace() {
           ))}
         </div>
       </Panel>
+      <RoleSpecificToolsPanel roles={["Support staff"]} />
       <StudentSupportTeamPanel />
       <AssessmentOperationsTeamPanel />
       <Panel>
@@ -2470,6 +2511,21 @@ function PlatformHealth() {
           ))}
         </div>
         <p className="mt-3 text-sm font-semibold">{competencyFirstProgressPolicy.progressRule}</p>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-031 human-supported role tools evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Human-supported role tools</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Mentors, instructors, evaluators, and support staff have separate tools for their assigned human-support workflows.
+        </p>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-2">
+          {humanSupportRoleTools.map((tool) => (
+            <div key={tool.trace}>
+              <p className="font-semibold">{tool.role}: {tool.tool}</p>
+              <p className="mt-1 text-muted-foreground">{tool.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{tool.actions.join(", ")} - {tool.trace}</p>
+            </div>
+          ))}
+        </div>
       </section>
       <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
         {integrationHealth.map((integration) => (

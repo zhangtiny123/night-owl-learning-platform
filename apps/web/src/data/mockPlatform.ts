@@ -655,6 +655,41 @@ export const supportKnowledgeResults = [
   }
 ];
 
+export const humanSupportRoleTools = [
+  {
+    role: "Mentor",
+    tool: "Mentor intervention planner",
+    workflow: "Prioritize assigned learners by pacing risk, inactivity, blockers, and upcoming deadlines.",
+    actions: ["Sort risk roster", "Plan outreach", "Update term plan"],
+    evidence: "Mentors have roster triage, degree progress guidance, check-ins, term planning, assessment attempts, and support case context.",
+    trace: "REQ-031:mentor-tools"
+  },
+  {
+    role: "Instructor",
+    tool: "Instructional intervention planner",
+    workflow: "Filter assigned learners by course, competency, assessment status, failed attempt, activity signal, and support request.",
+    actions: ["Filter learners", "Review readiness", "Inspect course metrics"],
+    evidence: "Instructors have course assignments, section readiness, learner filters, assessment faculty context, and course-level metrics.",
+    trace: "REQ-031:instructor-tools"
+  },
+  {
+    role: "Evaluator",
+    tool: "Evaluator decision workbench",
+    workflow: "Review assigned submissions with rubric criteria, score totals, competency evidence updates, feedback, and audit trail.",
+    actions: ["Open review", "Send feedback", "Finalize result"],
+    evidence: "Evaluators have submission queues, rubric scoring, feedback fields, competency state evidence, and finalization actions.",
+    trace: "REQ-031:evaluator-tools"
+  },
+  {
+    role: "Support staff",
+    tool: "Support case command center",
+    workflow: "Route cases by support team and search knowledge by course, competency, resource type, support topic, and assessment type.",
+    actions: ["Route case", "Search knowledge", "Escalate service issue"],
+    evidence: "Support staff have case routing, student support teams, assessment operations teams, support directory, and knowledge filters.",
+    trace: "REQ-031:support-tools"
+  }
+];
+
 export const normalizedAnalyticsModels = [
   { model: "Student progress", grain: "student_course_day", owner: "Mentor workbench", status: "Current" },
   { model: "Course engagement", grain: "course_resource_day", owner: "Instructor workbench", status: "Current" },
