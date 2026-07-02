@@ -490,6 +490,32 @@ class CurriculumDomainObjectTests(TestCase):
             ["Architecture design task", "Resilience objective check"],
         )
 
+    def test_competency_state_choices_cover_required_display_states(self):
+        self.assertEqual(
+            {
+                CompetencyState.NOT_STARTED.label,
+                CompetencyState.LEARNING.label,
+                CompetencyState.READY.label,
+                CompetencyState.ATTEMPTED.label,
+                CompetencyState.DEMONSTRATED.label,
+                CompetencyState.NOT_DEMONSTRATED.label,
+                CompetencyState.UNDER_REVIEW.label,
+                CompetencyState.APPEALED.label,
+                CompetencyState.WAIVED.label,
+            },
+            {
+                "Not Started",
+                "Learning",
+                "Ready",
+                "Attempted",
+                "Demonstrated",
+                "Not Demonstrated",
+                "Under Review",
+                "Appealed",
+                "Waived",
+            },
+        )
+
 
 class EvidenceReviewTests(TestCase):
     def setUp(self):

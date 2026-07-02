@@ -82,6 +82,10 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(competencyGraph).toContainText("Network security foundations");
   await expect(competencyGraph).toContainText("Apply least privilege");
   await expect(competencyGraph).toContainText("Linux Foundations prerequisite evidence must be demonstrated first");
+  const competencyStateCatalog = competencyGraph.getByRole("region", { name: /REQ-061 competency state catalog/i });
+  for (const state of ["not started", "learning", "ready", "attempted", "demonstrated", "not demonstrated", "under review", "appealed", "waived"]) {
+    await expect(competencyStateCatalog.getByText(state, { exact: true }).first()).toBeVisible();
+  }
   await expect(page.getByRole("heading", { name: "Student support", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Student support teams", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: /workflow events/i })).toBeVisible();
@@ -207,6 +211,7 @@ test("student can review the dedicated Degree Plan screen", async ({ page }) => 
   await expect(competencyGraph.getByText("REQ-057:competency-nodes", { exact: true })).toBeVisible();
   await expect(competencyGraph.getByText("REQ-057:competency-relationships", { exact: true })).toBeVisible();
   await expect(competencyGraph.getByText("REQ-057:competency-status", { exact: true })).toBeVisible();
+  await expect(competencyGraph.getByText("REQ-061:competency-state-display", { exact: true })).toBeVisible();
 
   const blockers = page.getByRole("region", { name: /degree plan blockers/i });
   await expect(blockers).toBeVisible();

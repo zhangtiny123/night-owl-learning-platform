@@ -66,6 +66,8 @@ import {
   courseAddRequestTraceEvidence,
   courses,
   competencyGraphNodes,
+  competencyStateCatalog,
+  competencyStateTraceEvidence,
   competencyGraphTraceEvidence,
   degreePlan,
   degreePlanTraceEvidence,
@@ -214,8 +216,9 @@ type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info";
 
 function statusTone(status: string): BadgeTone {
   if (["Active", "Approved", "Completed", "Demonstrated", "Enabled", "Passed", "On track", "Published", "Ready", "Ready for Assessment", "Resolved"].includes(status)) return "success";
-  if (["Blocked", "Denied", "Disabled", "Needs outreach", "Revision Needed"].includes(status)) return "danger";
-  if (["Assessment in Progress", "Draft", "In Review", "Needs Review", "Open", "Pending", "Planned", "Ready for Evaluation", "Review", "Scheduled", "Submitted", "Testing", "Under Review"].includes(status)) return "warning";
+  if (["Blocked", "Denied", "Disabled", "Needs outreach", "Not Demonstrated", "Revision Needed"].includes(status)) return "danger";
+  if (["Appealed", "Assessment in Progress", "Attempted", "Draft", "In Review", "Needs Review", "Open", "Pending", "Planned", "Ready for Evaluation", "Review", "Scheduled", "Submitted", "Testing", "Under Review"].includes(status)) return "warning";
+  if (["Learning", "Not Started", "Waived"].includes(status)) return "neutral";
   return "info";
 }
 
@@ -1370,9 +1373,32 @@ function CompetencyGraph({ compact = false, showTraceEvidence = false }: { compa
           );
         })}
       </div>
+      <section className="mt-4 rounded-md border border-border p-4" aria-label="REQ-061 competency state catalog">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Competency state catalog</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Required competency evidence states are available for display across student, evaluator, and admin workflows.
+            </p>
+          </div>
+          <Badge tone="info">{competencyStateCatalog.length} states</Badge>
+        </div>
+        <div className="mt-3 grid gap-2 md:grid-cols-3">
+          {competencyStateCatalog.map((item) => (
+            <article className="rounded-md border border-border p-3" key={item.state}>
+              <div className="flex items-start justify-between gap-2">
+                <p className="font-semibold">{item.state}</p>
+                <Badge tone={statusTone(item.state)}>{item.state.toLowerCase()}</Badge>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">{item.description}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </article>
+          ))}
+        </div>
+      </section>
       {showTraceEvidence ? (
         <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-057 competency graph trace evidence">
-          {competencyGraphTraceEvidence.map((item) => (
+          {[...competencyGraphTraceEvidence, ...competencyStateTraceEvidence].map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

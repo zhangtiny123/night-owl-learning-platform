@@ -416,7 +416,74 @@ export const courseProgramCompletionTraceEvidence = [
   }
 ];
 
-export type CompetencyGraphStatus = "Demonstrated" | "Ready" | "Under Review" | "Blocked" | "Planned";
+export type CompetencyState =
+  | "Not Started"
+  | "Learning"
+  | "Ready"
+  | "Attempted"
+  | "Demonstrated"
+  | "Not Demonstrated"
+  | "Under Review"
+  | "Appealed"
+  | "Waived";
+
+export type CompetencyGraphStatus = CompetencyState | "Blocked" | "Planned";
+
+export const competencyStateCatalog: { state: CompetencyState; description: string; trace: string }[] = [
+  {
+    state: "Not Started",
+    description: "No learning or assessment evidence has been recorded for the competency.",
+    trace: "REQ-061:not-started"
+  },
+  {
+    state: "Learning",
+    description: "Learning activity is active, but assessment readiness has not been reached.",
+    trace: "REQ-061:learning"
+  },
+  {
+    state: "Ready",
+    description: "Readiness evidence indicates the competency can move to assessment.",
+    trace: "REQ-061:ready"
+  },
+  {
+    state: "Attempted",
+    description: "An assessment attempt has been submitted or completed for this competency.",
+    trace: "REQ-061:attempted"
+  },
+  {
+    state: "Demonstrated",
+    description: "Evaluator-accepted evidence demonstrates competency mastery.",
+    trace: "REQ-061:demonstrated"
+  },
+  {
+    state: "Not Demonstrated",
+    description: "Assessment evidence did not demonstrate competency mastery.",
+    trace: "REQ-061:not-demonstrated"
+  },
+  {
+    state: "Under Review",
+    description: "Submitted competency evidence is awaiting evaluator decision.",
+    trace: "REQ-061:under-review"
+  },
+  {
+    state: "Appealed",
+    description: "A learner appeal is open for the competency decision.",
+    trace: "REQ-061:appealed"
+  },
+  {
+    state: "Waived",
+    description: "An approved policy exception waives the competency requirement.",
+    trace: "REQ-061:waived"
+  }
+];
+
+export const competencyStateTraceEvidence = [
+  {
+    capability: "Competency state display",
+    evidence: "Competency Graph exposes not started, learning, ready, attempted, demonstrated, not demonstrated, under review, appealed, and waived competency states with student-facing labels and policy trace IDs.",
+    trace: "REQ-061:competency-state-display"
+  }
+];
 
 export type CompetencyGraphNode = {
   id: string;

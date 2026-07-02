@@ -10,6 +10,8 @@ import {
   canonicalEvents,
   competencyGraphNodes,
   competencyGraphTraceEvidence,
+  competencyStateCatalog,
+  competencyStateTraceEvidence,
   competencyFirstProgressPolicy,
   courseVisibilityTraceEvidence,
   courseProgramCompletionTraceEvidence,
@@ -167,6 +169,10 @@ describe("App", () => {
     expect(dashboardCompetencyGraph.getAllByText("Network security foundations").length).toBeGreaterThan(0);
     expect(dashboardCompetencyGraph.getAllByText("Apply least privilege").length).toBeGreaterThan(0);
     expect(dashboardCompetencyGraph.getByText(/Linux Foundations prerequisite evidence must be demonstrated first/i)).toBeInTheDocument();
+    const dashboardStateCatalog = within(dashboardCompetencyGraph.getByRole("region", { name: /REQ-061 competency state catalog/i }));
+    for (const state of ["not started", "learning", "ready", "attempted", "demonstrated", "not demonstrated", "under review", "appealed", "waived"]) {
+      expect(dashboardStateCatalog.getAllByText(state, { exact: true }).length).toBeGreaterThan(0);
+    }
     expect(screen.getByRole("heading", { name: /^student support$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^student support teams$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /messages/i })).toBeInTheDocument();
@@ -397,6 +403,29 @@ describe("App", () => {
       "REQ-057:competency-status"
     ]);
     expect(competencyGraphTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(competencyStateCatalog.map((item) => item.state)).toEqual([
+      "Not Started",
+      "Learning",
+      "Ready",
+      "Attempted",
+      "Demonstrated",
+      "Not Demonstrated",
+      "Under Review",
+      "Appealed",
+      "Waived"
+    ]);
+    expect(competencyStateCatalog.map((item) => item.trace)).toEqual([
+      "REQ-061:not-started",
+      "REQ-061:learning",
+      "REQ-061:ready",
+      "REQ-061:attempted",
+      "REQ-061:demonstrated",
+      "REQ-061:not-demonstrated",
+      "REQ-061:under-review",
+      "REQ-061:appealed",
+      "REQ-061:waived"
+    ]);
+    expect(competencyStateTraceEvidence.map((item) => item.trace)).toEqual(["REQ-061:competency-state-display"]);
     expect(courseProgramCompletionTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-050:per-course-contribution",
       "REQ-050:course-workspace-impact"
@@ -466,6 +495,7 @@ describe("App", () => {
     expect(competencyGraph.getByText("REQ-057:competency-nodes")).toBeInTheDocument();
     expect(competencyGraph.getByText("REQ-057:competency-relationships")).toBeInTheDocument();
     expect(competencyGraph.getByText("REQ-057:competency-status")).toBeInTheDocument();
+    expect(competencyGraph.getByText("REQ-061:competency-state-display")).toBeInTheDocument();
 
     const blockersPanel = within(screen.getByRole("region", { name: /degree plan blockers/i }));
     expect(blockersPanel.getByRole("heading", { name: /blocked requirements/i })).toBeInTheDocument();
