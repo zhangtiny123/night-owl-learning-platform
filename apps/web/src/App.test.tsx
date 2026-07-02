@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 import {
+  accelerationDecisionTraceEvidence,
   auditEvents,
   academicActionAuditEvidence,
   apiFirstBackendApiEvidence,
@@ -226,6 +227,37 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
     expect((await screen.findAllByText(/degree_plan.acceleration_requested/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/course:cloud-operations/i).length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ["approve", /approve acceleration request/i, "Approved", "degree_plan.acceleration_approved"],
+    ["deny", /deny acceleration request/i, "Denied", "degree_plan.acceleration_denied"],
+    ["modify", /modify acceleration request/i, "Modified", "degree_plan.acceleration_modified"]
+  ])("lets mentors %s acceleration requests", async (_decision, buttonName, status, eventType) => {
+    expect(accelerationDecisionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-053:mentor-acceleration-decisions"
+    ]);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /request course acceleration/i }));
+    expect(await screen.findByText(/mentor review requested/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    const review = within(await screen.findByRole("region", { name: /REQ-053 mentor acceleration request review/i }));
+    expect(review.getByRole("heading", { name: /acceleration request review/i })).toBeInTheDocument();
+    expect(review.getByText(/Cloud Deployment and Operations/i)).toBeInTheDocument();
+    expect(review.getByText("REQ-053:mentor-acceleration-decisions")).toBeInTheDocument();
+
+    fireEvent.click(review.getByRole("button", { name: buttonName }));
+    expect(await review.findByText(status)).toBeInTheDocument();
+    expect(review.getByRole("button", { name: /approve acceleration request/i })).toBeDisabled();
+    expect(review.getByRole("button", { name: /deny acceleration request/i })).toBeDisabled();
+    expect(review.getByRole("button", { name: /modify acceleration request/i })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    expect((await screen.findAllByText(eventType)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/mentor:Morgan - course:cloud-operations/i).length).toBeGreaterThan(0);
   });
 
   it("renders the dedicated Degree Plan screen and traces REQ-048", async () => {

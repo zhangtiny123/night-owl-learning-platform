@@ -26,6 +26,8 @@
         "degree_plan.course_completed",
         "degree_plan.acceleration_requested",
         "degree_plan.acceleration_approved",
+        "degree_plan.acceleration_denied",
+        "degree_plan.acceleration_modified",
         "course.opened",
         "learning_unit.started",
         "learning_unit.completed",

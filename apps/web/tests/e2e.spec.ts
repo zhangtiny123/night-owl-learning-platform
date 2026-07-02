@@ -112,6 +112,27 @@ test("student can request an eligible course add after planned term work is comp
   await expect(page.getByText("student:Avery - course:cloud-operations", { exact: true }).first()).toBeVisible();
 });
 
+test("mentor can approve acceleration requests", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /request course acceleration/i }).click();
+  await page.getByRole("button", { name: /^mentor$/i }).click();
+
+  const review = page.getByRole("region", { name: /REQ-053 mentor acceleration request review/i });
+  await expect(review).toBeVisible();
+  await expect(review).toContainText("Cloud Deployment and Operations");
+  await expect(review.getByText("REQ-053:mentor-acceleration-decisions", { exact: true })).toBeVisible();
+  await expect(review.getByRole("button", { name: /deny acceleration request/i })).toBeVisible();
+  await expect(review.getByRole("button", { name: /modify acceleration request/i })).toBeVisible();
+
+  await review.getByRole("button", { name: /approve acceleration request/i }).click();
+  await expect(review.getByText("Approved", { exact: true })).toBeVisible();
+  await expect(review.getByRole("button", { name: /approve acceleration request/i })).toBeDisabled();
+
+  await page.getByRole("button", { name: /^admin$/i }).click();
+  await expect(page.getByText("degree_plan.acceleration_approved", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("mentor:Morgan - course:cloud-operations", { exact: true }).first()).toBeVisible();
+});
+
 test("student can review the dedicated Degree Plan screen", async ({ page }) => {
   await page.goto("/student/degree-plan");
   await expect(page.getByRole("heading", { name: /^degree plan$/i })).toBeVisible();

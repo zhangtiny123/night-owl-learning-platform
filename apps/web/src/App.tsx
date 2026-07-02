@@ -38,6 +38,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { openEdxLearningContentGateway, type CourseOutline } from "./data/learningContentGateway";
 import {
+  accelerationDecisionTraceEvidence,
   analyticsHealth,
   academicOperationsAdministrators,
   academicActionAuditEvidence,
@@ -99,6 +100,7 @@ import {
 } from "./data/mockPlatform";
 import {
   fetchPlatformServerState,
+  decideAccelerationRequest,
   finalizeAssessmentResult as finalizeAssessmentResultOnServer,
   getInitialPlatformServerState,
   optimisticallyRequestCourseAcceleration,
@@ -106,6 +108,8 @@ import {
   platformServerStateTraceEvidence,
   requestCourseAcceleration,
   submitAssessmentArtifacts as submitAssessmentArtifactsOnServer,
+  type AccelerationDecision,
+  type AccelerationRequest,
   type PlatformServerState
 } from "./data/platformServerState";
 import { createNightOwlQueryClient } from "./queryClient";
@@ -199,9 +203,9 @@ const roleAssignments = [
 type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info";
 
 function statusTone(status: string): BadgeTone {
-  if (["Active", "Completed", "Demonstrated", "Enabled", "Passed", "On track", "Published", "Ready", "Ready for Assessment", "Resolved"].includes(status)) return "success";
-  if (["Blocked", "Disabled", "Needs outreach", "Revision Needed"].includes(status)) return "danger";
-  if (["Assessment in Progress", "Draft", "In Review", "Needs Review", "Open", "Planned", "Ready for Evaluation", "Review", "Scheduled", "Submitted", "Testing", "Under Review"].includes(status)) return "warning";
+  if (["Active", "Approved", "Completed", "Demonstrated", "Enabled", "Passed", "On track", "Published", "Ready", "Ready for Assessment", "Resolved"].includes(status)) return "success";
+  if (["Blocked", "Denied", "Disabled", "Needs outreach", "Revision Needed"].includes(status)) return "danger";
+  if (["Assessment in Progress", "Draft", "In Review", "Needs Review", "Open", "Pending", "Planned", "Ready for Evaluation", "Review", "Scheduled", "Submitted", "Testing", "Under Review"].includes(status)) return "warning";
   return "info";
 }
 
@@ -349,6 +353,12 @@ function AppWorkspace() {
       queryClient.setQueryData(platformServerStateQueryKey, updatedState);
     }
   });
+  const accelerationDecisionMutation = useMutation({
+    mutationFn: decideAccelerationRequest,
+    onSuccess: (updatedState) => {
+      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
+    }
+  });
   const activeRole = getRoleFromPath(currentPath);
   const activeNavItem = useMemo(
     () => roleNavigation[activeRole].find((item) => isActivePath(currentPath, item.path)) ?? roleNavigation[activeRole][0],
@@ -382,6 +392,14 @@ function AppWorkspace() {
   function finalizeAssessmentResult(submissionId: string) {
     finalizeAssessmentMutation.mutate(submissionId);
   }
+
+  function decideAcceleration(requestId: string, decision: AccelerationDecision) {
+    accelerationDecisionMutation.mutate({ decision, requestId });
+  }
+
+  const requestedAccelerationCourseIds = platformState.accelerationRequests
+    .filter((request) => request.status === "Pending")
+    .map((request) => request.requestedCourseId);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -427,7 +445,9 @@ function AppWorkspace() {
                 auditEvents={platformState.auditEvents}
                 canonicalEvents={platformState.canonicalEvents}
                 accelerationRequests={platformState.accelerationRequests}
+                requestedAccelerationCourseIds={requestedAccelerationCourseIds}
                 currentPath={currentPath}
+                onDecideAcceleration={decideAcceleration}
                 onFinalizeAssessment={finalizeAssessmentResult}
                 onNavigate={navigate}
                 onRequestAcceleration={requestAcceleration}
@@ -575,20 +595,24 @@ function Workspace({
   auditEvents,
   canonicalEvents,
   currentPath,
+  onDecideAcceleration,
   onFinalizeAssessment,
   onNavigate,
   onRequestAcceleration,
+  requestedAccelerationCourseIds,
   onSubmitAssessment,
   role,
   submissions
 }: {
-  accelerationRequests: string[];
+  accelerationRequests: AccelerationRequest[];
   auditEvents: AuditLogEvent[];
   canonicalEvents: CanonicalEvent[];
   currentPath: string;
+  onDecideAcceleration: (requestId: string, decision: AccelerationDecision) => void;
   onFinalizeAssessment: (submissionId: string) => void;
   onNavigate: (path: string) => void;
   onRequestAcceleration: (courseId: string) => void;
+  requestedAccelerationCourseIds: string[];
   onSubmitAssessment: (submissionId: string) => void;
   role: Role;
   submissions: AssessmentSubmission[];
@@ -598,14 +622,14 @@ function Workspace({
       <section className="min-w-0 space-y-5" aria-label={`${roleLabels[role]} workspace`}>
         {role === "student" ? (
           <StudentWorkspace
-            accelerationRequests={accelerationRequests}
+            accelerationRequests={requestedAccelerationCourseIds}
             currentPath={currentPath}
             onNavigate={onNavigate}
             onRequestAcceleration={onRequestAcceleration}
             submissions={submissions}
           />
         ) : null}
-        {role === "mentor" ? <MentorWorkspace /> : null}
+        {role === "mentor" ? <MentorWorkspace accelerationRequests={accelerationRequests} onDecideAcceleration={onDecideAcceleration} /> : null}
         {role === "instructor" ? <InstructorWorkspace /> : null}
         {role === "author" ? <CurriculumAuthorWorkspace /> : null}
         {role === "evaluator" ? <EvaluatorWorkspace onFinalizeAssessment={onFinalizeAssessment} submissions={submissions} /> : null}
@@ -1883,7 +1907,13 @@ function RoleSpecificToolsPanel({ roles }: { roles: string[] }) {
   );
 }
 
-function MentorWorkspace() {
+function MentorWorkspace({
+  accelerationRequests,
+  onDecideAcceleration
+}: {
+  accelerationRequests: AccelerationRequest[];
+  onDecideAcceleration: (requestId: string, decision: AccelerationDecision) => void;
+}) {
   const [riskFilter, setRiskFilter] = useState("All risks");
   const [sortBy, setSortBy] = useState("risk");
   const [onlyInactive, setOnlyInactive] = useState(false);
@@ -1916,6 +1946,76 @@ function MentorWorkspace() {
         </div>
       </Panel>
       <RoleSpecificToolsPanel roles={["Mentor"]} />
+      <Panel aria-label="REQ-053 mentor acceleration request review">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Acceleration request review</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Mentor decisions can approve the requested course, deny it, or modify the acceleration path before the term plan changes.
+            </p>
+          </div>
+          <Badge tone={accelerationRequests.some((request) => request.status === "Pending") ? "warning" : "info"}>
+            {accelerationRequests.filter((request) => request.status === "Pending").length} pending
+          </Badge>
+        </div>
+        <div className="mt-4 space-y-3">
+          {accelerationRequests.length > 0 ? (
+            accelerationRequests.map((request) => {
+              const decisionDisabled = request.status !== "Pending";
+
+              return (
+                <article className="rounded-md border border-border p-4" key={request.id}>
+                  <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-primary">{request.student}</p>
+                      <h3 className="mt-1 font-bold">{request.requestedCourse}</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">{request.requestedTerm} requested {request.submittedAt}</p>
+                      {request.mentorNote ? <p className="mt-2 text-sm">{request.mentorNote}</p> : null}
+                    </div>
+                    <Badge tone={statusTone(request.status)}>{request.status}</Badge>
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <Button
+                      disabled={decisionDisabled}
+                      onClick={() => onDecideAcceleration(request.id, "approve")}
+                      variant="secondary"
+                    >
+                      <CheckCircle2 size={16} aria-hidden="true" />Approve acceleration request
+                    </Button>
+                    <Button
+                      disabled={decisionDisabled}
+                      onClick={() => onDecideAcceleration(request.id, "deny")}
+                      variant="secondary"
+                    >
+                      <X size={16} aria-hidden="true" />Deny acceleration request
+                    </Button>
+                    <Button
+                      disabled={decisionDisabled}
+                      onClick={() => onDecideAcceleration(request.id, "modify")}
+                      variant="secondary"
+                    >
+                      <CalendarCheck size={16} aria-hidden="true" />Modify acceleration request
+                    </Button>
+                  </div>
+                </article>
+              );
+            })
+          ) : (
+            <StatusState title="No acceleration requests">
+              New student acceleration requests will appear here for mentor review.
+            </StatusState>
+          )}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {accelerationDecisionTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </Panel>
       <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]" aria-label="Mentor degree progress and term planning">
         <Panel>
           <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">

@@ -12,8 +12,23 @@ import {
   type CanonicalEventType
 } from "../events/canonicalEvents";
 
+export type AccelerationDecision = "approve" | "deny" | "modify";
+export type AccelerationRequestStatus = "Pending" | "Approved" | "Denied" | "Modified";
+export type AccelerationRequest = {
+  id: string;
+  requestedCourseId: string;
+  requestedCourse: string;
+  requestedTerm: string;
+  status: AccelerationRequestStatus;
+  student: string;
+  submittedAt: string;
+  mentorDecision?: string;
+  mentorNote?: string;
+  updatedAt?: string;
+};
+
 export type PlatformServerState = {
-  accelerationRequests: string[];
+  accelerationRequests: AccelerationRequest[];
   auditEvents: AuditLogEvent[];
   canonicalEvents: CanonicalEvent[];
   submissions: AssessmentSubmission[];
@@ -32,7 +47,7 @@ let serverState = clonePlatformServerState(initialPlatformServerState);
 
 function clonePlatformServerState(state: PlatformServerState): PlatformServerState {
   return {
-    accelerationRequests: [...state.accelerationRequests],
+    accelerationRequests: state.accelerationRequests.map((request) => ({ ...request })),
     auditEvents: state.auditEvents.map((event) => ({ ...event })),
     canonicalEvents: state.canonicalEvents.map((event) => ({ ...event })),
     submissions: state.submissions.map((submission) => ({
@@ -111,12 +126,72 @@ export async function submitAssessmentArtifacts(submissionId: string) {
 }
 
 export async function requestCourseAcceleration(courseId: string) {
+  const request: AccelerationRequest = {
+    id: `acceleration-${courseId}`,
+    requestedCourseId: courseId,
+    requestedCourse: courseId === "cloud-operations" ? "Cloud Deployment and Operations" : courseId,
+    requestedTerm: "Current term acceleration",
+    status: "Pending",
+    student: "Avery Johnson",
+    submittedAt: "2026-07-02 11:18 AM ET"
+  };
+
   serverState = recordAuditEvents(
     {
       ...serverState,
-      accelerationRequests: Array.from(new Set([...serverState.accelerationRequests, courseId]))
+      accelerationRequests: [
+        request,
+        ...serverState.accelerationRequests.filter((existingRequest) => existingRequest.requestedCourseId !== courseId)
+      ]
     },
     [{ event: "degree_plan.acceleration_requested", actor: "student:Avery", subject: `course:${courseId}` }]
+  );
+
+  return clonePlatformServerState(serverState);
+}
+
+export async function decideAccelerationRequest(input: { decision: AccelerationDecision; requestId: string }) {
+  const eventByDecision: Record<AccelerationDecision, CanonicalEventType> = {
+    approve: "degree_plan.acceleration_approved",
+    deny: "degree_plan.acceleration_denied",
+    modify: "degree_plan.acceleration_modified"
+  };
+  const statusByDecision: Record<AccelerationDecision, AccelerationRequestStatus> = {
+    approve: "Approved",
+    deny: "Denied",
+    modify: "Modified"
+  };
+  const noteByDecision: Record<AccelerationDecision, string> = {
+    approve: "Approved for current-term course add after readiness evidence review.",
+    deny: "Denied until current-term blockers and assessment evidence are resolved.",
+    modify: "Modified to next-term preview with mentor check-in before current-term add."
+  };
+
+  const targetRequest = serverState.accelerationRequests.find((request) => request.id === input.requestId);
+
+  serverState = recordAuditEvents(
+    {
+      ...serverState,
+      accelerationRequests: serverState.accelerationRequests.map((request) =>
+        request.id === input.requestId
+          ? {
+              ...request,
+              mentorDecision: statusByDecision[input.decision],
+              mentorNote: noteByDecision[input.decision],
+              requestedTerm: input.decision === "modify" ? "Next term acceleration preview" : request.requestedTerm,
+              status: statusByDecision[input.decision],
+              updatedAt: "2026-07-02 11:27 AM ET"
+            }
+          : request
+      )
+    },
+    [
+      {
+        event: eventByDecision[input.decision],
+        actor: "mentor:Morgan",
+        subject: targetRequest ? `course:${targetRequest.requestedCourseId}` : input.requestId
+      }
+    ]
   );
 
   return clonePlatformServerState(serverState);
@@ -157,9 +232,22 @@ export async function finalizeAssessmentResult(submissionId: string) {
 
 export function optimisticallyRequestCourseAcceleration(state: PlatformServerState | undefined, courseId: string) {
   const currentState = state ?? clonePlatformServerState(initialPlatformServerState);
+  const request: AccelerationRequest = {
+    id: `acceleration-${courseId}`,
+    requestedCourseId: courseId,
+    requestedCourse: courseId === "cloud-operations" ? "Cloud Deployment and Operations" : courseId,
+    requestedTerm: "Current term acceleration",
+    status: "Pending",
+    student: "Avery Johnson",
+    submittedAt: "Pending sync"
+  };
+
   return {
     ...currentState,
-    accelerationRequests: Array.from(new Set([...currentState.accelerationRequests, courseId]))
+    accelerationRequests: [
+      request,
+      ...currentState.accelerationRequests.filter((existingRequest) => existingRequest.requestedCourseId !== courseId)
+    ]
   };
 }
 
