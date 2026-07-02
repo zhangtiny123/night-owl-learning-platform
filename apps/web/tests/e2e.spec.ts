@@ -7,6 +7,7 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page.getByRole("button", { name: "Schedule", exact: true })).toBeVisible();
   await expect(page.getByText(/online student in a competency-based degree program/i)).toBeVisible();
   await expect(page.getByText(/remaining requirements for an online competency-based degree program/i)).toBeVisible();
+  await expect(page.getByText("Contributes 20% of program completion (4 of 20 CUs)").first()).toBeVisible();
   const coreStatePerformance = page.getByRole("region", { name: /REQ-046 dashboard core student state performance/i });
   await expect(coreStatePerformance).toBeVisible();
   await expect(coreStatePerformance.getByText(/within budget/i)).toBeVisible();
@@ -104,13 +105,17 @@ test("student can review the dedicated Degree Plan screen", async ({ page }) => 
   await expect(requirements.getByText("REQ-048:completion-planning", { exact: true })).toBeVisible();
   await expect(requirements.getByText("REQ-049:grouped-degree-plan", { exact: true })).toBeVisible();
   await expect(requirements.getByText("REQ-049:course-group-detail", { exact: true })).toBeVisible();
+  await expect(requirements.getByText("REQ-050:per-course-contribution", { exact: true })).toBeVisible();
+  await expect(requirements.getByText("REQ-050:course-workspace-impact", { exact: true })).toBeVisible();
 
   const groupedPlan = page.getByRole("region", { name: /REQ-049 grouped full degree plan/i });
   await groupedPlan.scrollIntoViewIfNeeded();
   await expect(groupedPlan).toBeVisible();
   await expect(groupedPlan.getByRole("region", { name: /completed courses/i })).toContainText("Network and Security Foundations");
+  await expect(groupedPlan.getByRole("region", { name: /completed courses/i })).toContainText("15% of program");
   await expect(groupedPlan.getByRole("region", { name: /in-progress courses/i })).toContainText("Linux Foundations");
   await expect(groupedPlan.getByRole("region", { name: /in-progress courses/i })).toContainText("Cloud Architecture");
+  await expect(groupedPlan.getByRole("region", { name: /in-progress courses/i })).toContainText("20% of program");
   await expect(groupedPlan.getByRole("region", { name: /planned courses/i })).toContainText("Cloud Deployment and Operations");
   await expect(groupedPlan.getByRole("region", { name: /blocked courses/i })).toContainText("Managing Cloud Security");
   await expect(groupedPlan.getByRole("region", { name: /remaining courses/i })).toContainText("Data Management Foundations");
@@ -170,6 +175,13 @@ test("student can open an active course from dashboard and degree plan", async (
   await expect(page.getByText(/gateway: open edx adapter/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /learning resources/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /assessment requirements/i })).toBeVisible();
+  const courseContribution = page.getByRole("region", { name: /REQ-050 course program completion contribution/i });
+  await expect(courseContribution).toBeVisible();
+  await expect(courseContribution).toContainText("This course contributes 20% of B.S. Cloud Computing completion");
+  await expect(courseContribution).toContainText("4 of 20 CUs");
+  await expect(courseContribution).toContainText("Completing this current-term course adds its full competency-unit share");
+  await expect(courseContribution).toContainText("REQ-050:per-course-contribution");
+  await expect(courseContribution).toContainText("REQ-050:course-workspace-impact");
   await expect(page.getByRole("heading", { name: /assessment result: sub-1042/i })).toBeVisible();
   await expect(page.getByText(/competency evidence/i)).toBeVisible();
   await expect(page.getByRole("button", { name: /view coaching report/i })).toBeVisible();

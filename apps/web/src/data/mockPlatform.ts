@@ -306,6 +306,19 @@ export const degreePlanGroupingTraceEvidence = [
   }
 ];
 
+export const courseProgramCompletionTraceEvidence = [
+  {
+    capability: "Per-course completion contribution",
+    evidence: "Degree Plan screen shows each course's competency-unit share of total program completion so students can compare how every requirement moves the degree forward.",
+    trace: "REQ-050:per-course-contribution"
+  },
+  {
+    capability: "Course workspace completion impact",
+    evidence: "Course workspace shows the selected course's program-completion contribution, requirement status, term, and current completion impact.",
+    trace: "REQ-050:course-workspace-impact"
+  }
+];
+
 export const selfPacedAcceleration = {
   headline: "Self-paced acceleration",
   summary: "Students who already know the material can prove readiness, skip optional practice, and pull an eligible course forward.",

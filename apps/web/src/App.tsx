@@ -53,11 +53,13 @@ import {
   dashboardCoreStudentStateTraceEvidence,
   degreePlanGroupingTraceEvidence,
   type AssessmentSubmission,
+  type DegreePlanStatus,
   assessments,
   auditEvents,
   blockers,
   competencyBasedProgression,
   competencyFirstProgressPolicy,
+  courseProgramCompletionTraceEvidence,
   courses,
   degreePlan,
   degreePlanTraceEvidence,
@@ -197,6 +199,32 @@ function statusTone(status: string) {
   if (["Blocked", "Disabled", "Needs outreach", "Revision Needed"].includes(status)) return "danger";
   if (["Assessment in Progress", "Draft", "In Review", "Needs Review", "Open", "Planned", "Ready for Evaluation", "Review", "Scheduled", "Submitted", "Testing", "Under Review"].includes(status)) return "warning";
   return "info";
+}
+
+const totalProgramCredits = degreePlan.reduce((sum, item) => sum + item.credits, 0);
+
+function getCourseProgramContribution(courseId: string) {
+  const requirement = degreePlan.find((item) => item.id === courseId);
+  if (!requirement) return null;
+
+  const percent = Math.round((requirement.credits / totalProgramCredits) * 100);
+  const earnedCredits = requirement.status === "Completed" ? requirement.credits : 0;
+  const earnedPercent = requirement.status === "Completed" ? percent : 0;
+
+  return {
+    earnedCredits,
+    earnedPercent,
+    percent,
+    requirement
+  };
+}
+
+function getCompletionImpact(status: DegreePlanStatus) {
+  if (status === "Completed") return "Already counted in completed program progress.";
+  if (status === "Active") return "Completing this current-term course adds its full competency-unit share to program completion.";
+  if (status === "Blocked") return "This contribution is paused until the blocker is cleared.";
+  if (status === "Planned") return "This planned course contributes when it is pulled into an active term and completed.";
+  return "This remaining course contributes after it is scheduled and completed.";
 }
 
 type DashboardState = "ready" | "loading" | "empty" | "error" | "degraded";
@@ -1166,13 +1194,18 @@ function DegreePlanRequirements({
                 <div className="mt-3 divide-y divide-border">
                   {groupCourses.map((item) => {
                     const courseAvailable = courses.some((course) => course.id === item.id);
+                    const contribution = getCourseProgramContribution(item.id);
                     return (
-                      <article className="grid gap-3 py-3 md:grid-cols-[minmax(0,1fr)_140px_120px_120px_56px] md:items-center" key={item.id}>
+                      <article className="grid gap-3 py-3 md:grid-cols-[minmax(0,1fr)_140px_150px_120px_120px_56px] md:items-center" key={item.id}>
                         <div>
                           <p className="font-semibold">{item.course}</p>
                           {item.blocker ? <p className="mt-1 text-xs text-danger">{item.blocker}</p> : null}
                         </div>
                         <p className="text-sm text-muted-foreground">{item.term}</p>
+                        <div className="text-sm">
+                          <p className="font-semibold">{contribution?.percent ?? 0}% of program</p>
+                          <p className="text-xs text-muted-foreground">{item.credits} of {totalProgramCredits} CUs</p>
+                        </div>
                         <p className="text-sm">{item.credits} CUs</p>
                         <Badge className="w-fit" tone={statusTone(item.status)}>{degreePlanDisplayStatus(item.status)}</Badge>
                         <div className="md:justify-self-end">
@@ -1202,7 +1235,7 @@ function DegreePlanRequirements({
       </section>
       {showTraceEvidence ? (
         <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-048 and REQ-049 degree plan trace evidence">
-          {[...degreePlanTraceEvidence, ...degreePlanGroupingTraceEvidence].map((item) => (
+          {[...degreePlanTraceEvidence, ...degreePlanGroupingTraceEvidence, ...courseProgramCompletionTraceEvidence].map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
@@ -1473,6 +1506,7 @@ function StudentCourseWorkspace({
   const resources = outline.sections.flatMap((section) => section.units.flatMap((unit) => unit.resources));
   const courseSubmissions = submissions.filter((submission) => submission.courseId === course.id);
   const accelerationRequested = requestedAccelerationCourseIds.includes(selfPacedAcceleration.readyCourseId);
+  const programContribution = getCourseProgramContribution(course.id);
 
   return (
     <>
@@ -1495,6 +1529,34 @@ function StudentCourseWorkspace({
           <Badge tone="neutral">{outline.providerCourseKey}</Badge>
         </div>
       </Panel>
+      {programContribution ? (
+        <section className="rounded-md border border-border p-4" aria-label="REQ-050 course program completion contribution">
+          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+            <div>
+              <h2 className="text-xl font-bold">Program completion contribution</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                This course contributes {programContribution.percent}% of {student.program} completion through {programContribution.requirement.credits} of {totalProgramCredits} total competency units.
+              </p>
+            </div>
+            <Badge tone={statusTone(programContribution.requirement.status)}>{degreePlanDisplayStatus(programContribution.requirement.status)}</Badge>
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-4">
+            <DashboardMetric label="Program share" value={`${programContribution.percent}%`} detail={`${programContribution.requirement.credits} of ${totalProgramCredits} CUs`} />
+            <DashboardMetric label="Earned now" value={`${programContribution.earnedPercent}%`} detail={`${programContribution.earnedCredits} CUs counted`} />
+            <DashboardMetric label="Requirement term" value={programContribution.requirement.term} detail={programContribution.requirement.blocker ?? "No blocker"} />
+            <DashboardMetric label="Completion impact" value={degreePlanDisplayStatus(programContribution.requirement.status)} detail={getCompletionImpact(programContribution.requirement.status)} />
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            {courseProgramCompletionTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border p-3" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
       <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]" aria-label="Course requirements and actions">
         <Panel>
           <h2 className="text-xl font-bold">Competency mastery</h2>
@@ -2720,26 +2782,32 @@ function CourseAndPlan({
             ))}
           </div>
           <div className="mt-4 space-y-3">
-            {degreePlan.map((item) => (
-              <div className="flex items-center justify-between gap-3 border-b border-border pb-3 last:border-0" key={item.course}>
-                <div>
-                  <p className="font-semibold">{item.course}</p>
-                  <p className="text-sm text-muted-foreground">{item.credits} competency units - {item.term}{item.blocker ? ` - ${item.blocker}` : ""}</p>
+            {degreePlan.map((item) => {
+              const contribution = getCourseProgramContribution(item.id);
+              return (
+                <div className="flex items-center justify-between gap-3 border-b border-border pb-3 last:border-0" key={item.course}>
+                  <div>
+                    <p className="font-semibold">{item.course}</p>
+                    <p className="text-sm text-muted-foreground">{item.credits} competency units - {item.term}{item.blocker ? ` - ${item.blocker}` : ""}</p>
+                    <p className="mt-1 text-sm font-semibold text-foreground">
+                      Contributes {contribution?.percent ?? 0}% of program completion ({item.credits} of {totalProgramCredits} CUs)
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Badge tone={statusTone(item.status)}>{item.status}</Badge>
+                    {courses.some((course) => course.id === item.id) ? (
+                      <Button
+                        aria-label={`Open ${item.course}`}
+                        onClick={() => onNavigate?.(`/student/courses/${item.id}`)}
+                        variant="ghost"
+                      >
+                        <ArrowRight size={16} aria-hidden="true" />
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <Badge tone={statusTone(item.status)}>{item.status}</Badge>
-                  {courses.some((course) => course.id === item.id) ? (
-                    <Button
-                      aria-label={`Open ${item.course}`}
-                      onClick={() => onNavigate?.(`/student/courses/${item.id}`)}
-                      variant="ghost"
-                    >
-                      <ArrowRight size={16} aria-hidden="true" />
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </Panel>
         <Panel>

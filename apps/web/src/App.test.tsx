@@ -7,6 +7,7 @@ import {
   apiFirstBackendApiEvidence,
   canonicalEvents,
   competencyFirstProgressPolicy,
+  courseProgramCompletionTraceEvidence,
   currentTermCourseSummaryTraceEvidence,
   dashboardNoncriticalServiceTraceEvidence,
   dashboardCoreStudentStatePerformance,
@@ -79,6 +80,8 @@ describe("App", () => {
     expect(personalizedDashboard.getByText(/REQ-045:assessment-state-targeting/i)).toBeInTheDocument();
     expect(screen.getByText(/assessment: submitted/i)).toBeInTheDocument();
     expect(screen.getByText(/remaining requirements for an online competency-based degree program/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/contributes 20% of program completion \(4 of 20 CUs\)/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/contributes 15% of program completion \(3 of 20 CUs\)/i).length).toBeGreaterThan(0);
     const termSummary = within(screen.getByRole("region", { name: /REQ-040 current term course summary/i }));
     expect(termSummary.getByRole("heading", { name: /current term course summary/i })).toBeInTheDocument();
     expect(termSummary.getByText("Term start date")).toBeInTheDocument();
@@ -136,6 +139,15 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /learning resources/i })).toBeInTheDocument();
     expect(screen.getByText(/architecture assessment rubric/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /assessment requirements/i })).toBeInTheDocument();
+    const courseContribution = within(screen.getByRole("region", { name: /REQ-050 course program completion contribution/i }));
+    expect(courseContribution.getByRole("heading", { name: /program completion contribution/i })).toBeInTheDocument();
+    expect(courseContribution.getByText(/this course contributes 20% of B\.S\. Cloud Computing completion/i)).toBeInTheDocument();
+    expect(courseContribution.getByText("Program share")).toBeInTheDocument();
+    expect(courseContribution.getByText("20%")).toBeInTheDocument();
+    expect(courseContribution.getByText("4 of 20 CUs")).toBeInTheDocument();
+    expect(courseContribution.getByText(/completing this current-term course adds its full competency-unit share/i)).toBeInTheDocument();
+    expect(courseContribution.getByText(/REQ-050:per-course-contribution/i)).toBeInTheDocument();
+    expect(courseContribution.getByText(/REQ-050:course-workspace-impact/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /assessment result: sub-1042/i })).toBeInTheDocument();
     expect(screen.getByText(/competency evidence/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /view coaching report/i })).toBeInTheDocument();
@@ -163,6 +175,11 @@ describe("App", () => {
   });
 
   it("renders the dedicated Degree Plan screen and traces REQ-048", async () => {
+    expect(courseProgramCompletionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-050:per-course-contribution",
+      "REQ-050:course-workspace-impact"
+    ]);
+    expect(courseProgramCompletionTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(degreePlanTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-048:requirement-status",
       "REQ-048:blocker-actions",
@@ -197,14 +214,18 @@ describe("App", () => {
     expect(requirements.getByText(/REQ-048:completion-planning/i)).toBeInTheDocument();
     expect(requirements.getByText(/REQ-049:grouped-degree-plan/i)).toBeInTheDocument();
     expect(requirements.getByText(/REQ-049:course-group-detail/i)).toBeInTheDocument();
+    expect(requirements.getByText(/REQ-050:per-course-contribution/i)).toBeInTheDocument();
+    expect(requirements.getByText(/REQ-050:course-workspace-impact/i)).toBeInTheDocument();
 
     const groupedPlan = within(screen.getByRole("region", { name: /REQ-049 grouped full degree plan/i }));
     const completedCourses = within(groupedPlan.getByRole("region", { name: /completed courses/i }));
     expect(completedCourses.getByText(/network and security foundations/i)).toBeInTheDocument();
+    expect(completedCourses.getByText(/15% of program/i)).toBeInTheDocument();
     expect(completedCourses.getAllByText(/^completed$/i).length).toBeGreaterThan(0);
     const inProgressCourses = within(groupedPlan.getByRole("region", { name: /in-progress courses/i }));
     expect(inProgressCourses.getByText("Linux Foundations", { exact: true })).toBeInTheDocument();
     expect(inProgressCourses.getByText(/cloud architecture/i)).toBeInTheDocument();
+    expect(inProgressCourses.getByText(/20% of program/i)).toBeInTheDocument();
     expect(inProgressCourses.getAllByText(/in progress/i)).toHaveLength(2);
     const plannedCourses = within(groupedPlan.getByRole("region", { name: /planned courses/i }));
     expect(plannedCourses.getByText(/cloud deployment and operations/i)).toBeInTheDocument();
