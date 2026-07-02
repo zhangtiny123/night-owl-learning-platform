@@ -27,6 +27,8 @@ import {
   degreePlan,
   degreePlanTraceEvidence,
   exceptionalCompetencyReviews,
+  facultyEvidenceDetails,
+  facultyEvidenceTraceEvidence,
   calculateProgressSummary,
   getCoreStudentDashboardState,
   humanSupportRoleTools,
@@ -863,6 +865,19 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /assessment faculty teams/i })).toBeInTheDocument();
     expect(screen.getByText(/cloud assessment faculty/i)).toBeInTheDocument();
     expect(screen.getAllByText(/rubric calibration/i).length).toBeGreaterThan(0);
+    const facultyEvidence = within(screen.getByRole("region", { name: /REQ-066 faculty evidence detail review/i }));
+    expect(facultyEvidence.getByRole("heading", { name: /faculty evidence detail review/i })).toBeInTheDocument();
+    expect(facultyEvidence.getByText(/source evidence, attempts, rubric outcomes, and state-change history/i)).toBeInTheDocument();
+    expect(facultyEvidence.getAllByText("SUB-1042").length).toBeGreaterThan(0);
+    expect(facultyEvidence.getByText(/architecture-diagram\.pdf, tradeoff-analysis\.docx/i)).toBeInTheDocument();
+    expect(facultyEvidence.getByText(/attempt 1:/i)).toBeInTheDocument();
+    expect(facultyEvidence.getByText(/assessment-vendor-rubric/i)).toBeInTheDocument();
+    expect(facultyEvidence.getAllByText(/Design resilient workloads/i).length).toBeGreaterThan(0);
+    expect(facultyEvidence.getByText(/3\/4 - cloud\.resilience/i)).toBeInTheDocument();
+    expect(facultyEvidence.getByText(/Ready for Assessment to Assessment in Progress/i)).toBeInTheDocument();
+    expect(facultyEvidence.getByText("REQ-066:detailed-evidence")).toBeInTheDocument();
+    expect(facultyEvidence.getByText("REQ-066:attempts-rubric-results")).toBeInTheDocument();
+    expect(facultyEvidence.getByText("REQ-066:historical-state-changes")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: /instructor learner filters/i })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^assessment$/i), { target: { value: "Failed attempt" } });
     expect(screen.getByText(/sam rivera/i)).toBeInTheDocument();
@@ -962,6 +977,26 @@ describe("App", () => {
     expect(screen.getByText(/cached course outline fallback - active/i)).toBeInTheDocument();
     expect(screen.getByText(/course_resource_day, learning_activity_event/i)).toBeInTheDocument();
     expect(screen.getByText(/integration.request_failed: 503 vendor unavailable/i)).toBeInTheDocument();
+  });
+
+  it("defines faculty evidence detail traceability for REQ-066", () => {
+    expect(facultyEvidenceTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-066:detailed-evidence",
+      "REQ-066:attempts-rubric-results",
+      "REQ-066:historical-state-changes"
+    ]);
+    expect(facultyEvidenceDetails[0].evidence.artifacts).toContain("architecture-diagram.pdf");
+    expect(facultyEvidenceDetails[0].attempts[0].resultSource).toBe("assessment-vendor-rubric");
+    expect(facultyEvidenceDetails[0].rubricResults[0]).toMatchObject({
+      criterion: "Design resilient workloads",
+      score: 3,
+      maxScore: 4
+    });
+    expect(facultyEvidenceDetails[0].stateChanges[0]).toMatchObject({
+      actor: "student:Avery",
+      previousState: "Ready for Assessment",
+      newState: "Assessment in Progress"
+    });
   });
 
   it("supports artifact submission and evaluator finalization audit trails", async () => {

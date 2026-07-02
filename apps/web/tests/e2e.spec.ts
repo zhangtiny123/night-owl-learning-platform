@@ -366,6 +366,17 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/cloud architecture, cloud deployment and operations/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /assessment faculty teams/i })).toBeVisible();
   await expect(page.getByText(/cloud assessment faculty/i)).toBeVisible();
+  const facultyEvidence = page.getByRole("region", { name: /REQ-066 faculty evidence detail review/i });
+  await expect(facultyEvidence).toBeVisible();
+  await expect(facultyEvidence.getByText("SUB-1042", { exact: true })).toBeVisible();
+  await expect(facultyEvidence.getByText(/architecture-diagram\.pdf, tradeoff-analysis\.docx/i)).toBeVisible();
+  await expect(facultyEvidence.getByText(/attempt 1:/i)).toBeVisible();
+  await expect(facultyEvidence.getByText(/assessment-vendor-rubric/i)).toBeVisible();
+  await expect(facultyEvidence.getByText(/3\/4 - cloud\.resilience/i)).toBeVisible();
+  await expect(facultyEvidence.getByText(/Ready for Assessment to Assessment in Progress/i)).toBeVisible();
+  await expect(facultyEvidence.getByText("REQ-066:detailed-evidence", { exact: true })).toBeVisible();
+  await expect(facultyEvidence.getByText("REQ-066:attempts-rubric-results", { exact: true })).toBeVisible();
+  await expect(facultyEvidence.getByText("REQ-066:historical-state-changes", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: /instructor learner filters/i })).toBeVisible();
   await page.getByLabel(/^Assessment$/).selectOption("Failed attempt");
   await expect(page.getByText(/sam rivera/i)).toBeVisible();

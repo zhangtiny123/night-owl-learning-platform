@@ -76,6 +76,8 @@ import {
   degreePlanTraceEvidence,
   evaluatorQueue,
   exceptionalCompetencyReviews,
+  facultyEvidenceDetails,
+  facultyEvidenceTraceEvidence,
   getCourseProgramContribution,
   humanSupportRoleTools,
   getCoreStudentDashboardState,
@@ -2351,6 +2353,7 @@ function InstructorWorkspace() {
       </Panel>
       <RoleSpecificToolsPanel roles={["Instructor"]} />
       <AssessmentFacultyTeamPanel />
+      <FacultyEvidenceDetailPanel />
       <Panel>
         <h2 className="text-xl font-bold">Section readiness</h2>
         <div className="mt-4 grid gap-4 lg:grid-cols-3">
@@ -2425,6 +2428,94 @@ function InstructorWorkspace() {
         </div>
       </Panel>
     </>
+  );
+}
+
+function FacultyEvidenceDetailPanel() {
+  return (
+    <Panel aria-label="REQ-066 faculty evidence detail review">
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <h2 className="text-xl font-bold">Faculty evidence detail review</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Faculty can inspect source evidence, attempts, rubric outcomes, and state-change history for assigned learners.
+          </p>
+        </div>
+        <Badge tone="info">REQ-066</Badge>
+      </div>
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        {facultyEvidenceDetails.map((record) => {
+          const rubricScore = record.rubricResults.reduce((total, result) => total + result.score, 0);
+          const rubricMax = record.rubricResults.reduce((total, result) => total + result.maxScore, 0);
+
+          return (
+            <article className="rounded-md border border-border p-4" key={record.id}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-primary">{record.id}</p>
+                  <h3 className="mt-1 font-bold">{record.studentName}</h3>
+                  <p className="text-sm text-muted-foreground">{record.course} - {record.assessment}</p>
+                </div>
+                <Badge tone="neutral">{rubricScore}/{rubricMax}</Badge>
+              </div>
+              <section className="mt-4 space-y-2 text-sm" aria-label={`${record.id} detailed evidence`}>
+                <h4 className="font-semibold">Detailed evidence</h4>
+                <p><span className="font-semibold">Source:</span> {record.evidence.sourceRef}</p>
+                <p><span className="font-semibold">Artifacts:</span> {record.evidence.artifacts.join(", ")}</p>
+                <p><span className="font-semibold">Competencies:</span> {record.evidence.competencies.join(", ")}</p>
+                <div className="flex flex-wrap gap-2">
+                  {record.evidence.currentStates.map((state, index) => (
+                    <Badge key={`${state}-${index}`} tone={statusTone(state)}>{state}</Badge>
+                  ))}
+                </div>
+              </section>
+              <section className="mt-4 space-y-2 text-sm" aria-label={`${record.id} attempts`}>
+                <h4 className="font-semibold">Attempts</h4>
+                {record.attempts.map((attempt) => (
+                  <div className="rounded-md border border-border p-3" key={attempt.attemptNumber}>
+                    <p><span className="font-semibold">Attempt {attempt.attemptNumber}:</span> {attempt.status}</p>
+                    <p className="text-muted-foreground">{attempt.submittedAt} - {attempt.resultSource}</p>
+                  </div>
+                ))}
+              </section>
+              <section className="mt-4 space-y-2 text-sm" aria-label={`${record.id} rubric results`}>
+                <h4 className="font-semibold">Rubric results</h4>
+                {record.rubricResults.map((result) => (
+                  <div className="rounded-md border border-border p-3" key={result.criterion}>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="font-semibold">{result.criterion}</p>
+                      <Badge tone={statusTone(result.status)}>{result.status}</Badge>
+                    </div>
+                    <p className="text-muted-foreground">{result.score}/{result.maxScore} - {result.competency}</p>
+                    <p className="mt-1">{result.feedback}</p>
+                  </div>
+                ))}
+              </section>
+              <section className="mt-4 space-y-2 text-sm" aria-label={`${record.id} historical state changes`}>
+                <h4 className="font-semibold">Historical state changes</h4>
+                {record.stateChanges.map((change) => (
+                  <div className="rounded-md border border-border p-3" key={`${change.timestamp}-${change.action}`}>
+                    <p className="font-semibold">{change.action}</p>
+                    <p className="text-muted-foreground">{change.timestamp} - {change.actor}</p>
+                    <p>{change.previousState} to {change.newState}</p>
+                    <p className="text-muted-foreground">{change.reason}</p>
+                  </div>
+                ))}
+              </section>
+            </article>
+          );
+        })}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-066 trace evidence">
+        {facultyEvidenceTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="neutral">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+    </Panel>
   );
 }
 

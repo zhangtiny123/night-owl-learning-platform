@@ -565,7 +565,9 @@ class EvidenceReviewTests(TestCase):
             occurred_at=timezone.now(),
             source_system="night-owl-web",
             correlation_id="test-submission",
+            previous_state={"course_state": "ready_for_assessment"},
             new_state={"state": "submitted"},
+            reason="Student submitted required assessment artifacts.",
         )
 
     def test_evaluator_can_review_competency_evidence_with_student_activity(self):
@@ -581,6 +583,26 @@ class EvidenceReviewTests(TestCase):
         self.assertEqual(evidence["competencies"], ["Document tradeoffs"])
         self.assertEqual(evidence["attempt"]["assessment"]["course"]["code"], "D338")
         self.assertEqual(evidence["activity"][0]["action"], "assessment.submitted")
+        self.assertEqual(evidence["activity"][0]["previous_state"], {"course_state": "ready_for_assessment"})
+        self.assertEqual(evidence["activity"][0]["new_state"], {"state": "submitted"})
+        self.assertEqual(evidence["activity"][0]["reason"], "Student submitted required assessment artifacts.")
+
+    def test_faculty_can_review_detailed_evidence_attempts_and_state_history(self):
+        response = self.client.get(
+            reverse("evidence-review"),
+            headers={"X-Night-Owl-Role": "instructor"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        evidence = response.json()["results"][0]
+        self.assertEqual(evidence["source_ref"], "SUB-1042")
+        self.assertEqual(evidence["attempt"]["attempt_number"], 1)
+        self.assertEqual(evidence["attempt"]["state"], AssessmentAttemptState.SUBMITTED)
+        self.assertEqual(evidence["attempt"]["assessment"]["title"], "Architecture design task")
+        self.assertEqual(evidence["competencies"], ["Document tradeoffs"])
+        self.assertEqual(evidence["activity"][0]["actor_id"], "student:Avery")
+        self.assertEqual(evidence["activity"][0]["previous_state"], {"course_state": "ready_for_assessment"})
+        self.assertEqual(evidence["activity"][0]["new_state"], {"state": "submitted"})
 
     def test_demonstrated_mastery_creates_immutable_evidence_trail(self):
         self.evidence.state = CompetencyState.DEMONSTRATED

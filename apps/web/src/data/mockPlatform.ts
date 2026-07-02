@@ -69,6 +69,41 @@ export type AssessmentSubmission = {
   auditTrail: string[];
 };
 
+export type FacultyEvidenceDetail = {
+  id: string;
+  studentName: string;
+  course: string;
+  assessment: string;
+  evidence: {
+    sourceRef: string;
+    artifacts: string[];
+    competencies: string[];
+    currentStates: string[];
+  };
+  attempts: {
+    attemptNumber: number;
+    status: AssessmentSubmissionStatus;
+    submittedAt: string;
+    resultSource: string;
+  }[];
+  rubricResults: {
+    criterion: string;
+    competency: string;
+    score: number;
+    maxScore: number;
+    status: RubricCriterionStatus;
+    feedback: string;
+  }[];
+  stateChanges: {
+    timestamp: string;
+    actor: string;
+    action: string;
+    previousState: string;
+    newState: string;
+    reason: string;
+  }[];
+};
+
 export const student = {
   name: "Avery Johnson",
   program: "B.S. Cloud Computing",
@@ -1779,6 +1814,79 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
     auditTrail: ["assessment.submitted", "assessment.eligibility_checked", "competency.state_changed"]
   }
 ];
+
+export const facultyEvidenceTraceEvidence = [
+  {
+    capability: "Detailed evidence",
+    evidence: "Faculty evidence review shows source references, artifacts, competencies, and current competency states for assigned learners.",
+    trace: "REQ-066:detailed-evidence"
+  },
+  {
+    capability: "Attempts and rubric results",
+    evidence: "Faculty can inspect assessment attempts alongside rubric criteria, scores, statuses, and criterion-level feedback.",
+    trace: "REQ-066:attempts-rubric-results"
+  },
+  {
+    capability: "Historical state changes",
+    evidence: "Faculty review includes the actor, timestamp, action, previous state, new state, and reason for historical evidence state changes.",
+    trace: "REQ-066:historical-state-changes"
+  }
+];
+
+export const facultyEvidenceDetails: FacultyEvidenceDetail[] = assessmentSubmissions.map((submission) => ({
+  id: submission.id,
+  studentName: submission.studentName,
+  course: submission.course,
+  assessment: submission.rubric,
+  evidence: {
+    sourceRef: submission.id,
+    artifacts: submission.artifacts,
+    competencies: submission.competencyEvidence.map((evidence) => evidence.competency),
+    currentStates: submission.competencyEvidence.map((evidence) => evidence.state)
+  },
+  attempts: [
+    {
+      attemptNumber: 1,
+      status: submission.status,
+      submittedAt: submission.submittedAt,
+      resultSource: submission.type === "Performance" ? "assessment-vendor-rubric" : "objective-assessment-vendor"
+    }
+  ],
+  rubricResults: submission.rubricCriteria.map((criterion) => ({
+    criterion: criterion.label,
+    competency: criterion.competency,
+    score: criterion.score,
+    maxScore: criterion.maxScore,
+    status: criterion.status,
+    feedback: criterion.feedback
+  })),
+  stateChanges: [
+    {
+      timestamp: "2026-07-02 10:12 AM ET",
+      actor: "student:Avery",
+      action: "assessment.submitted",
+      previousState: "Ready for Assessment",
+      newState: "Assessment in Progress",
+      reason: "Student submitted required assessment artifacts."
+    },
+    {
+      timestamp: "2026-07-02 10:13 AM ET",
+      actor: "system:assessment",
+      action: "assessment.eligibility_checked",
+      previousState: "Eligible",
+      newState: "Ready for Evaluation",
+      reason: "Eligibility, artifact, and course-state checks passed."
+    },
+    {
+      timestamp: "2026-07-02 10:14 AM ET",
+      actor: "system:competency",
+      action: "competency.state_changed",
+      previousState: "Ready",
+      newState: "Under Review",
+      reason: "Submitted evidence requires evaluator rubric review."
+    }
+  ]
+}));
 
 export const canonicalEvents: CanonicalEvent[] = [
   createCanonicalEvent({

@@ -136,7 +136,7 @@ class EvidenceReviewSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
 
-    def get_activity(self, evidence: Evidence) -> list[dict[str, str]]:
+    def get_activity(self, evidence: Evidence) -> list[dict[str, object]]:
         audit_events = self.context.get("audit_events_by_subject", {})
         events = audit_events.get(evidence.source_ref, [])
         return [
@@ -145,6 +145,8 @@ class EvidenceReviewSerializer(serializers.ModelSerializer):
                 "actor_id": event.actor_id,
                 "source_system": event.source_system,
                 "occurred_at": event.occurred_at.isoformat(),
+                "previous_state": event.previous_state,
+                "new_state": event.new_state,
                 "reason": event.reason,
             }
             for event in events
