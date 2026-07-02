@@ -4,6 +4,7 @@ import { App } from "./App";
 import {
   auditEvents,
   canonicalEvents,
+  competencyFirstProgressPolicy,
   integrationHealth,
   openEdxDocumentedStackEvidence,
   platformEvents,
@@ -50,6 +51,11 @@ describe("App", () => {
     expect(screen.getByText(/students do not wait for a semester or term end to advance/i)).toBeInTheDocument();
     expect(screen.getByText(/no term-end wait required/i)).toBeInTheDocument();
     expect(screen.getByText(/demonstrated mastery unlocks the next course milestone/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /competency-first progress/i })).toBeInTheDocument();
+    expect(screen.getByText(/not content clicks, page views, seat time, or raw grades alone/i)).toBeInTheDocument();
+    expect(screen.getByText(/only evaluator-accepted competency evidence can complete progress milestones/i)).toBeInTheDocument();
+    expect(screen.getByText(/courseware opens and resource views show engagement only/i)).toBeInTheDocument();
+    expect(screen.getByText(/scores must map to demonstrated competency evidence before progress advances/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^student support$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^student support teams$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /messages/i })).toBeInTheDocument();
@@ -399,6 +405,26 @@ describe("App", () => {
     expect(await screen.findByRole("region", { name: /REQ-022 WGU platform value evidence/i })).toBeInTheDocument();
     expect(screen.getByText(/courseware is one platform component/i)).toBeInTheDocument();
     expect(screen.getByText(/eligibility, scheduling, submissions, evaluator review/i)).toBeInTheDocument();
+  });
+
+  it("traces competency-first progress for REQ-029", async () => {
+    expect(competencyFirstProgressPolicy.calculation).toBe("mastered competencies / required competencies");
+    expect(competencyFirstProgressPolicy.acceptedSignals.map((item) => item.trace)).toEqual([
+      "REQ-029:demonstrated-mastery",
+      "REQ-029:assessment-evidence",
+      "REQ-029:mastery-progress"
+    ]);
+    expect(competencyFirstProgressPolicy.excludedSignals.map((item) => item.label)).toEqual([
+      "Content clicks",
+      "Learning resource completion",
+      "Raw grade"
+    ]);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    expect(await screen.findByRole("region", { name: /REQ-029 competency-first progress evidence/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/evaluator-approved rubric evidence/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/all required competencies demonstrated/i).length).toBeGreaterThan(0);
   });
 
   it("traces TanStack Query server-state caching, retries, and optimistic updates for REQ-028", async () => {

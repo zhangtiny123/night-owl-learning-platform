@@ -13,6 +13,11 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page.getByText(/progress updates when mastery is demonstrated through assessment evidence/i)).toBeVisible();
   await expect(page.getByText(/no term-end wait required/i)).toBeVisible();
   await expect(page.getByText(/demonstrated mastery unlocks the next course milestone/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /competency-first progress/i })).toBeVisible();
+  await expect(page.getByText(/not content clicks, page views, seat time, or raw grades alone/i)).toBeVisible();
+  await expect(page.getByText(/only evaluator-accepted competency evidence can complete progress milestones/i)).toBeVisible();
+  await expect(page.getByText(/courseware opens and resource views show engagement only/i)).toBeVisible();
+  await expect(page.getByText(/scores must map to demonstrated competency evidence before progress advances/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Student support", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Student support teams", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: /workflow events/i })).toBeVisible();

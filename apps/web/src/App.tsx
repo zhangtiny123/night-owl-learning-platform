@@ -50,6 +50,7 @@ import {
   auditEvents,
   blockers,
   competencyBasedProgression,
+  competencyFirstProgressPolicy,
   courses,
   degreePlan,
   evaluatorQueue,
@@ -1909,7 +1910,7 @@ function CourseAndPlan({
                 </div>
                 <Badge tone={statusTone(course.status)}>{course.status}</Badge>
               </div>
-              <ProgressBar value={course.progress} label={`${course.title} progress`} />
+              <ProgressBar value={course.progress} label={`${course.title} mastery progress`} />
               <ProgressBar value={course.readiness} label={`${course.title} assessment readiness`} />
               <div className="space-y-1 text-sm text-muted-foreground">
                 <p>{course.lastActivity}</p>
@@ -2060,6 +2061,37 @@ function CourseAndPlan({
             </li>
           ))}
         </ol>
+      </Panel>
+      <Panel aria-labelledby="competency-first-progress-heading">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">REQ-029 progress policy</p>
+            <h2 className="mt-1 text-xl font-bold" id="competency-first-progress-heading">{competencyFirstProgressPolicy.headline}</h2>
+            <p className="mt-2 max-w-3xl text-sm text-muted-foreground">{competencyFirstProgressPolicy.summary}</p>
+          </div>
+          <Badge tone="success">{competencyFirstProgressPolicy.calculation}</Badge>
+        </div>
+        <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="grid gap-3 md:grid-cols-3">
+            {competencyFirstProgressPolicy.acceptedSignals.map((signal) => (
+              <div className="rounded-md border border-border p-3" key={signal.trace}>
+                <p className="text-xs font-semibold text-muted-foreground">{signal.label}</p>
+                <p className="mt-1 text-sm font-bold">{signal.source}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{signal.trace}</p>
+              </div>
+            ))}
+          </div>
+          <div className="rounded-md border border-border bg-muted p-4">
+            <p className="text-sm font-semibold">{competencyFirstProgressPolicy.progressRule}</p>
+            <ul className="mt-3 space-y-2">
+              {competencyFirstProgressPolicy.excludedSignals.map((signal) => (
+                <li className="text-sm text-muted-foreground" key={signal.label}>
+                  <span className="font-semibold text-foreground">{signal.label}:</span> {signal.reason}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </Panel>
     </>
   );
@@ -2338,6 +2370,20 @@ function PlatformHealth() {
             </div>
           ))}
         </div>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-029 competency-first progress evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{competencyFirstProgressPolicy.headline}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{competencyFirstProgressPolicy.summary}</p>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+          {competencyFirstProgressPolicy.acceptedSignals.map((signal) => (
+            <div key={signal.trace}>
+              <p className="font-semibold">{signal.label}</p>
+              <p className="mt-1 text-muted-foreground">{signal.source}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{signal.trace}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-sm font-semibold">{competencyFirstProgressPolicy.progressRule}</p>
       </section>
       <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
         {integrationHealth.map((integration) => (

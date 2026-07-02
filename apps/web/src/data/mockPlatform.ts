@@ -176,6 +176,23 @@ export const competencyBasedProgression = {
   ]
 };
 
+export const competencyFirstProgressPolicy = {
+  headline: "Competency-first progress",
+  summary: "Degree and course progress is calculated from demonstrated competency states, not content clicks, page views, seat time, or raw grades alone.",
+  progressRule: "Only evaluator-accepted competency evidence can complete progress milestones",
+  calculation: "mastered competencies / required competencies",
+  acceptedSignals: [
+    { label: "Demonstrated competency", source: "Evaluator-approved rubric evidence", trace: "REQ-029:demonstrated-mastery" },
+    { label: "Passed assessment result", source: "Mapped competency states changed to Demonstrated", trace: "REQ-029:assessment-evidence" },
+    { label: "Degree milestone", source: "All required competencies demonstrated", trace: "REQ-029:mastery-progress" }
+  ],
+  excludedSignals: [
+    { label: "Content clicks", reason: "Courseware opens and resource views show engagement only" },
+    { label: "Learning resource completion", reason: "Completed units can support readiness but cannot complete progress alone" },
+    { label: "Raw grade", reason: "Scores must map to demonstrated competency evidence before progress advances" }
+  ]
+};
+
 export const supportResources = [
   { label: "Assigned mentor", detail: `${student.mentor}, ${student.mentorAvailability}`, channel: "Schedule mentor call" },
   { label: "Assessment support", detail: "Eligibility, scheduling, and submission questions", channel: "Open assessment help" },
