@@ -4,7 +4,11 @@ from rest_framework import generics, views
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
-from .integrations import integration_catalog, platform_reliability_evidence
+from .integrations import (
+    integration_catalog,
+    platform_reliability_evidence,
+    public_open_edx_discussion_evidence,
+)
 from .models import Assessment, AuditEvent, Course, Evidence
 from .serializers import (
     AssessmentSerializer,
@@ -63,6 +67,7 @@ class IntegrationCatalogView(views.APIView):
             {
                 "integrations": integration_catalog(),
                 "platform_reliability_evidence": platform_reliability_evidence(),
+                "public_open_edx_discussion_evidence": public_open_edx_discussion_evidence(),
                 "generated_at": timezone.now().isoformat(),
             }
         )

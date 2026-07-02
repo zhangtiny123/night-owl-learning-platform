@@ -167,6 +167,30 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertTrue(all(integration["extraction_feeds"] for integration in integrations))
         self.assertTrue(all(integration["lms_only_risk_reduction"] for integration in integrations))
 
+    def test_admin_integration_catalog_exposes_wgu_open_edx_public_discussion_evidence(self):
+        response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        discussion_evidence = response.json()["public_open_edx_discussion_evidence"]
+        self.assertEqual(
+            [item["topic"] for item in discussion_evidence],
+            [
+                "better_data_extraction",
+                "libraries_of_atomic_learning_units",
+                "improved_upgrade_experience",
+            ],
+        )
+        self.assertTrue(all("WGU" in item["public_forum"] for item in discussion_evidence))
+        self.assertTrue(all("Open edX" in item["public_forum"] for item in discussion_evidence))
+        self.assertEqual(
+            [item["trace"] for item in discussion_evidence],
+            [
+                "REQ-020:data-extraction",
+                "REQ-020:atomic-learning-units",
+                "REQ-020:upgrade-experience",
+            ],
+        )
+
     def test_audit_events_are_admin_scoped(self):
         support_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "support"})
         admin_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "admin"})

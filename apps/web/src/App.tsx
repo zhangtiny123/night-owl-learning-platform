@@ -60,6 +60,7 @@ import {
   platformReliabilityEvidence,
   platformMaintenanceTeams,
   platformEvents,
+  publicOpenEdxDiscussionEvidence,
   selfPacedAcceleration,
   staffAuthorizationScopes,
   student,
@@ -2289,6 +2290,18 @@ function PlatformHealth() {
             <dd className="text-muted-foreground">{integrationHealth.reduce((total, integration) => total + integration.reliabilityControls.length, 0)}</dd>
           </div>
         </dl>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-020 WGU Open edX public discussion evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">WGU public Open edX discussion</p>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+          {publicOpenEdxDiscussionEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.topic}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.publicForum} - {item.trace}</p>
+            </div>
+          ))}
+        </div>
       </section>
       <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
         {integrationHealth.map((integration) => (

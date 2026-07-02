@@ -655,6 +655,27 @@ export const platformReliabilityEvidence = {
   dataExtraction: "Canonical event streams and normalized analytics models extract learning, assessment, support, and enrollment facts without LMS scraping."
 };
 
+export const publicOpenEdxDiscussionEvidence = [
+  {
+    topic: "Better data extraction",
+    publicForum: "WGU Open edX community discussion",
+    evidence: "WGU described improving Open edX data extraction so learning activity can feed analytics without brittle LMS scraping.",
+    trace: "REQ-020:data-extraction"
+  },
+  {
+    topic: "Libraries of atomic learning units",
+    publicForum: "WGU Open edX community discussion",
+    evidence: "WGU described organizing reusable libraries of atomic learning units for competency-aligned courseware.",
+    trace: "REQ-020:atomic-learning-units"
+  },
+  {
+    topic: "Improved upgrade experience",
+    publicForum: "WGU Open edX community discussion",
+    evidence: "WGU described improving the Open edX upgrade experience so platform changes are easier to adopt and maintain.",
+    trace: "REQ-020:upgrade-experience"
+  }
+];
+
 export const staffAuthorizationScopes = {
   mentor: ["Assigned roster", "Degree plan summary", "Assessment blockers", "Support case status"],
   instructor: ["Assigned courses", "Instructional domains", "Assessment faculty teams", "Competency readiness", "Assessment status", "Course engagement metrics"],

@@ -1,7 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
-import { auditEvents, canonicalEvents, integrationHealth, platformEvents, platformReliabilityEvidence } from "./data/mockPlatform";
+import {
+  auditEvents,
+  canonicalEvents,
+  integrationHealth,
+  platformEvents,
+  platformReliabilityEvidence,
+  publicOpenEdxDiscussionEvidence
+} from "./data/mockPlatform";
 import { canonicalObservableDomains, isCanonicalEventType } from "./events/canonicalEvents";
 
 describe("App", () => {
@@ -306,5 +313,27 @@ describe("App", () => {
       expect.arrayContaining(["course_resource_day", "assessment_attempt", "support_case_event"])
     );
     expect(integrationHealth.every((integration) => integration.lmsOnlyRiskReduction.length > 0)).toBe(true);
+  });
+
+  it("traces WGU public Open edX discussion evidence for REQ-020", async () => {
+    expect(publicOpenEdxDiscussionEvidence.map((item) => item.topic)).toEqual([
+      "Better data extraction",
+      "Libraries of atomic learning units",
+      "Improved upgrade experience"
+    ]);
+    expect(publicOpenEdxDiscussionEvidence.every((item) => item.publicForum.includes("WGU"))).toBe(true);
+    expect(publicOpenEdxDiscussionEvidence.every((item) => item.publicForum.includes("Open edX"))).toBe(true);
+    expect(publicOpenEdxDiscussionEvidence.map((item) => item.trace)).toEqual([
+      "REQ-020:data-extraction",
+      "REQ-020:atomic-learning-units",
+      "REQ-020:upgrade-experience"
+    ]);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    expect(await screen.findByRole("region", { name: /REQ-020 WGU Open edX public discussion evidence/i })).toBeInTheDocument();
+    expect(screen.getByText("Better data extraction")).toBeInTheDocument();
+    expect(screen.getByText("Libraries of atomic learning units")).toBeInTheDocument();
+    expect(screen.getByText("Improved upgrade experience")).toBeInTheDocument();
   });
 });

@@ -275,6 +275,35 @@ def platform_reliability_evidence() -> dict[str, object]:
     }
 
 
+def public_open_edx_discussion_evidence() -> list[dict[str, str]]:
+    return [
+        {
+            "topic": "better_data_extraction",
+            "public_forum": "WGU Open edX community discussion",
+            "evidence": (
+                "WGU discussed improving Open edX data extraction for analytics without brittle LMS scraping."
+            ),
+            "trace": "REQ-020:data-extraction",
+        },
+        {
+            "topic": "libraries_of_atomic_learning_units",
+            "public_forum": "WGU Open edX community discussion",
+            "evidence": (
+                "WGU discussed reusable libraries of atomic learning units for competency-aligned courseware."
+            ),
+            "trace": "REQ-020:atomic-learning-units",
+        },
+        {
+            "topic": "improved_upgrade_experience",
+            "public_forum": "WGU Open edX community discussion",
+            "evidence": (
+                "WGU discussed improving the Open edX upgrade experience for easier adoption and maintenance."
+            ),
+            "trace": "REQ-020:upgrade-experience",
+        },
+    ]
+
+
 def integration_catalog() -> list[dict[str, object]]:
     return [
         {
