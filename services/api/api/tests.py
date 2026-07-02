@@ -85,12 +85,18 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("knowledge_base", response.json()["scope"])
 
-    def test_admin_scope_includes_assessment_team_assignments(self):
+    def test_admin_scope_includes_academic_operations_and_assessment_team_assignments(self):
         response = self.client.get(reverse("staff-workbench", kwargs={"role": "admin"}), headers={"X-Night-Owl-Role": "admin"})
 
         self.assertEqual(response.status_code, 200)
+        self.assertIn("academic_operations_administrator_assignments", response.json()["scope"])
+        self.assertIn("academic_calendar_controls", response.json()["scope"])
+        self.assertIn("enrollment_exception_queues", response.json()["scope"])
         self.assertIn("student_support_team_assignments", response.json()["scope"])
         self.assertIn("assessment_team_assignments", response.json()["scope"])
+        self.assertIn("academic_term", response.json()["filters"])
+        self.assertEqual(response.json()["assignments"][0]["role"], "academic_operations_administrator")
+        self.assertIn("approve_term_policy_exceptions", response.json()["assignments"][0]["responsibilities"])
 
     def test_audit_events_are_admin_scoped(self):
         support_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "support"})

@@ -33,6 +33,7 @@ import { useEffect, useMemo, useState } from "react";
 import { openEdxLearningContentGateway, type CourseOutline } from "./data/learningContentGateway";
 import {
   analyticsHealth,
+  academicOperationsAdministrators,
   assessmentFacultyTeams,
   assessmentOperationsTeams,
   assessmentAttempts,
@@ -132,7 +133,8 @@ const roleSummaries: Record<Role, string> = {
 const featureFlags = [
   { name: "adaptive-degree-plan", target: "B.S. Cloud Computing cohort", environment: "Production", state: "Enabled" },
   { name: "mentor-risk-score", target: "Mentor role", environment: "Staging", state: "Testing" },
-  { name: "new-evaluator-rubric", target: "Evaluator role", environment: "Production", state: "Disabled" }
+  { name: "new-evaluator-rubric", target: "Evaluator role", environment: "Production", state: "Disabled" },
+  { name: "term-start-readiness", target: "Academic operations administrators", environment: "Production", state: "Enabled" }
 ];
 
 const roleAssignments = [
@@ -141,6 +143,8 @@ const roleAssignments = [
   { user: "Riley Chen", roles: "Curriculum Author, Course Designer", program: "Technology college", status: "Active" },
   { user: "Dr. Elena Park", roles: "Assessment Faculty, Instructor", program: "Technology college", status: "Active" },
   { user: "Priya Shah", roles: "Evaluator", program: "Technology college", status: "Review" },
+  { user: "Noah Patel", roles: "Academic Operations Administrator", program: "Academic operations", status: "Active" },
+  { user: "Elise Carter", roles: "Academic Operations Administrator", program: "Enrollment operations", status: "Active" },
   { user: "Jordan Smith", roles: "Assessment Operations, Student Support, Admin", program: "Platform operations", status: "Active" },
   { user: "Camila Nguyen", roles: "Student Success Support, Accessibility Support", program: "Student services", status: "Active" }
 ];
@@ -1646,6 +1650,36 @@ function AssessmentOperationsTeamPanel() {
   );
 }
 
+function AcademicOperationsAdministratorPanel() {
+  return (
+    <Panel>
+      <h2 className="text-xl font-bold">Academic operations administrators</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Administrators govern academic calendar controls, enrollment exceptions, records operations, and program readiness escalations.</p>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        {academicOperationsAdministrators.map((administrator) => (
+          <article className="rounded-md border border-border p-4" key={administrator.administrator}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-primary">{administrator.portfolio}</p>
+                <h3 className="mt-1 font-bold">{administrator.administrator}</h3>
+              </div>
+              <Badge tone={statusTone(administrator.status)}>{administrator.status}</Badge>
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">{administrator.scope}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {administrator.responsibilities.map((responsibility) => (
+                <Badge key={responsibility} tone="neutral">{responsibility}</Badge>
+              ))}
+            </div>
+            <p className="mt-3 text-sm"><span className="font-semibold">Systems:</span> {administrator.systems.join(", ")}</p>
+            <p className="mt-2 text-sm"><span className="font-semibold">Escalation:</span> {administrator.escalationPath}</p>
+          </article>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
 function AdminWorkspace() {
   return (
     <>
@@ -1680,6 +1714,7 @@ function AdminWorkspace() {
           </table>
         </div>
       </Panel>
+      <AcademicOperationsAdministratorPanel />
       <StudentSupportTeamPanel />
       <section className="grid gap-5 lg:grid-cols-2" aria-label="Assessment team assignments">
         <AssessmentFacultyTeamPanel />

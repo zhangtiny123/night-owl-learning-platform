@@ -204,13 +204,40 @@ STAFF_WORKBENCHES = {
     "admin": {
         "scope": [
             "role_assignments",
+            "academic_operations_administrator_assignments",
+            "academic_calendar_controls",
+            "enrollment_exception_queues",
             "student_support_team_assignments",
             "assessment_team_assignments",
             "integration_health",
             "audit_log",
             "analytics_model_registry",
         ],
-        "filters": ["actor", "action", "source_system", "integration_status"],
+        "filters": ["actor", "action", "source_system", "integration_status", "academic_term", "exception_type"],
+        "assignments": [
+            {
+                "administrator": "Noah Patel",
+                "role": "academic_operations_administrator",
+                "portfolio": "academic_calendar_and_term_operations",
+                "responsibilities": [
+                    "maintain_academic_calendar_controls",
+                    "approve_term_policy_exceptions",
+                    "coordinate_program_readiness_reviews",
+                ],
+                "systems": ["sis", "degree_audit", "notification_service"],
+            },
+            {
+                "administrator": "Elise Carter",
+                "role": "academic_operations_administrator",
+                "portfolio": "enrollment_and_records_operations",
+                "responsibilities": [
+                    "review_enrollment_exceptions",
+                    "resolve_records_holds",
+                    "reconcile_course_registration_changes",
+                ],
+                "systems": ["sis", "crm", "audit_log"],
+            },
+        ],
     },
 }
 

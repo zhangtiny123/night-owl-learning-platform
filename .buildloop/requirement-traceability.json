@@ -73,6 +73,23 @@
       ]
     },
     {
+      "id": "REQ-010",
+      "category": "user_role",
+      "priority": "P1",
+      "statement": "Academic operations administrators.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#academicOperationsAdministrators",
+        "apps/web/src/data/mockPlatform.ts#staffAuthorizationScopes.admin",
+        "apps/web/src/App.tsx#AcademicOperationsAdministratorPanel",
+        "apps/web/src/App.tsx#AdminWorkspace",
+        "services/api/api/views.py#STAFF_WORKBENCHES.admin",
+        "services/api/api/tests.py#StaffWorkbenchAuthorizationTests.test_admin_scope_includes_academic_operations_and_assessment_team_assignments",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-033",
       "category": "nonfunctional",
       "priority": "P1",

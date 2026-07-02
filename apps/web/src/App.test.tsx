@@ -83,6 +83,8 @@ describe("App", () => {
     expect(screen.getByRole("heading", { level: 2, name: /feature flags/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /assign role/i })).toBeInTheDocument();
     expect(screen.getByText(/adaptive-degree-plan/i)).toBeInTheDocument();
+    expect(screen.getByText(/term-start-readiness/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/academic operations administrator/i).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
     expect(await screen.findByRole("heading", { name: /mentor view: avery johnson/i })).toBeInTheDocument();
@@ -170,8 +172,14 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: /platform health/i })).toBeInTheDocument();
     expect(screen.getByText(/curriculum author, course designer/i)).toBeInTheDocument();
     expect(screen.getByText(/assessment faculty, instructor/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/academic operations administrator/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/assessment operations, student support, admin/i)).toBeInTheDocument();
     expect(screen.getByText(/student success support, accessibility support/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /academic operations administrators/i })).toBeInTheDocument();
+    expect(screen.getByText(/academic calendar and term operations/i)).toBeInTheDocument();
+    expect(screen.getByText(/enrollment and records operations/i)).toBeInTheDocument();
+    expect(screen.getByText(/approve term policy exceptions/i)).toBeInTheDocument();
+    expect(screen.getByText(/reconcile course registration changes/i)).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { name: /student support teams/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("heading", { name: /assessment faculty teams/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("heading", { name: /assessment operations teams/i }).length).toBeGreaterThan(0);

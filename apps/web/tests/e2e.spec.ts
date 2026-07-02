@@ -127,8 +127,13 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByRole("heading", { name: /platform health/i })).toBeVisible();
   await expect(page.getByText(/curriculum author, course designer/i)).toBeVisible();
   await expect(page.getByText(/assessment faculty, instructor/i)).toBeVisible();
+  await expect(page.getByText(/academic operations administrator/i).first()).toBeVisible();
   await expect(page.getByText(/assessment operations, student support, admin/i)).toBeVisible();
   await expect(page.getByText(/student success support, accessibility support/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /academic operations administrators/i })).toBeVisible();
+  await expect(page.getByText(/academic calendar and term operations/i)).toBeVisible();
+  await expect(page.getByText(/enrollment and records operations/i)).toBeVisible();
+  await expect(page.getByText(/approve term policy exceptions/i)).toBeVisible();
   await expect(page.getByText(/open edx adapter/i)).toBeVisible();
   await expect(page.getByText(/assessment vendor adapter/i)).toBeVisible();
   await expect(page.getByText(/proctoring system adapter/i)).toBeVisible();

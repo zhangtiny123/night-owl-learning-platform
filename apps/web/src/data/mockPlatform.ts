@@ -428,6 +428,27 @@ export const assessmentOperationsTeams = [
   }
 ];
 
+export const academicOperationsAdministrators = [
+  {
+    administrator: "Noah Patel",
+    portfolio: "Academic calendar and term operations",
+    scope: "Current-term policy windows, start-date readiness, and program-level pacing exceptions",
+    systems: ["SIS", "Degree audit", "Notification service"],
+    responsibilities: ["Maintain academic calendar controls", "Approve term policy exceptions", "Coordinate program readiness reviews"],
+    escalationPath: "Academic operations leadership",
+    status: "Active"
+  },
+  {
+    administrator: "Elise Carter",
+    portfolio: "Enrollment and records operations",
+    scope: "Enrollment status changes, course registration exceptions, and transcript-impacting record updates",
+    systems: ["SIS", "CRM", "Audit log"],
+    responsibilities: ["Review enrollment exceptions", "Resolve records holds", "Reconcile course registration changes"],
+    escalationPath: "Registrar operations",
+    status: "Active"
+  }
+];
+
 export const instructorCourseMetrics = [
   {
     course: "Cloud Architecture",
@@ -555,7 +576,17 @@ export const staffAuthorizationScopes = {
   author: ["Curriculum blueprints", "Competency maps", "Learning resources", "Assessment alignment", "Accessibility review"],
   evaluator: ["Assigned submissions", "Rubric evidence", "Competency state updates"],
   support: ["Support cases", "Knowledge base", "Student support teams", "Assessment operations teams", "Student service contacts"],
-  admin: ["Role assignments", "Student support team assignments", "Assessment team assignments", "Integration health", "Audit log", "Analytics model registry"]
+  admin: [
+    "Role assignments",
+    "Academic operations administrator assignments",
+    "Academic calendar controls",
+    "Enrollment exception queues",
+    "Student support team assignments",
+    "Assessment team assignments",
+    "Integration health",
+    "Audit log",
+    "Analytics model registry"
+  ]
 };
 
 export const evaluatorQueue = [
