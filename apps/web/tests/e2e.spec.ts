@@ -7,6 +7,12 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page.getByRole("button", { name: "Schedule", exact: true })).toBeVisible();
   await expect(page.getByText(/online student in a competency-based degree program/i)).toBeVisible();
   await expect(page.getByText(/remaining requirements for an online competency-based degree program/i)).toBeVisible();
+  const coreStatePerformance = page.getByRole("region", { name: /REQ-046 dashboard core student state performance/i });
+  await expect(coreStatePerformance).toBeVisible();
+  await expect(coreStatePerformance.getByText(/within budget/i)).toBeVisible();
+  await expect(coreStatePerformance.getByText(/720 ms p95 \/ 1000 ms budget/i)).toBeVisible();
+  await expect(coreStatePerformance.getByText("REQ-046:core-state", { exact: true })).toBeVisible();
+  await expect(coreStatePerformance.getByText("REQ-046:performance-budget", { exact: true })).toBeVisible();
   const termSummary = page.getByRole("region", { name: /REQ-040 current term course summary/i });
   await expect(termSummary).toBeVisible();
   await expect(termSummary.getByText("Term start date", { exact: true })).toBeVisible();
@@ -89,6 +95,8 @@ test("student dashboard supports desktop and mobile screenshot review", async ({
   await expect(page.getByText("REQ-039:next-best-action", { exact: true })).toBeVisible();
   await expect(page.getByText("REQ-039:course-plan-access", { exact: true })).toBeVisible();
   await expect(page.getByText("REQ-039:support-context", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-046 dashboard core student state performance/i })).toBeVisible();
+  await expect(page.getByText("REQ-046:performance-budget", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-040 current term course summary/i })).toBeVisible();
   await expect(page.getByText("REQ-040:term-dates", { exact: true })).toBeVisible();
   await expect(page.getByText("REQ-040:course-status-counts", { exact: true })).toBeVisible();
@@ -106,6 +114,7 @@ test("student dashboard supports desktop and mobile screenshot review", async ({
   await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeVisible();
   await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /active courses/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-046 dashboard core student state performance/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-040 current term course summary/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-044 urgent blocker priority queue/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i })).toBeVisible();
@@ -283,6 +292,10 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/support case to resolved learning access/i)).toBeVisible();
   await expect(page.getByText(/beyond server metrics/i)).toBeVisible();
   await expect(page.getByText(/learningcontentgateway v1/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-046 dashboard core student state performance evidence/i })).toBeVisible();
+  await expect(page.getByText(/core dashboard state loads at 720 ms p95 against a 1000 ms budget/i)).toBeVisible();
+  await expect(page.getByText("REQ-046:core-state", { exact: true })).toBeVisible();
+  await expect(page.getByText("REQ-046:performance-budget", { exact: true })).toBeVisible();
   await expect(page.getByText(/cached course outline fallback - active/i)).toBeVisible();
   await expect(page.getByText(/course_resource_day, learning_activity_event/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /recent audit events/i })).toBeVisible();

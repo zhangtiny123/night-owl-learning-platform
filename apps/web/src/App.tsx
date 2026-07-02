@@ -48,6 +48,8 @@ import {
   curriculumAuthorAssignments,
   curriculumDesignReviews,
   currentTermCourseSummaryTraceEvidence,
+  dashboardCoreStudentStatePerformance,
+  dashboardCoreStudentStateTraceEvidence,
   type AssessmentSubmission,
   assessments,
   auditEvents,
@@ -58,6 +60,7 @@ import {
   degreePlan,
   evaluatorQueue,
   humanSupportRoleTools,
+  getCoreStudentDashboardState,
   instructorCourseMetrics,
   instructorLearners,
   instructorSupportAssignments,
@@ -710,6 +713,7 @@ function StudentDashboard({
 
       <UrgentBlockerPriorityQueue />
       <StudentDashboardPersonalizationPanel personalization={getStudentDashboardPersonalization()} />
+      <DashboardCoreStudentStatePanel coreState={getCoreStudentDashboardState()} />
 
       <CourseAndPlan
         onNavigate={onNavigate}
@@ -723,6 +727,52 @@ function StudentDashboard({
       <StudentSupportTeamPanel />
       <StudentSignals />
     </>
+  );
+}
+
+function DashboardCoreStudentStatePanel({ coreState }: { coreState: ReturnType<typeof getCoreStudentDashboardState> }) {
+  const performanceWithinBudget = dashboardCoreStudentStatePerformance.measuredP95Ms <= dashboardCoreStudentStatePerformance.budgetMs;
+  const summaryItems = [
+    { label: "Student", value: coreState.studentName },
+    { label: "Program", value: coreState.program },
+    { label: "Term", value: coreState.termWindow },
+    { label: "Degree progress", value: `${coreState.degreeProgress.completedCourses} complete, ${coreState.degreeProgress.activeCourses} active, ${coreState.degreeProgress.remainingCourses} remaining` },
+    { label: "Next action", value: student.nextAction.target },
+    { label: "Dashboard load", value: `${dashboardCoreStudentStatePerformance.measuredP95Ms} ms p95 / ${dashboardCoreStudentStatePerformance.budgetMs} ms budget` }
+  ];
+
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-046 dashboard core student state performance">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="flex items-center gap-2">
+          <MonitorCheck className="text-primary" size={20} aria-hidden="true" />
+          <h2 className="text-xl font-bold">Dashboard core state load</h2>
+        </div>
+        <Badge tone={performanceWithinBudget ? "success" : "danger"}>
+          {performanceWithinBudget ? "Within budget" : "Over budget"}
+        </Badge>
+      </div>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Core student state is available before lower-priority dashboard content so the learner can see progress, blockers, and the next action within the performance budget.
+      </p>
+      <dl className="mt-4 grid gap-3 md:grid-cols-3">
+        {summaryItems.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.label}>
+            <dt className="text-sm text-muted-foreground">{item.label}</dt>
+            <dd className="mt-1 text-sm font-semibold">{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {dashboardCoreStudentStateTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -2812,6 +2862,24 @@ function PlatformHealth() {
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">TanStack Query server state</p>
         <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
           {platformServerStateTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-046 dashboard core student state performance evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Dashboard core state performance</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Core dashboard state loads at {dashboardCoreStudentStatePerformance.measuredP95Ms} ms p95 against a {dashboardCoreStudentStatePerformance.budgetMs} ms budget before lower-priority content.
+        </p>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Fields: {dashboardCoreStudentStatePerformance.fields.join(", ")}
+        </p>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-2">
+          {dashboardCoreStudentStateTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>

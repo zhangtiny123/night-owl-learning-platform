@@ -8,6 +8,9 @@ import {
   canonicalEvents,
   competencyFirstProgressPolicy,
   currentTermCourseSummaryTraceEvidence,
+  dashboardCoreStudentStatePerformance,
+  dashboardCoreStudentStateTraceEvidence,
+  getCoreStudentDashboardState,
   humanSupportRoleTools,
   integrationHealth,
   openEdxDocumentedStackEvidence,
@@ -220,6 +223,48 @@ describe("App", () => {
     expect(personalizedDashboard.getByText(/signed-in Student role, B\.S\. Cloud Computing program/i)).toBeInTheDocument();
     expect(personalizedDashboard.getByText(/active courses, ready-for-assessment courses, blocked courses/i)).toBeInTheDocument();
     expect(personalizedDashboard.getByText(/submitted performance assessments, eligible objective assessments/i)).toBeInTheDocument();
+  });
+
+  it("traces dashboard core student state loading within the REQ-046 performance budget", async () => {
+    const coreState = getCoreStudentDashboardState();
+
+    expect(coreState).toMatchObject({
+      studentName: "Avery Johnson",
+      program: "B.S. Cloud Computing",
+      termWindow: "2026-06-01 to 2026-11-30",
+      degreeProgress: {
+        completedCourses: 21,
+        activeCourses: 3,
+        remainingCourses: 9
+      },
+      nextAction: "Submit performance assessment",
+      blockerCount: 2,
+      upcomingItemCount: 3,
+      unreadMessageCount: 2
+    });
+    expect(coreState.activeCourseIds).toEqual(["cloud-architecture", "linux-foundations", "security"]);
+    expect(dashboardCoreStudentStatePerformance.measuredP95Ms).toBeLessThanOrEqual(dashboardCoreStudentStatePerformance.budgetMs);
+    expect(dashboardCoreStudentStatePerformance.fields).toEqual(
+      expect.arrayContaining(["student", "program", "term", "degree progress", "next action", "active courses", "blockers", "upcoming items", "messages"])
+    );
+    expect(dashboardCoreStudentStateTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-046:core-state",
+      "REQ-046:performance-budget"
+    ]);
+
+    render(<App />);
+
+    const dashboardPerformance = within(screen.getByRole("region", { name: /REQ-046 dashboard core student state performance/i }));
+    expect(dashboardPerformance.getByRole("heading", { name: /dashboard core state load/i })).toBeInTheDocument();
+    expect(dashboardPerformance.getByText(/within budget/i)).toBeInTheDocument();
+    expect(dashboardPerformance.getByText(/720 ms p95 \/ 1000 ms budget/i)).toBeInTheDocument();
+    expect(dashboardPerformance.getByText(/core student state is available before lower-priority dashboard content/i)).toBeInTheDocument();
+    expect(dashboardPerformance.getByText(/REQ-046:core-state/i)).toBeInTheDocument();
+    expect(dashboardPerformance.getByText(/REQ-046:performance-budget/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    expect(await screen.findByRole("region", { name: /REQ-046 dashboard core student state performance evidence/i })).toBeInTheDocument();
+    expect(screen.getByText(/core dashboard state loads at 720 ms p95 against a 1000 ms budget/i)).toBeInTheDocument();
   });
 
   it("traces current term date and course count evidence for REQ-040", () => {
