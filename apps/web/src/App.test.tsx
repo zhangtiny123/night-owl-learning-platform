@@ -13,6 +13,7 @@ import {
   platformEvents,
   platformReliabilityEvidence,
   publicOpenEdxDiscussionEvidence,
+  studentJourneyObservability,
   wguPlatformValueEvidence
 } from "./data/mockPlatform";
 import { platformServerStateTraceEvidence } from "./data/platformServerState";
@@ -563,5 +564,29 @@ describe("App", () => {
     expect(screen.getByText("Competency and degree-plan changes")).toBeInTheDocument();
     expect(screen.getByText("Learning and mentoring activity")).toBeInTheDocument();
     expect(screen.getByText(/event_id, actor_id, subject_id, timestamp, source_service, correlation_id - REQ-036:assessment-actions/i)).toBeInTheDocument();
+  });
+
+  it("traces student-impacting journey observability for REQ-037", async () => {
+    expect(studentJourneyObservability.map((journey) => journey.trace)).toEqual([
+      "REQ-037:dashboard-journey",
+      "REQ-037:assessment-journey",
+      "REQ-037:support-journey"
+    ]);
+    expect(studentJourneyObservability.every((journey) => journey.owner.length > 0)).toBe(true);
+    expect(studentJourneyObservability.every((journey) => journey.studentImpact.includes("Students"))).toBe(true);
+    expect(studentJourneyObservability.every((journey) => journey.signals.length >= 3)).toBe(true);
+    expect(studentJourneyObservability.every((journey) => journey.serviceMetricOnlyGap.length > 0)).toBe(true);
+    expect(studentJourneyObservability.flatMap((journey) => journey.signals)).toEqual(
+      expect.arrayContaining(["student.dashboard_viewed", "assessment.result_received", "support.case_created"])
+    );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    expect(await screen.findByRole("region", { name: /REQ-037 student journey observability evidence/i })).toBeInTheDocument();
+    expect(screen.getByText("Dashboard to next best action")).toBeInTheDocument();
+    expect(screen.getByText("Assessment submission to evaluator result")).toBeInTheDocument();
+    expect(screen.getByText("Support case to resolved learning access")).toBeInTheDocument();
+    expect(screen.getByText(/beyond server metrics/i)).toBeInTheDocument();
+    expect(screen.getByText(/Server uptime alone cannot show whether the learner dashboard is usable or stale/i)).toBeInTheDocument();
   });
 });

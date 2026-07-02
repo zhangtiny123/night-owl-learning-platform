@@ -211,6 +211,12 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByRole("region", { name: /REQ-036 academic action audit evidence/i })).toBeVisible();
   await expect(page.getByText(/assessment submission and results/i)).toBeVisible();
   await expect(page.getByText(/event_id, actor_id, subject_id, timestamp, source_service, correlation_id - REQ-036:assessment-actions/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-037 student journey observability evidence/i })).toBeVisible();
+  await expect(page.getByText(/student-impacting journey monitors/i)).toBeVisible();
+  await expect(page.getByText(/dashboard to next best action/i)).toBeVisible();
+  await expect(page.getByText(/assessment submission to evaluator result/i)).toBeVisible();
+  await expect(page.getByText(/support case to resolved learning access/i)).toBeVisible();
+  await expect(page.getByText(/beyond server metrics/i)).toBeVisible();
   await expect(page.getByText(/learningcontentgateway v1/i)).toBeVisible();
   await expect(page.getByText(/cached course outline fallback - active/i)).toBeVisible();
   await expect(page.getByText(/course_resource_day, learning_activity_event/i)).toBeVisible();

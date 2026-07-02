@@ -852,6 +852,39 @@ export const academicActionAuditEvidence = [
   }
 ];
 
+export const studentJourneyObservability = [
+  {
+    journey: "Dashboard to next best action",
+    owner: "Learner experience reliability",
+    studentImpact: "Students can see current-term status and the next action needed to keep learning moving.",
+    signals: ["student.dashboard_viewed", "degree_plan.viewed", "analytics freshness", "dashboard load"],
+    serviceMetricOnlyGap: "Server uptime alone cannot show whether the learner dashboard is usable or stale.",
+    slo: "95% of dashboard journeys show a current next action within 2 seconds",
+    status: "Healthy",
+    trace: "REQ-037:dashboard-journey"
+  },
+  {
+    journey: "Assessment submission to evaluator result",
+    owner: "Assessment journey telemetry",
+    studentImpact: "Students can move from submitted artifacts to evaluator feedback, competency evidence, and course completion.",
+    signals: ["assessment.submitted", "assessment.result_received", "assessment.coaching_report_available", "competency.state_changed"],
+    serviceMetricOnlyGap: "API latency does not prove that submissions, evaluator decisions, and coaching reports completed end to end.",
+    slo: "90% of performance assessment journeys receive an observable result or coaching report in target window",
+    status: "Watch",
+    trace: "REQ-037:assessment-journey"
+  },
+  {
+    journey: "Support case to resolved learning access",
+    owner: "Support journey telemetry",
+    studentImpact: "Students with access, accommodation, or lab issues can be monitored from case creation through resolution.",
+    signals: ["support.case_created", "support.case_resolved", "mentor.student_contacted", "integration.request_failed"],
+    serviceMetricOnlyGap: "Queue depth and vendor failures do not reveal whether affected students regained learning access.",
+    slo: "95% of access-blocking support journeys have owner, escalation, and resolution state visible",
+    status: "Healthy",
+    trace: "REQ-037:support-journey"
+  }
+];
+
 export const staffAuthorizationScopes = {
   mentor: ["Assigned roster", "Degree plan summary", "Assessment blockers", "Support case status"],
   instructor: ["Assigned courses", "Instructional domains", "Assessment faculty teams", "Competency readiness", "Assessment status", "Course engagement metrics"],

@@ -73,6 +73,7 @@ import {
   selfPacedAcceleration,
   staffAuthorizationScopes,
   student,
+  studentJourneyObservability,
   studentSupportTeams,
   supportCases,
   supportKnowledgeResults,
@@ -2556,6 +2557,27 @@ function PlatformHealth() {
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{item.eventTypes.join(", ")}</p>
               <p className="mt-1 text-xs text-muted-foreground">{item.traceFields.join(", ")} - {item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-037 student journey observability evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Student-impacting journey monitors</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Engineering teams monitor end-to-end student journeys with canonical events, SLOs, owners, and student-impact context beyond server metrics.
+        </p>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+          {studentJourneyObservability.map((journey) => (
+            <div key={journey.trace}>
+              <div className="flex items-start justify-between gap-2">
+                <p className="font-semibold">{journey.journey}</p>
+                <Badge tone={statusTone(journey.status)}>{journey.status}</Badge>
+              </div>
+              <p className="mt-1 text-muted-foreground">{journey.studentImpact}</p>
+              <p className="mt-2 text-xs font-semibold">Owner: {journey.owner}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Signals: {journey.signals.join(", ")}</p>
+              <p className="mt-1 text-xs text-muted-foreground">SLO: {journey.slo}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{journey.serviceMetricOnlyGap} - {journey.trace}</p>
             </div>
           ))}
         </div>
