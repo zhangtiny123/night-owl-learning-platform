@@ -44,6 +44,7 @@ import {
   assessments,
   auditEvents,
   blockers,
+  canonicalEvents,
   courses,
   degreePlan,
   evaluatorQueue,
@@ -66,7 +67,7 @@ import {
   supportResources
 } from "./data/mockPlatform";
 import { Alert, Badge, Button, Panel, ProgressBar, Skeleton, StatusState, Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui";
-import { canonicalEventToAuditLog, createCanonicalEvent, type AuditLogEvent, type CanonicalEventType } from "./events/canonicalEvents";
+import { canonicalEventToAuditLog, createCanonicalEvent, type AuditLogEvent, type CanonicalEvent, type CanonicalEventType } from "./events/canonicalEvents";
 
 type Role = "student" | "mentor" | "instructor" | "author" | "evaluator" | "support" | "admin";
 type NavItem = {
@@ -184,6 +185,7 @@ export function App() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [submissionRecords, setSubmissionRecords] = useState(assessmentSubmissions);
   const [auditLog, setAuditLog] = useState(auditEvents);
+  const [canonicalEventLog, setCanonicalEventLog] = useState(canonicalEvents);
   const [accelerationRequests, setAccelerationRequests] = useState<string[]>([]);
   const activeRole = getRoleFromPath(currentPath);
   const activeNavItem = useMemo(
@@ -209,19 +211,23 @@ export function App() {
 
   function recordAuditEvents(events: { event: CanonicalEventType; actor: string; subject: string }[]) {
     const now = new Date().toISOString();
+    const newCanonicalEvents = events.map((event, index) =>
+      createCanonicalEvent({
+        eventType: event.event,
+        actorId: event.actor,
+        subjectId: event.subject,
+        timestamp: new Date(Date.parse(now) + index).toISOString(),
+        sourceService: "night-owl-web",
+        correlationId: `ui-${Date.parse(now)}-${index}`
+      })
+    );
+
+    setCanonicalEventLog((currentEvents) => [
+      ...newCanonicalEvents,
+      ...currentEvents
+    ]);
     setAuditLog((currentEvents) => [
-      ...events.map((event, index) =>
-        canonicalEventToAuditLog(
-          createCanonicalEvent({
-            eventType: event.event,
-            actorId: event.actor,
-            subjectId: event.subject,
-            timestamp: new Date(Date.parse(now) + index).toISOString(),
-            sourceService: "night-owl-web",
-            correlationId: `ui-${Date.parse(now)}-${index}`
-          })
-        )
-      ),
+      ...newCanonicalEvents.map(canonicalEventToAuditLog),
       ...currentEvents
     ]);
   }
@@ -325,6 +331,7 @@ export function App() {
               </header>
               <Workspace
                 auditEvents={auditLog}
+                canonicalEvents={canonicalEventLog}
                 accelerationRequests={accelerationRequests}
                 currentPath={currentPath}
                 onFinalizeAssessment={finalizeAssessmentResult}
@@ -472,6 +479,7 @@ function TopNavigation({
 function Workspace({
   accelerationRequests,
   auditEvents,
+  canonicalEvents,
   currentPath,
   onFinalizeAssessment,
   onNavigate,
@@ -482,6 +490,7 @@ function Workspace({
 }: {
   accelerationRequests: string[];
   auditEvents: AuditLogEvent[];
+  canonicalEvents: CanonicalEvent[];
   currentPath: string;
   onFinalizeAssessment: (submissionId: string) => void;
   onNavigate: (path: string) => void;
@@ -514,6 +523,7 @@ function Workspace({
         {role === "admin" ? (
           <>
             <PlatformHealth />
+            <CanonicalEventStream events={canonicalEvents} />
             <AuditEvents events={auditEvents} />
           </>
         ) : (
@@ -2262,6 +2272,39 @@ function PlatformHealth() {
           </div>
         ))}
       </div>
+    </Panel>
+  );
+}
+
+function CanonicalEventStream({ events }: { events: CanonicalEvent[] }) {
+  const visibleEvents = events.slice(0, 8);
+  const observedDomains = Array.from(new Set(events.map((event) => event.event_domain)));
+
+  return (
+    <Panel>
+      <h2 className="text-xl font-bold">Canonical event stream</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Learning activity, assessment results, mentor interactions, and progress state share one event contract.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2" aria-label="Observable canonical event domains">
+        {observedDomains.map((domain) => (
+          <Badge key={domain} tone="info">{domain.replace("_", " ")}</Badge>
+        ))}
+      </div>
+      <ol className="mt-4 space-y-3">
+        {visibleEvents.map((event) => (
+          <li className="rounded-md border border-border p-3 text-sm" key={event.event_id}>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="info">{event.event_domain.replace("_", " ")}</Badge>
+              <p className="font-semibold">{event.event_type}</p>
+            </div>
+            <p className="mt-1 text-muted-foreground">{event.actor_id} - {event.subject_id}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {event.source_service} - {event.correlation_id} - {event.event_id}
+            </p>
+          </li>
+        ))}
+      </ol>
     </Panel>
   );
 }

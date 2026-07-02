@@ -6,6 +6,7 @@
   "required": [
     "event_id",
     "event_type",
+    "event_domain",
     "actor_id",
     "subject_id",
     "timestamp",
@@ -44,6 +45,18 @@
         "support.case_resolved",
         "notification.sent",
         "integration.request_failed"
+      ]
+    },
+    "event_domain": {
+      "type": "string",
+      "enum": [
+        "learning_activity",
+        "assessment_result",
+        "mentor_interaction",
+        "progress_state",
+        "support",
+        "notification",
+        "integration"
       ]
     },
     "actor_id": { "type": "string", "minLength": 1 },

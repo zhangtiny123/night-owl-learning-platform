@@ -1,5 +1,5 @@
 import { openEdxLearningContentGateway } from "./learningContentGateway";
-import type { AuditLogEvent } from "../events/canonicalEvents";
+import { canonicalEventToAuditLog, createCanonicalEvent, type CanonicalEvent } from "../events/canonicalEvents";
 import { createMockIntegrationBoundaries } from "../integrations/adapters";
 
 export type CourseStatus =
@@ -717,25 +717,169 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
   }
 ];
 
-export const auditEvents: AuditLogEvent[] = [
-  { event: "student.logged_in", actor: "student:Avery", subject: "session:current", time: "2026-07-02T13:48:00Z" },
-  { event: "student.dashboard_viewed", actor: "student:Avery", subject: "dashboard:student", time: "2026-07-02T13:49:00Z" },
-  { event: "course.opened", actor: "student:Avery", subject: "course:cloud-architecture", time: "2026-07-02T14:00:00Z" },
-  { event: "learning_unit.started", actor: "student:Avery", subject: "unit:cloud-resilience", time: "2026-07-02T14:02:00Z" },
-  { event: "learning_unit.completed", actor: "student:Avery", subject: "unit:cloud-resilience", time: "2026-07-02T14:10:00Z" },
-  { event: "resource.viewed", actor: "student:Avery", subject: "resource:architecture-rubric", time: "2026-07-02T14:11:00Z" },
-  { event: "assessment.scheduled", actor: "student:Avery", subject: "assessment:oa-linux", time: "2026-07-02T14:11:30Z" },
-  { event: "assessment.submitted", actor: "student:Avery", subject: "SUB-1042", time: "2026-07-02T14:12:00Z" },
-  { event: "assessment.result_received", actor: "evaluator:Priya", subject: "assessment:linux-practice", time: "2026-07-02T14:12:30Z" },
-  { event: "competency.state_changed", actor: "system", subject: "cloud.resilience", time: "2026-07-02T14:13:00Z" },
-  { event: "mentor.student_contacted", actor: "mentor:Morgan", subject: "student:Avery", time: "2026-07-01T18:30:00Z" },
-  { event: "support.case_created", actor: "student:Avery", subject: "case:assessment-access", time: "2026-07-01T19:04:00Z" },
-  { event: "integration.request_failed", actor: "system", subject: "integration:proctoring", time: "2026-07-02T14:14:00Z" }
+export const canonicalEvents: CanonicalEvent[] = [
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000001",
+    eventType: "student.logged_in",
+    actorId: "student:Avery",
+    subjectId: "session:current",
+    timestamp: "2026-07-02T13:48:00Z",
+    sourceService: "night-owl-web",
+    correlationId: "seed-session-001"
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000002",
+    eventType: "student.dashboard_viewed",
+    actorId: "student:Avery",
+    subjectId: "dashboard:student",
+    timestamp: "2026-07-02T13:49:00Z",
+    sourceService: "night-owl-web",
+    correlationId: "seed-session-001"
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000003",
+    eventType: "course.opened",
+    actorId: "student:Avery",
+    subjectId: "course:cloud-architecture",
+    timestamp: "2026-07-02T14:00:00Z",
+    sourceService: "night-owl-web",
+    correlationId: "seed-learning-001",
+    payload: { course_code: "D338", progress_percent: 82 }
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000004",
+    eventType: "learning_unit.started",
+    actorId: "student:Avery",
+    subjectId: "unit:cloud-resilience",
+    timestamp: "2026-07-02T14:02:00Z",
+    sourceService: "open-edx-adapter",
+    correlationId: "seed-learning-001"
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000005",
+    eventType: "learning_unit.completed",
+    actorId: "student:Avery",
+    subjectId: "unit:cloud-resilience",
+    timestamp: "2026-07-02T14:10:00Z",
+    sourceService: "open-edx-adapter",
+    correlationId: "seed-learning-001",
+    payload: { completion_percent: 100 }
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000006",
+    eventType: "resource.viewed",
+    actorId: "student:Avery",
+    subjectId: "resource:architecture-rubric",
+    timestamp: "2026-07-02T14:11:00Z",
+    sourceService: "open-edx-adapter",
+    correlationId: "seed-learning-001"
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000007",
+    eventType: "assessment.scheduled",
+    actorId: "student:Avery",
+    subjectId: "assessment:oa-linux",
+    timestamp: "2026-07-02T14:11:30Z",
+    sourceService: "assessment-vendor-adapter",
+    correlationId: "seed-assessment-001"
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000008",
+    eventType: "assessment.submitted",
+    actorId: "student:Avery",
+    subjectId: "SUB-1042",
+    timestamp: "2026-07-02T14:12:00Z",
+    sourceService: "assessment-vendor-adapter",
+    correlationId: "seed-assessment-002",
+    payload: { assessment_id: "pa-cloud", attempt_number: 1 }
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000009",
+    eventType: "assessment.result_received",
+    actorId: "evaluator:Priya",
+    subjectId: "assessment:linux-practice",
+    timestamp: "2026-07-02T14:12:30Z",
+    sourceService: "assessment-vendor-adapter",
+    correlationId: "seed-assessment-003",
+    payload: { normalized_score: 88, passed: true }
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000010",
+    eventType: "competency.state_changed",
+    actorId: "system",
+    subjectId: "cloud.resilience",
+    timestamp: "2026-07-02T14:13:00Z",
+    sourceService: "night-owl-api",
+    correlationId: "seed-progress-001",
+    payload: { from_state: "under_review", to_state: "demonstrated" }
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000011",
+    eventType: "mentor.student_contacted",
+    actorId: "mentor:Morgan",
+    subjectId: "student:Avery",
+    timestamp: "2026-07-01T18:30:00Z",
+    sourceService: "mentor-workbench",
+    correlationId: "seed-mentor-001",
+    payload: { response_required: false }
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000012",
+    eventType: "support.case_created",
+    actorId: "student:Avery",
+    subjectId: "case:assessment-access",
+    timestamp: "2026-07-01T19:04:00Z",
+    sourceService: "support-workbench",
+    correlationId: "seed-support-001"
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000013",
+    eventType: "integration.request_failed",
+    actorId: "system",
+    subjectId: "integration:proctoring",
+    timestamp: "2026-07-02T14:14:00Z",
+    sourceService: "platform-health",
+    correlationId: "seed-integration-001",
+    payload: { status_code: 503, retryable: true }
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000014",
+    eventType: "degree_plan.course_added",
+    actorId: "mentor:Morgan",
+    subjectId: "course:linux-foundations",
+    timestamp: "2026-06-01T14:00:00Z",
+    sourceService: "night-owl-api",
+    correlationId: "seed-progress-002"
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000015",
+    eventType: "degree_plan.course_completed",
+    actorId: "system",
+    subjectId: "course:network-security",
+    timestamp: "2026-05-28T20:30:00Z",
+    sourceService: "night-owl-api",
+    correlationId: "seed-progress-003"
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000016",
+    eventType: "degree_plan.viewed",
+    actorId: "student:Avery",
+    subjectId: "student:Avery",
+    timestamp: "2026-06-20T17:10:00Z",
+    sourceService: "night-owl-web",
+    correlationId: "seed-progress-004"
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000017",
+    eventType: "degree_plan.acceleration_requested",
+    actorId: "student:Avery",
+    subjectId: "course:cloud-operations",
+    timestamp: "2026-07-02T15:00:00Z",
+    sourceService: "night-owl-web",
+    correlationId: "seed-progress-005"
+  })
 ];
 
-export const platformEvents: AuditLogEvent[] = [
-  { event: "degree_plan.course_added", actor: "mentor:Morgan", subject: "course:linux-foundations", time: "2026-06-01T14:00:00Z" },
-  { event: "degree_plan.course_completed", actor: "system", subject: "course:network-security", time: "2026-05-28T20:30:00Z" },
-  { event: "degree_plan.viewed", actor: "student:Avery", subject: "student:Avery", time: "2026-06-20T17:10:00Z" },
-  { event: "degree_plan.acceleration_requested", actor: "student:Avery", subject: "course:cloud-operations", time: "2026-07-02T15:00:00Z" }
-];
+export const auditEvents = canonicalEvents.slice(0, 13).map(canonicalEventToAuditLog);
+
+export const platformEvents = canonicalEvents.slice(13).map(canonicalEventToAuditLog);

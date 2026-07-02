@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
-import { auditEvents, integrationHealth, platformEvents } from "./data/mockPlatform";
-import { isCanonicalEventType } from "./events/canonicalEvents";
+import { auditEvents, canonicalEvents, integrationHealth, platformEvents } from "./data/mockPlatform";
+import { canonicalObservableDomains, isCanonicalEventType } from "./events/canonicalEvents";
 
 describe("App", () => {
   beforeEach(() => {
@@ -213,6 +213,11 @@ describe("App", () => {
     expect(screen.getAllByRole("heading", { name: /assessment faculty teams/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("heading", { name: /assessment operations teams/i }).length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: /recent audit events/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /canonical event stream/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/learning activity/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/assessment result/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/mentor interaction/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/progress state/i).length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: /normalized analytics models/i })).toBeInTheDocument();
     expect(screen.getByText(/student progress/i)).toBeInTheDocument();
     expect(screen.getByText(/third-party tool adapter/i)).toBeInTheDocument();
@@ -256,6 +261,10 @@ describe("App", () => {
   it("keeps seeded events canonical and exposes required vendor adapter boundaries", () => {
     const allEvents = [...auditEvents, ...platformEvents];
     expect(allEvents.every((event) => isCanonicalEventType(event.event))).toBe(true);
+    expect(canonicalEvents.every((event) => isCanonicalEventType(event.event_type))).toBe(true);
+    expect(canonicalEvents.every((event) => event.schema_version === "1.0.0" && event.event_id.length > 0)).toBe(true);
+    expect(canonicalObservableDomains.every((domain) => canonicalEvents.some((event) => event.event_domain === domain))).toBe(true);
+    expect(canonicalEvents.map((event) => event.event_domain)).toEqual([...auditEvents, ...platformEvents].map((event) => event.domain));
     expect(integrationHealth.map((integration) => integration.vendor)).toEqual([
       "Open edX",
       "Third-party tool",

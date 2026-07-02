@@ -29,9 +29,58 @@ export const canonicalEventTypes = [
 
 export type CanonicalEventType = (typeof canonicalEventTypes)[number];
 
+export const canonicalEventDomains = [
+  "learning_activity",
+  "assessment_result",
+  "mentor_interaction",
+  "progress_state",
+  "support",
+  "notification",
+  "integration"
+] as const;
+
+export type CanonicalEventDomain = (typeof canonicalEventDomains)[number];
+
+export const canonicalObservableDomains = [
+  "learning_activity",
+  "assessment_result",
+  "mentor_interaction",
+  "progress_state"
+] as const satisfies readonly CanonicalEventDomain[];
+
+export const canonicalEventTypeDomains: Record<CanonicalEventType, CanonicalEventDomain> = {
+  "student.logged_in": "learning_activity",
+  "student.dashboard_viewed": "learning_activity",
+  "degree_plan.viewed": "progress_state",
+  "degree_plan.course_added": "progress_state",
+  "degree_plan.course_completed": "progress_state",
+  "degree_plan.acceleration_requested": "progress_state",
+  "degree_plan.acceleration_approved": "progress_state",
+  "course.opened": "learning_activity",
+  "learning_unit.started": "learning_activity",
+  "learning_unit.completed": "learning_activity",
+  "resource.viewed": "learning_activity",
+  "assessment.eligibility_checked": "assessment_result",
+  "assessment.scheduled": "assessment_result",
+  "assessment.started": "assessment_result",
+  "assessment.submitted": "assessment_result",
+  "assessment.result_received": "assessment_result",
+  "assessment.coaching_report_available": "assessment_result",
+  "assessment.retake_requested": "assessment_result",
+  "assessment.appeal_requested": "assessment_result",
+  "competency.state_changed": "progress_state",
+  "mentor.student_contacted": "mentor_interaction",
+  "instructor.study_plan_recommended": "mentor_interaction",
+  "support.case_created": "support",
+  "support.case_resolved": "support",
+  "notification.sent": "notification",
+  "integration.request_failed": "integration"
+};
+
 export type CanonicalEvent = {
   event_id: string;
   event_type: CanonicalEventType;
+  event_domain: CanonicalEventDomain;
   actor_id: string;
   subject_id: string;
   timestamp: string;
@@ -43,6 +92,7 @@ export type CanonicalEvent = {
 
 export type AuditLogEvent = {
   event: CanonicalEventType;
+  domain: CanonicalEventDomain;
   actor: string;
   subject: string;
   time: string;
@@ -55,11 +105,13 @@ export function createCanonicalEvent(input: {
   timestamp: string;
   sourceService: string;
   correlationId: string;
+  eventId?: string;
   payload?: CanonicalEvent["payload"];
 }): CanonicalEvent {
   return {
-    event_id: globalThis.crypto?.randomUUID?.() ?? `00000000-0000-4000-8000-${Math.random().toString(16).slice(2, 14).padEnd(12, "0")}`,
+    event_id: input.eventId ?? globalThis.crypto?.randomUUID?.() ?? `00000000-0000-4000-8000-${Math.random().toString(16).slice(2, 14).padEnd(12, "0")}`,
     event_type: input.eventType,
+    event_domain: canonicalEventTypeDomains[input.eventType],
     actor_id: input.actorId,
     subject_id: input.subjectId,
     timestamp: input.timestamp,
@@ -73,6 +125,7 @@ export function createCanonicalEvent(input: {
 export function canonicalEventToAuditLog(event: CanonicalEvent): AuditLogEvent {
   return {
     event: event.event_type,
+    domain: event.event_domain,
     actor: event.actor_id,
     subject: event.subject_id,
     time: event.timestamp
@@ -81,4 +134,8 @@ export function canonicalEventToAuditLog(event: CanonicalEvent): AuditLogEvent {
 
 export function isCanonicalEventType(eventType: string): eventType is CanonicalEventType {
   return canonicalEventTypes.includes(eventType as CanonicalEventType);
+}
+
+export function isObservableCanonicalDomain(domain: CanonicalEventDomain) {
+  return canonicalObservableDomains.includes(domain as (typeof canonicalObservableDomains)[number]);
 }
