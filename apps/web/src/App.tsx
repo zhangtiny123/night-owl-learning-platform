@@ -65,6 +65,8 @@ import {
   courseProgramCompletionTraceEvidence,
   courseAddRequestTraceEvidence,
   courses,
+  competencyGraphNodes,
+  competencyGraphTraceEvidence,
   degreePlan,
   degreePlanTraceEvidence,
   evaluatorQueue,
@@ -1169,6 +1171,7 @@ function DegreePlanWorkspace({
         </Panel>
       </section>
       <DegreePlanRequirements onNavigate={onNavigate} showTraceEvidence />
+      <CompetencyGraph showTraceEvidence />
       <DegreePlanBlockers onNavigate={onNavigate} />
     </>
   );
@@ -1307,6 +1310,77 @@ function DegreePlanBlockers({ onNavigate }: { onNavigate: (path: string) => void
           </article>
         ))}
       </div>
+    </section>
+  );
+}
+
+function CompetencyGraph({ compact = false, showTraceEvidence = false }: { compact?: boolean; showTraceEvidence?: boolean }) {
+  const statusCounts = competencyGraphNodes.reduce<Record<string, number>>((counts, node) => {
+    counts[node.status] = (counts[node.status] ?? 0) + 1;
+    return counts;
+  }, {});
+
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-057 competency graph">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">Competency Graph</p>
+          <h2 className="mt-1 text-xl font-bold">Competency graph</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Course competencies are shown as linked milestones with assessment evidence, blockers, and downstream unlocks.
+          </p>
+        </div>
+        <Badge tone={statusCounts.Blocked ? "warning" : "success"}>{statusCounts.Demonstrated ?? 0} demonstrated</Badge>
+      </div>
+      <div className="mt-4 grid gap-2 sm:grid-cols-5">
+        {["Demonstrated", "Ready", "Under Review", "Blocked", "Planned"].map((status) => (
+          <div className="rounded-md border border-border p-3" key={status}>
+            <p className="text-xs font-semibold text-muted-foreground">{status}</p>
+            <p className="mt-1 text-xl font-bold">{statusCounts[status] ?? 0}</p>
+          </div>
+        ))}
+      </div>
+      <div className={`mt-5 grid gap-3 ${compact ? "" : "lg:grid-cols-2"}`}>
+        {competencyGraphNodes.map((node) => {
+          const prerequisites = node.prerequisiteIds
+            .map((id) => competencyGraphNodes.find((candidate) => candidate.id === id)?.competency)
+            .filter((competency): competency is string => Boolean(competency));
+
+          return (
+            <article className="rounded-md border border-border p-4" key={node.id}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h3 className="font-bold">{node.competency}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{node.course}</p>
+                </div>
+                <Badge tone={statusTone(node.status)}>{node.status}</Badge>
+              </div>
+              <p className="mt-3 text-sm">{node.evidence}</p>
+              <div className="mt-3 grid gap-2 text-sm md:grid-cols-2">
+                <div>
+                  <p className="text-xs font-semibold uppercase text-muted-foreground">Prerequisites</p>
+                  <p className="mt-1">{prerequisites.length > 0 ? prerequisites.join(", ") : "No prerequisite competency"}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase text-muted-foreground">Unlocks</p>
+                  <p className="mt-1">{node.unlocks.length > 0 ? node.unlocks.join(", ") : "Program milestone"}</p>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      {showTraceEvidence ? (
+        <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-057 competency graph trace evidence">
+          {competencyGraphTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </section>
+      ) : null}
     </section>
   );
 }
@@ -3005,17 +3079,7 @@ function CourseAndPlan({
             })}
           </div>
         </Panel>
-        <Panel>
-          <h2 className="text-xl font-bold">Competency graph</h2>
-          <div className="mt-4 space-y-3">
-            {courses[0].competencies.map((competency, index) => (
-              <div className="flex items-center justify-between gap-3" key={competency}>
-                <span>{competency}</span>
-                <Badge tone={index < 2 ? "success" : "warning"}>{index < 2 ? "Demonstrated" : "Under Review"}</Badge>
-              </div>
-            ))}
-          </div>
-        </Panel>
+        <CompetencyGraph compact />
       </section>
       <Panel aria-labelledby="self-paced-acceleration-heading">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">

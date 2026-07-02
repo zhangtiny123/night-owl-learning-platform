@@ -416,6 +416,120 @@ export const courseProgramCompletionTraceEvidence = [
   }
 ];
 
+export type CompetencyGraphStatus = "Demonstrated" | "Ready" | "Under Review" | "Blocked" | "Planned";
+
+export type CompetencyGraphNode = {
+  id: string;
+  competency: string;
+  courseId: string;
+  course: string;
+  status: CompetencyGraphStatus;
+  evidence: string;
+  prerequisiteIds: string[];
+  unlocks: string[];
+};
+
+export const competencyGraphNodes: CompetencyGraphNode[] = [
+  {
+    id: "network-security-foundations",
+    competency: "Network security foundations",
+    courseId: "network-security",
+    course: "Network and Security Foundations",
+    status: "Demonstrated",
+    evidence: "Completed assessment evidence anchors the security and Linux path.",
+    prerequisiteIds: [],
+    unlocks: ["Manage users", "Configure services"]
+  },
+  {
+    id: "linux-user-management",
+    competency: "Manage users",
+    courseId: "linux-foundations",
+    course: "Linux Foundations",
+    status: "Ready",
+    evidence: "Practice lab evidence is ready for objective assessment scheduling.",
+    prerequisiteIds: ["network-security-foundations"],
+    unlocks: ["Apply least privilege"]
+  },
+  {
+    id: "linux-service-configuration",
+    competency: "Configure services",
+    courseId: "linux-foundations",
+    course: "Linux Foundations",
+    status: "Ready",
+    evidence: "Readiness quiz supports the service configuration milestone.",
+    prerequisiteIds: ["network-security-foundations"],
+    unlocks: ["Monitor incidents"]
+  },
+  {
+    id: "cloud-resilient-workloads",
+    competency: "Design resilient workloads",
+    courseId: "cloud-architecture",
+    course: "Cloud Architecture",
+    status: "Under Review",
+    evidence: "SUB-1042 performance assessment is awaiting evaluator decision.",
+    prerequisiteIds: [],
+    unlocks: ["Cloud deployment automation"]
+  },
+  {
+    id: "cloud-managed-services",
+    competency: "Select managed services",
+    courseId: "cloud-architecture",
+    course: "Cloud Architecture",
+    status: "Under Review",
+    evidence: "Architecture rubric maps managed-service choices to competency evidence.",
+    prerequisiteIds: [],
+    unlocks: ["Cloud deployment automation"]
+  },
+  {
+    id: "security-least-privilege",
+    competency: "Apply least privilege",
+    courseId: "security",
+    course: "Managing Cloud Security",
+    status: "Blocked",
+    evidence: "Linux Foundations prerequisite evidence must be demonstrated first.",
+    prerequisiteIds: ["linux-user-management"],
+    unlocks: ["Cloud deployment automation"]
+  },
+  {
+    id: "security-monitor-incidents",
+    competency: "Monitor incidents",
+    courseId: "security",
+    course: "Managing Cloud Security",
+    status: "Blocked",
+    evidence: "Service configuration evidence is required before security monitoring can advance.",
+    prerequisiteIds: ["linux-service-configuration"],
+    unlocks: ["Cloud deployment automation"]
+  },
+  {
+    id: "cloud-deployment-automation",
+    competency: "Cloud deployment automation",
+    courseId: "cloud-operations",
+    course: "Cloud Deployment and Operations",
+    status: "Planned",
+    evidence: "Acceleration path opens after cloud architecture and security prerequisites are cleared.",
+    prerequisiteIds: ["cloud-resilient-workloads", "cloud-managed-services", "security-least-privilege", "security-monitor-incidents"],
+    unlocks: []
+  }
+];
+
+export const competencyGraphTraceEvidence = [
+  {
+    capability: "Competency nodes",
+    evidence: "Degree Plan screen renders each competency as a graph node with course, status, evidence source, and prerequisite context.",
+    trace: "REQ-057:competency-nodes"
+  },
+  {
+    capability: "Competency relationships",
+    evidence: "Competency Graph shows prerequisite and unlock relationships so students can see which demonstrated or blocked competencies affect downstream progress.",
+    trace: "REQ-057:competency-relationships"
+  },
+  {
+    capability: "Progress state visibility",
+    evidence: "Competency Graph summarizes demonstrated, ready, under-review, blocked, and planned competency states from assessment and degree-plan evidence.",
+    trace: "REQ-057:competency-status"
+  }
+];
+
 export const courseAddRequestTraceEvidence = [
   {
     capability: "Planned term completion gate",

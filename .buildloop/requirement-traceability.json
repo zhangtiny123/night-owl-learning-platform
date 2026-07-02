@@ -138,6 +138,19 @@
       ]
     },
     {
+      "id": "REQ-057",
+      "category": "screen",
+      "priority": "P1",
+      "statement": "Competency Graph",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#competencyGraphNodes",
+        "apps/web/src/data/mockPlatform.ts#competencyGraphTraceEvidence",
+        "apps/web/src/App.tsx#CompetencyGraph",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts"
+      ]
+    },
+    {
       "id": "REQ-127",
       "category": "policy",
       "priority": "P1",

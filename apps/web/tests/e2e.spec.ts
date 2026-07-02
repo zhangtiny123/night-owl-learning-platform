@@ -77,6 +77,11 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page.getByText(/only evaluator-accepted competency evidence can complete progress milestones/i)).toBeVisible();
   await expect(page.getByText(/courseware opens and resource views show engagement only/i)).toBeVisible();
   await expect(page.getByText(/scores must map to demonstrated competency evidence before progress advances/i)).toBeVisible();
+  const competencyGraph = page.getByRole("region", { exact: true, name: "REQ-057 competency graph" });
+  await expect(competencyGraph).toBeVisible();
+  await expect(competencyGraph).toContainText("Network security foundations");
+  await expect(competencyGraph).toContainText("Apply least privilege");
+  await expect(competencyGraph).toContainText("Linux Foundations prerequisite evidence must be demonstrated first");
   await expect(page.getByRole("heading", { name: "Student support", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Student support teams", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: /workflow events/i })).toBeVisible();
@@ -192,6 +197,16 @@ test("student can review the dedicated Degree Plan screen", async ({ page }) => 
   await expect(groupedPlan.getByRole("region", { name: /planned courses/i })).toContainText("Cloud Deployment and Operations");
   await expect(groupedPlan.getByRole("region", { name: /blocked courses/i })).toContainText("Managing Cloud Security");
   await expect(groupedPlan.getByRole("region", { name: /remaining courses/i })).toContainText("Data Management Foundations");
+
+  const competencyGraph = page.getByRole("region", { exact: true, name: "REQ-057 competency graph" });
+  await competencyGraph.scrollIntoViewIfNeeded();
+  await expect(competencyGraph).toBeVisible();
+  await expect(competencyGraph).toContainText("Network security foundations");
+  await expect(competencyGraph).toContainText("Cloud deployment automation");
+  await expect(competencyGraph).toContainText("Design resilient workloads, Select managed services, Apply least privilege, Monitor incidents");
+  await expect(competencyGraph.getByText("REQ-057:competency-nodes", { exact: true })).toBeVisible();
+  await expect(competencyGraph.getByText("REQ-057:competency-relationships", { exact: true })).toBeVisible();
+  await expect(competencyGraph.getByText("REQ-057:competency-status", { exact: true })).toBeVisible();
 
   const blockers = page.getByRole("region", { name: /degree plan blockers/i });
   await expect(blockers).toBeVisible();

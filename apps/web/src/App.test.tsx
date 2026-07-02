@@ -8,6 +8,8 @@ import {
   apiFirstBackendApiEvidence,
   blockedSelfEnrollmentRequest,
   canonicalEvents,
+  competencyGraphNodes,
+  competencyGraphTraceEvidence,
   competencyFirstProgressPolicy,
   courseVisibilityTraceEvidence,
   courseProgramCompletionTraceEvidence,
@@ -159,6 +161,12 @@ describe("App", () => {
     expect(screen.getByText(/only evaluator-accepted competency evidence can complete progress milestones/i)).toBeInTheDocument();
     expect(screen.getByText(/courseware opens and resource views show engagement only/i)).toBeInTheDocument();
     expect(screen.getByText(/scores must map to demonstrated competency evidence before progress advances/i)).toBeInTheDocument();
+    const dashboardCompetencyGraph = within(screen.getByRole("region", { name: "REQ-057 competency graph" }));
+    expect(dashboardCompetencyGraph.getByRole("heading", { name: /competency graph/i })).toBeInTheDocument();
+    expect(dashboardCompetencyGraph.getByText(/linked milestones with assessment evidence, blockers, and downstream unlocks/i)).toBeInTheDocument();
+    expect(dashboardCompetencyGraph.getAllByText("Network security foundations").length).toBeGreaterThan(0);
+    expect(dashboardCompetencyGraph.getAllByText("Apply least privilege").length).toBeGreaterThan(0);
+    expect(dashboardCompetencyGraph.getByText(/Linux Foundations prerequisite evidence must be demonstrated first/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^student support$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^student support teams$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /messages/i })).toBeInTheDocument();
@@ -382,6 +390,13 @@ describe("App", () => {
   });
 
   it("renders the dedicated Degree Plan screen and traces REQ-048", async () => {
+    expect(competencyGraphNodes.map((node) => node.id)).toContain("cloud-deployment-automation");
+    expect(competencyGraphTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-057:competency-nodes",
+      "REQ-057:competency-relationships",
+      "REQ-057:competency-status"
+    ]);
+    expect(competencyGraphTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(courseProgramCompletionTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-050:per-course-contribution",
       "REQ-050:course-workspace-impact"
@@ -441,6 +456,16 @@ describe("App", () => {
     expect(blockedCourses.getByText(/complete linux foundations/i)).toBeInTheDocument();
     const remainingCourses = within(groupedPlan.getByRole("region", { name: /remaining courses/i }));
     expect(remainingCourses.getByText(/data management foundations/i)).toBeInTheDocument();
+
+    const competencyGraph = within(screen.getByRole("region", { name: "REQ-057 competency graph" }));
+    expect(competencyGraph.getByRole("heading", { name: /competency graph/i })).toBeInTheDocument();
+    expect(competencyGraph.getAllByText("Network security foundations").length).toBeGreaterThan(0);
+    expect(competencyGraph.getAllByText("Cloud deployment automation").length).toBeGreaterThan(0);
+    expect(competencyGraph.getByText(/Acceleration path opens after cloud architecture and security prerequisites are cleared/i)).toBeInTheDocument();
+    expect(competencyGraph.getByText(/Design resilient workloads, Select managed services, Apply least privilege, Monitor incidents/i)).toBeInTheDocument();
+    expect(competencyGraph.getByText("REQ-057:competency-nodes")).toBeInTheDocument();
+    expect(competencyGraph.getByText("REQ-057:competency-relationships")).toBeInTheDocument();
+    expect(competencyGraph.getByText("REQ-057:competency-status")).toBeInTheDocument();
 
     const blockersPanel = within(screen.getByRole("region", { name: /degree plan blockers/i }));
     expect(blockersPanel.getByRole("heading", { name: /blocked requirements/i })).toBeInTheDocument();
