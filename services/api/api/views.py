@@ -4,6 +4,7 @@ from rest_framework import generics, views
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
+from .integrations import integration_catalog
 from .models import Assessment, AuditEvent, Course, Evidence
 from .serializers import (
     AssessmentSerializer,
@@ -53,6 +54,17 @@ class CourseDetailView(generics.RetrieveAPIView):
 class AssessmentListView(generics.ListAPIView):
     queryset = Assessment.objects.select_related("course").prefetch_related("competencies").order_by("title")
     serializer_class = AssessmentSerializer
+
+
+class IntegrationCatalogView(views.APIView):
+    def get(self, request):
+        _enforce_role_scope(request, "admin")
+        return Response(
+            {
+                "integrations": integration_catalog(),
+                "generated_at": timezone.now().isoformat(),
+            }
+        )
 
 
 STAFF_WORKBENCHES = {
@@ -272,7 +284,14 @@ STAFF_WORKBENCHES = {
                 "team_type": "platform",
                 "ownership": "vendor_adapter_boundaries_integration_health_and_cross_system_observability",
                 "responsibilities": ["maintain_integration_adapters", "triage_vendor_failures", "publish_operational_runbooks"],
-                "systems": ["open_edx_adapter", "assessment_vendor_adapter", "sis_adapter"],
+                "systems": [
+                    "open_edx_adapter",
+                    "third_party_tool_adapter",
+                    "assessment_vendor_adapter",
+                    "proctoring_vendor_adapter",
+                    "salesforce_contact_center_adapter",
+                    "sis_adapter",
+                ],
                 "escalation_path": "platform_architecture_review",
             },
         ],

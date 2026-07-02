@@ -215,10 +215,10 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /recent audit events/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /normalized analytics models/i })).toBeInTheDocument();
     expect(screen.getByText(/student progress/i)).toBeInTheDocument();
-    expect(screen.getByText(/proctoring system adapter/i)).toBeInTheDocument();
-    expect(screen.getByText(/salesforce adapter/i)).toBeInTheDocument();
+    expect(screen.getByText(/third-party tool adapter/i)).toBeInTheDocument();
+    expect(screen.getByText(/proctoring vendor adapter/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/salesforce\/contact-center adapter/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/sis adapter/i)).toBeInTheDocument();
-    expect(screen.getByText(/support system adapter/i)).toBeInTheDocument();
     expect(screen.getAllByText(/api latency/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/event lag/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/integration.request_failed: 503 vendor unavailable/i)).toBeInTheDocument();
@@ -258,12 +258,22 @@ describe("App", () => {
     expect(allEvents.every((event) => isCanonicalEventType(event.event))).toBe(true);
     expect(integrationHealth.map((integration) => integration.vendor)).toEqual([
       "Open edX",
+      "Third-party tool",
       "Assessment vendor",
-      "Proctoring system",
-      "Salesforce",
+      "Proctoring vendor",
+      "Salesforce/contact-center",
       "SIS",
-      "Support system"
+      "Salesforce/contact-center"
     ]);
     expect(integrationHealth.every((integration) => integration.metrics.apiLatencyMs > 0)).toBe(true);
+    expect(integrationHealth.map((integration) => integration.domain)).toEqual([
+      "learning",
+      "tooling",
+      "assessment",
+      "proctoring",
+      "crm",
+      "sis",
+      "support"
+    ]);
   });
 });

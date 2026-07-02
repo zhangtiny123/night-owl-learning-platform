@@ -1,6 +1,6 @@
 import type { CourseOutline } from "../data/learningContentGateway";
 
-export type IntegrationDomain = "learning" | "assessment" | "proctoring" | "crm" | "sis" | "support";
+export type IntegrationDomain = "learning" | "tooling" | "assessment" | "proctoring" | "crm" | "sis" | "support";
 export type IntegrationStatus = "Healthy" | "Degraded" | "Mock adapter";
 
 export type VendorFailureLog = {
@@ -25,6 +25,11 @@ export type IntegrationMetrics = {
 export type LearningLmsAdapter = {
   domain: "learning";
   getCourseOutline: (courseId: string) => CourseOutline;
+};
+
+export type ThirdPartyToolAdapter = {
+  domain: "tooling";
+  launchTool: (toolId: string, studentRef: string) => { launchUrl: string; toolSessionId: string };
 };
 
 export type AssessmentAdapter = {
@@ -55,6 +60,7 @@ export type SupportAdapter = {
 
 export type VendorAdapter =
   | LearningLmsAdapter
+  | ThirdPartyToolAdapter
   | AssessmentAdapter
   | ProctoringAdapter
   | SalesforceAdapter
@@ -64,7 +70,7 @@ export type VendorAdapter =
 export type IntegrationBoundary = {
   id: string;
   name: string;
-  vendor: "Open edX" | "Assessment vendor" | "Proctoring system" | "Salesforce" | "SIS" | "Support system";
+  vendor: "Open edX" | "Third-party tool" | "Assessment vendor" | "Proctoring vendor" | "Salesforce/contact-center" | "SIS";
   domain: IntegrationDomain;
   status: IntegrationStatus;
   detail: string;
@@ -97,6 +103,19 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       metrics: { ...baselineMetrics, apiLatencyMs: 145, eventLagSeconds: 8 }
     },
     {
+      id: "third-party-tools",
+      name: "Third-party tools",
+      vendor: "Third-party tool",
+      domain: "tooling",
+      status: "Mock adapter",
+      detail: "LTI-style tool launches are isolated behind a launch adapter with normalized session references.",
+      adapter: {
+        domain: "tooling",
+        launchTool: (toolId) => ({ launchUrl: `https://tools.example/launch/${toolId}`, toolSessionId: `tool-${toolId}` })
+      },
+      metrics: { ...baselineMetrics, apiLatencyMs: 160, contentLaunchFailures24h: 1 }
+    },
+    {
       id: "assessment-vendor",
       name: "Assessment",
       vendor: "Assessment vendor",
@@ -113,7 +132,7 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
     {
       id: "proctoring",
       name: "Proctoring",
-      vendor: "Proctoring system",
+      vendor: "Proctoring vendor",
       domain: "proctoring",
       status: "Mock adapter",
       detail: "Proctoring sessions are created through a vendor-neutral session API.",
@@ -132,11 +151,11 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
     },
     {
       id: "salesforce",
-      name: "Salesforce",
-      vendor: "Salesforce",
+      name: "Salesforce/contact-center",
+      vendor: "Salesforce/contact-center",
       domain: "crm",
       status: "Mock adapter",
-      detail: "Mentor and student-service interactions are written through the CRM adapter.",
+      detail: "Mentor, contact-center, and student-service interactions are written through the CRM adapter.",
       adapter: {
         domain: "crm",
         createStudentInteraction: () => ({ interactionId: "crm-interaction-1042" })
@@ -157,12 +176,12 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       metrics: { ...baselineMetrics, queueDepth: 1 }
     },
     {
-      id: "support",
-      name: "Support",
-      vendor: "Support system",
+      id: "contact-center",
+      name: "Contact center",
+      vendor: "Salesforce/contact-center",
       domain: "support",
       status: "Mock adapter",
-      detail: "Support case creation and status updates are isolated behind the support adapter.",
+      detail: "Contact-center case creation and status updates are isolated behind a support adapter.",
       adapter: {
         domain: "support",
         createCase: () => ({ caseId: "CASE-312", status: "open" })

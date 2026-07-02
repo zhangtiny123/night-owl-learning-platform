@@ -162,10 +162,10 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText("Maintain integration adapters", { exact: true })).toBeVisible();
   await expect(page.getByText(/open edx adapter/i)).toBeVisible();
   await expect(page.getByText(/assessment vendor adapter/i)).toBeVisible();
-  await expect(page.getByText(/proctoring system adapter/i)).toBeVisible();
-  await expect(page.getByText(/salesforce adapter/i)).toBeVisible();
+  await expect(page.getByText(/third-party tool adapter/i)).toBeVisible();
+  await expect(page.getByText(/proctoring vendor adapter/i)).toBeVisible();
+  await expect(page.getByText(/salesforce\/contact-center adapter/i).first()).toBeVisible();
   await expect(page.getByText(/sis adapter/i)).toBeVisible();
-  await expect(page.getByText(/support system adapter/i)).toBeVisible();
   await expect(page.getByText(/api latency/i).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: /recent audit events/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /normalized analytics models/i })).toBeVisible();

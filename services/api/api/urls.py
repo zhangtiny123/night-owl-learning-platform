@@ -11,5 +11,6 @@ urlpatterns = [
     path("assessments", views.AssessmentListView.as_view(), name="assessments"),
     path("evidence/review", views.EvidenceReviewListView.as_view(), name="evidence-review"),
     path("staff/<str:role>/workbench", views.StaffWorkbenchView.as_view(), name="staff-workbench"),
+    path("admin/integrations", views.IntegrationCatalogView.as_view(), name="integrations"),
     path("admin/audit-events", views.AuditEventListView.as_view(), name="audit-events"),
 ]

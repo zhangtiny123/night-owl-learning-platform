@@ -112,6 +112,40 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("operate_deployment_pipelines", response.json()["teams"][1]["responsibilities"])
         self.assertIn("monitor_event_ingestion", response.json()["teams"][2]["responsibilities"])
         self.assertIn("maintain_integration_adapters", response.json()["teams"][3]["responsibilities"])
+        self.assertEqual(
+            response.json()["teams"][3]["systems"],
+            [
+                "open_edx_adapter",
+                "third_party_tool_adapter",
+                "assessment_vendor_adapter",
+                "proctoring_vendor_adapter",
+                "salesforce_contact_center_adapter",
+                "sis_adapter",
+            ],
+        )
+
+    def test_admin_can_inspect_required_integration_boundaries(self):
+        support_response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "support"})
+        admin_response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(support_response.status_code, 403)
+        self.assertEqual(admin_response.status_code, 200)
+        integrations = admin_response.json()["integrations"]
+        self.assertEqual(
+            [integration["vendor"] for integration in integrations],
+            [
+                "Open edX",
+                "Third-party tool",
+                "Assessment vendor",
+                "Proctoring vendor",
+                "Salesforce/contact-center",
+                "SIS",
+            ],
+        )
+        self.assertEqual(
+            {operation for integration in integrations for operation in integration["operations"]},
+            {"course_outline", "launch", "schedule", "create_session", "create_interaction", "enrollment"},
+        )
 
     def test_audit_events_are_admin_scoped(self):
         support_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "support"})
