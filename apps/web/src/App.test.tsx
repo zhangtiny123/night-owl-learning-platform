@@ -17,13 +17,17 @@ import {
   dashboardCoreStudentStatePerformance,
   dashboardCoreStudentStateTraceEvidence,
   degreePlanGroupingTraceEvidence,
+  degreePlan,
   degreePlanTraceEvidence,
+  calculateProgressSummary,
   getCoreStudentDashboardState,
   humanSupportRoleTools,
   integrationHealth,
   openEdxDocumentedStackEvidence,
   platformEvents,
   platformReliabilityEvidence,
+  progressConsistencyTraceEvidence,
+  progressSummary,
   publicOpenEdxDiscussionEvidence,
   selfEnrollmentPolicyTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
@@ -445,6 +449,38 @@ describe("App", () => {
 
     fireEvent.click(blockersPanel.getByRole("button", { name: /review requirement/i }));
     expect(await screen.findByRole("heading", { name: /course workspace: managing cloud security/i })).toBeInTheDocument();
+  });
+
+  it("calculates progress consistently across student, mentor, and reporting evidence for REQ-056", async () => {
+    expect(calculateProgressSummary(degreePlan)).toEqual(progressSummary);
+    expect(progressSummary).toMatchObject({
+      totalCredits: 20,
+      completedCredits: 3,
+      activeCredits: 7,
+      plannedCredits: 4,
+      blockedCredits: 3,
+      remainingCredits: 3,
+      completionPercent: 15
+    });
+    expect(progressConsistencyTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-056:shared-progress-calculation",
+      "REQ-056:consistent-progress-read-models"
+    ]);
+
+    render(<App />);
+
+    expect(screen.getByText("3/20 CUs")).toBeInTheDocument();
+    expect(screen.getAllByText(/15% complete/i).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    expect(await screen.findByRole("heading", { name: /degree progress guidance/i })).toBeInTheDocument();
+    expect(screen.getByText(/mentor degree progress 3 of 20 CUs/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    const evidence = within(await screen.findByRole("region", { name: /REQ-056 consistent progress calculation evidence/i }));
+    expect(evidence.getByText(/student portal, mentor dashboard, and reporting APIs use 3 of 20 completed CUs for 15% degree progress/i)).toBeInTheDocument();
+    expect(evidence.getByText("REQ-056:shared-progress-calculation")).toBeInTheDocument();
+    expect(evidence.getByText("REQ-056:consistent-progress-read-models")).toBeInTheDocument();
   });
 
   it("traces prerequisite, term, course status, and assessment status visibility for REQ-051", () => {

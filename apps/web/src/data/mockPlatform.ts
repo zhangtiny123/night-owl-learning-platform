@@ -301,6 +301,77 @@ export const degreePlan = [
   { id: "data-management", course: "Data Management Foundations", status: "Remaining" as DegreePlanStatus, credits: 3, term: "Unscheduled" }
 ];
 
+export type DegreePlanRequirement = (typeof degreePlan)[number];
+
+export type ProgressSummary = {
+  totalCredits: number;
+  completedCredits: number;
+  activeCredits: number;
+  plannedCredits: number;
+  blockedCredits: number;
+  remainingCredits: number;
+  completionPercent: number;
+  completedCourses: number;
+  activeCourses: number;
+  plannedCourses: number;
+  blockedCourses: number;
+  remainingCourses: number;
+};
+
+export function calculateProgressSummary(plan: readonly DegreePlanRequirement[]): ProgressSummary {
+  const totalCredits = plan.reduce((sum, item) => sum + item.credits, 0);
+  const creditsForStatus = (status: DegreePlanStatus) =>
+    plan.filter((item) => item.status === status).reduce((sum, item) => sum + item.credits, 0);
+  const coursesForStatus = (status: DegreePlanStatus) => plan.filter((item) => item.status === status).length;
+  const completedCredits = creditsForStatus("Completed");
+
+  return {
+    totalCredits,
+    completedCredits,
+    activeCredits: creditsForStatus("Active"),
+    plannedCredits: creditsForStatus("Planned"),
+    blockedCredits: creditsForStatus("Blocked"),
+    remainingCredits: creditsForStatus("Remaining"),
+    completionPercent: totalCredits === 0 ? 0 : Math.round((completedCredits / totalCredits) * 100),
+    completedCourses: coursesForStatus("Completed"),
+    activeCourses: coursesForStatus("Active"),
+    plannedCourses: coursesForStatus("Planned"),
+    blockedCourses: coursesForStatus("Blocked"),
+    remainingCourses: coursesForStatus("Remaining")
+  };
+}
+
+export const progressSummary = calculateProgressSummary(degreePlan);
+
+export function getCourseProgramContribution(courseId: string) {
+  const requirement = degreePlan.find((item) => item.id === courseId);
+  if (!requirement) return null;
+
+  const percent = progressSummary.totalCredits === 0 ? 0 : Math.round((requirement.credits / progressSummary.totalCredits) * 100);
+  const earnedCredits = requirement.status === "Completed" ? requirement.credits : 0;
+  const earnedPercent = requirement.status === "Completed" ? percent : 0;
+
+  return {
+    earnedCredits,
+    earnedPercent,
+    percent,
+    requirement
+  };
+}
+
+export const progressConsistencyTraceEvidence = [
+  {
+    capability: "Shared progress calculator",
+    evidence: "Student portal, mentor dashboard, and reporting API progress summaries derive completed, active, planned, blocked, remaining, and completion percent from the same degree-plan competency-unit calculation.",
+    trace: "REQ-056:shared-progress-calculation"
+  },
+  {
+    capability: "Consistent progress read models",
+    evidence: "Student dashboard and mentor progress guidance render the same completed-credit total, total-credit denominator, and completion percent that reporting APIs return.",
+    trace: "REQ-056:consistent-progress-read-models"
+  }
+];
+
 export const degreePlanTraceEvidence = [
   {
     capability: "Program requirement status",
@@ -705,10 +776,13 @@ export const mentorRoster = [
 
 export const mentorGuidance = {
   degreeProgress: {
-    completedCredits: 63,
-    activeCredits: 10,
-    plannedCredits: 4,
-    remainingCredits: 24,
+    completedCredits: progressSummary.completedCredits,
+    activeCredits: progressSummary.activeCredits,
+    plannedCredits: progressSummary.plannedCredits,
+    blockedCredits: progressSummary.blockedCredits,
+    remainingCredits: progressSummary.remainingCredits,
+    totalCredits: progressSummary.totalCredits,
+    completionPercent: progressSummary.completionPercent,
     completionTarget: "April 2027",
     mentorSummary: "Morgan Lee is guiding Avery through current-term completion, blocked security prerequisites, and next-term acceleration options.",
     priorities: [

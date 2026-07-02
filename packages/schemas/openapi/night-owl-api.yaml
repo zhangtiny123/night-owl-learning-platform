@@ -28,6 +28,22 @@ paths:
       responses:
         "200":
           description: Dashboard state
+  /reports/progress:
+    get:
+      summary: Get consistent student progress reporting summary
+      tags:
+        - Staff tools
+        - Reports
+      x-night-owl-consumers:
+        - staff
+        - integrations
+      x-requirement-trace:
+        - REQ-056
+      responses:
+        "200":
+          description: Progress report using the shared completed competency units over required competency units calculation
+        "403":
+          description: Role cannot access progress reports
   /me/degree-plan:
     get:
       summary: Get the current student degree plan

@@ -6,6 +6,8 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page.getByRole("button", { name: /upload artifacts/i })).toBeVisible();
   await expect(page.getByRole("button", { name: "Schedule", exact: true })).toBeVisible();
   await expect(page.getByText(/online student in a competency-based degree program/i)).toBeVisible();
+  await expect(page.getByText("3/20 CUs", { exact: true })).toBeVisible();
+  await expect(page.getByText("15% complete", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/remaining requirements for an online competency-based degree program/i)).toBeVisible();
   await expect(page.getByText("Contributes 20% of program completion (4 of 20 CUs)").first()).toBeVisible();
   const courseVisibility = page.getByRole("region", { name: /REQ-051 course visibility summary/i });
@@ -308,6 +310,7 @@ test("mentor can inspect student plan, attempts, support cases, and activity", a
   await expect(page.getByRole("heading", { name: /mentor view: avery johnson/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /degree progress guidance/i })).toBeVisible();
   await expect(page.getByText(/guiding avery through current-term completion/i)).toBeVisible();
+  await expect(page.getByText(/mentor degree progress 3 of 20 CUs/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /term planning/i })).toBeVisible();
   await expect(page.getByText(/resolve prerequisite blocker after linux evidence is accepted/i)).toBeVisible();
   await expect(page.getByRole("button", { name: /update term plan/i })).toBeVisible();
@@ -394,6 +397,10 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/adapter fallbacks, degraded-state reporting/i)).toBeVisible();
   await expect(page.getByText(/versioned adapter contracts let open edx/i)).toBeVisible();
   await expect(page.getByText(/canonical event streams and normalized analytics models extract/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-056 consistent progress calculation evidence/i })).toBeVisible();
+  await expect(page.getByText(/student portal, mentor dashboard, and reporting APIs use 3 of 20 completed CUs for 15% degree progress/i)).toBeVisible();
+  await expect(page.getByText("REQ-056:shared-progress-calculation", { exact: true })).toBeVisible();
+  await expect(page.getByText("REQ-056:consistent-progress-read-models", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-038 upgradeability guardrail evidence/i })).toBeVisible();
   await expect(page.getByText(/Platform-specific behavior uses extension points/i)).toBeVisible();
   await expect(page.getByText("Extension points over forks", { exact: true })).toBeVisible();

@@ -30,6 +30,25 @@ class StudentContextTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["next_best_action"]["type"], "assessment.submit")
+        self.assertEqual(response.json()["progress_summary"]["completed_credits"], 3)
+        self.assertEqual(response.json()["progress_summary"]["total_credits"], 20)
+        self.assertEqual(response.json()["progress_summary"]["completion_percent"], 15)
+        self.assertEqual(response.json()["progress_summary"]["trace"], "REQ-056:shared-progress-calculation")
+
+    def test_progress_report_matches_student_and_mentor_progress_summary(self):
+        student_response = self.client.get(reverse("student-context"))
+        mentor_response = self.client.get(reverse("staff-workbench", kwargs={"role": "mentor"}), headers={"X-Night-Owl-Role": "mentor"})
+        report_response = self.client.get(reverse("progress-report"), headers={"X-Night-Owl-Role": "mentor"})
+
+        self.assertEqual(report_response.status_code, 200)
+        self.assertEqual(student_response.json()["progress_summary"], mentor_response.json()["progress_summary"])
+        self.assertEqual(student_response.json()["progress_summary"], report_response.json()["progress_summary"])
+        self.assertEqual(report_response.json()["progress_summary"]["calculation"], "completed competency units / required competency units")
+
+    def test_progress_report_requires_mentor_or_admin_scope(self):
+        response = self.client.get(reverse("progress-report"), headers={"X-Night-Owl-Role": "support"})
+
+        self.assertEqual(response.status_code, 403)
 
 
 class StaffWorkbenchAuthorizationTests(TestCase):

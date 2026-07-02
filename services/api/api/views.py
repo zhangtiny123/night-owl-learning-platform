@@ -26,6 +26,44 @@ def health(request):
     return JsonResponse({"status": "ok", "service": "night-owl-api"})
 
 
+DEGREE_PLAN_REQUIREMENTS = (
+    {"id": "network-security", "status": "completed", "credits": 3},
+    {"id": "linux-foundations", "status": "active", "credits": 3},
+    {"id": "cloud-architecture", "status": "active", "credits": 4},
+    {"id": "security", "status": "blocked", "credits": 3},
+    {"id": "cloud-operations", "status": "planned", "credits": 4},
+    {"id": "data-management", "status": "remaining", "credits": 3},
+)
+
+
+def progress_summary():
+    total_credits = sum(item["credits"] for item in DEGREE_PLAN_REQUIREMENTS)
+
+    def credits_for_status(status):
+        return sum(item["credits"] for item in DEGREE_PLAN_REQUIREMENTS if item["status"] == status)
+
+    def courses_for_status(status):
+        return sum(1 for item in DEGREE_PLAN_REQUIREMENTS if item["status"] == status)
+
+    completed_credits = credits_for_status("completed")
+    return {
+        "total_credits": total_credits,
+        "completed_credits": completed_credits,
+        "active_credits": credits_for_status("active"),
+        "planned_credits": credits_for_status("planned"),
+        "blocked_credits": credits_for_status("blocked"),
+        "remaining_credits": credits_for_status("remaining"),
+        "completion_percent": 0 if total_credits == 0 else round((completed_credits / total_credits) * 100),
+        "completed_courses": courses_for_status("completed"),
+        "active_courses": courses_for_status("active"),
+        "planned_courses": courses_for_status("planned"),
+        "blocked_courses": courses_for_status("blocked"),
+        "remaining_courses": courses_for_status("remaining"),
+        "calculation": "completed competency units / required competency units",
+        "trace": "REQ-056:shared-progress-calculation",
+    }
+
+
 class StudentContextView(views.APIView):
     def get(self, request):
         return Response(
@@ -40,6 +78,7 @@ class StudentContextView(views.APIView):
                     "label": "Submit performance assessment",
                     "course_code": "D338",
                 },
+                "progress_summary": progress_summary(),
                 "generated_at": timezone.now().isoformat(),
             }
         )
@@ -47,6 +86,19 @@ class StudentContextView(views.APIView):
 
 class DashboardView(StudentContextView):
     pass
+
+
+class ProgressReportView(views.APIView):
+    def get(self, request):
+        _enforce_any_role_scope(request, {"mentor", "admin"})
+        return Response(
+            {
+                "report": "student_progress",
+                "student": "Avery Johnson",
+                "progress_summary": progress_summary(),
+                "generated_at": timezone.now().isoformat(),
+            }
+        )
 
 
 class CourseListView(generics.ListAPIView):
@@ -344,6 +396,7 @@ class StaffWorkbenchView(views.APIView):
                 "assignments": workbench.get("assignments", []),
                 "support_teams": workbench.get("support_teams", []),
                 "teams": workbench.get("teams", []),
+                "progress_summary": progress_summary() if role == "mentor" else None,
                 "generated_at": timezone.now().isoformat(),
             }
         )

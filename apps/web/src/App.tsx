@@ -68,6 +68,7 @@ import {
   degreePlan,
   degreePlanTraceEvidence,
   evaluatorQueue,
+  getCourseProgramContribution,
   humanSupportRoleTools,
   getCoreStudentDashboardState,
   instructorCourseMetrics,
@@ -82,6 +83,8 @@ import {
   platformReliabilityEvidence,
   platformMaintenanceTeams,
   platformEvents,
+  progressConsistencyTraceEvidence,
+  progressSummary,
   publicOpenEdxDiscussionEvidence,
   selfPacedAcceleration,
   selfEnrollmentPolicyTraceEvidence,
@@ -212,24 +215,6 @@ function statusTone(status: string): BadgeTone {
   if (["Blocked", "Denied", "Disabled", "Needs outreach", "Revision Needed"].includes(status)) return "danger";
   if (["Assessment in Progress", "Draft", "In Review", "Needs Review", "Open", "Pending", "Planned", "Ready for Evaluation", "Review", "Scheduled", "Submitted", "Testing", "Under Review"].includes(status)) return "warning";
   return "info";
-}
-
-const totalProgramCredits = degreePlan.reduce((sum, item) => sum + item.credits, 0);
-
-function getCourseProgramContribution(courseId: string) {
-  const requirement = degreePlan.find((item) => item.id === courseId);
-  if (!requirement) return null;
-
-  const percent = Math.round((requirement.credits / totalProgramCredits) * 100);
-  const earnedCredits = requirement.status === "Completed" ? requirement.credits : 0;
-  const earnedPercent = requirement.status === "Completed" ? percent : 0;
-
-  return {
-    earnedCredits,
-    earnedPercent,
-    percent,
-    requirement
-  };
 }
 
 function getCompletionImpact(status: DegreePlanStatus) {
@@ -793,12 +778,12 @@ function StudentDashboard({
             <Badge tone="success">On track</Badge>
           </div>
           <div className="mt-5 grid gap-5 md:grid-cols-3">
-            <DashboardMetric label="Degree completed" value={`${student.completedCourses} courses`} detail={`${student.remainingCourses} remaining`} />
+            <DashboardMetric label="Degree completed" value={`${progressSummary.completedCredits}/${progressSummary.totalCredits} CUs`} detail={`${progressSummary.completionPercent}% complete`} />
             <DashboardMetric label="Current term" value="54%" detail="Term progress" />
             <DashboardMetric label="Assessment readiness" value="2 ready" detail="1 blocker to resolve" />
           </div>
           <div className="mt-5">
-            <ProgressBar value={70} label="Overall degree progress" />
+            <ProgressBar value={progressSummary.completionPercent} label="Overall degree progress" />
           </div>
         </div>
         <StudentNextStepPanel nextStep={nextStep} onNavigate={onNavigate} />
@@ -1132,10 +1117,6 @@ function DegreePlanWorkspace({
   requestedAccelerationCourseIds: string[];
 }) {
   const accelerationRequested = requestedAccelerationCourseIds.includes(selfPacedAcceleration.readyCourseId);
-  const totalCredits = degreePlan.reduce((sum, item) => sum + item.credits, 0);
-  const completedCredits = degreePlan
-    .filter((item) => item.status === "Completed")
-    .reduce((sum, item) => sum + item.credits, 0);
   const currentTermCredits = degreePlan
     .filter((item) => item.term === "Current term")
     .reduce((sum, item) => sum + item.credits, 0);
@@ -1158,13 +1139,13 @@ function DegreePlanWorkspace({
             </Badge>
           </div>
           <div className="mt-5 grid gap-3 md:grid-cols-4">
-            <DashboardMetric label="Competency units completed" value={`${completedCredits}/${totalCredits}`} detail="Tracked requirements" />
+            <DashboardMetric label="Competency units completed" value={`${progressSummary.completedCredits}/${progressSummary.totalCredits}`} detail={`${progressSummary.completionPercent}% complete`} />
             <DashboardMetric label="Current term load" value={`${currentTermCredits} CUs`} detail={`${student.termStart} to ${student.termEnd}`} />
-            <DashboardMetric label="Remaining courses" value={`${student.remainingCourses}`} detail="Across future terms" />
+            <DashboardMetric label="Remaining courses" value={`${progressSummary.remainingCourses}`} detail="Across future terms" />
             <DashboardMetric label="Acceleration target" value="1 course" detail={selfPacedAcceleration.readyCourse} />
           </div>
           <div className="mt-5">
-            <ProgressBar value={Math.round((completedCredits / totalCredits) * 100)} label="Degree plan completion" />
+            <ProgressBar value={progressSummary.completionPercent} label="Degree plan completion" />
           </div>
         </Panel>
         <Panel>
@@ -1255,7 +1236,7 @@ function DegreePlanRequirements({
                         <p className="text-sm text-muted-foreground">{item.term}</p>
                         <div className="text-sm">
                           <p className="font-semibold">{contribution?.percent ?? 0}% of program</p>
-                          <p className="text-xs text-muted-foreground">{item.credits} of {totalProgramCredits} CUs</p>
+                          <p className="text-xs text-muted-foreground">{item.credits} of {progressSummary.totalCredits} CUs</p>
                         </div>
                         <p className="text-sm">{item.credits} CUs</p>
                         <Badge className="w-fit" tone={statusTone(item.status)}>{degreePlanDisplayStatus(item.status)}</Badge>
@@ -1285,8 +1266,8 @@ function DegreePlanRequirements({
         })}
       </section>
       {showTraceEvidence ? (
-        <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-048 and REQ-049 degree plan trace evidence">
-          {[...degreePlanTraceEvidence, ...degreePlanGroupingTraceEvidence, ...courseProgramCompletionTraceEvidence].map((item) => (
+        <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-048 REQ-049 and REQ-056 degree plan trace evidence">
+          {[...degreePlanTraceEvidence, ...degreePlanGroupingTraceEvidence, ...courseProgramCompletionTraceEvidence, ...progressConsistencyTraceEvidence].map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
@@ -1636,13 +1617,13 @@ function StudentCourseWorkspace({
             <div>
               <h2 className="text-xl font-bold">Program completion contribution</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                This course contributes {programContribution.percent}% of {student.program} completion through {programContribution.requirement.credits} of {totalProgramCredits} total competency units.
+                This course contributes {programContribution.percent}% of {student.program} completion through {programContribution.requirement.credits} of {progressSummary.totalCredits} total competency units.
               </p>
             </div>
             <Badge tone={statusTone(programContribution.requirement.status)}>{degreePlanDisplayStatus(programContribution.requirement.status)}</Badge>
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-4">
-            <DashboardMetric label="Program share" value={`${programContribution.percent}%`} detail={`${programContribution.requirement.credits} of ${totalProgramCredits} CUs`} />
+            <DashboardMetric label="Program share" value={`${programContribution.percent}%`} detail={`${programContribution.requirement.credits} of ${progressSummary.totalCredits} CUs`} />
             <DashboardMetric label="Earned now" value={`${programContribution.earnedPercent}%`} detail={`${programContribution.earnedCredits} CUs counted`} />
             <DashboardMetric label="Requirement term" value={programContribution.requirement.term} detail={programContribution.requirement.blocker ?? "No blocker"} />
             <DashboardMetric label="Completion impact" value={degreePlanDisplayStatus(programContribution.requirement.status)} detail={getCompletionImpact(programContribution.requirement.status)} />
@@ -2041,6 +2022,12 @@ function MentorWorkspace({
             <DashboardMetric label="Active CU" value={`${mentorGuidance.degreeProgress.activeCredits}`} detail="Current term" />
             <DashboardMetric label="Planned CU" value={`${mentorGuidance.degreeProgress.plannedCredits}`} detail="Next term" />
             <DashboardMetric label="Remaining CU" value={`${mentorGuidance.degreeProgress.remainingCredits}`} detail="Unscheduled" />
+          </div>
+          <div className="mt-4">
+            <ProgressBar
+              value={mentorGuidance.degreeProgress.completionPercent}
+              label={`Mentor degree progress ${mentorGuidance.degreeProgress.completedCredits} of ${mentorGuidance.degreeProgress.totalCredits} CUs`}
+            />
           </div>
           <ul className="mt-5 space-y-2">
             {mentorGuidance.degreeProgress.priorities.map((priority) => (
@@ -2998,7 +2985,7 @@ function CourseAndPlan({
                     <p className="font-semibold">{item.course}</p>
                     <p className="text-sm text-muted-foreground">{item.credits} competency units - {item.term}{item.blocker ? ` - ${item.blocker}` : ""}</p>
                     <p className="mt-1 text-sm font-semibold text-foreground">
-                      Contributes {contribution?.percent ?? 0}% of program completion ({item.credits} of {totalProgramCredits} CUs)
+                      Contributes {contribution?.percent ?? 0}% of program completion ({item.credits} of {progressSummary.totalCredits} CUs)
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
@@ -3541,6 +3528,21 @@ function PlatformHealth() {
               <p className="font-semibold">{item.consumer}: {item.apiSurface}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{item.endpoints.join(", ")} - {item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-056 consistent progress calculation evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Consistent progress calculation</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Student portal, mentor dashboard, and reporting APIs use {progressSummary.completedCredits} of {progressSummary.totalCredits} completed CUs for {progressSummary.completionPercent}% degree progress.
+        </p>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-2">
+          {progressConsistencyTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
             </div>
           ))}
         </div>
