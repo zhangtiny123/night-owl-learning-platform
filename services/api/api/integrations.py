@@ -330,6 +330,53 @@ def open_edx_documented_stack_evidence() -> list[dict[str, str]]:
     ]
 
 
+def wgu_platform_value_evidence() -> list[dict[str, str]]:
+    return [
+        {
+            "platform_area": "courseware",
+            "platform_role": "one_replaceable_learning_content_component",
+            "evidence": "open_edx_courseware_stays_behind_the_learning_content_gateway",
+            "trace": "REQ-022:courseware-component",
+        },
+        {
+            "platform_area": "degree_planning",
+            "platform_role": "wgu_specific_planning_workflow",
+            "evidence": "degree_plans_term_sequencing_acceleration_requests_blockers_and_mentor_guidance",
+            "trace": "REQ-022:degree-planning",
+        },
+        {
+            "platform_area": "competency_tracking",
+            "platform_role": "wgu_specific_mastery_graph",
+            "evidence": "competency_states_update_from_demonstrated_mastery_independent_of_courseware_completion",
+            "trace": "REQ-022:competency-tracking",
+        },
+        {
+            "platform_area": "assessment_orchestration",
+            "platform_role": "wgu_specific_assessment_workflow",
+            "evidence": "eligibility_scheduling_submissions_evaluator_review_rubrics_and_results",
+            "trace": "REQ-022:assessment-orchestration",
+        },
+        {
+            "platform_area": "mentoring",
+            "platform_role": "wgu_specific_student_guidance",
+            "evidence": "mentor_rosters_outreach_term_plan_coaching_and_acceleration_approvals",
+            "trace": "REQ-022:mentoring",
+        },
+        {
+            "platform_area": "analytics",
+            "platform_role": "wgu_specific_operational_intelligence",
+            "evidence": "normalized_progress_engagement_competency_assessment_and_support_models",
+            "trace": "REQ-022:analytics",
+        },
+        {
+            "platform_area": "student_support",
+            "platform_role": "wgu_specific_support_workflow",
+            "evidence": "support_teams_case_routing_accessibility_resources_and_contact_center_handoffs",
+            "trace": "REQ-022:student-support",
+        },
+    ]
+
+
 def integration_catalog() -> list[dict[str, object]]:
     return [
         {

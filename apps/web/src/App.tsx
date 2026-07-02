@@ -68,7 +68,8 @@ import {
   studentSupportTeams,
   supportCases,
   supportKnowledgeResults,
-  supportResources
+  supportResources,
+  wguPlatformValueEvidence
 } from "./data/mockPlatform";
 import { Alert, Badge, Button, Panel, ProgressBar, Skeleton, StatusState, Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui";
 import { canonicalEventToAuditLog, createCanonicalEvent, type AuditLogEvent, type CanonicalEvent, type CanonicalEventType } from "./events/canonicalEvents";
@@ -2312,6 +2313,21 @@ function PlatformHealth() {
               <p className="font-semibold">{item.layer}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{item.documentedTechnology} - {item.stackAlignment} - {item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-022 WGU platform value evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">WGU platform value model</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Courseware is one platform component; WGU-specific value lives in planning, competency, assessment, mentoring, analytics, and support workflows.
+        </p>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-2">
+          {wguPlatformValueEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.platformArea}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.platformRole} - {item.trace}</p>
             </div>
           ))}
         </div>

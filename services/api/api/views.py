@@ -9,6 +9,7 @@ from .integrations import (
     open_edx_documented_stack_evidence,
     platform_reliability_evidence,
     public_open_edx_discussion_evidence,
+    wgu_platform_value_evidence,
 )
 from .models import Assessment, AuditEvent, Course, Evidence
 from .serializers import (
@@ -70,6 +71,7 @@ class IntegrationCatalogView(views.APIView):
                 "open_edx_documented_stack_evidence": open_edx_documented_stack_evidence(),
                 "platform_reliability_evidence": platform_reliability_evidence(),
                 "public_open_edx_discussion_evidence": public_open_edx_discussion_evidence(),
+                "wgu_platform_value_evidence": wgu_platform_value_evidence(),
                 "generated_at": timezone.now().isoformat(),
             }
         )

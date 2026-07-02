@@ -211,6 +211,38 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertTrue(any("python_django" in item["stack_alignment"] for item in stack_evidence))
         self.assertTrue(any("react_micro_frontend" in item["stack_alignment"] for item in stack_evidence))
 
+    def test_admin_integration_catalog_exposes_wgu_platform_value_evidence(self):
+        response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        value_evidence = response.json()["wgu_platform_value_evidence"]
+        self.assertEqual(
+            [item["platform_area"] for item in value_evidence],
+            [
+                "courseware",
+                "degree_planning",
+                "competency_tracking",
+                "assessment_orchestration",
+                "mentoring",
+                "analytics",
+                "student_support",
+            ],
+        )
+        self.assertEqual(value_evidence[0]["platform_role"], "one_replaceable_learning_content_component")
+        self.assertTrue(all("wgu_specific" in item["platform_role"] for item in value_evidence[1:]))
+        self.assertEqual(
+            [item["trace"] for item in value_evidence],
+            [
+                "REQ-022:courseware-component",
+                "REQ-022:degree-planning",
+                "REQ-022:competency-tracking",
+                "REQ-022:assessment-orchestration",
+                "REQ-022:mentoring",
+                "REQ-022:analytics",
+                "REQ-022:student-support",
+            ],
+        )
+
     def test_audit_events_are_admin_scoped(self):
         support_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "support"})
         admin_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "admin"})

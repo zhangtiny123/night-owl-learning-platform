@@ -700,6 +700,51 @@ export const openEdxDocumentedStackEvidence = [
   }
 ];
 
+export const wguPlatformValueEvidence = [
+  {
+    platformArea: "Courseware",
+    platformRole: "One replaceable learning-content component",
+    evidence: "Open edX launches, learning resources, and atomic units stay behind the learning content gateway instead of owning the student lifecycle.",
+    trace: "REQ-022:courseware-component"
+  },
+  {
+    platformArea: "Degree planning",
+    platformRole: "WGU-specific planning workflow",
+    evidence: "Degree plans, term sequencing, acceleration requests, blockers, and mentor guidance remain first-class Night Owl workflows.",
+    trace: "REQ-022:degree-planning"
+  },
+  {
+    platformArea: "Competency tracking",
+    platformRole: "WGU-specific mastery graph",
+    evidence: "Competency states update from demonstrated mastery and drive progression independently from courseware completion alone.",
+    trace: "REQ-022:competency-tracking"
+  },
+  {
+    platformArea: "Assessment orchestration",
+    platformRole: "WGU-specific assessment workflow",
+    evidence: "Eligibility, scheduling, submissions, evaluator review, rubric evidence, and result ingestion are orchestrated outside the LMS boundary.",
+    trace: "REQ-022:assessment-orchestration"
+  },
+  {
+    platformArea: "Mentoring",
+    platformRole: "WGU-specific student guidance",
+    evidence: "Mentor rosters, outreach, term-plan coaching, and acceleration approvals coordinate the student's degree path.",
+    trace: "REQ-022:mentoring"
+  },
+  {
+    platformArea: "Analytics",
+    platformRole: "WGU-specific operational intelligence",
+    evidence: "Normalized progress, engagement, competency, assessment, and support models power staff workbenches across the platform.",
+    trace: "REQ-022:analytics"
+  },
+  {
+    platformArea: "Student support",
+    platformRole: "WGU-specific support workflow",
+    evidence: "Student support teams, case routing, accessibility resources, and contact-center handoffs operate as platform workflows, not course pages.",
+    trace: "REQ-022:student-support"
+  }
+];
+
 export const staffAuthorizationScopes = {
   mentor: ["Assigned roster", "Degree plan summary", "Assessment blockers", "Support case status"],
   instructor: ["Assigned courses", "Instructional domains", "Assessment faculty teams", "Competency readiness", "Assessment status", "Course engagement metrics"],

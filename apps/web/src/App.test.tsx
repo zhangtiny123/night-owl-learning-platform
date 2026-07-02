@@ -8,7 +8,8 @@ import {
   openEdxDocumentedStackEvidence,
   platformEvents,
   platformReliabilityEvidence,
-  publicOpenEdxDiscussionEvidence
+  publicOpenEdxDiscussionEvidence,
+  wguPlatformValueEvidence
 } from "./data/mockPlatform";
 import { canonicalObservableDomains, isCanonicalEventType } from "./events/canonicalEvents";
 
@@ -243,6 +244,15 @@ describe("App", () => {
     expect(screen.getByText(/adapter fallbacks, degraded-state reporting/i)).toBeInTheDocument();
     expect(screen.getByText(/versioned adapter contracts let open edx/i)).toBeInTheDocument();
     expect(screen.getByText(/canonical event streams and normalized analytics models extract/i)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-022 WGU platform value evidence/i })).toBeInTheDocument();
+    expect(screen.getByText(/courseware is one platform component/i)).toBeInTheDocument();
+    expect(screen.getByText("Courseware")).toBeInTheDocument();
+    expect(screen.getByText("Degree planning")).toBeInTheDocument();
+    expect(screen.getByText("Competency tracking")).toBeInTheDocument();
+    expect(screen.getByText("Assessment orchestration")).toBeInTheDocument();
+    expect(screen.getByText("Mentoring")).toBeInTheDocument();
+    expect(screen.getByText("Analytics")).toBeInTheDocument();
+    expect(screen.getByText("Student support")).toBeInTheDocument();
     expect(screen.getByText(/learningcontentgateway v1/i)).toBeInTheDocument();
     expect(screen.getByText(/cached course outline fallback - active/i)).toBeInTheDocument();
     expect(screen.getByText(/course_resource_day, learning_activity_event/i)).toBeInTheDocument();
@@ -358,5 +368,34 @@ describe("App", () => {
     expect(screen.getByText("Backend services")).toBeInTheDocument();
     expect(screen.getByText("Frontend applications")).toBeInTheDocument();
     expect(screen.getByText("Engineering stack fit")).toBeInTheDocument();
+  });
+
+  it("traces courseware as one component and WGU-specific platform value for REQ-022", async () => {
+    expect(wguPlatformValueEvidence.map((item) => item.platformArea)).toEqual([
+      "Courseware",
+      "Degree planning",
+      "Competency tracking",
+      "Assessment orchestration",
+      "Mentoring",
+      "Analytics",
+      "Student support"
+    ]);
+    expect(wguPlatformValueEvidence[0].platformRole).toContain("One replaceable");
+    expect(wguPlatformValueEvidence.slice(1).every((item) => item.platformRole.includes("WGU-specific"))).toBe(true);
+    expect(wguPlatformValueEvidence.map((item) => item.trace)).toEqual([
+      "REQ-022:courseware-component",
+      "REQ-022:degree-planning",
+      "REQ-022:competency-tracking",
+      "REQ-022:assessment-orchestration",
+      "REQ-022:mentoring",
+      "REQ-022:analytics",
+      "REQ-022:student-support"
+    ]);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    expect(await screen.findByRole("region", { name: /REQ-022 WGU platform value evidence/i })).toBeInTheDocument();
+    expect(screen.getByText(/courseware is one platform component/i)).toBeInTheDocument();
+    expect(screen.getByText(/eligibility, scheduling, submissions, evaluator review/i)).toBeInTheDocument();
   });
 });

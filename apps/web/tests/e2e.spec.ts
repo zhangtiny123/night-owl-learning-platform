@@ -175,6 +175,15 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/adapter fallbacks, degraded-state reporting/i)).toBeVisible();
   await expect(page.getByText(/versioned adapter contracts let open edx/i)).toBeVisible();
   await expect(page.getByText(/canonical event streams and normalized analytics models extract/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-022 WGU platform value evidence/i })).toBeVisible();
+  await expect(page.getByText(/Courseware is one platform component/i)).toBeVisible();
+  await expect(page.getByText("Courseware", { exact: true })).toBeVisible();
+  await expect(page.getByText("Degree planning", { exact: true })).toBeVisible();
+  await expect(page.getByText("Competency tracking", { exact: true })).toBeVisible();
+  await expect(page.getByText("Assessment orchestration", { exact: true })).toBeVisible();
+  await expect(page.getByText("Mentoring", { exact: true })).toBeVisible();
+  await expect(page.getByText("Analytics", { exact: true })).toBeVisible();
+  await expect(page.getByText("Student support", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-020 WGU Open edX public discussion evidence/i })).toBeVisible();
   await expect(page.getByText("Better data extraction", { exact: true })).toBeVisible();
   await expect(page.getByText("Libraries of atomic learning units", { exact: true })).toBeVisible();
