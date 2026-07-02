@@ -7,6 +7,7 @@ import {
   apiFirstBackendApiEvidence,
   canonicalEvents,
   competencyFirstProgressPolicy,
+  courseVisibilityTraceEvidence,
   courseProgramCompletionTraceEvidence,
   currentTermCourseSummaryTraceEvidence,
   dashboardNoncriticalServiceTraceEvidence,
@@ -79,6 +80,19 @@ describe("App", () => {
     expect(personalizedDashboard.getByText(/REQ-045:term-course-status-targeting/i)).toBeInTheDocument();
     expect(personalizedDashboard.getByText(/REQ-045:assessment-state-targeting/i)).toBeInTheDocument();
     expect(screen.getByText(/assessment: submitted/i)).toBeInTheDocument();
+    const courseVisibility = within(screen.getByRole("region", { name: /REQ-051 course visibility summary/i }));
+    expect(courseVisibility.getByRole("heading", { name: /course visibility summary/i })).toBeInTheDocument();
+    expect(courseVisibility.getByText(/prerequisites, term assignments, course status, and assessment status are shown together/i)).toBeInTheDocument();
+    expect(courseVisibility.getByText("Cloud Architecture")).toBeInTheDocument();
+    expect(courseVisibility.getByText("Cloud Foundations")).toBeInTheDocument();
+    expect(courseVisibility.getAllByText("Linux Foundations").length).toBeGreaterThan(0);
+    expect(courseVisibility.getByText("Network and Security Foundations")).toBeInTheDocument();
+    expect(courseVisibility.getAllByText("Current term").length).toBeGreaterThan(0);
+    expect(courseVisibility.getAllByText("Ready for Assessment").length).toBeGreaterThan(0);
+    expect(courseVisibility.getAllByText("Submitted").length).toBeGreaterThan(0);
+    expect(courseVisibility.getByText("REQ-051:prerequisites")).toBeInTheDocument();
+    expect(courseVisibility.getByText("REQ-051:term-assignments")).toBeInTheDocument();
+    expect(courseVisibility.getByText("REQ-051:course-assessment-status")).toBeInTheDocument();
     expect(screen.getByText(/remaining requirements for an online competency-based degree program/i)).toBeInTheDocument();
     expect(screen.getAllByText(/contributes 20% of program completion \(4 of 20 CUs\)/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/contributes 15% of program completion \(3 of 20 CUs\)/i).length).toBeGreaterThan(0);
@@ -148,6 +162,19 @@ describe("App", () => {
     expect(courseContribution.getByText(/completing this current-term course adds its full competency-unit share/i)).toBeInTheDocument();
     expect(courseContribution.getByText(/REQ-050:per-course-contribution/i)).toBeInTheDocument();
     expect(courseContribution.getByText(/REQ-050:course-workspace-impact/i)).toBeInTheDocument();
+    const selectedCourseVisibility = within(screen.getByRole("region", { name: /REQ-051 selected course visibility/i }));
+    expect(selectedCourseVisibility.getByRole("heading", { name: /course visibility/i })).toBeInTheDocument();
+    expect(selectedCourseVisibility.getByText("Prerequisite")).toBeInTheDocument();
+    expect(selectedCourseVisibility.getByText("Cloud Foundations")).toBeInTheDocument();
+    expect(selectedCourseVisibility.getByText("Term assignment")).toBeInTheDocument();
+    expect(selectedCourseVisibility.getAllByText("Current term").length).toBeGreaterThan(0);
+    expect(selectedCourseVisibility.getByText("Course status")).toBeInTheDocument();
+    expect(selectedCourseVisibility.getAllByText("Ready for Assessment").length).toBeGreaterThan(0);
+    expect(selectedCourseVisibility.getByText("Assessment status")).toBeInTheDocument();
+    expect(selectedCourseVisibility.getAllByText("Submitted").length).toBeGreaterThan(0);
+    expect(selectedCourseVisibility.getByText("REQ-051:prerequisites")).toBeInTheDocument();
+    expect(selectedCourseVisibility.getByText("REQ-051:term-assignments")).toBeInTheDocument();
+    expect(selectedCourseVisibility.getByText("REQ-051:course-assessment-status")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /assessment result: sub-1042/i })).toBeInTheDocument();
     expect(screen.getByText(/competency evidence/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /view coaching report/i })).toBeInTheDocument();
@@ -242,6 +269,26 @@ describe("App", () => {
 
     fireEvent.click(blockersPanel.getByRole("button", { name: /review requirement/i }));
     expect(await screen.findByRole("heading", { name: /course workspace: managing cloud security/i })).toBeInTheDocument();
+  });
+
+  it("traces prerequisite, term, course status, and assessment status visibility for REQ-051", () => {
+    expect(courseVisibilityTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-051:prerequisites",
+      "REQ-051:term-assignments",
+      "REQ-051:course-assessment-status"
+    ]);
+    expect(courseVisibilityTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const visibility = within(screen.getByRole("region", { name: /REQ-051 course visibility summary/i }));
+    expect(visibility.getByText(/student course views show each course prerequisite/i)).toBeInTheDocument();
+    expect(visibility.getByText(/student course views show the term assignment/i)).toBeInTheDocument();
+    expect(visibility.getByText(/student course views show course status and assessment status together/i)).toBeInTheDocument();
+    expect(visibility.getByText("Managing Cloud Security")).toBeInTheDocument();
+    expect(visibility.getAllByText("Linux Foundations").length).toBeGreaterThan(0);
+    expect(visibility.getAllByText("Blocked").length).toBeGreaterThan(0);
+    expect(visibility.getByText("In Review")).toBeInTheDocument();
   });
 
   it("renders student dashboard loading, empty, error, and degraded analytics states", () => {

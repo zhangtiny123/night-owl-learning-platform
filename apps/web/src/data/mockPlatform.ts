@@ -20,6 +20,8 @@ export type AssessmentStatus =
   | "Passed"
   | "Revision Needed";
 
+export type CoursePrerequisiteStatus = "Satisfied" | "In Progress" | "Blocked";
+
 export type AssessmentSubmissionStatus =
   | "Eligible"
   | "Ready for Evaluation"
@@ -230,6 +232,8 @@ export const courses = [
     progress: 82,
     readiness: 91,
     assessmentStatus: "Submitted" as AssessmentStatus,
+    prerequisite: { label: "Cloud Foundations", status: "Satisfied" as CoursePrerequisiteStatus },
+    termAssignment: "Current term",
     lastActivity: "Learning unit completed today",
     overview: "Apply cloud design patterns to build resilient workloads and document architecture tradeoffs.",
     nextActions: ["Review evaluator rubric", "Upload final architecture diagram", "Message instructor with rubric questions"],
@@ -244,6 +248,8 @@ export const courses = [
     progress: 46,
     readiness: 58,
     assessmentStatus: "Eligible" as AssessmentStatus,
+    prerequisite: { label: "Network and Security Foundations", status: "Satisfied" as CoursePrerequisiteStatus },
+    termAssignment: "Current term",
     lastActivity: "Practice lab started yesterday",
     overview: "Build command-line fluency for Linux administration, services, and troubleshooting workflows.",
     nextActions: ["Finish shell workflow lab", "Take readiness quiz", "Schedule objective assessment"],
@@ -258,11 +264,31 @@ export const courses = [
     progress: 12,
     readiness: 21,
     assessmentStatus: "In Review" as AssessmentStatus,
+    prerequisite: { label: "Linux Foundations", status: "Blocked" as CoursePrerequisiteStatus },
+    termAssignment: "Current term",
     lastActivity: "Waiting on prerequisite evidence",
     overview: "Use cloud security controls to evaluate risk, apply least privilege, and monitor incidents.",
     nextActions: ["Complete Linux prerequisite evidence", "Review security scenario guide", "Ask mentor to clear blocker"],
     instructorContacts: ["Dr. Mateo Singh, Course Instructor", "Security assessment support"],
     competencies: ["Apply least privilege", "Assess cloud risk", "Monitor incidents"]
+  }
+];
+
+export const courseVisibilityTraceEvidence = [
+  {
+    capability: "Prerequisite visibility",
+    evidence: "Student course views show each course prerequisite and whether that prerequisite is satisfied, in progress, or blocking progress.",
+    trace: "REQ-051:prerequisites"
+  },
+  {
+    capability: "Term assignment visibility",
+    evidence: "Student course views show the term assignment beside every current course and selected course workspace.",
+    trace: "REQ-051:term-assignments"
+  },
+  {
+    capability: "Course and assessment status visibility",
+    evidence: "Student course views show course status and assessment status together so learners can understand current progress and assessment readiness.",
+    trace: "REQ-051:course-assessment-status"
   }
 ];
 

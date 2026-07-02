@@ -59,6 +59,7 @@ import {
   blockers,
   competencyBasedProgression,
   competencyFirstProgressPolicy,
+  courseVisibilityTraceEvidence,
   courseProgramCompletionTraceEvidence,
   courses,
   degreePlan,
@@ -194,7 +195,9 @@ const roleAssignments = [
   { user: "Samira Khan", roles: "Engineering, DevOps, Data, Platform Maintenance", program: "Platform operations", status: "Active" }
 ];
 
-function statusTone(status: string) {
+type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info";
+
+function statusTone(status: string): BadgeTone {
   if (["Active", "Completed", "Demonstrated", "Enabled", "Passed", "On track", "Published", "Ready", "Ready for Assessment", "Resolved"].includes(status)) return "success";
   if (["Blocked", "Disabled", "Needs outreach", "Revision Needed"].includes(status)) return "danger";
   if (["Assessment in Progress", "Draft", "In Review", "Needs Review", "Open", "Planned", "Ready for Evaluation", "Review", "Scheduled", "Submitted", "Testing", "Under Review"].includes(status)) return "warning";
@@ -225,6 +228,17 @@ function getCompletionImpact(status: DegreePlanStatus) {
   if (status === "Blocked") return "This contribution is paused until the blocker is cleared.";
   if (status === "Planned") return "This planned course contributes when it is pulled into an active term and completed.";
   return "This remaining course contributes after it is scheduled and completed.";
+}
+
+function getCourseVisibilityRows(course: (typeof courses)[number]) {
+  const requirement = degreePlan.find((item) => item.id === course.id);
+
+  return [
+    { label: "Prerequisite", value: course.prerequisite.label, detail: course.prerequisite.status, tone: statusTone(course.prerequisite.status) },
+    { label: "Term assignment", value: requirement?.term ?? course.termAssignment, detail: course.termAssignment, tone: "info" as const },
+    { label: "Course status", value: course.status, detail: `${course.progress}% mastery progress`, tone: statusTone(course.status) },
+    { label: "Assessment status", value: course.assessmentStatus, detail: `${course.readiness}% readiness`, tone: statusTone(course.assessmentStatus) }
+  ];
 }
 
 type DashboardState = "ready" | "loading" | "empty" | "error" | "degraded";
@@ -775,6 +789,7 @@ function StudentDashboard({
         onRequestAcceleration={onRequestAcceleration}
         requestedAccelerationCourseIds={requestedAccelerationCourseIds}
       />
+      <CourseVisibilitySummary />
       <CurrentTermCourseSummary />
       <UpcomingStudentItems />
       <StudentDashboardTraceEvidence />
@@ -1399,6 +1414,56 @@ function CurrentTermCourseSummary() {
   );
 }
 
+function CourseVisibilitySummary() {
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-051 course visibility summary">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="flex items-center gap-2">
+          <ListChecks className="text-primary" size={20} aria-hidden="true" />
+          <h2 className="text-xl font-bold">Course visibility summary</h2>
+        </div>
+        <Badge tone="info">{courses.length} current courses</Badge>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Prerequisites, term assignments, course status, and assessment status are shown together for each current course.
+      </p>
+      <div className="mt-4 grid gap-3 lg:grid-cols-3">
+        {courses.map((course) => (
+          <article className="rounded-md border border-border p-4" key={course.id}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-muted-foreground">{course.code}</p>
+                <h3 className="text-base font-bold">{course.title}</h3>
+              </div>
+              <Badge tone={statusTone(course.status)}>{course.status}</Badge>
+            </div>
+            <dl className="mt-3 grid gap-2 text-sm">
+              {getCourseVisibilityRows(course).map((item) => (
+                <div className="grid gap-2 rounded-md border border-border p-3 sm:grid-cols-[120px_minmax(0,1fr)]" key={item.label}>
+                  <dt className="text-muted-foreground">{item.label}</dt>
+                  <dd className="min-w-0">
+                    <span className="font-semibold">{item.value}</span>
+                    <Badge className="ml-2 align-middle" tone={item.tone}>{item.detail}</Badge>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-3">
+        {courseVisibilityTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function getUpcomingItemIcon(type: string) {
   if (type === "Assessment appointment") return ClipboardCheck;
   if (type === "Mentor meeting") return HeartHandshake;
@@ -1557,6 +1622,37 @@ function StudentCourseWorkspace({
           </div>
         </section>
       ) : null}
+      <section className="rounded-md border border-border p-4" aria-label="REQ-051 selected course visibility">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Course visibility</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Prerequisite, term assignment, course status, and assessment status for {course.title}.
+            </p>
+          </div>
+          <Badge tone={statusTone(course.assessmentStatus)}>Assessment: {course.assessmentStatus}</Badge>
+        </div>
+        <dl className="mt-4 grid gap-3 md:grid-cols-4">
+          {getCourseVisibilityRows(course).map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.label}>
+              <dt className="text-sm text-muted-foreground">{item.label}</dt>
+              <dd className="mt-1 text-sm font-semibold">{item.value}</dd>
+              <dd className="mt-2">
+                <Badge tone={item.tone}>{item.detail}</Badge>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          {courseVisibilityTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
       <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]" aria-label="Course requirements and actions">
         <Panel>
           <h2 className="text-xl font-bold">Competency mastery</h2>
