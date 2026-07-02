@@ -14,6 +14,7 @@ import {
   platformReliabilityEvidence,
   publicOpenEdxDiscussionEvidence,
   studentJourneyObservability,
+  upgradeabilityGuardrails,
   wguPlatformValueEvidence
 } from "./data/mockPlatform";
 import { platformServerStateTraceEvidence } from "./data/platformServerState";
@@ -267,6 +268,11 @@ describe("App", () => {
     expect(screen.getByText(/adapter fallbacks, degraded-state reporting/i)).toBeInTheDocument();
     expect(screen.getByText(/versioned adapter contracts let open edx/i)).toBeInTheDocument();
     expect(screen.getByText(/canonical event streams and normalized analytics models extract/i)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-038 upgradeability guardrail evidence/i })).toBeInTheDocument();
+    expect(screen.getByText(/extension points, versioned contracts, and API boundaries/i)).toBeInTheDocument();
+    expect(screen.getByText("Extension points over forks")).toBeInTheDocument();
+    expect(screen.getByText("Platform workflows outside LMS core")).toBeInTheDocument();
+    expect(screen.getByText("Versioned contracts and migration notes")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /REQ-022 WGU platform value evidence/i })).toBeInTheDocument();
     expect(screen.getByText(/courseware is one platform component/i)).toBeInTheDocument();
     expect(screen.getByText("Courseware")).toBeInTheDocument();
@@ -532,6 +538,33 @@ describe("App", () => {
     expect(screen.getByText("Mobile app: Student workspace API")).toBeInTheDocument();
     expect(screen.getByText("Staff tools: Staff workbench API")).toBeInTheDocument();
     expect(screen.getByText("Integrations: Integration operations API")).toBeInTheDocument();
+  });
+
+  it("traces upgradeability guardrails that avoid deep LMS and vendor customizations for REQ-038", async () => {
+    expect(upgradeabilityGuardrails.map((item) => item.trace)).toEqual([
+      "REQ-038:extension-points",
+      "REQ-038:workflow-boundaries",
+      "REQ-038:versioned-contracts"
+    ]);
+    expect(upgradeabilityGuardrails.map((item) => item.guardrail)).toEqual([
+      "Extension points over forks",
+      "Platform workflows outside LMS core",
+      "Versioned contracts and migration notes"
+    ]);
+    expect(upgradeabilityGuardrails.flatMap((item) => item.extensionPoint.split(", "))).toEqual(
+      expect.arrayContaining(["LearningContentGateway", "adapter contracts", "canonical events"])
+    );
+    expect(upgradeabilityGuardrails.every((item) =>
+      /forked|inside LMS|unversioned vendor/i.test(item.avoidedCustomization)
+    )).toBe(true);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    expect(await screen.findByRole("region", { name: /REQ-038 upgradeability guardrail evidence/i })).toBeInTheDocument();
+    expect(screen.getByText(/Platform-specific behavior uses extension points/i)).toBeInTheDocument();
+    expect(screen.getByText(/Courseware-specific behavior stays behind typed gateways/i)).toBeInTheDocument();
+    expect(screen.getByText(/Avoids: Forked Open edX courseware templates/i)).toBeInTheDocument();
+    expect(screen.getByText(/REQ-038:versioned-contracts/i)).toBeInTheDocument();
   });
 
   it("traces academic actions for audit readiness under REQ-036", async () => {

@@ -265,6 +265,33 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("/api/staff/{role}/workbench", api_evidence[2]["endpoints"])
         self.assertIn("/api/admin/integrations", api_evidence[3]["endpoints"])
 
+    def test_admin_integration_catalog_exposes_upgradeability_guardrails(self):
+        response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        guardrails = response.json()["upgradeability_guardrail_evidence"]
+        self.assertEqual(
+            [item["trace"] for item in guardrails],
+            [
+                "REQ-038:extension-points",
+                "REQ-038:workflow-boundaries",
+                "REQ-038:versioned-contracts",
+            ],
+        )
+        self.assertEqual(
+            [item["guardrail"] for item in guardrails],
+            [
+                "extension_points_over_forks",
+                "platform_workflows_outside_lms_core",
+                "versioned_contracts_and_migration_notes",
+            ],
+        )
+        self.assertTrue(all(item["extension_point"] for item in guardrails))
+        self.assertTrue(all(item["avoided_customization"] for item in guardrails))
+        self.assertTrue(any("forked_open_edx" in item["avoided_customization"] for item in guardrails))
+        self.assertTrue(any("lms_page_controllers" in item["avoided_customization"] for item in guardrails))
+        self.assertTrue(any("unversioned_vendor_payload" in item["avoided_customization"] for item in guardrails))
+
     def test_audit_events_are_admin_scoped(self):
         support_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "support"})
         admin_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "admin"})

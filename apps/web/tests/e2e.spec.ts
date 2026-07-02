@@ -188,6 +188,13 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/adapter fallbacks, degraded-state reporting/i)).toBeVisible();
   await expect(page.getByText(/versioned adapter contracts let open edx/i)).toBeVisible();
   await expect(page.getByText(/canonical event streams and normalized analytics models extract/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-038 upgradeability guardrail evidence/i })).toBeVisible();
+  await expect(page.getByText(/Platform-specific behavior uses extension points/i)).toBeVisible();
+  await expect(page.getByText("Extension points over forks", { exact: true })).toBeVisible();
+  await expect(page.getByText("Platform workflows outside LMS core", { exact: true })).toBeVisible();
+  await expect(page.getByText("Versioned contracts and migration notes", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Avoids: Forked Open edX courseware templates/i)).toBeVisible();
+  await expect(page.getByText(/REQ-038:versioned-contracts/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-022 WGU platform value evidence/i })).toBeVisible();
   await expect(page.getByText(/Courseware is one platform component/i)).toBeVisible();
   await expect(page.getByText("Courseware", { exact: true })).toBeVisible();

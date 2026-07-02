@@ -78,6 +78,7 @@ import {
   supportCases,
   supportKnowledgeResults,
   supportResources,
+  upgradeabilityGuardrails,
   wguPlatformValueEvidence
 } from "./data/mockPlatform";
 import {
@@ -2541,6 +2542,22 @@ function PlatformHealth() {
               <p className="font-semibold">{item.consumer}: {item.apiSurface}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{item.endpoints.join(", ")} - {item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-038 upgradeability guardrail evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Upgradeability guardrails</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Platform-specific behavior uses extension points, versioned contracts, and API boundaries instead of deep LMS or vendor customizations.
+        </p>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+          {upgradeabilityGuardrails.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.guardrail}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs font-semibold">Extension: {item.extensionPoint}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Avoids: {item.avoidedCustomization} - {item.trace}</p>
             </div>
           ))}
         </div>

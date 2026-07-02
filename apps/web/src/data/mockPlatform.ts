@@ -828,6 +828,30 @@ export const apiFirstBackendApiEvidence = [
   }
 ];
 
+export const upgradeabilityGuardrails = [
+  {
+    guardrail: "Extension points over forks",
+    extensionPoint: "LearningContentGateway, adapter contracts, canonical events",
+    avoidedCustomization: "Forked Open edX courseware templates or direct LMS database coupling",
+    evidence: "Courseware-specific behavior stays behind typed gateways and events, so LMS upgrades can land without rewriting degree planning or staff workflows.",
+    trace: "REQ-038:extension-points"
+  },
+  {
+    guardrail: "Platform workflows outside LMS core",
+    extensionPoint: "Degree plan, competency, assessment, mentoring, analytics, and support APIs",
+    avoidedCustomization: "Embedding WGU-specific workflows inside LMS page controllers or vendor plug-in internals",
+    evidence: "Institution-specific workflows run as Night Owl platform capabilities that consume stable APIs instead of customizing LMS internals.",
+    trace: "REQ-038:workflow-boundaries"
+  },
+  {
+    guardrail: "Versioned contracts and migration notes",
+    extensionPoint: "Adapter v1 contracts, OpenAPI surfaces, normalized extraction feeds",
+    avoidedCustomization: "Unversioned vendor payload assumptions spread through UI or staff tooling",
+    evidence: "Upgrade-sensitive vendor payloads are normalized at the boundary and traced through versioned contracts before reaching web, staff, or analytics consumers.",
+    trace: "REQ-038:versioned-contracts"
+  }
+];
+
 export const academicActionAuditEvidence = [
   {
     actionGroup: "Assessment submission and results",

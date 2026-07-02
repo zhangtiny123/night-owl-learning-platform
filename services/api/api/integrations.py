@@ -430,6 +430,38 @@ def api_first_backend_api_evidence() -> list[dict[str, object]]:
     ]
 
 
+def upgradeability_guardrail_evidence() -> list[dict[str, str]]:
+    return [
+        {
+            "guardrail": "extension_points_over_forks",
+            "extension_point": "learning_content_gateway_adapter_contracts_canonical_events",
+            "avoided_customization": "forked_open_edx_templates_or_direct_lms_database_coupling",
+            "evidence": (
+                "courseware_behavior_stays_behind_typed_gateways_so_lms_upgrades_do_not_rewrite_core_workflows"
+            ),
+            "trace": "REQ-038:extension-points",
+        },
+        {
+            "guardrail": "platform_workflows_outside_lms_core",
+            "extension_point": "degree_plan_competency_assessment_mentoring_analytics_support_apis",
+            "avoided_customization": "wgu_specific_workflows_inside_lms_page_controllers_or_vendor_plugin_internals",
+            "evidence": (
+                "institution_specific_workflows_run_as_platform_capabilities_consuming_stable_apis"
+            ),
+            "trace": "REQ-038:workflow-boundaries",
+        },
+        {
+            "guardrail": "versioned_contracts_and_migration_notes",
+            "extension_point": "adapter_v1_contracts_openapi_surfaces_normalized_extraction_feeds",
+            "avoided_customization": "unversioned_vendor_payload_assumptions_spread_through_consumers",
+            "evidence": (
+                "vendor_payloads_are_normalized_at_boundaries_before_reaching_web_staff_or_analytics_consumers"
+            ),
+            "trace": "REQ-038:versioned-contracts",
+        },
+    ]
+
+
 def integration_catalog() -> list[dict[str, object]]:
     return [
         {
