@@ -64,7 +64,8 @@ import {
 } from "./data/platformServerState";
 import {
   courseContentProviderTraceEvidence,
-  normalizedLearningContentGateway
+  normalizedLearningContentGateway,
+  portalImplementationDetailTraceEvidence
 } from "./data/learningContentGateway";
 import { canonicalObservableDomains, isCanonicalEventType } from "./events/canonicalEvents";
 import { createNightOwlQueryClient } from "./queryClient";
@@ -215,8 +216,8 @@ describe("App", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /open course/i })[0]);
     expect(await screen.findByRole("heading", { name: /course workspace: cloud architecture/i })).toBeInTheDocument();
     expect(window.location.pathname).toBe("/student/courses/cloud-architecture");
-    expect(screen.getByText(/gateway: normalized course-content API/i)).toBeInTheDocument();
-    expect(screen.getByText(/provider: open edx/i)).toBeInTheDocument();
+    expect(screen.getByText(/learning source: course materials/i)).toBeInTheDocument();
+    expect(screen.getByText(/course materials ready/i)).toBeInTheDocument();
     const courseWorkspace = within(screen.getByRole("region", { name: /REQ-067 course workspace/i }));
     expect(courseWorkspace.getByRole("heading", { name: /^course workspace$/i })).toBeInTheDocument();
     expect(courseWorkspace.getByText(/dedicated workspace for Cloud Architecture with learning resources, assessment requirements, next actions, and instructor support/i)).toBeInTheDocument();
@@ -226,7 +227,10 @@ describe("App", () => {
     expect(courseWorkspace.getByText("REQ-067:workspace-navigation")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /learning resources/i })).toBeInTheDocument();
     expect(screen.getByText(/architecture assessment rubric/i)).toBeInTheDocument();
-    expect(screen.getByText(/block-v1:WGU\+D338\+2026_T2\+type@html\+block@architecture-rubric/i)).toBeInTheDocument();
+    expect(screen.getByText(/rubric resource available in course materials/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Open edX/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Provider:/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/block-v1:WGU\+D338\+2026_T2\+type@html\+block@architecture-rubric/i)).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /assessment requirements/i })).toBeInTheDocument();
     const courseContribution = within(screen.getByRole("region", { name: /REQ-050 course program completion contribution/i }));
     expect(courseContribution.getByRole("heading", { name: /program completion contribution/i })).toBeInTheDocument();
@@ -741,7 +745,7 @@ describe("App", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: /open course/i })[0]);
     const openEdxEvidence = within(await screen.findByRole("region", { name: /REQ-074 normalized course-content API/i }));
-    expect(openEdxEvidence.getByText(/Open edX content renders through the same course, section, unit, resource, launch, and completion contract/i)).toBeInTheDocument();
+    expect(openEdxEvidence.getByText(/course materials render through the same course, section, unit, resource, launch, and completion experience/i)).toBeInTheDocument();
     expect(openEdxEvidence.getByText("REQ-074:normalized-course-content-api")).toBeInTheDocument();
     expect(openEdxEvidence.getByText("REQ-074:multiple-provider-content")).toBeInTheDocument();
 
@@ -749,11 +753,35 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /open managing cloud security/i }));
 
     expect(await screen.findByRole("heading", { name: /course workspace: managing cloud security/i })).toBeInTheDocument();
-    expect(screen.getByText(/provider: cloud security lab tool/i)).toBeInTheDocument();
-    expect(screen.getByText("tool-course:cloud-security-lab:D320")).toBeInTheDocument();
-    expect(screen.getByText("tool-resource:cloud-security-lab:incident-scenario")).toBeInTheDocument();
+    expect(screen.getByText(/learning source: external course activity/i)).toBeInTheDocument();
+    expect(screen.queryByText("tool-course:cloud-security-lab:D320")).not.toBeInTheDocument();
+    expect(screen.queryByText("tool-resource:cloud-security-lab:incident-scenario")).not.toBeInTheDocument();
     const toolEvidence = within(screen.getByRole("region", { name: /REQ-074 normalized course-content API/i }));
-    expect(toolEvidence.getByText(/Cloud Security Lab Tool content renders through the same course, section, unit, resource, launch, and completion contract/i)).toBeInTheDocument();
+    expect(toolEvidence.getByText(/course materials render through the same course, section, unit, resource, launch, and completion experience/i)).toBeInTheDocument();
+  });
+
+  it("does not expose internal LMS implementation details in the student portal for REQ-075", async () => {
+    expect(portalImplementationDetailTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-075:provider-neutral-portal",
+      "REQ-075:internal-details-hidden"
+    ]);
+    expect(portalImplementationDetailTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getAllByRole("button", { name: /open course/i })[0]);
+
+    expect(await screen.findByRole("heading", { name: /course workspace: cloud architecture/i })).toBeInTheDocument();
+    expect(screen.getByText(/learning source: course materials/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Open edX/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Provider:/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("course-v1:WGU+D338+2026_T2")).not.toBeInTheDocument();
+    expect(screen.queryByText("block-v1:WGU+D338+2026_T2+type@html+block@architecture-rubric")).not.toBeInTheDocument();
+
+    const shieldingEvidence = within(screen.getByRole("region", { name: /REQ-075 portal implementation detail shielding/i }));
+    expect(shieldingEvidence.getByText(/learners see course materials, progress, and actions without provider keys/i)).toBeInTheDocument();
+    expect(shieldingEvidence.getByText("REQ-075:provider-neutral-portal")).toBeInTheDocument();
+    expect(shieldingEvidence.getByText("REQ-075:internal-details-hidden")).toBeInTheDocument();
   });
 
   it("emits learning events for course, unit, resource, and practice activity workflows for REQ-073", async () => {

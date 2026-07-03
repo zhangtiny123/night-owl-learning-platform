@@ -167,7 +167,20 @@ export const courseContentProviderTraceEvidence = [
   },
   {
     capability: "Multiple learning providers",
-    evidence: "Open edX courseware and the Cloud Security Lab Tool both resolve through the LearningContentGateway without changing the student course workspace.",
+    evidence: "Courseware and external learning-tool content both resolve through the learning content boundary without changing the student course workspace.",
     trace: "REQ-074:multiple-provider-content"
+  }
+];
+
+export const portalImplementationDetailTraceEvidence = [
+  {
+    capability: "Provider-neutral portal labels",
+    evidence: "The student course workspace renders learning-source labels and course-material actions instead of LMS names, provider identifiers, provider course keys, or resource keys.",
+    trace: "REQ-075:provider-neutral-portal"
+  },
+  {
+    capability: "Internal details stay behind boundaries",
+    evidence: "Provider identity, launch URLs, and provider resource keys remain available in the normalized content gateway for integrations without being printed directly in portal learning-resource UI.",
+    trace: "REQ-075:internal-details-hidden"
   }
 ];

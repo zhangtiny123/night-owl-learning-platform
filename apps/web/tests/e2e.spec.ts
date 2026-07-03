@@ -313,13 +313,17 @@ test("student can open an active course from dashboard and degree plan", async (
   await page.getByRole("button", { name: /open course/i }).first().click();
   await expect(page).toHaveURL(/\/student\/courses\/cloud-architecture$/);
   await expect(page.getByRole("heading", { name: /course workspace: cloud architecture/i })).toBeVisible();
-  await expect(page.getByText(/gateway: normalized course-content API/i)).toBeVisible();
-  await expect(page.getByText(/provider: open edx/i)).toBeVisible();
+  await expect(page.getByText(/learning source: course materials/i)).toBeVisible();
+  await expect(page.getByText(/course materials ready/i)).toBeVisible();
   const normalizedContent = page.getByRole("region", { name: /REQ-074 normalized course-content API/i });
   await expect(normalizedContent).toBeVisible();
-  await expect(normalizedContent).toContainText("Open edX content renders through the same course, section, unit, resource, launch, and completion contract");
+  await expect(normalizedContent).toContainText("Course materials render through the same course, section, unit, resource, launch, and completion experience");
   await expect(normalizedContent).toContainText("REQ-074:normalized-course-content-api");
   await expect(normalizedContent).toContainText("REQ-074:multiple-provider-content");
+  const portalShielding = page.getByRole("region", { name: /REQ-075 portal implementation detail shielding/i });
+  await expect(portalShielding).toBeVisible();
+  await expect(portalShielding).toContainText("REQ-075:provider-neutral-portal");
+  await expect(portalShielding).toContainText("REQ-075:internal-details-hidden");
   const courseWorkspace = page.getByRole("region", { name: /REQ-067 course workspace/i });
   await expect(courseWorkspace).toBeVisible();
   await expect(courseWorkspace).toContainText("Dedicated workspace for Cloud Architecture");
@@ -328,7 +332,10 @@ test("student can open an active course from dashboard and degree plan", async (
   await expect(courseWorkspace).toContainText("REQ-067:learning-assessment-workspace");
   await expect(courseWorkspace).toContainText("REQ-067:workspace-navigation");
   await expect(page.getByRole("heading", { name: /learning resources/i })).toBeVisible();
-  await expect(page.getByText("block-v1:WGU+D338+2026_T2+type@html+block@architecture-rubric")).toBeVisible();
+  await expect(page.getByText("Rubric resource available in course materials")).toBeVisible();
+  await expect(page.getByText(/Open edX/i)).not.toBeVisible();
+  await expect(page.getByText("course-v1:WGU+D338+2026_T2")).not.toBeVisible();
+  await expect(page.getByText("block-v1:WGU+D338+2026_T2+type@html+block@architecture-rubric")).not.toBeVisible();
   await expect(page.getByRole("heading", { name: /assessment requirements/i })).toBeVisible();
   const courseContribution = page.getByRole("region", { name: /REQ-050 course program completion contribution/i });
   await expect(courseContribution).toBeVisible();
@@ -359,11 +366,11 @@ test("student can open an active course from dashboard and degree plan", async (
   await page.getByRole("button", { name: /open managing cloud security/i }).click();
   await expect(page).toHaveURL(/\/student\/courses\/security$/);
   await expect(page.getByRole("heading", { name: /course workspace: managing cloud security/i })).toBeVisible();
-  await expect(page.getByText(/provider: cloud security lab tool/i)).toBeVisible();
-  await expect(page.getByText("tool-course:cloud-security-lab:D320")).toBeVisible();
-  await expect(page.getByText("tool-resource:cloud-security-lab:incident-scenario")).toBeVisible();
+  await expect(page.getByText(/learning source: external course activity/i)).toBeVisible();
+  await expect(page.getByText("tool-course:cloud-security-lab:D320")).not.toBeVisible();
+  await expect(page.getByText("tool-resource:cloud-security-lab:incident-scenario")).not.toBeVisible();
   const thirdPartyContent = page.getByRole("region", { name: /REQ-074 normalized course-content API/i });
-  await expect(thirdPartyContent).toContainText("Cloud Security Lab Tool content renders through the same course, section, unit, resource, launch, and completion contract");
+  await expect(thirdPartyContent).toContainText("Course materials render through the same course, section, unit, resource, launch, and completion experience");
 
   await page.getByRole("button", { name: /back to dashboard/i }).click();
   await page.getByRole("button", { name: /open linux foundations/i }).click();

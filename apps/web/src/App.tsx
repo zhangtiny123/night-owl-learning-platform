@@ -39,6 +39,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   courseContentProviderTraceEvidence,
   normalizedLearningContentGateway,
+  portalImplementationDetailTraceEvidence,
   type CourseOutline,
   type LearningResource,
   type LearningUnit
@@ -1914,6 +1915,7 @@ function StudentCourseWorkspace({
   const courseSubmissions = submissions.filter((submission) => submission.courseId === course.id);
   const accelerationRequested = requestedAccelerationCourseIds.includes(selfPacedAcceleration.readyCourseId);
   const programContribution = getCourseProgramContribution(course.id);
+  const learningSourceLabel = getLearningSourceLabel(outline);
   const emitUnitEvent = (
     eventType: Extract<LearningActivityEventType, "learning_unit.started" | "learning_unit.completed">,
     unit: LearningUnit,
@@ -1970,10 +1972,9 @@ function StudentCourseWorkspace({
           <ProgressBar value={course.readiness} label="Assessment readiness" />
         </div>
         <div className="mt-5 flex flex-wrap gap-2 text-sm">
-          <Badge tone="info">Gateway: normalized course-content API</Badge>
-          <Badge tone="info">Provider: {outline.providerName}</Badge>
-          <Badge tone="neutral">{outline.providerType}</Badge>
-          <Badge tone="neutral">{outline.providerCourseKey}</Badge>
+          <Badge tone="info">Learning source: {learningSourceLabel}</Badge>
+          <Badge tone="neutral">Course materials ready</Badge>
+          <Badge tone="neutral">Progress synced</Badge>
         </div>
       </Panel>
       <section className="rounded-md border border-border p-4" aria-label="REQ-074 normalized course-content API">
@@ -1981,13 +1982,33 @@ function StudentCourseWorkspace({
           <div>
             <h2 className="text-xl font-bold">Normalized course content</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              {outline.providerName} content renders through the same course, section, unit, resource, launch, and completion contract used by every provider.
+              Course materials render through the same course, section, unit, resource, launch, and completion experience for every learning source.
             </p>
           </div>
-          <Badge tone="info">{outline.providerId}</Badge>
+          <Badge tone="info">{learningSourceLabel}</Badge>
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {courseContentProviderTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="rounded-md border border-border p-4" aria-label="REQ-075 portal implementation detail shielding">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Portal content boundaries</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Learners see course materials, progress, and actions without provider keys, LMS names, or integration identifiers.
+            </p>
+          </div>
+          <Badge tone="success">Student-facing</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {portalImplementationDetailTraceEvidence.map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
@@ -2112,7 +2133,7 @@ function StudentCourseWorkspace({
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-xl font-bold">Learning resources</h2>
-              <p className="text-sm text-muted-foreground">Outline, sections, units, resources, launch URLs, provider keys, and completion status come through the normalized API.</p>
+              <p className="text-sm text-muted-foreground">Course sections, units, resources, and completion status are shown in learner-facing terms.</p>
             </div>
             <a
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -2150,7 +2171,7 @@ function StudentCourseWorkspace({
                           <li className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between" key={resource.id}>
                             <span className="flex flex-col gap-1">
                               <span className="flex items-center gap-2"><FileText size={16} aria-hidden="true" />{resource.title}</span>
-                              <span className="text-xs text-muted-foreground">{resource.providerResourceKey}</span>
+                              <span className="text-xs text-muted-foreground">{resource.type} resource available in course materials</span>
                             </span>
                             <span className="flex flex-wrap items-center gap-2">
                               <Badge tone={completionTone(resource.completion)}>{resource.type}</Badge>
@@ -2256,6 +2277,10 @@ function completionTone(completion: CourseOutline["sections"][number]["completio
 
 function formatCompletion(completion: CourseOutline["sections"][number]["completion"]) {
   return completion.split("_").map((part) => part[0].toUpperCase() + part.slice(1)).join(" ");
+}
+
+function getLearningSourceLabel(outline: CourseOutline) {
+  return outline.providerType === "Learning tool" ? "External course activity" : "Course materials";
 }
 
 function SupportDirectory({ compact = false }: { compact?: boolean }) {

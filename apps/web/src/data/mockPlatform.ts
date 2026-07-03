@@ -429,7 +429,7 @@ export const courseVisibilityTraceEvidence = [
 export const courseWorkspaceTraceEvidence = [
   {
     capability: "Dedicated course workspace",
-    evidence: "Student course routes open a dedicated workspace with course identity, status, progress, readiness, provider course key, and Open edX courseware launch access.",
+    evidence: "Student course routes open a dedicated workspace with course identity, status, progress, readiness, and learner-facing course-material access.",
     trace: "REQ-067:dedicated-course-workspace"
   },
   {
