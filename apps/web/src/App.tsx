@@ -72,6 +72,8 @@ import {
   assessmentResultStateCatalog,
   assessmentResultStateTraceEvidence,
   assessmentSchedulingTraceEvidence,
+  objectiveAssessmentSchedulingEligibilityChecks,
+  objectiveAssessmentSchedulingEligibilityTraceEvidence,
   objectiveAssessmentWorkflowSteps,
   objectiveAssessmentWorkflowTraceEvidence,
   assessmentTypeCatalog,
@@ -4375,8 +4377,23 @@ function AssessmentCenter({
   const readyAssessments = visibleAssessments.filter((assessment) => assessment.status === "Eligible");
   const submittedAssessments = visibleAssessments.filter((assessment) => ["Submitted", "In Review"].includes(assessment.status));
   const prerequisiteIssueAssessments = visibleAssessments.filter((assessment) => assessment.missingPrerequisites.length > 0);
+  const visibleObjectiveAssessmentEligibilityChecks = objectiveAssessmentSchedulingEligibilityChecks.map((check) => {
+    const isScheduledByCurrentWorkflow = scheduledAssessmentIds.includes(check.assessmentId);
+
+    return isScheduledByCurrentWorkflow
+      ? {
+          ...check,
+          decision: "Not eligible to schedule" as const,
+          schedulingPermitted: false,
+          reason: "Objective assessment scheduling is blocked because an appointment is already scheduled."
+        }
+      : check;
+  });
+  const objectiveAssessmentEligibilityByAssessmentId = new Map(
+    visibleObjectiveAssessmentEligibilityChecks.map((check) => [check.assessmentId, check])
+  );
   const schedulableObjectiveAssessments = visibleAssessments.filter(
-    (assessment) => assessment.type === "Objective" && assessment.status === "Eligible" && assessment.eligibilityStatus === "Eligible" && assessment.schedulingWorkflow
+    (assessment) => objectiveAssessmentEligibilityByAssessmentId.get(assessment.id)?.schedulingPermitted
   );
   const scheduledObjectiveAssessments = visibleAssessments.filter(
     (assessment) => assessment.type === "Objective" && assessment.status === "Scheduled" && assessment.schedulingWorkflow
@@ -4488,6 +4505,7 @@ function AssessmentCenter({
           {schedulableObjectiveAssessments.map((assessment) => (
             <ObjectiveAssessmentSchedulingCard
               assessment={assessment}
+              eligibilityCheck={objectiveAssessmentEligibilityByAssessmentId.get(assessment.id)}
               key={assessment.id}
               onSchedule={handleScheduleAssessment}
             />
@@ -4495,9 +4513,51 @@ function AssessmentCenter({
           {scheduledObjectiveAssessments.map((assessment) => (
             <ObjectiveAssessmentSchedulingCard
               assessment={assessment}
+              eligibilityCheck={objectiveAssessmentEligibilityByAssessmentId.get(assessment.id)}
               key={assessment.id}
               onSchedule={handleScheduleAssessment}
             />
+          ))}
+        </div>
+      </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-098 objective assessment scheduling eligibility checks">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Scheduling eligibility checks</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              The system checks objective assessment eligibility before enabling vendor and proctoring scheduling.
+            </p>
+          </div>
+          <Badge tone="info">REQ-098</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {visibleObjectiveAssessmentEligibilityChecks.map((check) => (
+            <article className="rounded-md bg-muted/60 p-3" key={check.id} aria-label={`${check.course} scheduling eligibility check`}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h4 className="font-semibold">{check.course}</h4>
+                  <p className="mt-1 text-sm text-muted-foreground">{check.checkedBy}</p>
+                </div>
+                <Badge tone={check.schedulingPermitted ? "success" : "warning"}>{check.decision}</Badge>
+              </div>
+              <dl className="mt-3 grid gap-2 text-sm">
+                <div>
+                  <dt className="font-semibold">Required inputs</dt>
+                  <dd className="text-muted-foreground">{check.requiredInputs.join("; ")}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Missing prerequisites</dt>
+                  <dd className="text-muted-foreground">
+                    {check.missingPrerequisites.length > 0 ? check.missingPrerequisites.join(", ") : "None"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">System decision</dt>
+                  <dd className="text-muted-foreground">{check.reason}</dd>
+                </div>
+              </dl>
+              <Badge className="mt-3" tone="info">{check.trace}</Badge>
+            </article>
           ))}
         </div>
       </section>
@@ -4597,6 +4657,7 @@ function AssessmentCenter({
             ...assessmentResultStateTraceEvidence,
             ...assessmentEligibilityTraceEvidence,
             ...assessmentSchedulingTraceEvidence,
+            ...objectiveAssessmentSchedulingEligibilityTraceEvidence,
             ...objectiveAssessmentWorkflowTraceEvidence,
             ...assessmentPolicyRequestTraceEvidence,
             ...assessmentPolicyRuleTraceEvidence,
@@ -4720,9 +4781,11 @@ function AssessmentPolicyRequestCard({
 
 function ObjectiveAssessmentSchedulingCard({
   assessment,
+  eligibilityCheck,
   onSchedule
 }: {
   assessment: (typeof assessments)[number];
+  eligibilityCheck?: (typeof objectiveAssessmentSchedulingEligibilityChecks)[number];
   onSchedule: (assessmentId: string) => void;
 }) {
   const workflow = assessment.schedulingWorkflow;
@@ -4730,6 +4793,7 @@ function ObjectiveAssessmentSchedulingCard({
   if (!workflow) return null;
 
   const isScheduled = assessment.status === "Scheduled";
+  const schedulingPermitted = Boolean(eligibilityCheck?.schedulingPermitted) && !isScheduled;
 
   return (
     <article className="rounded-md bg-muted/60 p-3" aria-labelledby={`${assessment.id}-scheduling-heading`}>
@@ -4758,10 +4822,15 @@ function ObjectiveAssessmentSchedulingCard({
           <dd className="text-muted-foreground">{workflow.handoff}</dd>
         </div>
       </dl>
+      {eligibilityCheck ? (
+        <p className="mt-3 text-sm text-muted-foreground">
+          System eligibility check: {eligibilityCheck.decision}.
+        </p>
+      ) : null}
       <p className="mt-3 text-sm text-muted-foreground">{workflow.confirmation}</p>
       <Button
         className="mt-3 w-full"
-        disabled={isScheduled}
+        disabled={!schedulingPermitted}
         onClick={() => onSchedule(assessment.id)}
         variant={isScheduled ? "secondary" : "primary"}
       >

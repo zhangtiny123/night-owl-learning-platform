@@ -497,6 +497,15 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(scheduling).toContainText("Night Owl Proctoring");
   await expect(scheduling).toContainText("Tomorrow, 7:00 PM-9:00 PM ET");
   await expect(scheduling).toContainText("Eligibility token sent to proctoring workflow");
+  await expect(scheduling).toContainText("System eligibility check: Eligible to schedule");
+  const schedulingEligibilityChecks = center.getByRole("region", { name: /REQ-098 objective assessment scheduling eligibility checks/i });
+  await expect(schedulingEligibilityChecks).toContainText("Scheduling eligibility checks");
+  await expect(schedulingEligibilityChecks).toContainText("assessment type: Objective; assessment status: Eligible; eligibility status: Eligible");
+  await expect(schedulingEligibilityChecks).toContainText("assessment type: Objective; assessment status: Scheduled; eligibility status: Conditionally eligible");
+  await expect(schedulingEligibilityChecks).toContainText("Eligible to schedule");
+  await expect(schedulingEligibilityChecks).toContainText("Not eligible to schedule");
+  await expect(schedulingEligibilityChecks).toContainText("Objective assessment scheduling is blocked because Complete architecture concepts checkpoint");
+  await expect(schedulingEligibilityChecks).toContainText("REQ-098:objective-assessment-scheduling-eligibility-check");
   const linuxSchedulingCard = scheduling.getByLabel("Linux Foundations");
   await linuxSchedulingCard.getByRole("button", { name: /schedule through secureexam assessment vendor/i }).click();
   await expect(linuxSchedulingCard.getByRole("button", { name: /appointment scheduled/i })).toBeDisabled();
@@ -535,6 +544,7 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-088:missing-prerequisites");
   await expect(center).toContainText("REQ-089:objective-assessment-scheduling");
   await expect(center).toContainText("REQ-089:vendor-proctoring-handoff");
+  await expect(center).toContainText("REQ-098:objective-assessment-scheduling-eligibility-check");
   await expect(center).toContainText("REQ-097:objective-assessment-workflow");
   await expect(center).toContainText("REQ-097:objective-assessment-audit-linkage");
   await expect(center).toContainText("REQ-093:policy-permitted-retake");

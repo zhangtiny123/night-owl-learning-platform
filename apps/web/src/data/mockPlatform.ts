@@ -65,6 +65,19 @@ export type ObjectiveAssessmentWorkflowStep = {
   trace: string;
 };
 
+export type ObjectiveAssessmentSchedulingEligibilityCheck = {
+  id: string;
+  assessmentId: string;
+  course: string;
+  checkedBy: string;
+  decision: "Eligible to schedule" | "Not eligible to schedule";
+  schedulingPermitted: boolean;
+  requiredInputs: string[];
+  missingPrerequisites: string[];
+  reason: string;
+  trace: string;
+};
+
 export type CoursePrerequisiteStatus = "Satisfied" | "In Progress" | "Blocked";
 
 export type AssessmentSubmissionStatus =
@@ -1502,6 +1515,52 @@ export const assessmentSchedulingTraceEvidence = [
     capability: "Vendor and proctoring handoff",
     evidence: "Scheduling details show the integrated vendor workflow, proctoring handoff, launch URL, and confirmation state for objective assessment appointments.",
     trace: "REQ-089:vendor-proctoring-handoff"
+  }
+];
+
+export function checkObjectiveAssessmentSchedulingEligibility(
+  assessment: AssessmentRecord
+): ObjectiveAssessmentSchedulingEligibilityCheck | null {
+  if (assessment.type !== "Objective" || !assessment.schedulingWorkflow) {
+    return null;
+  }
+
+  const missingPrerequisites = assessment.missingPrerequisites;
+  const schedulingPermitted =
+    assessment.status === "Eligible" &&
+    assessment.eligibilityStatus === "Eligible" &&
+    missingPrerequisites.length === 0;
+
+  return {
+    id: `objective-scheduling-eligibility-${assessment.id}`,
+    assessmentId: assessment.id,
+    course: assessment.course,
+    checkedBy: "Assessment Center eligibility service",
+    decision: schedulingPermitted ? "Eligible to schedule" : "Not eligible to schedule",
+    schedulingPermitted,
+    requiredInputs: [
+      `assessment type: ${assessment.type}`,
+      `assessment status: ${assessment.status}`,
+      `eligibility status: ${assessment.eligibilityStatus}`,
+      `vendor workflow: ${assessment.schedulingWorkflow.workflow}`
+    ],
+    missingPrerequisites,
+    reason: schedulingPermitted
+      ? "Objective assessment scheduling is allowed because the assessment is eligible and no prerequisite gates are missing."
+      : `Objective assessment scheduling is blocked because ${missingPrerequisites.length > 0 ? missingPrerequisites.join(", ") : "the assessment is not in an eligible scheduling state"}.`,
+    trace: "REQ-098:objective-assessment-scheduling-eligibility-check"
+  };
+}
+
+export const objectiveAssessmentSchedulingEligibilityChecks = assessments
+  .map(checkObjectiveAssessmentSchedulingEligibility)
+  .filter((check): check is ObjectiveAssessmentSchedulingEligibilityCheck => check !== null);
+
+export const objectiveAssessmentSchedulingEligibilityTraceEvidence = [
+  {
+    capability: "Objective assessment scheduling eligibility check",
+    evidence: "Assessment Center checks objective assessments against type, current assessment status, eligibility status, missing prerequisites, and integrated vendor workflow before enabling scheduling.",
+    trace: "REQ-098:objective-assessment-scheduling-eligibility-check"
   }
 ];
 

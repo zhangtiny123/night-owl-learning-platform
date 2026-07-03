@@ -57,6 +57,8 @@ import {
   publicOpenEdxDiscussionEvidence,
   recommendedLearningUnits,
   recommendedLearningUnitsTraceEvidence,
+  objectiveAssessmentSchedulingEligibilityChecks,
+  objectiveAssessmentSchedulingEligibilityTraceEvidence,
   objectiveAssessmentWorkflowSteps,
   objectiveAssessmentWorkflowTraceEvidence,
   selfEnrollmentPolicyTraceEvidence,
@@ -1669,6 +1671,14 @@ describe("App", () => {
       "REQ-097:objective-assessment-audit-linkage"
     ]);
     expect(objectiveAssessmentWorkflowSteps.every((item) => item.studentAction.length > 0 && item.systemRecord.length > 0)).toBe(true);
+    expect(objectiveAssessmentSchedulingEligibilityChecks.map((item) => [item.course, item.schedulingPermitted])).toEqual([
+      ["Linux Foundations", true],
+      ["Cloud Architecture", false]
+    ]);
+    expect(objectiveAssessmentSchedulingEligibilityTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-098:objective-assessment-scheduling-eligibility-check"
+    ]);
+    expect(objectiveAssessmentSchedulingEligibilityTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
     window.history.pushState({}, "", "/student/assessments");
     render(<App />);
@@ -1706,6 +1716,17 @@ describe("App", () => {
     expect(scheduling.getAllByText("Night Owl Proctoring").length).toBeGreaterThan(0);
     expect(scheduling.getByText(/Tomorrow, 7:00 PM-9:00 PM ET/i)).toBeInTheDocument();
     expect(scheduling.getByText(/Eligibility token sent to proctoring workflow/i)).toBeInTheDocument();
+    expect(scheduling.getByText(/System eligibility check: Eligible to schedule/i)).toBeInTheDocument();
+    const eligibilityChecks = within(center.getByRole("region", { name: /REQ-098 objective assessment scheduling eligibility checks/i }));
+    expect(eligibilityChecks.getByRole("heading", { name: /scheduling eligibility checks/i })).toBeInTheDocument();
+    expect(eligibilityChecks.getByText(/system checks objective assessment eligibility before enabling vendor and proctoring scheduling/i)).toBeInTheDocument();
+    expect(eligibilityChecks.getByText(/assessment type: Objective; assessment status: Eligible; eligibility status: Eligible/i)).toBeInTheDocument();
+    expect(eligibilityChecks.getByText(/assessment type: Objective; assessment status: Scheduled; eligibility status: Conditionally eligible/i)).toBeInTheDocument();
+    expect(eligibilityChecks.getByText("Eligible to schedule")).toBeInTheDocument();
+    expect(eligibilityChecks.getByText("Not eligible to schedule")).toBeInTheDocument();
+    expect(eligibilityChecks.getByText(/Objective assessment scheduling is allowed because the assessment is eligible/i)).toBeInTheDocument();
+    expect(eligibilityChecks.getByText(/Objective assessment scheduling is blocked because Complete architecture concepts checkpoint/i)).toBeInTheDocument();
+    expect(eligibilityChecks.getAllByText("REQ-098:objective-assessment-scheduling-eligibility-check").length).toBeGreaterThan(0);
     const linuxSchedulingCard = within(scheduling.getByRole("article", { name: /Linux Foundations/i }));
     fireEvent.click(linuxSchedulingCard.getByRole("button", { name: /schedule through secureexam assessment vendor/i }));
     const scheduledLinuxCard = within(scheduling.getByRole("article", { name: /Linux Foundations/i }));
@@ -1767,6 +1788,7 @@ describe("App", () => {
     expect(center.getByText("REQ-091:assessment-result-states")).toBeInTheDocument();
     expect(center.getByText("REQ-088:eligibility-status")).toBeInTheDocument();
     expect(center.getByText("REQ-088:missing-prerequisites")).toBeInTheDocument();
+    expect(center.getAllByText("REQ-098:objective-assessment-scheduling-eligibility-check").length).toBeGreaterThan(0);
   });
 
   it("traces role-specific tools for human-supported staff workflows", async () => {
