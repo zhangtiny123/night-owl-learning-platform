@@ -2566,6 +2566,11 @@ export const accelerationDecisionTraceEvidence = [
     capability: "Mentor acceleration decisions",
     evidence: "Mentor workbench exposes pending acceleration requests with approve, deny, and modify actions that update request status and audit events.",
     trace: "REQ-053:mentor-acceleration-decisions"
+  },
+  {
+    capability: "Mentor acceleration approval or rejection",
+    evidence: "Mentor review controls let mentors approve or reject course acceleration requests, then lock the decided request with mentor notes and canonical audit events.",
+    trace: "REQ-133:mentor-acceleration-approval-rejection"
   }
 ];
 

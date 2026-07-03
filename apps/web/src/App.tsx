@@ -3397,7 +3397,7 @@ function MentorWorkspace({
                       onClick={() => onDecideAcceleration(request.id, "deny")}
                       variant="secondary"
                     >
-                      <X size={16} aria-hidden="true" />Deny acceleration request
+                      <X size={16} aria-hidden="true" />Reject acceleration request
                     </Button>
                     <Button
                       disabled={decisionDisabled}

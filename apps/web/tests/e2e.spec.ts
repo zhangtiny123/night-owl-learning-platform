@@ -263,7 +263,8 @@ test("mentor can approve acceleration requests", async ({ page }) => {
   await expect(review).toBeVisible();
   await expect(review).toContainText("Cloud Deployment and Operations");
   await expect(review.getByText("REQ-053:mentor-acceleration-decisions", { exact: true })).toBeVisible();
-  await expect(review.getByRole("button", { name: /deny acceleration request/i })).toBeVisible();
+  await expect(review.getByText("REQ-133:mentor-acceleration-approval-rejection", { exact: true })).toBeVisible();
+  await expect(review.getByRole("button", { name: /reject acceleration request/i })).toBeVisible();
   await expect(review.getByRole("button", { name: /modify acceleration request/i })).toBeVisible();
 
   await review.getByRole("button", { name: /approve acceleration request/i }).click();

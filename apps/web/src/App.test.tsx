@@ -533,11 +533,12 @@ describe("App", () => {
 
   it.each([
     ["approve", /approve acceleration request/i, "Approved", "degree_plan.acceleration_approved"],
-    ["deny", /deny acceleration request/i, "Denied", "degree_plan.acceleration_denied"],
+    ["reject", /reject acceleration request/i, "Denied", "degree_plan.acceleration_denied"],
     ["modify", /modify acceleration request/i, "Modified", "degree_plan.acceleration_modified"]
   ])("lets mentors %s acceleration requests", async (_decision, buttonName, status, eventType) => {
     expect(accelerationDecisionTraceEvidence.map((item) => item.trace)).toEqual([
-      "REQ-053:mentor-acceleration-decisions"
+      "REQ-053:mentor-acceleration-decisions",
+      "REQ-133:mentor-acceleration-approval-rejection"
     ]);
 
     render(<App />);
@@ -550,11 +551,12 @@ describe("App", () => {
     expect(review.getByRole("heading", { name: /acceleration request review/i })).toBeInTheDocument();
     expect(review.getByText(/Cloud Deployment and Operations/i)).toBeInTheDocument();
     expect(review.getByText("REQ-053:mentor-acceleration-decisions")).toBeInTheDocument();
+    expect(review.getByText("REQ-133:mentor-acceleration-approval-rejection")).toBeInTheDocument();
 
     fireEvent.click(review.getByRole("button", { name: buttonName }));
     expect(await review.findByText(status)).toBeInTheDocument();
     expect(review.getByRole("button", { name: /approve acceleration request/i })).toBeDisabled();
-    expect(review.getByRole("button", { name: /deny acceleration request/i })).toBeDisabled();
+    expect(review.getByRole("button", { name: /reject acceleration request/i })).toBeDisabled();
     expect(review.getByRole("button", { name: /modify acceleration request/i })).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
