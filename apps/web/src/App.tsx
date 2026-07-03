@@ -233,6 +233,7 @@ import {
   mentorRosterTraceEvidence,
   mentorRoster,
   mentorStudent360TraceEvidence,
+  mentorTermPlanModificationTraceEvidence,
   mentorWorkbenchTraceEvidence,
   messages,
   normalizedAnalyticsModels,
@@ -304,6 +305,7 @@ import {
   getStudentVisibleMentorInteractionNotes,
   getInitialPlatformServerState,
   optimisticallyRequestCourseAcceleration,
+  modifyMentorTermPlan,
   platformServerStateQueryKey,
   platformServerStateTraceEvidence,
   recommendInstructorStudyPlanOrResource,
@@ -330,6 +332,8 @@ import {
   type InstructorRecommendationInput,
   type MentorFollowUpTaskInput,
   type MentorInteractionNoteInput,
+  type MentorTermPlanItem,
+  type MentorTermPlanModificationInput,
   type SubmissionIntegrityConcernInput,
   type PlatformServerState,
   type StructuredRubricScoreInput
@@ -676,6 +680,12 @@ function AppWorkspace() {
       queryClient.setQueryData(platformServerStateQueryKey, updatedState);
     }
   });
+  const mentorTermPlanMutation = useMutation({
+    mutationFn: modifyMentorTermPlan,
+    onSuccess: (updatedState) => {
+      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
+    }
+  });
   const mentorInteractionNoteMutation = useMutation({
     mutationFn: addMentorInteractionNoteOnServer,
     onSuccess: (updatedState) => {
@@ -816,6 +826,10 @@ function AppWorkspace() {
     accelerationDecisionMutation.mutate({ decision, requestId });
   }
 
+  function updateMentorTermPlan(input: MentorTermPlanModificationInput) {
+    mentorTermPlanMutation.mutate(input);
+  }
+
   function addMentorInteractionNote(input: MentorInteractionNoteInput) {
     mentorInteractionNoteMutation.mutate(input);
   }
@@ -892,11 +906,13 @@ function AppWorkspace() {
                 dataResyncRequests={platformState.dataResyncRequests}
                 mentorFollowUpTasks={platformState.mentorFollowUpTasks}
                 mentorInteractionNotes={platformState.mentorInteractionNotes}
+                mentorTermPlan={platformState.mentorTermPlan}
                 requestedAccelerationCourseIds={requestedAccelerationCourseIds}
                 currentPath={currentPath}
                 onAddMentorFollowUpTask={addMentorFollowUpTask}
                 onAddMentorInteractionNote={addMentorInteractionNote}
                 onDecideAcceleration={decideAcceleration}
+                onModifyMentorTermPlan={updateMentorTermPlan}
                 onCompleteRequiredReview={completeRequiredReview}
                 onFinalizeAssessment={finalizeAssessmentResult}
                 onRecommendInstructorStudyPlanOrResource={sendInstructorRecommendation}
@@ -1115,6 +1131,7 @@ function Workspace({
   mentorActionAuditLog,
   mentorFollowUpTasks,
   mentorInteractionNotes,
+  mentorTermPlan,
   onAddMentorFollowUpTask,
   onAddMentorInteractionNote,
   onApproveRetakeReadiness,
@@ -1123,6 +1140,7 @@ function Workspace({
   onEmitLearningEvent,
   onFinalizeAssessment,
   onFlagSubmissionIntegrityConcern,
+  onModifyMentorTermPlan,
   onRecommendInstructorStudyPlanOrResource,
   onRequestDataResync,
   onNavigate,
@@ -1149,6 +1167,7 @@ function Workspace({
   mentorActionAuditLog: PlatformServerState["mentorActionAuditLog"];
   mentorFollowUpTasks: PlatformServerState["mentorFollowUpTasks"];
   mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"];
+  mentorTermPlan: MentorTermPlanItem[];
   onAddMentorFollowUpTask: (input: MentorFollowUpTaskInput) => void;
   onAddMentorInteractionNote: (input: MentorInteractionNoteInput) => void;
   onApproveRetakeReadiness: (approvalId: string) => void;
@@ -1157,6 +1176,7 @@ function Workspace({
   onEmitLearningEvent: (input: LearningActivityEventInput) => void;
   onFinalizeAssessment: (submissionId: string) => void;
   onFlagSubmissionIntegrityConcern: (input: SubmissionIntegrityConcernInput) => void;
+  onModifyMentorTermPlan: (input: MentorTermPlanModificationInput) => void;
   onRecommendInstructorStudyPlanOrResource: (input: InstructorRecommendationInput) => void;
   onRequestDataResync: (input: DataResyncRequestInput) => void;
   onNavigate: (path: string) => void;
@@ -1194,9 +1214,11 @@ function Workspace({
             followUpTasks={mentorFollowUpTasks}
             interactionNotes={mentorInteractionNotes}
             mentorActionAuditLog={mentorActionAuditLog}
+            mentorTermPlan={mentorTermPlan}
             onAddFollowUpTask={onAddMentorFollowUpTask}
             onAddInteractionNote={onAddMentorInteractionNote}
             onDecideAcceleration={onDecideAcceleration}
+            onModifyTermPlan={onModifyMentorTermPlan}
           />
         ) : null}
         {role === "instructor" ? (
@@ -5298,17 +5320,21 @@ function MentorWorkspace({
   followUpTasks,
   interactionNotes,
   mentorActionAuditLog,
+  mentorTermPlan,
   onAddFollowUpTask,
   onAddInteractionNote,
-  onDecideAcceleration
+  onDecideAcceleration,
+  onModifyTermPlan
 }: {
   accelerationRequests: AccelerationRequest[];
   followUpTasks: PlatformServerState["mentorFollowUpTasks"];
   interactionNotes: PlatformServerState["mentorInteractionNotes"];
   mentorActionAuditLog: PlatformServerState["mentorActionAuditLog"];
+  mentorTermPlan: MentorTermPlanItem[];
   onAddFollowUpTask: (input: MentorFollowUpTaskInput) => void;
   onAddInteractionNote: (input: MentorInteractionNoteInput) => void;
   onDecideAcceleration: (requestId: string, decision: AccelerationDecision) => void;
+  onModifyTermPlan: (input: MentorTermPlanModificationInput) => void;
 }) {
   const [riskFilter, setRiskFilter] = useState("All risks");
   const [riskSignalFilter, setRiskSignalFilter] = useState("All signals");
@@ -5815,16 +5841,16 @@ function MentorWorkspace({
           </div>
         </Panel>
       </section>
-      <Panel>
+      <Panel aria-label="REQ-250 authorized mentor term plan modification">
         <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
           <div>
             <h2 className="text-xl font-bold">Term planning</h2>
             <p className="text-sm text-muted-foreground">Mentor-guided course sequencing, blocker resolution, and next-term planning actions.</p>
           </div>
-          <Button variant="secondary"><CalendarCheck size={16} aria-hidden="true" />Update term plan</Button>
+          <Badge tone="info">Mentor authorized</Badge>
         </div>
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
+          <table className="w-full min-w-[860px] text-left text-sm">
             <thead className="border-b border-border text-xs uppercase tracking-normal text-muted-foreground">
               <tr>
                 <th className="py-3 pr-4">Course</th>
@@ -5832,22 +5858,49 @@ function MentorWorkspace({
                 <th className="py-3 pr-4">Mentor guidance</th>
                 <th className="py-3 pr-4">Student action</th>
                 <th className="py-3 pr-4">Target</th>
-                <th className="py-3">Status</th>
+                <th className="py-3 pr-4">Status</th>
+                <th className="py-3">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {mentorGuidance.termPlan.map((item) => (
+              {mentorTermPlan.map((item) => (
                 <tr key={`${item.course}-${item.targetDate}`}>
                   <td className="py-3 pr-4 font-semibold">{item.course}</td>
                   <td className="py-3 pr-4">{item.term}</td>
                   <td className="py-3 pr-4">{item.mentorAction}</td>
                   <td className="py-3 pr-4">{item.studentAction}</td>
                   <td className="py-3 pr-4">{item.targetDate}</td>
-                  <td className="py-3"><Badge tone={statusTone(item.status)}>{item.status}</Badge></td>
+                  <td className="py-3 pr-4"><Badge tone={statusTone(item.status)}>{item.status}</Badge></td>
+                  <td className="py-3">
+                    <Button
+                      onClick={() =>
+                        onModifyTermPlan({
+                          activeRole: "mentor",
+                          course: item.course,
+                          mentorAction: "Review revised performance assessment evidence before sequencing next course.",
+                          reason: `Mentor adjusted ${item.course} plan from authorized workbench after reviewing current readiness.`,
+                          status: "In Review",
+                          targetDate: "Jul 10"
+                        })
+                      }
+                      variant="secondary"
+                    >
+                      <CalendarCheck size={16} aria-hidden="true" />Modify term plan
+                    </Button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {mentorTermPlanModificationTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
         </div>
       </Panel>
       <Panel aria-label="REQ-129 assigned student roster">

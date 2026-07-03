@@ -157,6 +157,7 @@ import {
   mentorRoster,
   mentorRosterTraceEvidence,
   mentorStudent360TraceEvidence,
+  mentorTermPlanModificationTraceEvidence,
   mentorWorkbenchTraceEvidence,
   nextBestActionCardTraceEvidence,
   openEdxDocumentedStackEvidence,
@@ -219,6 +220,7 @@ import {
   getInitialPlatformServerState,
   addMentorFollowUpTask,
   addMentorInteractionNote,
+  modifyMentorTermPlan,
   platformServerStateTraceEvidence,
   requestDataResync,
   requestAssessmentRevision,
@@ -232,6 +234,7 @@ import {
   updateEvaluatorFeedback,
   validateMentorFollowUpTask,
   validateMentorInteractionNote,
+  validateMentorTermPlanModification,
   validateAssessmentArtifactUpload,
   validateDataResyncTarget,
   validateSelfEnrollmentRequest
@@ -1123,6 +1126,71 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
     expect((await screen.findAllByText(eventType)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/mentor:Morgan - course:cloud-operations/i).length).toBeGreaterThan(0);
+  });
+
+  it("lets mentors modify a term plan from the authorized view for REQ-250", async () => {
+    expect(mentorTermPlanModificationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-250:mentor-authorized-term-plan-modification"
+    ]);
+    expect(mentorTermPlanModificationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(validateMentorTermPlanModification({
+      activeRole: "student",
+      course: "Cloud Architecture",
+      mentorAction: "Review revised performance assessment evidence before sequencing next course.",
+      reason: "Unauthorized role attempt.",
+      status: "In Review",
+      targetDate: "Jul 10"
+    })).toMatchObject({
+      allowed: false,
+      errors: expect.arrayContaining(["Active role is not authorized to modify a mentor term plan."]),
+      trace: "REQ-250:mentor-authorized-term-plan-modification"
+    });
+
+    const modifiedState = await modifyMentorTermPlan({
+      activeRole: "mentor",
+      course: "Cloud Architecture",
+      mentorAction: "Review revised performance assessment evidence before sequencing next course.",
+      reason: "Mentor adjusted Cloud Architecture plan from authorized workbench after reviewing current readiness.",
+      status: "In Review",
+      targetDate: "Jul 10"
+    });
+    expect(modifiedState.mentorTermPlan[0]).toMatchObject({
+      course: "Cloud Architecture",
+      mentorAction: "Review revised performance assessment evidence before sequencing next course.",
+      status: "In Review",
+      targetDate: "Jul 10"
+    });
+    expect(modifiedState.degreePlanChanges[0]).toMatchObject({
+      action: "degree_plan.term_plan_modified",
+      actor: "mentor:Morgan",
+      subject: "course:cloud-architecture",
+      timestamp: "2026-07-03T16:05:00Z",
+      previousState: expect.objectContaining({ status: "Active", term: "Current term" }),
+      newState: expect.objectContaining({ status: "In Review", term: "Current term" })
+    });
+    expect(modifiedState.auditEvents[0]).toMatchObject({
+      action: "degree_plan.term_plan_modified",
+      actor: "mentor:Morgan",
+      sourceSystem: "mentor-workbench"
+    });
+
+    resetPlatformServerState();
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    const termPlan = within(await screen.findByRole("region", { name: /REQ-250 authorized mentor term plan modification/i }));
+    expect(termPlan.getByRole("heading", { name: /term planning/i })).toBeInTheDocument();
+    expect(termPlan.getByText("REQ-250:mentor-authorized-term-plan-modification")).toBeInTheDocument();
+    expect(termPlan.getByText(/validates the active mentor or admin role/i)).toBeInTheDocument();
+
+    fireEvent.click(termPlan.getAllByRole("button", { name: /modify term plan/i })[0]);
+    expect(await termPlan.findByText("Review revised performance assessment evidence before sequencing next course.")).toBeInTheDocument();
+    expect(termPlan.getByText("Jul 10")).toBeInTheDocument();
+    expect(termPlan.getByText("In Review")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    expect((await screen.findAllByText("degree_plan.term_plan_modified")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/mentor:Morgan - course:cloud-architecture/i).length).toBeGreaterThan(0);
   });
 
   it("records degree-plan changes with actor, timestamp, reason, previous state, and new state for REQ-054", async () => {

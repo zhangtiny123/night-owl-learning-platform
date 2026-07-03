@@ -557,11 +557,22 @@ test("mentor can approve acceleration requests", async ({ page }) => {
   await expect(review.getByRole("button", { name: /reject acceleration request/i })).toBeVisible();
   await expect(review.getByRole("button", { name: /modify acceleration request/i })).toBeVisible();
 
+  const termPlan = page.getByRole("region", { name: /REQ-250 authorized mentor term plan modification/i });
+  await expect(termPlan).toBeVisible();
+  await expect(termPlan.getByRole("heading", { name: /term planning/i })).toBeVisible();
+  await expect(termPlan.getByText("REQ-250:mentor-authorized-term-plan-modification", { exact: true })).toBeVisible();
+  await termPlan.getByRole("button", { name: /modify term plan/i }).first().click();
+  await expect(termPlan).toContainText("Review revised performance assessment evidence before sequencing next course.");
+  await expect(termPlan).toContainText("Jul 10");
+  await expect(termPlan).toContainText("In Review");
+
   await review.getByRole("button", { name: /approve acceleration request/i }).click();
   await expect(review.getByText("Approved", { exact: true })).toBeVisible();
   await expect(review.getByRole("button", { name: /approve acceleration request/i })).toBeDisabled();
 
   await page.getByRole("button", { name: /^admin$/i }).click();
+  await expect(page.getByText("degree_plan.term_plan_modified", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("mentor:Morgan - course:cloud-architecture", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("degree_plan.acceleration_approved", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("mentor:Morgan - course:cloud-operations", { exact: true }).first()).toBeVisible();
 });
@@ -1210,7 +1221,7 @@ test("mentor can inspect student plan, attempts, support cases, and activity", a
   await expect(page.getByText(/mentor degree progress 3 of 20 CUs/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /term planning/i })).toBeVisible();
   await expect(page.getByText(/resolve prerequisite blocker after linux evidence is accepted/i)).toBeVisible();
-  await expect(page.getByRole("button", { name: /update term plan/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /modify term plan/i }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: /assessment attempts/i })).toBeVisible();
   const mentorReports = page.getByRole("region", { name: /REQ-125 mentor authorized coaching reports/i });
   await expect(mentorReports).toBeVisible();

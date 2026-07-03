@@ -4731,6 +4731,14 @@ export const mentorWorkbenchTraceEvidence = [
   }
 ];
 
+export const mentorTermPlanModificationTraceEvidence = [
+  {
+    capability: "Authorized mentor term-plan modification",
+    evidence: "Mentor workbench validates the active mentor or admin role and an assigned learner term-plan course before updating mentor guidance, target date, status, audit events, and degree-plan change history.",
+    trace: "REQ-250:mentor-authorized-term-plan-modification"
+  }
+];
+
 export const accelerationDecisionTraceEvidence = [
   {
     capability: "Mentor acceleration decisions",

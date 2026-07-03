@@ -7,6 +7,7 @@ import {
   dataResyncTargets,
   degreePlan,
   instructorRecommendationOptions,
+  mentorGuidance,
   seededInstructorRecommendations,
   mentorActionAuditLog,
   mentorInteractionNotePolicy,
@@ -72,6 +73,21 @@ export type DegreePlanChangeRecord = {
   newState: DegreePlanStateSnapshot;
 };
 
+export type MentorTermPlanItem = (typeof mentorGuidance.termPlan)[number];
+
+export type MentorTermPlanModificationInput = {
+  activeRole: "mentor" | "admin" | string;
+  course: string;
+  mentorAction: string;
+  reason: string;
+  status: MentorTermPlanItem["status"];
+  targetDate: string;
+};
+
+export type MentorTermPlanModificationValidationResult =
+  | { allowed: true; courseId: string; currentPlan: MentorTermPlanItem; trace: "REQ-250:mentor-authorized-term-plan-modification" }
+  | { allowed: false; errors: string[]; trace: "REQ-250:mentor-authorized-term-plan-modification" };
+
 export type AdminChangeStateSnapshot = Record<string, string>;
 
 export type AdminChangeLogRecord = {
@@ -97,6 +113,7 @@ export type PlatformServerState = {
   mentorActionAuditLog: MentorActionAuditLogEntry[];
   mentorFollowUpTasks: MentorFollowUpTask[];
   mentorInteractionNotes: MentorInteractionNote[];
+  mentorTermPlan: MentorTermPlanItem[];
   submissions: AssessmentSubmission[];
 };
 
@@ -246,6 +263,7 @@ const initialPlatformServerState: PlatformServerState = {
   mentorActionAuditLog,
   mentorFollowUpTasks,
   mentorInteractionNotes,
+  mentorTermPlan: mentorGuidance.termPlan.map((item) => ({ ...item })),
   submissions: assessmentSubmissions
 };
 
@@ -275,6 +293,7 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
       privacy: { ...note.privacy },
       retention: { ...note.retention }
     })),
+    mentorTermPlan: state.mentorTermPlan.map((item) => ({ ...item })),
     submissions: state.submissions.map((submission) => ({
       ...submission,
       artifacts: [...submission.artifacts],
@@ -589,6 +608,43 @@ export function validateSelfEnrollmentRequest(courseId: string): SelfEnrollmentV
   }
 
   return { allowed: false, courseId, violations };
+}
+
+export function validateMentorTermPlanModification(input: MentorTermPlanModificationInput): MentorTermPlanModificationValidationResult {
+  const errors: string[] = [];
+  const currentPlan = serverState.mentorTermPlan.find((item) => item.course === input.course);
+  const matchingRequirement = degreePlan.find((item) => item.course === input.course);
+
+  if (!["mentor", "admin"].includes(input.activeRole)) {
+    errors.push("Active role is not authorized to modify a mentor term plan.");
+  }
+
+  if (!currentPlan || !matchingRequirement) {
+    errors.push("Choose an existing assigned learner term-plan course.");
+  }
+
+  if (!input.mentorAction.trim()) {
+    errors.push("Mentor guidance is required.");
+  }
+
+  if (!input.targetDate.trim()) {
+    errors.push("Target date is required.");
+  }
+
+  if (!input.reason.trim()) {
+    errors.push("Modification reason is required.");
+  }
+
+  if (errors.length > 0 || !currentPlan || !matchingRequirement) {
+    return { allowed: false, errors: Array.from(new Set(errors)), trace: "REQ-250:mentor-authorized-term-plan-modification" };
+  }
+
+  return {
+    allowed: true,
+    courseId: matchingRequirement.id,
+    currentPlan,
+    trace: "REQ-250:mentor-authorized-term-plan-modification"
+  };
 }
 
 export function validateDataResyncTarget(input: DataResyncRequestInput): DataResyncTargetValidationResult {
@@ -1030,6 +1086,74 @@ export async function decideAccelerationRequest(input: { decision: AccelerationD
       }
     ]
   );
+
+  return clonePlatformServerState(serverState);
+}
+
+export async function modifyMentorTermPlan(input: MentorTermPlanModificationInput) {
+  const validation = validateMentorTermPlanModification(input);
+
+  if (!validation.allowed) {
+    throw new Error(`Mentor term-plan modification blocked: ${validation.errors.join(" ")}`);
+  }
+
+  const timestamp = "2026-07-03T16:05:00Z";
+  const previousPlan = validation.currentPlan;
+  const nextPlan: MentorTermPlanItem = {
+    ...previousPlan,
+    mentorAction: input.mentorAction.trim().replace(/\s+/g, " "),
+    status: input.status,
+    targetDate: input.targetDate.trim().replace(/\s+/g, " ")
+  };
+  const reason = input.reason.trim().replace(/\s+/g, " ");
+  const degreePlanChange = createDegreePlanChange({
+    action: "degree_plan.term_plan_modified",
+    actor: "mentor:Morgan",
+    courseId: validation.courseId,
+    timestamp,
+    reason,
+    previousState: {
+      courseId: validation.courseId,
+      course: previousPlan.course,
+      status: previousPlan.status,
+      term: previousPlan.term
+    },
+    newState: {
+      courseId: validation.courseId,
+      course: nextPlan.course,
+      status: nextPlan.status,
+      term: nextPlan.term
+    }
+  });
+  const termPlanEvent = createCanonicalEvent({
+    eventType: "degree_plan.term_plan_modified",
+    actorId: "mentor:Morgan",
+    subjectId: `course:${validation.courseId}`,
+    timestamp,
+    sourceService: "mentor-workbench",
+    correlationId: `mentor-term-plan-${validation.courseId}-${Date.parse(timestamp)}`,
+    previousState: {
+      mentor_action: previousPlan.mentorAction,
+      status: previousPlan.status,
+      target_date: previousPlan.targetDate,
+      term: previousPlan.term
+    },
+    newState: {
+      mentor_action: nextPlan.mentorAction,
+      status: nextPlan.status,
+      target_date: nextPlan.targetDate,
+      term: nextPlan.term
+    },
+    reason
+  });
+
+  serverState = {
+    ...serverState,
+    auditEvents: [canonicalEventToAuditLog(termPlanEvent), ...serverState.auditEvents],
+    canonicalEvents: [termPlanEvent, ...serverState.canonicalEvents],
+    degreePlanChanges: [degreePlanChange, ...serverState.degreePlanChanges],
+    mentorTermPlan: serverState.mentorTermPlan.map((item) => item.course === input.course ? nextPlan : item)
+  };
 
   return clonePlatformServerState(serverState);
 }
