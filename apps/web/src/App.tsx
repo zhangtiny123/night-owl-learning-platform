@@ -126,6 +126,8 @@ import {
   curriculumDashboardTraceEvidence,
   curriculumDesignReviews,
   currentTermCourseSummaryTraceEvidence,
+  currentAcademicStatusSummary,
+  currentAcademicStatusTraceEvidence,
   currentTermProgress,
   currentTermProgressTraceEvidence,
   dashboardNoncriticalServiceTraceEvidence,
@@ -1402,6 +1404,7 @@ function StudentDashboard({
         </div>
         <StudentNextStepPanel nextStep={nextStep} onNavigate={onNavigate} />
       </section>
+      <CurrentAcademicStatusPanel />
 
       {state === "degraded" ? (
         <Alert aria-label="Analytics degraded" tone="warning">
@@ -1439,6 +1442,48 @@ function StudentDashboard({
       <StudentSupportTeamPanel />
       <StudentSignals mentorInteractionNotes={mentorInteractionNotes} />
     </>
+  );
+}
+
+function CurrentAcademicStatusPanel() {
+  const statusSignals = [
+    { label: "Program progress", value: currentAcademicStatusSummary.programProgress },
+    { label: "Current term", value: currentAcademicStatusSummary.termProgress },
+    { label: "Assessments", value: currentAcademicStatusSummary.assessmentStatus },
+    { label: "Blockers", value: currentAcademicStatusSummary.blockerStatus },
+    { label: "Next action", value: currentAcademicStatusSummary.nextAction }
+  ];
+
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-235 current academic status within 10 seconds">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">Current academic status</p>
+          <h2 className="text-xl font-bold">Understand your standing in {currentAcademicStatusSummary.scanTarget}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            A one-scan view of progress, current-term momentum, assessment state, blockers, and the next action.
+          </p>
+        </div>
+        <Badge tone={statusTone(currentAcademicStatusSummary.headline)}>{currentAcademicStatusSummary.headline}</Badge>
+      </div>
+      <dl className="mt-4 grid gap-3 md:grid-cols-5">
+        {statusSignals.map((signal) => (
+          <div className="rounded-md border border-border p-3" key={signal.label}>
+            <dt className="text-xs font-semibold text-muted-foreground">{signal.label}</dt>
+            <dd className="mt-1 text-sm font-bold">{signal.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {currentAcademicStatusTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 

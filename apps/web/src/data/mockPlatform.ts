@@ -2175,6 +2175,39 @@ export function excludeRestrictedAssessmentContent(records: AssessmentSourceReco
 
 export const assessments = excludeRestrictedAssessmentContent(assessmentSourceRecords);
 
+export type CurrentAcademicStatusSummary = {
+  headline: "Watch";
+  scanTarget: "10 seconds";
+  programProgress: string;
+  termProgress: string;
+  assessmentStatus: string;
+  blockerStatus: string;
+  nextAction: string;
+};
+
+export const currentAcademicStatusSummary: CurrentAcademicStatusSummary = {
+  headline: "Watch",
+  scanTarget: "10 seconds",
+  programProgress: `${progressSummary.completedCredits}/${progressSummary.totalCredits} CUs complete (${progressSummary.completionPercent}%)`,
+  termProgress: `${currentTermProgress.projectedCompletionCredits} of ${currentTermProgress.assignedCredits} current-term CUs in reach`,
+  assessmentStatus: `${assessments.filter((assessment) => ["Eligible", "Submitted", "Scheduled"].includes(assessment.status)).length} assessments ready, scheduled, or submitted`,
+  blockerStatus: `${blockers.filter((blocker) => blocker.category === "Academic").length} academic blocker needs attention`,
+  nextAction: student.nextAction.target
+};
+
+export const currentAcademicStatusTraceEvidence = [
+  {
+    capability: "10-second academic status summary",
+    evidence: "Student dashboard renders one above-the-fold current academic status region that combines program progress, current-term CUs, assessment state, blocker count, and next action.",
+    trace: "REQ-235:ten-second-status-summary"
+  },
+  {
+    capability: "Status scan target",
+    evidence: "Current academic status is limited to five labeled signals and an explicit 10-second scan target so students can understand standing without reading lower-priority dashboard sections.",
+    trace: "REQ-235:status-scan-target"
+  }
+];
+
 export const restrictedAssessmentContentExclusion = {
   sourceRecordCount: assessmentSourceRecords.length,
   visibleRecordCount: assessments.length,

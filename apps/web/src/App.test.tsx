@@ -83,6 +83,8 @@ import {
   curriculumContentAdminItems,
   curriculumContentAdminTraceEvidence,
   curriculumDashboardTraceEvidence,
+  currentAcademicStatusSummary,
+  currentAcademicStatusTraceEvidence,
   currentTermCourseSummaryTraceEvidence,
   currentTermProgress,
   currentTermProgressTraceEvidence,
@@ -247,6 +249,21 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /assessment center/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /workflow events/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /access scope/i })).toBeInTheDocument();
+    const academicStatus = within(screen.getByRole("region", { name: /REQ-235 current academic status within 10 seconds/i }));
+    expect(academicStatus.getByRole("heading", { name: /understand your standing in 10 seconds/i })).toBeInTheDocument();
+    expect(academicStatus.getByText("Watch")).toBeInTheDocument();
+    expect(academicStatus.getByText("Program progress")).toBeInTheDocument();
+    expect(academicStatus.getByText(currentAcademicStatusSummary.programProgress)).toBeInTheDocument();
+    expect(academicStatus.getByText("Current term")).toBeInTheDocument();
+    expect(academicStatus.getByText(currentAcademicStatusSummary.termProgress)).toBeInTheDocument();
+    expect(academicStatus.getByText("Assessments")).toBeInTheDocument();
+    expect(academicStatus.getByText(currentAcademicStatusSummary.assessmentStatus)).toBeInTheDocument();
+    expect(academicStatus.getByText("Blockers")).toBeInTheDocument();
+    expect(academicStatus.getByText(currentAcademicStatusSummary.blockerStatus)).toBeInTheDocument();
+    expect(academicStatus.getByText("Next action")).toBeInTheDocument();
+    expect(academicStatus.getByText(currentAcademicStatusSummary.nextAction)).toBeInTheDocument();
+    expect(academicStatus.getByText("REQ-235:ten-second-status-summary")).toBeInTheDocument();
+    expect(academicStatus.getByText("REQ-235:status-scan-target")).toBeInTheDocument();
     const nextBestAction = within(screen.getByRole("region", { name: /REQ-233 next best action card/i }));
     expect(nextBestAction.getByRole("heading", { name: /next best action/i })).toBeInTheDocument();
     expect(nextBestAction.getByText("Submit performance assessment")).toBeInTheDocument();
@@ -2218,6 +2235,23 @@ describe("App", () => {
     expect(cards.getByText(/active course cards include courses that are active or ready for assessment/i)).toBeInTheDocument();
     expect(cards.getByText("REQ-234:active-course-cards")).toBeInTheDocument();
     expect(cards.getByText("REQ-234:actionable-active-course-scope")).toBeInTheDocument();
+  });
+
+  it("traces current academic status comprehension for REQ-235", () => {
+    expect(currentAcademicStatusTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-235:ten-second-status-summary",
+      "REQ-235:status-scan-target"
+    ]);
+    expect(currentAcademicStatusTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(currentAcademicStatusSummary.scanTarget).toBe("10 seconds");
+
+    render(<App />);
+
+    const academicStatus = within(screen.getByRole("region", { name: /REQ-235 current academic status within 10 seconds/i }));
+    expect(academicStatus.getByText(/student dashboard renders one above-the-fold current academic status region/i)).toBeInTheDocument();
+    expect(academicStatus.getByText(/limited to five labeled signals and an explicit 10-second scan target/i)).toBeInTheDocument();
+    expect(academicStatus.getByText("REQ-235:ten-second-status-summary")).toBeInTheDocument();
+    expect(academicStatus.getByText("REQ-235:status-scan-target")).toBeInTheDocument();
   });
 
   it("traces upcoming appointments, mentor meetings, and support tasks for REQ-043", () => {
