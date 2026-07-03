@@ -245,9 +245,13 @@ test("mentor can approve acceleration requests", async ({ page }) => {
   await expect(roster).toContainText("Avery Johnson");
   await expect(roster).toContainText("Sam Rivera");
   await expect(roster).toContainText("Taylor Kim");
+  await expect(roster.getByText("Urgent outreach", { exact: true })).toHaveCount(2);
+  await expect(roster.getByRole("group", { name: /sam rivera roster row - urgent outreach/i })).toContainText("Retake approval and objective assessment window closes in 2 days");
+  await expect(roster.getByRole("group", { name: /taylor kim roster row - urgent outreach/i })).toContainText("Inactive 9 days with mentor intervention due today");
   await expect(roster).toContainText("REQ-129:assigned-student-roster");
   await expect(roster).toContainText("REQ-129:roster-review-controls");
-  await roster.getByText("Sam Rivera").locator("..").locator("..").getByRole("button", { name: /open 360 view/i }).click();
+  await expect(roster).toContainText("REQ-136:urgent-outreach-highlights");
+  await roster.getByRole("group", { name: /sam rivera roster row - urgent outreach/i }).getByRole("button", { name: /open 360 view/i }).click();
   const student360 = page.getByRole("region", { name: /REQ-131 360-degree student view/i });
   await expect(student360).toBeVisible();
   await expect(student360.getByRole("heading", { name: /360-degree student view/i })).toBeVisible();

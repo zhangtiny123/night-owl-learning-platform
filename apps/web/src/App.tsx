@@ -3379,7 +3379,7 @@ function MentorWorkspace({
   const riskRank: Record<string, number> = { Blocked: 0, "Needs outreach": 1, "On track": 2 };
   const pendingAccelerationCount = accelerationRequests.filter((request) => request.status === "Pending").length;
   const inactiveLearnerCount = mentorRoster.filter((row) => row.inactivityDays > 0).length;
-  const urgentOutreachCount = mentorRoster.filter((row) => row.upcomingDeadline.includes("Jul 3")).length;
+  const urgentOutreachCount = mentorRoster.filter((row) => row.urgentOutreach).length;
   const openSupportCaseCount = supportCases.filter((supportCase) => supportCase.status === "Open").length;
   const selectedRosterStudent = mentorRoster.find((row) => row.name === selectedStudent360);
   const restrictedNotePattern = new RegExp(mentorInteractionNotePolicy.restrictedTerms.join("|"), "i");
@@ -3881,11 +3881,24 @@ function MentorWorkspace({
         </div>
         <div className="mt-4 divide-y divide-border">
           {filteredRoster.map((row) => (
-            <div className="grid gap-3 py-4 md:grid-cols-[1fr_auto_auto]" key={row.name}>
+            <div
+              aria-label={`${row.name} roster row${row.urgentOutreach ? " - urgent outreach" : ""}`}
+              className={`grid gap-3 py-4 md:grid-cols-[1fr_auto_auto] ${
+                row.urgentOutreach ? "rounded-md border border-warning/40 bg-warning-muted px-4" : ""
+              }`}
+              key={row.name}
+              role="group"
+            >
               <div>
-                <p className="font-semibold">{row.name}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold">{row.name}</p>
+                  {row.urgentOutreach ? <Badge tone="warning">Urgent outreach</Badge> : null}
+                </div>
                 <p className="text-sm text-muted-foreground">{row.pace} - {row.termStatus} - {row.assessmentBlocker}</p>
                 <p className="text-sm text-muted-foreground">{row.inactivityDays} inactive days - {row.upcomingDeadline}</p>
+                {row.urgentOutreach ? (
+                  <p className="mt-1 text-sm font-semibold text-warning">{row.urgentOutreachReason}</p>
+                ) : null}
               </div>
               <Badge tone={statusTone(row.risk)}>{row.risk}</Badge>
               <div className="flex flex-wrap gap-2 md:justify-end">

@@ -2487,9 +2487,11 @@ describe("App", () => {
 
   it("lets mentors view their assigned student roster and traces REQ-129", async () => {
     expect(mentorRoster.map((row) => row.name)).toEqual(["Avery Johnson", "Sam Rivera", "Taylor Kim"]);
+    expect(mentorRoster.filter((row) => row.urgentOutreach).map((row) => row.name)).toEqual(["Sam Rivera", "Taylor Kim"]);
     expect(mentorRosterTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-129:assigned-student-roster",
-      "REQ-129:roster-review-controls"
+      "REQ-129:roster-review-controls",
+      "REQ-136:urgent-outreach-highlights"
     ]);
     expect(mentorRosterTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
@@ -2504,8 +2506,12 @@ describe("App", () => {
     expect(roster.getByText("Taylor Kim")).toBeInTheDocument();
     expect(roster.getByText(/behind by 11 days - current term - retake approval/i)).toBeInTheDocument();
     expect(roster.getByText(/9 inactive days - mentor intervention due jul 3/i)).toBeInTheDocument();
+    expect(roster.getAllByText("Urgent outreach")).toHaveLength(2);
+    expect(roster.getByRole("group", { name: /sam rivera roster row - urgent outreach/i })).toHaveTextContent(/retake approval and objective assessment window closes in 2 days/i);
+    expect(roster.getByRole("group", { name: /taylor kim roster row - urgent outreach/i })).toHaveTextContent(/inactive 9 days with mentor intervention due today/i);
     expect(roster.getByText("REQ-129:assigned-student-roster")).toBeInTheDocument();
     expect(roster.getByText("REQ-129:roster-review-controls")).toBeInTheDocument();
+    expect(roster.getByText("REQ-136:urgent-outreach-highlights")).toBeInTheDocument();
 
     fireEvent.change(roster.getByLabelText(/risk/i), { target: { value: "Blocked" } });
     expect(roster.getByText("Taylor Kim")).toBeInTheDocument();

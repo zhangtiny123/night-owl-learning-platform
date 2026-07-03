@@ -2431,7 +2431,9 @@ export const mentorRoster = [
     assessmentBlocker: "None",
     inactivityDays: 0,
     upcomingDeadline: "Cloud Architecture PA due Jul 8",
-    blocker: "None"
+    blocker: "None",
+    urgentOutreach: false,
+    urgentOutreachReason: "No urgent outreach trigger"
   },
   {
     name: "Sam Rivera",
@@ -2441,7 +2443,9 @@ export const mentorRoster = [
     assessmentBlocker: "Retake approval",
     inactivityDays: 4,
     upcomingDeadline: "Linux OA window closes Jul 5",
-    blocker: "Assessment retake approval"
+    blocker: "Assessment retake approval",
+    urgentOutreach: true,
+    urgentOutreachReason: "Retake approval and objective assessment window closes in 2 days"
   },
   {
     name: "Taylor Kim",
@@ -2451,7 +2455,9 @@ export const mentorRoster = [
     assessmentBlocker: "Eligibility review",
     inactivityDays: 9,
     upcomingDeadline: "Mentor intervention due Jul 3",
-    blocker: "Inactive 9 days"
+    blocker: "Inactive 9 days",
+    urgentOutreach: true,
+    urgentOutreachReason: "Inactive 9 days with mentor intervention due today"
   }
 ];
 
@@ -2465,6 +2471,11 @@ export const mentorRosterTraceEvidence = [
     capability: "Roster review controls",
     evidence: "Mentors can filter assigned students by risk, isolate inactive learners, and sort the roster by risk, pace, inactivity, or upcoming deadline.",
     trace: "REQ-129:roster-review-controls"
+  },
+  {
+    capability: "Urgent outreach highlights",
+    evidence: "Mentor roster rows explicitly flag learners needing urgent outreach, show the urgency reason, and visually distinguish those students from lower-priority roster rows.",
+    trace: "REQ-136:urgent-outreach-highlights"
   }
 ];
 
