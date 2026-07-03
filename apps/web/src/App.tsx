@@ -5151,6 +5151,47 @@ function EvaluatorWorkspace({
               <p className="mt-1 text-sm text-muted-foreground">Finalize only after every rubric criterion has a score, feedback, competency mapping, and audit trail entry.</p>
             </div>
           </div>
+          <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-156 evaluator review tracking">
+            <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+              <div>
+                <h3 className="font-semibold">Evaluator review tracking</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Review timing, current status, and outcome are tracked with the evaluator decision record.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Badge tone={statusTone(activeSubmission.evaluatorReviewTracking.status)}>
+                  {activeSubmission.evaluatorReviewTracking.status}
+                </Badge>
+                <Badge tone={statusTone(activeSubmission.evaluatorReviewTracking.outcome)}>
+                  {activeSubmission.evaluatorReviewTracking.outcome}
+                </Badge>
+                <Badge tone="info">{activeSubmission.evaluatorReviewTracking.trace}</Badge>
+              </div>
+            </div>
+            <dl className="mt-4 grid gap-3 text-sm md:grid-cols-4">
+              <div className="rounded-md border border-border p-3">
+                <dt className="font-semibold">Assigned</dt>
+                <dd className="mt-1 text-muted-foreground">{activeSubmission.evaluatorReviewTracking.assignedAt}</dd>
+              </div>
+              <div className="rounded-md border border-border p-3">
+                <dt className="font-semibold">Started</dt>
+                <dd className="mt-1 text-muted-foreground">{activeSubmission.evaluatorReviewTracking.startedAt ?? "Not started"}</dd>
+              </div>
+              <div className="rounded-md border border-border p-3">
+                <dt className="font-semibold">Completed</dt>
+                <dd className="mt-1 text-muted-foreground">{activeSubmission.evaluatorReviewTracking.completedAt ?? "Pending"}</dd>
+              </div>
+              <div className="rounded-md border border-border p-3">
+                <dt className="font-semibold">Elapsed</dt>
+                <dd className="mt-1 text-muted-foreground">
+                  {activeSubmission.evaluatorReviewTracking.elapsedMinutes
+                    ? `${activeSubmission.evaluatorReviewTracking.elapsedMinutes} minutes`
+                    : "Pending outcome"}
+                </dd>
+              </div>
+            </dl>
+          </section>
           <section className="mt-5 space-y-4" aria-label="REQ-151 rubric dimension scoring">
             {activeSubmission.rubricCriteria.map((criterion) => (
               <fieldset className="rounded-md border border-border p-4" key={criterion.id}>

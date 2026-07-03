@@ -243,6 +243,7 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
         malwareScan: { ...artifact.malwareScan }
       })),
       evaluatorQueueAssignment: submission.evaluatorQueueAssignment ? { ...submission.evaluatorQueueAssignment } : undefined,
+      evaluatorReviewTracking: { ...submission.evaluatorReviewTracking },
       auditTrail: [...submission.auditTrail],
       competencyEvidence: submission.competencyEvidence.map((evidence) => ({ ...evidence })),
       requiredReview: submission.requiredReview
@@ -709,6 +710,12 @@ export async function submitAssessmentArtifacts(request: AssessmentArtifactUploa
               submittedAt: "2026-07-02 11:04 AM ET",
               artifacts: Array.from(new Set([...record.artifacts, ...uploadedArtifactNames])),
               evaluatorQueueAssignment: assignSubmissionToEvaluatorQueue(record),
+              evaluatorReviewTracking: {
+                assignedAt: "2026-07-02 11:04 AM ET",
+                status: "Queued",
+                outcome: "Pending",
+                trace: "REQ-156:evaluator-timing-status-outcome"
+              },
               artifactSecurity: [
                 ...record.artifactSecurity.filter(
                   (artifact) => !uploadedArtifactNames.includes(artifact.artifactName)
@@ -969,6 +976,11 @@ export async function scoreSubmissionRubric(input: StructuredRubricScoreInput) {
         ? {
             ...record,
             status: record.status === "Ready for Evaluation" ? "In Review" : record.status,
+            evaluatorReviewTracking: {
+              ...record.evaluatorReviewTracking,
+              startedAt: record.evaluatorReviewTracking.startedAt ?? "2026-07-02 11:18 AM ET",
+              status: "In Review"
+            },
             rubricCriteria: record.rubricCriteria.map((criterion) => {
               if (criterion.id !== input.criterionId) return criterion;
 
@@ -1017,6 +1029,11 @@ export async function updateEvaluatorFeedback(input: EvaluatorFeedbackInput) {
         ...record,
         status: record.status === "Ready for Evaluation" ? "In Review" : record.status,
         evaluatorFeedback,
+        evaluatorReviewTracking: {
+          ...record.evaluatorReviewTracking,
+          startedAt: record.evaluatorReviewTracking.startedAt ?? "2026-07-03 11:45 AM ET",
+          status: "In Review"
+        },
         auditTrail: Array.from(new Set([...record.auditTrail, "assessment.feedback_updated"]))
       };
     })
@@ -1059,6 +1076,11 @@ export async function flagSubmissionIntegrityConcern(input: SubmissionIntegrityC
           ? {
               ...record,
               status: "In Review",
+              evaluatorReviewTracking: {
+                ...record.evaluatorReviewTracking,
+                startedAt: record.evaluatorReviewTracking.startedAt ?? "2026-07-03 11:50 AM ET",
+                status: "In Review"
+              },
               integrityConcerns: [concern, ...record.integrityConcerns],
               auditTrail: Array.from(new Set([...record.auditTrail, "assessment.integrity_concern_flagged"]))
             }
@@ -1096,6 +1118,10 @@ export async function completeRequiredAssessmentReview(input: CompleteRequiredRe
           ? {
               ...record,
               status: "In Review",
+              evaluatorReviewTracking: {
+                ...record.evaluatorReviewTracking,
+                status: "In Review"
+              },
               requiredReview: {
                 ...record.requiredReview,
                 status: "Completed",
@@ -1144,6 +1170,13 @@ export async function finalizeAssessmentResult(submissionId: string) {
               ...record,
               status: "Passed",
               courseState: "Completed",
+              evaluatorReviewTracking: {
+                ...record.evaluatorReviewTracking,
+                completedAt: "2026-07-02 11:36 AM ET",
+                elapsedMinutes: 91,
+                status: "Finalized",
+                outcome: "Passed"
+              },
               competencyEvidence: record.competencyEvidence.map((evidence) => ({ ...evidence, state: "Demonstrated" })),
               coachingReport: {
                 summary: "Assessment result finalized. Competency evidence and course completion are now updated.",
@@ -1178,6 +1211,7 @@ export async function finalizeAssessmentResult(submissionId: string) {
                   "assessment.result_received",
                   "assessment.coaching_report_available",
                   "assessment.result_returned_to_student",
+                  "assessment.evaluator_review_tracked",
                   "competency.state_changed"
                 ])
               )
@@ -1205,6 +1239,13 @@ export async function requestAssessmentRevision(submissionId: string) {
               ...record,
               status: "Revision Needed",
               courseState: "Assessment in Progress",
+              evaluatorReviewTracking: {
+                ...record.evaluatorReviewTracking,
+                completedAt: "2026-07-02 11:42 AM ET",
+                elapsedMinutes: 97,
+                status: "Revision Requested",
+                outcome: "Revision Needed"
+              },
               competencyEvidence: record.competencyEvidence.map((evidence) => ({ ...evidence, state: "Revision Needed" })),
               coachingReport: {
                 summary: "Evaluator feedback requires a revised Cloud Architecture artifact package.",
@@ -1254,6 +1295,7 @@ export async function requestAssessmentRevision(submissionId: string) {
                   "assessment.coaching_report_available",
                   "assessment.result_returned_to_student",
                   "assessment.revision_requested",
+                  "assessment.evaluator_review_tracked",
                   "competency.state_changed"
                 ])
               )
@@ -1299,6 +1341,12 @@ export async function reviseAndResubmitAssessment(request: AssessmentArtifactUpl
               submittedAt: "2026-07-02 11:53 AM ET",
               artifacts: Array.from(new Set([...record.artifacts, ...uploadedArtifactNames])),
               evaluatorQueueAssignment: assignSubmissionToEvaluatorQueue(record),
+              evaluatorReviewTracking: {
+                assignedAt: "2026-07-02 11:53 AM ET",
+                status: "Queued",
+                outcome: "Pending",
+                trace: "REQ-156:evaluator-timing-status-outcome"
+              },
               artifactSecurity: [
                 ...record.artifactSecurity.filter(
                   (artifact) => !uploadedArtifactNames.includes(artifact.artifactName)

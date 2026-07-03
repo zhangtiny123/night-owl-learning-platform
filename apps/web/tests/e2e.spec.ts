@@ -838,6 +838,13 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(page.getByText("REQ-113:structured-rubric-score")).toBeVisible();
   await expect(page.getByText("REQ-151:rubric-dimension-scoring")).toBeVisible();
   await expect(page.getByText("REQ-151:dimension-score-persistence")).toBeVisible();
+  const reviewTracking = page.getByRole("region", { name: /REQ-156 evaluator review tracking/i });
+  await expect(reviewTracking).toBeVisible();
+  await expect(reviewTracking).toContainText("Queued");
+  await expect(reviewTracking).toContainText("Pending");
+  await expect(reviewTracking).toContainText("2026-07-02 11:04 AM ET");
+  await expect(reviewTracking).toContainText("Not started");
+  await expect(reviewTracking).toContainText("REQ-156:evaluator-timing-status-outcome");
   await expect(page.getByText(/Current structured score: 8\/12 across 3 rubric criteria/i)).toBeVisible();
   const requiredReview = page.getByRole("region", { name: /REQ-155 required double or quality review/i });
   await expect(requiredReview).toBeVisible();
@@ -871,6 +878,11 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(requiredReview).toContainText("Completed");
   await expect(requiredReview).toContainText("assessment.quality_review_completed");
   await page.getByRole("button", { name: /finalize result/i }).click();
+  await expect(reviewTracking).toContainText("Finalized");
+  await expect(reviewTracking).toContainText("Passed");
+  await expect(reviewTracking).toContainText("2026-07-02 11:36 AM ET");
+  await expect(reviewTracking).toContainText("91 minutes");
+  await expect(page.getByText("assessment.evaluator_review_tracked", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /^student$/i }).click();
   await page.getByRole("button", { name: /open cloud architecture/i }).click();
   const returnedResult = page.getByRole("region", { name: /REQ-115 returned evaluation result/i });

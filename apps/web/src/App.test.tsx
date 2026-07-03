@@ -1227,7 +1227,8 @@ describe("App", () => {
       "REQ-148:evaluation-triage",
       "REQ-148:rubric-decision-controls",
       "REQ-154:evaluator-result-outcomes",
-      "REQ-155:required-quality-review"
+      "REQ-155:required-quality-review",
+      "REQ-156:evaluator-timing-status-outcome"
     ]);
     expect(evaluatorWorkbenchTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
@@ -1247,7 +1248,53 @@ describe("App", () => {
     expect(traceEvidence.getByText("REQ-148:rubric-decision-controls")).toBeInTheDocument();
     expect(traceEvidence.getByText("REQ-154:evaluator-result-outcomes")).toBeInTheDocument();
     expect(traceEvidence.getByText("REQ-155:required-quality-review")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-156:evaluator-timing-status-outcome")).toBeInTheDocument();
     expect(screen.getByText(/finalize only after every rubric criterion/i)).toBeInTheDocument();
+  });
+
+  it("tracks evaluator timing, status, and outcome for REQ-156", async () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
+    const reviewTracking = within(screen.getByRole("region", { name: /REQ-156 evaluator review tracking/i }));
+    expect(reviewTracking.getByRole("heading", { name: /evaluator review tracking/i })).toBeInTheDocument();
+    expect(reviewTracking.getByText("2026-07-02 10:12 AM ET")).toBeInTheDocument();
+    expect(reviewTracking.getByText("2026-07-02 11:05 AM ET")).toBeInTheDocument();
+    expect(reviewTracking.getByText("Quality Review Required")).toBeInTheDocument();
+    expect(reviewTracking.getAllByText("Pending").length).toBeGreaterThan(1);
+    expect(reviewTracking.getByText("REQ-156:evaluator-timing-status-outcome")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /complete quality review/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /finalize result/i }));
+
+    expect(await reviewTracking.findByText("Finalized")).toBeInTheDocument();
+    expect(reviewTracking.getByText("Passed")).toBeInTheDocument();
+    expect(reviewTracking.getByText("2026-07-02 11:36 AM ET")).toBeInTheDocument();
+    expect(reviewTracking.getByText("91 minutes")).toBeInTheDocument();
+    expect(screen.getByText("assessment.evaluator_review_tracked")).toBeInTheDocument();
+
+    resetPlatformServerState();
+    await completeRequiredAssessmentReview({ decision: "Concur", submissionId: "SUB-1042" });
+    const finalizedState = await finalizeAssessmentResult("SUB-1042");
+    const finalizedSubmission = finalizedState.submissions.find((record) => record.id === "SUB-1042");
+    expect(finalizedSubmission?.evaluatorReviewTracking).toMatchObject({
+      completedAt: "2026-07-02 11:36 AM ET",
+      elapsedMinutes: 91,
+      status: "Finalized",
+      outcome: "Passed",
+      trace: "REQ-156:evaluator-timing-status-outcome"
+    });
+
+    resetPlatformServerState();
+    const revisionState = await requestAssessmentRevision("SUB-1042");
+    const revisionSubmission = revisionState.submissions.find((record) => record.id === "SUB-1042");
+    expect(revisionSubmission?.evaluatorReviewTracking).toMatchObject({
+      completedAt: "2026-07-02 11:42 AM ET",
+      elapsedMinutes: 97,
+      status: "Revision Requested",
+      outcome: "Revision Needed",
+      trace: "REQ-156:evaluator-timing-status-outcome"
+    });
   });
 
   it("requires double-review or quality review when configured for REQ-155", async () => {

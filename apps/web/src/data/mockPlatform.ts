@@ -214,6 +214,16 @@ export type EvaluatorQueueAssignment = {
   trace: "REQ-112:evaluator-queue-assignment";
 };
 
+export type EvaluatorReviewTracking = {
+  assignedAt: string;
+  startedAt?: string;
+  completedAt?: string;
+  elapsedMinutes?: number;
+  status: "Queued" | "In Review" | "Quality Review Required" | "Revision Requested" | "Finalized";
+  outcome: "Pending" | "Passed" | "Revision Needed" | "Not Passed" | "Escalated";
+  trace: "REQ-156:evaluator-timing-status-outcome";
+};
+
 export type RubricCriterion = {
   id: string;
   label: string;
@@ -319,6 +329,7 @@ export type AssessmentSubmission = {
   eligibility: string;
   assignedEvaluator: string;
   evaluatorQueueAssignment?: EvaluatorQueueAssignment;
+  evaluatorReviewTracking: EvaluatorReviewTracking;
   submittedAt: string;
   artifacts: string[];
   artifactSecurity: ArtifactSecurityRecord[];
@@ -3786,6 +3797,11 @@ export const evaluatorWorkbenchTraceEvidence = [
     capability: "Required double or quality review",
     evidence: "Evaluator workflow blocks final result delivery when a submission requires double-review or quality review until the assigned independent reviewer records a completed decision.",
     trace: "REQ-155:required-quality-review"
+  },
+  {
+    capability: "Evaluator timing, status, and outcome",
+    evidence: "Evaluator review records assignment time, review start time, completion time, elapsed minutes, current review status, and final outcome for each submission decision.",
+    trace: "REQ-156:evaluator-timing-status-outcome"
   }
 ];
 
@@ -3889,6 +3905,13 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
       assignmentReason: "Complete performance artifact package passed validation and is ready for rubric review.",
       status: "Queued for evaluator review",
       trace: "REQ-112:evaluator-queue-assignment"
+    },
+    evaluatorReviewTracking: {
+      assignedAt: "2026-07-02 10:12 AM ET",
+      startedAt: "2026-07-02 11:05 AM ET",
+      status: "Quality Review Required",
+      outcome: "Pending",
+      trace: "REQ-156:evaluator-timing-status-outcome"
     },
     submittedAt: "2026-07-02 10:12 AM ET",
     artifacts: ["architecture-diagram.pdf", "tradeoff-analysis.docx"],
