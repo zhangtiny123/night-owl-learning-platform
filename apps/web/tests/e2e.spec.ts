@@ -500,6 +500,16 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   const linuxSchedulingCard = scheduling.getByLabel("Linux Foundations");
   await linuxSchedulingCard.getByRole("button", { name: /schedule through secureexam assessment vendor/i }).click();
   await expect(linuxSchedulingCard.getByRole("button", { name: /appointment scheduled/i })).toBeDisabled();
+  const policyRequests = center.getByRole("region", { name: /REQ-093 retake and appeal policy requests/i });
+  await expect(policyRequests).toContainText("Retake and appeal requests");
+  await expect(policyRequests).toContainText("Retake policy permits a new objective assessment attempt");
+  await expect(policyRequests).toContainText("Appeal policy permits review");
+  await policyRequests.getByRole("button", { name: /^request retake$/i }).click();
+  await expect(policyRequests.getByRole("button", { name: /retake requested/i })).toBeDisabled();
+  await policyRequests.getByRole("button", { name: /^request appeal$/i }).click();
+  await expect(policyRequests.getByRole("button", { name: /appeal requested/i })).toBeDisabled();
+  await expect(policyRequests.getByRole("button", { name: /appeal unavailable/i })).toBeDisabled();
+  await expect(policyRequests).toContainText("Policy window closed");
   await expect(center).toContainText("Cloud Architecture");
   await expect(center).toContainText("architecture-diagram.pdf, tradeoff-analysis.docx");
   await expect(center).toContainText("REQ-085:assessment-readiness-queue");
@@ -511,6 +521,8 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-088:missing-prerequisites");
   await expect(center).toContainText("REQ-089:objective-assessment-scheduling");
   await expect(center).toContainText("REQ-089:vendor-proctoring-handoff");
+  await expect(center).toContainText("REQ-093:policy-permitted-retake");
+  await expect(center).toContainText("REQ-093:policy-permitted-appeal");
 
   await center.getByRole("tab", { name: /issues/i }).click();
   await expect(center).toContainText("Conditionally eligible");

@@ -33,6 +33,8 @@ export type AssessmentResultState =
 
 export type AssessmentEligibilityStatus = "Eligible" | "Conditionally eligible" | "Not eligible";
 
+export type AssessmentPolicyRequestType = "Retake" | "Appeal";
+
 export type AssessmentType =
   | "Objective"
   | "Performance"
@@ -111,6 +113,18 @@ export type AssessmentRecord = {
   missingPrerequisites: string[];
   action: string;
   schedulingWorkflow?: AssessmentSchedulingWorkflow;
+};
+
+export type AssessmentPolicyRequestOption = {
+  id: string;
+  course: string;
+  assessment: string;
+  requestType: AssessmentPolicyRequestType;
+  resultState: AssessmentResultState;
+  permitted: boolean;
+  policyBasis: string;
+  actionLabel: string;
+  unavailableReason?: string;
 };
 
 export type FacultyEvidenceDetail = {
@@ -1453,6 +1467,53 @@ export const assessmentSchedulingTraceEvidence = [
     capability: "Vendor and proctoring handoff",
     evidence: "Scheduling details show the integrated vendor workflow, proctoring handoff, launch URL, and confirmation state for objective assessment appointments.",
     trace: "REQ-089:vendor-proctoring-handoff"
+  }
+];
+
+export const assessmentPolicyRequestOptions: AssessmentPolicyRequestOption[] = [
+  {
+    id: "policy-retake-linux-oa",
+    course: "Linux Foundations",
+    assessment: "Objective assessment attempt 1",
+    requestType: "Retake",
+    resultState: "Not Passed",
+    permitted: true,
+    policyBasis: "Retake policy permits a new objective assessment attempt after coaching plan acknowledgement.",
+    actionLabel: "Request retake"
+  },
+  {
+    id: "policy-appeal-cloud-pa",
+    course: "Cloud Architecture",
+    assessment: "Performance assessment rubric decision",
+    requestType: "Appeal",
+    resultState: "Revision Needed",
+    permitted: true,
+    policyBasis: "Appeal policy permits review because evaluator feedback was issued within the active appeal window.",
+    actionLabel: "Request appeal"
+  },
+  {
+    id: "policy-appeal-security-pa",
+    course: "Managing Cloud Security",
+    assessment: "Performance assessment prerequisite decision",
+    requestType: "Appeal",
+    resultState: "Closed",
+    permitted: false,
+    policyBasis: "Appeal requests are unavailable after the policy window closes.",
+    actionLabel: "Appeal unavailable",
+    unavailableReason: "Policy window closed"
+  }
+];
+
+export const assessmentPolicyRequestTraceEvidence = [
+  {
+    capability: "Policy-permitted retake request",
+    evidence: "Assessment Center exposes a retake request action only when assessment policy permits another attempt for the current result state.",
+    trace: "REQ-093:policy-permitted-retake"
+  },
+  {
+    capability: "Policy-permitted appeal request",
+    evidence: "Assessment Center exposes an appeal request action only when assessment policy permits appeal review for the current result state and appeal window.",
+    trace: "REQ-093:policy-permitted-appeal"
   }
 ];
 

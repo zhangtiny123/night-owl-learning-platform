@@ -65,6 +65,8 @@ import {
   assessmentFacultyTeams,
   assessmentOperationsTeams,
   assessmentAttempts,
+  assessmentPolicyRequestOptions,
+  assessmentPolicyRequestTraceEvidence,
   assessmentResultStateCatalog,
   assessmentResultStateTraceEvidence,
   assessmentSchedulingTraceEvidence,
@@ -4359,6 +4361,7 @@ function AssessmentCenter({
 }) {
   const activeSubmission = submissions[0];
   const [scheduledAssessmentIds, setScheduledAssessmentIds] = useState<string[]>([]);
+  const [requestedPolicyActionIds, setRequestedPolicyActionIds] = useState<string[]>([]);
   const visibleAssessments = assessments.map((assessment) =>
     scheduledAssessmentIds.includes(assessment.id)
       ? { ...assessment, status: "Scheduled" as const, action: "Review appointment" }
@@ -4376,6 +4379,9 @@ function AssessmentCenter({
   const issueCount = submissions.filter((submission) => submission.status === "Revision Needed").length + prerequisiteIssueAssessments.length;
   const handleScheduleAssessment = useCallback((assessmentId: string) => {
     setScheduledAssessmentIds((currentIds) => currentIds.includes(assessmentId) ? currentIds : [...currentIds, assessmentId]);
+  }, []);
+  const handleRequestPolicyAction = useCallback((requestId: string) => {
+    setRequestedPolicyActionIds((currentIds) => currentIds.includes(requestId) ? currentIds : [...currentIds, requestId]);
   }, []);
 
   return (
@@ -4487,6 +4493,27 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-093 retake and appeal policy requests">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Retake and appeal requests</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Available actions are enabled only when the assessment policy permits the request for the current result state.
+            </p>
+          </div>
+          <Badge tone="info">REQ-093</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {assessmentPolicyRequestOptions.map((request) => (
+            <AssessmentPolicyRequestCard
+              isRequested={requestedPolicyActionIds.includes(request.id)}
+              key={request.id}
+              onRequest={handleRequestPolicyAction}
+              request={request}
+            />
+          ))}
+        </div>
+      </section>
       <Tabs className="mt-4" defaultValue="ready">
         <TabsList aria-label="Assessment queues">
           <TabsTrigger value="ready">Ready</TabsTrigger>
@@ -4524,6 +4551,7 @@ function AssessmentCenter({
             ...assessmentResultStateTraceEvidence,
             ...assessmentEligibilityTraceEvidence,
             ...assessmentSchedulingTraceEvidence,
+            ...assessmentPolicyRequestTraceEvidence,
             ...assessmentArtifactSubmissionTraceEvidence
           ].map((item) => (
             <div className="rounded-md bg-muted/60 p-3" key={item.trace}>
@@ -4535,6 +4563,58 @@ function AssessmentCenter({
         </div>
       </section>
     </Panel>
+  );
+}
+
+function AssessmentPolicyRequestCard({
+  isRequested,
+  onRequest,
+  request
+}: {
+  isRequested: boolean;
+  onRequest: (requestId: string) => void;
+  request: (typeof assessmentPolicyRequestOptions)[number];
+}) {
+  const disabled = !request.permitted || isRequested;
+  const actionText = isRequested ? `${request.requestType} requested` : request.actionLabel;
+
+  return (
+    <article className="rounded-md bg-muted/60 p-3" aria-labelledby={`${request.id}-heading`}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h4 className="font-semibold" id={`${request.id}-heading`}>{request.course}</h4>
+          <p className="mt-1 text-sm text-muted-foreground">{request.assessment}</p>
+        </div>
+        <Badge tone={request.permitted ? "success" : "neutral"}>
+          {request.permitted ? `${request.requestType} permitted` : "Policy restricted"}
+        </Badge>
+      </div>
+      <dl className="mt-3 grid gap-2 text-sm">
+        <div>
+          <dt className="font-semibold">Result state</dt>
+          <dd className="text-muted-foreground">{request.resultState}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Policy basis</dt>
+          <dd className="text-muted-foreground">{request.policyBasis}</dd>
+        </div>
+        {request.unavailableReason ? (
+          <div>
+            <dt className="font-semibold">Restriction</dt>
+            <dd className="text-muted-foreground">{request.unavailableReason}</dd>
+          </div>
+        ) : null}
+      </dl>
+      <Button
+        className="mt-3 w-full"
+        disabled={disabled}
+        onClick={() => onRequest(request.id)}
+        variant="secondary"
+      >
+        {request.requestType === "Retake" ? <CalendarCheck size={16} aria-hidden="true" /> : <Flag size={16} aria-hidden="true" />}
+        {actionText}
+      </Button>
+    </article>
   );
 }
 

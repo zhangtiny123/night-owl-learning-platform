@@ -13,6 +13,8 @@ import {
   assessmentEligibilityTraceEvidence,
   assessmentResultStateCatalog,
   assessmentResultStateTraceEvidence,
+  assessmentPolicyRequestOptions,
+  assessmentPolicyRequestTraceEvidence,
   assessmentSchedulingTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
@@ -1630,6 +1632,16 @@ describe("App", () => {
       "REQ-089:vendor-proctoring-handoff"
     ]);
     expect(assessmentSchedulingTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentPolicyRequestOptions.map((item) => [item.requestType, item.permitted])).toEqual([
+      ["Retake", true],
+      ["Appeal", true],
+      ["Appeal", false]
+    ]);
+    expect(assessmentPolicyRequestTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-093:policy-permitted-retake",
+      "REQ-093:policy-permitted-appeal"
+    ]);
+    expect(assessmentPolicyRequestTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
     window.history.pushState({}, "", "/student/assessments");
     render(<App />);
@@ -1673,6 +1685,18 @@ describe("App", () => {
     expect(scheduledLinuxCard.getByRole("button", { name: /appointment scheduled/i })).toBeDisabled();
     expect(center.getByText("REQ-089:objective-assessment-scheduling")).toBeInTheDocument();
     expect(center.getByText("REQ-089:vendor-proctoring-handoff")).toBeInTheDocument();
+    const policyRequests = within(center.getByRole("region", { name: /REQ-093 retake and appeal policy requests/i }));
+    expect(policyRequests.getByRole("heading", { name: /retake and appeal requests/i })).toBeInTheDocument();
+    expect(policyRequests.getByText(/retake policy permits a new objective assessment attempt/i)).toBeInTheDocument();
+    expect(policyRequests.getByText(/appeal policy permits review/i)).toBeInTheDocument();
+    fireEvent.click(policyRequests.getByRole("button", { name: /^request retake$/i }));
+    expect(policyRequests.getByRole("button", { name: /retake requested/i })).toBeDisabled();
+    fireEvent.click(policyRequests.getByRole("button", { name: /^request appeal$/i }));
+    expect(policyRequests.getByRole("button", { name: /appeal requested/i })).toBeDisabled();
+    expect(policyRequests.getByRole("button", { name: /appeal unavailable/i })).toBeDisabled();
+    expect(policyRequests.getByText(/policy window closed/i)).toBeInTheDocument();
+    expect(center.getByText("REQ-093:policy-permitted-retake")).toBeInTheDocument();
+    expect(center.getByText("REQ-093:policy-permitted-appeal")).toBeInTheDocument();
     expect(center.getAllByText("Cloud Architecture").length).toBeGreaterThan(0);
     expect(center.getByText(/architecture-diagram\.pdf, tradeoff-analysis\.docx/i)).toBeInTheDocument();
     expect(center.getByRole("region", { name: /REQ-085 assessment center trace evidence/i })).toBeInTheDocument();
