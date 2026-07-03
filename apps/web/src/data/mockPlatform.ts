@@ -918,6 +918,75 @@ export const currentTermProgressTraceEvidence = [
   }
 ];
 
+export type TermTimelineMilestoneStatus = "Completed" | "Current" | "Upcoming" | "At risk";
+
+export type TermTimelineMilestone = {
+  id: string;
+  label: string;
+  date: string;
+  positionPercent: number;
+  status: TermTimelineMilestoneStatus;
+  owner: string;
+  detail: string;
+  trace: "REQ-240:term-timeline" | "REQ-240:timeline-milestone-status";
+};
+
+export const termTimelineMilestones: TermTimelineMilestone[] = [
+  {
+    id: "term-start",
+    label: "Term start",
+    date: student.termStart,
+    positionPercent: 0,
+    status: "Completed",
+    owner: "Student",
+    detail: "Current term opened with Linux Foundations, Cloud Architecture, and Managing Cloud Security assigned.",
+    trace: "REQ-240:term-timeline"
+  },
+  {
+    id: "pace-review",
+    label: "Pace review",
+    date: "2026-09-08",
+    positionPercent: 54,
+    status: "Current",
+    owner: student.mentor,
+    detail: "Review active CUs, assessment readiness, and the Linux prerequisite blocker before the second half of term.",
+    trace: "REQ-240:timeline-milestone-status"
+  },
+  {
+    id: "assessment-checkpoint",
+    label: "Assessment checkpoint",
+    date: "2026-09-22",
+    positionPercent: 63,
+    status: "At risk",
+    owner: "Assessment faculty",
+    detail: "Cloud Architecture evidence is ready, but Managing Cloud Security remains blocked until Linux evidence is complete.",
+    trace: "REQ-240:timeline-milestone-status"
+  },
+  {
+    id: "term-close",
+    label: "Term close",
+    date: student.termEnd,
+    positionPercent: 100,
+    status: "Upcoming",
+    owner: "Student",
+    detail: "Complete current-term CUs and confirm next-term Cloud Deployment and Operations planning.",
+    trace: "REQ-240:term-timeline"
+  }
+];
+
+export const termTimelineTraceEvidence = [
+  {
+    capability: "Term timeline",
+    evidence: "Student dashboard renders the current term as a chronological timeline from term start through pace review, assessment checkpoint, and term close.",
+    trace: "REQ-240:term-timeline"
+  },
+  {
+    capability: "Timeline milestone status",
+    evidence: "Each term timeline milestone includes date, owner, status, relative term position, and action-oriented detail derived from current-term progress.",
+    trace: "REQ-240:timeline-milestone-status"
+  }
+];
+
 export type UpcomingStudentItemType = "Assessment appointment" | "Mentor meeting" | "Support task";
 
 export type UpcomingStudentItem = {

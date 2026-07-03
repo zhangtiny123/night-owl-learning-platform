@@ -187,6 +187,8 @@ import {
   studentVisibleMentorNoteTraceEvidence,
   studentJourneyObservability,
   submissionVersionTraceEvidence,
+  termTimelineMilestones,
+  termTimelineTraceEvidence,
   urgentBlockerPriorityTraceEvidence,
   upcomingStudentItemsTraceEvidence,
   upgradeabilityGuardrails,
@@ -431,6 +433,14 @@ describe("App", () => {
     expect(currentTermProgressCard.getByText(/clear linux prerequisite evidence/i)).toBeInTheDocument();
     expect(currentTermProgressCard.getByText("REQ-232:current-term-progress-card")).toBeInTheDocument();
     expect(currentTermProgressCard.getByText("REQ-232:term-progress-focus")).toBeInTheDocument();
+    const termTimeline = within(screen.getByRole("region", { name: /REQ-240 term timeline/i }));
+    expect(termTimeline.getByRole("heading", { name: /term timeline/i })).toBeInTheDocument();
+    expect(termTimeline.getByRole("progressbar", { name: /term timeline elapsed/i })).toHaveAttribute("aria-valuetext", "54% in progress");
+    expect(termTimeline.getByText("Pace review")).toBeInTheDocument();
+    expect(termTimeline.getByText("Assessment checkpoint")).toBeInTheDocument();
+    expect(termTimeline.getByText("Owner: Morgan Lee")).toBeInTheDocument();
+    expect(termTimeline.getAllByText("REQ-240:term-timeline").length).toBeGreaterThan(0);
+    expect(termTimeline.getAllByText("REQ-240:timeline-milestone-status").length).toBeGreaterThan(0);
     const programProgress = within(screen.getByRole("region", { name: /REQ-239 program progress summary/i }));
     expect(programProgress.getByRole("heading", { name: /program progress summary/i })).toBeInTheDocument();
     expect(programProgress.getByText(/3 of 20 CUs complete with 7 CUs active now/i)).toBeInTheDocument();
@@ -2327,6 +2337,31 @@ describe("App", () => {
     expect(summary.getByText(/program progress summary pairs the numeric program completion state with the next planned milestone/i)).toBeInTheDocument();
     expect(summary.getByText("REQ-239:program-progress-summary")).toBeInTheDocument();
     expect(summary.getByText("REQ-239:program-progress-next-milestone")).toBeInTheDocument();
+  });
+
+  it("renders term timeline trace evidence for REQ-240", () => {
+    expect(termTimelineMilestones.map((item) => item.id)).toEqual([
+      "term-start",
+      "pace-review",
+      "assessment-checkpoint",
+      "term-close"
+    ]);
+    expect(termTimelineMilestones.map((item) => item.positionPercent)).toEqual([0, 54, 63, 100]);
+    expect(termTimelineTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-240:term-timeline",
+      "REQ-240:timeline-milestone-status"
+    ]);
+    expect(termTimelineTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const timeline = within(screen.getByRole("region", { name: /REQ-240 term timeline/i }));
+    expect(timeline.getByText(/student dashboard renders the current term as a chronological timeline/i)).toBeInTheDocument();
+    expect(timeline.getByText(/each term timeline milestone includes date, owner, status, relative term position/i)).toBeInTheDocument();
+    expect(timeline.getByText("Term start")).toBeInTheDocument();
+    expect(timeline.getByText("Term close")).toBeInTheDocument();
+    expect(timeline.getAllByText("REQ-240:term-timeline").length).toBeGreaterThan(0);
+    expect(timeline.getAllByText("REQ-240:timeline-milestone-status").length).toBeGreaterThan(0);
   });
 
   it("renders active course cards trace evidence for REQ-234", () => {

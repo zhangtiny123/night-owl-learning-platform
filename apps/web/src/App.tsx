@@ -268,6 +268,8 @@ import {
   supportCases,
   supportKnowledgeResults,
   supportResources,
+  termTimelineMilestones,
+  termTimelineTraceEvidence,
   urgentBlockerPriorityTraceEvidence,
   upcomingStudentItems,
   upcomingStudentItemsTraceEvidence,
@@ -1443,6 +1445,7 @@ function StudentDashboard({
         requestedAccelerationCourseIds={requestedAccelerationCourseIds}
       />
       <CurrentTermProgressCard />
+      <TermTimelinePanel />
       <CourseVisibilitySummary />
       <CurrentTermCourseSummary />
       <UpcomingStudentItems />
@@ -3445,6 +3448,59 @@ function ProgramProgressSummaryPanel() {
       </Alert>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {programProgressSummaryTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function TermTimelinePanel() {
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-240 term timeline">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="flex items-start gap-3">
+          <CalendarCheck className="mt-1 shrink-0 text-primary" size={20} aria-hidden="true" />
+          <div>
+            <p className="text-sm font-semibold text-primary">Current term</p>
+            <h2 className="mt-1 text-xl font-bold">Term timeline</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {formatTermDate(student.termStart)} through {formatTermDate(student.termEnd)} with the current pace review and assessment checkpoint called out.
+            </p>
+          </div>
+        </div>
+        <Badge tone={currentTermProgress.status === "On track" ? "success" : currentTermProgress.status === "Watch" ? "warning" : "danger"}>
+          {currentTermProgress.termElapsedPercent}% elapsed
+        </Badge>
+      </div>
+      <div className="mt-4">
+        <ProgressBar value={currentTermProgress.termElapsedPercent} label="Term timeline elapsed" />
+      </div>
+      <ol className="mt-4 grid gap-3 md:grid-cols-4">
+        {termTimelineMilestones.map((milestone) => (
+          <li className="rounded-md border border-border p-3" key={milestone.id}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-semibold">{milestone.label}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{formatTermDate(milestone.date)}</p>
+              </div>
+              <Badge tone={milestone.status === "Completed" ? "success" : milestone.status === "At risk" ? "warning" : "info"}>
+                {milestone.status}
+              </Badge>
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">{milestone.positionPercent}% of term</p>
+            <p className="mt-2 text-sm text-foreground">{milestone.detail}</p>
+            <p className="mt-2 text-xs text-muted-foreground">Owner: {milestone.owner}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{milestone.trace}</p>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {termTimelineTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

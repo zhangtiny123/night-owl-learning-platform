@@ -65,6 +65,20 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(currentTermProgress).toContainText("Clear Linux prerequisite evidence");
   await expect(currentTermProgress.getByText("REQ-232:current-term-progress-card", { exact: true })).toBeVisible();
   await expect(currentTermProgress.getByText("REQ-232:term-progress-focus", { exact: true })).toBeVisible();
+  const termTimeline = page.getByRole("region", { name: /REQ-240 term timeline/i });
+  await expect(termTimeline).toBeVisible();
+  await expect(termTimeline).toContainText("Term timeline");
+  await expect(termTimeline.getByRole("progressbar", { name: /term timeline elapsed/i })).toHaveAttribute(
+    "aria-valuetext",
+    "54% in progress"
+  );
+  await expect(termTimeline).toContainText("Term start");
+  await expect(termTimeline).toContainText("Pace review");
+  await expect(termTimeline).toContainText("Assessment checkpoint");
+  await expect(termTimeline).toContainText("Term close");
+  await expect(termTimeline).toContainText("Owner: Morgan Lee");
+  await expect(termTimeline.getByText("REQ-240:term-timeline", { exact: true }).first()).toBeVisible();
+  await expect(termTimeline.getByText("REQ-240:timeline-milestone-status", { exact: true }).first()).toBeVisible();
   const programProgress = page.getByRole("region", { name: /REQ-239 program progress summary/i });
   await expect(programProgress).toBeVisible();
   await expect(programProgress).toContainText("Program progress summary");
