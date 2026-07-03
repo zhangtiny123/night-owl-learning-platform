@@ -63,6 +63,8 @@ import {
   integrationHealth,
   lastActivityResume,
   lastActivityResumeTraceEvidence,
+  mentorActionAuditLog,
+  mentorActionAuditLogTraceEvidence,
   mentorInteractionNotePolicy,
   mentorInteractionNoteTraceEvidence,
   mentorInteractionNotes,
@@ -2632,6 +2634,82 @@ describe("App", () => {
     });
 
     expect(getStudentVisibleMentorInteractionNotes(updatedState.mentorInteractionNotes).map((note) => note.visibility)).toEqual(["student_shared"]);
+  });
+
+  it("records mentor actions in a dedicated audit log for REQ-138", async () => {
+    expect(mentorActionAuditLogTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-138:mentor-action-audit-log",
+      "REQ-138:canonical-mentor-audit-link"
+    ]);
+    expect(mentorActionAuditLogTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(mentorActionAuditLog).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          action: "mentor.student_contacted",
+          actionCategory: "interaction_note",
+          actor: "mentor:Morgan",
+          student: "student:Avery",
+          correlationId: "seed-mentor-001",
+          outcome: "recorded",
+          trace: "REQ-138:mentor-action-audit-log"
+        }),
+        expect.objectContaining({
+          action: "mentor.follow_up_task_created",
+          actionCategory: "follow_up_task",
+          actor: "mentor:Morgan",
+          outcome: "recorded",
+          trace: "REQ-138:mentor-action-audit-log"
+        })
+      ])
+    );
+
+    const noteState = await addMentorInteractionNote({
+      interactionType: "Outreach",
+      note: "Called Sam about Linux assessment readiness and agreed on a Friday follow-up.",
+      retentionPolicy: mentorInteractionNotePolicy.retentionPolicy,
+      studentName: "Sam Rivera",
+      visibility: "support_shared"
+    });
+    expect(noteState.mentorActionAuditLog[0]).toMatchObject({
+      action: "mentor.student_contacted",
+      actionCategory: "interaction_note",
+      actor: "mentor:Morgan",
+      student: "student:sam-rivera",
+      source: "night-owl-web",
+      outcome: "recorded",
+      trace: "REQ-138:mentor-action-audit-log"
+    });
+    expect(noteState.mentorActionAuditLog[0].correlationId).toMatch(/^ui-/);
+
+    const taskState = await addMentorFollowUpTask({
+      detail: "Confirm Taylor has an assessment access plan after blocker review.",
+      dueDate: "2026-07-09",
+      priority: "High",
+      studentName: "Taylor Kim",
+      title: "Confirm assessment access plan"
+    });
+    expect(taskState.mentorActionAuditLog[0]).toMatchObject({
+      action: "mentor.follow_up_task_created",
+      actionCategory: "follow_up_task",
+      actor: "mentor:Morgan",
+      student: "student:taylor-kim",
+      source: "night-owl-web",
+      outcome: "recorded",
+      trace: "REQ-138:mentor-action-audit-log"
+    });
+  });
+
+  it("shows mentor action audit log trace evidence in the mentor workbench", async () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    const actionAuditLog = within(await screen.findByRole("region", { name: /REQ-138 mentor action audit log/i }));
+    expect(actionAuditLog.getByRole("heading", { name: /mentor action audit log/i })).toBeInTheDocument();
+    expect(actionAuditLog.getByText("REQ-138:mentor-action-audit-log")).toBeInTheDocument();
+    expect(actionAuditLog.getByText("REQ-138:canonical-mentor-audit-link")).toBeInTheDocument();
+    expect(actionAuditLog.getByText(/mentor\.student_contacted/i)).toBeInTheDocument();
+    expect(actionAuditLog.getByText(/mentor\.follow_up_task_created/i)).toBeInTheDocument();
+    expect(actionAuditLog.getAllByText(/recorded/i).length).toBeGreaterThan(0);
   });
 
   it("validates and persists mentor follow-up tasks with REQ-135 trace evidence", async () => {

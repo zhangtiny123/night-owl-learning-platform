@@ -2655,6 +2655,59 @@ export const mentorFollowUpTaskTraceEvidence = [
   }
 ];
 
+export type MentorActionAuditLogEntry = {
+  id: string;
+  action: "mentor.student_contacted" | "mentor.follow_up_task_created";
+  actionCategory: "interaction_note" | "follow_up_task";
+  actor: string;
+  student: string;
+  occurredAt: string;
+  source: "mentor-workbench" | "night-owl-web";
+  correlationId: string;
+  outcome: "recorded";
+  trace: "REQ-138:mentor-action-audit-log";
+};
+
+export const mentorActionAuditLog: MentorActionAuditLogEntry[] = [
+  {
+    id: "mentor-action-audit-seed-contact",
+    action: "mentor.student_contacted",
+    actionCategory: "interaction_note",
+    actor: "mentor:Morgan",
+    student: "student:Avery",
+    occurredAt: "2026-07-01T18:30:00Z",
+    source: "mentor-workbench",
+    correlationId: "seed-mentor-001",
+    outcome: "recorded",
+    trace: "REQ-138:mentor-action-audit-log"
+  },
+  {
+    id: "mentor-action-audit-seed-task",
+    action: "mentor.follow_up_task_created",
+    actionCategory: "follow_up_task",
+    actor: "mentor:Morgan",
+    student: "student:Avery",
+    occurredAt: "2026-07-03T13:20:00Z",
+    source: "mentor-workbench",
+    correlationId: "seed-mentor-task-001",
+    outcome: "recorded",
+    trace: "REQ-138:mentor-action-audit-log"
+  }
+];
+
+export const mentorActionAuditLogTraceEvidence = [
+  {
+    capability: "Mentor action audit log",
+    evidence: "Mentor note and follow-up task actions are projected into a dedicated audit log with action, category, actor, student, timestamp, source, correlation ID, outcome, and trace metadata.",
+    trace: "REQ-138:mentor-action-audit-log"
+  },
+  {
+    capability: "Canonical mentor audit linkage",
+    evidence: "Mentor action audit log rows are created from mentor canonical events so admin audit streams and mentor-specific audit history stay aligned.",
+    trace: "REQ-138:canonical-mentor-audit-link"
+  }
+];
+
 export const mentorGuidance = {
   degreeProgress: {
     completedCredits: progressSummary.completedCredits,

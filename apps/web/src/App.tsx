@@ -132,6 +132,7 @@ import {
   lastActivityResume,
   lastActivityResumeTraceEvidence,
   mentorGuidance,
+  mentorActionAuditLogTraceEvidence,
   mentorFollowUpTaskPolicy,
   mentorFollowUpTaskTraceEvidence,
   mentorInteractionNotePolicy,
@@ -649,6 +650,7 @@ function AppWorkspace() {
                 canonicalEvents={platformState.canonicalEvents}
                 accelerationRequests={platformState.accelerationRequests}
                 degreePlanChanges={platformState.degreePlanChanges}
+                mentorActionAuditLog={platformState.mentorActionAuditLog}
                 mentorFollowUpTasks={platformState.mentorFollowUpTasks}
                 mentorInteractionNotes={platformState.mentorInteractionNotes}
                 requestedAccelerationCourseIds={requestedAccelerationCourseIds}
@@ -808,6 +810,7 @@ function Workspace({
   canonicalEvents,
   currentPath,
   degreePlanChanges,
+  mentorActionAuditLog,
   mentorFollowUpTasks,
   mentorInteractionNotes,
   onAddMentorFollowUpTask,
@@ -830,6 +833,7 @@ function Workspace({
   canonicalEvents: CanonicalEvent[];
   currentPath: string;
   degreePlanChanges: DegreePlanChangeRecord[];
+  mentorActionAuditLog: PlatformServerState["mentorActionAuditLog"];
   mentorFollowUpTasks: PlatformServerState["mentorFollowUpTasks"];
   mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"];
   onAddMentorFollowUpTask: (input: MentorFollowUpTaskInput) => void;
@@ -868,6 +872,7 @@ function Workspace({
             accelerationRequests={accelerationRequests}
             followUpTasks={mentorFollowUpTasks}
             interactionNotes={mentorInteractionNotes}
+            mentorActionAuditLog={mentorActionAuditLog}
             onAddFollowUpTask={onAddMentorFollowUpTask}
             onAddInteractionNote={onAddMentorInteractionNote}
             onDecideAcceleration={onDecideAcceleration}
@@ -3358,6 +3363,7 @@ function MentorWorkspace({
   accelerationRequests,
   followUpTasks,
   interactionNotes,
+  mentorActionAuditLog,
   onAddFollowUpTask,
   onAddInteractionNote,
   onDecideAcceleration
@@ -3365,6 +3371,7 @@ function MentorWorkspace({
   accelerationRequests: AccelerationRequest[];
   followUpTasks: PlatformServerState["mentorFollowUpTasks"];
   interactionNotes: PlatformServerState["mentorInteractionNotes"];
+  mentorActionAuditLog: PlatformServerState["mentorActionAuditLog"];
   onAddFollowUpTask: (input: MentorFollowUpTaskInput) => void;
   onAddInteractionNote: (input: MentorInteractionNoteInput) => void;
   onDecideAcceleration: (requestId: string, decision: AccelerationDecision) => void;
@@ -3393,6 +3400,7 @@ function MentorWorkspace({
   const restrictedNotePattern = new RegExp(mentorInteractionNotePolicy.restrictedTerms.join("|"), "i");
   const visibleInteractionNotes = interactionNotes.slice(0, 3);
   const visibleFollowUpTasks = followUpTasks.slice(0, 4);
+  const visibleMentorActionAuditLog = mentorActionAuditLog.slice(0, 5);
   const filteredRoster = [...mentorRoster]
     .filter((row) => riskFilter === "All risks" || row.risk === riskFilter)
     .filter((row) => !onlyInactive || row.inactivityDays > 0)
@@ -3437,6 +3445,51 @@ function MentorWorkspace({
       </Panel>
       <RoleSpecificToolsPanel roles={["Mentor"]} />
       <AuthorizedCoachingReportsPanel staffRole="mentor" />
+      <Panel aria-label="REQ-138 mentor action audit log">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">REQ-138</p>
+            <h2 className="mt-1 text-xl font-bold">Mentor action audit log</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Mentor-created notes and follow-up tasks are recorded with actor, learner, timestamp, source, correlation, and outcome.
+            </p>
+          </div>
+          <Badge tone="info">{mentorActionAuditLog.length} recorded</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          <section className="rounded-md border border-border p-3" aria-label="Recorded mentor actions">
+            <h3 className="font-bold">Recent mentor actions</h3>
+            <div className="mt-3 space-y-3">
+              {visibleMentorActionAuditLog.map((entry) => (
+                <article className="rounded-md border border-border p-3" key={entry.id}>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <p className="font-semibold">{entry.action}</p>
+                      <p className="text-sm text-muted-foreground">{entry.actor} - {entry.student}</p>
+                    </div>
+                    <Badge tone="success">{entry.outcome}</Badge>
+                  </div>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {entry.actionCategory}; {entry.occurredAt}; {entry.source}; {entry.correlationId}; {entry.trace}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </section>
+          <section className="rounded-md border border-border p-3" aria-label="REQ-138 trace evidence">
+            <h3 className="font-bold">Trace evidence</h3>
+            <div className="mt-3 space-y-3">
+              {mentorActionAuditLogTraceEvidence.map((item) => (
+                <div key={item.trace}>
+                  <p className="font-semibold">{item.capability}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      </Panel>
       <Panel aria-label="REQ-135 mentor follow-up tasks">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>

@@ -5,6 +5,7 @@ import {
   blockedSelfEnrollmentRequest,
   canonicalEvents,
   degreePlan,
+  mentorActionAuditLog,
   mentorInteractionNotePolicy,
   mentorInteractionNotes,
   mentorFollowUpTaskPolicy,
@@ -14,6 +15,7 @@ import {
   type ArtifactSecurityRecord,
   type MentorFollowUpTask,
   type MentorFollowUpTaskPriority,
+  type MentorActionAuditLogEntry,
   type MentorInteractionNote,
   type MentorInteractionNoteVisibility,
   type RubricCriterionStatus,
@@ -66,6 +68,7 @@ export type PlatformServerState = {
   auditEvents: AuditLogEvent[];
   canonicalEvents: CanonicalEvent[];
   degreePlanChanges: DegreePlanChangeRecord[];
+  mentorActionAuditLog: MentorActionAuditLogEntry[];
   mentorFollowUpTasks: MentorFollowUpTask[];
   mentorInteractionNotes: MentorInteractionNote[];
   submissions: AssessmentSubmission[];
@@ -172,6 +175,7 @@ const initialPlatformServerState: PlatformServerState = {
   auditEvents,
   canonicalEvents,
   degreePlanChanges: seedDegreePlanChanges,
+  mentorActionAuditLog,
   mentorFollowUpTasks,
   mentorInteractionNotes,
   submissions: assessmentSubmissions
@@ -189,6 +193,7 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
       previousState: { ...change.previousState },
       newState: { ...change.newState }
     })),
+    mentorActionAuditLog: state.mentorActionAuditLog.map((entry) => ({ ...entry })),
     mentorFollowUpTasks: state.mentorFollowUpTasks.map((task) => ({ ...task })),
     mentorInteractionNotes: state.mentorInteractionNotes.map((note) => ({
       ...note,
@@ -319,8 +324,35 @@ function recordAuditEvents(
   return {
     ...state,
     auditEvents: [...newCanonicalEvents.map(canonicalEventToAuditLog), ...state.auditEvents],
-    canonicalEvents: [...newCanonicalEvents, ...state.canonicalEvents]
+    canonicalEvents: [...newCanonicalEvents, ...state.canonicalEvents],
+    mentorActionAuditLog: [
+      ...newCanonicalEvents.flatMap(createMentorActionAuditLogEntry),
+      ...state.mentorActionAuditLog
+    ]
   };
+}
+
+function createMentorActionAuditLogEntry(event: CanonicalEvent): MentorActionAuditLogEntry[] {
+  if (event.actor_id !== "mentor:Morgan") return [];
+
+  if (event.event_type !== "mentor.student_contacted" && event.event_type !== "mentor.follow_up_task_created") {
+    return [];
+  }
+
+  return [
+    {
+      id: `mentor-action-audit-${event.correlation_id}`,
+      action: event.event_type,
+      actionCategory: event.event_type === "mentor.student_contacted" ? "interaction_note" : "follow_up_task",
+      actor: event.actor_id,
+      student: event.subject_id,
+      occurredAt: event.timestamp,
+      source: "night-owl-web",
+      correlationId: event.correlation_id,
+      outcome: "recorded",
+      trace: "REQ-138:mentor-action-audit-log"
+    }
+  ];
 }
 
 function createDegreePlanChange(input: {
