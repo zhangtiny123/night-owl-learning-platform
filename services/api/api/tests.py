@@ -967,7 +967,8 @@ class AssessmentResultIngestionTests(TestCase):
                 "REQ-119:competency-evidence-final-evaluation-update;"
                 "REQ-122:competency-improvement-areas;"
                 "REQ-123:coaching-report-recommendations;"
-                "REQ-126:coaching-report-generation-source"
+                "REQ-126:coaching-report-generation-source;"
+                "REQ-154:evaluator-result-outcomes"
             ),
         )
         self.assertEqual(response.json()["authenticity_method"], "signed_payload")
@@ -1259,6 +1260,83 @@ class AssessmentResultIngestionTests(TestCase):
             SubmissionVersion.objects.get(correlation_id="internal-result-2048").result_state,
             "revision_needed",
         )
+
+    def test_ingests_escalated_evaluator_result(self):
+        payload = {
+            "attempt_id": self.attempt.pk,
+            "result_state": "escalated",
+            "source_system": "assessment-vendor",
+            "actor_id": "vendor:evaluator-42",
+            "correlation_id": "vendor-result-escalated",
+            "source_ref": "VENDOR-RESULT-ESCALATED",
+            "artifact_refs": ["architecture-diagram.pdf"],
+            "rubric_snapshot": {"rubric": "Architecture design task", "score": "escalated"},
+        }
+        payload["result_authenticity"] = self.signed_payload_authenticity(payload)
+
+        response = self.client.post(
+            reverse("assessment-result-ingestion"),
+            data=payload,
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "integration"},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["attempt_state"], AssessmentAttemptState.ESCALATED)
+        self.assertEqual(response.json()["evidence_state"], CompetencyState.ESCALATED)
+        self.assertEqual(response.json()["result_status"], "escalated")
+        self.assertIn("REQ-154:evaluator-result-outcomes", response.json()["trace"])
+        self.assertIn(
+            "was escalated for additional review",
+            response.json()["coaching_report"]["summary"],
+        )
+        self.assertEqual(
+            [item["type"] for item in response.json()["coaching_report"]["recommendations"]],
+            ["instructor_support", "study_action"],
+        )
+        self.assertEqual(
+            response.json()["unsuccessful_result_workflow"],
+            {
+                "workflow_type": "academic_operations_escalation",
+                "trigger_event": "assessment.result.escalated",
+                "attempt_id": self.attempt.pk,
+                "assessment_id": self.assessment.pk,
+                "course_id": self.course.pk,
+                "current_attempt_number": 1,
+                "next_attempt_number": 2,
+                "coaching_report_id": response.json()["coaching_report"]["id"],
+                "status": "triggered",
+                "required_actions": [
+                    "Review coaching report with mentor or instructor.",
+                    "Await academic operations review before the result is finalized.",
+                    "Preserve submitted artifacts and evaluator notes for escalation review.",
+                ],
+                "correlation_id": "vendor-result-escalated",
+                "trace": "REQ-107:unsuccessful-result-workflow-trigger",
+            },
+        )
+
+        self.attempt.refresh_from_db()
+        evidence = Evidence.objects.get(attempt=self.attempt)
+        coaching_report = CoachingReport.objects.get(attempt=self.attempt)
+        audit_event = AuditEvent.objects.get(correlation_id="vendor-result-escalated")
+        submission_version = SubmissionVersion.objects.get(
+            correlation_id="vendor-result-escalated"
+        )
+        self.degree_plan_item.refresh_from_db()
+
+        self.assertEqual(self.attempt.state, AssessmentAttemptState.ESCALATED)
+        self.assertEqual(self.attempt.result_status, "escalated")
+        self.assertEqual(evidence.state, CompetencyState.ESCALATED)
+        self.assertEqual(coaching_report.result_state, AssessmentAttemptState.ESCALATED)
+        self.assertEqual(submission_version.state, AssessmentAttemptState.ESCALATED)
+        self.assertEqual(submission_version.result_state, "escalated")
+        self.assertEqual(self.degree_plan_item.status, CourseState.ASSESSMENT_IN_PROGRESS)
+        self.assertEqual(
+            audit_event.new_state["unsuccessful_result_workflow"]["workflow_type"],
+            "academic_operations_escalation",
+        )
+        self.assertFalse(MasteryEvidenceTrailEntry.objects.exists())
 
     def test_ingestion_updates_existing_coaching_report_for_attempt(self):
         existing_report = CoachingReport.objects.create(

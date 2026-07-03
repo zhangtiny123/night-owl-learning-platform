@@ -1224,7 +1224,8 @@ describe("App", () => {
     expect(evaluatorWorkbenchTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-148:evaluator-workbench-screen",
       "REQ-148:evaluation-triage",
-      "REQ-148:rubric-decision-controls"
+      "REQ-148:rubric-decision-controls",
+      "REQ-154:evaluator-result-outcomes"
     ]);
     expect(evaluatorWorkbenchTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
@@ -1242,6 +1243,7 @@ describe("App", () => {
     expect(traceEvidence.getByText("REQ-148:evaluator-workbench-screen")).toBeInTheDocument();
     expect(traceEvidence.getByText("REQ-148:evaluation-triage")).toBeInTheDocument();
     expect(traceEvidence.getByText("REQ-148:rubric-decision-controls")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-154:evaluator-result-outcomes")).toBeInTheDocument();
     expect(screen.getByText(/finalize only after every rubric criterion/i)).toBeInTheDocument();
   });
 

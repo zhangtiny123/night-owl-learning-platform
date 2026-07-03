@@ -108,6 +108,7 @@ paths:
         - REQ-122
         - REQ-123
         - REQ-126
+        - REQ-154
       requestBody:
         required: true
         content:
@@ -126,7 +127,7 @@ paths:
                   type: integer
                 result_state:
                   type: string
-                  enum: [passed, not_passed, revision_needed]
+                  enum: [passed, not_passed, revision_needed, escalated]
                 source_system:
                   type: string
                   enum: [assessment-vendor, internal-scoring]

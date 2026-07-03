@@ -337,11 +337,13 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         "passed": AssessmentAttemptState.PASSED,
         "not_passed": AssessmentAttemptState.NOT_PASSED,
         "revision_needed": AssessmentAttemptState.REVISION_NEEDED,
+        "escalated": AssessmentAttemptState.ESCALATED,
     }
     RESULT_TO_COMPETENCY_STATE = {
         "passed": CompetencyState.DEMONSTRATED,
         "not_passed": CompetencyState.NOT_DEMONSTRATED,
         "revision_needed": CompetencyState.REVISION_NEEDED,
+        "escalated": CompetencyState.ESCALATED,
     }
     ALLOWED_SOURCE_SYSTEMS = {"assessment-vendor", "internal-scoring"}
     TRUSTED_METADATA_ISSUERS = {
@@ -733,7 +735,8 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "REQ-119:competency-evidence-final-evaluation-update;"
                 "REQ-122:competency-improvement-areas;"
                 "REQ-123:coaching-report-recommendations;"
-                "REQ-126:coaching-report-generation-source"
+                "REQ-126:coaching-report-generation-source;"
+                "REQ-154:evaluator-result-outcomes"
             ),
         }
 
@@ -892,6 +895,37 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                     },
                 ],
             }
+        if result_state == "escalated":
+            return {
+                "summary": (
+                    f"{course_title} assessment was escalated for additional review{score_text}. "
+                    f"Review focuses on: {competency_text}.{artifact_text}{rubric_text}"
+                ),
+                "strengths": competencies,
+                "improvement_areas": competencies,
+                "next_steps": [
+                    "Wait for academic operations to complete the escalated review.",
+                    "Monitor evaluator guidance before revising or resubmitting artifacts.",
+                ],
+                "recommendations": [
+                    {
+                        "type": "instructor_support",
+                        "title": "Escalated review coordination",
+                        "detail": (
+                            "Coordinate with an instructor or evaluator while academic operations "
+                            "reviews the result."
+                        ),
+                    },
+                    {
+                        "type": "study_action",
+                        "title": "Preserve assessment evidence",
+                        "detail": (
+                            "Keep submitted artifacts and rubric notes available until the "
+                            "escalation is resolved."
+                        ),
+                    },
+                ],
+            }
         return {
             "summary": (
                 f"{course_title} assessment was not passed{score_text}. Coaching focuses on: "
@@ -946,24 +980,40 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         coaching_report: CoachingReport,
         correlation_id: str,
     ) -> dict[str, object] | None:
-        if result_state != "not_passed":
+        if result_state not in {"not_passed", "escalated"}:
             return None
 
         assessment_type = attempt.assessment.assessment_type.lower()
-        workflow_type = "retake" if "objective" in assessment_type else "remediation"
+        workflow_type = (
+            "academic_operations_escalation"
+            if result_state == "escalated"
+            else "retake"
+            if "objective" in assessment_type
+            else "remediation"
+        )
         next_attempt_number = attempt.attempt_number + 1
         required_actions = [
             "Review coaching report with mentor or instructor.",
-            "Complete remediation evidence before another attempt is scheduled.",
         ]
+        if workflow_type == "academic_operations_escalation":
+            required_actions.extend(
+                [
+                    "Await academic operations review before the result is finalized.",
+                    "Preserve submitted artifacts and evaluator notes for escalation review.",
+                ]
+            )
+        else:
+            required_actions.append(
+                "Complete remediation evidence before another attempt is scheduled."
+            )
         if workflow_type == "retake":
             required_actions.append("Request retake when policy eligibility checks pass.")
-        else:
+        elif workflow_type == "remediation":
             required_actions.append("Submit remediation artifacts for evaluator review.")
 
         return {
             "workflow_type": workflow_type,
-            "trigger_event": "assessment.result.not_passed",
+            "trigger_event": f"assessment.result.{result_state}",
             "attempt_id": attempt.pk,
             "assessment_id": attempt.assessment_id,
             "course_id": attempt.assessment.course_id,

@@ -3759,6 +3759,11 @@ export const evaluatorWorkbenchTraceEvidence = [
     capability: "Decision controls",
     evidence: "Evaluator can update structured rubric scores, inspect competency evidence and audit trails, then request revision or finalize the result.",
     trace: "REQ-148:rubric-decision-controls"
+  },
+  {
+    capability: "Evaluator result outcomes",
+    evidence: "Evaluator result ingestion accepts and records the allowed final outcomes: passed, revision needed, not passed, and escalated.",
+    trace: "REQ-154:evaluator-result-outcomes"
   }
 ];
 

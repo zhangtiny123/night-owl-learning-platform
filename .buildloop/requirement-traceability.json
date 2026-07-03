@@ -384,6 +384,22 @@
       ]
     },
     {
+      "id": "REQ-154",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "evaluator can return result as passed, revision needed, not passed, or escalated.",
+      "coverage": [
+        "services/api/api/models.py#AssessmentAttemptState",
+        "services/api/api/models.py#CompetencyState",
+        "services/api/api/serializers.py#AssessmentResultIngestionSerializer",
+        "services/api/api/tests.py#AssessmentResultIngestionTests.test_ingests_escalated_evaluator_result",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1integrations~1assessment-results",
+        "apps/web/src/data/mockPlatform.ts#evaluatorWorkbenchTraceEvidence",
+        "apps/web/src/App.test.tsx",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-553",
       "category": "validation",
       "priority": "P1",
