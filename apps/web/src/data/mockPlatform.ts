@@ -4601,6 +4601,96 @@ export const dataCategoryRetentionTraceEvidence = [
   }
 ];
 
+export type PolicyGovernanceRecord = {
+  id: string;
+  domain: "Academic" | "Assessment" | "Accessibility" | "Data governance";
+  policy: string;
+  owner: string;
+  version: string;
+  status: "Active" | "In Review";
+  enforcementPoint: string;
+  reviewCadence: string;
+  lastReviewed: string;
+  nextReview: string;
+  trace:
+    | "REQ-230:policy-catalog"
+    | "REQ-230:policy-ownership-review"
+    | "REQ-230:policy-enforcement-trace";
+};
+
+export const policyGovernanceCatalog: PolicyGovernanceRecord[] = [
+  {
+    id: "policy-academic-progress",
+    domain: "Academic",
+    policy: "competency-progress-policy-v2",
+    owner: "Academic operations",
+    version: "v2.4",
+    status: "Active",
+    enforcementPoint: "Degree plan progress and self-enrollment gates",
+    reviewCadence: "Monthly",
+    lastReviewed: "July 1, 2026",
+    nextReview: "August 1, 2026",
+    trace: "REQ-230:policy-catalog"
+  },
+  {
+    id: "policy-assessment-retake",
+    domain: "Assessment",
+    policy: "assessment-retake-appeal-policy-v3",
+    owner: "Assessment operations",
+    version: "v3.1",
+    status: "Active",
+    enforcementPoint: "Assessment Center retake, appeal, wait-period, approval, and remediation checks",
+    reviewCadence: "Monthly",
+    lastReviewed: "June 28, 2026",
+    nextReview: "July 28, 2026",
+    trace: "REQ-230:policy-enforcement-trace"
+  },
+  {
+    id: "policy-accessibility-baseline",
+    domain: "Accessibility",
+    policy: "wcag-inclusive-design-policy-v1",
+    owner: "Accessibility support",
+    version: "v1.2",
+    status: "Active",
+    enforcementPoint: "Core student flows, manual high-risk checks, and accessible primitive validation",
+    reviewCadence: "Quarterly",
+    lastReviewed: "June 20, 2026",
+    nextReview: "September 20, 2026",
+    trace: "REQ-230:policy-ownership-review"
+  },
+  {
+    id: "policy-data-retention",
+    domain: "Data governance",
+    policy: "data-retention-and-redaction-policy-v1",
+    owner: "Security and records",
+    version: "v1.5",
+    status: "In Review",
+    enforcementPoint: "Audit logs, retention categories, export controls, and sensitive log redaction",
+    reviewCadence: "Monthly",
+    lastReviewed: "June 25, 2026",
+    nextReview: "July 25, 2026",
+    trace: "REQ-230:policy-catalog"
+  }
+];
+
+export const policyGovernanceTraceEvidence = [
+  {
+    capability: "Policy catalog",
+    evidence: "Administrators can review governed academic, assessment, accessibility, and data policies with policy identifiers, domains, versions, status, and enforcement points.",
+    trace: "REQ-230:policy-catalog"
+  },
+  {
+    capability: "Policy ownership and review",
+    evidence: "Each policy record declares an accountable owner, review cadence, last-reviewed date, and next-review date so policy stewardship is visible.",
+    trace: "REQ-230:policy-ownership-review"
+  },
+  {
+    capability: "Policy enforcement trace",
+    evidence: "Policy records link to platform enforcement points such as degree-plan gates, assessment policy checks, accessibility validation, retention controls, and redacted audit logs.",
+    trace: "REQ-230:policy-enforcement-trace"
+  }
+];
+
 export type DataResyncTargetType = "student" | "course" | "assessment";
 
 export type DataResyncTarget = {

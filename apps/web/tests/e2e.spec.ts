@@ -1222,6 +1222,15 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(categoryRetention).toContainText("REQ-228:data-category-retention-policy");
   await expect(categoryRetention).toContainText("REQ-228:category-specific-retention-period");
   await expect(categoryRetention).toContainText("REQ-228:retention-disposition-governance");
+  const policyGovernance = auditCompliance.getByRole("region", { name: /REQ-230 policy governance catalog/i });
+  await expect(policyGovernance).toContainText("competency-progress-policy-v2");
+  await expect(policyGovernance).toContainText("assessment-retake-appeal-policy-v3");
+  await expect(policyGovernance).toContainText("wcag-inclusive-design-policy-v1");
+  await expect(policyGovernance).toContainText("data-retention-and-redaction-policy-v1");
+  await expect(policyGovernance).toContainText("REQ-230:policy-catalog");
+  await expect(policyGovernance).toContainText("REQ-230:policy-ownership-review");
+  await expect(policyGovernance).toContainText("REQ-230:policy-enforcement-trace");
+  await expect(auditCompliance.getByRole("region", { name: /REQ-230 policies trace evidence/i })).toContainText("Policy enforcement trace");
   await page.getByRole("link", { name: /audit logs/i }).click();
   await expect(page).toHaveURL(/\/admin\/audit-logs$/);
   const adminAuditLogs = page.getByRole("region", { name: /REQ-208 admin audit logs/i });

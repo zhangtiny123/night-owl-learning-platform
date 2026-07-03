@@ -141,6 +141,8 @@ import {
   performanceAssessmentWorkflowTraceEvidence,
   platformEvents,
   platformReliabilityEvidence,
+  policyGovernanceCatalog,
+  policyGovernanceTraceEvidence,
   progressConsistencyTraceEvidence,
   progressIntelligenceInsights,
   progressIntelligenceMetrics,
@@ -2980,7 +2982,7 @@ describe("App", () => {
     const compliance = within(await screen.findByRole("region", { name: /REQ-222 audit and compliance/i }));
     const retentionPolicies = within(compliance.getByRole("region", { name: /REQ-228 data category retention policies/i }));
     expect(compliance.getByText("Data categories")).toBeInTheDocument();
-    expect(compliance.getByText(`${dataCategoryRetentionPolicies.length}`)).toBeInTheDocument();
+    expect(compliance.getAllByText(`${dataCategoryRetentionPolicies.length}`).length).toBeGreaterThan(0);
     expect(retentionPolicies.getByRole("heading", { name: /data category retention policies/i })).toBeInTheDocument();
     expect(retentionPolicies.getByText("Academic records")).toBeInTheDocument();
     expect(retentionPolicies.getByText("Assessment artifacts")).toBeInTheDocument();
@@ -2996,6 +2998,55 @@ describe("App", () => {
     expect(retentionTrace.getByText("Data-category retention policy catalog")).toBeInTheDocument();
     expect(retentionTrace.getByText("Category-specific retention periods")).toBeInTheDocument();
     expect(retentionTrace.getByText("Retention disposition governance")).toBeInTheDocument();
+  });
+
+  it("shows governed policies for REQ-230", async () => {
+    expect(policyGovernanceCatalog.map((policy) => policy.trace)).toEqual([
+      "REQ-230:policy-catalog",
+      "REQ-230:policy-enforcement-trace",
+      "REQ-230:policy-ownership-review",
+      "REQ-230:policy-catalog"
+    ]);
+    expect(policyGovernanceTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-230:policy-catalog",
+      "REQ-230:policy-ownership-review",
+      "REQ-230:policy-enforcement-trace"
+    ]);
+    expect(policyGovernanceCatalog.every((policy) =>
+      policy.policy.length > 0 &&
+      policy.owner.length > 0 &&
+      policy.version.length > 0 &&
+      policy.enforcementPoint.length > 0 &&
+      policy.reviewCadence.length > 0 &&
+      policy.lastReviewed.length > 0 &&
+      policy.nextReview.length > 0
+    )).toBe(true);
+    expect(new Set(policyGovernanceCatalog.map((policy) => policy.policy)).size).toBe(
+      policyGovernanceCatalog.length
+    );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: /audit compliance/i }));
+    await waitFor(() => expect(window.location.pathname).toBe("/admin/audit-compliance"));
+
+    const compliance = within(await screen.findByRole("region", { name: /REQ-222 audit and compliance/i }));
+    const policies = within(compliance.getByRole("region", { name: /REQ-230 policy governance catalog/i }));
+    expect(compliance.getByText("Governed policies")).toBeInTheDocument();
+    expect(compliance.getAllByText(`${policyGovernanceCatalog.length}`).length).toBeGreaterThan(0);
+    expect(policies.getByRole("heading", { name: /policy governance catalog/i })).toBeInTheDocument();
+    expect(policies.getByText("competency-progress-policy-v2")).toBeInTheDocument();
+    expect(policies.getByText("assessment-retake-appeal-policy-v3")).toBeInTheDocument();
+    expect(policies.getByText("wcag-inclusive-design-policy-v1")).toBeInTheDocument();
+    expect(policies.getByText("data-retention-and-redaction-policy-v1")).toBeInTheDocument();
+    expect(policies.getByText(/Assessment Center retake, appeal, wait-period, approval, and remediation checks/i)).toBeInTheDocument();
+    expect(policies.getAllByText("REQ-230:policy-catalog").length).toBeGreaterThan(0);
+    expect(policies.getByText("REQ-230:policy-enforcement-trace")).toBeInTheDocument();
+    expect(policies.getByText("REQ-230:policy-ownership-review")).toBeInTheDocument();
+
+    const policyTrace = within(compliance.getByRole("region", { name: /REQ-230 policies trace evidence/i }));
+    expect(policyTrace.getByText("Policy catalog")).toBeInTheDocument();
+    expect(policyTrace.getByText("Policy ownership and review")).toBeInTheDocument();
+    expect(policyTrace.getByText("Policy enforcement trace")).toBeInTheDocument();
   });
 
   it("lets admins trigger safe data re-sync for REQ-209", async () => {

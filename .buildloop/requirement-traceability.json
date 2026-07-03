@@ -232,6 +232,20 @@
       ]
     },
     {
+      "id": "REQ-230",
+      "category": "policy",
+      "priority": "P1",
+      "statement": "Policies",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#policyGovernanceCatalog",
+        "apps/web/src/data/mockPlatform.ts#policyGovernanceTraceEvidence",
+        "apps/web/src/App.tsx#AdminAuditCompliancePanel",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-162",
       "category": "data_model",
       "priority": "P1",

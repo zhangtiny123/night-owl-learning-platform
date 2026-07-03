@@ -219,6 +219,8 @@ import {
   platformReliabilityEvidence,
   platformMaintenanceTeams,
   platformEvents,
+  policyGovernanceCatalog,
+  policyGovernanceTraceEvidence,
   progressConsistencyTraceEvidence,
   progressIntelligenceInsights,
   progressIntelligenceMetrics,
@@ -8643,6 +8645,7 @@ function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog:
   const latestAuditTime = events[0]?.time ?? "No audit events recorded";
   const monitoredControls = auditComplianceControls.filter((control) => control.status !== "Compliant").length;
   const legalHoldCategoryCount = dataCategoryRetentionPolicies.filter((policy) => policy.legalHoldSupported).length;
+  const activePolicyCount = policyGovernanceCatalog.filter((policy) => policy.status === "Active").length;
 
   return (
     <Panel aria-label="REQ-222 audit and compliance">
@@ -8669,6 +8672,11 @@ function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog:
           label="Data categories"
           value={`${dataCategoryRetentionPolicies.length}`}
           detail={`${legalHoldCategoryCount} support legal hold`}
+        />
+        <DashboardMetric
+          label="Governed policies"
+          value={`${policyGovernanceCatalog.length}`}
+          detail={`${activePolicyCount} active policy records`}
         />
       </div>
 
@@ -8743,6 +8751,54 @@ function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog:
             ))}
           </tbody>
         </table>
+      </section>
+
+      <section className="mt-5 overflow-x-auto" aria-label="REQ-230 policy governance catalog">
+        <div className="mb-3">
+          <h3 className="font-bold">Policy governance catalog</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Governed policies include domain, owner, version, review cadence, status, and the platform control where each policy is enforced.
+          </p>
+        </div>
+        <table className="w-full min-w-[1040px] text-left text-sm">
+          <thead className="border-b border-border text-muted-foreground">
+            <tr>
+              <th className="py-3 pr-4 font-semibold">Policy</th>
+              <th className="py-3 pr-4 font-semibold">Domain</th>
+              <th className="py-3 pr-4 font-semibold">Owner</th>
+              <th className="py-3 pr-4 font-semibold">Review</th>
+              <th className="py-3 pr-4 font-semibold">Enforcement point</th>
+              <th className="py-3 font-semibold">Trace</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {policyGovernanceCatalog.map((policy) => (
+              <tr key={policy.id}>
+                <td className="py-3 pr-4">
+                  <p className="font-semibold">{policy.policy}</p>
+                  <p className="mt-1 text-muted-foreground">{policy.version}; {policy.status}</p>
+                </td>
+                <td className="py-3 pr-4 text-muted-foreground">{policy.domain}</td>
+                <td className="py-3 pr-4 text-muted-foreground">{policy.owner}</td>
+                <td className="py-3 pr-4 text-muted-foreground">
+                  {policy.reviewCadence}; {policy.lastReviewed} to {policy.nextReview}
+                </td>
+                <td className="py-3 pr-4 text-muted-foreground">{policy.enforcementPoint}</td>
+                <td className="py-3"><Badge tone="info">{policy.trace}</Badge></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-230 policies trace evidence">
+        {policyGovernanceTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
       </section>
 
       <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-228 trace evidence">
