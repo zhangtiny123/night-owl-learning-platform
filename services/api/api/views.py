@@ -495,6 +495,7 @@ class AssessmentResultIngestionView(views.APIView):
                 },
                 "unsuccessful_result_workflow": result["unsuccessful_result_workflow"],
                 "mastery_trail_entries": len(result["mastery_entries"]),
+                "competency_evidence_update": result["competency_evidence_update"],
                 "submission_version": {
                     "id": submission_version.pk,
                     "version_number": submission_version.version_number,

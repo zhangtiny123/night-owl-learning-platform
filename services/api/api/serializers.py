@@ -527,6 +527,18 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         )
         evidence.save(update_fields=evidence_update_fields)
         evidence.competencies.set(validated_data["competencies"])
+        competency_evidence_update = {
+            "evidence_id": evidence.pk,
+            "previous_state": previous_evidence_state,
+            "new_state": evidence.state,
+            "source_ref": evidence.source_ref,
+            "competency_keys": sorted(
+                competency.key for competency in validated_data["competencies"]
+            ),
+            "final_evaluation_state": result_state,
+            "updated": previous_evidence_state != evidence.state,
+            "trace": "REQ-119:competency-evidence-final-evaluation-update",
+        }
         course_completion = self._update_course_completion_state(
             attempt=attempt,
             result_state=result_state,
@@ -598,11 +610,13 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                     "version_number": submission_version.version_number,
                     "trace": submission_version.trace,
                 },
+                "competency_evidence_update": competency_evidence_update,
             },
             reason=(
                 "Assessment result ingested after authenticity verification, coaching report "
-                "upsert, competency update, course completion evaluation, and unsuccessful "
-                "result workflow evaluation while preserving the submission version history."
+                "upsert, competency evidence update after final evaluation, course completion "
+                "evaluation, and unsuccessful result workflow evaluation while preserving the "
+                "submission version history."
             ),
         )
 
@@ -626,12 +640,14 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "mastery_entries": mastery_entries,
             "submission_version": submission_version,
             "authenticity": authenticity,
+            "competency_evidence_update": competency_evidence_update,
             "trace": (
                 "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;"
                 "REQ-104:result-metadata-storage;REQ-105:coaching-report-upsert;"
                 "REQ-106:competency-and-course-completion-update;"
                 "REQ-107:unsuccessful-result-workflow-trigger;"
-                "REQ-117:submission-version-history"
+                "REQ-117:submission-version-history;"
+                "REQ-119:competency-evidence-final-evaluation-update"
             ),
         }
 

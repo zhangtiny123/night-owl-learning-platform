@@ -103,6 +103,8 @@ paths:
         - REQ-105
         - REQ-106
         - REQ-107
+        - REQ-117
+        - REQ-119
       requestBody:
         required: true
         content:

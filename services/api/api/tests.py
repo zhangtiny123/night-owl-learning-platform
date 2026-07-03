@@ -865,7 +865,8 @@ class AssessmentResultIngestionTests(TestCase):
                 "REQ-104:result-metadata-storage;REQ-105:coaching-report-upsert;"
                 "REQ-106:competency-and-course-completion-update;"
                 "REQ-107:unsuccessful-result-workflow-trigger;"
-                "REQ-117:submission-version-history"
+                "REQ-117:submission-version-history;"
+                "REQ-119:competency-evidence-final-evaluation-update"
             ),
         )
         self.assertEqual(response.json()["authenticity_method"], "signed_payload")
@@ -875,6 +876,19 @@ class AssessmentResultIngestionTests(TestCase):
         )
         self.assertEqual(response.json()["attempt_state"], AssessmentAttemptState.PASSED)
         self.assertEqual(response.json()["evidence_state"], CompetencyState.DEMONSTRATED)
+        self.assertEqual(
+            response.json()["competency_evidence_update"],
+            {
+                "evidence_id": response.json()["evidence_id"],
+                "previous_state": None,
+                "new_state": CompetencyState.DEMONSTRATED,
+                "source_ref": "VENDOR-RESULT-1042",
+                "competency_keys": ["cloud.tradeoffs"],
+                "final_evaluation_state": "passed",
+                "updated": True,
+                "trace": "REQ-119:competency-evidence-final-evaluation-update",
+            },
+        )
         self.assertEqual(response.json()["raw_result_ref"], "VENDOR-RESULT-1042")
         self.assertEqual(response.json()["normalized_score"], "87.50")
         self.assertEqual(response.json()["result_status"], "passed")
@@ -939,6 +953,10 @@ class AssessmentResultIngestionTests(TestCase):
         )
         self.assertEqual(audit_event.new_state["attempt_state"], AssessmentAttemptState.PASSED)
         self.assertEqual(audit_event.new_state["raw_result_ref"], "VENDOR-RESULT-1042")
+        self.assertEqual(
+            audit_event.new_state["competency_evidence_update"],
+            response.json()["competency_evidence_update"],
+        )
         self.assertEqual(audit_event.new_state["submission_version"]["version_number"], 1)
         self.assertEqual(
             audit_event.new_state["submission_version"]["trace"],
@@ -1023,6 +1041,63 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(
             audit_event.new_state["course_completion_state"],
             CourseState.ASSESSMENT_IN_PROGRESS,
+        )
+
+    def test_final_evaluation_updates_existing_competency_evidence(self):
+        existing_evidence = Evidence.objects.create(
+            student=self.student,
+            attempt=self.attempt,
+            state=CompetencyState.UNDER_REVIEW,
+            source_ref="SUB-1042",
+        )
+        existing_evidence.competencies.add(self.competency)
+        payload = {
+            "attempt_id": self.attempt.pk,
+            "result_state": "revision_needed",
+            "source_system": "assessment-vendor",
+            "actor_id": "vendor:evaluator-42",
+            "correlation_id": "vendor-result-final-evaluation",
+            "source_ref": "VENDOR-RESULT-FINAL-EVALUATION",
+            "competency_keys": ["cloud.tradeoffs"],
+        }
+        payload["result_authenticity"] = self.signed_payload_authenticity(payload)
+
+        response = self.client.post(
+            reverse("assessment-result-ingestion"),
+            data=payload,
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "integration"},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["evidence_id"], existing_evidence.pk)
+        self.assertEqual(response.json()["evidence_state"], CompetencyState.REVISION_NEEDED)
+        self.assertIn(
+            "REQ-119:competency-evidence-final-evaluation-update",
+            response.json()["trace"],
+        )
+        self.assertEqual(
+            response.json()["competency_evidence_update"],
+            {
+                "evidence_id": existing_evidence.pk,
+                "previous_state": CompetencyState.UNDER_REVIEW,
+                "new_state": CompetencyState.REVISION_NEEDED,
+                "source_ref": "VENDOR-RESULT-FINAL-EVALUATION",
+                "competency_keys": ["cloud.tradeoffs"],
+                "final_evaluation_state": "revision_needed",
+                "updated": True,
+                "trace": "REQ-119:competency-evidence-final-evaluation-update",
+            },
+        )
+
+        existing_evidence.refresh_from_db()
+        audit_event = AuditEvent.objects.get(correlation_id="vendor-result-final-evaluation")
+        self.assertEqual(existing_evidence.state, CompetencyState.REVISION_NEEDED)
+        self.assertEqual(existing_evidence.source_ref, "VENDOR-RESULT-FINAL-EVALUATION")
+        self.assertEqual(list(existing_evidence.competencies.all()), [self.competency])
+        self.assertEqual(
+            audit_event.new_state["competency_evidence_update"],
+            response.json()["competency_evidence_update"],
         )
 
     def test_ingests_internal_scoring_revision_result_without_mastery_trail(self):
