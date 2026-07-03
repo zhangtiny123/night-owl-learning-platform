@@ -617,6 +617,24 @@ export const studentDashboardTraceEvidence = [
   }
 ];
 
+export const dashboardScreenTraceEvidence = [
+  {
+    capability: "Primary dashboard screen",
+    evidence: "Dashboard is the default student landing screen and presents the learner's program, current term, degree progress, and assessment readiness before lower-priority content.",
+    trace: "REQ-229:dashboard-landing-screen"
+  },
+  {
+    capability: "Dashboard action routing",
+    evidence: "Dashboard gives direct actions into course workspaces, degree planning, assessment workflows, support resources, and the computed next best action.",
+    trace: "REQ-229:dashboard-action-routing"
+  },
+  {
+    capability: "Dashboard trace coverage",
+    evidence: "Dashboard screen evidence is rendered with labeled regions and backed by automated unit, accessibility, end-to-end, and build validation targets.",
+    trace: "REQ-229:dashboard-trace-coverage"
+  }
+];
+
 export type StudentPaceSummary = {
   label: string;
   value: string;

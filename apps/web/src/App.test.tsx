@@ -86,6 +86,7 @@ import {
   dashboardNoncriticalServiceTraceEvidence,
   dashboardCoreStudentStatePerformance,
   dashboardCoreStudentStateTraceEvidence,
+  dashboardScreenTraceEvidence,
   dataCategoryRetentionPolicies,
   dataCategoryRetentionTraceEvidence,
   degreePlanGroupingTraceEvidence,
@@ -339,11 +340,13 @@ describe("App", () => {
     expect(screen.getByText(/what should i do next\?/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /next best action/i })).toBeInTheDocument();
     expect(screen.getByText(/submit performance assessment/i)).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: /REQ-039 student dashboard trace evidence/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-039 and REQ-229 student dashboard trace evidence/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-229 dashboard screen trace evidence/i })).toBeInTheDocument();
     expect(screen.getByText(/REQ-039:progress-summary/i)).toBeInTheDocument();
     expect(screen.getByText(/REQ-039:next-best-action/i)).toBeInTheDocument();
     expect(screen.getByText(/REQ-039:course-plan-access/i)).toBeInTheDocument();
     expect(screen.getByText(/REQ-039:support-context/i)).toBeInTheDocument();
+    expect(screen.getByText(/REQ-229:dashboard-landing-screen/i)).toBeInTheDocument();
     const personalizedDashboard = within(screen.getByRole("region", { name: /REQ-045 personalized dashboard content/i }));
     expect(personalizedDashboard.getByRole("heading", { name: /personalized dashboard content/i })).toBeInTheDocument();
     expect(personalizedDashboard.getByText(/dashboard content is tailored from student role, program, term window, course status, and assessment state/i)).toBeInTheDocument();
@@ -2036,6 +2039,26 @@ describe("App", () => {
     expect(screen.getByText(/dashboard computes a student-facing next action/i)).toBeInTheDocument();
     expect(screen.getByText(/dashboard exposes active courses, remaining degree-plan requirements/i)).toBeInTheDocument();
     expect(screen.getByText(/dashboard surfaces mentor, assessment, technical, accessibility/i)).toBeInTheDocument();
+  });
+
+  it("traces dashboard screen acceptance evidence for REQ-229", () => {
+    expect(dashboardScreenTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-229:dashboard-landing-screen",
+      "REQ-229:dashboard-action-routing",
+      "REQ-229:dashboard-trace-coverage"
+    ]);
+    expect(dashboardScreenTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const dashboardEvidence = within(screen.getByRole("region", { name: /REQ-229 dashboard screen trace evidence/i }));
+    expect(dashboardEvidence.getByRole("heading", { name: /dashboard screen requirement/i })).toBeInTheDocument();
+    expect(dashboardEvidence.getByText(/default student landing screen/i)).toBeInTheDocument();
+    expect(dashboardEvidence.getByText(/direct actions into course workspaces, degree planning, assessment workflows/i)).toBeInTheDocument();
+    expect(dashboardEvidence.getByText(/automated unit, accessibility, end-to-end, and build validation targets/i)).toBeInTheDocument();
+    expect(dashboardEvidence.getByText("REQ-229:dashboard-landing-screen")).toBeInTheDocument();
+    expect(dashboardEvidence.getByText("REQ-229:dashboard-action-routing")).toBeInTheDocument();
+    expect(dashboardEvidence.getByText("REQ-229:dashboard-trace-coverage")).toBeInTheDocument();
   });
 
   it("traces personalized dashboard content for REQ-045", () => {

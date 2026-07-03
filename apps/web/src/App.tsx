@@ -128,6 +128,7 @@ import {
   dashboardNoncriticalServiceTraceEvidence,
   dashboardCoreStudentStatePerformance,
   dashboardCoreStudentStateTraceEvidence,
+  dashboardScreenTraceEvidence,
   degreePlanGroupingTraceEvidence,
   dataCategoryRetentionPolicies,
   dataCategoryRetentionTraceEvidence,
@@ -3284,7 +3285,7 @@ function UpcomingStudentItems() {
 
 function StudentDashboardTraceEvidence() {
   return (
-    <section className="rounded-md border border-border p-4" aria-label="REQ-039 student dashboard trace evidence">
+    <section className="rounded-md border border-border p-4" aria-label="REQ-039 and REQ-229 student dashboard trace evidence">
       <div className="flex items-center gap-2">
         <MonitorCheck className="text-primary" size={20} aria-hidden="true" />
         <h2 className="text-xl font-bold">Student dashboard trace evidence</h2>
@@ -3301,6 +3302,26 @@ function StudentDashboardTraceEvidence() {
           </div>
         ))}
       </div>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-229 dashboard screen trace evidence">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-semibold">Dashboard screen requirement</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              REQ-229 traces the delivered dashboard screen, its primary actions, and validation evidence.
+            </p>
+          </div>
+          <Badge tone="success">REQ-229</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-3">
+          {dashboardScreenTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </section>
   );
 }

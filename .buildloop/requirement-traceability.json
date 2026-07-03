@@ -218,6 +218,20 @@
       ]
     },
     {
+      "id": "REQ-229",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "Dashboard",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#dashboardScreenTraceEvidence",
+        "apps/web/src/App.tsx#StudentDashboard",
+        "apps/web/src/App.tsx#StudentDashboardTraceEvidence",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-162",
       "category": "data_model",
       "priority": "P1",
