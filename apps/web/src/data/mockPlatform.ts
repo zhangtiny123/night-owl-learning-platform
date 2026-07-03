@@ -574,6 +574,8 @@ export type StudentPaceSummary = {
   value: string;
   detail: string;
   status: "On pace" | "Watch" | "Needs intervention";
+  sourceType: "Deterministic rule" | "Predictive recommendation";
+  sourceDetail: string;
   trace: "REQ-197:pace-recommendations";
 };
 
@@ -586,6 +588,8 @@ export type StudentNextActionRecommendation = {
   actionLabel: string;
   targetPath: string;
   priority: "Now" | "Next" | "Later";
+  sourceType: "Deterministic rule" | "Predictive recommendation" | "AI-generated recommendation";
+  sourceDetail: string;
   trace: "REQ-197:next-action-recommendations";
 };
 
@@ -595,6 +599,8 @@ export const studentPaceSummary: StudentPaceSummary[] = [
     value: "On pace",
     detail: "54% of the term elapsed with 7 active CUs positioned for completion this term.",
     status: "On pace",
+    sourceType: "Predictive recommendation",
+    sourceDetail: "Forecast from term elapsed percentage and active competency-unit opportunity.",
     trace: "REQ-197:pace-recommendations"
   },
   {
@@ -602,6 +608,8 @@ export const studentPaceSummary: StudentPaceSummary[] = [
     value: "7 CUs in reach",
     detail: "Cloud Architecture and Linux Foundations can move the student from 3 to 10 completed CUs after accepted evidence.",
     status: "On pace",
+    sourceType: "Predictive recommendation",
+    sourceDetail: "Projection based on submitted assessment state and objective assessment readiness.",
     trace: "REQ-197:pace-recommendations"
   },
   {
@@ -609,6 +617,8 @@ export const studentPaceSummary: StudentPaceSummary[] = [
     value: "1 blocker",
     detail: "Managing Cloud Security is at risk until Linux prerequisite evidence is demonstrated.",
     status: "Needs intervention",
+    sourceType: "Deterministic rule",
+    sourceDetail: "Prerequisite gate prevents progression until Linux evidence is accepted.",
     trace: "REQ-197:pace-recommendations"
   }
 ];
@@ -623,6 +633,8 @@ export const studentNextActionRecommendations: StudentNextActionRecommendation[]
     actionLabel: "Start recommended Cloud action",
     targetPath: "/student/courses/cloud-architecture",
     priority: "Now",
+    sourceType: "Predictive recommendation",
+    sourceDetail: "Prioritized from assessment readiness and completion-pace opportunity.",
     trace: "REQ-197:next-action-recommendations"
   },
   {
@@ -634,6 +646,8 @@ export const studentNextActionRecommendations: StudentNextActionRecommendation[]
     actionLabel: "Start recommended Linux action",
     targetPath: "/student/courses/linux-foundations",
     priority: "Next",
+    sourceType: "Deterministic rule",
+    sourceDetail: "Prerequisite rule requires Linux service evidence before Managing Cloud Security opens.",
     trace: "REQ-197:next-action-recommendations"
   },
   {
@@ -645,6 +659,8 @@ export const studentNextActionRecommendations: StudentNextActionRecommendation[]
     actionLabel: "Preview recommended Security action",
     targetPath: "/student/courses/security",
     priority: "Later",
+    sourceType: "AI-generated recommendation",
+    sourceDetail: "AI-generated study preview; prerequisite rule still blocks progression.",
     trace: "REQ-197:next-action-recommendations"
   }
 ];
@@ -659,6 +675,24 @@ export const studentPaceRecommendationTraceEvidence = [
     capability: "Next-action recommendations",
     evidence: "Student dashboard recommends prioritized next actions with course context, rationale, expected outcome, and direct course-workspace actions.",
     trace: "REQ-197:next-action-recommendations"
+  }
+];
+
+export const recommendationSourceTraceEvidence = [
+  {
+    capability: "Deterministic rule labeling",
+    evidence: "Student pace and next-action panels label prerequisite and assessment gates as deterministic rules before presenting affected actions.",
+    trace: "REQ-201:deterministic-rule-label"
+  },
+  {
+    capability: "Predictive recommendation labeling",
+    evidence: "Forecast-based pace and completion guidance is labeled as predictive recommendation content with the signal used to generate it.",
+    trace: "REQ-201:predictive-recommendation-label"
+  },
+  {
+    capability: "AI-generated recommendation labeling",
+    evidence: "AI-generated study preview guidance is labeled separately from deterministic progression rules and predictive forecasts.",
+    trace: "REQ-201:ai-generated-recommendation-label"
   }
 ];
 
@@ -1055,6 +1089,8 @@ export type ProgressIntelligenceInsight = {
   studentAction: string;
   staffAction: string;
   confidence: "High" | "Medium";
+  sourceType: "Deterministic rule" | "Predictive recommendation" | "AI-generated recommendation";
+  sourceDetail: string;
   trace: "REQ-193:predictive-progress-signals" | "REQ-193:actionable-progress-guidance";
 };
 
@@ -1091,6 +1127,8 @@ export const progressIntelligenceInsights: ProgressIntelligenceInsight[] = [
     studentAction: "Continue the Linux unit and complete readiness evidence.",
     staffAction: "Mentor reviews the blocker during the next progress call.",
     confidence: "High",
+    sourceType: "Deterministic rule",
+    sourceDetail: "Prerequisite dependency, not a model forecast, determines the blocked course state.",
     trace: "REQ-193:predictive-progress-signals"
   },
   {
@@ -1101,6 +1139,8 @@ export const progressIntelligenceInsights: ProgressIntelligenceInsight[] = [
     studentAction: "Monitor evaluator feedback and prepare rubric-aligned revisions if requested.",
     staffAction: "Instructor keeps rubric support available while the assessment is under review.",
     confidence: "Medium",
+    sourceType: "Predictive recommendation",
+    sourceDetail: "Forecast from readiness, submitted evidence, and evaluator-review state.",
     trace: "REQ-193:actionable-progress-guidance"
   }
 ];

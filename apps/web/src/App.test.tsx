@@ -124,6 +124,7 @@ import {
   progressIntelligenceInsights,
   progressIntelligenceMetrics,
   progressIntelligenceTraceEvidence,
+  recommendationSourceTraceEvidence,
   progressSummary,
   publicOpenEdxDiscussionEvidence,
   recommendedLearningUnits,
@@ -565,11 +566,27 @@ describe("App", () => {
     ]);
     expect(studentNextActionRecommendations.map((item) => item.priority)).toEqual(["Now", "Next", "Later"]);
     expect(studentNextActionRecommendations.every((item) => item.rationale.length > 0 && item.outcome.length > 0 && item.targetPath.startsWith("/student/courses/"))).toBe(true);
+    expect(studentPaceSummary.map((item) => item.sourceType)).toEqual([
+      "Predictive recommendation",
+      "Predictive recommendation",
+      "Deterministic rule"
+    ]);
+    expect(studentNextActionRecommendations.map((item) => item.sourceType)).toEqual([
+      "Predictive recommendation",
+      "Deterministic rule",
+      "AI-generated recommendation"
+    ]);
     expect(studentPaceRecommendationTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-197:pace-recommendations",
       "REQ-197:next-action-recommendations"
     ]);
+    expect(recommendationSourceTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-201:deterministic-rule-label",
+      "REQ-201:predictive-recommendation-label",
+      "REQ-201:ai-generated-recommendation-label"
+    ]);
     expect(studentPaceRecommendationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(recommendationSourceTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
     render(<App />);
 
@@ -580,6 +597,12 @@ describe("App", () => {
     expect(recommendations.getByText("Submit Cloud Architecture evidence")).toBeInTheDocument();
     expect(recommendations.getByText("Finish Linux service readiness")).toBeInTheDocument();
     expect(recommendations.getByText("Preview security context after blocker work")).toBeInTheDocument();
+    expect(recommendations.getAllByText("Deterministic rule").length).toBeGreaterThan(0);
+    expect(recommendations.getAllByText("Predictive recommendation").length).toBeGreaterThan(0);
+    expect(recommendations.getByText("AI-generated recommendation")).toBeInTheDocument();
+    expect(recommendations.getByText("REQ-201:deterministic-rule-label")).toBeInTheDocument();
+    expect(recommendations.getByText("REQ-201:predictive-recommendation-label")).toBeInTheDocument();
+    expect(recommendations.getByText("REQ-201:ai-generated-recommendation-label")).toBeInTheDocument();
     expect(recommendations.getByRole("button", { name: /start recommended cloud action/i })).toBeInTheDocument();
     expect(recommendations.getByText("Pace visibility")).toBeInTheDocument();
     expect(recommendations.getByText("Next-action recommendations")).toBeInTheDocument();
@@ -594,6 +617,10 @@ describe("App", () => {
     expect(progressIntelligenceInsights.map((item) => item.trace)).toEqual([
       "REQ-193:predictive-progress-signals",
       "REQ-193:actionable-progress-guidance"
+    ]);
+    expect(progressIntelligenceInsights.map((item) => item.sourceType)).toEqual([
+      "Deterministic rule",
+      "Predictive recommendation"
     ]);
     expect(progressIntelligenceTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-193:analytics-progress-intelligence",
@@ -612,6 +639,10 @@ describe("App", () => {
     expect(intelligence.getByText("1 blocker")).toBeInTheDocument();
     expect(intelligence.getByText(/Prerequisite blocker is the highest progress risk/i)).toBeInTheDocument();
     expect(intelligence.getByText(/Submitted performance evidence can unlock acceleration/i)).toBeInTheDocument();
+    expect(intelligence.getByText("Deterministic rule")).toBeInTheDocument();
+    expect(intelligence.getByText("Predictive recommendation")).toBeInTheDocument();
+    expect(intelligence.getByText("REQ-201:deterministic-rule-label")).toBeInTheDocument();
+    expect(intelligence.getByText("REQ-201:predictive-recommendation-label")).toBeInTheDocument();
     expect(intelligence.getByText("REQ-193:analytics-progress-intelligence")).toBeInTheDocument();
     expect(intelligence.getAllByText("REQ-193:predictive-progress-signals").length).toBeGreaterThan(0);
     expect(intelligence.getAllByText("REQ-193:actionable-progress-guidance").length).toBeGreaterThan(0);

@@ -75,6 +75,12 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(paceRecommendations).toContainText("Finish Linux service readiness");
   await expect(paceRecommendations).toContainText("Clears the downstream security course blocker");
   await expect(paceRecommendations).toContainText("Preview security context after blocker work");
+  await expect(paceRecommendations).toContainText("Deterministic rule");
+  await expect(paceRecommendations).toContainText("Predictive recommendation");
+  await expect(paceRecommendations).toContainText("AI-generated recommendation");
+  await expect(paceRecommendations).toContainText("REQ-201:deterministic-rule-label");
+  await expect(paceRecommendations).toContainText("REQ-201:predictive-recommendation-label");
+  await expect(paceRecommendations).toContainText("REQ-201:ai-generated-recommendation-label");
   await expect(paceRecommendations.getByText("REQ-197:pace-recommendations", { exact: true })).toBeVisible();
   await expect(paceRecommendations.getByText("REQ-197:next-action-recommendations", { exact: true })).toBeVisible();
   await paceRecommendations.getByRole("button", { name: /start recommended cloud action/i }).click();
@@ -149,6 +155,10 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(progressIntelligence).toContainText("1 blocker");
   await expect(progressIntelligence).toContainText("Prerequisite blocker is the highest progress risk");
   await expect(progressIntelligence).toContainText("Submitted performance evidence can unlock acceleration");
+  await expect(progressIntelligence).toContainText("Deterministic rule");
+  await expect(progressIntelligence).toContainText("Predictive recommendation");
+  await expect(progressIntelligence).toContainText("REQ-201:deterministic-rule-label");
+  await expect(progressIntelligence).toContainText("REQ-201:predictive-recommendation-label");
   await expect(progressIntelligence).toContainText("REQ-193:analytics-progress-intelligence");
   await expect(progressIntelligence).toContainText("REQ-193:predictive-progress-signals");
   await expect(progressIntelligence).toContainText("REQ-193:actionable-progress-guidance");

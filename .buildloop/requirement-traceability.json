@@ -374,6 +374,23 @@
       ]
     },
     {
+      "id": "REQ-201",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "system clearly distinguishes deterministic rules from predictive or AI-generated recommendations.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#recommendationSourceTraceEvidence",
+        "apps/web/src/data/mockPlatform.ts#studentPaceSummary",
+        "apps/web/src/data/mockPlatform.ts#studentNextActionRecommendations",
+        "apps/web/src/data/mockPlatform.ts#progressIntelligenceInsights",
+        "apps/web/src/App.tsx#StudentPaceRecommendationsPanel",
+        "apps/web/src/App.tsx#ProgressIntelligencePanel",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-116",
       "category": "workflow",
       "priority": "P1",

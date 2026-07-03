@@ -201,6 +201,7 @@ import {
   progressIntelligenceTraceEvidence,
   progressSummary,
   publicOpenEdxDiscussionEvidence,
+  recommendationSourceTraceEvidence,
   recommendedLearningUnits,
   recommendedLearningUnitsTraceEvidence,
   revisionResubmissionTraceEvidence,
@@ -1778,6 +1779,10 @@ function StudentPaceRecommendationsPanel({ onNavigate }: { onNavigate: (path: st
             <dd className="mt-3">
               <Badge tone={statusTone(pace.status)}>{pace.status}</Badge>
             </dd>
+            <dd className="mt-3 rounded-md bg-muted/60 p-2 text-xs text-muted-foreground">
+              <span className="block font-semibold text-foreground">{pace.sourceType}</span>
+              {pace.sourceDetail}
+            </dd>
           </div>
         ))}
       </dl>
@@ -1792,6 +1797,10 @@ function StudentPaceRecommendationsPanel({ onNavigate }: { onNavigate: (path: st
               <Badge tone={recommendation.priority === "Now" ? "danger" : recommendation.priority === "Next" ? "warning" : "neutral"}>
                 {recommendation.priority}
               </Badge>
+            </div>
+            <div className="mt-3 rounded-md bg-muted/60 p-2 text-xs text-muted-foreground">
+              <p className="font-semibold text-foreground">{recommendation.sourceType}</p>
+              <p className="mt-1">{recommendation.sourceDetail}</p>
             </div>
             <dl className="mt-3 space-y-3 text-sm">
               <div>
@@ -1810,7 +1819,7 @@ function StudentPaceRecommendationsPanel({ onNavigate }: { onNavigate: (path: st
         ))}
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
-        {studentPaceRecommendationTraceEvidence.map((item) => (
+        {[...studentPaceRecommendationTraceEvidence, ...recommendationSourceTraceEvidence].map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
@@ -1920,6 +1929,10 @@ function ProgressIntelligencePanel() {
               </div>
               <Badge tone={insight.confidence === "High" ? "success" : "warning"}>{insight.confidence} confidence</Badge>
             </div>
+            <div className="mt-3 rounded-md bg-muted/60 p-2 text-xs text-muted-foreground">
+              <p className="font-semibold text-foreground">{insight.sourceType}</p>
+              <p className="mt-1">{insight.sourceDetail}</p>
+            </div>
             <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
               <div>
                 <p className="font-semibold">Intelligence decision</p>
@@ -1939,7 +1952,7 @@ function ProgressIntelligencePanel() {
         ))}
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-3">
-        {progressIntelligenceTraceEvidence.map((item) => (
+        {[...progressIntelligenceTraceEvidence, ...recommendationSourceTraceEvidence].map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
