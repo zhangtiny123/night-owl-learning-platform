@@ -37,6 +37,10 @@ export type AssessmentOutcomeSignalKind = "official_result" | "readiness_signal"
 
 export type AssessmentPolicyRequestType = "Retake" | "Appeal";
 
+export type InstructorRetakeReadinessApprovalStatus =
+  | "Pending instructor approval"
+  | "Approved";
+
 export type AssessmentType =
   | "Objective"
   | "Performance"
@@ -132,6 +136,21 @@ export type AssessmentAccessValidationDecision = AssessmentAccessValidationInput
   };
   reasons: string[];
   trace: string;
+};
+
+export type InstructorRetakeReadinessApproval = {
+  id: string;
+  accessValidationId: string;
+  student: string;
+  course: string;
+  assessment: string;
+  instructor: string;
+  policyRequirement: string;
+  readinessEvidence: string[];
+  status: InstructorRetakeReadinessApprovalStatus;
+  requestedAt: string;
+  approvedAt?: string;
+  trace: "REQ-144:instructor-retake-readiness-approval";
 };
 
 export type CoursePrerequisiteStatus = "Satisfied" | "In Progress" | "Blocked";
@@ -1884,6 +1903,19 @@ export const assessmentAccessValidationInputs: AssessmentAccessValidationInput[]
     instructorApproval: "Pending"
   },
   {
+    id: "access-linux-oa-retake-readiness",
+    course: "Linux Foundations",
+    assessment: "Objective assessment retake",
+    activeEnrollment: true,
+    prerequisitesSatisfied: true,
+    missingPrerequisites: [],
+    attemptNumber: 2,
+    maxAttempts: 2,
+    waitPeriodSatisfied: true,
+    nextEligibleAt: "2026-07-03",
+    instructorApproval: "Pending"
+  },
+  {
     id: "access-closed-cloud-pa",
     course: "Cloud Architecture",
     assessment: "Performance assessment appeal",
@@ -1899,6 +1931,39 @@ export const assessmentAccessValidationInputs: AssessmentAccessValidationInput[]
 ];
 
 export const assessmentAccessValidationDecisions = assessmentAccessValidationInputs.map(validateAssessmentAccess);
+
+export const instructorRetakeReadinessApprovals: InstructorRetakeReadinessApproval[] = [
+  {
+    id: "retake-readiness-linux-oa",
+    accessValidationId: "access-linux-oa-retake-readiness",
+    student: "Sam Rivera",
+    course: "Linux Foundations",
+    assessment: "Objective assessment retake",
+    instructor: "Prof. Nia Brooks",
+    policyRequirement: "Retake policy requires instructor approval after a not-passed objective assessment attempt before the next retake can be scheduled.",
+    readinessEvidence: [
+      "Coaching report reviewed",
+      "Service configuration lab completed",
+      "Readiness quiz review complete"
+    ],
+    status: "Pending instructor approval",
+    requestedAt: "2026-07-03 08:30 AM ET",
+    trace: "REQ-144:instructor-retake-readiness-approval"
+  }
+];
+
+export const instructorRetakeReadinessApprovalTraceEvidence = [
+  {
+    capability: "Instructor retake readiness approval",
+    evidence: "Instructor workbench lets an assigned instructor approve retake readiness when assessment policy requires instructor approval before another retake can proceed.",
+    trace: "REQ-144:instructor-retake-readiness-approval"
+  },
+  {
+    capability: "Policy-gated retake readiness",
+    evidence: "Approved retake readiness updates the assessment access validation instructor-approval gate from pending to approved for the related retake request.",
+    trace: "REQ-144:policy-gated-retake-readiness"
+  }
+];
 
 export const assessmentAccessValidationTraceEvidence = [
   {

@@ -932,6 +932,17 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(competencyGapReports.getByText("REQ-142:instructor-competency-gap-report").first()).toBeVisible();
   await expect(competencyGapReports.getByText("REQ-142:instructor-coaching-report-view", { exact: true })).toBeVisible();
   await expect(competencyGapReports.getByText("REQ-142:instructor-gap-coaching-action").first()).toBeVisible();
+  const retakeReadinessApprovals = page.getByRole("region", { name: /REQ-144 instructor retake readiness approval/i });
+  await expect(retakeReadinessApprovals).toBeVisible();
+  await expect(retakeReadinessApprovals).toContainText("Retake readiness approvals");
+  await expect(retakeReadinessApprovals).toContainText("Sam Rivera");
+  await expect(retakeReadinessApprovals).toContainText("Objective assessment retake");
+  await expect(retakeReadinessApprovals).toContainText("Retake policy requires instructor approval");
+  await expect(retakeReadinessApprovals).toContainText("Coaching report reviewed; Service configuration lab completed; Readiness quiz review complete");
+  await expect(retakeReadinessApprovals.getByText("REQ-144:instructor-retake-readiness-approval", { exact: true }).first()).toBeVisible();
+  await expect(retakeReadinessApprovals.getByText("REQ-144:policy-gated-retake-readiness", { exact: true })).toBeVisible();
+  await retakeReadinessApprovals.getByRole("button", { name: /approve retake readiness/i }).click();
+  await expect(retakeReadinessApprovals.getByRole("button", { name: /retake readiness approved/i })).toBeDisabled();
   const instructorRecommendations = page.getByRole("region", { name: /REQ-143 instructor study plan and resource recommendations/i });
   await expect(instructorRecommendations).toBeVisible();
   await expect(instructorRecommendations).toContainText("Recommend study plans and resources");

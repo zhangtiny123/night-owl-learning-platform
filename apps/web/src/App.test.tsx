@@ -67,6 +67,8 @@ import {
   instructorCompetencyGapReports,
   instructorRecommendationOptions,
   instructorRecommendationTraceEvidence,
+  instructorRetakeReadinessApprovals,
+  instructorRetakeReadinessApprovalTraceEvidence,
   instructorWorkbenchTraceEvidence,
   lastActivityResume,
   lastActivityResumeTraceEvidence,
@@ -2209,6 +2211,7 @@ describe("App", () => {
     expect(assessmentAccessValidationDecisions.map((item) => [item.course, item.decision])).toEqual([
       ["Linux Foundations", "Allowed"],
       ["Managing Cloud Security", "Blocked"],
+      ["Linux Foundations", "Blocked"],
       ["Cloud Architecture", "Blocked"]
     ]);
     expect(assessmentAccessValidationTraceEvidence.map((item) => item.trace)).toEqual([
@@ -2219,6 +2222,25 @@ describe("App", () => {
       "REQ-099:active-enrollment-validation"
     ]);
     expect(assessmentAccessValidationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(instructorRetakeReadinessApprovals).toEqual([
+      expect.objectContaining({
+        accessValidationId: "access-linux-oa-retake-readiness",
+        student: "Sam Rivera",
+        course: "Linux Foundations",
+        status: "Pending instructor approval",
+        trace: "REQ-144:instructor-retake-readiness-approval"
+      })
+    ]);
+    expect(instructorRetakeReadinessApprovals[0].readinessEvidence).toEqual([
+      "Coaching report reviewed",
+      "Service configuration lab completed",
+      "Readiness quiz review complete"
+    ]);
+    expect(instructorRetakeReadinessApprovalTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-144:instructor-retake-readiness-approval",
+      "REQ-144:policy-gated-retake-readiness"
+    ]);
+    expect(instructorRetakeReadinessApprovalTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(validateAssessmentAccess({
       id: "unit-blocked-access",
       course: "Security",
@@ -2408,7 +2430,7 @@ describe("App", () => {
     expect(accessValidations.getByText(/Missing prerequisites: Linux Foundations prerequisite evidence, Instructor remediation plan/i)).toBeInTheDocument();
     expect(accessValidations.getByText(/Attempt 3 exceeds limit 2/i)).toBeInTheDocument();
     expect(accessValidations.getByText(/Wait period active until 2026-07-09/i)).toBeInTheDocument();
-    expect(accessValidations.getByText(/Instructor approval is pending/i)).toBeInTheDocument();
+    expect(accessValidations.getAllByText(/Instructor approval is pending/i).length).toBeGreaterThan(0);
     expect(accessValidations.getByText(/Student does not have active enrollment/i)).toBeInTheDocument();
     expect(accessValidations.getAllByText("REQ-099:assessment-access-validation").length).toBeGreaterThan(0);
     expect(center.getByText("REQ-099:prerequisite-validation")).toBeInTheDocument();
@@ -2633,6 +2655,31 @@ describe("App", () => {
     await waitFor(() => expect(screen.getAllByText("instructor.study_plan_recommended", { exact: true }).length).toBeGreaterThan(0));
     expect(screen.getAllByText(/instructor:Prof\. Nia Brooks/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/student:Sam Rivera/i).length).toBeGreaterThan(0);
+  });
+
+  it("lets instructors approve retake readiness when required by policy and traces REQ-144", async () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    const approvals = within(await screen.findByRole("region", { name: /REQ-144 instructor retake readiness approval/i }));
+    expect(approvals.getByRole("heading", { name: /retake readiness approvals/i })).toBeInTheDocument();
+    expect(approvals.getByText(/^Instructors can approve retake readiness when assessment policy requires instructor approval/i)).toBeInTheDocument();
+    expect(approvals.getByText("Sam Rivera")).toBeInTheDocument();
+    expect(approvals.getByText("Objective assessment retake")).toBeInTheDocument();
+    expect(approvals.getByText(/retake policy requires instructor approval/i)).toBeInTheDocument();
+    expect(approvals.getByText(/Coaching report reviewed; Service configuration lab completed; Readiness quiz review complete/i)).toBeInTheDocument();
+    expect(approvals.getAllByText("REQ-144:instructor-retake-readiness-approval").length).toBeGreaterThan(0);
+    expect(approvals.getByText("REQ-144:policy-gated-retake-readiness")).toBeInTheDocument();
+
+    fireEvent.click(approvals.getByRole("button", { name: /approve retake readiness/i }));
+    expect(approvals.getByRole("button", { name: /retake readiness approved/i })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: /^student$/i }));
+    const center = within(await screen.findByRole("region", { name: "REQ-085 assessment center" }));
+    const accessValidations = within(center.getByRole("region", { name: /REQ-099 assessment access validations/i }));
+    expect(accessValidations.getAllByText(/Objective assessment retake/).length).toBeGreaterThan(0);
+    expect(accessValidations.getByText(/Attempt 2 of 2\. Next eligible: 2026-07-03\. Instructor approval: Approved/i)).toBeInTheDocument();
+    expect(accessValidations.getAllByText("Allowed").length).toBeGreaterThan(0);
   });
 
   it("lets mentors view their assigned student roster and traces REQ-129", async () => {

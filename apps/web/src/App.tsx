@@ -134,6 +134,8 @@ import {
   instructorLearners,
   instructorRecommendationOptions,
   instructorRecommendationTraceEvidence,
+  instructorRetakeReadinessApprovals,
+  instructorRetakeReadinessApprovalTraceEvidence,
   instructorSupportAssignments,
   instructorWorkbenchTraceEvidence,
   integrationHealth,
@@ -180,6 +182,7 @@ import {
   urgentBlockerPriorityTraceEvidence,
   upcomingStudentItems,
   upcomingStudentItemsTraceEvidence,
+  validateAssessmentAccess,
   upgradeabilityGuardrails,
   wguPlatformValueEvidence
 } from "./data/mockPlatform";
@@ -523,10 +526,27 @@ function AppWorkspace() {
     }
   });
   const activeRole = getRoleFromPath(currentPath);
+  const [approvedRetakeReadinessIds, setApprovedRetakeReadinessIds] = useState<string[]>([]);
   const activeNavItem = useMemo(
     () => roleNavigation[activeRole].find((item) => isActivePath(currentPath, item.path)) ?? roleNavigation[activeRole][0],
     [activeRole, currentPath]
   );
+  const assessmentAccessDecisions = useMemo(() => {
+    const approvedAccessValidationIds = new Set(
+      instructorRetakeReadinessApprovals
+        .filter((approval) => approvedRetakeReadinessIds.includes(approval.id))
+        .map((approval) => approval.accessValidationId)
+    );
+
+    return assessmentAccessValidationDecisions.map((decision) => {
+      if (!approvedAccessValidationIds.has(decision.id)) return decision;
+
+      return validateAssessmentAccess({
+        ...decision,
+        instructorApproval: "Approved"
+      });
+    });
+  }, [approvedRetakeReadinessIds]);
 
   useEffect(() => {
     const handlePopState = () => setCurrentPath(getInitialPath());
@@ -621,6 +641,10 @@ function AppWorkspace() {
     instructorRecommendationMutation.mutate(input);
   }
 
+  function approveRetakeReadiness(approvalId: string) {
+    setApprovedRetakeReadinessIds((currentIds) => currentIds.includes(approvalId) ? currentIds : [...currentIds, approvalId]);
+  }
+
   const requestedAccelerationCourseIds = platformState.accelerationRequests
     .filter((request) => request.status === "Pending")
     .map((request) => request.requestedCourseId);
@@ -671,6 +695,7 @@ function AppWorkspace() {
                 accelerationRequests={platformState.accelerationRequests}
                 degreePlanChanges={platformState.degreePlanChanges}
                 instructorRecommendations={platformState.instructorRecommendations}
+                onApproveRetakeReadiness={approveRetakeReadiness}
                 mentorActionAuditLog={platformState.mentorActionAuditLog}
                 mentorFollowUpTasks={platformState.mentorFollowUpTasks}
                 mentorInteractionNotes={platformState.mentorInteractionNotes}
@@ -689,6 +714,8 @@ function AppWorkspace() {
                 onSubmitAssessment={submitAssessmentArtifacts}
                 onResubmitAssessmentRevision={reviseAndResubmitAssessment}
                 role={activeRole}
+                retakeReadinessApprovalIds={approvedRetakeReadinessIds}
+                assessmentAccessDecisions={assessmentAccessDecisions}
                 submissions={platformState.submissions}
               />
             </div>
@@ -828,6 +855,7 @@ function TopNavigation({
 
 function Workspace({
   accelerationRequests,
+  assessmentAccessDecisions,
   auditEvents,
   canonicalEvents,
   currentPath,
@@ -838,6 +866,7 @@ function Workspace({
   mentorInteractionNotes,
   onAddMentorFollowUpTask,
   onAddMentorInteractionNote,
+  onApproveRetakeReadiness,
   onDecideAcceleration,
   onEmitLearningEvent,
   onFinalizeAssessment,
@@ -849,10 +878,12 @@ function Workspace({
   requestedAccelerationCourseIds,
   onSubmitAssessment,
   onUpdateRubricScore,
+  retakeReadinessApprovalIds,
   role,
   submissions
 }: {
   accelerationRequests: AccelerationRequest[];
+  assessmentAccessDecisions: typeof assessmentAccessValidationDecisions;
   auditEvents: AuditLogEvent[];
   canonicalEvents: CanonicalEvent[];
   currentPath: string;
@@ -863,6 +894,7 @@ function Workspace({
   mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"];
   onAddMentorFollowUpTask: (input: MentorFollowUpTaskInput) => void;
   onAddMentorInteractionNote: (input: MentorInteractionNoteInput) => void;
+  onApproveRetakeReadiness: (approvalId: string) => void;
   onDecideAcceleration: (requestId: string, decision: AccelerationDecision) => void;
   onEmitLearningEvent: (input: LearningActivityEventInput) => void;
   onFinalizeAssessment: (submissionId: string) => void;
@@ -874,6 +906,7 @@ function Workspace({
   requestedAccelerationCourseIds: string[];
   onSubmitAssessment: (request: AssessmentArtifactUploadRequest) => void;
   onUpdateRubricScore: (input: StructuredRubricScoreInput) => void;
+  retakeReadinessApprovalIds: string[];
   role: Role;
   submissions: AssessmentSubmission[];
 }) {
@@ -883,6 +916,7 @@ function Workspace({
         {role === "student" ? (
           <StudentWorkspace
             accelerationRequests={requestedAccelerationCourseIds}
+            assessmentAccessDecisions={assessmentAccessDecisions}
             currentPath={currentPath}
             mentorInteractionNotes={getStudentVisibleMentorInteractionNotes(mentorInteractionNotes)}
             onEmitLearningEvent={onEmitLearningEvent}
@@ -907,7 +941,9 @@ function Workspace({
         {role === "instructor" ? (
           <InstructorWorkspace
             instructorRecommendations={instructorRecommendations}
+            onApproveRetakeReadiness={onApproveRetakeReadiness}
             onRecommend={onRecommendInstructorStudyPlanOrResource}
+            retakeReadinessApprovalIds={retakeReadinessApprovalIds}
           />
         ) : null}
         {role === "author" ? <CurriculumAuthorWorkspace /> : null}
@@ -925,6 +961,7 @@ function Workspace({
       <aside className="space-y-5" aria-label="Platform context">
         {role === "student" && currentPath !== "/student/assessments" ? (
           <AssessmentCenter
+            assessmentAccessDecisions={assessmentAccessDecisions}
             onResubmitAssessmentRevision={onResubmitAssessmentRevision}
             onSubmitAssessment={onSubmitAssessment}
             submissions={submissions}
@@ -948,6 +985,7 @@ function Workspace({
 
 function StudentWorkspace({
   accelerationRequests,
+  assessmentAccessDecisions,
   currentPath,
   mentorInteractionNotes,
   onEmitLearningEvent,
@@ -958,6 +996,7 @@ function StudentWorkspace({
   submissions
 }: {
   accelerationRequests: string[];
+  assessmentAccessDecisions: typeof assessmentAccessValidationDecisions;
   currentPath: string;
   mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"];
   onEmitLearningEvent: (input: LearningActivityEventInput) => void;
@@ -1013,6 +1052,7 @@ function StudentWorkspace({
   if (currentPath === "/student/assessments") {
     return (
       <AssessmentCenter
+        assessmentAccessDecisions={assessmentAccessDecisions}
         fullPage
         onResubmitAssessmentRevision={onResubmitAssessmentRevision}
         onSubmitAssessment={onSubmitAssessment}
@@ -4128,10 +4168,14 @@ function MentorWorkspace({
 
 function InstructorWorkspace({
   instructorRecommendations,
-  onRecommend
+  onApproveRetakeReadiness,
+  onRecommend,
+  retakeReadinessApprovalIds
 }: {
   instructorRecommendations: InstructorRecommendation[];
+  onApproveRetakeReadiness: (approvalId: string) => void;
   onRecommend: (input: InstructorRecommendationInput) => void;
+  retakeReadinessApprovalIds: string[];
 }) {
   const [courseFilter, setCourseFilter] = useState("All courses");
   const [competencyFilter, setCompetencyFilter] = useState("All competencies");
@@ -4231,6 +4275,10 @@ function InstructorWorkspace({
         </div>
       </Panel>
       <InstructorCompetencyGapReportsPanel />
+      <InstructorRetakeReadinessApprovalPanel
+        approvedApprovalIds={retakeReadinessApprovalIds}
+        onApprove={onApproveRetakeReadiness}
+      />
       <InstructorRecommendationsPanel instructorRecommendations={instructorRecommendations} onRecommend={onRecommend} />
       <AuthorizedCoachingReportsPanel staffRole="instructor" />
       <AssessmentFacultyTeamPanel />
@@ -4451,6 +4499,85 @@ function InstructorCompetencyGapReportsPanel() {
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-142 trace evidence">
         {instructorCompetencyGapReportTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="neutral">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+function InstructorRetakeReadinessApprovalPanel({
+  approvedApprovalIds,
+  onApprove
+}: {
+  approvedApprovalIds: string[];
+  onApprove: (approvalId: string) => void;
+}) {
+  return (
+    <Panel aria-label="REQ-144 instructor retake readiness approval">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">REQ-144</p>
+          <h2 className="text-xl font-bold">Retake readiness approvals</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Instructors can approve retake readiness when assessment policy requires instructor approval before another retake can proceed.
+          </p>
+        </div>
+        <Badge tone="warning">{instructorRetakeReadinessApprovals.length} policy-gated request</Badge>
+      </div>
+      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        {instructorRetakeReadinessApprovals.map((approval) => {
+          const isApproved = approvedApprovalIds.includes(approval.id);
+          const status = isApproved ? "Approved" : approval.status;
+
+          return (
+            <article className="rounded-md border border-border p-4" key={approval.id} aria-label={`${approval.student} retake readiness approval`}>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="text-sm font-semibold text-primary">{approval.student}</p>
+                  <h3 className="mt-1 font-bold">{approval.course}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{approval.assessment}</p>
+                </div>
+                <Badge tone={statusTone(status)}>{status}</Badge>
+              </div>
+              <dl className="mt-4 grid gap-2 text-sm">
+                <div>
+                  <dt className="font-semibold">Instructor</dt>
+                  <dd className="text-muted-foreground">{approval.instructor}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Policy requirement</dt>
+                  <dd className="text-muted-foreground">{approval.policyRequirement}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Readiness evidence</dt>
+                  <dd className="text-muted-foreground">{approval.readinessEvidence.join("; ")}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Requested</dt>
+                  <dd className="text-muted-foreground">{approval.requestedAt}</dd>
+                </div>
+              </dl>
+              <Button
+                className="mt-4 w-full"
+                disabled={isApproved}
+                onClick={() => onApprove(approval.id)}
+                variant={isApproved ? "secondary" : "primary"}
+              >
+                {isApproved ? <CheckCircle2 size={16} aria-hidden="true" /> : <ClipboardCheck size={16} aria-hidden="true" />}
+                {isApproved ? "Retake readiness approved" : "Approve retake readiness"}
+              </Button>
+              <Badge className="mt-3" tone="info">{approval.trace}</Badge>
+            </article>
+          );
+        })}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-144 trace evidence">
+        {instructorRetakeReadinessApprovalTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>
@@ -5688,11 +5815,13 @@ function StatusGrid() {
 }
 
 function AssessmentCenter({
+  assessmentAccessDecisions,
   fullPage = false,
   onResubmitAssessmentRevision,
   onSubmitAssessment,
   submissions
 }: {
+  assessmentAccessDecisions: typeof assessmentAccessValidationDecisions;
   fullPage?: boolean;
   onResubmitAssessmentRevision: (request: AssessmentArtifactUploadRequest) => void;
   onSubmitAssessment: (request: AssessmentArtifactUploadRequest) => void;
@@ -6087,7 +6216,7 @@ function AssessmentCenter({
           <Badge tone="info">REQ-099</Badge>
         </div>
         <div className="mt-3 grid gap-3">
-          {assessmentAccessValidationDecisions.map((decision) => (
+          {assessmentAccessDecisions.map((decision) => (
             <AssessmentAccessValidationCard decision={decision} key={decision.id} />
           ))}
         </div>
