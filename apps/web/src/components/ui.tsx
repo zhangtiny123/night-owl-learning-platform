@@ -96,15 +96,22 @@ export function Alert({
 
 export function ProgressBar({ value, label }: { value: number; label: string }) {
   const normalizedValue = Math.max(0, Math.min(100, value));
+  const progressState = normalizedValue === 0 ? "Not started" : normalizedValue === 100 ? "Complete" : "In progress";
 
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-sm">
         <span>{label}</span>
-        <span className="font-semibold">{normalizedValue}%</span>
+        <span className="flex items-center gap-2 font-semibold">
+          <span>{normalizedValue}%</span>
+          <span className="rounded-full border border-border px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+            {progressState}
+          </span>
+        </span>
       </div>
       <ProgressPrimitive.Root
         aria-label={label}
+        aria-valuetext={`${normalizedValue}% ${progressState.toLowerCase()}`}
         className="relative h-2 overflow-hidden rounded-full bg-muted"
         value={normalizedValue}
       >

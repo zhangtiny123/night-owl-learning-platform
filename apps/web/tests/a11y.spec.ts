@@ -147,6 +147,23 @@ test("student dashboard exposes REQ-217 form error announcements", async ({ page
   await expect(tasks.getByLabel(/^task title$/i)).toHaveAttribute("aria-invalid", "true");
 });
 
+test("student dashboard exposes REQ-218 non-color progress state evidence", async ({ page }) => {
+  await page.goto("/");
+
+  const progressEvidence = page.getByRole("region", { name: /REQ-218 progress state non-color trace evidence/i });
+  await expect(progressEvidence).toBeVisible();
+  await expect(progressEvidence).toContainText("Visible state text and percent");
+  await expect(progressEvidence).toContainText("ARIA value text");
+  await expect(progressEvidence).toContainText("REQ-218:visible-progress-state-text");
+  await expect(progressEvidence).toContainText("REQ-218:progress-aria-valuetext");
+
+  await expect(page.getByRole("progressbar", { name: /overall degree progress/i })).toHaveAttribute(
+    "aria-valuetext",
+    "15% in progress"
+  );
+  await expect(page.getByText("In progress").first()).toBeVisible();
+});
+
 async function getVisibleFocusStyle(target: Locator) {
   await target.focus();
   await expect(target).toBeFocused();

@@ -137,6 +137,7 @@ import {
   progressIntelligenceInsights,
   progressIntelligenceMetrics,
   progressIntelligenceTraceEvidence,
+  progressStateNonColorTraceEvidence,
   recommendationSourceTraceEvidence,
   progressSummary,
   publicOpenEdxDiscussionEvidence,
@@ -1197,6 +1198,25 @@ describe("App", () => {
     expect(evidence.getByText(/student portal, mentor dashboard, and reporting APIs use 3 of 20 completed CUs for 15% degree progress/i)).toBeInTheDocument();
     expect(evidence.getByText("REQ-056:shared-progress-calculation")).toBeInTheDocument();
     expect(evidence.getByText("REQ-056:consistent-progress-read-models")).toBeInTheDocument();
+  });
+
+  it("communicates progress states without relying on color alone for REQ-218", () => {
+    expect(progressStateNonColorTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-218:visible-progress-state-text",
+      "REQ-218:progress-aria-valuetext"
+    ]);
+    expect(progressStateNonColorTraceEvidence.every((item) => item.progressSurface.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const overallProgress = screen.getByRole("progressbar", { name: /overall degree progress/i });
+    expect(overallProgress).toHaveAttribute("aria-valuetext", "15% in progress");
+    expect(screen.getAllByText("In progress").length).toBeGreaterThan(0);
+
+    const evidence = within(screen.getByRole("region", { name: /REQ-218 progress state non-color trace evidence/i }));
+    expect(evidence.getByText(/percentage plus Not started, In progress, or Complete text/i)).toBeInTheDocument();
+    expect(evidence.getByText("REQ-218:visible-progress-state-text")).toBeInTheDocument();
+    expect(evidence.getByText("REQ-218:progress-aria-valuetext")).toBeInTheDocument();
   });
 
   it("traces prerequisite, term, course status, and assessment status visibility for REQ-051", () => {

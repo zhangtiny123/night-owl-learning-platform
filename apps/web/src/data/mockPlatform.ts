@@ -5250,6 +5250,21 @@ export const coreStudentFlowWcagTraceEvidence = [
   }
 ];
 
+export const progressStateNonColorTraceEvidence = [
+  {
+    progressSurface: "Shared progress bar",
+    nonColorCue: "Visible state text and percent",
+    evidence: "Every shared progress indicator renders a percentage plus Not started, In progress, or Complete text next to the bar instead of depending on fill color alone.",
+    trace: "REQ-218:visible-progress-state-text"
+  },
+  {
+    progressSurface: "Assistive technology progress value",
+    nonColorCue: "ARIA value text",
+    evidence: "The shared progress primitive exposes aria-valuetext with the numeric percentage and plain-language progress state for screen-reader users.",
+    trace: "REQ-218:progress-aria-valuetext"
+  }
+];
+
 export const focusStateTraceEvidence = [
   {
     focusControl: "Global keyboard focus token",

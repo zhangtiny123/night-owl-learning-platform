@@ -15,6 +15,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  ProgressBar,
   StatusState,
   Tabs,
   TabsContent,
@@ -91,5 +92,16 @@ describe("UI component variants", () => {
     expect(screen.getByRole("button", { name: /more context/i })).toHaveAttribute("aria-haspopup", "dialog");
     expect(screen.getByRole("button", { name: /more context/i })).toHaveAttribute("popovertarget", "primitive-popover");
     expect(screen.getByRole("dialog", { name: /more context/i })).toHaveAttribute("popover", "auto");
+  });
+
+  it("communicates progress state with non-color text and ARIA value text", () => {
+    render(<ProgressBar value={42} label="Course progress" />);
+
+    expect(screen.getByText("42%")).toBeInTheDocument();
+    expect(screen.getByText("In progress")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: /course progress/i })).toHaveAttribute(
+      "aria-valuetext",
+      "42% in progress"
+    );
   });
 });
