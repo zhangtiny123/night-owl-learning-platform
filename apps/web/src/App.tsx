@@ -99,6 +99,8 @@ import {
   progressConsistencyTraceEvidence,
   progressSummary,
   publicOpenEdxDiscussionEvidence,
+  recommendedLearningUnits,
+  recommendedLearningUnitsTraceEvidence,
   selfPacedAcceleration,
   selfEnrollmentPolicyTraceEvidence,
   staffAuthorizationScopes,
@@ -817,6 +819,7 @@ function StudentDashboard({
 
       <UrgentBlockerPriorityQueue />
       <LastActivityResumePanel onNavigate={onNavigate} />
+      <RecommendedLearningUnitsPanel onNavigate={onNavigate} />
       <StudentDashboardPersonalizationPanel personalization={getStudentDashboardPersonalization(recommendationsState)} />
       <DashboardCoreStudentStatePanel coreState={getCoreStudentDashboardState()} />
 
@@ -1142,6 +1145,67 @@ function LastActivityResumePanel({ onNavigate }: { onNavigate: (path: string) =>
       </dl>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {lastActivityResumeTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function RecommendedLearningUnitsPanel({ onNavigate }: { onNavigate: (path: string) => void }) {
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-071 recommended learning units">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <ListChecks className="shrink-0 text-primary" size={20} aria-hidden="true" />
+            <h2 className="text-xl font-bold">Recommended learning units</h2>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Recommendations prioritize learning units by competency gaps and assessment readiness so the next study action matches the learner's current evidence state.
+          </p>
+        </div>
+        <Badge tone="info">Assessment-ready guidance</Badge>
+      </div>
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        {recommendedLearningUnits.map((recommendation) => (
+          <article className="rounded-md border border-border p-4" key={recommendation.id}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase text-muted-foreground">{recommendation.course}</p>
+                <h3 className="mt-1 text-base font-bold">{recommendation.unitTitle}</h3>
+              </div>
+              <Badge tone={recommendation.priority === "Highest" ? "danger" : recommendation.priority === "High" ? "warning" : "neutral"}>
+                {recommendation.priority}
+              </Badge>
+            </div>
+            <dl className="mt-3 space-y-3 text-sm">
+              <div>
+                <dt className="font-semibold text-foreground">Recommended resource</dt>
+                <dd className="mt-1 text-muted-foreground">{recommendation.resourceTitle}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Competency gap</dt>
+                <dd className="mt-1 text-muted-foreground">{recommendation.competencyGap}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Assessment readiness</dt>
+                <dd className="mt-1 text-muted-foreground">{recommendation.assessmentReadiness}</dd>
+              </div>
+            </dl>
+            <p className="mt-3 text-sm text-muted-foreground">{recommendation.rationale}</p>
+            <Button className="mt-4 w-full" onClick={() => onNavigate(`/student/courses/${recommendation.courseId}`)} variant="secondary">
+              <ArrowRight size={16} aria-hidden="true" />{recommendation.actionLabel}
+            </Button>
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-3">
+        {recommendedLearningUnitsTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

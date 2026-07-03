@@ -42,6 +42,8 @@ import {
   progressConsistencyTraceEvidence,
   progressSummary,
   publicOpenEdxDiscussionEvidence,
+  recommendedLearningUnits,
+  recommendedLearningUnitsTraceEvidence,
   selfEnrollmentPolicyTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
   studentDashboardTraceEvidence,
@@ -166,6 +168,18 @@ describe("App", () => {
     expect(resumeActivity.getByText(lastActivityResume.lastActivityAt)).toBeInTheDocument();
     expect(resumeActivity.getByText(/REQ-070:last-activity-context/i)).toBeInTheDocument();
     expect(resumeActivity.getByText(/REQ-070:resume-action/i)).toBeInTheDocument();
+    const learningRecommendations = within(screen.getByRole("region", { name: /REQ-071 recommended learning units/i }));
+    expect(learningRecommendations.getByRole("heading", { name: /recommended learning units/i })).toBeInTheDocument();
+    expect(learningRecommendations.getByText(/recommendations prioritize learning units by competency gaps and assessment readiness/i)).toBeInTheDocument();
+    expect(learningRecommendations.getByText("Service configuration lab")).toBeInTheDocument();
+    expect(learningRecommendations.getByText(/Configure services is ready but still needs lab evidence/i)).toBeInTheDocument();
+    expect(learningRecommendations.getByText(/58% course readiness with assessment eligibility/i)).toBeInTheDocument();
+    expect(learningRecommendations.getByText("Architecture assessment rubric")).toBeInTheDocument();
+    expect(learningRecommendations.getByText(/91% course readiness with submitted performance assessment evidence/i)).toBeInTheDocument();
+    expect(learningRecommendations.getByText("Identity and access control guide")).toBeInTheDocument();
+    expect(learningRecommendations.getByText(/REQ-071:competency-gap-recommendations/i)).toBeInTheDocument();
+    expect(learningRecommendations.getByText(/REQ-071:assessment-readiness-recommendations/i)).toBeInTheDocument();
+    expect(learningRecommendations.getByText(/REQ-071:learning-unit-actions/i)).toBeInTheDocument();
     expect(screen.getByText(/data management foundations/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /self-paced acceleration/i })).toBeInTheDocument();
     expect(screen.getByText(/students who already know the material can prove readiness/i)).toBeInTheDocument();
@@ -258,6 +272,25 @@ describe("App", () => {
       "REQ-070:resume-action"
     ]);
     expect(lastActivityResumeTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+  });
+
+  it("defines recommendation evidence for competency gaps and assessment readiness", () => {
+    expect(recommendedLearningUnits.map((item) => item.course)).toEqual([
+      "Linux Foundations",
+      "Cloud Architecture",
+      "Managing Cloud Security"
+    ]);
+    expect(recommendedLearningUnits[0]).toMatchObject({
+      priority: "Highest",
+      resourceTitle: "Service configuration lab",
+      courseId: "linux-foundations"
+    });
+    expect(recommendedLearningUnits.every((item) => item.competencyGap.length > 0 && item.assessmentReadiness.length > 0)).toBe(true);
+    expect(recommendedLearningUnitsTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-071:competency-gap-recommendations",
+      "REQ-071:assessment-readiness-recommendations",
+      "REQ-071:learning-unit-actions"
+    ]);
   });
 
   it("supports self-paced acceleration requests for students who already know the material", async () => {

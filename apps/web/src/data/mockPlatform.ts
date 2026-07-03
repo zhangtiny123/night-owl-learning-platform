@@ -338,6 +338,76 @@ export const lastActivityResumeTraceEvidence = [
   }
 ];
 
+export type RecommendedLearningUnit = {
+  id: string;
+  courseId: string;
+  course: string;
+  unitTitle: string;
+  resourceTitle: string;
+  competencyGap: string;
+  assessmentReadiness: string;
+  rationale: string;
+  actionLabel: string;
+  priority: "Highest" | "High" | "Medium";
+};
+
+export const recommendedLearningUnits: RecommendedLearningUnit[] = [
+  {
+    id: "linux-users-services",
+    courseId: "linux-foundations",
+    course: "Linux Foundations",
+    unitTitle: "Users, permissions, and services",
+    resourceTitle: "Service configuration lab",
+    competencyGap: "Configure services is ready but still needs lab evidence before the objective assessment.",
+    assessmentReadiness: "58% course readiness with assessment eligibility available after readiness quiz review.",
+    rationale: "Prioritizes the open Linux competency gap that blocks Managing Cloud Security and moves the learner toward assessment scheduling.",
+    actionLabel: "Open Linux unit",
+    priority: "Highest"
+  },
+  {
+    id: "cloud-service-tradeoffs",
+    courseId: "cloud-architecture",
+    course: "Cloud Architecture",
+    unitTitle: "Cost, reliability, and operations tradeoffs",
+    resourceTitle: "Architecture assessment rubric",
+    competencyGap: "Select managed services is under evaluator review and needs rubric-aligned evidence cleanup.",
+    assessmentReadiness: "91% course readiness with submitted performance assessment evidence under review.",
+    rationale: "Keeps the student focused on a near-complete assessment path while evaluator feedback is pending.",
+    actionLabel: "Review architecture unit",
+    priority: "High"
+  },
+  {
+    id: "security-least-privilege",
+    courseId: "security",
+    course: "Managing Cloud Security",
+    unitTitle: "Least privilege and incident monitoring",
+    resourceTitle: "Identity and access control guide",
+    competencyGap: "Apply least privilege is blocked until Linux prerequisite evidence is demonstrated.",
+    assessmentReadiness: "21% readiness and in-review prerequisite state indicate this is preview-only until the blocker clears.",
+    rationale: "Surfaces downstream learning context without encouraging self-enrollment before prerequisite evidence is accepted.",
+    actionLabel: "Preview security unit",
+    priority: "Medium"
+  }
+];
+
+export const recommendedLearningUnitsTraceEvidence = [
+  {
+    capability: "Competency-gap targeting",
+    evidence: "Student dashboard recommends learning units tied to specific competency gaps, including ready, under-review, and blocked competency states.",
+    trace: "REQ-071:competency-gap-recommendations"
+  },
+  {
+    capability: "Assessment-readiness targeting",
+    evidence: "Recommended units show assessment readiness context so learners can distinguish assessment preparation, submitted evidence follow-up, and prerequisite-only preview work.",
+    trace: "REQ-071:assessment-readiness-recommendations"
+  },
+  {
+    capability: "Learning-unit action",
+    evidence: "Each recommendation names the course, learning unit, resource, rationale, priority, and course-workspace action for the recommended next learning unit.",
+    trace: "REQ-071:learning-unit-actions"
+  }
+];
+
 export const courseVisibilityTraceEvidence = [
   {
     capability: "Prerequisite visibility",
