@@ -45,6 +45,7 @@
         "assessment.appeal_requested",
         "competency.state_changed",
         "mentor.student_contacted",
+        "mentor.follow_up_task_created",
         "instructor.study_plan_recommended",
         "support.case_created",
         "support.case_resolved",

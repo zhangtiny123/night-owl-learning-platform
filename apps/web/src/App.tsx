@@ -132,6 +132,8 @@ import {
   lastActivityResume,
   lastActivityResumeTraceEvidence,
   mentorGuidance,
+  mentorFollowUpTaskPolicy,
+  mentorFollowUpTaskTraceEvidence,
   mentorInteractionNotePolicy,
   mentorInteractionNoteTraceEvidence,
   mentorRosterTraceEvidence,
@@ -173,6 +175,7 @@ import {
 } from "./data/mockPlatform";
 import {
   fetchPlatformServerState,
+  addMentorFollowUpTask as addMentorFollowUpTaskOnServer,
   addMentorInteractionNote as addMentorInteractionNoteOnServer,
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
@@ -193,6 +196,7 @@ import {
   type AssessmentArtifactUploadFile,
   type AssessmentArtifactUploadRequest,
   type DegreePlanChangeRecord,
+  type MentorFollowUpTaskInput,
   type MentorInteractionNoteInput,
   type PlatformServerState,
   type StructuredRubricScoreInput
@@ -493,6 +497,12 @@ function AppWorkspace() {
       queryClient.setQueryData(platformServerStateQueryKey, updatedState);
     }
   });
+  const mentorFollowUpTaskMutation = useMutation({
+    mutationFn: addMentorFollowUpTaskOnServer,
+    onSuccess: (updatedState) => {
+      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
+    }
+  });
   const activeRole = getRoleFromPath(currentPath);
   const activeNavItem = useMemo(
     () => roleNavigation[activeRole].find((item) => isActivePath(currentPath, item.path)) ?? roleNavigation[activeRole][0],
@@ -584,6 +594,10 @@ function AppWorkspace() {
     mentorInteractionNoteMutation.mutate(input);
   }
 
+  function addMentorFollowUpTask(input: MentorFollowUpTaskInput) {
+    mentorFollowUpTaskMutation.mutate(input);
+  }
+
   const requestedAccelerationCourseIds = platformState.accelerationRequests
     .filter((request) => request.status === "Pending")
     .map((request) => request.requestedCourseId);
@@ -633,9 +647,11 @@ function AppWorkspace() {
                 canonicalEvents={platformState.canonicalEvents}
                 accelerationRequests={platformState.accelerationRequests}
                 degreePlanChanges={platformState.degreePlanChanges}
+                mentorFollowUpTasks={platformState.mentorFollowUpTasks}
                 mentorInteractionNotes={platformState.mentorInteractionNotes}
                 requestedAccelerationCourseIds={requestedAccelerationCourseIds}
                 currentPath={currentPath}
+                onAddMentorFollowUpTask={addMentorFollowUpTask}
                 onAddMentorInteractionNote={addMentorInteractionNote}
                 onDecideAcceleration={decideAcceleration}
                 onFinalizeAssessment={finalizeAssessmentResult}
@@ -790,7 +806,9 @@ function Workspace({
   canonicalEvents,
   currentPath,
   degreePlanChanges,
+  mentorFollowUpTasks,
   mentorInteractionNotes,
+  onAddMentorFollowUpTask,
   onAddMentorInteractionNote,
   onDecideAcceleration,
   onEmitLearningEvent,
@@ -810,7 +828,9 @@ function Workspace({
   canonicalEvents: CanonicalEvent[];
   currentPath: string;
   degreePlanChanges: DegreePlanChangeRecord[];
+  mentorFollowUpTasks: PlatformServerState["mentorFollowUpTasks"];
   mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"];
+  onAddMentorFollowUpTask: (input: MentorFollowUpTaskInput) => void;
   onAddMentorInteractionNote: (input: MentorInteractionNoteInput) => void;
   onDecideAcceleration: (requestId: string, decision: AccelerationDecision) => void;
   onEmitLearningEvent: (input: LearningActivityEventInput) => void;
@@ -843,7 +863,9 @@ function Workspace({
         {role === "mentor" ? (
           <MentorWorkspace
             accelerationRequests={accelerationRequests}
+            followUpTasks={mentorFollowUpTasks}
             interactionNotes={mentorInteractionNotes}
+            onAddFollowUpTask={onAddMentorFollowUpTask}
             onAddInteractionNote={onAddMentorInteractionNote}
             onDecideAcceleration={onDecideAcceleration}
           />
@@ -3326,12 +3348,16 @@ function RoleSpecificToolsPanel({ roles }: { roles: string[] }) {
 
 function MentorWorkspace({
   accelerationRequests,
+  followUpTasks,
   interactionNotes,
+  onAddFollowUpTask,
   onAddInteractionNote,
   onDecideAcceleration
 }: {
   accelerationRequests: AccelerationRequest[];
+  followUpTasks: PlatformServerState["mentorFollowUpTasks"];
   interactionNotes: PlatformServerState["mentorInteractionNotes"];
+  onAddFollowUpTask: (input: MentorFollowUpTaskInput) => void;
   onAddInteractionNote: (input: MentorInteractionNoteInput) => void;
   onDecideAcceleration: (requestId: string, decision: AccelerationDecision) => void;
 }) {
@@ -3344,6 +3370,12 @@ function MentorWorkspace({
   const [noteVisibility, setNoteVisibility] = useState<MentorInteractionNoteInput["visibility"]>("mentor_private");
   const [noteText, setNoteText] = useState("");
   const [noteError, setNoteError] = useState("");
+  const [taskStudent, setTaskStudent] = useState(mentorRoster[0]?.name ?? "");
+  const [taskTitle, setTaskTitle] = useState("");
+  const [taskDetail, setTaskDetail] = useState("");
+  const [taskDueDate, setTaskDueDate] = useState("2026-07-08");
+  const [taskPriority, setTaskPriority] = useState<MentorFollowUpTaskInput["priority"]>("Medium");
+  const [taskError, setTaskError] = useState("");
   const riskRank: Record<string, number> = { Blocked: 0, "Needs outreach": 1, "On track": 2 };
   const pendingAccelerationCount = accelerationRequests.filter((request) => request.status === "Pending").length;
   const inactiveLearnerCount = mentorRoster.filter((row) => row.inactivityDays > 0).length;
@@ -3352,6 +3384,7 @@ function MentorWorkspace({
   const selectedRosterStudent = mentorRoster.find((row) => row.name === selectedStudent360);
   const restrictedNotePattern = new RegExp(mentorInteractionNotePolicy.restrictedTerms.join("|"), "i");
   const visibleInteractionNotes = interactionNotes.slice(0, 3);
+  const visibleFollowUpTasks = followUpTasks.slice(0, 4);
   const filteredRoster = [...mentorRoster]
     .filter((row) => riskFilter === "All risks" || row.risk === riskFilter)
     .filter((row) => !onlyInactive || row.inactivityDays > 0)
@@ -3396,6 +3429,138 @@ function MentorWorkspace({
       </Panel>
       <RoleSpecificToolsPanel roles={["Mentor"]} />
       <AuthorizedCoachingReportsPanel staffRole="mentor" />
+      <Panel aria-label="REQ-135 mentor follow-up tasks">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">REQ-135</p>
+            <h2 className="mt-1 text-xl font-bold">Follow-up tasks</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Mentors can assign learner-specific follow-up tasks with due dates, priorities, and open status.
+            </p>
+          </div>
+          <Badge tone="info">{mentorFollowUpTaskPolicy.defaultStatus} by default</Badge>
+        </div>
+        <form
+          className="mt-4 grid gap-3 lg:grid-cols-[1fr_1fr_1fr_auto]"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const normalizedTitle = taskTitle.trim().replace(/\s+/g, " ");
+            const normalizedDetail = taskDetail.trim().replace(/\s+/g, " ");
+
+            if (!normalizedTitle || !taskDueDate || !normalizedDetail) {
+              setTaskError("Student, title, due date, priority, and detail are required.");
+              return;
+            }
+
+            setTaskError("");
+            onAddFollowUpTask({
+              detail: normalizedDetail,
+              dueDate: taskDueDate,
+              priority: taskPriority,
+              studentName: taskStudent,
+              title: normalizedTitle
+            });
+            setTaskTitle("");
+            setTaskDetail("");
+          }}
+        >
+          <label className="text-sm font-semibold">
+            Student
+            <select
+              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onChange={(event) => setTaskStudent(event.target.value)}
+              value={taskStudent}
+            >
+              {mentorRoster.map((row) => (
+                <option key={row.name}>{row.name}</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-semibold">
+            Task title
+            <input
+              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              maxLength={mentorFollowUpTaskPolicy.maxTitleLength}
+              onChange={(event) => setTaskTitle(event.target.value)}
+              placeholder="Schedule revision check-in"
+              value={taskTitle}
+            />
+          </label>
+          <label className="text-sm font-semibold">
+            Due date
+            <input
+              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onChange={(event) => setTaskDueDate(event.target.value)}
+              type="date"
+              value={taskDueDate}
+            />
+          </label>
+          <Button className="self-end" type="submit" variant="secondary">
+            <ListChecks size={16} aria-hidden="true" />Create follow-up task
+          </Button>
+          <label className="text-sm font-semibold">
+            Priority
+            <select
+              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onChange={(event) => setTaskPriority(event.target.value as MentorFollowUpTaskInput["priority"])}
+              value={taskPriority}
+            >
+              {mentorFollowUpTaskPolicy.allowedPriorities.map((priority) => (
+                <option key={priority}>{priority}</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-semibold lg:col-span-3">
+            Detail
+            <textarea
+              className="mt-1 min-h-20 w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              maxLength={mentorFollowUpTaskPolicy.maxDetailLength}
+              onChange={(event) => setTaskDetail(event.target.value)}
+              placeholder="Describe the concrete follow-up action."
+              value={taskDetail}
+            />
+          </label>
+        </form>
+        {taskError ? (
+          <Alert tone="danger">
+            <span className="font-semibold">Task validation: </span>{taskError}
+          </Alert>
+        ) : null}
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          <section className="rounded-md border border-border p-3" aria-label="Saved mentor follow-up tasks">
+            <h3 className="font-bold">Open follow-up tasks</h3>
+            <div className="mt-3 space-y-3">
+              {visibleFollowUpTasks.map((task) => (
+                <article className="rounded-md border border-border p-3" key={task.id}>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <p className="font-semibold">{task.title}</p>
+                      <p className="text-sm text-muted-foreground">{task.studentName} - due {task.dueDate} - {task.mentorName}</p>
+                    </div>
+                    <Badge tone={task.priority === "High" ? "warning" : "info"}>{task.priority}</Badge>
+                  </div>
+                  <p className="mt-2 text-sm">{task.detail}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {task.status}; {task.source}; created {task.createdAt}; {task.trace}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </section>
+          <section className="rounded-md border border-border p-3" aria-label="REQ-135 trace evidence">
+            <h3 className="font-bold">Trace evidence</h3>
+            <div className="mt-3 space-y-3">
+              {mentorFollowUpTaskTraceEvidence.map((item) => (
+                <div key={item.trace}>
+                  <p className="font-semibold">{item.capability}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      </Panel>
       <Panel aria-label="REQ-134 mentor interaction notes">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>

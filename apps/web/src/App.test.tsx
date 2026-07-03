@@ -66,6 +66,9 @@ import {
   mentorInteractionNotePolicy,
   mentorInteractionNoteTraceEvidence,
   mentorInteractionNotes,
+  mentorFollowUpTaskPolicy,
+  mentorFollowUpTaskTraceEvidence,
+  mentorFollowUpTasks,
   mentorRoster,
   mentorRosterTraceEvidence,
   mentorStudent360TraceEvidence,
@@ -101,6 +104,7 @@ import {
   degreePlanChangeLedgerTraceEvidence,
   finalizeAssessmentResult,
   getInitialPlatformServerState,
+  addMentorFollowUpTask,
   addMentorInteractionNote,
   platformServerStateTraceEvidence,
   requestAssessmentRevision,
@@ -109,6 +113,7 @@ import {
   resetPlatformServerState,
   scoreSubmissionRubric,
   submitAssessmentArtifacts,
+  validateMentorFollowUpTask,
   validateMentorInteractionNote,
   validateAssessmentArtifactUpload,
   validateSelfEnrollmentRequest
@@ -2585,6 +2590,83 @@ describe("App", () => {
     fireEvent.click(notes.getByRole("button", { name: /save note/i }));
     expect(within(notes.getByRole("status")).getByText(/privacy validation/i)).toBeInTheDocument();
     expect(notes.getByText(/remove restricted personal/i)).toBeInTheDocument();
+  });
+
+  it("validates and persists mentor follow-up tasks with REQ-135 trace evidence", async () => {
+    expect(mentorFollowUpTasks[0]).toMatchObject({
+      status: "Open",
+      source: "Mentor created",
+      trace: "REQ-135:mentor-follow-up-tasks"
+    });
+    expect(mentorFollowUpTaskTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-135:mentor-follow-up-tasks",
+      "REQ-135:follow-up-task-validation"
+    ]);
+    expect(mentorFollowUpTaskTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    const blocked = validateMentorFollowUpTask({
+      detail: "",
+      dueDate: "",
+      priority: "Medium",
+      studentName: "Avery Johnson",
+      title: ""
+    });
+    expect(blocked.allowed).toBe(false);
+    if (!blocked.allowed) {
+      expect(blocked.errors.join(" ")).toMatch(/task title is required/i);
+      expect(blocked.errors.join(" ")).toMatch(/due date is required/i);
+      expect(blocked.trace).toBe(mentorFollowUpTaskPolicy.trace);
+    }
+
+    const updatedState = await addMentorFollowUpTask({
+      detail: "Confirm Taylor has an assessment access plan after blocker review.",
+      dueDate: "2026-07-09",
+      priority: "High",
+      studentName: "Taylor Kim",
+      title: "Confirm assessment access plan"
+    });
+
+    expect(updatedState.mentorFollowUpTasks[0]).toMatchObject({
+      studentName: "Taylor Kim",
+      mentorName: "Morgan Lee",
+      title: "Confirm assessment access plan",
+      dueDate: "2026-07-09",
+      priority: "High",
+      status: "Open",
+      trace: "REQ-135:mentor-follow-up-tasks"
+    });
+    expect(updatedState.auditEvents[0]).toMatchObject({
+      event: "mentor.follow_up_task_created",
+      actor: "mentor:Morgan",
+      subject: "student:taylor-kim"
+    });
+  });
+
+  it("lets mentors create follow-up tasks from the workbench and traces REQ-135", async () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    const tasks = within(await screen.findByRole("region", { name: /REQ-135 mentor follow-up tasks/i }));
+    expect(tasks.getByRole("heading", { name: /^follow-up tasks$/i })).toBeInTheDocument();
+    expect(tasks.getByText("REQ-135:mentor-follow-up-tasks")).toBeInTheDocument();
+    expect(tasks.getByText("REQ-135:follow-up-task-validation")).toBeInTheDocument();
+    expect(tasks.getByText(/review revised failure-mode evidence/i)).toBeInTheDocument();
+
+    fireEvent.change(tasks.getByLabelText(/^student$/i), { target: { value: "Sam Rivera" } });
+    fireEvent.change(tasks.getByLabelText(/^task title$/i), { target: { value: "Schedule Linux OA readiness follow-up" } });
+    fireEvent.change(tasks.getByLabelText(/^due date$/i), { target: { value: "2026-07-10" } });
+    fireEvent.change(tasks.getByLabelText(/^priority$/i), { target: { value: "High" } });
+    fireEvent.change(tasks.getByLabelText(/^detail$/i), { target: { value: "Create a follow-up task to confirm practice results and unblock the OA window." } });
+    fireEvent.click(tasks.getByRole("button", { name: /create follow-up task/i }));
+
+    expect(await tasks.findByText(/schedule linux oa readiness follow-up/i)).toBeInTheDocument();
+    expect(tasks.getAllByText(/sam rivera/i).length).toBeGreaterThan(0);
+    expect(tasks.getAllByText("High").length).toBeGreaterThan(0);
+
+    fireEvent.change(tasks.getByLabelText(/^task title$/i), { target: { value: "" } });
+    fireEvent.change(tasks.getByLabelText(/^detail$/i), { target: { value: "" } });
+    fireEvent.click(tasks.getByRole("button", { name: /create follow-up task/i }));
+    expect(within(tasks.getByRole("status")).getByText(/task validation/i)).toBeInTheDocument();
   });
 
   it("lets mentors open a 360-degree student view and traces REQ-131", async () => {

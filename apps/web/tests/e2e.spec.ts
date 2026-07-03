@@ -259,6 +259,21 @@ test("mentor can approve acceleration requests", async ({ page }) => {
   await expect(student360).toContainText("REQ-131:open-student-360-view");
   await expect(student360).toContainText("REQ-131:student-context-aggregation");
 
+  const tasks = page.getByRole("region", { name: /REQ-135 mentor follow-up tasks/i });
+  await expect(tasks).toBeVisible();
+  await expect(tasks.getByRole("heading", { name: /^follow-up tasks$/i })).toBeVisible();
+  await expect(tasks).toContainText("Review revised failure-mode evidence");
+  await expect(tasks).toContainText("REQ-135:mentor-follow-up-tasks");
+  await expect(tasks).toContainText("REQ-135:follow-up-task-validation");
+  await tasks.locator("select").first().selectOption("Sam Rivera");
+  await tasks.locator("input").first().fill("Schedule Linux OA readiness follow-up");
+  await tasks.locator("input[type='date']").fill("2026-07-10");
+  await tasks.locator("select").nth(1).selectOption("High");
+  await tasks.locator("textarea").fill("Confirm practice results and unblock the OA window.");
+  await tasks.getByRole("button", { name: /create follow-up task/i }).click();
+  await expect(tasks).toContainText("Schedule Linux OA readiness follow-up");
+  await expect(tasks).toContainText("Sam Rivera");
+
   const review = page.getByRole("region", { name: /REQ-053 mentor acceleration request review/i });
   await expect(review).toBeVisible();
   await expect(review).toContainText("Cloud Deployment and Operations");
@@ -767,7 +782,7 @@ test("assessment submission and evaluator rubric finalization update audit trail
     }
   ]);
   await page.getByRole("button", { name: /submit artifacts/i }).first().click();
-  await expect(page.getByText(/implementation-evidence.zip/i)).toBeVisible();
+  await expect(page.getByText(/selected: implementation-evidence.zip/i)).toBeVisible();
   await expect(page.getByText(/deployment-notes.pdf/i).first()).toBeVisible();
   await expect(page.getByText(/competency.state_changed/i).first()).toBeVisible();
   await expect(page.getByText(/assessment.evaluator_queue_assigned/i).first()).toBeVisible();

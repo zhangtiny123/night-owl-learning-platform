@@ -7,9 +7,13 @@ import {
   degreePlan,
   mentorInteractionNotePolicy,
   mentorInteractionNotes,
+  mentorFollowUpTaskPolicy,
+  mentorFollowUpTasks,
   selfPacedAcceleration,
   type AssessmentSubmission,
   type ArtifactSecurityRecord,
+  type MentorFollowUpTask,
+  type MentorFollowUpTaskPriority,
   type MentorInteractionNote,
   type MentorInteractionNoteVisibility,
   type RubricCriterionStatus,
@@ -62,6 +66,7 @@ export type PlatformServerState = {
   auditEvents: AuditLogEvent[];
   canonicalEvents: CanonicalEvent[];
   degreePlanChanges: DegreePlanChangeRecord[];
+  mentorFollowUpTasks: MentorFollowUpTask[];
   mentorInteractionNotes: MentorInteractionNote[];
   submissions: AssessmentSubmission[];
 };
@@ -103,6 +108,18 @@ export type MentorInteractionNoteInput = {
 export type MentorInteractionNoteValidationResult =
   | { allowed: true; note: string; trace: typeof mentorInteractionNotePolicy.trace }
   | { allowed: false; errors: string[]; trace: typeof mentorInteractionNotePolicy.trace };
+
+export type MentorFollowUpTaskInput = {
+  detail: string;
+  dueDate: string;
+  priority: MentorFollowUpTaskPriority;
+  studentName: string;
+  title: string;
+};
+
+export type MentorFollowUpTaskValidationResult =
+  | { allowed: true; detail: string; title: string; trace: typeof mentorFollowUpTaskPolicy.trace }
+  | { allowed: false; errors: string[]; trace: typeof mentorFollowUpTaskPolicy.trace };
 
 export const platformServerStateQueryKey = ["platform-server-state"] as const;
 
@@ -155,6 +172,7 @@ const initialPlatformServerState: PlatformServerState = {
   auditEvents,
   canonicalEvents,
   degreePlanChanges: seedDegreePlanChanges,
+  mentorFollowUpTasks,
   mentorInteractionNotes,
   submissions: assessmentSubmissions
 };
@@ -171,6 +189,7 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
       previousState: { ...change.previousState },
       newState: { ...change.newState }
     })),
+    mentorFollowUpTasks: state.mentorFollowUpTasks.map((task) => ({ ...task })),
     mentorInteractionNotes: state.mentorInteractionNotes.map((note) => ({
       ...note,
       privacy: { ...note.privacy },
@@ -416,6 +435,46 @@ export function validateMentorInteractionNote(input: MentorInteractionNoteInput)
   }
 
   return { allowed: true, note: normalizedNote, trace: mentorInteractionNotePolicy.trace };
+}
+
+export function validateMentorFollowUpTask(input: MentorFollowUpTaskInput): MentorFollowUpTaskValidationResult {
+  const errors: string[] = [];
+  const normalizedTitle = input.title.trim().replace(/\s+/g, " ");
+  const normalizedDetail = input.detail.trim().replace(/\s+/g, " ");
+
+  if (!input.studentName.trim()) {
+    errors.push("Student is required.");
+  }
+
+  if (!normalizedTitle) {
+    errors.push("Task title is required.");
+  }
+
+  if (normalizedTitle.length > mentorFollowUpTaskPolicy.maxTitleLength) {
+    errors.push(`Task title must be ${mentorFollowUpTaskPolicy.maxTitleLength} characters or fewer.`);
+  }
+
+  if (!input.dueDate.trim()) {
+    errors.push("Due date is required.");
+  }
+
+  if (!mentorFollowUpTaskPolicy.allowedPriorities.includes(input.priority)) {
+    errors.push("Task priority is not allowed.");
+  }
+
+  if (!normalizedDetail) {
+    errors.push("Task detail is required.");
+  }
+
+  if (normalizedDetail.length > mentorFollowUpTaskPolicy.maxDetailLength) {
+    errors.push(`Task detail must be ${mentorFollowUpTaskPolicy.maxDetailLength} characters or fewer.`);
+  }
+
+  if (errors.length > 0) {
+    return { allowed: false, errors: Array.from(new Set(errors)), trace: mentorFollowUpTaskPolicy.trace };
+  }
+
+  return { allowed: true, detail: normalizedDetail, title: normalizedTitle, trace: mentorFollowUpTaskPolicy.trace };
 }
 
 function getArtifactExtension(artifactName: string) {
@@ -691,6 +750,45 @@ export async function addMentorInteractionNote(input: MentorInteractionNoteInput
     [
       {
         event: "mentor.student_contacted",
+        actor: "mentor:Morgan",
+        subject: `student:${input.studentName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`
+      }
+    ]
+  );
+
+  return clonePlatformServerState(serverState);
+}
+
+export async function addMentorFollowUpTask(input: MentorFollowUpTaskInput) {
+  const validation = validateMentorFollowUpTask(input);
+
+  if (!validation.allowed) {
+    throw new Error(`Mentor follow-up task validation failed: ${validation.errors.join(" ")}`);
+  }
+
+  const timestamp = "2026-07-03T15:35:00Z";
+  const newTask: MentorFollowUpTask = {
+    id: `mentor-follow-up-${Date.parse(timestamp)}`,
+    studentName: input.studentName,
+    mentorName: "Morgan Lee",
+    title: validation.title,
+    detail: validation.detail,
+    dueDate: input.dueDate,
+    priority: input.priority,
+    status: mentorFollowUpTaskPolicy.defaultStatus,
+    source: "Mentor created",
+    createdAt: "2026-07-03 11:35 AM ET",
+    trace: "REQ-135:mentor-follow-up-tasks"
+  };
+
+  serverState = recordAuditEvents(
+    {
+      ...serverState,
+      mentorFollowUpTasks: [newTask, ...serverState.mentorFollowUpTasks]
+    },
+    [
+      {
+        event: "mentor.follow_up_task_created",
         actor: "mentor:Morgan",
         subject: `student:${input.studentName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`
       }

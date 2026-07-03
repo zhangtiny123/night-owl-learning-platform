@@ -2556,6 +2556,60 @@ export const mentorInteractionNoteTraceEvidence = [
   }
 ];
 
+export type MentorFollowUpTaskPriority = "Low" | "Medium" | "High";
+export type MentorFollowUpTaskStatus = "Open" | "In progress" | "Completed";
+
+export type MentorFollowUpTask = {
+  id: string;
+  studentName: string;
+  mentorName: string;
+  title: string;
+  detail: string;
+  dueDate: string;
+  priority: MentorFollowUpTaskPriority;
+  status: MentorFollowUpTaskStatus;
+  source: "Mentor created";
+  createdAt: string;
+  trace: "REQ-135:mentor-follow-up-tasks";
+};
+
+export const mentorFollowUpTaskPolicy = {
+  allowedPriorities: ["Low", "Medium", "High"] as const,
+  defaultStatus: "Open" as const,
+  maxTitleLength: 80,
+  maxDetailLength: 240,
+  trace: "REQ-135:follow-up-task-validation" as const
+};
+
+export const mentorFollowUpTasks: MentorFollowUpTask[] = [
+  {
+    id: "mentor-follow-up-avery-001",
+    studentName: "Avery Johnson",
+    mentorName: "Morgan Lee",
+    title: "Review revised failure-mode evidence",
+    detail: "Confirm the Cloud Architecture resubmission plan addresses data-tier recovery tradeoffs before the next evaluator cycle.",
+    dueDate: "2026-07-08",
+    priority: "High",
+    status: "Open",
+    source: "Mentor created",
+    createdAt: "2026-07-03 09:20 AM ET",
+    trace: "REQ-135:mentor-follow-up-tasks"
+  }
+];
+
+export const mentorFollowUpTaskTraceEvidence = [
+  {
+    capability: "Create mentor follow-up tasks",
+    evidence: "Mentor workbench includes an assigned-learner follow-up task form that records student, task title, due date, priority, detail, mentor, status, timestamp, and trace metadata.",
+    trace: "REQ-135:mentor-follow-up-tasks"
+  },
+  {
+    capability: "Follow-up task validation",
+    evidence: "Follow-up task creation requires a student, title, due date, priority, and concise task detail before the task is saved.",
+    trace: "REQ-135:follow-up-task-validation"
+  }
+];
+
 export const mentorGuidance = {
   degreeProgress: {
     completedCredits: progressSummary.completedCredits,
