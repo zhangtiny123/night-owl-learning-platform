@@ -5271,6 +5271,33 @@ export const focusStateTraceEvidence = [
   }
 ];
 
+export const accessiblePrimitiveTraceEvidence = [
+  {
+    primitive: "Dialogs",
+    implementation: "Radix Dialog",
+    evidence: "Mobile navigation uses the shared dialog primitive so the overlay exposes dialog semantics, accessible title and description, focus management, and escape/outside close behavior.",
+    trace: "REQ-216:dialog-primitive"
+  },
+  {
+    primitive: "Dropdowns and menus",
+    implementation: "Radix DropdownMenu",
+    evidence: "Menu-style disclosure controls use the shared dropdown menu primitive with menu, menu item, trigger, keyboard navigation, and dismissal semantics.",
+    trace: "REQ-216:dropdown-menu-primitive"
+  },
+  {
+    primitive: "Tabs",
+    implementation: "Radix Tabs",
+    evidence: "Assessment queues use the shared tabs primitive so tab lists, tab triggers, selected state, and panels follow keyboard-accessible tab semantics.",
+    trace: "REQ-216:tabs-primitive"
+  },
+  {
+    primitive: "Popovers",
+    implementation: "HTML popover primitive",
+    evidence: "Non-menu contextual disclosures use the shared popover wrapper with native popover toggling, dialog semantics for content, and explicit trigger-to-content targeting.",
+    trace: "REQ-216:popover-primitive"
+  }
+];
+
 export const academicActionAuditEvidence = [
   {
     actionGroup: "Assessment submission and results",

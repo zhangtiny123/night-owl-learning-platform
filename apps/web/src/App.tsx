@@ -59,6 +59,7 @@ import {
   accelerationDecisionTraceEvidence,
   activeCourseAssessmentTraceEvidence,
   accessibilityInclusiveDesignTraceEvidence,
+  accessiblePrimitiveTraceEvidence,
   analyticsHealth,
   academicReviewTraceEvidence,
   academicOperationsAdministrators,
@@ -291,7 +292,31 @@ import {
   type StructuredRubricScoreInput
 } from "./data/platformServerState";
 import { createNightOwlQueryClient } from "./queryClient";
-import { Alert, Badge, Button, Panel, ProgressBar, Skeleton, StatusState, Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogOverlay,
+  DialogPortal,
+  DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  Panel,
+  ProgressBar,
+  Skeleton,
+  StatusState,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger
+} from "./components/ui";
 import {
   canonicalEventToAuditLog,
   createCanonicalEvent,
@@ -867,65 +892,97 @@ function Sidebar({
 }) {
   return (
     <>
-      <button
-        aria-label="Close navigation overlay"
-        className={`fixed inset-0 z-30 bg-foreground/40 lg:hidden ${isOpen ? "block" : "hidden"}`}
-        onClick={onClose}
-        type="button"
-      />
-      <aside
-        aria-label="Primary"
-        className={`fixed inset-y-0 left-0 z-40 flex w-80 max-w-[86vw] flex-col border-r border-border bg-card px-4 py-5 transition-transform lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:translate-x-0 ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <GraduationCap aria-hidden="true" />
-            </div>
-            <div>
-              <p className="text-lg font-bold">Night Owl</p>
-              <p className="text-sm text-muted-foreground">Learning Platform</p>
-            </div>
+      <aside aria-label="Primary" className="sticky top-0 hidden h-screen w-80 flex-col border-r border-border bg-card px-4 py-5 lg:flex">
+        <SidebarContent currentPath={currentPath} idPrefix="desktop" onNavigate={onNavigate} />
+      </aside>
+      <Dialog onOpenChange={(open) => {
+        if (!open) {
+          onClose();
+        }
+      }} open={isOpen}>
+        <DialogPortal>
+          <DialogOverlay className="lg:hidden" />
+          <DialogContent
+            aria-describedby="mobile-navigation-description"
+            aria-labelledby="mobile-navigation-title"
+            className="inset-y-0 left-0 flex h-dvh w-80 max-w-[86vw] flex-col border-r border-border px-4 py-5 lg:hidden"
+          >
+            <DialogTitle className="sr-only" id="mobile-navigation-title">Primary navigation</DialogTitle>
+            <DialogDescription className="sr-only" id="mobile-navigation-description">
+              Role-aware links for moving between student, mentor, instructor, evaluator, support, author, and admin areas.
+            </DialogDescription>
+            <SidebarContent currentPath={currentPath} idPrefix="mobile" onClose={onClose} onNavigate={onNavigate} showClose />
+          </DialogContent>
+        </DialogPortal>
+      </Dialog>
+    </>
+  );
+}
+
+function SidebarContent({
+  currentPath,
+  idPrefix,
+  onClose,
+  onNavigate,
+  showClose = false
+}: {
+  currentPath: string;
+  idPrefix: string;
+  onClose?: () => void;
+  onNavigate: (path: string) => void;
+  showClose?: boolean;
+}) {
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <GraduationCap aria-hidden="true" />
           </div>
-          <Button aria-label="Close navigation" className="lg:hidden" onClick={onClose} variant="ghost">
+          <div>
+            <p className="text-lg font-bold">Night Owl</p>
+            <p className="text-sm text-muted-foreground">Learning Platform</p>
+          </div>
+        </div>
+        {showClose ? (
+          <Button aria-label="Close navigation" onClick={onClose} variant="ghost">
             <X size={18} aria-hidden="true" />
           </Button>
-        </div>
-        <nav className="mt-7 flex-1 space-y-6 overflow-y-auto pr-1" aria-label="Role-aware navigation">
-          {(Object.keys(roleNavigation) as Role[]).map((role) => (
-            <section aria-labelledby={`${role}-nav-heading`} key={role}>
-              <h2 className="px-3 text-xs font-bold uppercase tracking-normal text-muted-foreground" id={`${role}-nav-heading`}>
-                {roleLabels[role]}
-              </h2>
-              <div className="mt-2 space-y-1">
-                {roleNavigation[role].map((item) => {
-                  const Icon = item.icon;
-                  const active = isActivePath(currentPath, item.path);
-                  return (
-                    <a
-                      aria-current={active ? "page" : undefined}
-                      className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                        active ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                      }`}
-                      href={item.path}
-                      key={item.path}
-                      onClick={(event) => {
-                        event.preventDefault();
-                        onNavigate(item.path);
-                      }}
-                    >
-                      <Icon size={18} aria-hidden="true" />
-                      <span>{item.label}</span>
-                    </a>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
-        </nav>
-      </aside>
+        ) : null}
+      </div>
+      <nav className="mt-7 flex-1 space-y-6 overflow-y-auto pr-1" aria-label="Role-aware navigation">
+        {(Object.keys(roleNavigation) as Role[]).map((role) => (
+          <section aria-labelledby={`${idPrefix}-${role}-nav-heading`} key={role}>
+            <h2 className="px-3 text-xs font-bold uppercase tracking-normal text-muted-foreground" id={`${idPrefix}-${role}-nav-heading`}>
+              {roleLabels[role]}
+            </h2>
+            <div className="mt-2 space-y-1">
+              {roleNavigation[role].map((item) => {
+                const Icon = item.icon;
+                const active = isActivePath(currentPath, item.path);
+                return (
+                  <a
+                    aria-current={active ? "page" : undefined}
+                    className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      active ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    }`}
+                    href={item.path}
+                    key={item.path}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      onNavigate(item.path);
+                      onClose?.();
+                    }}
+                  >
+                    <Icon size={18} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      </nav>
     </>
   );
 }
@@ -971,10 +1028,30 @@ function TopNavigation({
               ))}
             </select>
           </label>
-          <Button aria-label="Notifications" variant="secondary">
-            <Bell size={16} aria-hidden="true" />
-            <span className="hidden sm:inline">Notifications</span>
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button aria-label="Notifications" variant="secondary">
+                <Bell size={16} aria-hidden="true" />
+                <span className="hidden sm:inline">Notifications</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" aria-label="Notifications menu">
+              <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem>
+                <CheckCircle2 size={16} aria-hidden="true" />
+                Assessment readiness updated
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <MessageSquare size={16} aria-hidden="true" />
+                Mentor check-in available
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <LifeBuoy size={16} aria-hidden="true" />
+                Support task due today
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </header>
@@ -1594,6 +1671,29 @@ function AccessibilityInclusiveDesignPanel() {
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <h4 className="font-semibold">{item.focusControl}</h4>
                 <Badge tone="info">{item.consistencyTarget}</Badge>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+      <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-216 accessible primitive trace evidence">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h3 className="font-bold">Accessible overlay and tab primitives</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Dialogs, dropdown menus, tabs, and popovers are routed through shared accessible primitives instead of custom interaction markup.
+            </p>
+          </div>
+          <Badge tone="success">Primitive-backed</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          {accessiblePrimitiveTraceEvidence.map((item) => (
+            <article className="rounded-md border border-border p-3" key={item.trace}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <h4 className="font-semibold">{item.primitive}</h4>
+                <Badge tone="info">{item.implementation}</Badge>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">{item.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>

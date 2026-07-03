@@ -1,6 +1,26 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Alert, Badge, Button, StatusState, Tabs, TabsList, TabsTrigger } from "./ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  StatusState,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger
+} from "./ui";
 
 describe("UI component variants", () => {
   it("uses CVA-backed variants for component visual states", () => {
@@ -14,6 +34,7 @@ describe("UI component variants", () => {
           <TabsList>
             <TabsTrigger value="ready">Ready</TabsTrigger>
           </TabsList>
+          <TabsContent value="ready">Ready queue</TabsContent>
         </Tabs>
       </div>
     );
@@ -23,5 +44,52 @@ describe("UI component variants", () => {
     expect(screen.getByRole("status", { name: /analytics degraded/i })).toHaveClass("border-warning/30");
     expect(screen.getByRole("alert", { name: /dashboard could not load/i })).toHaveClass("border-danger/30");
     expect(screen.getByRole("tab", { name: /ready/i })).toHaveClass("data-[state=active]:bg-card");
+  });
+
+  it("wraps dialogs in accessible primitives", () => {
+    render(
+      <Dialog open>
+        <DialogContent aria-describedby="primitive-dialog-description" aria-labelledby="primitive-dialog-title">
+          <DialogTitle id="primitive-dialog-title">Primitive dialog</DialogTitle>
+          <DialogDescription id="primitive-dialog-description">Dialog body</DialogDescription>
+        </DialogContent>
+      </Dialog>
+    );
+
+    expect(screen.getByRole("dialog", { name: /primitive dialog/i })).toBeInTheDocument();
+  });
+
+  it("wraps dropdown menus, tabs, and popovers in accessible primitives", async () => {
+    render(
+      <div>
+        <DropdownMenu modal={false} open>
+          <DropdownMenuTrigger asChild>
+            <Button>Open actions</Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent aria-label="Action menu">
+            <DropdownMenuItem>Review action</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Tabs defaultValue="ready">
+          <TabsList aria-label="Primitive tabs">
+            <TabsTrigger value="ready">Ready</TabsTrigger>
+          </TabsList>
+          <TabsContent value="ready">Ready panel</TabsContent>
+        </Tabs>
+        <Popover>
+          <PopoverTrigger popoverTarget="primitive-popover">More context</PopoverTrigger>
+          <PopoverContent aria-label="More context" id="primitive-popover">Popover body</PopoverContent>
+        </Popover>
+      </div>
+    );
+
+    expect(screen.getByRole("button", { name: /open actions/i })).toHaveAttribute("aria-haspopup", "menu");
+    expect(await screen.findByRole("menu", { name: /open actions/i })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /review action/i })).toBeInTheDocument();
+    expect(screen.getByRole("tablist", { name: /primitive tabs/i })).toBeInTheDocument();
+    expect(screen.getByRole("tabpanel")).toHaveTextContent(/ready panel/i);
+    expect(screen.getByRole("button", { name: /more context/i })).toHaveAttribute("aria-haspopup", "dialog");
+    expect(screen.getByRole("button", { name: /more context/i })).toHaveAttribute("popovertarget", "primitive-popover");
+    expect(screen.getByRole("dialog", { name: /more context/i })).toHaveAttribute("popover", "auto");
   });
 });

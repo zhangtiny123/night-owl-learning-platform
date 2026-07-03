@@ -5,6 +5,7 @@ import {
   accelerationDecisionTraceEvidence,
   activeCourseAssessmentTraceEvidence,
   accessibilityInclusiveDesignTraceEvidence,
+  accessiblePrimitiveTraceEvidence,
   academicReviewTraceEvidence,
   auditEvents,
   academicActionAuditEvidence,
@@ -2166,6 +2167,31 @@ describe("App", () => {
     expect(wcagEvidence.getByText("REQ-213:student-course-plan-wcag-aa")).toBeInTheDocument();
     expect(wcagEvidence.getByText("REQ-213:student-assessment-support-wcag-aa")).toBeInTheDocument();
     expect(wcagEvidence.getAllByText("WCAG 2.2 AA").length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("traces accessible primitives for dialogs, dropdowns, menus, tabs, and popovers for REQ-216", () => {
+    expect(accessiblePrimitiveTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-216:dialog-primitive",
+      "REQ-216:dropdown-menu-primitive",
+      "REQ-216:tabs-primitive",
+      "REQ-216:popover-primitive"
+    ]);
+    expect(accessiblePrimitiveTraceEvidence.every((item) => (
+      item.implementation.length > 0 &&
+      item.evidence.length > 0
+    ))).toBe(true);
+
+    render(<App />);
+
+    const primitiveEvidence = within(screen.getByRole("region", { name: /REQ-216 accessible primitive trace evidence/i }));
+    expect(primitiveEvidence.getByRole("heading", { name: /accessible overlay and tab primitives/i })).toBeInTheDocument();
+    expect(primitiveEvidence.getByText(/dialogs, dropdown menus, tabs, and popovers are routed through shared accessible primitives/i)).toBeInTheDocument();
+    expect(primitiveEvidence.getByText("REQ-216:dialog-primitive")).toBeInTheDocument();
+    expect(primitiveEvidence.getByText("REQ-216:dropdown-menu-primitive")).toBeInTheDocument();
+    expect(primitiveEvidence.getByText("REQ-216:tabs-primitive")).toBeInTheDocument();
+    expect(primitiveEvidence.getByText("REQ-216:popover-primitive")).toBeInTheDocument();
+
+    expect(screen.getByRole("button", { name: /notifications/i })).toHaveAttribute("aria-haspopup", "menu");
   });
 
   it("renders staff filters, scoped context, and admin-only health and audit panels", async () => {

@@ -108,6 +108,21 @@ test("student dashboard exposes REQ-215 visible and consistent focus states", as
   }
 });
 
+test("student dashboard exposes REQ-216 accessible primitive evidence", async ({ page }) => {
+  await page.goto("/");
+
+  const primitiveEvidence = page.getByRole("region", { name: /REQ-216 accessible primitive trace evidence/i });
+  await expect(primitiveEvidence).toBeVisible();
+  await expect(primitiveEvidence).toContainText("REQ-216:dialog-primitive");
+  await expect(primitiveEvidence).toContainText("REQ-216:dropdown-menu-primitive");
+  await expect(primitiveEvidence).toContainText("REQ-216:tabs-primitive");
+  await expect(primitiveEvidence).toContainText("REQ-216:popover-primitive");
+
+  await page.getByRole("button", { name: /notifications/i }).click();
+  await expect(page.getByRole("menu", { name: /notifications/i })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /assessment readiness updated/i })).toBeVisible();
+});
+
 async function getVisibleFocusStyle(target: Locator) {
   await target.focus();
   await expect(target).toBeFocused();
