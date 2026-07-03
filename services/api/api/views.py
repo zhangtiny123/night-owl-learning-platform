@@ -607,6 +607,7 @@ class AssessmentResultIngestionView(views.APIView):
         evidence = result["evidence"]
         coaching_report = result["coaching_report"]
         submission_version = result["submission_version"]
+        raw_event = result["raw_event"]
         return Response(
             {
                 "attempt_id": attempt.pk,
@@ -648,6 +649,13 @@ class AssessmentResultIngestionView(views.APIView):
                     "source_ref": submission_version.source_ref,
                     "artifact_refs": submission_version.artifact_refs,
                     "trace": submission_version.trace,
+                },
+                "raw_event_store": {
+                    "id": raw_event.pk,
+                    "event_id": str(raw_event.event_id),
+                    "event_type": raw_event.event_type,
+                    "storage": "append_only_learning_event_store",
+                    "trace": raw_event.payload["trace"],
                 },
                 "trace": result["trace"],
             },

@@ -24,6 +24,7 @@ from .models import (
     DegreePlan,
     DegreePlanItem,
     Evidence,
+    LearningEvent,
     LearningUnit,
     MasteryEvidenceTrailEntry,
     Program,
@@ -1136,8 +1137,17 @@ class AssessmentResultIngestionTests(TestCase):
                 "REQ-122:competency-improvement-areas;"
                 "REQ-123:coaching-report-recommendations;"
                 "REQ-126:coaching-report-generation-source;"
-                "REQ-154:evaluator-result-outcomes"
+                "REQ-154:evaluator-result-outcomes;"
+                "REQ-195:append-only-raw-event-store"
             ),
+        )
+        self.assertEqual(
+            response.json()["raw_event_store"]["storage"],
+            "append_only_learning_event_store",
+        )
+        self.assertEqual(
+            response.json()["raw_event_store"]["trace"],
+            "REQ-195:append-only-raw-event-store",
         )
         self.assertEqual(response.json()["authenticity_method"], "signed_payload")
         self.assertEqual(
@@ -1204,10 +1214,21 @@ class AssessmentResultIngestionTests(TestCase):
         evidence = Evidence.objects.get(attempt=self.attempt)
         coaching_report = CoachingReport.objects.get(attempt=self.attempt)
         audit_event = AuditEvent.objects.get(correlation_id="vendor-result-1042")
+        raw_event = LearningEvent.objects.get(correlation_id="vendor-result-1042")
         mastery_entry = MasteryEvidenceTrailEntry.objects.get(correlation_id="vendor-result-1042")
         submission_version = SubmissionVersion.objects.get(correlation_id="vendor-result-1042")
         self.degree_plan_item.refresh_from_db()
 
+        self.assertEqual(response.json()["raw_event_store"]["id"], raw_event.pk)
+        self.assertEqual(response.json()["raw_event_store"]["event_id"], str(raw_event.event_id))
+        self.assertEqual(raw_event.event_type, "assessment.result.raw_received")
+        self.assertEqual(raw_event.actor_id, "vendor:evaluator-42")
+        self.assertEqual(raw_event.subject_id, f"assessment-attempt:{self.attempt.pk}")
+        self.assertEqual(raw_event.source_service, "assessment-vendor")
+        self.assertEqual(raw_event.schema_version, "1.0.0")
+        self.assertEqual(raw_event.payload["raw_event"]["source_ref"], "VENDOR-RESULT-1042")
+        self.assertEqual(raw_event.payload["raw_event"]["result_state"], "passed")
+        self.assertEqual(raw_event.payload["trace"], "REQ-195:append-only-raw-event-store")
         self.assertEqual(self.attempt.state, AssessmentAttemptState.PASSED)
         self.assertEqual(self.attempt.result_source, "assessment-vendor")
         self.assertEqual(str(self.attempt.normalized_score), "87.50")
@@ -1238,6 +1259,10 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(
             audit_event.new_state["submission_version"]["trace"],
             "REQ-117:submission-version-history",
+        )
+        self.assertEqual(
+            audit_event.new_state["raw_event_store"],
+            response.json()["raw_event_store"],
         )
         self.assertEqual(audit_event.new_state["normalized_score"], "87.50")
         self.assertEqual(audit_event.new_state["result_status"], "passed")
@@ -1274,6 +1299,44 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(submission_version.source_ref, "VENDOR-RESULT-1042")
         self.assertEqual(submission_version.result_state, "passed")
         self.assertEqual(submission_version.trace, "REQ-117:submission-version-history")
+
+    def test_raw_learning_events_are_append_only(self):
+        raw_event = LearningEvent.objects.create(
+            event_id="b2b0c154-3d5f-4538-8208-ece70bcf4d71",
+            event_type="assessment.result.raw_received",
+            actor_id="vendor:evaluator-42",
+            subject_id=f"assessment-attempt:{self.attempt.pk}",
+            occurred_at=timezone.now(),
+            source_service="assessment-vendor",
+            correlation_id="vendor-result-append-only",
+            payload={
+                "raw_event": {"source_ref": "VENDOR-RESULT-APPEND-ONLY"},
+                "trace": "REQ-195:append-only-raw-event-store",
+            },
+        )
+
+        raw_event.payload = {"raw_event": {"source_ref": "changed"}}
+
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Raw learning events are append-only and cannot be updated.",
+        ):
+            raw_event.save()
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Raw learning events are append-only and cannot be updated.",
+        ):
+            LearningEvent.objects.filter(pk=raw_event.pk).update(event_type="changed")
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Raw learning events are append-only and cannot be deleted.",
+        ):
+            raw_event.delete()
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Raw learning events are append-only and cannot be deleted.",
+        ):
+            LearningEvent.objects.filter(pk=raw_event.pk).delete()
 
     def test_passed_result_updates_relevant_competencies_without_completing_partial_course(self):
         secondary_competency = Competency.objects.create(

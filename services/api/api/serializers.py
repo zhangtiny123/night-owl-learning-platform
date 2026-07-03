@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+import uuid
 
 from django.conf import settings
 from django.utils import timezone
@@ -20,6 +21,7 @@ from .models import (
     DegreePlan,
     DegreePlanItem,
     Evidence,
+    LearningEvent,
     LearningUnit,
     MasteryEvidenceTrailEntry,
     Program,
@@ -575,6 +577,20 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         source_ref = validated_data.get("source_ref") or f"assessment-result:{attempt.pk}"
         authenticity = validated_data["authenticity"]
         result_recorded_at = timezone.now()
+        raw_event = LearningEvent.objects.create(
+            event_id=uuid.uuid4(),
+            event_type="assessment.result.raw_received",
+            actor_id=validated_data["actor_id"],
+            subject_id=f"assessment-attempt:{attempt.pk}",
+            occurred_at=result_recorded_at,
+            source_service=validated_data["source_system"],
+            correlation_id=validated_data["correlation_id"],
+            schema_version="1.0.0",
+            payload={
+                "raw_event": self.initial_data,
+                "trace": "REQ-195:append-only-raw-event-store",
+            },
+        )
 
         attempt.state = self.RESULT_TO_ATTEMPT_STATE[result_state]
         attempt.result_source = validated_data["source_system"]
@@ -712,12 +728,19 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                     "trace": submission_version.trace,
                 },
                 "competency_evidence_update": competency_evidence_update,
+                "raw_event_store": {
+                    "id": raw_event.pk,
+                    "event_id": str(raw_event.event_id),
+                    "event_type": raw_event.event_type,
+                    "storage": "append_only_learning_event_store",
+                    "trace": raw_event.payload["trace"],
+                },
             },
             reason=(
                 "Assessment result ingested after authenticity verification, coaching report "
                 "upsert, competency evidence update after final evaluation, course completion "
                 "evaluation, and unsuccessful result workflow evaluation while preserving the "
-                "submission version history."
+                "submission version history and raw event store."
             ),
         )
 
@@ -740,6 +763,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "course_completion": course_completion,
             "mastery_entries": mastery_entries,
             "submission_version": submission_version,
+            "raw_event": raw_event,
             "authenticity": authenticity,
             "competency_evidence_update": competency_evidence_update,
             "trace": (
@@ -752,7 +776,8 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "REQ-122:competency-improvement-areas;"
                 "REQ-123:coaching-report-recommendations;"
                 "REQ-126:coaching-report-generation-source;"
-                "REQ-154:evaluator-result-outcomes"
+                "REQ-154:evaluator-result-outcomes;"
+                "REQ-195:append-only-raw-event-store"
             ),
         }
 

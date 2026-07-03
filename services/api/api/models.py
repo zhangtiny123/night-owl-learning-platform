@@ -443,7 +443,17 @@ class MasteryEvidenceTrailEntry(models.Model):
         return hashlib.sha256(encoded_payload).hexdigest()
 
 
+class AppendOnlyLearningEventQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError("Raw learning events are append-only and cannot be updated.")
+
+    def delete(self):
+        raise ValidationError("Raw learning events are append-only and cannot be deleted.")
+
+
 class LearningEvent(models.Model):
+    objects = AppendOnlyLearningEventQuerySet.as_manager()
+
     event_id = models.UUIDField(unique=True)
     event_type = models.CharField(max_length=120)
     actor_id = models.CharField(max_length=120)
@@ -453,6 +463,14 @@ class LearningEvent(models.Model):
     correlation_id = models.CharField(max_length=120)
     schema_version = models.CharField(max_length=20, default="1.0.0")
     payload = models.JSONField(default=dict, blank=True)
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError("Raw learning events are append-only and cannot be updated.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Raw learning events are append-only and cannot be deleted.")
 
 
 class AuditEvent(models.Model):
