@@ -169,6 +169,7 @@ import {
   validateSelfEnrollmentRequest,
   type AccelerationDecision,
   type AccelerationRequest,
+  type AssessmentArtifactUploadRequest,
   type DegreePlanChangeRecord,
   type PlatformServerState
 } from "./data/platformServerState";
@@ -359,6 +360,10 @@ function isActivePath(path: string, itemPath: string) {
   return path.startsWith(`${itemPath}/`);
 }
 
+function getSelectedArtifactNames(files: FileList | null) {
+  return Array.from(files ?? []).map((file) => file.name).filter(Boolean);
+}
+
 export function App() {
   const queryClient = useMemo(() => createNightOwlQueryClient(), []);
 
@@ -476,8 +481,8 @@ function AppWorkspace() {
     navigate(defaultPathByRole[role]);
   }
 
-  function submitAssessmentArtifacts(submissionId: string) {
-    submitAssessmentMutation.mutate(submissionId);
+  function submitAssessmentArtifacts(request: AssessmentArtifactUploadRequest) {
+    submitAssessmentMutation.mutate(request);
   }
 
   function requestAcceleration(courseId: string) {
@@ -716,7 +721,7 @@ function Workspace({
   onNavigate: (path: string) => void;
   onRequestAcceleration: (courseId: string) => void;
   requestedAccelerationCourseIds: string[];
-  onSubmitAssessment: (submissionId: string) => void;
+  onSubmitAssessment: (request: AssessmentArtifactUploadRequest) => void;
   role: Role;
   submissions: AssessmentSubmission[];
 }) {
@@ -773,7 +778,7 @@ function StudentWorkspace({
   onEmitLearningEvent: (input: LearningActivityEventInput) => void;
   onNavigate: (path: string) => void;
   onRequestAcceleration: (courseId: string) => void;
-  onSubmitAssessment: (submissionId: string) => void;
+  onSubmitAssessment: (request: AssessmentArtifactUploadRequest) => void;
   submissions: AssessmentSubmission[];
 }) {
   const selectedCourseId = currentPath.match(/^\/student\/courses\/([^/]+)/)?.[1];
@@ -4368,7 +4373,7 @@ function AssessmentCenter({
   submissions
 }: {
   fullPage?: boolean;
-  onSubmitAssessment: (submissionId: string) => void;
+  onSubmitAssessment: (request: AssessmentArtifactUploadRequest) => void;
   submissions: AssessmentSubmission[];
 }) {
   const activeSubmission = submissions[0];
@@ -4720,12 +4725,12 @@ function AssessmentCenter({
             <AssessmentItem assessment={assessment} key={assessment.id} onSchedule={handleScheduleAssessment} />
           ))}
           {activeSubmission ? (
-            <StudentSubmissionCard onSubmitAssessment={onSubmitAssessment} submission={activeSubmission} />
+            <StudentSubmissionCard instanceId="ready" onSubmitAssessment={onSubmitAssessment} submission={activeSubmission} />
           ) : null}
         </TabsContent>
         <TabsContent className="space-y-4" value="submitted">
           {submissions.map((submission) => (
-            <StudentSubmissionCard onSubmitAssessment={onSubmitAssessment} submission={submission} key={submission.id} />
+            <StudentSubmissionCard instanceId="submitted" onSubmitAssessment={onSubmitAssessment} submission={submission} key={submission.id} />
           ))}
         </TabsContent>
         <TabsContent className="space-y-4" value="errors">
@@ -4772,14 +4777,21 @@ function PerformanceAssessmentWorkflowStepCard({
   step,
   submission
 }: {
-  onSubmitAssessment: (submissionId: string) => void;
+  onSubmitAssessment: (request: AssessmentArtifactUploadRequest) => void;
   step: (typeof performanceAssessmentWorkflowSteps)[number];
   submission?: AssessmentSubmission;
 }) {
+  const [selectedArtifactNames, setSelectedArtifactNames] = useState<string[]>([]);
   const isSubmitStep = step.id === "performance-artifact-package";
   const artifactCount = submission?.artifacts.length ?? 0;
-  const isSubmitted = Boolean(submission?.artifacts.includes("implementation-evidence.zip"));
+  const hasSelectedArtifacts = selectedArtifactNames.length > 0;
+  const isSubmitted = Boolean(
+    submission &&
+    hasSelectedArtifacts &&
+    selectedArtifactNames.every((artifactName) => submission.artifacts.includes(artifactName))
+  );
   const status = isSubmitted && isSubmitStep ? "Routed" : step.status;
+  const uploadInputId = `${step.id}-artifact-upload`;
 
   return (
     <article className="rounded-md bg-muted/60 p-3" aria-labelledby={`${step.id}-heading`}>
@@ -4811,15 +4823,28 @@ function PerformanceAssessmentWorkflowStepCard({
       <p className="mt-3 text-sm text-muted-foreground">{step.evidence}</p>
       <Badge className="mt-3" tone="info">{step.trace}</Badge>
       {isSubmitStep && submission ? (
-        <Button
-          className="mt-3 w-full"
-          disabled={isSubmitted}
-          onClick={() => onSubmitAssessment(submission.id)}
-          variant={isSubmitted ? "secondary" : "primary"}
-        >
-          <ClipboardCheck size={16} aria-hidden="true" />
-          {isSubmitted ? `Artifact package submitted (${artifactCount})` : "Submit performance artifacts"}
-        </Button>
+        <div className="mt-3 grid gap-2">
+          <label className="text-sm font-semibold" htmlFor={uploadInputId}>Assessment artifacts</label>
+          <input
+            className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            id={uploadInputId}
+            multiple
+            onChange={(event) => setSelectedArtifactNames(getSelectedArtifactNames(event.target.files))}
+            type="file"
+          />
+          {hasSelectedArtifacts ? (
+            <p className="text-sm text-muted-foreground">Selected: {selectedArtifactNames.join(", ")}</p>
+          ) : null}
+          <Button
+            className="w-full"
+            disabled={!hasSelectedArtifacts || isSubmitted}
+            onClick={() => onSubmitAssessment({ artifactNames: selectedArtifactNames, submissionId: submission.id })}
+            variant={isSubmitted ? "secondary" : "primary"}
+          >
+            <ClipboardCheck size={16} aria-hidden="true" />
+            {isSubmitted ? `Artifact package submitted (${artifactCount})` : "Submit performance artifacts"}
+          </Button>
+        </div>
       ) : null}
     </article>
   );
@@ -5075,12 +5100,19 @@ function AssessmentAccessValidationCard({
 }
 
 function StudentSubmissionCard({
+  instanceId,
   onSubmitAssessment,
   submission
 }: {
-  onSubmitAssessment: (submissionId: string) => void;
+  instanceId: string;
+  onSubmitAssessment: (request: AssessmentArtifactUploadRequest) => void;
   submission: AssessmentSubmission;
 }) {
+  const [selectedArtifactNames, setSelectedArtifactNames] = useState<string[]>([]);
+  const hasSelectedArtifacts = selectedArtifactNames.length > 0;
+  const isSubmitted = hasSelectedArtifacts && selectedArtifactNames.every((artifactName) => submission.artifacts.includes(artifactName));
+  const uploadInputId = `${submission.id}-${instanceId}-artifact-upload`;
+
   return (
     <article className="rounded-md border border-border p-3" aria-labelledby={`${submission.id}-center-heading`}>
       <div className="flex items-center justify-between gap-2">
@@ -5099,8 +5131,23 @@ function StudentSubmissionCard({
         </div>
       </dl>
       <div className="mt-3 grid gap-2">
-        <Button onClick={() => onSubmitAssessment(submission.id)} variant="secondary">
-          <ClipboardCheck size={16} aria-hidden="true" />Submit artifacts
+        <label className="text-sm font-semibold" htmlFor={uploadInputId}>Assessment artifacts</label>
+        <input
+          className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          id={uploadInputId}
+          multiple
+          onChange={(event) => setSelectedArtifactNames(getSelectedArtifactNames(event.target.files))}
+          type="file"
+        />
+        {hasSelectedArtifacts ? (
+          <p className="text-sm text-muted-foreground">Selected: {selectedArtifactNames.join(", ")}</p>
+        ) : null}
+        <Button
+          disabled={!hasSelectedArtifacts || isSubmitted}
+          onClick={() => onSubmitAssessment({ artifactNames: selectedArtifactNames, submissionId: submission.id })}
+          variant={isSubmitted ? "secondary" : "primary"}
+        >
+          <ClipboardCheck size={16} aria-hidden="true" />{isSubmitted ? "Artifacts submitted" : "Submit artifacts"}
         </Button>
         <Button variant="secondary">
           <FileText size={16} aria-hidden="true" />View feedback

@@ -547,9 +547,22 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(performanceWorkflow).toContainText("REQ-108:evaluator-routing");
   await expect(performanceWorkflow).toContainText("REQ-108:rubric-review");
   await expect(performanceWorkflow).toContainText("REQ-108:result-posting");
+  await performanceWorkflow.getByLabel(/assessment artifacts/i).setInputFiles([
+    {
+      buffer: Buffer.from("diagram"),
+      mimeType: "application/zip",
+      name: "implementation-evidence.zip"
+    },
+    {
+      buffer: Buffer.from("runbook"),
+      mimeType: "application/pdf",
+      name: "operations-runbook.pdf"
+    }
+  ]);
   await performanceWorkflow.getByRole("button", { name: /submit performance artifacts/i }).click();
   await expect(performanceWorkflow.getByRole("button", { name: /artifact package submitted/i })).toBeDisabled();
   await expect(performanceWorkflow).toContainText("implementation-evidence.zip");
+  await expect(performanceWorkflow).toContainText("operations-runbook.pdf");
   await expect(performanceWorkflow).toContainText("competency.state_changed");
   const policyRequests = center.getByRole("region", { name: /REQ-093 retake and appeal policy requests/i });
   await expect(policyRequests).toContainText("Retake and appeal requests");
@@ -578,6 +591,7 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-097:objective-assessment-audit-linkage");
   await expect(center).toContainText("REQ-108:performance-assessment-workflow");
   await expect(center).toContainText("REQ-108:performance-assessment-audit-linkage");
+  await expect(center).toContainText("REQ-109:multi-artifact-upload");
   await expect(center).toContainText("REQ-093:policy-permitted-retake");
   await expect(center).toContainText("REQ-093:policy-permitted-appeal");
   const accessValidations = center.getByRole("region", { name: /REQ-099 assessment access validations/i });
@@ -603,19 +617,47 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("Mentor blocker clearance");
 
   await center.getByRole("tab", { name: /ready/i }).click();
+  await center.locator("input[type='file'][id$='-ready-artifact-upload']").setInputFiles([
+    {
+      buffer: Buffer.from("diagram"),
+      mimeType: "application/zip",
+      name: "implementation-evidence.zip"
+    },
+    {
+      buffer: Buffer.from("notes"),
+      mimeType: "application/pdf",
+      name: "deployment-notes.pdf"
+    }
+  ]);
   await center.getByRole("button", { name: /submit artifacts/i }).click();
   await expect(center).toContainText("implementation-evidence.zip");
+  await expect(center).toContainText("deployment-notes.pdf");
   await expect(center).toContainText("competency.state_changed");
   await expect(center).toContainText("REQ-090:performance-artifact-submission");
+  await expect(center).toContainText("REQ-109:multi-artifact-upload");
   await expect(center).toContainText("REQ-090:submission-audit-trail");
 });
 
 test("assessment submission and evaluator rubric finalization update audit trail", async ({ page }) => {
   await page.goto("/");
+  await page.locator("input[type='file'][id$='-ready-artifact-upload']").setInputFiles([
+    {
+      buffer: Buffer.from("diagram"),
+      mimeType: "application/zip",
+      name: "implementation-evidence.zip"
+    },
+    {
+      buffer: Buffer.from("notes"),
+      mimeType: "application/pdf",
+      name: "deployment-notes.pdf"
+    }
+  ]);
   await page.getByRole("button", { name: /submit artifacts/i }).first().click();
   await expect(page.getByText(/implementation-evidence.zip/i)).toBeVisible();
+  await expect(page.getByText(/deployment-notes.pdf/i).first()).toBeVisible();
   await expect(page.getByText(/competency.state_changed/i).first()).toBeVisible();
   await expect(page.getByText("REQ-090:performance-artifact-submission").first()).toBeVisible();
+  await expect(page.getByText("REQ-109:multi-artifact-upload").first()).toBeVisible();
 
   await page.getByRole("button", { name: /^evaluator$/i }).click();
   await expect(page.getByRole("heading", { name: /performance assessment rubric review/i })).toBeVisible();

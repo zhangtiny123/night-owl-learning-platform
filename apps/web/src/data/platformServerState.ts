@@ -58,6 +58,11 @@ export type PlatformServerState = {
   submissions: AssessmentSubmission[];
 };
 
+export type AssessmentArtifactUploadRequest = {
+  artifactNames: string[];
+  submissionId: string;
+};
+
 export type SelfEnrollmentValidationResult =
   | { allowed: true; courseId: string }
   | { allowed: false; courseId: string; violations: SelfEnrollmentPolicyViolation[] };
@@ -245,7 +250,13 @@ export function validateSelfEnrollmentRequest(courseId: string): SelfEnrollmentV
   return { allowed: false, courseId, violations };
 }
 
-export async function submitAssessmentArtifacts(submissionId: string) {
+export async function submitAssessmentArtifacts({ artifactNames, submissionId }: AssessmentArtifactUploadRequest) {
+  const uploadedArtifactNames = Array.from(new Set(artifactNames.map((name) => name.trim()).filter(Boolean)));
+
+  if (uploadedArtifactNames.length === 0) {
+    throw new Error("At least one assessment artifact is required.");
+  }
+
   serverState = recordAuditEvents(
     {
       ...serverState,
@@ -256,7 +267,7 @@ export async function submitAssessmentArtifacts(submissionId: string) {
               status: "Ready for Evaluation",
               courseState: "Assessment in Progress",
               submittedAt: "2026-07-02 11:04 AM ET",
-              artifacts: Array.from(new Set([...record.artifacts, "implementation-evidence.zip"])),
+              artifacts: Array.from(new Set([...record.artifacts, ...uploadedArtifactNames])),
               competencyEvidence: record.competencyEvidence.map((evidence) => ({ ...evidence, state: "Under Review" })),
               auditTrail: Array.from(new Set([...record.auditTrail, "assessment.submitted", "competency.state_changed"]))
             }

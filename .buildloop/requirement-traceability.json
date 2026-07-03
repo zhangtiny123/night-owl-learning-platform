@@ -259,6 +259,21 @@
       ]
     },
     {
+      "id": "REQ-109",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "user can upload one or more assessment artifacts.",
+      "coverage": [
+        "apps/web/src/data/platformServerState.ts#submitAssessmentArtifacts",
+        "apps/web/src/data/mockPlatform.ts#assessmentArtifactSubmissionTraceEvidence",
+        "apps/web/src/App.tsx#AssessmentCenter",
+        "apps/web/src/App.tsx#StudentSubmissionCard",
+        "apps/web/src/App.tsx#PerformanceAssessmentWorkflowStepCard",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts"
+      ]
+    },
+    {
       "id": "REQ-088",
       "category": "workflow",
       "priority": "P1",

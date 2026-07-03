@@ -1580,16 +1580,27 @@ describe("App", () => {
   it("supports artifact submission and evaluator finalization audit trails", async () => {
     expect(assessmentArtifactSubmissionTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-090:performance-artifact-submission",
+      "REQ-109:multi-artifact-upload",
       "REQ-090:submission-audit-trail"
     ]);
 
     render(<App />);
 
     expect(screen.getByRole("heading", { name: /assessment center/i })).toBeInTheDocument();
+    fireEvent.change(screen.getAllByLabelText(/assessment artifacts/i)[0], {
+      target: {
+        files: [
+          new File(["diagram"], "implementation-evidence.zip", { type: "application/zip" }),
+          new File(["notes"], "deployment-notes.pdf", { type: "application/pdf" })
+        ]
+      }
+    });
     fireEvent.click(screen.getAllByRole("button", { name: /submit artifacts/i })[0]);
     expect(await screen.findByText(/implementation-evidence.zip/i)).toBeInTheDocument();
+    expect(await screen.findByText(/deployment-notes.pdf/i)).toBeInTheDocument();
     expect(screen.getAllByText(/competency.state_changed/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-090:performance-artifact-submission/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-109:multi-artifact-upload/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-090:submission-audit-trail/i).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
@@ -1848,9 +1859,18 @@ describe("App", () => {
     expect(performanceWorkflow.getByText("REQ-108:evaluator-routing")).toBeInTheDocument();
     expect(performanceWorkflow.getByText("REQ-108:rubric-review")).toBeInTheDocument();
     expect(performanceWorkflow.getByText("REQ-108:result-posting")).toBeInTheDocument();
+    fireEvent.change(performanceWorkflow.getByLabelText(/assessment artifacts/i), {
+      target: {
+        files: [
+          new File(["diagram"], "implementation-evidence.zip", { type: "application/zip" }),
+          new File(["runbook"], "operations-runbook.pdf", { type: "application/pdf" })
+        ]
+      }
+    });
     fireEvent.click(performanceWorkflow.getByRole("button", { name: /submit performance artifacts/i }));
     expect(await performanceWorkflow.findByRole("button", { name: /artifact package submitted/i })).toBeDisabled();
     expect(performanceWorkflow.getAllByText(/implementation-evidence\.zip/i).length).toBeGreaterThan(0);
+    expect(performanceWorkflow.getAllByText(/operations-runbook\.pdf/i).length).toBeGreaterThan(0);
     expect(performanceWorkflow.getAllByText(/competency\.state_changed/i).length).toBeGreaterThan(0);
     expect(center.getByText("REQ-108:performance-assessment-workflow")).toBeInTheDocument();
     expect(center.getByText("REQ-108:performance-assessment-audit-linkage")).toBeInTheDocument();

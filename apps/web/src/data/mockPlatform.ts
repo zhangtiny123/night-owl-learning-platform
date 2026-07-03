@@ -1828,7 +1828,7 @@ export const performanceAssessmentWorkflowSteps: PerformanceAssessmentWorkflowSt
     status: "Packaged",
     studentAction: "Attach the final artifact package and submit it for evaluator review.",
     systemRecord: "assessment.submitted records submittedAt, artifacts, competency records, and audit trail entries.",
-    evidence: "The student-facing submission card adds implementation-evidence.zip and records competency.state_changed when artifacts are submitted.",
+    evidence: "The student-facing submission card accepts one or more selected artifact files and records competency.state_changed when artifacts are submitted.",
     trace: "REQ-108:artifact-submission"
   },
   {
@@ -2021,8 +2021,13 @@ export const assessmentPolicyRuleTraceEvidence = [
 export const assessmentArtifactSubmissionTraceEvidence = [
   {
     capability: "Performance artifact submission",
-    evidence: "Assessment Center lets the student upload a performance assessment artifact package, then updates the submission status, submitted artifact list, and evaluator-ready queue state.",
+    evidence: "Assessment Center lets the student upload one or more performance assessment artifacts, then updates the submission status, submitted artifact list, and evaluator-ready queue state.",
     trace: "REQ-090:performance-artifact-submission"
+  },
+  {
+    capability: "Multiple assessment artifact upload",
+    evidence: "Assessment Center and the performance workflow accept a multi-file artifact upload and persist every selected artifact name on the assessment submission.",
+    trace: "REQ-109:multi-artifact-upload"
   },
   {
     capability: "Submission audit trail",
