@@ -487,11 +487,13 @@ class AssessmentResultIngestionView(views.APIView):
                 "course_completion": result["course_completion"],
                 "coaching_report": {
                     "id": coaching_report.pk,
+                    "source_attempt_id": coaching_report.attempt_id,
                     "summary": coaching_report.summary,
                     "strengths": coaching_report.strengths,
                     "improvement_areas": coaching_report.improvement_areas,
                     "next_steps": coaching_report.next_steps,
                     "recommendations": coaching_report.recommendations,
+                    "generated_at": coaching_report.generated_at.isoformat(),
                     "trace": coaching_report.trace,
                     "updated_at": coaching_report.updated_at.isoformat(),
                 },

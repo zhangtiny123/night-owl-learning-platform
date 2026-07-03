@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+from datetime import datetime, timedelta
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -757,6 +758,8 @@ class EvidenceReviewTests(TestCase):
                 self.assertEqual(coaching_report["improvement_areas"], ["Document tradeoffs"])
                 self.assertEqual(coaching_report["next_steps"], ["Resubmit updated architecture evidence."])
                 self.assertEqual(coaching_report["recommendations"][0]["type"], "learning_unit")
+                self.assertEqual(coaching_report["source_attempt_id"], self.attempt.pk)
+                self.assertIsNotNone(coaching_report["generated_at"])
                 self.assertEqual(coaching_report["trace"], "REQ-105:coaching-report-upsert")
 
     def test_student_cannot_access_evidence_review(self):
@@ -880,7 +883,8 @@ class AssessmentResultIngestionTests(TestCase):
                 "REQ-117:submission-version-history;"
                 "REQ-119:competency-evidence-final-evaluation-update;"
                 "REQ-122:competency-improvement-areas;"
-                "REQ-123:coaching-report-recommendations"
+                "REQ-123:coaching-report-recommendations;"
+                "REQ-126:coaching-report-generation-source"
             ),
         )
         self.assertEqual(response.json()["authenticity_method"], "signed_payload")
@@ -934,6 +938,8 @@ class AssessmentResultIngestionTests(TestCase):
             response.json()["coaching_report"]["trace"],
             "REQ-105:coaching-report-upsert",
         )
+        self.assertEqual(response.json()["coaching_report"]["source_attempt_id"], self.attempt.pk)
+        self.assertIsNotNone(response.json()["coaching_report"]["generated_at"])
         self.assertIn("assessment passed", response.json()["coaching_report"]["summary"])
         self.assertEqual(response.json()["coaching_report"]["strengths"], ["Document tradeoffs"])
         self.assertEqual(response.json()["coaching_report"]["improvement_areas"], [])
@@ -995,10 +1001,17 @@ class AssessmentResultIngestionTests(TestCase):
         )
         self.assertEqual(audit_event.previous_state["coaching_report"], None)
         self.assertEqual(
+            audit_event.new_state["coaching_report"]["source_attempt_id"],
+            self.attempt.pk,
+        )
+        self.assertIsNotNone(audit_event.new_state["coaching_report"]["generated_at"])
+        self.assertEqual(
             audit_event.new_state["coaching_report"]["trace"],
             "REQ-105:coaching-report-upsert",
         )
         self.assertEqual(coaching_report.result_state, AssessmentAttemptState.PASSED)
+        self.assertEqual(coaching_report.attempt, self.attempt)
+        self.assertIsNotNone(coaching_report.generated_at)
         self.assertEqual(coaching_report.source_ref, "VENDOR-RESULT-1042")
         self.assertEqual(coaching_report.correlation_id, "vendor-result-1042")
         self.assertEqual(self.degree_plan_item.status, CourseState.COMPLETED)
@@ -1154,6 +1167,8 @@ class AssessmentResultIngestionTests(TestCase):
             ["learning_unit", "resource", "instructor_support"],
         )
         self.assertEqual(response.json()["coaching_report"]["trace"], "REQ-105:coaching-report-upsert")
+        self.assertEqual(response.json()["coaching_report"]["source_attempt_id"], self.attempt.pk)
+        self.assertIsNotNone(response.json()["coaching_report"]["generated_at"])
         self.assertEqual(response.json()["mastery_trail_entries"], 0)
         self.assertFalse(MasteryEvidenceTrailEntry.objects.exists())
         self.assertEqual(response.json()["submission_version"]["version_number"], 1)
@@ -1181,7 +1196,9 @@ class AssessmentResultIngestionTests(TestCase):
             source_system="internal-scoring",
             source_ref="OLD-RESULT",
             correlation_id="old-result",
+            generated_at=timezone.now() - timedelta(days=1),
         )
+        previous_generated_at = existing_report.generated_at
         payload = {
             "attempt_id": self.attempt.pk,
             "result_state": "passed",
@@ -1209,14 +1226,30 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(existing_report.result_state, AssessmentAttemptState.PASSED)
         self.assertEqual(existing_report.source_ref, "VENDOR-RESULT-UPDATE")
         self.assertEqual(existing_report.correlation_id, "vendor-result-update")
+        self.assertEqual(existing_report.attempt, self.attempt)
+        self.assertGreater(existing_report.generated_at, previous_generated_at)
+        self.assertEqual(response.json()["coaching_report"]["source_attempt_id"], self.attempt.pk)
+        self.assertEqual(response.json()["coaching_report"]["generated_at"], existing_report.generated_at.isoformat())
         self.assertIn("normalized score of 91.00", existing_report.summary)
         self.assertEqual([item["type"] for item in existing_report.recommendations], ["study_action", "instructor_support"])
 
         audit_event = AuditEvent.objects.get(correlation_id="vendor-result-update")
         self.assertEqual(audit_event.previous_state["coaching_report"]["source_ref"], "OLD-RESULT")
         self.assertEqual(
+            audit_event.previous_state["coaching_report"]["source_attempt_id"],
+            self.attempt.pk,
+        )
+        self.assertEqual(
             audit_event.new_state["coaching_report"]["source_ref"],
             "VENDOR-RESULT-UPDATE",
+        )
+        self.assertEqual(
+            audit_event.new_state["coaching_report"]["source_attempt_id"],
+            self.attempt.pk,
+        )
+        self.assertGreater(
+            datetime.fromisoformat(audit_event.new_state["coaching_report"]["generated_at"]),
+            previous_generated_at,
         )
 
     def test_ingests_result_with_trusted_source_metadata(self):

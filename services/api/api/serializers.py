@@ -100,16 +100,20 @@ class AssessmentSerializer(serializers.ModelSerializer):
 
 
 class CoachingReportSerializer(serializers.ModelSerializer):
+    source_attempt_id = serializers.IntegerField(source="attempt_id", read_only=True)
+
     class Meta:
         model = CoachingReport
         fields = [
             "id",
+            "source_attempt_id",
             "result_state",
             "summary",
             "strengths",
             "improvement_areas",
             "next_steps",
             "recommendations",
+            "generated_at",
             "source_system",
             "source_ref",
             "correlation_id",
@@ -651,7 +655,8 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "REQ-117:submission-version-history;"
                 "REQ-119:competency-evidence-final-evaluation-update;"
                 "REQ-122:competency-improvement-areas;"
-                "REQ-123:coaching-report-recommendations"
+                "REQ-123:coaching-report-recommendations;"
+                "REQ-126:coaching-report-generation-source"
             ),
         }
 
@@ -731,6 +736,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "improvement_areas": report_fields["improvement_areas"],
                 "next_steps": report_fields["next_steps"],
                 "recommendations": report_fields["recommendations"],
+                "generated_at": timezone.now(),
                 "source_system": validated_data["source_system"],
                 "source_ref": source_ref,
                 "correlation_id": validated_data["correlation_id"],
@@ -845,9 +851,11 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             return None
         return {
             "id": report.pk,
+            "source_attempt_id": report.attempt_id,
             "result_state": report.result_state,
             "source_ref": report.source_ref,
             "correlation_id": report.correlation_id,
+            "generated_at": report.generated_at.isoformat(),
             "improvement_areas": report.improvement_areas,
             "recommendations": report.recommendations,
             "trace": report.trace,
