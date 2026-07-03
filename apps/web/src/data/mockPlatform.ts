@@ -1462,6 +1462,20 @@ export type CompletedCourseRecord = {
   completionRecord: string;
 };
 
+export type TransferWaivedRequirementRecord = {
+  requirementId: string;
+  requirement: string;
+  status: "Transferred" | "Waived";
+  credits: number;
+  programSharePercent: number;
+  source: string;
+  approvedBy: string;
+  approvedOn: string;
+  evidence: string;
+  policy: string;
+  auditRecord: "degree_plan.requirement_transferred" | "degree_plan.requirement_waived";
+};
+
 export const completedCourses = degreePlan
   .filter((item) => item.status === "Completed")
   .map((item): CompletedCourseRecord => ({
@@ -1474,6 +1488,35 @@ export const completedCourses = degreePlan
     completionRecord: "degree_plan.course_completed"
   }));
 
+export const transferWaivedRequirements: TransferWaivedRequirementRecord[] = [
+  {
+    requirementId: "it-foundations-transfer",
+    requirement: "IT Foundations",
+    status: "Transferred",
+    credits: 4,
+    programSharePercent: 20,
+    source: "ACE transcript evaluation",
+    approvedBy: "Registrar transfer evaluation",
+    approvedOn: "2026-04-18",
+    evidence: "External transcript matched the IT Foundations competency requirement and was accepted before current-term planning.",
+    policy: "transfer-credit-evaluation-policy-v2",
+    auditRecord: "degree_plan.requirement_transferred"
+  },
+  {
+    requirementId: "orientation-waiver",
+    requirement: "Program Orientation",
+    status: "Waived",
+    credits: 0,
+    programSharePercent: 0,
+    source: "Approved academic policy exception",
+    approvedBy: "Academic operations administrator",
+    approvedOn: "2026-05-02",
+    evidence: "Documented prior WGU enrollment satisfied the orientation requirement without adding competency-unit credit.",
+    policy: "requirement-waiver-policy-v1",
+    auditRecord: "degree_plan.requirement_waived"
+  }
+];
+
 export const completedCoursesTraceEvidence = [
   {
     capability: "Completed courses",
@@ -1484,6 +1527,19 @@ export const completedCoursesTraceEvidence = [
     capability: "Completed course evidence",
     evidence: "Each completed course keeps the accepted assessment evidence and degree-plan completion event visible so learners can confirm why the course is counted.",
     trace: "REQ-242:completion-evidence"
+  }
+];
+
+export const transferWaivedRequirementsTraceEvidence = [
+  {
+    capability: "Transfer and waived requirements",
+    evidence: "Student dashboard renders transferred and waived requirements separately from active, blocked, and remaining coursework while showing status, source, approver, date, and program contribution.",
+    trace: "REQ-246:transfer-waived-requirements"
+  },
+  {
+    capability: "Transfer and waiver evidence",
+    evidence: "Each applied requirement keeps policy, evidence, and audit record detail visible so learners and staff can confirm why it counts as transferred or waived.",
+    trace: "REQ-246:transfer-waiver-evidence"
   }
 ];
 

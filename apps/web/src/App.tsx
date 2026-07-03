@@ -176,6 +176,8 @@ import {
   competencyStateTraceEvidence,
   completedCourses,
   completedCoursesTraceEvidence,
+  transferWaivedRequirements,
+  transferWaivedRequirementsTraceEvidence,
   competencyGraphTraceEvidence,
   degreePlan,
   degreePlanTraceEvidence,
@@ -1458,6 +1460,7 @@ function StudentDashboard({
       <TermTimelinePanel />
       <CourseSequencePanel onNavigate={onNavigate} />
       <CompletedCoursesPanel onNavigate={onNavigate} />
+      <TransferWaivedRequirementsPanel />
       <ActiveCoursesPanel onNavigate={onNavigate} />
       <BlockedCoursesPanel onNavigate={onNavigate} />
       <RemainingCoursesPanel />
@@ -3653,6 +3656,81 @@ function CompletedCoursesPanel({ onNavigate }: { onNavigate: (path: string) => v
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {completedCoursesTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function TransferWaivedRequirementsPanel() {
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-246 transfer and waived requirements">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="flex items-start gap-3">
+          <ClipboardCheck className="mt-1 shrink-0 text-primary" size={20} aria-hidden="true" />
+          <div>
+            <p className="text-sm font-semibold text-primary">Transfer and waived requirements</p>
+            <h2 className="mt-1 text-xl font-bold">Transfer and waived requirements</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Applied program requirements that count through transcript transfer or approved waiver evidence without being mixed into active coursework.
+            </p>
+          </div>
+        </div>
+        <Badge tone="info">{transferWaivedRequirements.length} applied</Badge>
+      </div>
+      <div className="mt-4 grid gap-3 lg:grid-cols-2">
+        {transferWaivedRequirements.map((requirement) => (
+          <article
+            className="rounded-md border border-border p-4"
+            key={requirement.requirementId}
+            aria-label={`${requirement.requirement} ${requirement.status.toLowerCase()} requirement evidence`}
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <h3 className="font-bold">{requirement.requirement}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{requirement.source}</p>
+              </div>
+              <Badge className="w-fit" tone={requirement.status === "Transferred" ? "success" : "warning"}>
+                {requirement.status}
+              </Badge>
+            </div>
+            <dl className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+              <div>
+                <dt className="font-semibold text-foreground">Competency units</dt>
+                <dd className="mt-1 text-muted-foreground">{requirement.credits} CUs</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Program contribution</dt>
+                <dd className="mt-1 text-muted-foreground">{requirement.programSharePercent}% of program</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Approved</dt>
+                <dd className="mt-1 text-muted-foreground">{formatTermDate(requirement.approvedOn)}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Approved by</dt>
+                <dd className="mt-1 text-muted-foreground">{requirement.approvedBy}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Policy</dt>
+                <dd className="mt-1 text-muted-foreground">{requirement.policy}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Audit event</dt>
+                <dd className="mt-1 text-muted-foreground">{requirement.auditRecord}</dd>
+              </div>
+            </dl>
+            <p className="mt-3 text-sm text-foreground">{requirement.evidence}</p>
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {transferWaivedRequirementsTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

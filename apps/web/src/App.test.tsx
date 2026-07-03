@@ -77,6 +77,8 @@ import {
   competencyStateTraceEvidence,
   completedCourses,
   completedCoursesTraceEvidence,
+  transferWaivedRequirements,
+  transferWaivedRequirementsTraceEvidence,
   competencyFirstProgressPolicy,
   contentEffectivenessMetrics,
   contentEffectivenessTraceEvidence,
@@ -2430,6 +2432,46 @@ describe("App", () => {
     expect(completed.getByText(/assessment result accepted and competency evidence recorded/i)).toBeInTheDocument();
     expect(completed.getByText("REQ-242:completed-courses")).toBeInTheDocument();
     expect(completed.getByText("REQ-242:completion-evidence")).toBeInTheDocument();
+  });
+
+  it("renders transfer and waived requirements trace evidence for REQ-246", () => {
+    expect(transferWaivedRequirements.map((item) => item.status)).toEqual(["Transferred", "Waived"]);
+    expect(transferWaivedRequirements[0]).toMatchObject({
+      requirement: "IT Foundations",
+      credits: 4,
+      programSharePercent: 20,
+      policy: "transfer-credit-evaluation-policy-v2",
+      auditRecord: "degree_plan.requirement_transferred"
+    });
+    expect(transferWaivedRequirements[1]).toMatchObject({
+      requirement: "Program Orientation",
+      credits: 0,
+      programSharePercent: 0,
+      policy: "requirement-waiver-policy-v1",
+      auditRecord: "degree_plan.requirement_waived"
+    });
+    expect(transferWaivedRequirementsTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-246:transfer-waived-requirements",
+      "REQ-246:transfer-waiver-evidence"
+    ]);
+    expect(transferWaivedRequirementsTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const applied = within(screen.getByRole("region", { name: /REQ-246 transfer and waived requirements/i }));
+    expect(applied.getByRole("heading", { name: /^transfer and waived requirements$/i })).toBeInTheDocument();
+    expect(applied.getByRole("article", { name: /it foundations transferred requirement evidence/i })).toBeInTheDocument();
+    expect(applied.getByRole("article", { name: /program orientation waived requirement evidence/i })).toBeInTheDocument();
+    expect(applied.getByText("ACE transcript evaluation")).toBeInTheDocument();
+    expect(applied.getByText("Approved academic policy exception")).toBeInTheDocument();
+    expect(applied.getByText("4 CUs")).toBeInTheDocument();
+    expect(applied.getByText("0 CUs")).toBeInTheDocument();
+    expect(applied.getByText("transfer-credit-evaluation-policy-v2")).toBeInTheDocument();
+    expect(applied.getByText("requirement-waiver-policy-v1")).toBeInTheDocument();
+    expect(applied.getByText("degree_plan.requirement_transferred")).toBeInTheDocument();
+    expect(applied.getByText("degree_plan.requirement_waived")).toBeInTheDocument();
+    expect(applied.getByText("REQ-246:transfer-waived-requirements")).toBeInTheDocument();
+    expect(applied.getByText("REQ-246:transfer-waiver-evidence")).toBeInTheDocument();
   });
 
   it("renders active courses trace evidence for REQ-243", () => {
