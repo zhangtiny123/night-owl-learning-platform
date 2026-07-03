@@ -631,6 +631,20 @@
       ]
     },
     {
+      "id": "REQ-245",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Blocked courses",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#blockedCourses",
+        "apps/web/src/data/mockPlatform.ts#blockedCoursesTraceEvidence",
+        "apps/web/src/App.tsx#BlockedCoursesPanel",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-553",
       "category": "validation",
       "priority": "P1",

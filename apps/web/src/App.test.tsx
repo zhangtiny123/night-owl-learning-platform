@@ -62,6 +62,8 @@ import {
   restrictedAssessmentContentTraceEvidence,
   sensitiveAssessmentNotificationFields,
   validateAssessmentAccess,
+  blockedCourses,
+  blockedCoursesTraceEvidence,
   blockedSelfEnrollmentRequest,
   canonicalEvents,
   coachingReportTraceEvidence,
@@ -2486,6 +2488,41 @@ describe("App", () => {
     expect(remaining.getByText("degree_plan.course_remaining")).toBeInTheDocument();
     expect(remaining.getByText("REQ-244:remaining-courses")).toBeInTheDocument();
     expect(remaining.getByText("REQ-244:remaining-course-evidence")).toBeInTheDocument();
+  });
+
+  it("renders blocked courses trace evidence for REQ-245", () => {
+    expect(blockedCourses.map((item) => item.course)).toEqual(["Managing Cloud Security"]);
+    expect(blockedCourses[0]).toMatchObject({
+      blockedRecord: "degree_plan.course_blocked",
+      blocker: "Complete Linux Foundations",
+      credits: 3,
+      prerequisite: "Linux Foundations",
+      prerequisiteStatus: "Blocked",
+      programSharePercent: 15,
+      status: "Blocked"
+    });
+    expect(blockedCoursesTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-245:blocked-courses",
+      "REQ-245:blocked-course-evidence"
+    ]);
+    expect(blockedCoursesTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const blocked = within(screen.getByRole("region", { name: /REQ-245 blocked courses/i }));
+    expect(blocked.getByRole("heading", { name: /^blocked course evidence$/i })).toBeInTheDocument();
+    expect(blocked.getByRole("article", { name: /managing cloud security blocked course evidence/i })).toBeInTheDocument();
+    expect(blocked.getByText("D320")).toBeInTheDocument();
+    expect(blocked.getByText("Current term")).toBeInTheDocument();
+    expect(blocked.getByText("3 CUs")).toBeInTheDocument();
+    expect(blocked.getByText("15% of program")).toBeInTheDocument();
+    expect(blocked.getByText("In Review")).toBeInTheDocument();
+    expect(blocked.getByText("Complete Linux Foundations")).toBeInTheDocument();
+    expect(blocked.getByText("Linux Foundations - Blocked")).toBeInTheDocument();
+    expect(blocked.getByText("degree_plan.course_blocked")).toBeInTheDocument();
+    expect(blocked.getByRole("button", { name: /review blocker/i })).toBeInTheDocument();
+    expect(blocked.getByText("REQ-245:blocked-courses")).toBeInTheDocument();
+    expect(blocked.getByText("REQ-245:blocked-course-evidence")).toBeInTheDocument();
   });
 
   it("renders active course cards trace evidence for REQ-234", () => {

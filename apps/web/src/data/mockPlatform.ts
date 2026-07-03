@@ -1542,6 +1542,61 @@ export const activeCoursesTraceEvidence = [
   }
 ];
 
+export type BlockedCourseRecord = {
+  courseId: string;
+  course: string;
+  code: string;
+  status: "Blocked";
+  assessmentStatus: AssessmentStatus;
+  term: string;
+  credits: number;
+  programSharePercent: number;
+  progress: number;
+  readiness: number;
+  blocker: string;
+  prerequisite: string;
+  prerequisiteStatus: CoursePrerequisiteStatus;
+  nextAction: string;
+  blockedRecord: string;
+};
+
+export const blockedCourses = courses
+  .filter((course) => course.status === "Blocked")
+  .map((course): BlockedCourseRecord => {
+    const planItem = degreePlan.find((item) => item.id === course.id);
+
+    return {
+      courseId: course.id,
+      course: course.title,
+      code: course.code,
+      status: "Blocked",
+      assessmentStatus: course.assessmentStatus,
+      term: planItem?.term ?? course.termAssignment,
+      credits: planItem?.credits ?? 0,
+      programSharePercent: progressSummary.totalCredits === 0 || !planItem ? 0 : Math.round((planItem.credits / progressSummary.totalCredits) * 100),
+      progress: course.progress,
+      readiness: course.readiness,
+      blocker: planItem?.blocker ?? "Prerequisite blocker",
+      prerequisite: course.prerequisite.label,
+      prerequisiteStatus: course.prerequisite.status,
+      nextAction: course.nextActions[0],
+      blockedRecord: "degree_plan.course_blocked"
+    };
+  });
+
+export const blockedCoursesTraceEvidence = [
+  {
+    capability: "Blocked courses",
+    evidence: "Student dashboard renders blocked courses from the shared course and degree-plan read models with current term, credits, blocker reason, prerequisite state, progress, and readiness.",
+    trace: "REQ-245:blocked-courses"
+  },
+  {
+    capability: "Blocked course action evidence",
+    evidence: "Each blocked course keeps the learner-facing unblock action, assessment status, program contribution, and course-blocked event evidence visible without mixing it into active or remaining course lists.",
+    trace: "REQ-245:blocked-course-evidence"
+  }
+];
+
 export type RemainingCourseRecord = {
   courseId: string;
   course: string;

@@ -148,6 +148,8 @@ import {
   activeCourses,
   activeCoursesTraceEvidence,
   auditEvents,
+  blockedCourses,
+  blockedCoursesTraceEvidence,
   blockedSelfEnrollmentRequest,
   blockers,
   competencyBasedProgression,
@@ -1457,6 +1459,7 @@ function StudentDashboard({
       <CourseSequencePanel onNavigate={onNavigate} />
       <CompletedCoursesPanel onNavigate={onNavigate} />
       <ActiveCoursesPanel onNavigate={onNavigate} />
+      <BlockedCoursesPanel onNavigate={onNavigate} />
       <RemainingCoursesPanel />
       <CourseVisibilitySummary />
       <CurrentTermCourseSummary />
@@ -3731,6 +3734,87 @@ function ActiveCoursesPanel({ onNavigate }: { onNavigate: (path: string) => void
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {activeCoursesTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function BlockedCoursesPanel({ onNavigate }: { onNavigate: (path: string) => void }) {
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-245 blocked courses">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="flex items-start gap-3">
+          <LockKeyhole className="mt-1 shrink-0 text-danger" size={20} aria-hidden="true" />
+          <div>
+            <p className="text-sm font-semibold text-danger">Blocked courses</p>
+            <h2 className="mt-1 text-xl font-bold">Blocked course evidence</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Current-term requirements paused by prerequisite or mentor-clearance blockers stay visible without being counted as active work.
+            </p>
+          </div>
+        </div>
+        <Badge tone="danger">{blockedCourses.length} blocked</Badge>
+      </div>
+      <div className="mt-4 grid gap-3 lg:grid-cols-2">
+        {blockedCourses.map((course) => (
+          <article className="rounded-md border border-border p-4" key={course.courseId} aria-label={`${course.course} blocked course evidence`}>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-muted-foreground">{course.code}</p>
+                <h3 className="mt-1 font-bold">{course.course}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{course.term}</p>
+              </div>
+              <Badge className="w-fit" tone="danger">{course.status}</Badge>
+            </div>
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
+              <ProgressBar value={course.progress} label={`${course.course} REQ-245 blocked mastery progress`} />
+              <ProgressBar value={course.readiness} label={`${course.course} REQ-245 blocked assessment readiness`} />
+            </div>
+            <dl className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+              <div>
+                <dt className="font-semibold text-foreground">Competency units</dt>
+                <dd className="mt-1 text-muted-foreground">{course.credits} CUs</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Program contribution</dt>
+                <dd className="mt-1 text-muted-foreground">{course.programSharePercent}% of program</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Assessment</dt>
+                <dd className="mt-1 text-muted-foreground">{course.assessmentStatus}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Blocker</dt>
+                <dd className="mt-1 text-muted-foreground">{course.blocker}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Prerequisite</dt>
+                <dd className="mt-1 text-muted-foreground">{course.prerequisite} - {course.prerequisiteStatus}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Blocked event</dt>
+                <dd className="mt-1 text-muted-foreground">{course.blockedRecord}</dd>
+              </div>
+            </dl>
+            <p className="mt-3 text-sm font-semibold text-foreground">{course.nextAction}</p>
+            <Button
+              className="mt-4"
+              onClick={() => onNavigate(`/student/courses/${course.courseId}`)}
+              variant="secondary"
+            >
+              <ArrowRight size={16} aria-hidden="true" />Review blocker
+            </Button>
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {blockedCoursesTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
