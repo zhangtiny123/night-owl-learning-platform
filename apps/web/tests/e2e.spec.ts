@@ -909,7 +909,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByRole("region", { name: /REQ-031 role-specific human support tools/i })).toBeVisible();
   await expect(page.getByText(/instructional intervention planner/i)).toBeVisible();
   await expect(page.getByText(/filter learners/i)).toBeVisible();
-  await expect(page.getByText(/dr\. elena park/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /dr\. elena park/i })).toBeVisible();
   await expect(page.getByText(/cloud architecture, cloud deployment and operations/i)).toBeVisible();
   const assignedStudents = page.getByRole("region", { name: /REQ-140 instructor assigned students/i });
   await expect(assignedStudents).toBeVisible();
@@ -932,6 +932,18 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(competencyGapReports.getByText("REQ-142:instructor-competency-gap-report").first()).toBeVisible();
   await expect(competencyGapReports.getByText("REQ-142:instructor-coaching-report-view", { exact: true })).toBeVisible();
   await expect(competencyGapReports.getByText("REQ-142:instructor-gap-coaching-action").first()).toBeVisible();
+  const instructorRecommendations = page.getByRole("region", { name: /REQ-143 instructor study plan and resource recommendations/i });
+  await expect(instructorRecommendations).toBeVisible();
+  await expect(instructorRecommendations).toContainText("Recommend study plans and resources");
+  await expect(instructorRecommendations).toContainText("Architecture tradeoff revision plan");
+  await expect(instructorRecommendations).toContainText("Service configuration lab");
+  await expect(instructorRecommendations).toContainText("Least privilege scenario guide");
+  await expect(instructorRecommendations.getByRole("button", { name: /recommendation sent/i })).toBeDisabled();
+  await expect(instructorRecommendations.getByText("REQ-143:instructor-study-plan-recommendation", { exact: true })).toBeVisible();
+  await expect(instructorRecommendations.getByText("REQ-143:instructor-resource-recommendation", { exact: true })).toBeVisible();
+  await expect(instructorRecommendations.getByText("REQ-143:recommendation-audit-trail", { exact: true })).toBeVisible();
+  await instructorRecommendations.getByRole("button", { name: /send resource/i }).first().click();
+  await expect(instructorRecommendations).toContainText("2 sent recommendations");
   const instructorReports = page.getByRole("region", { name: /REQ-125 instructor authorized coaching reports/i });
   await expect(instructorReports).toBeVisible();
   await expect(instructorReports).toContainText("Cloud Architecture coaching report");
@@ -985,6 +997,9 @@ test("staff workbenches expose filters and admin-only platform controls", async 
 
   await page.getByRole("button", { name: /^admin$/i }).click();
   await expect(page.getByRole("heading", { name: /platform health/i })).toBeVisible();
+  await expect(page.getByText("instructor.study_plan_recommended", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/instructor:Prof\. Nia Brooks/i).first()).toBeVisible();
+  await expect(page.getByText(/student:Sam Rivera/i).first()).toBeVisible();
   await expect(page.getByText(/curriculum author, course designer/i)).toBeVisible();
   await expect(page.getByText(/assessment faculty, instructor/i)).toBeVisible();
   await expect(page.getByText(/academic operations administrator/i).first()).toBeVisible();

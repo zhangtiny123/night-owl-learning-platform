@@ -5,6 +5,8 @@ import {
   blockedSelfEnrollmentRequest,
   canonicalEvents,
   degreePlan,
+  instructorRecommendationOptions,
+  seededInstructorRecommendations,
   mentorActionAuditLog,
   mentorInteractionNotePolicy,
   mentorInteractionNotes,
@@ -13,6 +15,7 @@ import {
   selfPacedAcceleration,
   type AssessmentSubmission,
   type ArtifactSecurityRecord,
+  type InstructorRecommendation,
   type MentorFollowUpTask,
   type MentorFollowUpTaskPriority,
   type MentorActionAuditLogEntry,
@@ -68,6 +71,7 @@ export type PlatformServerState = {
   auditEvents: AuditLogEvent[];
   canonicalEvents: CanonicalEvent[];
   degreePlanChanges: DegreePlanChangeRecord[];
+  instructorRecommendations: InstructorRecommendation[];
   mentorActionAuditLog: MentorActionAuditLogEntry[];
   mentorFollowUpTasks: MentorFollowUpTask[];
   mentorInteractionNotes: MentorInteractionNote[];
@@ -124,6 +128,10 @@ export type MentorFollowUpTaskValidationResult =
   | { allowed: true; detail: string; title: string; trace: typeof mentorFollowUpTaskPolicy.trace }
   | { allowed: false; errors: string[]; trace: typeof mentorFollowUpTaskPolicy.trace };
 
+export type InstructorRecommendationInput = {
+  recommendationId: string;
+};
+
 export const platformServerStateQueryKey = ["platform-server-state"] as const;
 
 function getDegreePlanSnapshot(courseId: string): DegreePlanStateSnapshot {
@@ -175,6 +183,7 @@ const initialPlatformServerState: PlatformServerState = {
   auditEvents,
   canonicalEvents,
   degreePlanChanges: seedDegreePlanChanges,
+  instructorRecommendations: seededInstructorRecommendations,
   mentorActionAuditLog,
   mentorFollowUpTasks,
   mentorInteractionNotes,
@@ -193,6 +202,7 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
       previousState: { ...change.previousState },
       newState: { ...change.newState }
     })),
+    instructorRecommendations: state.instructorRecommendations.map((recommendation) => ({ ...recommendation })),
     mentorActionAuditLog: state.mentorActionAuditLog.map((entry) => ({ ...entry })),
     mentorFollowUpTasks: state.mentorFollowUpTasks.map((task) => ({ ...task })),
     mentorInteractionNotes: state.mentorInteractionNotes.map((note) => ({
@@ -430,6 +440,47 @@ export function validateSelfEnrollmentRequest(courseId: string): SelfEnrollmentV
   }
 
   return { allowed: false, courseId, violations };
+}
+
+export async function recommendInstructorStudyPlanOrResource(input: InstructorRecommendationInput) {
+  const selectedRecommendation = instructorRecommendationOptions.find(
+    (recommendation) => recommendation.id === input.recommendationId
+  );
+
+  if (!selectedRecommendation) {
+    throw new Error("Instructor recommendation option was not found.");
+  }
+
+  const now = new Date().toISOString();
+  const sentRecommendation: InstructorRecommendation = {
+    ...selectedRecommendation,
+    id: `${selectedRecommendation.id}-sent-${Date.parse(now)}`,
+    recommendedAt: "2026-07-03 09:30 AM ET",
+    status: "Sent"
+  };
+  const recommendationEvent = createCanonicalEvent({
+    eventType: "instructor.study_plan_recommended",
+    actorId: `instructor:${selectedRecommendation.instructor}`,
+    subjectId: `student:${selectedRecommendation.student}`,
+    timestamp: now,
+    sourceService: "night-owl-web",
+    correlationId: `instructor-recommendation-${Date.parse(now)}`,
+    payload: {
+      competency: selectedRecommendation.competency,
+      course: selectedRecommendation.course,
+      recommendation_kind: selectedRecommendation.kind,
+      recommendation_title: selectedRecommendation.title
+    }
+  });
+
+  serverState = {
+    ...serverState,
+    auditEvents: [canonicalEventToAuditLog(recommendationEvent), ...serverState.auditEvents],
+    canonicalEvents: [recommendationEvent, ...serverState.canonicalEvents],
+    instructorRecommendations: [sentRecommendation, ...serverState.instructorRecommendations]
+  };
+
+  return clonePlatformServerState(serverState);
 }
 
 export function validateMentorInteractionNote(input: MentorInteractionNoteInput): MentorInteractionNoteValidationResult {

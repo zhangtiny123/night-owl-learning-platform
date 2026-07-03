@@ -98,6 +98,7 @@ import {
   degreePlanGroupingTraceEvidence,
   type AssessmentSubmission,
   type DegreePlanStatus,
+  type InstructorRecommendation,
   assessments,
   auditEvents,
   blockedSelfEnrollmentRequest,
@@ -131,6 +132,8 @@ import {
   instructorCompetencyGapReports,
   instructorCourseMetrics,
   instructorLearners,
+  instructorRecommendationOptions,
+  instructorRecommendationTraceEvidence,
   instructorSupportAssignments,
   instructorWorkbenchTraceEvidence,
   integrationHealth,
@@ -192,6 +195,7 @@ import {
   optimisticallyRequestCourseAcceleration,
   platformServerStateQueryKey,
   platformServerStateTraceEvidence,
+  recommendInstructorStudyPlanOrResource,
   requestAssessmentRevision as requestAssessmentRevisionOnServer,
   requestCourseAcceleration,
   reviseAndResubmitAssessment as reviseAndResubmitAssessmentOnServer,
@@ -204,6 +208,7 @@ import {
   type AssessmentArtifactUploadFile,
   type AssessmentArtifactUploadRequest,
   type DegreePlanChangeRecord,
+  type InstructorRecommendationInput,
   type MentorFollowUpTaskInput,
   type MentorInteractionNoteInput,
   type PlatformServerState,
@@ -511,6 +516,12 @@ function AppWorkspace() {
       queryClient.setQueryData(platformServerStateQueryKey, updatedState);
     }
   });
+  const instructorRecommendationMutation = useMutation({
+    mutationFn: recommendInstructorStudyPlanOrResource,
+    onSuccess: (updatedState) => {
+      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
+    }
+  });
   const activeRole = getRoleFromPath(currentPath);
   const activeNavItem = useMemo(
     () => roleNavigation[activeRole].find((item) => isActivePath(currentPath, item.path)) ?? roleNavigation[activeRole][0],
@@ -606,6 +617,10 @@ function AppWorkspace() {
     mentorFollowUpTaskMutation.mutate(input);
   }
 
+  function sendInstructorRecommendation(input: InstructorRecommendationInput) {
+    instructorRecommendationMutation.mutate(input);
+  }
+
   const requestedAccelerationCourseIds = platformState.accelerationRequests
     .filter((request) => request.status === "Pending")
     .map((request) => request.requestedCourseId);
@@ -655,6 +670,7 @@ function AppWorkspace() {
                 canonicalEvents={platformState.canonicalEvents}
                 accelerationRequests={platformState.accelerationRequests}
                 degreePlanChanges={platformState.degreePlanChanges}
+                instructorRecommendations={platformState.instructorRecommendations}
                 mentorActionAuditLog={platformState.mentorActionAuditLog}
                 mentorFollowUpTasks={platformState.mentorFollowUpTasks}
                 mentorInteractionNotes={platformState.mentorInteractionNotes}
@@ -664,6 +680,7 @@ function AppWorkspace() {
                 onAddMentorInteractionNote={addMentorInteractionNote}
                 onDecideAcceleration={decideAcceleration}
                 onFinalizeAssessment={finalizeAssessmentResult}
+                onRecommendInstructorStudyPlanOrResource={sendInstructorRecommendation}
                 onRequestAssessmentRevision={requestAssessmentRevision}
                 onUpdateRubricScore={updateRubricScore}
                 onNavigate={navigate}
@@ -815,6 +832,7 @@ function Workspace({
   canonicalEvents,
   currentPath,
   degreePlanChanges,
+  instructorRecommendations,
   mentorActionAuditLog,
   mentorFollowUpTasks,
   mentorInteractionNotes,
@@ -823,6 +841,7 @@ function Workspace({
   onDecideAcceleration,
   onEmitLearningEvent,
   onFinalizeAssessment,
+  onRecommendInstructorStudyPlanOrResource,
   onNavigate,
   onRequestAssessmentRevision,
   onRequestAcceleration,
@@ -838,6 +857,7 @@ function Workspace({
   canonicalEvents: CanonicalEvent[];
   currentPath: string;
   degreePlanChanges: DegreePlanChangeRecord[];
+  instructorRecommendations: InstructorRecommendation[];
   mentorActionAuditLog: PlatformServerState["mentorActionAuditLog"];
   mentorFollowUpTasks: PlatformServerState["mentorFollowUpTasks"];
   mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"];
@@ -846,6 +866,7 @@ function Workspace({
   onDecideAcceleration: (requestId: string, decision: AccelerationDecision) => void;
   onEmitLearningEvent: (input: LearningActivityEventInput) => void;
   onFinalizeAssessment: (submissionId: string) => void;
+  onRecommendInstructorStudyPlanOrResource: (input: InstructorRecommendationInput) => void;
   onNavigate: (path: string) => void;
   onRequestAssessmentRevision: (submissionId: string) => void;
   onRequestAcceleration: (courseId: string) => void;
@@ -883,7 +904,12 @@ function Workspace({
             onDecideAcceleration={onDecideAcceleration}
           />
         ) : null}
-        {role === "instructor" ? <InstructorWorkspace /> : null}
+        {role === "instructor" ? (
+          <InstructorWorkspace
+            instructorRecommendations={instructorRecommendations}
+            onRecommend={onRecommendInstructorStudyPlanOrResource}
+          />
+        ) : null}
         {role === "author" ? <CurriculumAuthorWorkspace /> : null}
         {role === "evaluator" ? (
           <EvaluatorWorkspace
@@ -4100,7 +4126,13 @@ function MentorWorkspace({
   );
 }
 
-function InstructorWorkspace() {
+function InstructorWorkspace({
+  instructorRecommendations,
+  onRecommend
+}: {
+  instructorRecommendations: InstructorRecommendation[];
+  onRecommend: (input: InstructorRecommendationInput) => void;
+}) {
   const [courseFilter, setCourseFilter] = useState("All courses");
   const [competencyFilter, setCompetencyFilter] = useState("All competencies");
   const [assessmentFilter, setAssessmentFilter] = useState("All assessment statuses");
@@ -4199,6 +4231,7 @@ function InstructorWorkspace() {
         </div>
       </Panel>
       <InstructorCompetencyGapReportsPanel />
+      <InstructorRecommendationsPanel instructorRecommendations={instructorRecommendations} onRecommend={onRecommend} />
       <AuthorizedCoachingReportsPanel staffRole="instructor" />
       <AssessmentFacultyTeamPanel />
       <FacultyEvidenceDetailPanel />
@@ -4276,6 +4309,97 @@ function InstructorWorkspace() {
         </div>
       </Panel>
     </>
+  );
+}
+
+function InstructorRecommendationsPanel({
+  instructorRecommendations,
+  onRecommend
+}: {
+  instructorRecommendations: InstructorRecommendation[];
+  onRecommend: (input: InstructorRecommendationInput) => void;
+}) {
+  const sentRecommendationIds = new Set(
+    instructorRecommendations.map((recommendation) => `${recommendation.student}:${recommendation.title}`)
+  );
+
+  return (
+    <Panel aria-label="REQ-143 instructor study plan and resource recommendations">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">REQ-143</p>
+          <h2 className="text-xl font-bold">Recommend study plans and resources</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Instructors can send targeted study plans or learning resources to assigned learners from competency-gap context.
+          </p>
+        </div>
+        <Badge tone="info">{instructorRecommendations.length} sent recommendations</Badge>
+      </div>
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        {instructorRecommendationOptions.map((recommendation) => {
+          const alreadySent = sentRecommendationIds.has(`${recommendation.student}:${recommendation.title}`);
+
+          return (
+            <article className="rounded-md border border-border p-4" key={recommendation.id}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-primary">{recommendation.student}</p>
+                  <h3 className="mt-1 font-bold">{recommendation.title}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{recommendation.course} - {recommendation.competency}</p>
+                </div>
+                <Badge tone={recommendation.kind === "Study plan" ? "success" : "info"}>{recommendation.kind}</Badge>
+              </div>
+              <p className="mt-3 text-sm text-muted-foreground">{recommendation.detail}</p>
+              <dl className="mt-4 grid gap-2 text-sm">
+                <div>
+                  <dt className="font-semibold">Instructor</dt>
+                  <dd className="text-muted-foreground">{recommendation.instructor}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Delivery trace</dt>
+                  <dd className="text-muted-foreground">{recommendation.trace}</dd>
+                </div>
+              </dl>
+              <Button
+                className="mt-4 w-full"
+                disabled={alreadySent}
+                onClick={() => onRecommend({ recommendationId: recommendation.id })}
+                variant={alreadySent ? "secondary" : "primary"}
+              >
+                {alreadySent ? <CheckCircle2 size={16} aria-hidden="true" /> : <BookOpen size={16} aria-hidden="true" />}
+                {alreadySent ? "Recommendation sent" : `Send ${recommendation.kind.toLowerCase()}`}
+              </Button>
+            </article>
+          );
+        })}
+      </div>
+      <section className="mt-5 rounded-md border border-border p-4" aria-label="Sent instructor recommendations">
+        <h3 className="font-bold">Sent recommendations</h3>
+        <div className="mt-3 divide-y divide-border">
+          {instructorRecommendations.map((recommendation) => (
+            <div className="grid gap-3 py-3 md:grid-cols-[1fr_auto]" key={recommendation.id}>
+              <div>
+                <p className="font-semibold">{recommendation.title}</p>
+                <p className="text-sm text-muted-foreground">
+                  {recommendation.student} - {recommendation.course} - {recommendation.detail}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">{recommendation.recommendedAt} - {recommendation.trace}</p>
+              </div>
+              <Badge tone="success">{recommendation.status}</Badge>
+            </div>
+          ))}
+        </div>
+      </section>
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-143 trace evidence">
+        {instructorRecommendationTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="neutral">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+    </Panel>
   );
 }
 

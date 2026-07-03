@@ -65,6 +65,8 @@ import {
   instructorAssignedStudentsTraceEvidence,
   instructorCompetencyGapReportTraceEvidence,
   instructorCompetencyGapReports,
+  instructorRecommendationOptions,
+  instructorRecommendationTraceEvidence,
   instructorWorkbenchTraceEvidence,
   lastActivityResume,
   lastActivityResumeTraceEvidence,
@@ -1554,7 +1556,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
     expect(await screen.findByRole("heading", { name: /course instructor support/i })).toBeInTheDocument();
     expect(screen.getByText(/instructors are assigned to specific courses and instructional domains/i)).toBeInTheDocument();
-    expect(screen.getByText(/dr\. elena park/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/dr\. elena park/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/cloud architecture, cloud deployment and operations/i)).toBeInTheDocument();
     expect(screen.getAllByText(/linux administration/i).length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: /assessment faculty teams/i })).toBeInTheDocument();
@@ -2588,6 +2590,49 @@ describe("App", () => {
     expect(gapReports.getAllByText("REQ-142:instructor-competency-gap-report").length).toBeGreaterThan(0);
     expect(gapReports.getByText("REQ-142:instructor-coaching-report-view")).toBeInTheDocument();
     expect(gapReports.getAllByText("REQ-142:instructor-gap-coaching-action").length).toBeGreaterThan(0);
+  });
+
+  it("lets instructors recommend study plans or resources and traces REQ-143", async () => {
+    expect(instructorRecommendationOptions.map((recommendation) => recommendation.kind)).toEqual([
+      "Study plan",
+      "Resource",
+      "Resource"
+    ]);
+    expect(instructorRecommendationOptions.every((recommendation) =>
+      recommendation.student.length > 0 &&
+      recommendation.course.length > 0 &&
+      recommendation.competency.length > 0 &&
+      recommendation.detail.length > 0
+    )).toBe(true);
+    expect(instructorRecommendationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-143:instructor-study-plan-recommendation",
+      "REQ-143:instructor-resource-recommendation",
+      "REQ-143:recommendation-audit-trail"
+    ]);
+    expect(instructorRecommendationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    const recommendations = within(await screen.findByRole("region", { name: /REQ-143 instructor study plan and resource recommendations/i }));
+    expect(recommendations.getByRole("heading", { name: /recommend study plans and resources/i })).toBeInTheDocument();
+    expect(recommendations.getByText("1 sent recommendations")).toBeInTheDocument();
+    expect(recommendations.getAllByText("Architecture tradeoff revision plan").length).toBeGreaterThan(0);
+    expect(recommendations.getByRole("button", { name: /recommendation sent/i })).toBeDisabled();
+    expect(recommendations.getByText("Service configuration lab")).toBeInTheDocument();
+    expect(recommendations.getByText("Least privilege scenario guide")).toBeInTheDocument();
+    expect(recommendations.getByText("REQ-143:instructor-study-plan-recommendation")).toBeInTheDocument();
+    expect(recommendations.getByText("REQ-143:instructor-resource-recommendation")).toBeInTheDocument();
+    expect(recommendations.getByText("REQ-143:recommendation-audit-trail")).toBeInTheDocument();
+
+    fireEvent.click(recommendations.getAllByRole("button", { name: /send resource/i })[0]);
+    await waitFor(() => expect(recommendations.getByText("2 sent recommendations")).toBeInTheDocument());
+    expect(recommendations.getAllByRole("button", { name: /recommendation sent/i }).length).toBeGreaterThanOrEqual(2);
+
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    await waitFor(() => expect(screen.getAllByText("instructor.study_plan_recommended", { exact: true }).length).toBeGreaterThan(0));
+    expect(screen.getAllByText(/instructor:Prof\. Nia Brooks/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/student:Sam Rivera/i).length).toBeGreaterThan(0);
   });
 
   it("lets mentors view their assigned student roster and traces REQ-129", async () => {

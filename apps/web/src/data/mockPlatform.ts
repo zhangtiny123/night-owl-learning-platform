@@ -2427,6 +2427,91 @@ export const instructorCompetencyGapReportTraceEvidence = [
   }
 ];
 
+export type InstructorRecommendationKind = "Study plan" | "Resource";
+
+export type InstructorRecommendation = {
+  id: string;
+  student: string;
+  course: string;
+  competency: string;
+  instructor: string;
+  kind: InstructorRecommendationKind;
+  title: string;
+  detail: string;
+  recommendedAt: string;
+  status: "Draft" | "Sent";
+  trace: "REQ-143:instructor-study-plan-resource-recommendation";
+};
+
+export const instructorRecommendationOptions: InstructorRecommendation[] = [
+  {
+    id: "rec-option-cloud-study-plan",
+    student: "Avery Johnson",
+    course: "Cloud Architecture",
+    competency: "Document tradeoffs",
+    instructor: "Dr. Elena Park",
+    kind: "Study plan",
+    title: "Architecture tradeoff revision plan",
+    detail: "Complete a 3-step study plan: review the rubric, revise data-tier tradeoff notes, and submit questions before resubmission.",
+    recommendedAt: "2026-07-03 09:15 AM ET",
+    status: "Draft",
+    trace: "REQ-143:instructor-study-plan-resource-recommendation"
+  },
+  {
+    id: "rec-option-linux-lab",
+    student: "Sam Rivera",
+    course: "Linux Foundations",
+    competency: "Troubleshoot shell workflows",
+    instructor: "Prof. Nia Brooks",
+    kind: "Resource",
+    title: "Service configuration lab",
+    detail: "Use the service configuration lab and readiness quiz review to rebuild objective assessment readiness.",
+    recommendedAt: "2026-07-03 09:20 AM ET",
+    status: "Draft",
+    trace: "REQ-143:instructor-study-plan-resource-recommendation"
+  },
+  {
+    id: "rec-option-security-guide",
+    student: "Taylor Kim",
+    course: "Managing Cloud Security",
+    competency: "Apply least privilege",
+    instructor: "Dr. Mateo Singh",
+    kind: "Resource",
+    title: "Least privilege scenario guide",
+    detail: "Preview the least privilege scenario guide after prerequisite evidence is accepted so the next coaching session has a concrete resource.",
+    recommendedAt: "2026-07-03 09:25 AM ET",
+    status: "Draft",
+    trace: "REQ-143:instructor-study-plan-resource-recommendation"
+  }
+];
+
+export const seededInstructorRecommendations: InstructorRecommendation[] = [
+  {
+    ...instructorRecommendationOptions[0],
+    id: "rec-sent-cloud-study-plan",
+    recommendedAt: "2026-07-03 08:45 AM ET",
+    status: "Sent"
+  }
+];
+
+export const instructorRecommendationTraceEvidence = [
+  {
+    capability: "Study plan recommendation",
+    evidence: "Instructor workbench lets instructors send a study plan recommendation to an assigned learner with student, course, competency, instructor, and next-step detail.",
+    trace: "REQ-143:instructor-study-plan-recommendation"
+  },
+  {
+    capability: "Resource recommendation",
+    evidence: "Instructor workbench lets instructors send resource recommendations tied to assigned course competencies and learner support signals.",
+    trace: "REQ-143:instructor-resource-recommendation"
+  },
+  {
+    capability: "Recommendation audit trail",
+    evidence: "Each instructor recommendation is saved with sent status and emits the instructor.study_plan_recommended canonical event for traceable delivery.",
+    trace: "REQ-143:recommendation-audit-trail"
+  }
+];
+
 export const revisionResubmissionTraceEvidence = [
   {
     capability: "Allowed revision resubmission",
