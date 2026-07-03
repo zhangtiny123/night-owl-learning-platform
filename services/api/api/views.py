@@ -527,6 +527,16 @@ def _enforce_any_role_scope(request, allowed_roles):
         raise PermissionDenied("Active role cannot access this evidence review.")
 
 
+def _enforce_admin_academic_outcome_elevation(request):
+    if _request_role(request) != "admin":
+        return
+    elevated_permission = request.headers.get("X-Night-Owl-Elevated-Permission", "").strip()
+    if elevated_permission != AssessmentResultIngestionSerializer.ADMIN_OUTCOME_ELEVATED_PERMISSION:
+        raise PermissionDenied(
+            "Admin academic outcome changes require elevated academic outcome permission."
+        )
+
+
 def _assigned_evaluator_subject_refs(actor_id):
     return AuditEvent.objects.filter(
         action="assessment.evaluator_queue_assigned",
@@ -638,6 +648,7 @@ class SubmissionIntegrityConcernCreateView(views.APIView):
 class AssessmentResultIngestionView(views.APIView):
     def post(self, request):
         _enforce_any_role_scope(request, {"integration"})
+        _enforce_admin_academic_outcome_elevation(request)
         serializer = AssessmentResultIngestionSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
@@ -697,6 +708,7 @@ class AssessmentResultIngestionView(views.APIView):
                     "storage": "append_only_learning_event_store",
                     "trace": raw_event.payload["trace"],
                 },
+                "admin_outcome_control": result["admin_outcome_control"],
                 "trace": result["trace"],
             },
             status=201,

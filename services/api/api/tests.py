@@ -1838,3 +1838,106 @@ class AssessmentResultIngestionTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 403)
+
+    def test_admin_cannot_modify_academic_outcome_without_elevated_permission(self):
+        response = self.client.post(
+            reverse("assessment-result-ingestion"),
+            data={
+                "attempt_id": self.attempt.pk,
+                "result_state": "passed",
+                "source_system": "internal-scoring",
+                "actor_id": "admin:registrar-1",
+                "correlation_id": "admin-result-no-elevation",
+                "outcome_change_reason_code": "academic_operations_review",
+                "result_authenticity": {
+                    "method": "secure_api",
+                    "asserted_by": "night-owl-api-gateway",
+                },
+            },
+            content_type="application/json",
+            headers={
+                "X-Night-Owl-Role": "admin",
+                "X-Night-Owl-Trusted-Transport": "mtls",
+            },
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Evidence.objects.filter(attempt=self.attempt).exists())
+        self.assertFalse(
+            AuditEvent.objects.filter(correlation_id="admin-result-no-elevation").exists()
+        )
+
+    def test_admin_cannot_modify_academic_outcome_without_reason_code(self):
+        response = self.client.post(
+            reverse("assessment-result-ingestion"),
+            data={
+                "attempt_id": self.attempt.pk,
+                "result_state": "passed",
+                "source_system": "internal-scoring",
+                "actor_id": "admin:registrar-1",
+                "correlation_id": "admin-result-no-reason",
+                "result_authenticity": {
+                    "method": "secure_api",
+                    "asserted_by": "night-owl-api-gateway",
+                },
+            },
+            content_type="application/json",
+            headers={
+                "X-Night-Owl-Role": "admin",
+                "X-Night-Owl-Elevated-Permission": "academic_outcome_override",
+                "X-Night-Owl-Trusted-Transport": "mtls",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("outcome_change_reason_code", response.json())
+        self.assertFalse(Evidence.objects.filter(attempt=self.attempt).exists())
+        self.assertFalse(
+            AuditEvent.objects.filter(correlation_id="admin-result-no-reason").exists()
+        )
+
+    def test_admin_can_modify_academic_outcome_with_elevated_permission_and_reason_code(self):
+        response = self.client.post(
+            reverse("assessment-result-ingestion"),
+            data={
+                "attempt_id": self.attempt.pk,
+                "result_state": "passed",
+                "source_system": "internal-scoring",
+                "actor_id": "admin:registrar-1",
+                "correlation_id": "admin-result-authorized",
+                "source_ref": "ADMIN-RESULT-AUTHORIZED",
+                "outcome_change_reason_code": "appeal_resolution",
+                "result_authenticity": {
+                    "method": "secure_api",
+                    "asserted_by": "night-owl-api-gateway",
+                },
+            },
+            content_type="application/json",
+            headers={
+                "X-Night-Owl-Role": "admin",
+                "X-Night-Owl-Elevated-Permission": "academic_outcome_override",
+                "X-Night-Owl-Trusted-Transport": "mtls",
+            },
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["attempt_state"], AssessmentAttemptState.PASSED)
+        self.assertEqual(
+            response.json()["admin_outcome_control"],
+            {
+                "elevated_permission": "academic_outcome_override",
+                "reason_code": "appeal_resolution",
+                "trace": "REQ-210:admin-academic-outcome-elevated-reason",
+            },
+        )
+        self.assertIn(
+            "REQ-210:admin-academic-outcome-elevated-reason",
+            response.json()["trace"],
+        )
+
+        audit_event = AuditEvent.objects.get(correlation_id="admin-result-authorized")
+        self.assertEqual(
+            audit_event.new_state["admin_outcome_control"],
+            response.json()["admin_outcome_control"],
+        )
+        self.assertIn("appeal_resolution", audit_event.reason)

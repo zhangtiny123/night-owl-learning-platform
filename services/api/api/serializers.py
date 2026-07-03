@@ -369,6 +369,13 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         "internal-scoring": "night-owl-internal-scoring",
     }
     TRUSTED_TRANSPORT_HEADERS = {"mtls", "private-service-network"}
+    ADMIN_OUTCOME_ELEVATED_PERMISSION = "academic_outcome_override"
+    ADMIN_OUTCOME_REASON_CODES = {
+        "academic_operations_review",
+        "appeal_resolution",
+        "data_correction",
+        "quality_review_correction",
+    }
     SIGNED_PAYLOAD_FIELDS = (
         "attempt_id",
         "result_state",
@@ -401,6 +408,11 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
     )
     rubric_snapshot = serializers.DictField(required=False, default=dict)
     result_authenticity = serializers.DictField()
+    outcome_change_reason_code = serializers.CharField(
+        max_length=80,
+        required=False,
+        allow_blank=True,
+    )
 
     def validate_attempt_id(self, attempt_id):
         try:
@@ -448,8 +460,39 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             )
 
         attrs["competencies"] = competencies
+        attrs["admin_outcome_control"] = self._validate_admin_outcome_control(attrs)
         attrs["authenticity"] = self._verify_result_authenticity(attrs)
         return attrs
+
+    def _validate_admin_outcome_control(self, attrs) -> dict[str, str] | None:
+        request = self.context.get("request")
+        active_role = ""
+        elevated_permission = ""
+        if request is not None:
+            active_role = request.headers.get("X-Night-Owl-Role", "").lower()
+            elevated_permission = request.headers.get(
+                "X-Night-Owl-Elevated-Permission",
+                "",
+            ).strip()
+
+        if active_role != "admin":
+            return None
+
+        reason_code = attrs.get("outcome_change_reason_code", "").strip().lower()
+        if reason_code not in self.ADMIN_OUTCOME_REASON_CODES:
+            raise serializers.ValidationError(
+                {
+                    "outcome_change_reason_code": (
+                        "Admin academic outcome changes require a supported reason code."
+                    )
+                }
+            )
+
+        return {
+            "elevated_permission": elevated_permission,
+            "reason_code": reason_code,
+            "trace": "REQ-210:admin-academic-outcome-elevated-reason",
+        }
 
     def _verify_result_authenticity(self, attrs) -> dict[str, object]:
         authenticity = attrs["result_authenticity"]
@@ -675,6 +718,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             coaching_report=coaching_report,
             correlation_id=validated_data["correlation_id"],
         )
+        admin_outcome_control = validated_data["admin_outcome_control"]
         submission_version = SubmissionVersion.create_next_for_attempt(
             attempt=attempt,
             submitted_by=validated_data["actor_id"],
@@ -735,12 +779,19 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                     "storage": "append_only_learning_event_store",
                     "trace": raw_event.payload["trace"],
                 },
+                "admin_outcome_control": admin_outcome_control,
             },
             reason=(
                 "Assessment result ingested after authenticity verification, coaching report "
                 "upsert, competency evidence update after final evaluation, course completion "
                 "evaluation, and unsuccessful result workflow evaluation while preserving the "
                 "submission version history and raw event store."
+                + (
+                    " Admin academic outcome override was authorized with reason code "
+                    f"{admin_outcome_control['reason_code']}."
+                    if admin_outcome_control
+                    else ""
+                )
             ),
         )
 
@@ -766,6 +817,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "raw_event": raw_event,
             "authenticity": authenticity,
             "competency_evidence_update": competency_evidence_update,
+            "admin_outcome_control": admin_outcome_control,
             "trace": (
                 "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;"
                 "REQ-104:result-metadata-storage;REQ-105:coaching-report-upsert;"
@@ -778,6 +830,11 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "REQ-126:coaching-report-generation-source;"
                 "REQ-154:evaluator-result-outcomes;"
                 "REQ-195:append-only-raw-event-store"
+                + (
+                    ";REQ-210:admin-academic-outcome-elevated-reason"
+                    if admin_outcome_control
+                    else ""
+                )
             ),
         }
 

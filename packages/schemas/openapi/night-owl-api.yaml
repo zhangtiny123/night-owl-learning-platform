@@ -109,6 +109,7 @@ paths:
         - REQ-123
         - REQ-126
         - REQ-154
+        - REQ-210
       requestBody:
         required: true
         content:
@@ -149,6 +150,14 @@ paths:
                     type: string
                 rubric_snapshot:
                   type: object
+                outcome_change_reason_code:
+                  type: string
+                  enum:
+                    - academic_operations_review
+                    - appeal_resolution
+                    - data_correction
+                    - quality_review_correction
+                  description: Required when an admin changes an academic outcome.
                 result_authenticity:
                   type: object
                   required:
@@ -169,9 +178,9 @@ paths:
         "201":
           description: Assessment result authenticity was verified before attempt, competency evidence, course completion state, audit, mastery records, REQ-104 result metadata, REQ-105 coaching report with competency improvement areas for REQ-122, recommendations for REQ-123, REQ-126 report generation timestamp and source attempt, and REQ-107 unsuccessful-result workflow trigger were updated
         "400":
-          description: Result payload is invalid or duplicate
+          description: Result payload is invalid, duplicate, or an elevated admin academic outcome change is missing a supported reason code
         "403":
-          description: Role cannot ingest assessment results
+          description: Role cannot ingest assessment results, or admin academic outcome change is missing elevated academic outcome permission
   /evidence/review:
     get:
       summary: Review competency evidence with related assessment and student activity
