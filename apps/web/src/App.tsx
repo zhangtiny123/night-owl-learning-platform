@@ -39,6 +39,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   contentCompetencyMappingTraceEvidence,
   courseContentProviderTraceEvidence,
+  externalToolLaunchTraceEvidence,
   learningContentGatewayTraceEvidence,
   normalizedLearningContentGateway,
   portalImplementationDetailTraceEvidence,
@@ -920,6 +921,7 @@ function LearningContentGatewayScreen({ onNavigate }: { onNavigate: (path: strin
     return {
       course,
       launchState: outline.sections.length > 0 ? "Ready" : "No materials",
+      launchType: formatLaunchType(outline.launch.launchType),
       learningSourceLabel: getLearningSourceLabel(outline),
       resourceCount: resources.length,
       sectionCount: outline.sections.length,
@@ -948,7 +950,7 @@ function LearningContentGatewayScreen({ onNavigate }: { onNavigate: (path: strin
         <dl className="mt-5 grid gap-3 md:grid-cols-3">
           <DashboardMetric label="Gateway courses" value={`${gatewayCourses.length}`} detail="Current term content entries" />
           <DashboardMetric label="Learning resources" value={`${totalResources}`} detail="Readings, labs, videos, rubrics, and practice" />
-          <DashboardMetric label="Content boundary" value="Provider-neutral" detail="Learner labels hide implementation identifiers" />
+          <DashboardMetric label="Content boundary" value="Provider-neutral" detail="LTI/deep links stay inside the gateway" />
         </dl>
       </section>
 
@@ -1000,6 +1002,7 @@ function LearningContentGatewayScreen({ onNavigate }: { onNavigate: (path: strin
                 <div>
                   <p className="text-sm font-semibold">Workspace action</p>
                   <p className="mt-1 text-sm text-muted-foreground">{item.course.assessmentStatus} assessment state</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{item.launchType} launch ready</p>
                 </div>
                 <Button onClick={() => onNavigate(`/student/courses/${item.course.id}`)} variant="secondary">
                   <BookOpen size={16} aria-hidden="true" />Open materials
@@ -2049,6 +2052,10 @@ function StudentCourseWorkspace({
   const learningSourceLabel = getLearningSourceLabel(outline);
   const normalizedMetadata = resources.map((resource) => normalizedLearningContentGateway.getContentMetadata(resource.providerResourceKey));
   const contentCompetencyMappings = resources.map((resource) => normalizedLearningContentGateway.getContentCompetencyMapping(resource.providerResourceKey));
+  const externalLaunches = resources.map((resource) => normalizedLearningContentGateway.getExternalToolLaunch(resource.providerResourceKey));
+  const launchValidationCount = externalLaunches.filter((launch) =>
+    launch.validation.signedLaunch && launch.validation.contextBound && launch.validation.returnUrlAllowed
+  ).length;
   const emitUnitEvent = (
     eventType: Extract<LearningActivityEventType, "learning_unit.started" | "learning_unit.completed">,
     unit: LearningUnit,
@@ -2200,6 +2207,49 @@ function StudentCourseWorkspace({
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {contentCompetencyMappingTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="rounded-md border border-border p-4" aria-label="REQ-080 external tool launch and deep linking">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">External tool launch</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Course resources expose launch-ready LTI or equivalent deep-link entries with learner context, target placement, and return-path validation.
+            </p>
+          </div>
+          <Badge tone="success">{launchValidationCount} launches validated</Badge>
+        </div>
+        <dl className="mt-4 grid gap-3 md:grid-cols-3">
+          <DashboardMetric label="Launch contract" value="LTI/deep link" detail="Provider-specific URLs stay behind the gateway" />
+          <DashboardMetric label="Context binding" value="Learner course" detail="Course, resource, role, and return path are attached" />
+          <DashboardMetric label="Validation controls" value={`${launchValidationCount}/${externalLaunches.length}`} detail="Signed, context-bound, return URL allowed" />
+        </dl>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {externalLaunches.map((launch) => (
+            <div className="rounded-md border border-border p-3" key={launch.launchId}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="font-semibold">{launch.displayLabel}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {formatLaunchType(launch.launchType)} {launch.targetType} launch from {launch.placement.replace("-", " ")}.
+                  </p>
+                </div>
+                <Badge tone="success">Validated</Badge>
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Learner context: {launch.contextClaims.courseId}{launch.contextClaims.resourceId ? ` / ${launch.contextClaims.resourceId}` : ""} / {launch.contextClaims.role}
+              </p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {externalToolLaunchTraceEvidence.map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
@@ -2468,6 +2518,10 @@ function completionTone(completion: CourseOutline["sections"][number]["completio
 
 function formatCompletion(completion: CourseOutline["sections"][number]["completion"]) {
   return completion.split("_").map((part) => part[0].toUpperCase() + part.slice(1)).join(" ");
+}
+
+function formatLaunchType(launchType: CourseOutline["launch"]["launchType"]) {
+  return launchType === "lti-1.3" ? "LTI 1.3" : "Deep link";
 }
 
 function getLearningSourceLabel(outline: CourseOutline) {

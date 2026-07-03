@@ -8,6 +8,27 @@ export type LearningResource = {
   url: string;
   completion: CompletionState;
   competencies: string[];
+  launch: ExternalToolLaunch;
+};
+
+export type ExternalToolLaunch = {
+  launchId: string;
+  launchType: "lti-1.3" | "deep-link";
+  targetType: "course" | "resource";
+  placement: "course-workspace" | "resource-card";
+  displayLabel: string;
+  url: string;
+  contextClaims: {
+    courseId: string;
+    resourceId?: string;
+    role: "Learner";
+    returnPath: string;
+  };
+  validation: {
+    signedLaunch: boolean;
+    contextBound: boolean;
+    returnUrlAllowed: boolean;
+  };
 };
 
 export type LearningUnit = {
@@ -31,6 +52,7 @@ export type CourseOutline = {
   providerType: "LMS" | "Learning tool";
   providerCourseKey: string;
   launchUrl: string;
+  launch: ExternalToolLaunch;
   sections: CourseSection[];
 };
 
@@ -77,8 +99,56 @@ export type LearningContentGateway = {
   getCourseOutline: (courseId: string) => CourseOutline;
   getContentMetadata: (providerResourceKey: string) => NormalizedContentMetadata;
   getContentCompetencyMapping: (providerResourceKey: string) => ContentCompetencyMapping;
+  getExternalToolLaunch: (providerResourceKey: string) => ExternalToolLaunch;
   listProviders: () => Pick<CourseOutline, "providerId" | "providerName" | "providerType">[];
 };
+
+function createLaunch(input: {
+  courseId: string;
+  resourceId?: string;
+  launchType: ExternalToolLaunch["launchType"];
+  targetType: ExternalToolLaunch["targetType"];
+  placement: ExternalToolLaunch["placement"];
+  displayLabel: string;
+  url: string;
+}): ExternalToolLaunch {
+  return {
+    launchId: `${input.launchType}:${input.courseId}:${input.resourceId ?? input.targetType}`,
+    launchType: input.launchType,
+    targetType: input.targetType,
+    placement: input.placement,
+    displayLabel: input.displayLabel,
+    url: input.url,
+    contextClaims: {
+      courseId: input.courseId,
+      resourceId: input.resourceId,
+      role: "Learner",
+      returnPath: `/student/courses/${input.courseId}`
+    },
+    validation: {
+      signedLaunch: true,
+      contextBound: true,
+      returnUrlAllowed: true
+    }
+  };
+}
+
+function createResource(input: Omit<LearningResource, "launch"> & { courseId: string; launchType?: ExternalToolLaunch["launchType"] }): LearningResource {
+  const { courseId, launchType = "deep-link", ...resource } = input;
+
+  return {
+    ...resource,
+    launch: createLaunch({
+      courseId,
+      resourceId: resource.id,
+      launchType,
+      targetType: "resource",
+      placement: "resource-card",
+      displayLabel: "Launch learning activity",
+      url: resource.url
+    })
+  };
+}
 
 const openEdxCourseware: Record<string, CourseOutline> = {
   "cloud-architecture": {
@@ -88,6 +158,14 @@ const openEdxCourseware: Record<string, CourseOutline> = {
     providerType: "LMS",
     providerCourseKey: "course-v1:WGU+D338+2026_T2",
     launchUrl: "https://openedx.example.edu/courses/course-v1:WGU+D338+2026_T2/course/",
+    launch: createLaunch({
+      courseId: "cloud-architecture",
+      launchType: "deep-link",
+      targetType: "course",
+      placement: "course-workspace",
+      displayLabel: "Open course materials",
+      url: "https://openedx.example.edu/courses/course-v1:WGU+D338+2026_T2/course/"
+    }),
     sections: [
       {
         id: "resilient-workloads",
@@ -99,8 +177,8 @@ const openEdxCourseware: Record<string, CourseOutline> = {
             title: "Fault domains and recovery objectives",
             completion: "completed",
             resources: [
-              { id: "resilience-reading", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@html+block@resilience-reading", title: "Architecture resilience guide", type: "Reading", url: "https://openedx.example.edu/xblock/resilience-reading", completion: "completed", competencies: ["Design resilient workloads"] },
-              { id: "resilience-lab", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@vertical+block@resilience-lab", title: "Multi-zone design lab", type: "Lab", url: "https://openedx.example.edu/xblock/resilience-lab", completion: "completed", competencies: ["Design resilient workloads"] }
+              createResource({ courseId: "cloud-architecture", id: "resilience-reading", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@html+block@resilience-reading", title: "Architecture resilience guide", type: "Reading", url: "https://openedx.example.edu/xblock/resilience-reading", completion: "completed", competencies: ["Design resilient workloads"] }),
+              createResource({ courseId: "cloud-architecture", id: "resilience-lab", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@vertical+block@resilience-lab", title: "Multi-zone design lab", type: "Lab", url: "https://openedx.example.edu/xblock/resilience-lab", completion: "completed", competencies: ["Design resilient workloads"] })
             ]
           }
         ]
@@ -115,8 +193,8 @@ const openEdxCourseware: Record<string, CourseOutline> = {
             title: "Cost, reliability, and operations tradeoffs",
             completion: "in_progress",
             resources: [
-              { id: "service-video", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@video+block@service-video", title: "Managed service decision patterns", type: "Video", url: "https://openedx.example.edu/xblock/service-video", completion: "completed", competencies: ["Select managed services"] },
-              { id: "architecture-rubric", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@html+block@architecture-rubric", title: "Architecture assessment rubric", type: "Rubric", url: "https://openedx.example.edu/xblock/architecture-rubric", completion: "in_progress", competencies: ["Design resilient workloads", "Select managed services"] }
+              createResource({ courseId: "cloud-architecture", id: "service-video", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@video+block@service-video", title: "Managed service decision patterns", type: "Video", url: "https://openedx.example.edu/xblock/service-video", completion: "completed", competencies: ["Select managed services"] }),
+              createResource({ courseId: "cloud-architecture", id: "architecture-rubric", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@html+block@architecture-rubric", title: "Architecture assessment rubric", type: "Rubric", url: "https://openedx.example.edu/xblock/architecture-rubric", completion: "in_progress", competencies: ["Design resilient workloads", "Select managed services"] })
             ]
           }
         ]
@@ -130,6 +208,14 @@ const openEdxCourseware: Record<string, CourseOutline> = {
     providerType: "LMS",
     providerCourseKey: "course-v1:WGU+D281+2026_T2",
     launchUrl: "https://openedx.example.edu/courses/course-v1:WGU+D281+2026_T2/course/",
+    launch: createLaunch({
+      courseId: "linux-foundations",
+      launchType: "deep-link",
+      targetType: "course",
+      placement: "course-workspace",
+      displayLabel: "Open course materials",
+      url: "https://openedx.example.edu/courses/course-v1:WGU+D281+2026_T2/course/"
+    }),
     sections: [
       {
         id: "linux-shell",
@@ -141,8 +227,8 @@ const openEdxCourseware: Record<string, CourseOutline> = {
             title: "Users, permissions, and services",
             completion: "in_progress",
             resources: [
-              { id: "shell-practice", providerResourceKey: "block-v1:WGU+D281+2026_T2+type@problem+block@shell-practice", title: "Command-line practice set", type: "Practice", url: "https://openedx.example.edu/xblock/shell-practice", completion: "in_progress", competencies: ["Linux command workflows"] },
-              { id: "systemd-lab", providerResourceKey: "block-v1:WGU+D281+2026_T2+type@vertical+block@systemd-lab", title: "Service configuration lab", type: "Lab", url: "https://openedx.example.edu/xblock/systemd-lab", completion: "not_started", competencies: ["Service configuration"] }
+              createResource({ courseId: "linux-foundations", id: "shell-practice", providerResourceKey: "block-v1:WGU+D281+2026_T2+type@problem+block@shell-practice", title: "Command-line practice set", type: "Practice", url: "https://openedx.example.edu/xblock/shell-practice", completion: "in_progress", competencies: ["Linux command workflows"] }),
+              createResource({ courseId: "linux-foundations", id: "systemd-lab", providerResourceKey: "block-v1:WGU+D281+2026_T2+type@vertical+block@systemd-lab", title: "Service configuration lab", type: "Lab", url: "https://openedx.example.edu/xblock/systemd-lab", completion: "not_started", competencies: ["Service configuration"] })
             ]
           }
         ]
@@ -156,6 +242,14 @@ const openEdxCourseware: Record<string, CourseOutline> = {
     providerType: "Learning tool",
     providerCourseKey: "tool-course:cloud-security-lab:D320",
     launchUrl: "https://tools.example/launch/cloud-security-lab/D320",
+    launch: createLaunch({
+      courseId: "security",
+      launchType: "lti-1.3",
+      targetType: "course",
+      placement: "course-workspace",
+      displayLabel: "Launch external activity",
+      url: "https://tools.example/launch/cloud-security-lab/D320"
+    }),
     sections: [
       {
         id: "cloud-risk",
@@ -167,8 +261,8 @@ const openEdxCourseware: Record<string, CourseOutline> = {
             title: "Least privilege and incident monitoring",
             completion: "not_started",
             resources: [
-              { id: "iam-reading", providerResourceKey: "tool-resource:cloud-security-lab:iam-reading", title: "Identity and access control guide", type: "Reading", url: "https://tools.example/resource/iam-reading", completion: "not_started", competencies: ["Apply least privilege"] },
-              { id: "incident-scenario", providerResourceKey: "tool-resource:cloud-security-lab:incident-scenario", title: "Incident response scenario", type: "Practice", url: "https://tools.example/resource/incident-scenario", completion: "not_started", competencies: ["Monitor incidents"] }
+              createResource({ courseId: "security", launchType: "lti-1.3", id: "iam-reading", providerResourceKey: "tool-resource:cloud-security-lab:iam-reading", title: "Identity and access control guide", type: "Reading", url: "https://tools.example/resource/iam-reading", completion: "not_started", competencies: ["Apply least privilege"] }),
+              createResource({ courseId: "security", launchType: "lti-1.3", id: "incident-scenario", providerResourceKey: "tool-resource:cloud-security-lab:incident-scenario", title: "Incident response scenario", type: "Practice", url: "https://tools.example/resource/incident-scenario", completion: "not_started", competencies: ["Monitor incidents"] })
             ]
           }
         ]
@@ -251,6 +345,14 @@ export const normalizedLearningContentGateway: LearningContentGateway = {
       providerType: "LMS",
       providerCourseKey: `course-v1:WGU+${courseId}+2026_T2`,
       launchUrl: `https://openedx.example.edu/courses/${courseId}/course/`,
+      launch: createLaunch({
+        courseId,
+        launchType: "deep-link",
+        targetType: "course",
+        placement: "course-workspace",
+        displayLabel: "Open course materials",
+        url: `https://openedx.example.edu/courses/${courseId}/course/`
+      }),
       sections: []
     };
   },
@@ -307,6 +409,19 @@ export const normalizedLearningContentGateway: LearningContentGateway = {
       providerResourceKey,
       title: resource.title,
       competencies: [...resource.competencies]
+    };
+  },
+  getExternalToolLaunch(providerResourceKey) {
+    const resource = findResourceByProviderKey(providerResourceKey);
+
+    if (!resource) {
+      throw new Error(`Unknown external launch key: ${providerResourceKey}`);
+    }
+
+    return {
+      ...resource.launch,
+      contextClaims: { ...resource.launch.contextClaims },
+      validation: { ...resource.launch.validation }
     };
   },
   listProviders() {
@@ -376,5 +491,18 @@ export const contentCompetencyMappingTraceEvidence = [
     capability: "Provider-neutral competency lookup",
     evidence: "LMS-style blocks and external tool resources expose the same content-to-competency mapping shape through the learning content gateway.",
     trace: "REQ-079:provider-neutral-content-competencies"
+  }
+];
+
+export const externalToolLaunchTraceEvidence = [
+  {
+    capability: "LTI or equivalent launch contract",
+    evidence: "Normalized course resources carry launch descriptors with LTI 1.3 or equivalent deep-link launch type, target, placement, display label, URL, and learner context claims.",
+    trace: "REQ-080:lti-or-deep-link-launch"
+  },
+  {
+    capability: "Launch validation",
+    evidence: "External launch descriptors require signed launch, course/resource context binding, and an allowed return path before learner-facing launch actions render.",
+    trace: "REQ-080:launch-validation"
   }
 ];

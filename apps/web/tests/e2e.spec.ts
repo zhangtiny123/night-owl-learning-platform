@@ -384,6 +384,16 @@ test("student can open an active course from dashboard and degree plan", async (
   await expect(contentCompetencyMap).toContainText("Monitor incidents");
   await expect(contentCompetencyMap).toContainText("REQ-079:content-item-competency-map");
   await expect(contentCompetencyMap).toContainText("REQ-079:provider-neutral-content-competencies");
+  const externalLaunch = page.getByRole("region", { name: /REQ-080 external tool launch and deep linking/i });
+  await expect(externalLaunch).toBeVisible();
+  await expect(externalLaunch).toContainText("External tool launch");
+  await expect(externalLaunch).toContainText("LTI/deep link");
+  await expect(externalLaunch).toContainText("LTI 1.3 resource launch from resource card.");
+  await expect(externalLaunch).toContainText("Learner context: security / incident-scenario / Learner");
+  await expect(externalLaunch).toContainText("REQ-080:lti-or-deep-link-launch");
+  await expect(externalLaunch).toContainText("REQ-080:launch-validation");
+  await expect(page.getByText("https://tools.example/resource/incident-scenario")).not.toBeVisible();
+  await expect(page.getByText("tool-resource:cloud-security-lab:incident-scenario")).not.toBeVisible();
 
   await page.getByRole("button", { name: /back to dashboard/i }).click();
   await page.getByRole("button", { name: /open linux foundations/i }).click();
@@ -417,6 +427,7 @@ test("student can use the learning content gateway", async ({ page }) => {
   await expect(gateway).toContainText("Gateway courses");
   await expect(gateway).toContainText("Learning resources");
   await expect(gateway).toContainText("Provider-neutral");
+  await expect(gateway).toContainText("LTI/deep links stay inside the gateway");
 
   const materials = page.getByRole("region", { name: /gateway course materials/i });
   await expect(materials).toBeVisible();
@@ -425,6 +436,7 @@ test("student can use the learning content gateway", async ({ page }) => {
   await expect(materials).toContainText("Managing Cloud Security");
   await expect(materials).toContainText("Course materials");
   await expect(materials).toContainText("External course activity");
+  await expect(materials).toContainText("LTI 1.3 launch ready");
   await expect(page.getByText("Open edX")).not.toBeVisible();
   await expect(page.getByText("course-v1:WGU+D338+2026_T2")).not.toBeVisible();
   await expect(page.getByText("tool-course:cloud-security-lab:D320")).not.toBeVisible();

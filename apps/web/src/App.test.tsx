@@ -65,6 +65,7 @@ import {
 import {
   contentCompetencyMappingTraceEvidence,
   courseContentProviderTraceEvidence,
+  externalToolLaunchTraceEvidence,
   learningContentGatewayTraceEvidence,
   normalizedLearningContentGateway,
   normalizeThirdPartyContentMetadata,
@@ -878,6 +879,60 @@ describe("App", () => {
     expect(contentMap.getByText("Design resilient workloads, Select managed services")).toBeInTheDocument();
     expect(contentMap.getByText("REQ-079:content-item-competency-map")).toBeInTheDocument();
     expect(contentMap.getByText("REQ-079:provider-neutral-content-competencies")).toBeInTheDocument();
+  });
+
+  it("supports LTI launch or equivalent external tool deep links for REQ-080", async () => {
+    expect(externalToolLaunchTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-080:lti-or-deep-link-launch",
+      "REQ-080:launch-validation"
+    ]);
+    expect(externalToolLaunchTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    expect(normalizedLearningContentGateway.getExternalToolLaunch("tool-resource:cloud-security-lab:incident-scenario")).toEqual({
+      launchId: "lti-1.3:security:incident-scenario",
+      launchType: "lti-1.3",
+      targetType: "resource",
+      placement: "resource-card",
+      displayLabel: "Launch learning activity",
+      url: "https://tools.example/resource/incident-scenario",
+      contextClaims: {
+        courseId: "security",
+        resourceId: "incident-scenario",
+        role: "Learner",
+        returnPath: "/student/courses/security"
+      },
+      validation: {
+        signedLaunch: true,
+        contextBound: true,
+        returnUrlAllowed: true
+      }
+    });
+    expect(normalizedLearningContentGateway.getExternalToolLaunch("block-v1:WGU+D281+2026_T2+type@problem+block@shell-practice")).toEqual(
+      expect.objectContaining({
+        launchType: "deep-link",
+        targetType: "resource",
+        validation: {
+          signedLaunch: true,
+          contextBound: true,
+          returnUrlAllowed: true
+        }
+      })
+    );
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /open managing cloud security/i }));
+    const launchEvidence = within(await screen.findByRole("region", { name: /REQ-080 external tool launch and deep linking/i }));
+    expect(launchEvidence.getByRole("heading", { name: /external tool launch/i })).toBeInTheDocument();
+    expect(launchEvidence.getByText(/launch-ready LTI or equivalent deep-link entries/i)).toBeInTheDocument();
+    expect(launchEvidence.getByText("LTI/deep link")).toBeInTheDocument();
+    expect(launchEvidence.getByText(/Signed, context-bound, return URL allowed/i)).toBeInTheDocument();
+    expect(launchEvidence.getAllByText("LTI 1.3 resource launch from resource card.").length).toBeGreaterThan(0);
+    expect(launchEvidence.getByText("Learner context: security / incident-scenario / Learner")).toBeInTheDocument();
+    expect(launchEvidence.getByText("REQ-080:lti-or-deep-link-launch")).toBeInTheDocument();
+    expect(launchEvidence.getByText("REQ-080:launch-validation")).toBeInTheDocument();
+    expect(screen.queryByText("https://tools.example/resource/incident-scenario")).not.toBeInTheDocument();
+    expect(screen.queryByText("tool-resource:cloud-security-lab:incident-scenario")).not.toBeInTheDocument();
   });
 
   it("renders the learning content gateway screen for REQ-076", async () => {
