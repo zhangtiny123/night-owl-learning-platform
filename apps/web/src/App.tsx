@@ -168,6 +168,7 @@ import {
   facultyEvidenceDetails,
   facultyEvidenceTraceEvidence,
   focusStateTraceEvidence,
+  formErrorAnnouncementTraceEvidence,
   getCourseProgramContribution,
   humanSupportRoleTools,
   getCoreStudentDashboardState,
@@ -1701,7 +1702,46 @@ function AccessibilityInclusiveDesignPanel() {
           ))}
         </div>
       </section>
+      <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-217 form error announcement trace evidence">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h3 className="font-bold">Form error announcements</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Validation errors are rendered in assertive live-region alerts and linked from the invalid form controls that triggered them.
+            </p>
+          </div>
+          <Badge tone="success">Screen-reader announced</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-3">
+          {formErrorAnnouncementTraceEvidence.map((item) => (
+            <article className="rounded-md border border-border p-3" key={item.trace}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <h4 className="font-semibold">{item.formControl}</h4>
+                <Badge tone="info">{item.announcementTarget}</Badge>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </article>
+          ))}
+        </div>
+      </section>
     </section>
+  );
+}
+
+function FormErrorAnnouncement({
+  id,
+  label,
+  message
+}: {
+  id: string;
+  label: string;
+  message: string;
+}) {
+  return (
+    <Alert aria-atomic="true" aria-live="assertive" id={id} role="alert" tone="danger">
+      <span className="font-semibold">{label}: </span>{message}
+    </Alert>
   );
 }
 
@@ -4364,6 +4404,12 @@ function MentorWorkspace({
       if (sortBy === "deadline") return a.upcomingDeadline.localeCompare(b.upcomingDeadline);
       return a.pace.localeCompare(b.pace);
     });
+  const taskErrorId = "mentor-follow-up-task-error";
+  const noteErrorId = "mentor-interaction-note-error";
+  const taskTitleInvalid = Boolean(taskError && !taskTitle.trim());
+  const taskDueDateInvalid = Boolean(taskError && !taskDueDate);
+  const taskDetailInvalid = Boolean(taskError && !taskDetail.trim());
+  const noteTextInvalid = Boolean(noteError);
 
   return (
     <>
@@ -4456,6 +4502,7 @@ function MentorWorkspace({
           <Badge tone="info">{mentorFollowUpTaskPolicy.defaultStatus} by default</Badge>
         </div>
         <form
+          aria-describedby={taskError ? taskErrorId : undefined}
           className="mt-4 grid gap-3 lg:grid-cols-[1fr_1fr_1fr_auto]"
           onSubmit={(event) => {
             event.preventDefault();
@@ -4494,6 +4541,8 @@ function MentorWorkspace({
           <label className="text-sm font-semibold">
             Task title
             <input
+              aria-describedby={taskError ? taskErrorId : undefined}
+              aria-invalid={taskTitleInvalid || undefined}
               className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               maxLength={mentorFollowUpTaskPolicy.maxTitleLength}
               onChange={(event) => setTaskTitle(event.target.value)}
@@ -4504,6 +4553,8 @@ function MentorWorkspace({
           <label className="text-sm font-semibold">
             Due date
             <input
+              aria-describedby={taskError ? taskErrorId : undefined}
+              aria-invalid={taskDueDateInvalid || undefined}
               className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               onChange={(event) => setTaskDueDate(event.target.value)}
               type="date"
@@ -4528,6 +4579,8 @@ function MentorWorkspace({
           <label className="text-sm font-semibold lg:col-span-3">
             Detail
             <textarea
+              aria-describedby={taskError ? taskErrorId : undefined}
+              aria-invalid={taskDetailInvalid || undefined}
               className="mt-1 min-h-20 w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               maxLength={mentorFollowUpTaskPolicy.maxDetailLength}
               onChange={(event) => setTaskDetail(event.target.value)}
@@ -4537,9 +4590,7 @@ function MentorWorkspace({
           </label>
         </form>
         {taskError ? (
-          <Alert tone="danger">
-            <span className="font-semibold">Task validation: </span>{taskError}
-          </Alert>
+          <FormErrorAnnouncement id={taskErrorId} label="Task validation" message={taskError} />
         ) : null}
         <div className="mt-4 grid gap-3 lg:grid-cols-2">
           <section className="rounded-md border border-border p-3" aria-label="Saved mentor follow-up tasks">
@@ -4588,6 +4639,7 @@ function MentorWorkspace({
           <Badge tone="info">{mentorInteractionNotePolicy.retentionPolicy}</Badge>
         </div>
         <form
+          aria-describedby={noteError ? noteErrorId : undefined}
           className="mt-4 grid gap-3 lg:grid-cols-[1fr_1fr_1fr_auto]"
           onSubmit={(event) => {
             event.preventDefault();
@@ -4657,6 +4709,8 @@ function MentorWorkspace({
           <label className="text-sm font-semibold lg:col-span-4">
             Note
             <textarea
+              aria-describedby={noteError ? noteErrorId : undefined}
+              aria-invalid={noteTextInvalid || undefined}
               className="mt-1 min-h-24 w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               maxLength={500}
               onChange={(event) => setNoteText(event.target.value)}
@@ -4666,9 +4720,7 @@ function MentorWorkspace({
           </label>
         </form>
         {noteError ? (
-          <Alert tone="danger">
-            <span className="font-semibold">Privacy validation: </span>{noteError}
-          </Alert>
+          <FormErrorAnnouncement id={noteErrorId} label="Privacy validation" message={noteError} />
         ) : null}
         <div className="mt-4 grid gap-3 lg:grid-cols-2">
           <section className="rounded-md border border-border p-3" aria-label="Saved mentor interaction notes">
@@ -9623,6 +9675,9 @@ function PerformanceAssessmentWorkflowStepCard({
   );
   const status = isSubmitted && isSubmitStep ? "Routed" : step.status;
   const uploadInputId = `${step.id}-artifact-upload`;
+  const uploadHelpId = `${step.id}-artifact-upload-help`;
+  const uploadErrorId = `${step.id}-artifact-upload-error`;
+  const uploadDescriptionIds = validationErrors.length > 0 ? `${uploadHelpId} ${uploadErrorId}` : uploadHelpId;
 
   return (
     <article className="rounded-md bg-muted/60 p-3" aria-labelledby={`${step.id}-heading`}>
@@ -9671,6 +9726,8 @@ function PerformanceAssessmentWorkflowStepCard({
         <div className="mt-3 grid gap-2">
           <label className="text-sm font-semibold" htmlFor={uploadInputId}>Assessment artifacts</label>
           <input
+            aria-describedby={uploadDescriptionIds}
+            aria-invalid={validationErrors.length > 0 || undefined}
             className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             id={uploadInputId}
             multiple
@@ -9681,16 +9738,14 @@ function PerformanceAssessmentWorkflowStepCard({
             }}
             type="file"
           />
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground" id={uploadHelpId}>
             Supported types: .pdf, .doc, .docx, .zip, .png, .jpg, .jpeg. Max size: 25 MB per file. Complete submissions require at least 2 artifacts.
           </p>
           {hasSelectedArtifacts ? (
             <p className="text-sm text-muted-foreground">Selected: {selectedArtifactNames.join(", ")}</p>
           ) : null}
           {validationErrors.length > 0 ? (
-            <div role="alert" className="rounded-md border border-danger/40 bg-danger/10 p-2 text-sm text-danger">
-              {validationErrors.join(" ")}
-            </div>
+            <FormErrorAnnouncement id={uploadErrorId} label="Artifact validation" message={validationErrors.join(" ")} />
           ) : null}
           <Button
             className="w-full"
@@ -10066,6 +10121,9 @@ function StudentSubmissionCard({
   const isSubmitted = hasSelectedArtifacts && selectedArtifactNames.every((artifactName) => submission.artifacts.includes(artifactName));
   const canResubmitRevision = submission.status === "Revision Needed" && submission.revisionResubmission?.allowed === true;
   const uploadInputId = `${submission.id}-${instanceId}-artifact-upload`;
+  const uploadHelpId = `${submission.id}-${instanceId}-artifact-upload-help`;
+  const uploadErrorId = `${submission.id}-${instanceId}-artifact-upload-error`;
+  const uploadDescriptionIds = validationErrors.length > 0 ? `${uploadHelpId} ${uploadErrorId}` : uploadHelpId;
 
   return (
     <article className="rounded-md border border-border p-3" aria-labelledby={`${submission.id}-center-heading`}>
@@ -10130,6 +10188,8 @@ function StudentSubmissionCard({
       <div className="mt-3 grid gap-2">
         <label className="text-sm font-semibold" htmlFor={uploadInputId}>Assessment artifacts</label>
         <input
+          aria-describedby={uploadDescriptionIds}
+          aria-invalid={validationErrors.length > 0 || undefined}
           className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           id={uploadInputId}
           multiple
@@ -10140,16 +10200,14 @@ function StudentSubmissionCard({
           }}
           type="file"
         />
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground" id={uploadHelpId}>
           Supported types: .pdf, .doc, .docx, .zip, .png, .jpg, .jpeg. Max size: 25 MB per file. Complete submissions require at least 2 artifacts.
         </p>
         {hasSelectedArtifacts ? (
           <p className="text-sm text-muted-foreground">Selected: {selectedArtifactNames.join(", ")}</p>
         ) : null}
         {validationErrors.length > 0 ? (
-          <div role="alert" className="rounded-md border border-danger/40 bg-danger/10 p-2 text-sm text-danger">
-            {validationErrors.join(" ")}
-          </div>
+          <FormErrorAnnouncement id={uploadErrorId} label="Artifact validation" message={validationErrors.join(" ")} />
         ) : null}
         <Button
           disabled={!hasSelectedArtifacts || isSubmitted || validationErrors.length > 0}

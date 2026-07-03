@@ -6,6 +6,7 @@ import {
   activeCourseAssessmentTraceEvidence,
   accessibilityInclusiveDesignTraceEvidence,
   accessiblePrimitiveTraceEvidence,
+  formErrorAnnouncementTraceEvidence,
   academicReviewTraceEvidence,
   auditEvents,
   academicActionAuditEvidence,
@@ -2194,6 +2195,53 @@ describe("App", () => {
     expect(screen.getByRole("button", { name: /notifications/i })).toHaveAttribute("aria-haspopup", "menu");
   });
 
+  it("announces form validation errors for REQ-217", async () => {
+    expect(formErrorAnnouncementTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-217:mentor-task-error-announcement",
+      "REQ-217:mentor-note-error-announcement",
+      "REQ-217:artifact-upload-error-announcement"
+    ]);
+    expect(formErrorAnnouncementTraceEvidence.every((item) => (
+      item.announcementTarget.length > 0 &&
+      item.evidence.length > 0
+    ))).toBe(true);
+
+    render(<App />);
+
+    const announcementEvidence = within(screen.getByRole("region", { name: /REQ-217 form error announcement trace evidence/i }));
+    expect(announcementEvidence.getByRole("heading", { name: /form error announcements/i })).toBeInTheDocument();
+    expect(announcementEvidence.getByText("REQ-217:mentor-task-error-announcement")).toBeInTheDocument();
+    expect(announcementEvidence.getByText("REQ-217:mentor-note-error-announcement")).toBeInTheDocument();
+    expect(announcementEvidence.getByText("REQ-217:artifact-upload-error-announcement")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    const tasks = within(await screen.findByRole("region", { name: /REQ-135 mentor follow-up tasks/i }));
+    fireEvent.change(tasks.getByLabelText(/^task title$/i), { target: { value: "" } });
+    fireEvent.change(tasks.getByLabelText(/^due date$/i), { target: { value: "" } });
+    fireEvent.change(tasks.getByLabelText(/^detail$/i), { target: { value: "" } });
+    fireEvent.click(tasks.getByRole("button", { name: /create follow-up task/i }));
+
+    const taskAlert = tasks.getByRole("alert");
+    expect(taskAlert).toHaveAttribute("aria-live", "assertive");
+    expect(taskAlert).toHaveAttribute("aria-atomic", "true");
+    expect(taskAlert).toHaveAttribute("id", "mentor-follow-up-task-error");
+    expect(tasks.getByLabelText(/^task title$/i)).toHaveAttribute("aria-describedby", "mentor-follow-up-task-error");
+    expect(tasks.getByLabelText(/^task title$/i)).toHaveAttribute("aria-invalid", "true");
+    expect(tasks.getByLabelText(/^due date$/i)).toHaveAttribute("aria-invalid", "true");
+    expect(tasks.getByLabelText(/^detail$/i)).toHaveAttribute("aria-invalid", "true");
+
+    const notes = within(screen.getByRole("region", { name: /REQ-134 mentor interaction notes/i }));
+    fireEvent.change(notes.getByLabelText(/^note$/i), { target: { value: "" } });
+    fireEvent.click(notes.getByRole("button", { name: /save note/i }));
+
+    const noteAlert = notes.getByRole("alert");
+    expect(noteAlert).toHaveAttribute("aria-live", "assertive");
+    expect(noteAlert).toHaveAttribute("aria-atomic", "true");
+    expect(noteAlert).toHaveAttribute("id", "mentor-interaction-note-error");
+    expect(notes.getByLabelText(/^note$/i)).toHaveAttribute("aria-describedby", "mentor-interaction-note-error");
+    expect(notes.getByLabelText(/^note$/i)).toHaveAttribute("aria-invalid", "true");
+  });
+
   it("renders staff filters, scoped context, and admin-only health and audit panels", async () => {
     render(<App />);
 
@@ -4218,7 +4266,7 @@ describe("App", () => {
 
     fireEvent.change(notes.getByLabelText(/^note$/i), { target: { value: "Do not save password details." } });
     fireEvent.click(notes.getByRole("button", { name: /save note/i }));
-    expect(within(notes.getByRole("status")).getByText(/privacy validation/i)).toBeInTheDocument();
+    expect(within(notes.getByRole("alert")).getByText(/privacy validation/i)).toBeInTheDocument();
     expect(notes.getByText(/remove restricted personal/i)).toBeInTheDocument();
   });
 
@@ -4406,7 +4454,7 @@ describe("App", () => {
     fireEvent.change(tasks.getByLabelText(/^task title$/i), { target: { value: "" } });
     fireEvent.change(tasks.getByLabelText(/^detail$/i), { target: { value: "" } });
     fireEvent.click(tasks.getByRole("button", { name: /create follow-up task/i }));
-    expect(within(tasks.getByRole("status")).getByText(/task validation/i)).toBeInTheDocument();
+    expect(within(tasks.getByRole("alert")).getByText(/task validation/i)).toBeInTheDocument();
   });
 
   it("lets mentors open a 360-degree student view and traces REQ-131", async () => {

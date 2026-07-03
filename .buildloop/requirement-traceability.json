@@ -547,6 +547,21 @@
       ]
     },
     {
+      "id": "REQ-217",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "form errors are announced to screen readers.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#formErrorAnnouncementTraceEvidence",
+        "apps/web/src/App.tsx#FormErrorAnnouncement",
+        "apps/web/src/App.tsx#MentorWorkspace",
+        "apps/web/src/App.tsx#PerformanceAssessmentWorkflowStepCard",
+        "apps/web/src/App.tsx#StudentSubmissionCard",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/a11y.spec.ts"
+      ]
+    },
+    {
       "id": "REQ-553",
       "category": "validation",
       "priority": "P1",

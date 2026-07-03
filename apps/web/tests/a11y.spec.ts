@@ -123,6 +123,30 @@ test("student dashboard exposes REQ-216 accessible primitive evidence", async ({
   await expect(page.getByRole("menuitem", { name: /assessment readiness updated/i })).toBeVisible();
 });
 
+test("student dashboard exposes REQ-217 form error announcements", async ({ page }) => {
+  await page.goto("/");
+
+  const announcementEvidence = page.getByRole("region", { name: /REQ-217 form error announcement trace evidence/i });
+  await expect(announcementEvidence).toBeVisible();
+  await expect(announcementEvidence).toContainText("REQ-217:mentor-task-error-announcement");
+  await expect(announcementEvidence).toContainText("REQ-217:mentor-note-error-announcement");
+  await expect(announcementEvidence).toContainText("REQ-217:artifact-upload-error-announcement");
+
+  await page.getByRole("button", { name: /^mentor$/i }).click();
+  const tasks = page.getByRole("region", { name: /REQ-135 mentor follow-up tasks/i });
+  await tasks.getByLabel(/^task title$/i).fill("");
+  await tasks.getByLabel(/^due date$/i).fill("");
+  await tasks.getByLabel(/^detail$/i).fill("");
+  await tasks.getByRole("button", { name: /create follow-up task/i }).click();
+
+  const taskAlert = tasks.getByRole("alert");
+  await expect(taskAlert).toContainText("Task validation");
+  await expect(taskAlert).toHaveAttribute("aria-live", "assertive");
+  await expect(taskAlert).toHaveAttribute("aria-atomic", "true");
+  await expect(tasks.getByLabel(/^task title$/i)).toHaveAttribute("aria-describedby", "mentor-follow-up-task-error");
+  await expect(tasks.getByLabel(/^task title$/i)).toHaveAttribute("aria-invalid", "true");
+});
+
 async function getVisibleFocusStyle(target: Locator) {
   await target.focus();
   await expect(target).toBeFocused();

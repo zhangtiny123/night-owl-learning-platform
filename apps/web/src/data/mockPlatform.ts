@@ -5298,6 +5298,27 @@ export const accessiblePrimitiveTraceEvidence = [
   }
 ];
 
+export const formErrorAnnouncementTraceEvidence = [
+  {
+    formControl: "Mentor follow-up task form",
+    announcementTarget: "Assertive validation alert linked from invalid fields",
+    evidence: "Required title, due date, and detail validation errors render in an aria-live alert and are referenced by invalid form controls.",
+    trace: "REQ-217:mentor-task-error-announcement"
+  },
+  {
+    formControl: "Mentor interaction note form",
+    announcementTarget: "Assertive privacy validation alert linked from invalid fields",
+    evidence: "Missing note and restricted-content validation errors render in an aria-live alert and are referenced by the note field.",
+    trace: "REQ-217:mentor-note-error-announcement"
+  },
+  {
+    formControl: "Assessment artifact upload forms",
+    announcementTarget: "Assertive upload validation alert linked from file inputs",
+    evidence: "Unsupported type, file size, incomplete package, and missing artifact errors render in aria-live alerts associated to the affected upload inputs.",
+    trace: "REQ-217:artifact-upload-error-announcement"
+  }
+];
+
 export const academicActionAuditEvidence = [
   {
     actionGroup: "Assessment submission and results",
