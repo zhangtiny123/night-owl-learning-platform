@@ -200,6 +200,8 @@ import {
   staffAuthorizationScopes,
   student,
   studentConfirmationNotificationTraceEvidence,
+  studentNotificationDeliveries,
+  studentNotificationDeliveryTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
   studentDashboardTraceEvidence,
   studentVisibleMentorNoteTraceEvidence,
@@ -7359,6 +7361,53 @@ function StudentSignals({ mentorInteractionNotes }: { mentorInteractionNotes: Pl
               </div>
               <p className="mt-1 text-sm text-muted-foreground">{message.from} - {message.preview}</p>
             </article>
+          ))}
+        </div>
+      </Panel>
+      <Panel aria-label="REQ-183 student notification delivery">
+        <div className="flex items-center gap-2">
+          <Bell className="text-primary" size={20} aria-hidden="true" />
+          <h2 className="text-xl font-bold">Notification delivery</h2>
+        </div>
+        <div className="mt-4 grid gap-3">
+          {studentNotificationDeliveries.map((notification) => (
+            <article className="rounded-md border border-border p-3" key={notification.id}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase text-muted-foreground">{notification.label}</p>
+                  <h3 className="mt-1 font-semibold">{notification.subject}</h3>
+                </div>
+                <Badge tone="success">Sent</Badge>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">{notification.message}</p>
+              <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="font-semibold">Channel</dt>
+                  <dd className="text-muted-foreground">{notification.channel}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Trigger</dt>
+                  <dd className="text-muted-foreground">{notification.triggerEvent}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Recipient</dt>
+                  <dd className="text-muted-foreground">{notification.recipient}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Sent</dt>
+                  <dd className="text-muted-foreground">{notification.sentAt}</dd>
+                </div>
+              </dl>
+            </article>
+          ))}
+        </div>
+        <div className="mt-4 space-y-3 border-t border-border pt-4">
+          {studentNotificationDeliveryTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
           ))}
         </div>
       </Panel>

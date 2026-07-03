@@ -72,6 +72,29 @@ export type StudentConfirmationNotification = {
   trace: string;
 };
 
+export type StudentNotificationKind =
+  | "assessment_confirmation"
+  | "result_availability"
+  | "evaluator_feedback"
+  | "mentor_message"
+  | "support_case_update"
+  | "approaching_deadline"
+  | "blocker_alert";
+
+export type StudentNotificationDelivery = {
+  id: string;
+  kind: StudentNotificationKind;
+  label: string;
+  recipient: string;
+  channel: "Student portal" | "Email" | "SMS";
+  subject: string;
+  message: string;
+  sentAt: string;
+  triggerEvent: string;
+  sourceService: string;
+  trace: "REQ-183:student-notification-delivery";
+};
+
 export type ObjectiveAssessmentWorkflowStep = {
   id: string;
   assessmentId: string;
@@ -1882,6 +1905,65 @@ export const studentConfirmationNotificationTraceEvidence = [
     trace: "REQ-101:student-confirmation-notification"
   }
 ];
+
+const notificationCopyByKind: Record<StudentNotificationKind, Omit<StudentNotificationDelivery, "id" | "kind" | "recipient" | "sentAt" | "sourceService">> = {
+  assessment_confirmation: {
+    label: "Assessment confirmation",
+    channel: "Student portal",
+    subject: "Assessment appointment confirmed",
+    message: "Your scheduled assessment appointment is confirmed and available from the Assessment Center.",
+    triggerEvent: "assessment.scheduled",
+    trace: "REQ-183:student-notification-delivery"
+  },
+  result_availability: {
+    label: "Result availability",
+    channel: "Student portal",
+    subject: "Assessment result available",
+    message: "Your official assessment result is available with the current competency impact.",
+    triggerEvent: "assessment.result_received",
+    trace: "REQ-183:student-notification-delivery"
+  },
+  evaluator_feedback: {
+    label: "Evaluator feedback",
+    channel: "Student portal",
+    subject: "Evaluator feedback available",
+    message: "Evaluator feedback and coaching guidance are ready for review.",
+    triggerEvent: "assessment.coaching_report_available",
+    trace: "REQ-183:student-notification-delivery"
+  },
+  mentor_message: {
+    label: "Mentor message",
+    channel: "Email",
+    subject: "New mentor message",
+    message: "Your mentor sent a message about your assessment plan and next steps.",
+    triggerEvent: "mentor.student_contacted",
+    trace: "REQ-183:student-notification-delivery"
+  },
+  support_case_update: {
+    label: "Support-case update",
+    channel: "Student portal",
+    subject: "Support case updated",
+    message: "Your assessment access support case has a new status update.",
+    triggerEvent: "support.case_resolved",
+    trace: "REQ-183:student-notification-delivery"
+  },
+  approaching_deadline: {
+    label: "Approaching deadline",
+    channel: "SMS",
+    subject: "Assessment deadline approaching",
+    message: "Your assessment task deadline is approaching; review the required action from your dashboard.",
+    triggerEvent: "deadline.approaching",
+    trace: "REQ-183:student-notification-delivery"
+  },
+  blocker_alert: {
+    label: "Blocker alert",
+    channel: "Student portal",
+    subject: "Blocker needs attention",
+    message: "A blocker is preventing assessment progress and needs student or support action.",
+    triggerEvent: "blocker.detected",
+    trace: "REQ-183:student-notification-delivery"
+  }
+};
 
 export function checkObjectiveAssessmentSchedulingEligibility(
   assessment: AssessmentRecord
@@ -4923,9 +5005,104 @@ export const canonicalEvents: CanonicalEvent[] = [
     timestamp: "2026-07-02T15:00:00Z",
     sourceService: "night-owl-web",
     correlationId: "seed-progress-005"
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000022",
+    eventType: "notification.sent",
+    actorId: "system",
+    subjectId: "student:Avery",
+    timestamp: "2026-07-02T14:12:31Z",
+    sourceService: "notification-service",
+    correlationId: "seed-assessment-003",
+    payload: { assessment_id: "oa-linux", channel: "student_portal", notification_kind: "result_availability" }
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000023",
+    eventType: "notification.sent",
+    actorId: "system",
+    subjectId: "student:Avery",
+    timestamp: "2026-07-02T14:12:46Z",
+    sourceService: "notification-service",
+    correlationId: "seed-assessment-003",
+    payload: { submission_id: "SUB-1042", channel: "student_portal", notification_kind: "evaluator_feedback" }
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000024",
+    eventType: "notification.sent",
+    actorId: "system",
+    subjectId: "student:Avery",
+    timestamp: "2026-07-01T18:30:05Z",
+    sourceService: "notification-service",
+    correlationId: "seed-mentor-001",
+    payload: { channel: "email", mentor_id: "mentor:Morgan", notification_kind: "mentor_message" }
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000025",
+    eventType: "notification.sent",
+    actorId: "system",
+    subjectId: "student:Avery",
+    timestamp: "2026-07-02T16:05:00Z",
+    sourceService: "notification-service",
+    correlationId: "seed-support-001",
+    payload: { case_id: "case:assessment-access", channel: "student_portal", notification_kind: "support_case_update" }
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000026",
+    eventType: "notification.sent",
+    actorId: "system",
+    subjectId: "student:Avery",
+    timestamp: "2026-07-03T12:00:00Z",
+    sourceService: "notification-service",
+    correlationId: "seed-deadline-001",
+    payload: { assessment_id: "pa-cloud", channel: "sms", notification_kind: "approaching_deadline", due_at: "2026-07-03T23:59:00Z" }
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000027",
+    eventType: "notification.sent",
+    actorId: "system",
+    subjectId: "student:Avery",
+    timestamp: "2026-07-03T12:05:00Z",
+    sourceService: "notification-service",
+    correlationId: "seed-blocker-001",
+    payload: { blocker_id: "assessment-access", channel: "student_portal", notification_kind: "blocker_alert" }
   })
 ];
 
 export const auditEvents = canonicalEvents.slice(0, 15).map(canonicalEventToAuditLog);
 
 export const platformEvents = canonicalEvents.slice(15).map(canonicalEventToAuditLog);
+
+function isStudentNotificationKind(kind: unknown): kind is StudentNotificationKind {
+  return typeof kind === "string" && kind in notificationCopyByKind;
+}
+
+export function getStudentNotificationDeliveries(events: CanonicalEvent[] = canonicalEvents): StudentNotificationDelivery[] {
+  return events.flatMap((event) => {
+    const notificationKind = event.payload?.notification_kind;
+
+    if (event.event_type !== "notification.sent" || event.subject_id !== "student:Avery" || !isStudentNotificationKind(notificationKind)) {
+      return [];
+    }
+
+    return [
+      {
+        id: `student-notification-${event.event_id}`,
+        kind: notificationKind,
+        recipient: event.subject_id,
+        sentAt: event.timestamp,
+        sourceService: event.source_service,
+        ...notificationCopyByKind[notificationKind]
+      }
+    ];
+  });
+}
+
+export const studentNotificationDeliveries = getStudentNotificationDeliveries();
+
+export const studentNotificationDeliveryTraceEvidence = [
+  {
+    capability: "Student notification delivery",
+    evidence: "Canonical notification.sent events deliver assessment confirmations, result availability, evaluator feedback, mentor messages, support-case updates, approaching deadlines, and blocker alerts to student-facing channels.",
+    trace: "REQ-183:student-notification-delivery"
+  }
+];

@@ -123,6 +123,8 @@ import {
   studentDashboardPersonalizationTraceEvidence,
   studentConfirmationNotifications,
   studentConfirmationNotificationTraceEvidence,
+  studentNotificationDeliveries,
+  studentNotificationDeliveryTraceEvidence,
   studentDashboardTraceEvidence,
   studentVisibleMentorNoteTraceEvidence,
   studentJourneyObservability,
@@ -190,6 +192,16 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /assessment center/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /workflow events/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /access scope/i })).toBeInTheDocument();
+    const notifications = within(screen.getByRole("region", { name: /REQ-183 student notification delivery/i }));
+    expect(notifications.getByRole("heading", { name: /notification delivery/i })).toBeInTheDocument();
+    expect(notifications.getByText("Assessment confirmation")).toBeInTheDocument();
+    expect(notifications.getByText("Result availability")).toBeInTheDocument();
+    expect(notifications.getByText("Evaluator feedback")).toBeInTheDocument();
+    expect(notifications.getByText("Mentor message")).toBeInTheDocument();
+    expect(notifications.getByText("Support-case update")).toBeInTheDocument();
+    expect(notifications.getByText("Approaching deadline")).toBeInTheDocument();
+    expect(notifications.getByText("Blocker alert")).toBeInTheDocument();
+    expect(notifications.getByText("REQ-183:student-notification-delivery")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /recent audit events/i })).not.toBeInTheDocument();
   });
 
@@ -2729,6 +2741,20 @@ describe("App", () => {
       "REQ-101:student-confirmation-notification"
     ]);
     expect(studentConfirmationNotificationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(studentNotificationDeliveries.map((item) => item.kind)).toEqual([
+      "assessment_confirmation",
+      "result_availability",
+      "evaluator_feedback",
+      "mentor_message",
+      "support_case_update",
+      "approaching_deadline",
+      "blocker_alert"
+    ]);
+    expect(studentNotificationDeliveries.every((item) => item.recipient === "student:Avery" && item.trace === "REQ-183:student-notification-delivery")).toBe(true);
+    expect(studentNotificationDeliveryTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-183:student-notification-delivery"
+    ]);
+    expect(studentNotificationDeliveryTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentPolicyRequestOptions.map((item) => [item.requestType, item.permitted])).toEqual([
       ["Retake", true],
       ["Appeal", true],
