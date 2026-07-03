@@ -2259,6 +2259,29 @@ export const assessmentResultDeliveryTraceEvidence = [
   }
 ];
 
+export const coachingReportTraceEvidence = [
+  {
+    capability: "Coaching report screen",
+    evidence: "Student navigation includes a Coaching Reports screen that lists available evaluator coaching reports by assessment submission.",
+    trace: "REQ-120:coaching-report-screen"
+  },
+  {
+    capability: "Student coaching actions",
+    evidence: "Each report exposes the evaluator summary, strengths, and next steps so the student can act on assessment feedback.",
+    trace: "REQ-120:student-coaching-actions"
+  },
+  {
+    capability: "Competency impact",
+    evidence: "Coaching reports show competency evidence states and source references tied to the reported assessment submission.",
+    trace: "REQ-120:competency-impact"
+  },
+  {
+    capability: "Restricted content guard",
+    evidence: "The report screen uses student-facing summary, rubric feedback, competency states, audit events, and next actions without secure test items, answer keys, or restricted prompts.",
+    trace: "REQ-120:restricted-content-guard"
+  }
+];
+
 export const revisionResubmissionTraceEvidence = [
   {
     capability: "Allowed revision resubmission",

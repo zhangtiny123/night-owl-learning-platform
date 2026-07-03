@@ -131,6 +131,36 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page.getByRole("heading", { name: /workflow events/i })).toBeVisible();
 });
 
+test("student can review coaching reports", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: /coaching reports/i }).click();
+
+  await expect(page).toHaveURL(/\/student\/coaching-reports$/);
+  const reports = page.getByRole("region", { name: /REQ-120 coaching reports/i });
+  await expect(reports).toBeVisible();
+  await expect(reports).toContainText("1 available");
+  await expect(reports).toContainText("No secure test items or answer keys");
+
+  const detail = page.getByRole("article", { name: /cloud architecture coaching report detail/i });
+  await expect(detail).toBeVisible();
+  await expect(detail).toContainText("Evaluator feedback is available for the Cloud Architecture performance task.");
+  await expect(detail).toContainText("Resilient architecture pattern is clearly justified");
+  await expect(detail).toContainText("Clarify data-tier failure modes");
+  await expect(detail).toContainText("Document tradeoffs");
+  await expect(detail).toContainText("Secure test items, answer keys, and restricted prompts are excluded");
+
+  const traceEvidence = page.getByRole("region", { name: /REQ-120 coaching report trace evidence/i });
+  await expect(traceEvidence).toBeVisible();
+  await expect(traceEvidence).toContainText("REQ-120:coaching-report-screen");
+  await expect(traceEvidence).toContainText("REQ-120:student-coaching-actions");
+  await expect(traceEvidence).toContainText("REQ-120:competency-impact");
+  await expect(traceEvidence).toContainText("REQ-120:restricted-content-guard");
+
+  await page.getByRole("button", { name: /open course workspace/i }).click();
+  await expect(page).toHaveURL(/\/student\/courses\/cloud-architecture$/);
+  await expect(page.getByRole("heading", { name: /course workspace: cloud architecture/i })).toBeVisible();
+});
+
 test("student can request self-paced acceleration after proving readiness", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /self-paced acceleration/i })).toBeVisible();

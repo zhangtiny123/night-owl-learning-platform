@@ -328,6 +328,20 @@
       ]
     },
     {
+      "id": "REQ-120",
+      "category": "screen",
+      "priority": "P1",
+      "statement": "Coaching Reports",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#coachingReportTraceEvidence",
+        "apps/web/src/App.tsx#CoachingReportsScreen",
+        "apps/web/src/App.tsx#StudentAssessmentResult",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-088",
       "category": "workflow",
       "priority": "P1",

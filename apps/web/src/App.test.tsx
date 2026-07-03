@@ -32,6 +32,7 @@ import {
   validateAssessmentAccess,
   blockedSelfEnrollmentRequest,
   canonicalEvents,
+  coachingReportTraceEvidence,
   competencyGraphNodes,
   competencyGraphTraceEvidence,
   competencyProgressPlainLanguage,
@@ -136,6 +137,40 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /workflow events/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /access scope/i })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /recent audit events/i })).not.toBeInTheDocument();
+  });
+
+  it("renders coaching reports for student assessment feedback", async () => {
+    expect(coachingReportTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-120:coaching-report-screen",
+      "REQ-120:student-coaching-actions",
+      "REQ-120:competency-impact",
+      "REQ-120:restricted-content-guard"
+    ]);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("link", { name: /coaching reports/i }));
+    await waitFor(() => expect(window.location.pathname).toBe("/student/coaching-reports"));
+    expect(screen.getAllByRole("heading", { name: /^coaching reports$/i }).length).toBeGreaterThan(0);
+    const reports = within(screen.getByRole("region", { name: /REQ-120 coaching reports/i }));
+    expect(reports.getByText("1 available")).toBeInTheDocument();
+    expect(reports.getByText("2")).toBeInTheDocument();
+    expect(reports.getByText(/no secure test items or answer keys/i)).toBeInTheDocument();
+
+    const detail = within(screen.getByRole("article", { name: /cloud architecture coaching report detail/i }));
+    expect(detail.getByText(/evaluator feedback is available/i)).toBeInTheDocument();
+    expect(detail.getByText(/resilient architecture pattern is clearly justified/i)).toBeInTheDocument();
+    expect(detail.getByText(/clarify data-tier failure modes/i)).toBeInTheDocument();
+    expect(detail.getByText(/Document tradeoffs/i)).toBeInTheDocument();
+    expect(detail.getByText(/secure test items, answer keys, and restricted prompts are excluded/i)).toBeInTheDocument();
+    expect(screen.getByText("REQ-120:coaching-report-screen")).toBeInTheDocument();
+    expect(screen.getByText("REQ-120:student-coaching-actions")).toBeInTheDocument();
+    expect(screen.getByText("REQ-120:competency-impact")).toBeInTheDocument();
+    expect(screen.getByText("REQ-120:restricted-content-guard")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /open course workspace/i }));
+    expect(await screen.findByRole("heading", { name: /course workspace: cloud architecture/i })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/student/courses/cloud-architecture");
   });
 
   it("renders degree plan states and opens course workspaces with gateway content", async () => {

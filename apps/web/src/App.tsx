@@ -77,6 +77,7 @@ import {
   assessmentResultDeliveryTraceEvidence,
   assessmentResultStateTraceEvidence,
   assessmentSchedulingTraceEvidence,
+  coachingReportTraceEvidence,
   structuredRubricScoringTraceEvidence,
   objectiveAssessmentSchedulingEligibilityChecks,
   objectiveAssessmentSchedulingEligibilityTraceEvidence,
@@ -227,6 +228,7 @@ const roleNavigation: Record<Role, NavItem[]> = {
     { label: "Degree Plan", path: "/student/degree-plan", icon: GraduationCap, description: "Program requirements and blockers" },
     { label: "Courses", path: "/student/courses", icon: BookOpen, description: "Active learning and assessments" },
     { label: "Assessments", path: "/student/assessments", icon: ClipboardCheck, description: "Readiness, submissions, feedback, and issues" },
+    { label: "Coaching Reports", path: "/student/coaching-reports", icon: MessageSquare, description: "Evaluator feedback, strengths, and next steps" },
     { label: "Content Gateway", path: "/student/content-gateway", icon: Library, description: "Learning materials across course sources" }
   ],
   mentor: [
@@ -920,6 +922,10 @@ function StudentWorkspace({
         submissions={submissions}
       />
     );
+  }
+
+  if (currentPath === "/student/coaching-reports") {
+    return <CoachingReportsScreen onNavigate={onNavigate} submissions={submissions} />;
   }
 
   if (currentPath === "/student/content-gateway") {
@@ -2739,7 +2745,11 @@ function StudentCourseWorkspace({
               <AssessmentItem assessment={assessment} key={assessment.id} />
             ))}
             {courseSubmissions.map((submission) => (
-              <StudentAssessmentResult submission={submission} key={submission.id} />
+              <StudentAssessmentResult
+                key={submission.id}
+                onOpenCoachingReport={() => onNavigate("/student/coaching-reports")}
+                submission={submission}
+              />
             ))}
             <section className="rounded-md border border-border p-3" aria-label="REQ-086 active course assessment trace evidence">
               <h3 className="font-bold">Requirement trace evidence</h3>
@@ -2787,7 +2797,13 @@ function StudentCourseWorkspace({
   );
 }
 
-function StudentAssessmentResult({ submission }: { submission: AssessmentSubmission }) {
+function StudentAssessmentResult({
+  onOpenCoachingReport,
+  submission
+}: {
+  onOpenCoachingReport?: () => void;
+  submission: AssessmentSubmission;
+}) {
   return (
     <article className="rounded-md border border-border p-4" aria-labelledby={`${submission.id}-result-heading`}>
       <div className="flex items-start justify-between gap-3">
@@ -2817,7 +2833,7 @@ function StudentAssessmentResult({ submission }: { submission: AssessmentSubmiss
           <div className="rounded-md bg-muted p-3">
             <p className="font-semibold">Coaching report</p>
             <p className="mt-1 text-muted-foreground">{submission.coachingReport.summary}</p>
-            <Button className="mt-3 w-full" variant="secondary">
+            <Button className="mt-3 w-full" onClick={onOpenCoachingReport} variant="secondary">
               <FileText size={16} aria-hidden="true" />View coaching report
             </Button>
           </div>
@@ -2874,6 +2890,181 @@ function StudentAssessmentResult({ submission }: { submission: AssessmentSubmiss
         <SubmissionVersionHistory submission={submission} />
       </div>
     </article>
+  );
+}
+
+type CoachingReportRecord = {
+  auditTrail: string[];
+  competencyEvidence: AssessmentSubmission["competencyEvidence"];
+  course: string;
+  courseId: string;
+  courseState: AssessmentSubmission["courseState"];
+  id: string;
+  report: NonNullable<AssessmentSubmission["coachingReport"]>;
+  status: AssessmentSubmission["status"];
+  submittedAt: string;
+  type: AssessmentSubmission["type"];
+};
+
+function getCoachingReportRecords(submissions: AssessmentSubmission[]): CoachingReportRecord[] {
+  return submissions
+    .filter((submission): submission is AssessmentSubmission & { coachingReport: NonNullable<AssessmentSubmission["coachingReport"]> } => Boolean(submission.coachingReport))
+    .map((submission) => ({
+      auditTrail: submission.auditTrail,
+      competencyEvidence: submission.competencyEvidence,
+      course: submission.course,
+      courseId: submission.courseId,
+      courseState: submission.courseState,
+      id: submission.id,
+      report: submission.coachingReport,
+      status: submission.status,
+      submittedAt: submission.submittedAt,
+      type: submission.type
+    }));
+}
+
+function CoachingReportsScreen({
+  onNavigate,
+  submissions
+}: {
+  onNavigate: (path: string) => void;
+  submissions: AssessmentSubmission[];
+}) {
+  const reports = getCoachingReportRecords(submissions);
+  const selectedReport = reports[0];
+  const totalNextSteps = reports.reduce((sum, item) => sum + item.report.nextSteps.length, 0);
+  const competencyEvidence = reports.flatMap((item) => item.competencyEvidence);
+  const demonstratedCompetencies = competencyEvidence.filter((evidence) => evidence.state === "Demonstrated").length;
+
+  return (
+    <>
+      <section className="rounded-md border border-border p-4" aria-label="REQ-120 coaching reports">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div className="flex gap-3">
+            <MessageSquare className="mt-1 shrink-0 text-primary" size={22} aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold text-primary">REQ-120</p>
+              <h2 className="text-2xl font-bold">Coaching Reports</h2>
+              <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+                Review evaluator coaching by assessment, then turn strengths and next steps into course work without exposing secure test content.
+              </p>
+            </div>
+          </div>
+          <Badge tone={reports.length > 0 ? "success" : "neutral"}>{reports.length} available</Badge>
+        </div>
+        <dl className="mt-5 grid gap-3 md:grid-cols-4">
+          <DashboardMetric label="Reports" value={`${reports.length}`} detail="Assessment feedback records" />
+          <DashboardMetric label="Next steps" value={`${totalNextSteps}`} detail="Student-facing coaching actions" />
+          <DashboardMetric label="Competency impact" value={`${demonstratedCompetencies}/${competencyEvidence.length}`} detail="Demonstrated from report evidence" />
+          <DashboardMetric label="Content controls" value="Sanitized" detail="No secure test items or answer keys" />
+        </dl>
+      </section>
+
+      {selectedReport ? (
+        <section className="grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)]" aria-label="Coaching report workspace">
+          <div className="space-y-3">
+            {reports.map((item) => (
+              <article className="rounded-md border border-border p-4" key={item.id}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-bold">{item.course}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">{item.id} - {item.type} assessment</p>
+                  </div>
+                  <Badge tone={statusTone(item.status)}>{item.status}</Badge>
+                </div>
+                <p className="mt-3 text-sm text-muted-foreground">{item.report.summary}</p>
+                <Button className="mt-4 w-full" onClick={() => onNavigate(`/student/courses/${item.courseId}`)} variant="secondary">
+                  <BookOpen size={16} aria-hidden="true" />Open course workspace
+                </Button>
+              </article>
+            ))}
+          </div>
+
+          <article className="rounded-md border border-border p-4" aria-label={`${selectedReport.course} coaching report detail`}>
+            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-primary">{selectedReport.submittedAt}</p>
+                <h3 className="text-xl font-bold">{selectedReport.course} coaching report</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{selectedReport.report.summary}</p>
+              </div>
+              <Badge tone={statusTone(selectedReport.courseState)}>{selectedReport.courseState}</Badge>
+            </div>
+            <div className="mt-5 grid gap-4 lg:grid-cols-2">
+              <section className="rounded-md bg-muted/60 p-4" aria-label="Coaching report strengths">
+                <h4 className="font-semibold">Strengths</h4>
+                <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                  {selectedReport.report.strengths.map((strength) => (
+                    <li className="flex gap-2" key={strength}>
+                      <CheckCircle2 className="mt-0.5 shrink-0 text-success" size={16} aria-hidden="true" />
+                      <span>{strength}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <section className="rounded-md bg-muted/60 p-4" aria-label="Coaching report next steps">
+                <h4 className="font-semibold">Next steps</h4>
+                <ol className="mt-3 space-y-2 text-sm text-muted-foreground">
+                  {selectedReport.report.nextSteps.map((step) => (
+                    <li className="flex gap-2" key={step}>
+                      <ListChecks className="mt-0.5 shrink-0 text-primary" size={16} aria-hidden="true" />
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            </div>
+            <section className="mt-5 rounded-md border border-border p-4" aria-label="Coaching report competency impact">
+              <h4 className="font-semibold">Competency impact</h4>
+              <div className="mt-3 grid gap-3 md:grid-cols-3">
+                {selectedReport.competencyEvidence.map((evidence) => (
+                  <div className="rounded-md bg-muted/60 p-3" key={evidence.competency}>
+                    <p className="font-semibold">{evidence.competency}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">Source: {evidence.source}</p>
+                    <Badge className="mt-2" tone={statusTone(evidence.state)}>{evidence.state}</Badge>
+                  </div>
+                ))}
+              </div>
+            </section>
+            <section className="mt-5 rounded-md border border-border p-4" aria-label="Coaching report audit and content controls">
+              <h4 className="font-semibold">Audit and content controls</h4>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Report evidence uses summary, rubric feedback, competency states, and next actions only. Secure test items, answer keys, and restricted prompts are excluded.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {selectedReport.auditTrail.map((event) => (
+                  <Badge key={event} tone="info">{event}</Badge>
+                ))}
+              </div>
+            </section>
+          </article>
+        </section>
+      ) : (
+        <StatusState state="empty" title="No coaching reports available">
+          Coaching reports appear after an evaluator or scoring system returns student-facing feedback.
+        </StatusState>
+      )}
+
+      <section className="rounded-md border border-border p-4" aria-label="REQ-120 coaching report trace evidence">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Coaching report trace evidence</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              The screen traces report availability, student coaching actions, competency impact, and secure-content controls.
+            </p>
+          </div>
+          <Badge tone="success">REQ-120</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {coachingReportTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </>
   );
 }
 
