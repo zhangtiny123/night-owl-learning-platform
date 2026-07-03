@@ -56,6 +56,7 @@ import {
   degreePlanTraceEvidence,
   evaluatorAssignedSubmissionQueueTraceEvidence,
   evaluatorArtifactAccessTraceEvidence,
+  evaluatorFeedbackTraceEvidence,
   evaluatorWorkbenchTraceEvidence,
   exceptionalCompetencyReviews,
   facultyEvidenceDetails,
@@ -132,6 +133,7 @@ import {
   resetPlatformServerState,
   scoreSubmissionRubric,
   submitAssessmentArtifacts,
+  updateEvaluatorFeedback,
   validateMentorFollowUpTask,
   validateMentorInteractionNote,
   validateAssessmentArtifactUpload,
@@ -1285,6 +1287,44 @@ describe("App", () => {
     expect(traceEvidence.getByText("REQ-150:secure-artifact-open")).toBeInTheDocument();
   });
 
+  it("lets evaluators provide structured and narrative feedback for REQ-152", async () => {
+    expect(evaluatorFeedbackTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-152:structured-feedback",
+      "REQ-152:narrative-feedback",
+      "REQ-152:evaluator-feedback"
+    ]);
+    expect(evaluatorFeedbackTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
+    const feedback = within(screen.getByRole("region", { name: /^REQ-152 evaluator feedback$/i }));
+    expect(feedback.getByRole("heading", { name: /evaluator feedback/i })).toBeInTheDocument();
+    expect(feedback.getByLabelText(/strengths/i)).toHaveDisplayValue(/resilient architecture pattern/i);
+    expect(feedback.getByLabelText(/improvement areas/i)).toHaveDisplayValue(/clarify data-tier failure modes/i);
+    expect(feedback.getByLabelText(/competency impact/i)).toHaveDisplayValue(/cloud\.tradeoffs remains under review/i);
+    expect(feedback.getByLabelText(/next steps/i)).toHaveDisplayValue(/resubmit the artifact package/i);
+    expect(feedback.getByLabelText(/narrative feedback/i)).toHaveDisplayValue(/remaining gap is the data-tier failure-mode explanation/i);
+    expect(feedback.getAllByText("REQ-152:structured-feedback")).toHaveLength(4);
+    expect(feedback.getByText("REQ-152:evaluator-feedback")).toBeInTheDocument();
+
+    fireEvent.change(feedback.getByLabelText(/improvement areas/i), {
+      target: { value: "Add measurable recovery evidence for the data tier." }
+    });
+    fireEvent.change(feedback.getByLabelText(/narrative feedback/i), {
+      target: { value: "The submission is close; strengthen the recovery narrative before final review." }
+    });
+
+    expect(await screen.findByDisplayValue("Add measurable recovery evidence for the data tier.")).toBeInTheDocument();
+    expect(await screen.findByDisplayValue("The submission is close; strengthen the recovery narrative before final review.")).toBeInTheDocument();
+    expect(screen.getAllByText("assessment.feedback_updated", { exact: true })).toHaveLength(1);
+
+    const traceEvidence = within(screen.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i }));
+    expect(traceEvidence.getByText("REQ-152:structured-feedback")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-152:narrative-feedback")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-152:evaluator-feedback")).toBeInTheDocument();
+  });
+
   it("renders the learning content gateway screen for REQ-076", async () => {
     expect(learningContentGatewayTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-076:learning-content-gateway-screen",
@@ -2022,6 +2062,39 @@ describe("App", () => {
       feedback: "Select managed services scored 1/4 (Not Evident) through structured rubric review."
     });
     expect(submission?.auditTrail).toEqual(expect.arrayContaining(["assessment.rubric_scored"]));
+  });
+
+  it("persists structured and narrative evaluator feedback for REQ-152", async () => {
+    expect(evaluatorFeedbackTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-152:structured-feedback",
+      "REQ-152:narrative-feedback",
+      "REQ-152:evaluator-feedback"
+    ]);
+
+    let state = await updateEvaluatorFeedback({
+      field: "improvement_areas",
+      submissionId: "SUB-1042",
+      value: "Add measurable recovery evidence for the data tier."
+    });
+    state = await updateEvaluatorFeedback({
+      field: "narrative",
+      submissionId: "SUB-1042",
+      value: "The submission is close; strengthen the recovery narrative before final review."
+    });
+
+    const submission = state.submissions.find((record) => record.id === "SUB-1042");
+    expect(submission?.status).toBe("In Review");
+    expect(submission?.evaluatorFeedback?.structured.find((item) => item.id === "improvement_areas")).toMatchObject({
+      value: "Add measurable recovery evidence for the data tier.",
+      trace: "REQ-152:structured-feedback"
+    });
+    expect(submission?.evaluatorFeedback).toMatchObject({
+      narrative: "The submission is close; strengthen the recovery narrative before final review.",
+      updatedBy: "Priya Shah",
+      updatedAt: "2026-07-03 11:45 AM ET",
+      trace: "REQ-152:evaluator-feedback"
+    });
+    expect(submission?.auditTrail).toEqual(expect.arrayContaining(["assessment.feedback_updated"]));
   });
 
   it("validates artifact type, size, required fields, and completeness for REQ-111", async () => {

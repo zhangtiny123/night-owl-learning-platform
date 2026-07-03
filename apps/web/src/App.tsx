@@ -121,6 +121,7 @@ import {
   degreePlanTraceEvidence,
   evaluatorAssignedSubmissionQueueTraceEvidence,
   evaluatorArtifactAccessTraceEvidence,
+  evaluatorFeedbackTraceEvidence,
   evaluatorQueue,
   evaluatorWorkbenchTraceEvidence,
   exceptionalCompetencyReviews,
@@ -210,6 +211,7 @@ import {
   reviseAndResubmitAssessment as reviseAndResubmitAssessmentOnServer,
   scoreSubmissionRubric,
   submitAssessmentArtifacts as submitAssessmentArtifactsOnServer,
+  updateEvaluatorFeedback as updateEvaluatorFeedbackOnServer,
   validateAssessmentArtifactUpload,
   validateSelfEnrollmentRequest,
   type AccelerationDecision,
@@ -217,6 +219,7 @@ import {
   type AssessmentArtifactUploadFile,
   type AssessmentArtifactUploadRequest,
   type DegreePlanChangeRecord,
+  type EvaluatorFeedbackInput,
   type InstructorRecommendationInput,
   type MentorFollowUpTaskInput,
   type MentorInteractionNoteInput,
@@ -507,6 +510,12 @@ function AppWorkspace() {
       queryClient.setQueryData(platformServerStateQueryKey, updatedState);
     }
   });
+  const evaluatorFeedbackMutation = useMutation({
+    mutationFn: updateEvaluatorFeedbackOnServer,
+    onSuccess: (updatedState) => {
+      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
+    }
+  });
   const accelerationDecisionMutation = useMutation({
     mutationFn: decideAccelerationRequest,
     onSuccess: (updatedState) => {
@@ -631,6 +640,10 @@ function AppWorkspace() {
     scoreSubmissionRubricMutation.mutate(input);
   }
 
+  function updateEvaluatorFeedback(input: EvaluatorFeedbackInput) {
+    evaluatorFeedbackMutation.mutate(input);
+  }
+
   function decideAcceleration(requestId: string, decision: AccelerationDecision) {
     accelerationDecisionMutation.mutate({ decision, requestId });
   }
@@ -713,6 +726,7 @@ function AppWorkspace() {
                 onFinalizeAssessment={finalizeAssessmentResult}
                 onRecommendInstructorStudyPlanOrResource={sendInstructorRecommendation}
                 onRequestAssessmentRevision={requestAssessmentRevision}
+                onUpdateEvaluatorFeedback={updateEvaluatorFeedback}
                 onUpdateRubricScore={updateRubricScore}
                 onNavigate={navigate}
                 onEmitLearningEvent={emitLearningEvent}
@@ -883,6 +897,7 @@ function Workspace({
   onResubmitAssessmentRevision,
   requestedAccelerationCourseIds,
   onSubmitAssessment,
+  onUpdateEvaluatorFeedback,
   onUpdateRubricScore,
   retakeReadinessApprovalIds,
   role,
@@ -911,6 +926,7 @@ function Workspace({
   onResubmitAssessmentRevision: (request: AssessmentArtifactUploadRequest) => void;
   requestedAccelerationCourseIds: string[];
   onSubmitAssessment: (request: AssessmentArtifactUploadRequest) => void;
+  onUpdateEvaluatorFeedback: (input: EvaluatorFeedbackInput) => void;
   onUpdateRubricScore: (input: StructuredRubricScoreInput) => void;
   retakeReadinessApprovalIds: string[];
   role: Role;
@@ -957,6 +973,7 @@ function Workspace({
           <EvaluatorWorkspace
             onFinalizeAssessment={onFinalizeAssessment}
             onRequestAssessmentRevision={onRequestAssessmentRevision}
+            onUpdateEvaluatorFeedback={onUpdateEvaluatorFeedback}
             onUpdateRubricScore={onUpdateRubricScore}
             submissions={submissions}
           />
@@ -4887,11 +4904,13 @@ function FilterSelect({
 function EvaluatorWorkspace({
   onFinalizeAssessment,
   onRequestAssessmentRevision,
+  onUpdateEvaluatorFeedback,
   onUpdateRubricScore,
   submissions
 }: {
   onFinalizeAssessment: (submissionId: string) => void;
   onRequestAssessmentRevision: (submissionId: string) => void;
+  onUpdateEvaluatorFeedback: (input: EvaluatorFeedbackInput) => void;
   onUpdateRubricScore: (input: StructuredRubricScoreInput) => void;
   submissions: AssessmentSubmission[];
 }) {
@@ -5016,6 +5035,13 @@ function EvaluatorWorkspace({
                 <Badge tone="info">{item.trace}</Badge>
               </div>
             ))}
+            {evaluatorFeedbackTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+                <Badge tone="info">{item.trace}</Badge>
+              </div>
+            ))}
           </div>
         </Panel>
       </section>
@@ -5112,6 +5138,60 @@ function EvaluatorWorkspace({
               </fieldset>
             ))}
           </section>
+          {activeSubmission.evaluatorFeedback ? (
+            <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-152 evaluator feedback">
+              <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+                <div>
+                  <h3 className="font-semibold">Evaluator feedback</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Structured feedback and narrative guidance stay with the active review before revision or final result delivery.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Badge tone="info">{activeSubmission.evaluatorFeedback.trace}</Badge>
+                  <Badge tone="neutral">Updated {activeSubmission.evaluatorFeedback.updatedAt}</Badge>
+                </div>
+              </div>
+              <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                {activeSubmission.evaluatorFeedback.structured.map((feedbackItem) => (
+                  <label className="block text-sm font-semibold" htmlFor={`${activeSubmission.id}-${feedbackItem.id}`} key={feedbackItem.id}>
+                    {feedbackItem.label}
+                    <textarea
+                      className="mt-2 min-h-24 w-full rounded-md border border-input bg-card px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      id={`${activeSubmission.id}-${feedbackItem.id}`}
+                      onChange={(event) =>
+                        onUpdateEvaluatorFeedback({
+                          field: feedbackItem.id,
+                          submissionId: activeSubmission.id,
+                          value: event.target.value
+                        })
+                      }
+                      value={feedbackItem.value}
+                    />
+                    <span className="mt-1 block text-xs font-normal text-muted-foreground">{feedbackItem.trace}</span>
+                  </label>
+                ))}
+              </div>
+              <label className="mt-4 block text-sm font-semibold" htmlFor={`${activeSubmission.id}-narrative-feedback`}>
+                Narrative feedback
+                <textarea
+                  className="mt-2 min-h-28 w-full rounded-md border border-input bg-card px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  id={`${activeSubmission.id}-narrative-feedback`}
+                  onChange={(event) =>
+                    onUpdateEvaluatorFeedback({
+                      field: "narrative",
+                      submissionId: activeSubmission.id,
+                      value: event.target.value
+                    })
+                  }
+                  value={activeSubmission.evaluatorFeedback.narrative}
+                />
+              </label>
+              <p className="mt-3 text-sm text-muted-foreground">
+                Updated by {activeSubmission.evaluatorFeedback.updatedBy}; changes add assessment.feedback_updated to the review audit trail.
+              </p>
+            </section>
+          ) : null}
           <section className="mt-5 grid gap-4 lg:grid-cols-2" aria-label="Evaluator decision evidence">
             <div className="rounded-md border border-border p-4">
               <h3 className="font-semibold">Competency evidence updates</h3>

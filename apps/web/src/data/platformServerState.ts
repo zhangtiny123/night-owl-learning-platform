@@ -15,6 +15,7 @@ import {
   selfPacedAcceleration,
   type AssessmentSubmission,
   type ArtifactSecurityRecord,
+  type EvaluatorFeedback,
   type InstructorRecommendation,
   type MentorFollowUpTask,
   type MentorFollowUpTaskPriority,
@@ -94,6 +95,12 @@ export type StructuredRubricScoreInput = {
   criterionId: string;
   score: number;
   submissionId: string;
+};
+
+export type EvaluatorFeedbackInput = {
+  field: EvaluatorFeedback["structured"][number]["id"] | "narrative";
+  submissionId: string;
+  value: string;
 };
 
 export type AssessmentArtifactValidationResult =
@@ -233,6 +240,12 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
             recommendations: submission.coachingReport.recommendations.map((recommendation) => ({ ...recommendation }))
           }
         : undefined,
+      evaluatorFeedback: submission.evaluatorFeedback
+        ? {
+            ...submission.evaluatorFeedback,
+            structured: submission.evaluatorFeedback.structured.map((item) => ({ ...item }))
+          }
+        : undefined,
       studentResultDelivery: submission.studentResultDelivery ? { ...submission.studentResultDelivery } : undefined,
       revisionResubmission: submission.revisionResubmission
         ? {
@@ -276,6 +289,41 @@ function createArtifactSecurityRecord(submissionId: string, artifactName: string
       scannedAt: "2026-07-02T15:04:00Z"
     },
     trace: "REQ-110:secure-artifact-storage"
+  };
+}
+
+function createDefaultEvaluatorFeedback(record: AssessmentSubmission): EvaluatorFeedback {
+  return {
+    structured: [
+      {
+        id: "strengths",
+        label: "Strengths",
+        value: "Identify the strongest competency evidence in this submission.",
+        trace: "REQ-152:structured-feedback"
+      },
+      {
+        id: "improvement_areas",
+        label: "Improvement areas",
+        value: "Identify the evidence gaps the student should address.",
+        trace: "REQ-152:structured-feedback"
+      },
+      {
+        id: "competency_impact",
+        label: "Competency impact",
+        value: `${record.course} competency evidence remains under evaluator review.`,
+        trace: "REQ-152:structured-feedback"
+      },
+      {
+        id: "next_steps",
+        label: "Next steps",
+        value: "Provide the next student action before finalizing the result.",
+        trace: "REQ-152:structured-feedback"
+      }
+    ],
+    narrative: "Provide narrative feedback that explains the evaluation decision in student-facing language.",
+    updatedBy: record.assignedEvaluator,
+    updatedAt: "2026-07-03 11:45 AM ET",
+    trace: "REQ-152:evaluator-feedback"
   };
 }
 
@@ -916,6 +964,40 @@ export async function scoreSubmissionRubric(input: StructuredRubricScoreInput) {
           }
         : record
     )
+  };
+
+  return clonePlatformServerState(serverState);
+}
+
+export async function updateEvaluatorFeedback(input: EvaluatorFeedbackInput) {
+  serverState = {
+    ...serverState,
+    submissions: serverState.submissions.map((record) => {
+      if (record.id !== input.submissionId) return record;
+
+      const currentFeedback = record.evaluatorFeedback ?? createDefaultEvaluatorFeedback(record);
+      const evaluatorFeedback =
+        input.field === "narrative"
+          ? {
+              ...currentFeedback,
+              narrative: input.value,
+              updatedAt: "2026-07-03 11:45 AM ET"
+            }
+          : {
+              ...currentFeedback,
+              structured: currentFeedback.structured.map((item) =>
+                item.id === input.field ? { ...item, value: input.value } : item
+              ),
+              updatedAt: "2026-07-03 11:45 AM ET"
+            };
+
+      return {
+        ...record,
+        status: record.status === "Ready for Evaluation" ? "In Review" : record.status,
+        evaluatorFeedback,
+        auditTrail: Array.from(new Set([...record.auditTrail, "assessment.feedback_updated"]))
+      };
+    })
   };
 
   return clonePlatformServerState(serverState);

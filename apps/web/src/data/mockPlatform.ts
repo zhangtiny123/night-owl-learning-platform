@@ -233,6 +233,21 @@ export type StructuredRubricScore = {
   trace: "REQ-113:structured-rubric-score";
 };
 
+export type EvaluatorStructuredFeedbackItem = {
+  id: "strengths" | "improvement_areas" | "competency_impact" | "next_steps";
+  label: string;
+  value: string;
+  trace: "REQ-152:structured-feedback";
+};
+
+export type EvaluatorFeedback = {
+  structured: EvaluatorStructuredFeedbackItem[];
+  narrative: string;
+  updatedBy: string;
+  updatedAt: string;
+  trace: "REQ-152:evaluator-feedback";
+};
+
 export type StudentEvaluationResultDelivery = {
   channel: "Student portal";
   deliveredAt: string;
@@ -282,6 +297,7 @@ export type AssessmentSubmission = {
   submissionVersions: SubmissionVersionRecord[];
   rubric: string;
   rubricCriteria: RubricCriterion[];
+  evaluatorFeedback?: EvaluatorFeedback;
   coachingReport?: {
     summary: string;
     strengths: string[];
@@ -3749,6 +3765,24 @@ export const evaluatorArtifactAccessTraceEvidence = [
   }
 ];
 
+export const evaluatorFeedbackTraceEvidence = [
+  {
+    capability: "Structured evaluator feedback",
+    evidence: "Evaluator review includes structured feedback fields for strengths, improvement areas, competency impact, and next steps before a result is finalized or revision is requested.",
+    trace: "REQ-152:structured-feedback"
+  },
+  {
+    capability: "Narrative evaluator feedback",
+    evidence: "Evaluator review includes a narrative feedback field that can be updated independently from rubric scores and carried into student-facing evaluation guidance.",
+    trace: "REQ-152:narrative-feedback"
+  },
+  {
+    capability: "Evaluator feedback persistence",
+    evidence: "Structured and narrative feedback updates are saved with evaluator identity, timestamp, audit trail evidence, and the REQ-152 feedback trace.",
+    trace: "REQ-152:evaluator-feedback"
+  }
+];
+
 function artifactSecurityRecord(submissionId: string, artifactName: string): ArtifactSecurityRecord {
   const safeName = artifactName.toLowerCase().replace(/[^a-z0-9.-]+/g, "-");
 
@@ -3852,6 +3886,38 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
         feedback: "Add clearer failure-mode reasoning for the data tier."
       }
     ],
+    evaluatorFeedback: {
+      structured: [
+        {
+          id: "strengths",
+          label: "Strengths",
+          value: "Resilient architecture pattern is clearly justified; managed service selection aligns to constraints.",
+          trace: "REQ-152:structured-feedback"
+        },
+        {
+          id: "improvement_areas",
+          label: "Improvement areas",
+          value: "Clarify data-tier failure modes and connect each tradeoff to rubric evidence.",
+          trace: "REQ-152:structured-feedback"
+        },
+        {
+          id: "competency_impact",
+          label: "Competency impact",
+          value: "cloud.tradeoffs remains under review until failure-mode reasoning is strengthened.",
+          trace: "REQ-152:structured-feedback"
+        },
+        {
+          id: "next_steps",
+          label: "Next steps",
+          value: "Revise the tradeoff analysis, update the architecture diagram, and resubmit the artifact package.",
+          trace: "REQ-152:structured-feedback"
+        }
+      ],
+      narrative: "Your design shows strong resilience and service-selection reasoning. The remaining gap is the data-tier failure-mode explanation, especially how the selected recovery pattern behaves under partial regional degradation.",
+      updatedBy: "Priya Shah",
+      updatedAt: "2026-07-02 11:20 AM ET",
+      trace: "REQ-152:evaluator-feedback"
+    },
     coachingReport: {
       summary: "Evaluator feedback is available for the Cloud Architecture performance task.",
       strengths: ["Resilient architecture pattern is clearly justified", "Managed service selection is appropriate"],
