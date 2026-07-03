@@ -473,7 +473,17 @@ class LearningEvent(models.Model):
         raise ValidationError("Raw learning events are append-only and cannot be deleted.")
 
 
+class ImmutableAuditEventQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError("Audit events are immutable and cannot be updated by application users.")
+
+    def delete(self):
+        raise ValidationError("Audit events are immutable and cannot be deleted by application users.")
+
+
 class AuditEvent(models.Model):
+    objects = ImmutableAuditEventQuerySet.as_manager()
+
     actor_id = models.CharField(max_length=120)
     subject_id = models.CharField(max_length=120)
     action = models.CharField(max_length=120)
@@ -483,3 +493,11 @@ class AuditEvent(models.Model):
     previous_state = models.JSONField(default=dict, blank=True)
     new_state = models.JSONField(default=dict, blank=True)
     reason = models.CharField(max_length=240, blank=True)
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError("Audit events are immutable and cannot be updated by application users.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Audit events are immutable and cannot be deleted by application users.")

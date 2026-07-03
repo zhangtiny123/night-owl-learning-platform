@@ -400,6 +400,41 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(event["new_state"], {"attempt_state": "passed"})
         self.assertEqual(event["reason"], "Assessment vendor result updated the attempt outcome.")
 
+    def test_audit_events_are_immutable_to_application_users(self):
+        audit_event = AuditEvent.objects.create(
+            actor_id="system:night-owl",
+            subject_id="assessment-attempt:1042",
+            action="assessment.result.ingested",
+            source_system="night-owl-api",
+            correlation_id="req-225-immutability",
+            previous_state={"attempt_state": "scoring"},
+            new_state={"attempt_state": "passed"},
+            reason="Assessment vendor result updated the attempt outcome.",
+        )
+
+        audit_event.reason = "changed"
+
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Audit events are immutable and cannot be updated by application users.",
+        ):
+            audit_event.save()
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Audit events are immutable and cannot be updated by application users.",
+        ):
+            AuditEvent.objects.filter(pk=audit_event.pk).update(reason="changed")
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Audit events are immutable and cannot be deleted by application users.",
+        ):
+            audit_event.delete()
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Audit events are immutable and cannot be deleted by application users.",
+        ):
+            AuditEvent.objects.filter(pk=audit_event.pk).delete()
+
 
 class CurriculumDomainObjectTests(TestCase):
     def setUp(self):
