@@ -4344,6 +4344,19 @@ export const adminConsoleTraceEvidence = [
   }
 ];
 
+export const adminAuditLogTraceEvidence = [
+  {
+    capability: "Admin audit log visibility",
+    evidence: "Administrators can open a dedicated audit-log view with recent canonical audit records, actor, subject, domain, and timestamp fields.",
+    trace: "REQ-208:admin-audit-log-view"
+  },
+  {
+    capability: "Audit event traceability",
+    evidence: "Audit records retain event name, observable domain, actor, subject, and timestamp so administrators can inspect platform workflow changes.",
+    trace: "REQ-208:audit-event-traceability"
+  }
+];
+
 export const adminConsoleControlGroups = [
   {
     area: "Access governance",

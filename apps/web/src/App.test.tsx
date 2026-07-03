@@ -7,6 +7,7 @@ import {
   academicReviewTraceEvidence,
   auditEvents,
   academicActionAuditEvidence,
+  adminAuditLogTraceEvidence,
   adminConsoleControlGroups,
   adminConsoleTraceEvidence,
   aiRecommendationGovernanceTraceEvidence,
@@ -216,6 +217,7 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /^home$/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /role assignments/i })).toHaveAttribute("href", "/admin");
     expect(screen.getByRole("link", { name: /feature flags/i })).toHaveAttribute("href", "/admin/feature-flags");
+    expect(screen.getByRole("link", { name: /audit logs/i })).toHaveAttribute("href", "/admin/audit-logs");
     expect(screen.getByRole("heading", { name: /assessment center/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /workflow events/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /access scope/i })).toBeInTheDocument();
@@ -2546,6 +2548,39 @@ describe("App", () => {
     expect(adminConsole.getByText("REQ-203:admin-console-shell")).toBeInTheDocument();
     expect(adminConsole.getAllByText("REQ-203:governance-controls").length).toBeGreaterThan(0);
     expect(adminConsole.getAllByText("REQ-203:operational-observability").length).toBeGreaterThan(0);
+  });
+
+  it("allows admins to view audit logs for REQ-208", async () => {
+    expect(adminAuditLogTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-208:admin-audit-log-view",
+      "REQ-208:audit-event-traceability"
+    ]);
+    expect(auditEvents.length).toBeGreaterThan(0);
+    expect(auditEvents[0]).toMatchObject({
+      actor: expect.any(String),
+      domain: expect.any(String),
+      event: expect.any(String),
+      subject: expect.any(String),
+      time: expect.any(String)
+    });
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: /audit logs/i }));
+    await waitFor(() => expect(window.location.pathname).toBe("/admin/audit-logs"));
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    expect(auditLogs.getByRole("heading", { name: /^audit logs$/i })).toBeInTheDocument();
+    expect(auditLogs.getByText(`${auditEvents.length} audit records`)).toBeInTheDocument();
+    expect(auditLogs.getByText("Event")).toBeInTheDocument();
+    expect(auditLogs.getByText("Domain")).toBeInTheDocument();
+    expect(auditLogs.getByText("Actor")).toBeInTheDocument();
+    expect(auditLogs.getByText("Subject")).toBeInTheDocument();
+    expect(auditLogs.getByText("Timestamp")).toBeInTheDocument();
+    expect(auditLogs.getByText(auditEvents[0].event)).toBeInTheDocument();
+    expect(auditLogs.getAllByText(auditEvents[0].actor).length).toBeGreaterThan(0);
+    expect(auditLogs.getByText(auditEvents[0].subject)).toBeInTheDocument();
+    expect(auditLogs.getByText("REQ-208:admin-audit-log-view")).toBeInTheDocument();
+    expect(auditLogs.getByText("REQ-208:audit-event-traceability")).toBeInTheDocument();
   });
 
   it("defines faculty evidence detail traceability for REQ-066", () => {

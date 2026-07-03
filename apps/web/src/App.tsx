@@ -61,6 +61,7 @@ import {
   academicReviewTraceEvidence,
   academicOperationsAdministrators,
   academicActionAuditEvidence,
+  adminAuditLogTraceEvidence,
   adminConsoleControlGroups,
   adminConsoleTraceEvidence,
   aiRecommendationGovernanceTraceEvidence,
@@ -348,6 +349,7 @@ const roleNavigation: Record<Role, NavItem[]> = {
     { label: "Role Assignments", path: "/admin", icon: LockKeyhole, description: "Manage user roles and access" },
     { label: "Curriculum Content", path: "/admin/curriculum-content", icon: Library, description: "Review content inventory and publishing governance" },
     { label: "Feature Flags", path: "/admin/feature-flags", icon: Flag, description: "Target cohorts, programs, roles, and environments" },
+    { label: "Audit Logs", path: "/admin/audit-logs", icon: Activity, description: "Review administrator-visible canonical audit records" },
     { label: "Platform Health", path: "/admin/platform-health", icon: ShieldCheck, description: "Integrations, events, and audit trail" }
   ]
 };
@@ -1068,7 +1070,7 @@ function Workspace({
           />
         ) : null}
         {role === "support" ? <SupportWorkspace /> : null}
-        {role === "admin" ? <AdminWorkspace /> : null}
+        {role === "admin" ? <AdminWorkspace auditEvents={auditEvents} /> : null}
       </section>
       <aside className="space-y-5" aria-label="Platform context">
         {role === "student" && currentPath !== "/student/assessments" ? (
@@ -8015,7 +8017,7 @@ function CurriculumDashboardAssessmentPatternsPanel() {
   );
 }
 
-function AdminWorkspace() {
+function AdminWorkspace({ auditEvents }: { auditEvents: AuditLogEvent[] }) {
   return (
     <>
       <Panel aria-label="REQ-203 admin console">
@@ -8067,6 +8069,7 @@ function AdminWorkspace() {
           ))}
         </div>
       </Panel>
+      <AdminAuditLogPanel events={auditEvents} />
       <Panel>
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
@@ -8161,6 +8164,67 @@ function AdminWorkspace() {
         </div>
       </Panel>
     </>
+  );
+}
+
+function AdminAuditLogPanel({ events }: { events: AuditLogEvent[] }) {
+  const visibleEvents = events.slice(0, 10);
+  const domains = Array.from(new Set(events.map((event) => event.domain)));
+
+  return (
+    <Panel aria-label="REQ-208 admin audit logs">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">Audit governance</p>
+          <h2 className="mt-1 text-xl font-bold">Audit logs</h2>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+            Administrators can review recent platform audit records by event, domain, actor, subject, and timestamp.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Badge tone="info">{events.length} audit records</Badge>
+          <Badge tone="success">{domains.length} domains</Badge>
+        </div>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2" aria-label="Admin audit log domains">
+        {domains.map((domain) => (
+          <Badge key={domain} tone="info">{domain.replace("_", " ")}</Badge>
+        ))}
+      </div>
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[760px] text-left text-sm">
+          <thead className="border-b border-border text-muted-foreground">
+            <tr>
+              <th className="py-3 pr-4 font-semibold">Event</th>
+              <th className="py-3 pr-4 font-semibold">Domain</th>
+              <th className="py-3 pr-4 font-semibold">Actor</th>
+              <th className="py-3 pr-4 font-semibold">Subject</th>
+              <th className="py-3 font-semibold">Timestamp</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {visibleEvents.map((event) => (
+              <tr key={`${event.event}-${event.actor}-${event.subject}-${event.time}`}>
+                <td className="py-3 pr-4 font-semibold">{event.event}</td>
+                <td className="py-3 pr-4"><Badge tone="info">{event.domain.replace("_", " ")}</Badge></td>
+                <td className="py-3 pr-4 text-muted-foreground">{event.actor}</td>
+                <td className="py-3 pr-4 text-muted-foreground">{event.subject}</td>
+                <td className="py-3 text-muted-foreground">{event.time}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-208 trace evidence">
+        {adminAuditLogTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+    </Panel>
   );
 }
 
