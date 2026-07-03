@@ -127,6 +127,8 @@ import {
   messages,
   normalizedAnalyticsModels,
   openEdxDocumentedStackEvidence,
+  performanceAssessmentWorkflowSteps,
+  performanceAssessmentWorkflowTraceEvidence,
   platformReliabilityEvidence,
   platformMaintenanceTeams,
   platformEvents,
@@ -4633,6 +4635,27 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-108 performance assessment workflow">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Performance assessment workflow</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Performance assessments move from artifact readiness through submission, evaluator routing, rubric review, result posting, and competency updates.
+            </p>
+          </div>
+          <Badge tone="info">REQ-108</Badge>
+        </div>
+        <div className="mt-3 grid gap-3">
+          {performanceAssessmentWorkflowSteps.map((step) => (
+            <PerformanceAssessmentWorkflowStepCard
+              key={step.id}
+              onSubmitAssessment={onSubmitAssessment}
+              step={step}
+              submission={submissions.find((item) => item.assessmentId === step.assessmentId)}
+            />
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-093 retake and appeal policy requests">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -4726,6 +4749,7 @@ function AssessmentCenter({
             ...studentConfirmationNotificationTraceEvidence,
             ...objectiveAssessmentSchedulingEligibilityTraceEvidence,
             ...objectiveAssessmentWorkflowTraceEvidence,
+            ...performanceAssessmentWorkflowTraceEvidence,
             ...assessmentPolicyRequestTraceEvidence,
             ...assessmentPolicyRuleTraceEvidence,
             ...assessmentAccessValidationTraceEvidence,
@@ -4740,6 +4764,64 @@ function AssessmentCenter({
         </div>
       </section>
     </Panel>
+  );
+}
+
+function PerformanceAssessmentWorkflowStepCard({
+  onSubmitAssessment,
+  step,
+  submission
+}: {
+  onSubmitAssessment: (submissionId: string) => void;
+  step: (typeof performanceAssessmentWorkflowSteps)[number];
+  submission?: AssessmentSubmission;
+}) {
+  const isSubmitStep = step.id === "performance-artifact-package";
+  const artifactCount = submission?.artifacts.length ?? 0;
+  const isSubmitted = Boolean(submission?.artifacts.includes("implementation-evidence.zip"));
+  const status = isSubmitted && isSubmitStep ? "Routed" : step.status;
+
+  return (
+    <article className="rounded-md bg-muted/60 p-3" aria-labelledby={`${step.id}-heading`}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h4 className="font-semibold" id={`${step.id}-heading`}>{step.label}</h4>
+          <p className="mt-1 text-sm text-muted-foreground">{step.owner}</p>
+        </div>
+        <Badge tone={statusTone(status)}>{status}</Badge>
+      </div>
+      <dl className="mt-3 grid gap-2 text-sm md:grid-cols-2">
+        <div>
+          <dt className="font-semibold">Student action</dt>
+          <dd className="text-muted-foreground">{step.studentAction}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">System record</dt>
+          <dd className="text-muted-foreground">{step.systemRecord}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Artifacts</dt>
+          <dd className="text-muted-foreground">{submission ? submission.artifacts.join(", ") : "No artifact package found"}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Audit trail</dt>
+          <dd className="text-muted-foreground">{submission ? submission.auditTrail.join(", ") : "No audit trail found"}</dd>
+        </div>
+      </dl>
+      <p className="mt-3 text-sm text-muted-foreground">{step.evidence}</p>
+      <Badge className="mt-3" tone="info">{step.trace}</Badge>
+      {isSubmitStep && submission ? (
+        <Button
+          className="mt-3 w-full"
+          disabled={isSubmitted}
+          onClick={() => onSubmitAssessment(submission.id)}
+          variant={isSubmitted ? "secondary" : "primary"}
+        >
+          <ClipboardCheck size={16} aria-hidden="true" />
+          {isSubmitted ? `Artifact package submitted (${artifactCount})` : "Submit performance artifacts"}
+        </Button>
+      ) : null}
+    </article>
   );
 }
 

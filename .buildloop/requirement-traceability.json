@@ -245,6 +245,20 @@
       ]
     },
     {
+      "id": "REQ-108",
+      "category": "screen",
+      "priority": "P1",
+      "statement": "Performance Assessment Workflow",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#performanceAssessmentWorkflowSteps",
+        "apps/web/src/data/mockPlatform.ts#performanceAssessmentWorkflowTraceEvidence",
+        "apps/web/src/App.tsx#AssessmentCenter",
+        "apps/web/src/App.tsx#PerformanceAssessmentWorkflowStepCard",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts"
+      ]
+    },
+    {
       "id": "REQ-088",
       "category": "workflow",
       "priority": "P1",

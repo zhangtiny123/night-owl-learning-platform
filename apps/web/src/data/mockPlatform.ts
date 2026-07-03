@@ -78,6 +78,18 @@ export type ObjectiveAssessmentWorkflowStep = {
   trace: string;
 };
 
+export type PerformanceAssessmentWorkflowStep = {
+  id: string;
+  assessmentId: string;
+  label: string;
+  owner: string;
+  status: "Ready" | "Packaged" | "Routed" | "In Review" | "Revision Needed" | "Posted";
+  studentAction: string;
+  systemRecord: string;
+  evidence: string;
+  trace: string;
+};
+
 export type ObjectiveAssessmentSchedulingEligibilityCheck = {
   id: string;
   assessmentId: string;
@@ -1793,6 +1805,77 @@ export const objectiveAssessmentWorkflowTraceEvidence = [
     capability: "Objective assessment audit linkage",
     evidence: "Each workflow step identifies the student action, owner, system record, and traceable evidence needed to audit objective assessment progression.",
     trace: "REQ-097:objective-assessment-audit-linkage"
+  }
+];
+
+export const performanceAssessmentWorkflowSteps: PerformanceAssessmentWorkflowStep[] = [
+  {
+    id: "performance-artifact-readiness",
+    assessmentId: "pa-cloud",
+    label: "Confirm performance task readiness",
+    owner: "Assessment Center",
+    status: "Ready",
+    studentAction: "Review task instructions, rubric, required artifact list, and eligibility before packaging work.",
+    systemRecord: "Eligibility status: Eligible; required artifacts: architecture-diagram.pdf, tradeoff-analysis.docx.",
+    evidence: "Cloud Architecture performance assessment is ready because the course is ready for assessment and no prerequisite gates are missing.",
+    trace: "REQ-108:artifact-readiness"
+  },
+  {
+    id: "performance-artifact-package",
+    assessmentId: "pa-cloud",
+    label: "Package and submit artifacts",
+    owner: "Student",
+    status: "Packaged",
+    studentAction: "Attach the final artifact package and submit it for evaluator review.",
+    systemRecord: "assessment.submitted records submittedAt, artifacts, competency records, and audit trail entries.",
+    evidence: "The student-facing submission card adds implementation-evidence.zip and records competency.state_changed when artifacts are submitted.",
+    trace: "REQ-108:artifact-submission"
+  },
+  {
+    id: "performance-evaluator-routing",
+    assessmentId: "pa-cloud",
+    label: "Route submission to evaluator",
+    owner: "Assessment operations",
+    status: "Routed",
+    studentAction: "Track assigned evaluator, queue status, and expected rubric review state.",
+    systemRecord: "Submission SUB-1042 is assigned to evaluator Elena Martinez with status Ready for Evaluation.",
+    evidence: "Evaluator queue receives the performance task with artifacts, rubric, competencies, and audit trail context.",
+    trace: "REQ-108:evaluator-routing"
+  },
+  {
+    id: "performance-rubric-review",
+    assessmentId: "pa-cloud",
+    label: "Complete rubric-based evaluation",
+    owner: "Evaluator",
+    status: "In Review",
+    studentAction: "Review posted feedback, rubric criteria, and required revisions when evaluator feedback is available.",
+    systemRecord: "Rubric criteria map evaluator scores and feedback to competency record states.",
+    evidence: "The evaluator workbench exposes rubric scores, feedback, competency mapping, and finalization action for the performance assessment.",
+    trace: "REQ-108:rubric-review"
+  },
+  {
+    id: "performance-result-posting",
+    assessmentId: "pa-cloud",
+    label: "Post result and competency updates",
+    owner: "Assessment operations",
+    status: "Posted",
+    studentAction: "Review assessment result, coaching report, competency progress impact, and any next assessment action.",
+    systemRecord: "assessment.result_received and assessment.coaching_report_available update course state, competency records, audit trail, and student feedback.",
+    evidence: "Finalized performance assessment results can complete the course when evaluator-approved rubric evidence demonstrates the required competencies.",
+    trace: "REQ-108:result-posting"
+  }
+];
+
+export const performanceAssessmentWorkflowTraceEvidence = [
+  {
+    capability: "Performance assessment workflow",
+    evidence: "Assessment Center presents the end-to-end performance assessment workflow from readiness and artifact submission through evaluator routing, rubric review, result posting, and competency updates.",
+    trace: "REQ-108:performance-assessment-workflow"
+  },
+  {
+    capability: "Performance assessment audit linkage",
+    evidence: "Each performance assessment workflow step identifies the student action, owner, system record, artifacts, rubric records, and audit events required to audit progression.",
+    trace: "REQ-108:performance-assessment-audit-linkage"
   }
 ];
 

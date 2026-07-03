@@ -54,6 +54,8 @@ import {
   lastActivityResume,
   lastActivityResumeTraceEvidence,
   openEdxDocumentedStackEvidence,
+  performanceAssessmentWorkflowSteps,
+  performanceAssessmentWorkflowTraceEvidence,
   platformEvents,
   platformReliabilityEvidence,
   progressConsistencyTraceEvidence,
@@ -1611,7 +1613,7 @@ describe("App", () => {
     expect(screen.getAllByText(/Completed/i).length).toBeGreaterThan(0);
   });
 
-  it("renders the dedicated Assessment Center screen and traces REQ-085", () => {
+  it("renders the dedicated Assessment Center screen and traces REQ-085", async () => {
     expect(assessmentCenterTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-085:assessment-readiness-queue",
       "REQ-085:submission-feedback-tracking",
@@ -1705,6 +1707,18 @@ describe("App", () => {
       "REQ-097:objective-assessment-audit-linkage"
     ]);
     expect(objectiveAssessmentWorkflowSteps.every((item) => item.studentAction.length > 0 && item.systemRecord.length > 0)).toBe(true);
+    expect(performanceAssessmentWorkflowSteps.map((item) => item.trace)).toEqual([
+      "REQ-108:artifact-readiness",
+      "REQ-108:artifact-submission",
+      "REQ-108:evaluator-routing",
+      "REQ-108:rubric-review",
+      "REQ-108:result-posting"
+    ]);
+    expect(performanceAssessmentWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-108:performance-assessment-workflow",
+      "REQ-108:performance-assessment-audit-linkage"
+    ]);
+    expect(performanceAssessmentWorkflowSteps.every((item) => item.studentAction.length > 0 && item.systemRecord.length > 0)).toBe(true);
     expect(objectiveAssessmentSchedulingEligibilityChecks.map((item) => [item.course, item.schedulingPermitted])).toEqual([
       ["Linux Foundations", true],
       ["Cloud Architecture", false]
@@ -1816,6 +1830,30 @@ describe("App", () => {
     expect(objectiveWorkflow.getByRole("button", { name: /launch recorded/i })).toBeDisabled();
     expect(center.getByText("REQ-097:objective-assessment-workflow")).toBeInTheDocument();
     expect(center.getByText("REQ-097:objective-assessment-audit-linkage")).toBeInTheDocument();
+    const performanceWorkflow = within(center.getByRole("region", { name: /REQ-108 performance assessment workflow/i }));
+    expect(performanceWorkflow.getByRole("heading", { name: /performance assessment workflow/i })).toBeInTheDocument();
+    expect(performanceWorkflow.getByText(/artifact readiness through submission, evaluator routing, rubric review, result posting, and competency updates/i)).toBeInTheDocument();
+    expect(performanceWorkflow.getByText(/Confirm performance task readiness/i)).toBeInTheDocument();
+    expect(performanceWorkflow.getByText(/required artifacts: architecture-diagram\.pdf, tradeoff-analysis\.docx/i)).toBeInTheDocument();
+    expect(performanceWorkflow.getByText(/Package and submit artifacts/i)).toBeInTheDocument();
+    expect(performanceWorkflow.getByText(/assessment\.submitted records submittedAt, artifacts, competency records, and audit trail entries/i)).toBeInTheDocument();
+    expect(performanceWorkflow.getByText(/Route submission to evaluator/i)).toBeInTheDocument();
+    expect(performanceWorkflow.getByText(/Submission SUB-1042 is assigned to evaluator Elena Martinez/i)).toBeInTheDocument();
+    expect(performanceWorkflow.getByText(/Complete rubric-based evaluation/i)).toBeInTheDocument();
+    expect(performanceWorkflow.getByText(/Rubric criteria map evaluator scores and feedback to competency record states/i)).toBeInTheDocument();
+    expect(performanceWorkflow.getByText(/Post result and competency updates/i)).toBeInTheDocument();
+    expect(performanceWorkflow.getByText(/assessment\.result_received and assessment\.coaching_report_available update course state/i)).toBeInTheDocument();
+    expect(performanceWorkflow.getByText("REQ-108:artifact-readiness")).toBeInTheDocument();
+    expect(performanceWorkflow.getByText("REQ-108:artifact-submission")).toBeInTheDocument();
+    expect(performanceWorkflow.getByText("REQ-108:evaluator-routing")).toBeInTheDocument();
+    expect(performanceWorkflow.getByText("REQ-108:rubric-review")).toBeInTheDocument();
+    expect(performanceWorkflow.getByText("REQ-108:result-posting")).toBeInTheDocument();
+    fireEvent.click(performanceWorkflow.getByRole("button", { name: /submit performance artifacts/i }));
+    expect(await performanceWorkflow.findByRole("button", { name: /artifact package submitted/i })).toBeDisabled();
+    expect(performanceWorkflow.getAllByText(/implementation-evidence\.zip/i).length).toBeGreaterThan(0);
+    expect(performanceWorkflow.getAllByText(/competency\.state_changed/i).length).toBeGreaterThan(0);
+    expect(center.getByText("REQ-108:performance-assessment-workflow")).toBeInTheDocument();
+    expect(center.getByText("REQ-108:performance-assessment-audit-linkage")).toBeInTheDocument();
     const policyRequests = within(center.getByRole("region", { name: /REQ-093 retake and appeal policy requests/i }));
     expect(policyRequests.getByRole("heading", { name: /retake and appeal requests/i })).toBeInTheDocument();
     expect(policyRequests.getByText(/retake policy permits a new objective assessment attempt/i)).toBeInTheDocument();
@@ -1860,7 +1898,7 @@ describe("App", () => {
     expect(center.getByText("REQ-099:instructor-approval-validation")).toBeInTheDocument();
     expect(center.getByText("REQ-099:active-enrollment-validation")).toBeInTheDocument();
     expect(center.getAllByText("Cloud Architecture").length).toBeGreaterThan(0);
-    expect(center.getByText(/architecture-diagram\.pdf, tradeoff-analysis\.docx/i)).toBeInTheDocument();
+    expect(center.getAllByText(/architecture-diagram\.pdf, tradeoff-analysis\.docx/i).length).toBeGreaterThan(0);
     expect(center.getByRole("region", { name: /REQ-085 assessment center trace evidence/i })).toBeInTheDocument();
     expect(center.getByText("REQ-085:assessment-readiness-queue")).toBeInTheDocument();
     expect(center.getByText("REQ-085:submission-feedback-tracking")).toBeInTheDocument();
