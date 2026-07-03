@@ -59,7 +59,7 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await resumeActivity.getByRole("button", { name: /continue last activity/i }).click();
   await expect(page).toHaveURL(/\/student\/courses\/linux-foundations$/);
   await expect(page.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeVisible();
-  await expect(page.getByText("Command-line practice set", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: /Learning content and assessment requirements/i }).getByText("Command-line practice set", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /back to dashboard/i }).click();
   await expect(page).toHaveURL(/\/student$/);
   const learningRecommendations = page.getByRole("region", { name: /REQ-071 recommended learning units/i });
@@ -377,6 +377,13 @@ test("student can open an active course from dashboard and degree plan", async (
   await expect(thirdPartyMetadata).toContainText("Common format");
   await expect(thirdPartyMetadata).toContainText("REQ-078:common-content-metadata");
   await expect(thirdPartyMetadata).toContainText("REQ-078:third-party-content-metadata-normalized");
+  const contentCompetencyMap = page.getByRole("region", { name: /REQ-079 content item competency mapping/i });
+  await expect(contentCompetencyMap).toBeVisible();
+  await expect(contentCompetencyMap).toContainText("Content competency map");
+  await expect(contentCompetencyMap).toContainText("Incident response scenario");
+  await expect(contentCompetencyMap).toContainText("Monitor incidents");
+  await expect(contentCompetencyMap).toContainText("REQ-079:content-item-competency-map");
+  await expect(contentCompetencyMap).toContainText("REQ-079:provider-neutral-content-competencies");
 
   await page.getByRole("button", { name: /back to dashboard/i }).click();
   await page.getByRole("button", { name: /open linux foundations/i }).click();

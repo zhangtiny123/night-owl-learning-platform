@@ -63,6 +63,7 @@ import {
   validateSelfEnrollmentRequest
 } from "./data/platformServerState";
 import {
+  contentCompetencyMappingTraceEvidence,
   courseContentProviderTraceEvidence,
   learningContentGatewayTraceEvidence,
   normalizedLearningContentGateway,
@@ -230,7 +231,7 @@ describe("App", () => {
     expect(courseWorkspace.getByText("REQ-067:learning-assessment-workspace")).toBeInTheDocument();
     expect(courseWorkspace.getByText("REQ-067:workspace-navigation")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /learning resources/i })).toBeInTheDocument();
-    expect(screen.getByText(/architecture assessment rubric/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/architecture assessment rubric/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/rubric resource available in course materials/i)).toBeInTheDocument();
     expect(screen.queryByText(/Open edX/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Provider:/i)).not.toBeInTheDocument();
@@ -267,7 +268,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /continue last activity/i }));
     expect(await screen.findByRole("heading", { name: /course workspace: linux foundations/i })).toBeInTheDocument();
     expect(window.location.pathname).toBe(lastActivityResume.targetPath);
-    expect(screen.getByText(lastActivityResume.resourceTitle)).toBeInTheDocument();
+    expect(screen.getAllByText(lastActivityResume.resourceTitle).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: /back to dashboard/i }));
     fireEvent.click(screen.getByRole("button", { name: /open linux foundations/i }));
@@ -841,6 +842,42 @@ describe("App", () => {
     expect(metadataEvidence.getByText(/third-party content metadata is normalized into one content, provider, course key, resource key, title, type, launch, timestamp, and tag shape/i)).toBeInTheDocument();
     expect(metadataEvidence.getByText("REQ-078:common-content-metadata")).toBeInTheDocument();
     expect(metadataEvidence.getByText("REQ-078:third-party-content-metadata-normalized")).toBeInTheDocument();
+  });
+
+  it("maps content items to competencies for REQ-079", async () => {
+    expect(contentCompetencyMappingTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-079:content-item-competency-map",
+      "REQ-079:provider-neutral-content-competencies"
+    ]);
+    expect(contentCompetencyMappingTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    expect(
+      normalizedLearningContentGateway.getContentCompetencyMapping("block-v1:WGU+D338+2026_T2+type@html+block@architecture-rubric")
+    ).toEqual({
+      contentId: "open-edx:block-v1:WGU+D338+2026_T2+type@html+block@architecture-rubric",
+      providerResourceKey: "block-v1:WGU+D338+2026_T2+type@html+block@architecture-rubric",
+      title: "Architecture assessment rubric",
+      competencies: ["Design resilient workloads", "Select managed services"]
+    });
+    expect(
+      normalizedLearningContentGateway.getContentCompetencyMapping("tool-resource:cloud-security-lab:incident-scenario")
+    ).toEqual({
+      contentId: "third-party-tools:tool-resource:cloud-security-lab:incident-scenario",
+      providerResourceKey: "tool-resource:cloud-security-lab:incident-scenario",
+      title: "Incident response scenario",
+      competencies: ["Monitor incidents"]
+    });
+
+    render(<App />);
+
+    fireEvent.click(screen.getAllByRole("button", { name: /open course/i })[0]);
+    const contentMap = within(await screen.findByRole("region", { name: /REQ-079 content item competency mapping/i }));
+    expect(contentMap.getByRole("heading", { name: /content competency map/i })).toBeInTheDocument();
+    expect(contentMap.getByText(/learning resources map directly to competencies/i)).toBeInTheDocument();
+    expect(contentMap.getByText("Architecture assessment rubric")).toBeInTheDocument();
+    expect(contentMap.getByText("Design resilient workloads, Select managed services")).toBeInTheDocument();
+    expect(contentMap.getByText("REQ-079:content-item-competency-map")).toBeInTheDocument();
+    expect(contentMap.getByText("REQ-079:provider-neutral-content-competencies")).toBeInTheDocument();
   });
 
   it("renders the learning content gateway screen for REQ-076", async () => {

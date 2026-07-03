@@ -7,6 +7,7 @@ export type LearningResource = {
   type: "Reading" | "Lab" | "Video" | "Rubric" | "Practice";
   url: string;
   completion: CompletionState;
+  competencies: string[];
 };
 
 export type LearningUnit = {
@@ -64,10 +65,18 @@ export type NormalizedContentMetadata = {
   tags: string[];
 };
 
+export type ContentCompetencyMapping = {
+  contentId: string;
+  providerResourceKey: string;
+  title: string;
+  competencies: string[];
+};
+
 export type LearningContentGateway = {
   domain: "learning";
   getCourseOutline: (courseId: string) => CourseOutline;
   getContentMetadata: (providerResourceKey: string) => NormalizedContentMetadata;
+  getContentCompetencyMapping: (providerResourceKey: string) => ContentCompetencyMapping;
   listProviders: () => Pick<CourseOutline, "providerId" | "providerName" | "providerType">[];
 };
 
@@ -90,8 +99,8 @@ const openEdxCourseware: Record<string, CourseOutline> = {
             title: "Fault domains and recovery objectives",
             completion: "completed",
             resources: [
-              { id: "resilience-reading", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@html+block@resilience-reading", title: "Architecture resilience guide", type: "Reading", url: "https://openedx.example.edu/xblock/resilience-reading", completion: "completed" },
-              { id: "resilience-lab", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@vertical+block@resilience-lab", title: "Multi-zone design lab", type: "Lab", url: "https://openedx.example.edu/xblock/resilience-lab", completion: "completed" }
+              { id: "resilience-reading", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@html+block@resilience-reading", title: "Architecture resilience guide", type: "Reading", url: "https://openedx.example.edu/xblock/resilience-reading", completion: "completed", competencies: ["Design resilient workloads"] },
+              { id: "resilience-lab", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@vertical+block@resilience-lab", title: "Multi-zone design lab", type: "Lab", url: "https://openedx.example.edu/xblock/resilience-lab", completion: "completed", competencies: ["Design resilient workloads"] }
             ]
           }
         ]
@@ -106,8 +115,8 @@ const openEdxCourseware: Record<string, CourseOutline> = {
             title: "Cost, reliability, and operations tradeoffs",
             completion: "in_progress",
             resources: [
-              { id: "service-video", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@video+block@service-video", title: "Managed service decision patterns", type: "Video", url: "https://openedx.example.edu/xblock/service-video", completion: "completed" },
-              { id: "architecture-rubric", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@html+block@architecture-rubric", title: "Architecture assessment rubric", type: "Rubric", url: "https://openedx.example.edu/xblock/architecture-rubric", completion: "in_progress" }
+              { id: "service-video", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@video+block@service-video", title: "Managed service decision patterns", type: "Video", url: "https://openedx.example.edu/xblock/service-video", completion: "completed", competencies: ["Select managed services"] },
+              { id: "architecture-rubric", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@html+block@architecture-rubric", title: "Architecture assessment rubric", type: "Rubric", url: "https://openedx.example.edu/xblock/architecture-rubric", completion: "in_progress", competencies: ["Design resilient workloads", "Select managed services"] }
             ]
           }
         ]
@@ -132,8 +141,8 @@ const openEdxCourseware: Record<string, CourseOutline> = {
             title: "Users, permissions, and services",
             completion: "in_progress",
             resources: [
-              { id: "shell-practice", providerResourceKey: "block-v1:WGU+D281+2026_T2+type@problem+block@shell-practice", title: "Command-line practice set", type: "Practice", url: "https://openedx.example.edu/xblock/shell-practice", completion: "in_progress" },
-              { id: "systemd-lab", providerResourceKey: "block-v1:WGU+D281+2026_T2+type@vertical+block@systemd-lab", title: "Service configuration lab", type: "Lab", url: "https://openedx.example.edu/xblock/systemd-lab", completion: "not_started" }
+              { id: "shell-practice", providerResourceKey: "block-v1:WGU+D281+2026_T2+type@problem+block@shell-practice", title: "Command-line practice set", type: "Practice", url: "https://openedx.example.edu/xblock/shell-practice", completion: "in_progress", competencies: ["Linux command workflows"] },
+              { id: "systemd-lab", providerResourceKey: "block-v1:WGU+D281+2026_T2+type@vertical+block@systemd-lab", title: "Service configuration lab", type: "Lab", url: "https://openedx.example.edu/xblock/systemd-lab", completion: "not_started", competencies: ["Service configuration"] }
             ]
           }
         ]
@@ -158,8 +167,8 @@ const openEdxCourseware: Record<string, CourseOutline> = {
             title: "Least privilege and incident monitoring",
             completion: "not_started",
             resources: [
-              { id: "iam-reading", providerResourceKey: "tool-resource:cloud-security-lab:iam-reading", title: "Identity and access control guide", type: "Reading", url: "https://tools.example/resource/iam-reading", completion: "not_started" },
-              { id: "incident-scenario", providerResourceKey: "tool-resource:cloud-security-lab:incident-scenario", title: "Incident response scenario", type: "Practice", url: "https://tools.example/resource/incident-scenario", completion: "not_started" }
+              { id: "iam-reading", providerResourceKey: "tool-resource:cloud-security-lab:iam-reading", title: "Identity and access control guide", type: "Reading", url: "https://tools.example/resource/iam-reading", completion: "not_started", competencies: ["Apply least privilege"] },
+              { id: "incident-scenario", providerResourceKey: "tool-resource:cloud-security-lab:incident-scenario", title: "Incident response scenario", type: "Practice", url: "https://tools.example/resource/incident-scenario", completion: "not_started", competencies: ["Monitor incidents"] }
             ]
           }
         ]
@@ -224,6 +233,14 @@ export function normalizeThirdPartyContentMetadata(metadata: ThirdPartyContentMe
 
 export const normalizedThirdPartyContentMetadata = rawThirdPartyContentMetadata.map(normalizeThirdPartyContentMetadata);
 
+function findResourceByProviderKey(providerResourceKey: string): LearningResource | undefined {
+  return Object.values(openEdxCourseware)
+    .flatMap((course) => course.sections)
+    .flatMap((section) => section.units)
+    .flatMap((unit) => unit.resources)
+    .find((resource) => resource.providerResourceKey === providerResourceKey);
+}
+
 export const normalizedLearningContentGateway: LearningContentGateway = {
   domain: "learning",
   getCourseOutline(courseId) {
@@ -276,6 +293,21 @@ export const normalizedLearningContentGateway: LearningContentGateway = {
         providerCourseKey: outline.providerCourseKey
       }
     });
+  },
+  getContentCompetencyMapping(providerResourceKey) {
+    const metadata = this.getContentMetadata(providerResourceKey);
+    const resource = findResourceByProviderKey(providerResourceKey);
+
+    if (!resource) {
+      throw new Error(`Unknown content competency key: ${providerResourceKey}`);
+    }
+
+    return {
+      contentId: metadata.contentId,
+      providerResourceKey,
+      title: resource.title,
+      competencies: [...resource.competencies]
+    };
   },
   listProviders() {
     return providers.map((provider) => ({ ...provider }));
@@ -331,5 +363,18 @@ export const thirdPartyContentMetadataTraceEvidence = [
     capability: "Third-party metadata normalization",
     evidence: "LMS-style blocks and external learning-tool resources use the same normalized metadata fields before they are consumed by the learning content gateway.",
     trace: "REQ-078:third-party-content-metadata-normalized"
+  }
+];
+
+export const contentCompetencyMappingTraceEvidence = [
+  {
+    capability: "Content item competency map",
+    evidence: "Each normalized learning resource carries one or more competency labels that can be resolved from its provider resource key.",
+    trace: "REQ-079:content-item-competency-map"
+  },
+  {
+    capability: "Provider-neutral competency lookup",
+    evidence: "LMS-style blocks and external tool resources expose the same content-to-competency mapping shape through the learning content gateway.",
+    trace: "REQ-079:provider-neutral-content-competencies"
   }
 ];

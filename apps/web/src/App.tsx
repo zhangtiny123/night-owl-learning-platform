@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  contentCompetencyMappingTraceEvidence,
   courseContentProviderTraceEvidence,
   learningContentGatewayTraceEvidence,
   normalizedLearningContentGateway,
@@ -2047,6 +2048,7 @@ function StudentCourseWorkspace({
   const programContribution = getCourseProgramContribution(course.id);
   const learningSourceLabel = getLearningSourceLabel(outline);
   const normalizedMetadata = resources.map((resource) => normalizedLearningContentGateway.getContentMetadata(resource.providerResourceKey));
+  const contentCompetencyMappings = resources.map((resource) => normalizedLearningContentGateway.getContentCompetencyMapping(resource.providerResourceKey));
   const emitUnitEvent = (
     eventType: Extract<LearningActivityEventType, "learning_unit.started" | "learning_unit.completed">,
     unit: LearningUnit,
@@ -2165,6 +2167,39 @@ function StudentCourseWorkspace({
         </dl>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {thirdPartyContentMetadataTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="rounded-md border border-border p-4" aria-label="REQ-079 content item competency mapping">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Content competency map</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Learning resources map directly to competencies so content recommendations, assessment readiness, and mastery evidence share the same competency context.
+            </p>
+          </div>
+          <Badge tone="success">{contentCompetencyMappings.length} content items mapped</Badge>
+        </div>
+        <dl className="mt-4 grid gap-3 md:grid-cols-3">
+          <DashboardMetric label="Mapped content items" value={`${contentCompetencyMappings.length}`} detail="Every visible resource resolves competencies" />
+          <DashboardMetric label="Competency links" value={`${contentCompetencyMappings.reduce((total, item) => total + item.competencies.length, 0)}`} detail="Many-to-many resource alignment" />
+          <DashboardMetric label="Mapped competencies" value={`${new Set(contentCompetencyMappings.flatMap((item) => item.competencies)).size}`} detail="Unique competency labels on this course" />
+        </dl>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {contentCompetencyMappings.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.contentId}>
+              <p className="font-semibold">{item.title}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.competencies.join(", ")}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {contentCompetencyMappingTraceEvidence.map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
