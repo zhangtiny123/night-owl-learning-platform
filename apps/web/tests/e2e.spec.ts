@@ -500,6 +500,20 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   const linuxSchedulingCard = scheduling.getByLabel("Linux Foundations");
   await linuxSchedulingCard.getByRole("button", { name: /schedule through secureexam assessment vendor/i }).click();
   await expect(linuxSchedulingCard.getByRole("button", { name: /appointment scheduled/i })).toBeDisabled();
+  const objectiveWorkflow = center.getByRole("region", { name: /REQ-097 objective assessment workflow/i });
+  await expect(objectiveWorkflow).toContainText("Objective assessment workflow");
+  await expect(objectiveWorkflow).toContainText("Validate objective assessment readiness");
+  await expect(objectiveWorkflow).toContainText("Eligibility status: Eligible; missing prerequisites: none");
+  await expect(objectiveWorkflow).toContainText("Schedule vendor and proctoring appointment");
+  await expect(objectiveWorkflow).toContainText("Appointment and proctoring records are created together");
+  await expect(objectiveWorkflow).toContainText("Launch secure objective assessment");
+  await expect(objectiveWorkflow).toContainText("assessment.result_received updates attempt state");
+  await expect(objectiveWorkflow).toContainText("REQ-097:readiness-validation");
+  await expect(objectiveWorkflow).toContainText("REQ-097:vendor-proctoring-appointment");
+  await expect(objectiveWorkflow).toContainText("REQ-097:secure-launch");
+  await expect(objectiveWorkflow).toContainText("REQ-097:result-recording");
+  await objectiveWorkflow.getByRole("button", { name: /launch secure assessment/i }).click();
+  await expect(objectiveWorkflow.getByRole("button", { name: /launch recorded/i })).toBeDisabled();
   const policyRequests = center.getByRole("region", { name: /REQ-093 retake and appeal policy requests/i });
   await expect(policyRequests).toContainText("Retake and appeal requests");
   await expect(policyRequests).toContainText("Retake policy permits a new objective assessment attempt");
@@ -521,6 +535,8 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-088:missing-prerequisites");
   await expect(center).toContainText("REQ-089:objective-assessment-scheduling");
   await expect(center).toContainText("REQ-089:vendor-proctoring-handoff");
+  await expect(center).toContainText("REQ-097:objective-assessment-workflow");
+  await expect(center).toContainText("REQ-097:objective-assessment-audit-linkage");
   await expect(center).toContainText("REQ-093:policy-permitted-retake");
   await expect(center).toContainText("REQ-093:policy-permitted-appeal");
 

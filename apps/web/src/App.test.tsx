@@ -57,6 +57,8 @@ import {
   publicOpenEdxDiscussionEvidence,
   recommendedLearningUnits,
   recommendedLearningUnitsTraceEvidence,
+  objectiveAssessmentWorkflowSteps,
+  objectiveAssessmentWorkflowTraceEvidence,
   selfEnrollmentPolicyTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
   studentDashboardTraceEvidence,
@@ -1656,6 +1658,17 @@ describe("App", () => {
       "REQ-094:required-remediation"
     ]);
     expect(assessmentPolicyRuleTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(objectiveAssessmentWorkflowSteps.map((item) => item.trace)).toEqual([
+      "REQ-097:readiness-validation",
+      "REQ-097:vendor-proctoring-appointment",
+      "REQ-097:secure-launch",
+      "REQ-097:result-recording"
+    ]);
+    expect(objectiveAssessmentWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-097:objective-assessment-workflow",
+      "REQ-097:objective-assessment-audit-linkage"
+    ]);
+    expect(objectiveAssessmentWorkflowSteps.every((item) => item.studentAction.length > 0 && item.systemRecord.length > 0)).toBe(true);
 
     window.history.pushState({}, "", "/student/assessments");
     render(<App />);
@@ -1699,6 +1712,23 @@ describe("App", () => {
     expect(scheduledLinuxCard.getByRole("button", { name: /appointment scheduled/i })).toBeDisabled();
     expect(center.getByText("REQ-089:objective-assessment-scheduling")).toBeInTheDocument();
     expect(center.getByText("REQ-089:vendor-proctoring-handoff")).toBeInTheDocument();
+    const objectiveWorkflow = within(center.getByRole("region", { name: /REQ-097 objective assessment workflow/i }));
+    expect(objectiveWorkflow.getByRole("heading", { name: /objective assessment workflow/i })).toBeInTheDocument();
+    expect(objectiveWorkflow.getByText(/readiness validation through vendor appointment, secure proctoring launch, and result recording/i)).toBeInTheDocument();
+    expect(objectiveWorkflow.getByText(/Validate objective assessment readiness/i)).toBeInTheDocument();
+    expect(objectiveWorkflow.getByText(/Eligibility status: Eligible; missing prerequisites: none/i)).toBeInTheDocument();
+    expect(objectiveWorkflow.getByText(/Schedule vendor and proctoring appointment/i)).toBeInTheDocument();
+    expect(objectiveWorkflow.getByText(/Appointment and proctoring records are created together/i)).toBeInTheDocument();
+    expect(objectiveWorkflow.getByText(/Launch secure objective assessment/i)).toBeInTheDocument();
+    expect(objectiveWorkflow.getByText(/assessment.result_received updates attempt state/i)).toBeInTheDocument();
+    expect(objectiveWorkflow.getByText("REQ-097:readiness-validation")).toBeInTheDocument();
+    expect(objectiveWorkflow.getByText("REQ-097:vendor-proctoring-appointment")).toBeInTheDocument();
+    expect(objectiveWorkflow.getByText("REQ-097:secure-launch")).toBeInTheDocument();
+    expect(objectiveWorkflow.getByText("REQ-097:result-recording")).toBeInTheDocument();
+    fireEvent.click(objectiveWorkflow.getByRole("button", { name: /launch secure assessment/i }));
+    expect(objectiveWorkflow.getByRole("button", { name: /launch recorded/i })).toBeDisabled();
+    expect(center.getByText("REQ-097:objective-assessment-workflow")).toBeInTheDocument();
+    expect(center.getByText("REQ-097:objective-assessment-audit-linkage")).toBeInTheDocument();
     const policyRequests = within(center.getByRole("region", { name: /REQ-093 retake and appeal policy requests/i }));
     expect(policyRequests.getByRole("heading", { name: /retake and appeal requests/i })).toBeInTheDocument();
     expect(policyRequests.getByText(/retake policy permits a new objective assessment attempt/i)).toBeInTheDocument();

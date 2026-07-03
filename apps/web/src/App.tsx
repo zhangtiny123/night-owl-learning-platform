@@ -72,6 +72,8 @@ import {
   assessmentResultStateCatalog,
   assessmentResultStateTraceEvidence,
   assessmentSchedulingTraceEvidence,
+  objectiveAssessmentWorkflowSteps,
+  objectiveAssessmentWorkflowTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
   curriculumAuthorAssignments,
@@ -4363,6 +4365,7 @@ function AssessmentCenter({
 }) {
   const activeSubmission = submissions[0];
   const [scheduledAssessmentIds, setScheduledAssessmentIds] = useState<string[]>([]);
+  const [launchedObjectiveAssessmentIds, setLaunchedObjectiveAssessmentIds] = useState<string[]>([]);
   const [requestedPolicyActionIds, setRequestedPolicyActionIds] = useState<string[]>([]);
   const visibleAssessments = assessments.map((assessment) =>
     scheduledAssessmentIds.includes(assessment.id)
@@ -4384,6 +4387,9 @@ function AssessmentCenter({
   }, []);
   const handleRequestPolicyAction = useCallback((requestId: string) => {
     setRequestedPolicyActionIds((currentIds) => currentIds.includes(requestId) ? currentIds : [...currentIds, requestId]);
+  }, []);
+  const handleLaunchObjectiveAssessment = useCallback((assessmentId: string) => {
+    setLaunchedObjectiveAssessmentIds((currentIds) => currentIds.includes(assessmentId) ? currentIds : [...currentIds, assessmentId]);
   }, []);
 
   return (
@@ -4495,6 +4501,28 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-097 objective assessment workflow">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Objective assessment workflow</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Objective assessments move from readiness validation through vendor appointment, secure proctoring launch, and result recording.
+            </p>
+          </div>
+          <Badge tone="info">REQ-097</Badge>
+        </div>
+        <div className="mt-3 grid gap-3">
+          {objectiveAssessmentWorkflowSteps.map((step) => (
+            <ObjectiveAssessmentWorkflowStepCard
+              isLaunched={launchedObjectiveAssessmentIds.includes(step.assessmentId)}
+              isScheduled={scheduledAssessmentIds.includes(step.assessmentId)}
+              key={step.id}
+              onLaunch={handleLaunchObjectiveAssessment}
+              step={step}
+            />
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-093 retake and appeal policy requests">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -4569,6 +4597,7 @@ function AssessmentCenter({
             ...assessmentResultStateTraceEvidence,
             ...assessmentEligibilityTraceEvidence,
             ...assessmentSchedulingTraceEvidence,
+            ...objectiveAssessmentWorkflowTraceEvidence,
             ...assessmentPolicyRequestTraceEvidence,
             ...assessmentPolicyRuleTraceEvidence,
             ...assessmentArtifactSubmissionTraceEvidence
@@ -4582,6 +4611,58 @@ function AssessmentCenter({
         </div>
       </section>
     </Panel>
+  );
+}
+
+function ObjectiveAssessmentWorkflowStepCard({
+  isLaunched,
+  isScheduled,
+  onLaunch,
+  step
+}: {
+  isLaunched: boolean;
+  isScheduled: boolean;
+  onLaunch: (assessmentId: string) => void;
+  step: (typeof objectiveAssessmentWorkflowSteps)[number];
+}) {
+  const isLaunchStep = step.id === "objective-secure-launch";
+  const status = isLaunchStep && isLaunched ? "Recorded" : step.status;
+  const launchDisabled = !isScheduled || isLaunched;
+  const actionLabel = isLaunched ? "Launch recorded" : isScheduled ? "Launch secure assessment" : "Schedule appointment first";
+
+  return (
+    <article className="rounded-md bg-muted/60 p-3" aria-labelledby={`${step.id}-heading`}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h4 className="font-semibold" id={`${step.id}-heading`}>{step.label}</h4>
+          <p className="mt-1 text-sm text-muted-foreground">{step.owner}</p>
+        </div>
+        <Badge tone={statusTone(status)}>{status}</Badge>
+      </div>
+      <dl className="mt-3 grid gap-2 text-sm md:grid-cols-2">
+        <div>
+          <dt className="font-semibold">Student action</dt>
+          <dd className="text-muted-foreground">{step.studentAction}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">System record</dt>
+          <dd className="text-muted-foreground">{step.systemRecord}</dd>
+        </div>
+      </dl>
+      <p className="mt-3 text-sm text-muted-foreground">{step.evidence}</p>
+      <Badge className="mt-3" tone="info">{step.trace}</Badge>
+      {isLaunchStep ? (
+        <Button
+          className="mt-3 w-full"
+          disabled={launchDisabled}
+          onClick={() => onLaunch(step.assessmentId)}
+          variant={isLaunched ? "secondary" : "primary"}
+        >
+          <ShieldCheck size={16} aria-hidden="true" />
+          {actionLabel}
+        </Button>
+      ) : null}
+    </article>
   );
 }
 

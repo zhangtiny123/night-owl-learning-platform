@@ -53,6 +53,18 @@ export type AssessmentSchedulingWorkflow = {
   launchUrl: string;
 };
 
+export type ObjectiveAssessmentWorkflowStep = {
+  id: string;
+  assessmentId: string;
+  label: string;
+  owner: string;
+  status: "Ready" | "Scheduled" | "Launch ready" | "Recorded";
+  studentAction: string;
+  systemRecord: string;
+  evidence: string;
+  trace: string;
+};
+
 export type CoursePrerequisiteStatus = "Satisfied" | "In Progress" | "Blocked";
 
 export type AssessmentSubmissionStatus =
@@ -1490,6 +1502,66 @@ export const assessmentSchedulingTraceEvidence = [
     capability: "Vendor and proctoring handoff",
     evidence: "Scheduling details show the integrated vendor workflow, proctoring handoff, launch URL, and confirmation state for objective assessment appointments.",
     trace: "REQ-089:vendor-proctoring-handoff"
+  }
+];
+
+export const objectiveAssessmentWorkflowSteps: ObjectiveAssessmentWorkflowStep[] = [
+  {
+    id: "objective-readiness-validation",
+    assessmentId: "oa-linux",
+    label: "Validate objective assessment readiness",
+    owner: "Assessment Center",
+    status: "Ready",
+    studentAction: "Review readiness and missing prerequisite status before scheduling.",
+    systemRecord: "Eligibility status: Eligible; missing prerequisites: none.",
+    evidence: "Linux Foundations objective assessment is ready because the pre-assessment is complete and no prerequisite gates are missing.",
+    trace: "REQ-097:readiness-validation"
+  },
+  {
+    id: "objective-vendor-appointment",
+    assessmentId: "oa-linux",
+    label: "Schedule vendor and proctoring appointment",
+    owner: "SecureExam Assessment Vendor",
+    status: "Scheduled",
+    studentAction: "Select an appointment through the integrated assessment vendor workflow.",
+    systemRecord: "Appointment and proctoring records are created together with a shared eligibility token.",
+    evidence: "The vendor appointment window and Night Owl Proctoring handoff are shown before the scheduling action is confirmed.",
+    trace: "REQ-097:vendor-proctoring-appointment"
+  },
+  {
+    id: "objective-secure-launch",
+    assessmentId: "oa-linux",
+    label: "Launch secure objective assessment",
+    owner: "Night Owl Proctoring",
+    status: "Launch ready",
+    studentAction: "Open the proctored launch after the appointment is confirmed.",
+    systemRecord: "Launch session links the assessment attempt, student, vendor appointment, and proctoring session.",
+    evidence: "The launch-ready state is only available after scheduling, keeping the objective assessment attempt tied to the confirmed proctoring workflow.",
+    trace: "REQ-097:secure-launch"
+  },
+  {
+    id: "objective-result-recording",
+    assessmentId: "oa-linux",
+    label: "Record score and competency outcome",
+    owner: "Assessment operations",
+    status: "Recorded",
+    studentAction: "Review posted objective assessment result, retake eligibility, and competency progress impact.",
+    systemRecord: "assessment.result_received updates attempt state, competency outcome, audit trail, and student progress.",
+    evidence: "Objective assessment results are represented as an assessment result event that can drive mastery status and retake-policy decisions.",
+    trace: "REQ-097:result-recording"
+  }
+];
+
+export const objectiveAssessmentWorkflowTraceEvidence = [
+  {
+    capability: "Objective assessment workflow",
+    evidence: "Assessment Center presents the end-to-end objective assessment workflow from readiness validation to vendor appointment, secure launch, and result recording.",
+    trace: "REQ-097:objective-assessment-workflow"
+  },
+  {
+    capability: "Objective assessment audit linkage",
+    evidence: "Each workflow step identifies the student action, owner, system record, and traceable evidence needed to audit objective assessment progression.",
+    trace: "REQ-097:objective-assessment-audit-linkage"
   }
 ];
 
