@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 import {
   accelerationDecisionTraceEvidence,
+  activeCourses,
+  activeCoursesTraceEvidence,
   activeCourseCardTraceEvidence,
   activeCourseAssessmentTraceEvidence,
   accessibilityInclusiveDesignTraceEvidence,
@@ -498,7 +500,8 @@ describe("App", () => {
     expect(urgentBlockers).toHaveTextContent(/assessment access case blocks submission/i);
     expect(urgentBlockers).toHaveTextContent(/REQ-044:blockers-above-lower-priority/i);
     expect(urgentBlockers).toHaveTextContent(/REQ-044:academic-operational-blockers/i);
-    expect(Boolean(urgentBlockers.compareDocumentPosition(screen.getByRole("heading", { name: /active courses/i })) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    const activeCourseCardHeading = within(screen.getByRole("region", { name: /REQ-234 active course cards/i })).getByRole("heading", { name: /active courses/i });
+    expect(Boolean(urgentBlockers.compareDocumentPosition(activeCourseCardHeading) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     expect(Boolean(urgentBlockers.compareDocumentPosition(screen.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i })) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     const resumeActivity = within(screen.getByRole("region", { name: /REQ-070 continue from last activity/i }));
     expect(resumeActivity.getByRole("heading", { name: /continue from last activity/i })).toBeInTheDocument();
@@ -2423,6 +2426,35 @@ describe("App", () => {
     expect(completed.getByText(/assessment result accepted and competency evidence recorded/i)).toBeInTheDocument();
     expect(completed.getByText("REQ-242:completed-courses")).toBeInTheDocument();
     expect(completed.getByText("REQ-242:completion-evidence")).toBeInTheDocument();
+  });
+
+  it("renders active courses trace evidence for REQ-243", () => {
+    expect(activeCourses.map((item) => item.course)).toEqual(["Cloud Architecture", "Linux Foundations"]);
+    expect(activeCourses[0]).toMatchObject({
+      activityRecord: "degree_plan.course_active",
+      credits: 4,
+      programSharePercent: 20,
+      status: "Ready for Assessment"
+    });
+    expect(activeCoursesTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-243:active-courses",
+      "REQ-243:active-course-evidence"
+    ]);
+    expect(activeCoursesTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const active = within(screen.getByRole("region", { name: /REQ-243 active courses/i }));
+    expect(active.getByRole("heading", { name: /^active course evidence$/i })).toBeInTheDocument();
+    expect(active.getByRole("article", { name: /cloud architecture active course evidence/i })).toBeInTheDocument();
+    expect(active.getByRole("article", { name: /linux foundations active course evidence/i })).toBeInTheDocument();
+    expect(active.queryByRole("article", { name: /managing cloud security active course evidence/i })).not.toBeInTheDocument();
+    expect(active.getByText("4 CUs")).toBeInTheDocument();
+    expect(active.getByText("20% of program")).toBeInTheDocument();
+    expect(active.getByText("Cloud Foundations - Satisfied")).toBeInTheDocument();
+    expect(active.getAllByText("degree_plan.course_active")).toHaveLength(2);
+    expect(active.getByText("REQ-243:active-courses")).toBeInTheDocument();
+    expect(active.getByText("REQ-243:active-course-evidence")).toBeInTheDocument();
   });
 
   it("renders active course cards trace evidence for REQ-234", () => {

@@ -100,6 +100,18 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(completedCourses).toContainText("degree_plan.course_completed");
   await expect(completedCourses.getByText("REQ-242:completed-courses", { exact: true })).toBeVisible();
   await expect(completedCourses.getByText("REQ-242:completion-evidence", { exact: true })).toBeVisible();
+  const activeCourses = page.getByRole("region", { name: /REQ-243 active courses/i });
+  await expect(activeCourses).toBeVisible();
+  await expect(activeCourses).toContainText("Active courses");
+  await expect(activeCourses).toContainText("Cloud Architecture");
+  await expect(activeCourses).toContainText("Linux Foundations");
+  await expect(activeCourses).not.toContainText("Managing Cloud Security");
+  await expect(activeCourses).toContainText("4 CUs");
+  await expect(activeCourses).toContainText("20% of program");
+  await expect(activeCourses).toContainText("Cloud Foundations - Satisfied");
+  await expect(activeCourses).toContainText("degree_plan.course_active");
+  await expect(activeCourses.getByText("REQ-243:active-courses", { exact: true })).toBeVisible();
+  await expect(activeCourses.getByText("REQ-243:active-course-evidence", { exact: true })).toBeVisible();
   const programProgress = page.getByRole("region", { name: /REQ-239 program progress summary/i });
   await expect(programProgress).toBeVisible();
   await expect(programProgress).toContainText("Program progress summary");

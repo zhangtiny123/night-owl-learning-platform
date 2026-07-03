@@ -1487,6 +1487,61 @@ export const completedCoursesTraceEvidence = [
   }
 ];
 
+export type ActiveCourseRecord = {
+  courseId: string;
+  course: string;
+  code: string;
+  status: CourseStatus;
+  assessmentStatus: AssessmentStatus;
+  term: string;
+  credits: number;
+  programSharePercent: number;
+  progress: number;
+  readiness: number;
+  lastActivity: string;
+  nextAction: string;
+  prerequisite: string;
+  prerequisiteStatus: CoursePrerequisiteStatus;
+  activityRecord: string;
+};
+
+export const activeCourses = courses
+  .filter((course) => ["Active", "Ready for Assessment"].includes(course.status))
+  .map((course): ActiveCourseRecord => {
+    const planItem = degreePlan.find((item) => item.id === course.id);
+
+    return {
+      courseId: course.id,
+      course: course.title,
+      code: course.code,
+      status: course.status,
+      assessmentStatus: course.assessmentStatus,
+      term: planItem?.term ?? course.termAssignment,
+      credits: planItem?.credits ?? 0,
+      programSharePercent: progressSummary.totalCredits === 0 || !planItem ? 0 : Math.round((planItem.credits / progressSummary.totalCredits) * 100),
+      progress: course.progress,
+      readiness: course.readiness,
+      lastActivity: course.lastActivity,
+      nextAction: course.nextActions[0],
+      prerequisite: course.prerequisite.label,
+      prerequisiteStatus: course.prerequisite.status,
+      activityRecord: "degree_plan.course_active"
+    };
+  });
+
+export const activeCoursesTraceEvidence = [
+  {
+    capability: "Active courses",
+    evidence: "Student dashboard renders active courses from the shared course and degree-plan read models with term, credits, mastery progress, readiness, last activity, and next action.",
+    trace: "REQ-243:active-courses"
+  },
+  {
+    capability: "Active course evidence",
+    evidence: "Each active course keeps prerequisite status, assessment status, program contribution, and course-active event evidence visible so learners can confirm why it is in current work.",
+    trace: "REQ-243:active-course-evidence"
+  }
+];
+
 export const currentTermProgress = calculateCurrentTermProgress(degreePlan);
 
 export type ProgramProgressSummary = {

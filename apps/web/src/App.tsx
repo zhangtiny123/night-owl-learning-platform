@@ -145,6 +145,8 @@ import {
   type DegreePlanStatus,
   type InstructorRecommendation,
   assessments,
+  activeCourses,
+  activeCoursesTraceEvidence,
   auditEvents,
   blockedSelfEnrollmentRequest,
   blockers,
@@ -1452,6 +1454,7 @@ function StudentDashboard({
       <TermTimelinePanel />
       <CourseSequencePanel onNavigate={onNavigate} />
       <CompletedCoursesPanel onNavigate={onNavigate} />
+      <ActiveCoursesPanel onNavigate={onNavigate} />
       <CourseVisibilitySummary />
       <CurrentTermCourseSummary />
       <UpcomingStudentItems />
@@ -3644,6 +3647,87 @@ function CompletedCoursesPanel({ onNavigate }: { onNavigate: (path: string) => v
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {completedCoursesTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ActiveCoursesPanel({ onNavigate }: { onNavigate: (path: string) => void }) {
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-243 active courses">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="flex items-start gap-3">
+          <BookOpen className="mt-1 shrink-0 text-primary" size={20} aria-hidden="true" />
+          <div>
+            <p className="text-sm font-semibold text-primary">Active courses</p>
+            <h2 className="mt-1 text-xl font-bold">Active course evidence</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Current work counted in {student.program} with learner-visible progress, assessment, and prerequisite evidence.
+            </p>
+          </div>
+        </div>
+        <Badge tone="info">{activeCourses.length} active</Badge>
+      </div>
+      <div className="mt-4 grid gap-3 lg:grid-cols-2">
+        {activeCourses.map((course) => (
+          <article className="rounded-md border border-border p-4" key={course.courseId} aria-label={`${course.course} active course evidence`}>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-muted-foreground">{course.code}</p>
+                <h3 className="mt-1 font-bold">{course.course}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{course.term}</p>
+              </div>
+              <Badge className="w-fit" tone={statusTone(course.status)}>{course.status}</Badge>
+            </div>
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
+              <ProgressBar value={course.progress} label={`${course.course} REQ-243 mastery progress`} />
+              <ProgressBar value={course.readiness} label={`${course.course} REQ-243 assessment readiness`} />
+            </div>
+            <dl className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+              <div>
+                <dt className="font-semibold text-foreground">Competency units</dt>
+                <dd className="mt-1 text-muted-foreground">{course.credits} CUs</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Program contribution</dt>
+                <dd className="mt-1 text-muted-foreground">{course.programSharePercent}% of program</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Assessment</dt>
+                <dd className="mt-1 text-muted-foreground">{course.assessmentStatus}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Prerequisite</dt>
+                <dd className="mt-1 text-muted-foreground">{course.prerequisite} - {course.prerequisiteStatus}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Last activity</dt>
+                <dd className="mt-1 text-muted-foreground">{course.lastActivity}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Active event</dt>
+                <dd className="mt-1 text-muted-foreground">{course.activityRecord}</dd>
+              </div>
+            </dl>
+            <p className="mt-3 text-sm font-semibold text-foreground">{course.nextAction}</p>
+            <Button
+              className="mt-4"
+              onClick={() => onNavigate(`/student/courses/${course.courseId}`)}
+              variant="secondary"
+            >
+              <ArrowRight size={16} aria-hidden="true" />Open course
+            </Button>
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {activeCoursesTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
