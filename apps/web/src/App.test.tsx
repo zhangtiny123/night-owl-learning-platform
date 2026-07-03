@@ -106,6 +106,8 @@ import {
   degreePlan,
   degreePlanTraceEvidence,
   dataResyncTargets,
+  remainingCourses,
+  remainingCoursesTraceEvidence,
   evaluatorAssignedSubmissionQueueTraceEvidence,
   evaluatorArtifactAccessTraceEvidence,
   evaluatorFeedbackTraceEvidence,
@@ -2455,6 +2457,35 @@ describe("App", () => {
     expect(active.getAllByText("degree_plan.course_active")).toHaveLength(2);
     expect(active.getByText("REQ-243:active-courses")).toBeInTheDocument();
     expect(active.getByText("REQ-243:active-course-evidence")).toBeInTheDocument();
+  });
+
+  it("renders remaining courses trace evidence for REQ-244", () => {
+    expect(remainingCourses.map((item) => item.course)).toEqual(["Data Management Foundations"]);
+    expect(remainingCourses[0]).toMatchObject({
+      planningRecord: "degree_plan.course_remaining",
+      credits: 3,
+      programSharePercent: 15,
+      prerequisite: "Mentor placement review"
+    });
+    expect(remainingCoursesTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-244:remaining-courses",
+      "REQ-244:remaining-course-evidence"
+    ]);
+    expect(remainingCoursesTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const remaining = within(screen.getByRole("region", { name: /REQ-244 remaining courses/i }));
+    expect(remaining.getByRole("heading", { name: /^remaining courses$/i })).toBeInTheDocument();
+    expect(remaining.getByRole("article", { name: /data management foundations remaining course evidence/i })).toBeInTheDocument();
+    expect(remaining.getByText("Unscheduled")).toBeInTheDocument();
+    expect(remaining.getByText("3 CUs")).toBeInTheDocument();
+    expect(remaining.getByText("15% of program")).toBeInTheDocument();
+    expect(remaining.getByText("Mentor placement review")).toBeInTheDocument();
+    expect(remaining.getByText("Sequence after current-term outcomes post")).toBeInTheDocument();
+    expect(remaining.getByText("degree_plan.course_remaining")).toBeInTheDocument();
+    expect(remaining.getByText("REQ-244:remaining-courses")).toBeInTheDocument();
+    expect(remaining.getByText("REQ-244:remaining-course-evidence")).toBeInTheDocument();
   });
 
   it("renders active course cards trace evidence for REQ-234", () => {

@@ -1542,6 +1542,47 @@ export const activeCoursesTraceEvidence = [
   }
 ];
 
+export type RemainingCourseRecord = {
+  courseId: string;
+  course: string;
+  term: string;
+  credits: number;
+  programSharePercent: number;
+  prerequisite: string;
+  nextAction: string;
+  planningRecord: string;
+};
+
+export const remainingCourses = degreePlan
+  .filter((item) => item.status === "Remaining")
+  .map((item): RemainingCourseRecord => {
+    const sequenceItem = courseSequence.find((course) => course.courseId === item.id);
+
+    return {
+      courseId: item.id,
+      course: item.course,
+      term: item.term,
+      credits: item.credits,
+      programSharePercent: progressSummary.totalCredits === 0 ? 0 : Math.round((item.credits / progressSummary.totalCredits) * 100),
+      prerequisite: sequenceItem?.prerequisite ?? "Mentor placement review",
+      nextAction: sequenceItem?.nextAction ?? "Confirm term placement with mentor",
+      planningRecord: "degree_plan.course_remaining"
+    };
+  });
+
+export const remainingCoursesTraceEvidence = [
+  {
+    capability: "Remaining courses",
+    evidence: "Student dashboard renders remaining unscheduled courses from the shared degree-plan read model with term status, competency-unit credit, and program contribution.",
+    trace: "REQ-244:remaining-courses"
+  },
+  {
+    capability: "Remaining course planning evidence",
+    evidence: "Each remaining course keeps prerequisite, next planning action, and degree-plan remaining event evidence visible so learners can confirm what is left after active and planned work.",
+    trace: "REQ-244:remaining-course-evidence"
+  }
+];
+
 export const currentTermProgress = calculateCurrentTermProgress(degreePlan);
 
 export type ProgramProgressSummary = {

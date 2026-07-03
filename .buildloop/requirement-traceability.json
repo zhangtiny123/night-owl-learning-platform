@@ -617,6 +617,20 @@
       ]
     },
     {
+      "id": "REQ-244",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Remaining courses",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#remainingCourses",
+        "apps/web/src/data/mockPlatform.ts#remainingCoursesTraceEvidence",
+        "apps/web/src/App.tsx#RemainingCoursesPanel",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-553",
       "category": "validation",
       "priority": "P1",

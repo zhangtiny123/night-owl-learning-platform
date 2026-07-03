@@ -112,6 +112,18 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(activeCourses).toContainText("degree_plan.course_active");
   await expect(activeCourses.getByText("REQ-243:active-courses", { exact: true })).toBeVisible();
   await expect(activeCourses.getByText("REQ-243:active-course-evidence", { exact: true })).toBeVisible();
+  const remainingCourses = page.getByRole("region", { name: /REQ-244 remaining courses/i });
+  await expect(remainingCourses).toBeVisible();
+  await expect(remainingCourses).toContainText("Remaining courses");
+  await expect(remainingCourses).toContainText("Data Management Foundations");
+  await expect(remainingCourses).toContainText("Unscheduled");
+  await expect(remainingCourses).toContainText("3 CUs");
+  await expect(remainingCourses).toContainText("15% of program");
+  await expect(remainingCourses).toContainText("Mentor placement review");
+  await expect(remainingCourses).toContainText("Sequence after current-term outcomes post");
+  await expect(remainingCourses).toContainText("degree_plan.course_remaining");
+  await expect(remainingCourses.getByText("REQ-244:remaining-courses", { exact: true })).toBeVisible();
+  await expect(remainingCourses.getByText("REQ-244:remaining-course-evidence", { exact: true })).toBeVisible();
   const programProgress = page.getByRole("region", { name: /REQ-239 program progress summary/i });
   await expect(programProgress).toBeVisible();
   await expect(programProgress).toContainText("Program progress summary");
