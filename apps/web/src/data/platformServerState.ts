@@ -16,6 +16,7 @@ import {
   type AssessmentSubmission,
   type ArtifactSecurityRecord,
   type EvaluatorFeedback,
+  type RubricAnalyticsResult,
   type SubmissionIntegrityConcern,
   type InstructorRecommendation,
   type MentorFollowUpTask,
@@ -276,7 +277,8 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
             requiredActions: [...submission.revisionResubmission.requiredActions]
           }
         : undefined,
-      rubricCriteria: submission.rubricCriteria.map((criterion) => ({ ...criterion }))
+      rubricCriteria: submission.rubricCriteria.map((criterion) => ({ ...criterion })),
+      rubricAnalyticsResults: submission.rubricAnalyticsResults.map((result) => ({ ...result }))
     }))
   };
 }
@@ -357,6 +359,33 @@ function getRubricCriterionStatus(score: number, maxScore: number): RubricCriter
   if (ratio >= 0.75) return "Meets";
   if (ratio >= 0.5) return "Approaching";
   return "Not Evident";
+}
+
+function createRubricAnalyticsResults(
+  record: AssessmentSubmission,
+  input: {
+    resultState?: AssessmentSubmission["status"];
+    scoredAt: string;
+    sourceEvent: RubricAnalyticsResult["sourceEvent"];
+  }
+): RubricAnalyticsResult[] {
+  return record.rubricCriteria.map((criterion) => ({
+    submissionId: record.id,
+    assessmentId: record.assessmentId,
+    courseId: record.courseId,
+    studentName: record.studentName,
+    rubric: record.rubric,
+    criterionId: criterion.id,
+    criterionLabel: criterion.label,
+    competency: criterion.competency,
+    score: criterion.score,
+    maxScore: criterion.maxScore,
+    status: criterion.status,
+    resultState: input.resultState ?? record.status,
+    scoredAt: input.scoredAt,
+    sourceEvent: input.sourceEvent,
+    trace: "REQ-158:rubric-results-analytics"
+  }));
 }
 
 function assignSubmissionToEvaluatorQueue(record: AssessmentSubmission): AssessmentSubmission["evaluatorQueueAssignment"] {
@@ -971,33 +1000,42 @@ export async function addMentorFollowUpTask(input: MentorFollowUpTaskInput) {
 export async function scoreSubmissionRubric(input: StructuredRubricScoreInput) {
   serverState = {
     ...serverState,
-    submissions: serverState.submissions.map((record) =>
-      record.id === input.submissionId
-        ? {
-            ...record,
-            status: record.status === "Ready for Evaluation" ? "In Review" : record.status,
-            evaluatorReviewTracking: {
-              ...record.evaluatorReviewTracking,
-              startedAt: record.evaluatorReviewTracking.startedAt ?? "2026-07-02 11:18 AM ET",
-              status: "In Review"
-            },
-            rubricCriteria: record.rubricCriteria.map((criterion) => {
-              if (criterion.id !== input.criterionId) return criterion;
+    submissions: serverState.submissions.map((record) => {
+      if (record.id !== input.submissionId) return record;
 
-              const score = Math.min(Math.max(input.score, 0), criterion.maxScore);
-              const status = getRubricCriterionStatus(score, criterion.maxScore);
+      const updatedRecord: AssessmentSubmission = {
+        ...record,
+        status: record.status === "Ready for Evaluation" ? "In Review" : record.status,
+        evaluatorReviewTracking: {
+          ...record.evaluatorReviewTracking,
+          startedAt: record.evaluatorReviewTracking.startedAt ?? "2026-07-02 11:18 AM ET",
+          status: "In Review"
+        },
+        rubricCriteria: record.rubricCriteria.map((criterion) => {
+          if (criterion.id !== input.criterionId) return criterion;
 
-              return {
-                ...criterion,
-                score,
-                status,
-                feedback: `${criterion.label} scored ${score}/${criterion.maxScore} (${status}) through structured rubric review.`
-              };
-            }),
-            auditTrail: Array.from(new Set([...record.auditTrail, "assessment.rubric_scored"]))
-          }
-        : record
-    )
+          const score = Math.min(Math.max(input.score, 0), criterion.maxScore);
+          const status = getRubricCriterionStatus(score, criterion.maxScore);
+
+          return {
+            ...criterion,
+            score,
+            status,
+            feedback: `${criterion.label} scored ${score}/${criterion.maxScore} (${status}) through structured rubric review.`
+          };
+        }),
+        auditTrail: Array.from(new Set([...record.auditTrail, "assessment.rubric_scored"]))
+      };
+
+      return {
+        ...updatedRecord,
+        rubricAnalyticsResults: createRubricAnalyticsResults(updatedRecord, {
+          resultState: updatedRecord.status,
+          scoredAt: "2026-07-02T15:18:00Z",
+          sourceEvent: "assessment.rubric_scored"
+        })
+      };
+    })
   };
 
   return clonePlatformServerState(serverState);
@@ -1205,6 +1243,11 @@ export async function finalizeAssessmentResult(submissionId: string) {
                 nextAction: "Review the coaching report with your mentor and archive final artifacts for portfolio evidence.",
                 trace: "REQ-115:evaluation-result-returned"
               },
+              rubricAnalyticsResults: createRubricAnalyticsResults({ ...record, status: "Passed" }, {
+                resultState: "Passed",
+                scoredAt: "2026-07-02T15:36:00Z",
+                sourceEvent: "assessment.result_received"
+              }),
               auditTrail: Array.from(
                 new Set([
                   ...record.auditTrail,
@@ -1279,6 +1322,11 @@ export async function requestAssessmentRevision(submissionId: string) {
                 nextAction: "Revise the artifact package using evaluator feedback, then resubmit through the student portal.",
                 trace: "REQ-115:evaluation-result-returned"
               },
+              rubricAnalyticsResults: createRubricAnalyticsResults({ ...record, status: "Revision Needed" }, {
+                resultState: "Revision Needed",
+                scoredAt: "2026-07-02T15:42:00Z",
+                sourceEvent: "assessment.result_received"
+              }),
               revisionResubmission: {
                 allowed: true,
                 attemptNumber: 1,

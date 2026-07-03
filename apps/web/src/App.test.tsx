@@ -101,6 +101,7 @@ import {
   publicOpenEdxDiscussionEvidence,
   recommendedLearningUnits,
   recommendedLearningUnitsTraceEvidence,
+  rubricAnalyticsResultTraceEvidence,
   rubricDimensionScoringTraceEvidence,
   objectiveAssessmentSchedulingEligibilityChecks,
   objectiveAssessmentSchedulingEligibilityTraceEvidence,
@@ -2179,6 +2180,53 @@ describe("App", () => {
       feedback: "Select managed services scored 1/4 (Not Evident) through structured rubric review."
     });
     expect(submission?.auditTrail).toEqual(expect.arrayContaining(["assessment.rubric_scored"]));
+  });
+
+  it("stores rubric results as structured analytics data for REQ-158", async () => {
+    expect(rubricAnalyticsResultTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-158:rubric-results-analytics",
+      "REQ-158:rubric-results-analytics-sync"
+    ]);
+
+    const initialSubmission = getInitialPlatformServerState().submissions.find((record) => record.id === "SUB-1042");
+    expect(initialSubmission).toBeDefined();
+    expect(initialSubmission?.rubricAnalyticsResults).toHaveLength(initialSubmission?.rubricCriteria.length ?? 0);
+    expect(initialSubmission?.rubricAnalyticsResults[0]).toMatchObject({
+      submissionId: "SUB-1042",
+      assessmentId: "pa-cloud",
+      courseId: "cloud-architecture",
+      studentName: "Avery Johnson",
+      rubric: "Architecture design task",
+      criterionId: "resilient-workloads",
+      criterionLabel: "Design resilient workloads",
+      competency: "cloud.resilience",
+      score: 3,
+      maxScore: 4,
+      status: "Meets",
+      resultState: "Ready for Evaluation",
+      sourceEvent: "assessment.rubric_scored",
+      trace: "REQ-158:rubric-results-analytics"
+    });
+
+    const scoredState = await scoreSubmissionRubric({
+      criterionId: "tradeoffs",
+      score: 4,
+      submissionId: "SUB-1042"
+    });
+    const scoredSubmission = scoredState.submissions.find((record) => record.id === "SUB-1042");
+    expect(scoredSubmission?.rubricAnalyticsResults.find((result) => result.criterionId === "tradeoffs")).toMatchObject({
+      score: 4,
+      status: "Exceeds",
+      resultState: "In Review",
+      scoredAt: "2026-07-02T15:18:00Z",
+      sourceEvent: "assessment.rubric_scored"
+    });
+
+    await completeRequiredAssessmentReview({ decision: "Concur", submissionId: "SUB-1042" });
+    const finalizedState = await finalizeAssessmentResult("SUB-1042");
+    const finalizedSubmission = finalizedState.submissions.find((record) => record.id === "SUB-1042");
+    expect(finalizedSubmission?.rubricAnalyticsResults.every((result) => result.resultState === "Passed")).toBe(true);
+    expect(finalizedSubmission?.rubricAnalyticsResults.every((result) => result.sourceEvent === "assessment.result_received")).toBe(true);
   });
 
   it("persists structured and narrative evaluator feedback for REQ-152", async () => {

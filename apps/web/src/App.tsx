@@ -83,6 +83,7 @@ import {
   authorizedCoachingReportTraceEvidence,
   coachingReportTraceEvidence,
   structuredRubricScoringTraceEvidence,
+  rubricAnalyticsResultTraceEvidence,
   objectiveAssessmentSchedulingEligibilityChecks,
   objectiveAssessmentSchedulingEligibilityTraceEvidence,
   objectiveAssessmentWorkflowSteps,
@@ -5083,6 +5084,13 @@ function EvaluatorWorkspace({
               </div>
             ))}
             {evaluatorSubmissionIntegrityTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+                <Badge tone="info">{item.trace}</Badge>
+              </div>
+            ))}
+            {rubricAnalyticsResultTraceEvidence.map((item) => (
               <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
                 <p className="font-semibold">{item.capability}</p>
                 <p className="mt-1 text-muted-foreground">{item.evidence}</p>

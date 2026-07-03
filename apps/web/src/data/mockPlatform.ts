@@ -243,6 +243,24 @@ export type StructuredRubricScore = {
   trace: "REQ-113:structured-rubric-score";
 };
 
+export type RubricAnalyticsResult = {
+  submissionId: string;
+  assessmentId: string;
+  courseId: string;
+  studentName: string;
+  rubric: string;
+  criterionId: string;
+  criterionLabel: string;
+  competency: string;
+  score: number;
+  maxScore: number;
+  status: RubricCriterionStatus;
+  resultState: AssessmentSubmissionStatus;
+  scoredAt: string;
+  sourceEvent: "assessment.rubric_scored" | "assessment.result_received";
+  trace: "REQ-158:rubric-results-analytics";
+};
+
 export type EvaluatorStructuredFeedbackItem = {
   id: "strengths" | "improvement_areas" | "competency_impact" | "next_steps";
   label: string;
@@ -336,6 +354,7 @@ export type AssessmentSubmission = {
   submissionVersions: SubmissionVersionRecord[];
   rubric: string;
   rubricCriteria: RubricCriterion[];
+  rubricAnalyticsResults: RubricAnalyticsResult[];
   evaluatorFeedback?: EvaluatorFeedback;
   integrityConcerns: SubmissionIntegrityConcern[];
   requiredReview?: RequiredAssessmentReview;
@@ -2428,6 +2447,19 @@ export const assessmentArtifactSubmissionTraceEvidence = [
   }
 ];
 
+export const rubricAnalyticsResultTraceEvidence = [
+  {
+    capability: "Rubric analytics result model",
+    evidence: "Each rubric criterion result is stored as a structured analytics record with submission, assessment, course, student, rubric, criterion, competency, score, status, result state, source event, and trace metadata.",
+    trace: "REQ-158:rubric-results-analytics"
+  },
+  {
+    capability: "Rubric analytics synchronization",
+    evidence: "Rubric score changes and finalized results keep the analytics result records aligned with the current criterion scores and evaluator outcome.",
+    trace: "REQ-158:rubric-results-analytics-sync"
+  }
+];
+
 export const structuredRubricScoringTraceEvidence = [
   {
     capability: "Structured rubric scoring",
@@ -3891,6 +3923,66 @@ function artifactSecurityRecord(submissionId: string, artifactName: string): Art
   };
 }
 
+function createRubricAnalyticsResults(input: {
+  assessmentId: string;
+  courseId: string;
+  criteria: RubricCriterion[];
+  resultState: AssessmentSubmissionStatus;
+  rubric: string;
+  scoredAt: string;
+  sourceEvent: RubricAnalyticsResult["sourceEvent"];
+  studentName: string;
+  submissionId: string;
+}): RubricAnalyticsResult[] {
+  return input.criteria.map((criterion) => ({
+    submissionId: input.submissionId,
+    assessmentId: input.assessmentId,
+    courseId: input.courseId,
+    studentName: input.studentName,
+    rubric: input.rubric,
+    criterionId: criterion.id,
+    criterionLabel: criterion.label,
+    competency: criterion.competency,
+    score: criterion.score,
+    maxScore: criterion.maxScore,
+    status: criterion.status,
+    resultState: input.resultState,
+    scoredAt: input.scoredAt,
+    sourceEvent: input.sourceEvent,
+    trace: "REQ-158:rubric-results-analytics"
+  }));
+}
+
+const architectureRubricCriteria: RubricCriterion[] = [
+  {
+    id: "resilient-workloads",
+    label: "Design resilient workloads",
+    competency: "cloud.resilience",
+    score: 3,
+    maxScore: 4,
+    status: "Meets",
+    feedback: "The design includes multi-zone redundancy and recovery targets."
+  },
+  {
+    id: "managed-services",
+    label: "Select managed services",
+    competency: "cloud.managed-services",
+    score: 3,
+    maxScore: 4,
+    status: "Meets",
+    feedback: "Service choices align to operational needs and cost constraints."
+  },
+  {
+    id: "tradeoffs",
+    label: "Document tradeoffs",
+    competency: "cloud.tradeoffs",
+    score: 2,
+    maxScore: 4,
+    status: "Approaching",
+    feedback: "Add clearer failure-mode reasoning for the data tier."
+  }
+];
+
 export const assessmentSubmissions: AssessmentSubmission[] = [
   {
     id: "SUB-1042",
@@ -3938,35 +4030,18 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
       }
     ],
     rubric: "Architecture design task",
-    rubricCriteria: [
-      {
-        id: "resilient-workloads",
-        label: "Design resilient workloads",
-        competency: "cloud.resilience",
-        score: 3,
-        maxScore: 4,
-        status: "Meets",
-        feedback: "The design includes multi-zone redundancy and recovery targets."
-      },
-      {
-        id: "managed-services",
-        label: "Select managed services",
-        competency: "cloud.managed-services",
-        score: 3,
-        maxScore: 4,
-        status: "Meets",
-        feedback: "Service choices align to operational needs and cost constraints."
-      },
-      {
-        id: "tradeoffs",
-        label: "Document tradeoffs",
-        competency: "cloud.tradeoffs",
-        score: 2,
-        maxScore: 4,
-        status: "Approaching",
-        feedback: "Add clearer failure-mode reasoning for the data tier."
-      }
-    ],
+    rubricCriteria: architectureRubricCriteria,
+    rubricAnalyticsResults: createRubricAnalyticsResults({
+      assessmentId: "pa-cloud",
+      courseId: "cloud-architecture",
+      criteria: architectureRubricCriteria,
+      resultState: "Ready for Evaluation",
+      rubric: "Architecture design task",
+      scoredAt: "2026-07-02T15:05:00Z",
+      sourceEvent: "assessment.rubric_scored",
+      studentName: student.name,
+      submissionId: "SUB-1042"
+    }),
     evaluatorFeedback: {
       structured: [
         {
