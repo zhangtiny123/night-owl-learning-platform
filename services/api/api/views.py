@@ -468,6 +468,10 @@ def _request_role(request):
     return request.headers.get("X-Night-Owl-Role", "student").lower()
 
 
+def _request_actor_id(request):
+    return request.headers.get("X-Night-Owl-Actor-Id", "").strip()
+
+
 def _enforce_role_scope(request, requested_role):
     active_role = _request_role(request)
     if active_role not in {requested_role, "admin"}:
@@ -478,6 +482,28 @@ def _enforce_any_role_scope(request, allowed_roles):
     active_role = _request_role(request)
     if active_role not in {*allowed_roles, "admin"}:
         raise PermissionDenied("Active role cannot access this evidence review.")
+
+
+def _assigned_evaluator_subject_refs(actor_id):
+    return AuditEvent.objects.filter(
+        action="assessment.evaluator_queue_assigned",
+        new_state__assigned_evaluator_id=actor_id,
+    ).values_list("subject_id", flat=True)
+
+
+def _enforce_evaluator_queue_assignment(request, evidence):
+    active_role = _request_role(request)
+    if active_role == "admin":
+        return
+    actor_id = _request_actor_id(request)
+    if not actor_id:
+        raise PermissionDenied("Evaluator identity is required for assigned queue access.")
+    if not AuditEvent.objects.filter(
+        action="assessment.evaluator_queue_assigned",
+        subject_id=evidence.source_ref,
+        new_state__assigned_evaluator_id=actor_id,
+    ).exists():
+        raise PermissionDenied("Evaluator cannot access students outside their assigned queue.")
 
 
 class StaffWorkbenchView(views.APIView):
@@ -517,7 +543,7 @@ class EvidenceReviewListView(generics.ListAPIView):
     serializer_class = EvidenceReviewSerializer
 
     def get_queryset(self):
-        return (
+        queryset = (
             Evidence.objects.select_related(
                 "student",
                 "attempt",
@@ -530,6 +556,12 @@ class EvidenceReviewListView(generics.ListAPIView):
             .prefetch_related("mastery_trail", "mastery_trail__competency")
             .order_by("-updated_at")
         )
+        if _request_role(self.request) == "evaluator":
+            actor_id = _request_actor_id(self.request)
+            if not actor_id:
+                return queryset.none()
+            return queryset.filter(source_ref__in=_assigned_evaluator_subject_refs(actor_id))
+        return queryset
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
@@ -550,6 +582,7 @@ class SubmissionIntegrityConcernCreateView(views.APIView):
     def post(self, request, evidence_id):
         _enforce_role_scope(request, "evaluator")
         evidence = Evidence.objects.select_related("attempt", "attempt__student").get(pk=evidence_id)
+        _enforce_evaluator_queue_assignment(request, evidence)
         serializer = SubmissionIntegrityConcernCreateSerializer(
             data=request.data,
             context={"evidence": evidence},

@@ -1330,7 +1330,8 @@ describe("App", () => {
 
   it("renders the assigned submission queue for REQ-149", async () => {
     expect(evaluatorAssignedSubmissionQueueTraceEvidence.map((item) => item.trace)).toEqual([
-      "REQ-149:assigned-submission-queue"
+      "REQ-149:assigned-submission-queue",
+      "REQ-157:evaluator-assigned-queue-access"
     ]);
     expect(evaluatorAssignedSubmissionQueueTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
@@ -1346,6 +1347,7 @@ describe("App", () => {
 
     const traceEvidence = within(screen.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i }));
     expect(traceEvidence.getByText("REQ-149:assigned-submission-queue")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-157:evaluator-assigned-queue-access")).toBeInTheDocument();
   });
 
   it("lets evaluators open submission artifacts securely for REQ-150", async () => {

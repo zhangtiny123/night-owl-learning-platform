@@ -609,6 +609,22 @@ class EvidenceReviewTests(TestCase):
             new_state={"state": "submitted"},
             reason="Student submitted required assessment artifacts.",
         )
+        AuditEvent.objects.create(
+            actor_id="system:assessment-router",
+            subject_id="SUB-1042",
+            action="assessment.evaluator_queue_assigned",
+            occurred_at=timezone.now(),
+            source_system="night-owl-api",
+            correlation_id="queue-assignment-1042",
+            previous_state={"queue": None},
+            new_state={
+                "queue": "performance-evaluator-queue",
+                "assigned_evaluator_id": "evaluator:Priya",
+                "assigned_evaluator": "Priya Shah",
+                "trace": "REQ-157:evaluator-assigned-queue-access",
+            },
+            reason="Complete performance artifact package is ready for evaluator review.",
+        )
         SubmissionVersion.create_next_for_attempt(
             attempt=self.attempt,
             submitted_by="student:Avery",
@@ -631,7 +647,10 @@ class EvidenceReviewTests(TestCase):
     def test_evaluator_can_review_competency_evidence_with_student_activity(self):
         response = self.client.get(
             reverse("evidence-review"),
-            headers={"X-Night-Owl-Role": "evaluator"},
+            headers={
+                "X-Night-Owl-Role": "evaluator",
+                "X-Night-Owl-Actor-Id": "evaluator:Priya",
+            },
         )
 
         self.assertEqual(response.status_code, 200)
@@ -640,10 +659,12 @@ class EvidenceReviewTests(TestCase):
         self.assertEqual(evidence["state"], CompetencyState.UNDER_REVIEW)
         self.assertEqual(evidence["competencies"], ["Document tradeoffs"])
         self.assertEqual(evidence["attempt"]["assessment"]["course"]["code"], "D338")
-        self.assertEqual(evidence["activity"][0]["action"], "assessment.submitted")
-        self.assertEqual(evidence["activity"][0]["previous_state"], {"course_state": "ready_for_assessment"})
-        self.assertEqual(evidence["activity"][0]["new_state"], {"state": "submitted"})
-        self.assertEqual(evidence["activity"][0]["reason"], "Student submitted required assessment artifacts.")
+        submitted_activity = next(
+            item for item in evidence["activity"] if item["action"] == "assessment.submitted"
+        )
+        self.assertEqual(submitted_activity["previous_state"], {"course_state": "ready_for_assessment"})
+        self.assertEqual(submitted_activity["new_state"], {"state": "submitted"})
+        self.assertEqual(submitted_activity["reason"], "Student submitted required assessment artifacts.")
         self.assertEqual(
             [version["version_number"] for version in evidence["attempt"]["submission_versions"]],
             [1, 2],
@@ -671,7 +692,10 @@ class EvidenceReviewTests(TestCase):
                 }
             ),
             content_type="application/json",
-            headers={"X-Night-Owl-Role": "evaluator"},
+            headers={
+                "X-Night-Owl-Role": "evaluator",
+                "X-Night-Owl-Actor-Id": "evaluator:Priya",
+            },
         )
 
         self.assertEqual(response.status_code, 201)
@@ -693,7 +717,10 @@ class EvidenceReviewTests(TestCase):
 
         review_response = self.client.get(
             reverse("evidence-review"),
-            headers={"X-Night-Owl-Role": "evaluator"},
+            headers={
+                "X-Night-Owl-Role": "evaluator",
+                "X-Night-Owl-Actor-Id": "evaluator:Priya",
+            },
         )
         concerns = review_response.json()["results"][0]["integrity_concerns"]
         self.assertEqual(len(concerns), 1)
@@ -718,6 +745,81 @@ class EvidenceReviewTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
 
+    def test_evaluator_cannot_review_students_outside_assigned_queue(self):
+        other_user = get_user_model().objects.create_user(
+            username="sam",
+            first_name="Sam",
+            last_name="Rivera",
+        )
+        other_student = StudentProfile.objects.create(
+            user=other_user,
+            program_name="B.S. Cloud Computing",
+            external_ref="student:Sam",
+        )
+        other_attempt = AssessmentAttempt.objects.create(
+            assessment=self.assessment,
+            student=other_student,
+            state=AssessmentAttemptState.SUBMITTED,
+            attempt_number=1,
+            result_source="assessment-vendor",
+        )
+        other_evidence = Evidence.objects.create(
+            student=other_student,
+            attempt=other_attempt,
+            state=CompetencyState.UNDER_REVIEW,
+            source_ref="SUB-2042",
+        )
+        other_evidence.competencies.add(self.competency)
+        AuditEvent.objects.create(
+            actor_id="system:assessment-router",
+            subject_id="SUB-2042",
+            action="assessment.evaluator_queue_assigned",
+            occurred_at=timezone.now(),
+            source_system="night-owl-api",
+            correlation_id="queue-assignment-2042",
+            previous_state={"queue": None},
+            new_state={
+                "queue": "performance-evaluator-queue",
+                "assigned_evaluator_id": "evaluator:Owen",
+                "assigned_evaluator": "Owen Brooks",
+                "trace": "REQ-157:evaluator-assigned-queue-access",
+            },
+            reason="Complete performance artifact package is ready for evaluator review.",
+        )
+
+        response = self.client.get(
+            reverse("evidence-review"),
+            headers={
+                "X-Night-Owl-Role": "evaluator",
+                "X-Night-Owl-Actor-Id": "evaluator:Priya",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item["source_ref"] for item in response.json()["results"]], ["SUB-1042"])
+
+    def test_evaluator_cannot_flag_integrity_concern_outside_assigned_queue(self):
+        response = self.client.post(
+            reverse("submission-integrity-concern", kwargs={"evidence_id": self.evidence.pk}),
+            data=json.dumps(
+                {
+                    "category": "artifact_mismatch",
+                    "severity": "high",
+                    "flagged_by": "evaluator:Owen",
+                    "reason": "Artifact metadata does not match the submitted cover sheet.",
+                    "required_action": "Route to assessment integrity review before final scoring.",
+                }
+            ),
+            content_type="application/json",
+            headers={
+                "X-Night-Owl-Role": "evaluator",
+                "X-Night-Owl-Actor-Id": "evaluator:Owen",
+            },
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(SubmissionIntegrityConcern.objects.count(), 0)
+
     def test_faculty_can_review_detailed_evidence_attempts_and_state_history(self):
         response = self.client.get(
             reverse("evidence-review"),
@@ -731,9 +833,12 @@ class EvidenceReviewTests(TestCase):
         self.assertEqual(evidence["attempt"]["state"], AssessmentAttemptState.SUBMITTED)
         self.assertEqual(evidence["attempt"]["assessment"]["title"], "Architecture design task")
         self.assertEqual(evidence["competencies"], ["Document tradeoffs"])
-        self.assertEqual(evidence["activity"][0]["actor_id"], "student:Avery")
-        self.assertEqual(evidence["activity"][0]["previous_state"], {"course_state": "ready_for_assessment"})
-        self.assertEqual(evidence["activity"][0]["new_state"], {"state": "submitted"})
+        submitted_activity = next(
+            item for item in evidence["activity"] if item["action"] == "assessment.submitted"
+        )
+        self.assertEqual(submitted_activity["actor_id"], "student:Avery")
+        self.assertEqual(submitted_activity["previous_state"], {"course_state": "ready_for_assessment"})
+        self.assertEqual(submitted_activity["new_state"], {"state": "submitted"})
 
     def test_demonstrated_mastery_creates_immutable_evidence_trail(self):
         self.evidence.state = CompetencyState.DEMONSTRATED
@@ -792,7 +897,10 @@ class EvidenceReviewTests(TestCase):
 
         response = self.client.get(
             reverse("evidence-review"),
-            headers={"X-Night-Owl-Role": "evaluator"},
+            headers={
+                "X-Night-Owl-Role": "evaluator",
+                "X-Night-Owl-Actor-Id": "evaluator:Priya",
+            },
         )
 
         self.assertEqual(response.status_code, 200)

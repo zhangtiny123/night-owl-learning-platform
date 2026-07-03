@@ -3810,6 +3810,11 @@ export const evaluatorAssignedSubmissionQueueTraceEvidence = [
     capability: "Assigned submission queue",
     evidence: "Evaluator workbench lists only evaluator-scoped assessment submissions with queue assignment, status, student, course, rubric, submitted time, and review action.",
     trace: "REQ-149:assigned-submission-queue"
+  },
+  {
+    capability: "Assigned queue access enforcement",
+    evidence: "Evaluator evidence review is authorized against the queue assignment ledger so evaluators can only open or flag submissions for students in their assigned review queue.",
+    trace: "REQ-157:evaluator-assigned-queue-access"
   }
 ];
 
