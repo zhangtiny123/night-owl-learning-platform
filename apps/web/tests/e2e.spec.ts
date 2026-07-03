@@ -617,7 +617,17 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("Mentor blocker clearance");
 
   await center.getByRole("tab", { name: /ready/i }).click();
-  await center.locator("input[type='file'][id$='-ready-artifact-upload']").setInputFiles([
+  const readyArtifactInput = center.locator("input[type='file'][id$='-ready-artifact-upload']");
+  await readyArtifactInput.setInputFiles({
+    buffer: Buffer.from("bad"),
+    mimeType: "application/x-msdownload",
+    name: "malware.exe"
+  });
+  await expect(center.getByRole("alert")).toContainText("supported file type");
+  await expect(center.getByRole("alert")).toContainText("Submission package is incomplete");
+  await expect(center.getByRole("button", { name: /submit artifacts/i })).toBeDisabled();
+
+  await readyArtifactInput.setInputFiles([
     {
       buffer: Buffer.from("diagram"),
       mimeType: "application/zip",
@@ -635,6 +645,7 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("competency.state_changed");
   await expect(center).toContainText("REQ-090:performance-artifact-submission");
   await expect(center).toContainText("REQ-109:multi-artifact-upload");
+  await expect(center).toContainText("REQ-111:artifact-submission-validation");
   await expect(center).toContainText("REQ-090:submission-audit-trail");
 });
 

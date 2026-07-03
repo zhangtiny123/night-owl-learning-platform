@@ -8,6 +8,7 @@ import {
   auditEvents,
   academicActionAuditEvidence,
   apiFirstBackendApiEvidence,
+  assessmentArtifactValidationPolicy,
   assessmentArtifactSubmissionTraceEvidence,
   assessmentAccessValidationDecisions,
   assessmentAccessValidationTraceEvidence,
@@ -86,6 +87,7 @@ import {
   requestCourseAcceleration,
   resetPlatformServerState,
   submitAssessmentArtifacts,
+  validateAssessmentArtifactUpload,
   validateSelfEnrollmentRequest
 } from "./data/platformServerState";
 import {
@@ -1583,6 +1585,7 @@ describe("App", () => {
       "REQ-090:performance-artifact-submission",
       "REQ-109:multi-artifact-upload",
       "REQ-110:secure-artifact-storage",
+      "REQ-111:artifact-submission-validation",
       "REQ-090:submission-audit-trail"
     ]);
 
@@ -1604,6 +1607,7 @@ describe("App", () => {
     expect(screen.getAllByText(/REQ-090:performance-artifact-submission/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-109:multi-artifact-upload/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-110:secure-artifact-storage/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-111:artifact-submission-validation/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/AES-256-GCM envelope encryption/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/signed access URLs issued/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/assessment-artifact-retention-v1 until 2033-07-02/i).length).toBeGreaterThan(0);
@@ -1629,6 +1633,90 @@ describe("App", () => {
     expect((await screen.findAllByText(/assessment.result_received/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/assessment.coaching_report_available/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Completed/i).length).toBeGreaterThan(0);
+  });
+
+  it("validates artifact type, size, required fields, and completeness for REQ-111", async () => {
+    expect(assessmentArtifactValidationPolicy).toMatchObject({
+      allowedExtensions: expect.arrayContaining([".pdf", ".docx", ".zip"]),
+      maxFileSizeLabel: "25 MB",
+      requiredFields: ["submissionId", "artifactNames"],
+      minimumArtifactCount: 2,
+      trace: "REQ-111:artifact-submission-validation"
+    });
+
+    expect(
+      validateAssessmentArtifactUpload({
+        artifactFiles: [
+          { name: "architecture-diagram.pdf", size: 2048, type: "application/pdf" },
+          {
+            name: "tradeoff-analysis.docx",
+            size: 4096,
+            type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          }
+        ],
+        artifactNames: ["architecture-diagram.pdf", "tradeoff-analysis.docx"],
+        submissionId: "SUB-1042"
+      })
+    ).toMatchObject({ allowed: true, trace: "REQ-111:artifact-submission-validation" });
+
+    const invalidType = validateAssessmentArtifactUpload({
+      artifactFiles: [{ name: "malware.exe", size: 1024, type: "application/x-msdownload" }],
+      artifactNames: ["malware.exe"],
+      submissionId: "SUB-1042"
+    });
+    expect(invalidType).toMatchObject({ allowed: false, trace: "REQ-111:artifact-submission-validation" });
+    expect(invalidType.allowed ? [] : invalidType.errors).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/supported file type/i),
+        expect.stringMatching(/submission package is incomplete/i)
+      ])
+    );
+
+    const tooLarge = validateAssessmentArtifactUpload({
+      artifactFiles: [
+        { name: "architecture-diagram.pdf", size: assessmentArtifactValidationPolicy.maxFileSizeBytes + 1, type: "application/pdf" },
+        { name: "tradeoff-analysis.docx", size: 4096, type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }
+      ],
+      artifactNames: ["architecture-diagram.pdf", "tradeoff-analysis.docx"],
+      submissionId: "SUB-1042"
+    });
+    expect(tooLarge.allowed ? [] : tooLarge.errors).toContain("architecture-diagram.pdf exceeds the 25 MB file size limit.");
+
+    const missingRequiredFields = validateAssessmentArtifactUpload({
+      artifactFiles: [{ name: "", size: 1024, type: "application/pdf" }],
+      artifactNames: [""],
+      submissionId: ""
+    });
+    expect(missingRequiredFields.allowed ? [] : missingRequiredFields.errors).toEqual(
+      expect.arrayContaining([
+        "Submission ID is required.",
+        "At least one assessment artifact is required.",
+        "Artifact file name is required."
+      ])
+    );
+
+    await expect(
+      submitAssessmentArtifacts({
+        artifactFiles: [{ name: "malware.exe", size: 1024, type: "application/x-msdownload" }],
+        artifactNames: ["malware.exe"],
+        submissionId: "SUB-1042"
+      })
+    ).rejects.toThrow(/assessment artifact validation failed/i);
+  });
+
+  it("blocks invalid artifact selections in the Assessment Center UI", () => {
+    render(<App />);
+
+    const artifactInput = screen.getAllByLabelText(/assessment artifacts/i)[0];
+    fireEvent.change(artifactInput, {
+      target: {
+        files: [new File(["bad"], "malware.exe", { type: "application/x-msdownload" })]
+      }
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent(/supported file type/i);
+    expect(screen.getByRole("alert")).toHaveTextContent(/submission package is incomplete/i);
+    expect(screen.getAllByRole("button", { name: /submit artifacts/i })[0]).toBeDisabled();
   });
 
   it("stores uploaded artifact security metadata for REQ-110", async () => {

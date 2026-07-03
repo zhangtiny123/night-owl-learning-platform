@@ -168,6 +168,16 @@ export type ArtifactSecurityRecord = {
   trace: "REQ-110:secure-artifact-storage";
 };
 
+export type ArtifactValidationPolicy = {
+  allowedExtensions: string[];
+  allowedMimeTypes: string[];
+  maxFileSizeBytes: number;
+  maxFileSizeLabel: string;
+  requiredFields: string[];
+  minimumArtifactCount: number;
+  trace: "REQ-111:artifact-submission-validation";
+};
+
 export type RubricCriterion = {
   id: string;
   label: string;
@@ -2061,11 +2071,33 @@ export const assessmentArtifactSubmissionTraceEvidence = [
     trace: "REQ-110:secure-artifact-storage"
   },
   {
+    capability: "Artifact submission validation",
+    evidence: "Assessment Center validates selected artifact file type, per-file size, required submission fields, and package completeness before routing performance submissions to evaluation.",
+    trace: "REQ-111:artifact-submission-validation"
+  },
+  {
     capability: "Submission audit trail",
     evidence: "Submitting performance assessment artifacts records assessment.submitted and competency.state_changed evidence so the submission is traceable after upload.",
     trace: "REQ-090:submission-audit-trail"
   }
 ];
+
+export const assessmentArtifactValidationPolicy: ArtifactValidationPolicy = {
+  allowedExtensions: [".pdf", ".doc", ".docx", ".zip", ".png", ".jpg", ".jpeg"],
+  allowedMimeTypes: [
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/zip",
+    "image/png",
+    "image/jpeg"
+  ],
+  maxFileSizeBytes: 25 * 1024 * 1024,
+  maxFileSizeLabel: "25 MB",
+  requiredFields: ["submissionId", "artifactNames"],
+  minimumArtifactCount: 2,
+  trace: "REQ-111:artifact-submission-validation"
+};
 
 export const assessmentAttempts = [
   { course: "Cloud Architecture", attempt: "Performance assessment", status: "Submitted", submittedAt: "2026-07-02" },

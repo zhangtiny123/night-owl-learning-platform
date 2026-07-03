@@ -1,4 +1,5 @@
 import {
+  assessmentArtifactValidationPolicy,
   assessmentSubmissions,
   auditEvents,
   blockedSelfEnrollmentRequest,
@@ -60,9 +61,20 @@ export type PlatformServerState = {
 };
 
 export type AssessmentArtifactUploadRequest = {
+  artifactFiles?: AssessmentArtifactUploadFile[];
   artifactNames: string[];
   submissionId: string;
 };
+
+export type AssessmentArtifactUploadFile = {
+  name: string;
+  size: number;
+  type: string;
+};
+
+export type AssessmentArtifactValidationResult =
+  | { allowed: true; artifactNames: string[]; trace: typeof assessmentArtifactValidationPolicy.trace }
+  | { allowed: false; errors: string[]; trace: typeof assessmentArtifactValidationPolicy.trace };
 
 export type SelfEnrollmentValidationResult =
   | { allowed: true; courseId: string }
@@ -287,12 +299,62 @@ export function validateSelfEnrollmentRequest(courseId: string): SelfEnrollmentV
   return { allowed: false, courseId, violations };
 }
 
-export async function submitAssessmentArtifacts({ artifactNames, submissionId }: AssessmentArtifactUploadRequest) {
-  const uploadedArtifactNames = Array.from(new Set(artifactNames.map((name) => name.trim()).filter(Boolean)));
+function getArtifactExtension(artifactName: string) {
+  const extensionStart = artifactName.lastIndexOf(".");
+  return extensionStart >= 0 ? artifactName.slice(extensionStart).toLowerCase() : "";
+}
+
+export function validateAssessmentArtifactUpload(request: AssessmentArtifactUploadRequest): AssessmentArtifactValidationResult {
+  const errors: string[] = [];
+  const uploadedArtifactNames = Array.from(new Set(request.artifactNames.map((name) => name.trim()).filter(Boolean)));
+  const artifactFiles = request.artifactFiles ?? uploadedArtifactNames.map((name) => ({ name, size: 1, type: "" }));
+
+  if (!request.submissionId.trim()) {
+    errors.push("Submission ID is required.");
+  }
 
   if (uploadedArtifactNames.length === 0) {
-    throw new Error("At least one assessment artifact is required.");
+    errors.push("At least one assessment artifact is required.");
   }
+
+  if (uploadedArtifactNames.length < assessmentArtifactValidationPolicy.minimumArtifactCount) {
+    errors.push(`Submission package is incomplete: upload at least ${assessmentArtifactValidationPolicy.minimumArtifactCount} artifacts.`);
+  }
+
+  artifactFiles.forEach((artifact) => {
+    const artifactName = artifact.name.trim();
+    const extension = getArtifactExtension(artifactName);
+    const mimeTypeAllowed = artifact.type ? assessmentArtifactValidationPolicy.allowedMimeTypes.includes(artifact.type) : true;
+
+    if (!artifactName) {
+      errors.push("Artifact file name is required.");
+    }
+
+    if (!assessmentArtifactValidationPolicy.allowedExtensions.includes(extension) || !mimeTypeAllowed) {
+      errors.push(`${artifactName || "Selected artifact"} must be a supported file type: ${assessmentArtifactValidationPolicy.allowedExtensions.join(", ")}.`);
+    }
+
+    if (artifact.size > assessmentArtifactValidationPolicy.maxFileSizeBytes) {
+      errors.push(`${artifactName} exceeds the ${assessmentArtifactValidationPolicy.maxFileSizeLabel} file size limit.`);
+    }
+  });
+
+  if (errors.length > 0) {
+    return { allowed: false, errors: Array.from(new Set(errors)), trace: assessmentArtifactValidationPolicy.trace };
+  }
+
+  return { allowed: true, artifactNames: uploadedArtifactNames, trace: assessmentArtifactValidationPolicy.trace };
+}
+
+export async function submitAssessmentArtifacts(request: AssessmentArtifactUploadRequest) {
+  const { submissionId } = request;
+  const validation = validateAssessmentArtifactUpload(request);
+
+  if (!validation.allowed) {
+    throw new Error(`Assessment artifact validation failed: ${validation.errors.join(" ")}`);
+  }
+
+  const uploadedArtifactNames = validation.artifactNames;
 
   serverState = recordAuditEvents(
     {

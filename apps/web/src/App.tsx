@@ -166,9 +166,11 @@ import {
   platformServerStateTraceEvidence,
   requestCourseAcceleration,
   submitAssessmentArtifacts as submitAssessmentArtifactsOnServer,
+  validateAssessmentArtifactUpload,
   validateSelfEnrollmentRequest,
   type AccelerationDecision,
   type AccelerationRequest,
+  type AssessmentArtifactUploadFile,
   type AssessmentArtifactUploadRequest,
   type DegreePlanChangeRecord,
   type PlatformServerState
@@ -360,8 +362,14 @@ function isActivePath(path: string, itemPath: string) {
   return path.startsWith(`${itemPath}/`);
 }
 
-function getSelectedArtifactNames(files: FileList | null) {
-  return Array.from(files ?? []).map((file) => file.name).filter(Boolean);
+function getSelectedArtifactFiles(files: FileList | null): AssessmentArtifactUploadFile[] {
+  return Array.from(files ?? [])
+    .map((file) => ({ name: file.name, size: file.size, type: file.type }))
+    .filter((file) => file.name);
+}
+
+function getSelectedArtifactNames(files: AssessmentArtifactUploadFile[]) {
+  return files.map((file) => file.name);
 }
 
 function artifactSecuritySummary(artifactSecurity: AssessmentSubmission["artifactSecurity"]) {
@@ -4796,9 +4804,14 @@ function PerformanceAssessmentWorkflowStepCard({
   submission?: AssessmentSubmission;
 }) {
   const [selectedArtifactNames, setSelectedArtifactNames] = useState<string[]>([]);
+  const [selectedArtifactFiles, setSelectedArtifactFiles] = useState<AssessmentArtifactUploadFile[]>([]);
   const isSubmitStep = step.id === "performance-artifact-package";
   const artifactCount = submission?.artifacts.length ?? 0;
   const hasSelectedArtifacts = selectedArtifactNames.length > 0;
+  const validation = submission
+    ? validateAssessmentArtifactUpload({ artifactFiles: selectedArtifactFiles, artifactNames: selectedArtifactNames, submissionId: submission.id })
+    : undefined;
+  const validationErrors = hasSelectedArtifacts && validation && !validation.allowed ? validation.errors : [];
   const isSubmitted = Boolean(
     submission &&
     hasSelectedArtifacts &&
@@ -4849,16 +4862,28 @@ function PerformanceAssessmentWorkflowStepCard({
             className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             id={uploadInputId}
             multiple
-            onChange={(event) => setSelectedArtifactNames(getSelectedArtifactNames(event.target.files))}
+            onChange={(event) => {
+              const files = getSelectedArtifactFiles(event.target.files);
+              setSelectedArtifactFiles(files);
+              setSelectedArtifactNames(getSelectedArtifactNames(files));
+            }}
             type="file"
           />
+          <p className="text-sm text-muted-foreground">
+            Supported types: .pdf, .doc, .docx, .zip, .png, .jpg, .jpeg. Max size: 25 MB per file. Complete submissions require at least 2 artifacts.
+          </p>
           {hasSelectedArtifacts ? (
             <p className="text-sm text-muted-foreground">Selected: {selectedArtifactNames.join(", ")}</p>
           ) : null}
+          {validationErrors.length > 0 ? (
+            <div role="alert" className="rounded-md border border-danger/40 bg-danger/10 p-2 text-sm text-danger">
+              {validationErrors.join(" ")}
+            </div>
+          ) : null}
           <Button
             className="w-full"
-            disabled={!hasSelectedArtifacts || isSubmitted}
-            onClick={() => onSubmitAssessment({ artifactNames: selectedArtifactNames, submissionId: submission.id })}
+            disabled={!hasSelectedArtifacts || isSubmitted || Boolean(validationErrors.length)}
+            onClick={() => onSubmitAssessment({ artifactFiles: selectedArtifactFiles, artifactNames: selectedArtifactNames, submissionId: submission.id })}
             variant={isSubmitted ? "secondary" : "primary"}
           >
             <ClipboardCheck size={16} aria-hidden="true" />
@@ -5129,7 +5154,10 @@ function StudentSubmissionCard({
   submission: AssessmentSubmission;
 }) {
   const [selectedArtifactNames, setSelectedArtifactNames] = useState<string[]>([]);
+  const [selectedArtifactFiles, setSelectedArtifactFiles] = useState<AssessmentArtifactUploadFile[]>([]);
   const hasSelectedArtifacts = selectedArtifactNames.length > 0;
+  const validation = validateAssessmentArtifactUpload({ artifactFiles: selectedArtifactFiles, artifactNames: selectedArtifactNames, submissionId: submission.id });
+  const validationErrors = hasSelectedArtifacts && !validation.allowed ? validation.errors : [];
   const isSubmitted = hasSelectedArtifacts && selectedArtifactNames.every((artifactName) => submission.artifacts.includes(artifactName));
   const uploadInputId = `${submission.id}-${instanceId}-artifact-upload`;
 
@@ -5160,15 +5188,27 @@ function StudentSubmissionCard({
           className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           id={uploadInputId}
           multiple
-          onChange={(event) => setSelectedArtifactNames(getSelectedArtifactNames(event.target.files))}
+          onChange={(event) => {
+            const files = getSelectedArtifactFiles(event.target.files);
+            setSelectedArtifactFiles(files);
+            setSelectedArtifactNames(getSelectedArtifactNames(files));
+          }}
           type="file"
         />
+        <p className="text-sm text-muted-foreground">
+          Supported types: .pdf, .doc, .docx, .zip, .png, .jpg, .jpeg. Max size: 25 MB per file. Complete submissions require at least 2 artifacts.
+        </p>
         {hasSelectedArtifacts ? (
           <p className="text-sm text-muted-foreground">Selected: {selectedArtifactNames.join(", ")}</p>
         ) : null}
+        {validationErrors.length > 0 ? (
+          <div role="alert" className="rounded-md border border-danger/40 bg-danger/10 p-2 text-sm text-danger">
+            {validationErrors.join(" ")}
+          </div>
+        ) : null}
         <Button
-          disabled={!hasSelectedArtifacts || isSubmitted}
-          onClick={() => onSubmitAssessment({ artifactNames: selectedArtifactNames, submissionId: submission.id })}
+          disabled={!hasSelectedArtifacts || isSubmitted || validationErrors.length > 0}
+          onClick={() => onSubmitAssessment({ artifactFiles: selectedArtifactFiles, artifactNames: selectedArtifactNames, submissionId: submission.id })}
           variant={isSubmitted ? "secondary" : "primary"}
         >
           <ClipboardCheck size={16} aria-hidden="true" />{isSubmitted ? "Artifacts submitted" : "Submit artifacts"}
