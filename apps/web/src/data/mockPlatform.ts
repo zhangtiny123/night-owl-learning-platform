@@ -4508,6 +4508,81 @@ export const auditComplianceTraceEvidence = [
   }
 ];
 
+export type DataCategoryRetentionPolicy = {
+  dataCategory: string;
+  examples: string[];
+  policy: string;
+  retentionPeriod: string;
+  disposition: "Retain then purge" | "Retain then archive" | "Retain then review";
+  owner: string;
+  legalHoldSupported: boolean;
+  trace:
+    | "REQ-228:data-category-retention-policy"
+    | "REQ-228:category-specific-retention-period"
+    | "REQ-228:retention-disposition-governance";
+};
+
+export const dataCategoryRetentionPolicies: DataCategoryRetentionPolicy[] = [
+  {
+    dataCategory: "Academic records",
+    examples: ["degree-plan history", "assessment outcomes", "competency completion"],
+    policy: "academic-records-retention-v1",
+    retentionPeriod: "7 years after separation",
+    disposition: "Retain then archive",
+    owner: "Academic records",
+    legalHoldSupported: true,
+    trace: "REQ-228:data-category-retention-policy"
+  },
+  {
+    dataCategory: "Assessment artifacts",
+    examples: ["submitted files", "rubric snapshots", "evaluator feedback"],
+    policy: "assessment-artifact-retention-v1",
+    retentionPeriod: "7 years after final result",
+    disposition: "Retain then review",
+    owner: "Assessment operations",
+    legalHoldSupported: true,
+    trace: "REQ-228:category-specific-retention-period"
+  },
+  {
+    dataCategory: "Support interactions",
+    examples: ["mentor notes", "follow-up tasks", "support cases"],
+    policy: "student-support-retention-v1",
+    retentionPeriod: "3 years after case closure",
+    disposition: "Retain then purge",
+    owner: "Student support",
+    legalHoldSupported: true,
+    trace: "REQ-228:retention-disposition-governance"
+  },
+  {
+    dataCategory: "Operational telemetry",
+    examples: ["integration health", "feature flag events", "service diagnostics"],
+    policy: "operational-telemetry-retention-v1",
+    retentionPeriod: "18 months rolling",
+    disposition: "Retain then purge",
+    owner: "Platform operations",
+    legalHoldSupported: false,
+    trace: "REQ-228:data-category-retention-policy"
+  }
+];
+
+export const dataCategoryRetentionTraceEvidence = [
+  {
+    capability: "Data-category retention policy catalog",
+    evidence: "The compliance workspace separates retention rules by academic records, assessment artifacts, support interactions, and operational telemetry instead of relying on a single global retention rule.",
+    trace: "REQ-228:data-category-retention-policy"
+  },
+  {
+    capability: "Category-specific retention periods",
+    evidence: "Each governed data category exposes its policy identifier, retention period, owner, examples, and legal-hold support so reviewers can confirm category-specific handling.",
+    trace: "REQ-228:category-specific-retention-period"
+  },
+  {
+    capability: "Retention disposition governance",
+    evidence: "Each category declares whether records are purged, archived, or reviewed at the end of the retention period before disposition occurs.",
+    trace: "REQ-228:retention-disposition-governance"
+  }
+];
+
 export type DataResyncTargetType = "student" | "course" | "assessment";
 
 export type DataResyncTarget = {

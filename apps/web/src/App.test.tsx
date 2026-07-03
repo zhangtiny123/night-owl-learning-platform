@@ -86,6 +86,8 @@ import {
   dashboardNoncriticalServiceTraceEvidence,
   dashboardCoreStudentStatePerformance,
   dashboardCoreStudentStateTraceEvidence,
+  dataCategoryRetentionPolicies,
+  dataCategoryRetentionTraceEvidence,
   degreePlanGroupingTraceEvidence,
   degreePlan,
   degreePlanTraceEvidence,
@@ -2919,10 +2921,58 @@ describe("App", () => {
     expect(compliance.getAllByText("Retention and export controls").length).toBeGreaterThan(0);
     expect(compliance.getByText("audit-event-contract-v1")).toBeInTheDocument();
     expect(compliance.getByText("academic-compliance-review-v2")).toBeInTheDocument();
-    expect(compliance.getByText("academic-records-retention-v1")).toBeInTheDocument();
+    expect(compliance.getAllByText("academic-records-retention-v1").length).toBeGreaterThan(0);
     expect(compliance.getAllByText("REQ-222:audit-control-coverage").length).toBeGreaterThan(0);
     expect(compliance.getAllByText("REQ-222:compliance-review-readiness").length).toBeGreaterThan(0);
     expect(compliance.getAllByText("REQ-222:retention-export-controls").length).toBeGreaterThan(0);
+  });
+
+  it("supports retention policies by data category for REQ-228", async () => {
+    expect(dataCategoryRetentionPolicies.map((policy) => policy.trace)).toEqual([
+      "REQ-228:data-category-retention-policy",
+      "REQ-228:category-specific-retention-period",
+      "REQ-228:retention-disposition-governance",
+      "REQ-228:data-category-retention-policy"
+    ]);
+    expect(dataCategoryRetentionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-228:data-category-retention-policy",
+      "REQ-228:category-specific-retention-period",
+      "REQ-228:retention-disposition-governance"
+    ]);
+    expect(dataCategoryRetentionPolicies.every((policy) =>
+      policy.dataCategory.length > 0 &&
+      policy.examples.length > 0 &&
+      policy.policy.length > 0 &&
+      policy.retentionPeriod.length > 0 &&
+      policy.owner.length > 0
+    )).toBe(true);
+    expect(new Set(dataCategoryRetentionPolicies.map((policy) => policy.dataCategory)).size).toBe(
+      dataCategoryRetentionPolicies.length
+    );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: /audit compliance/i }));
+    await waitFor(() => expect(window.location.pathname).toBe("/admin/audit-compliance"));
+
+    const compliance = within(await screen.findByRole("region", { name: /REQ-222 audit and compliance/i }));
+    const retentionPolicies = within(compliance.getByRole("region", { name: /REQ-228 data category retention policies/i }));
+    expect(compliance.getByText("Data categories")).toBeInTheDocument();
+    expect(compliance.getByText(`${dataCategoryRetentionPolicies.length}`)).toBeInTheDocument();
+    expect(retentionPolicies.getByRole("heading", { name: /data category retention policies/i })).toBeInTheDocument();
+    expect(retentionPolicies.getByText("Academic records")).toBeInTheDocument();
+    expect(retentionPolicies.getByText("Assessment artifacts")).toBeInTheDocument();
+    expect(retentionPolicies.getByText("Support interactions")).toBeInTheDocument();
+    expect(retentionPolicies.getByText("Operational telemetry")).toBeInTheDocument();
+    expect(retentionPolicies.getByText("student-support-retention-v1")).toBeInTheDocument();
+    expect(retentionPolicies.getByText("18 months rolling")).toBeInTheDocument();
+    expect(retentionPolicies.getAllByText("REQ-228:data-category-retention-policy").length).toBeGreaterThan(0);
+    expect(retentionPolicies.getByText("REQ-228:category-specific-retention-period")).toBeInTheDocument();
+    expect(retentionPolicies.getByText("REQ-228:retention-disposition-governance")).toBeInTheDocument();
+
+    const retentionTrace = within(compliance.getByRole("region", { name: /REQ-228 trace evidence/i }));
+    expect(retentionTrace.getByText("Data-category retention policy catalog")).toBeInTheDocument();
+    expect(retentionTrace.getByText("Category-specific retention periods")).toBeInTheDocument();
+    expect(retentionTrace.getByText("Retention disposition governance")).toBeInTheDocument();
   });
 
   it("lets admins trigger safe data re-sync for REQ-209", async () => {

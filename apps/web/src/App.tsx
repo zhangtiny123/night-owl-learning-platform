@@ -129,6 +129,8 @@ import {
   dashboardCoreStudentStatePerformance,
   dashboardCoreStudentStateTraceEvidence,
   degreePlanGroupingTraceEvidence,
+  dataCategoryRetentionPolicies,
+  dataCategoryRetentionTraceEvidence,
   type AssessmentSubmission,
   type CompetencyDefinition,
   type CourseContentMappingVersion,
@@ -8619,6 +8621,7 @@ function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog:
   const domains = Array.from(new Set(events.map((event) => event.domain)));
   const latestAuditTime = events[0]?.time ?? "No audit events recorded";
   const monitoredControls = auditComplianceControls.filter((control) => control.status !== "Compliant").length;
+  const legalHoldCategoryCount = dataCategoryRetentionPolicies.filter((policy) => policy.legalHoldSupported).length;
 
   return (
     <Panel aria-label="REQ-222 audit and compliance">
@@ -8641,6 +8644,11 @@ function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog:
         <DashboardMetric label="Audit records sampled" value={`${events.length}`} detail={`Latest event: ${latestAuditTime}`} />
         <DashboardMetric label="Admin change records" value={`${adminChangeLog.length}`} detail="Actor, reason, previous state, and new state retained" />
         <DashboardMetric label="Retention policy" value="7 years" detail="Academic-records retention with scoped export controls" />
+        <DashboardMetric
+          label="Data categories"
+          value={`${dataCategoryRetentionPolicies.length}`}
+          detail={`${legalHoldCategoryCount} support legal hold`}
+        />
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2" aria-label="REQ-222 audited domains">
@@ -8677,6 +8685,54 @@ function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog:
           </tbody>
         </table>
       </div>
+
+      <section className="mt-5 overflow-x-auto" aria-label="REQ-228 data category retention policies">
+        <div className="mb-3">
+          <h3 className="font-bold">Data category retention policies</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Retention policy, duration, disposition, and ownership are configured per governed data category.
+          </p>
+        </div>
+        <table className="w-full min-w-[960px] text-left text-sm">
+          <thead className="border-b border-border text-muted-foreground">
+            <tr>
+              <th className="py-3 pr-4 font-semibold">Data category</th>
+              <th className="py-3 pr-4 font-semibold">Policy</th>
+              <th className="py-3 pr-4 font-semibold">Retention</th>
+              <th className="py-3 pr-4 font-semibold">Disposition</th>
+              <th className="py-3 pr-4 font-semibold">Owner</th>
+              <th className="py-3 font-semibold">Trace</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {dataCategoryRetentionPolicies.map((policy) => (
+              <tr key={`${policy.dataCategory}-${policy.policy}`}>
+                <td className="py-3 pr-4">
+                  <p className="font-semibold">{policy.dataCategory}</p>
+                  <p className="mt-1 text-muted-foreground">{policy.examples.join(", ")}</p>
+                </td>
+                <td className="py-3 pr-4 text-muted-foreground">{policy.policy}</td>
+                <td className="py-3 pr-4 text-muted-foreground">{policy.retentionPeriod}</td>
+                <td className="py-3 pr-4 text-muted-foreground">{policy.disposition}</td>
+                <td className="py-3 pr-4 text-muted-foreground">
+                  {policy.owner}; legal hold {policy.legalHoldSupported ? "supported" : "not supported"}
+                </td>
+                <td className="py-3"><Badge tone="info">{policy.trace}</Badge></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-228 trace evidence">
+        {dataCategoryRetentionTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </section>
 
       <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-222 trace evidence">
         {auditComplianceTraceEvidence.map((item) => (
