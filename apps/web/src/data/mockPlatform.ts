@@ -198,6 +198,15 @@ export type RubricCriterion = {
   feedback: string;
 };
 
+export type StructuredRubricScore = {
+  criterionId: string;
+  score: number;
+  maxScore: number;
+  status: RubricCriterionStatus;
+  feedback: string;
+  trace: "REQ-113:structured-rubric-score";
+};
+
 export type AssessmentSubmission = {
   id: string;
   assessmentId: string;
@@ -2095,6 +2104,19 @@ export const assessmentArtifactSubmissionTraceEvidence = [
     capability: "Evaluator queue assignment",
     evidence: "After a complete performance artifact package is accepted, the system assigns the submission to the performance evaluator queue with queue name, evaluator, assignment time, reason, and review-ready status.",
     trace: "REQ-112:evaluator-queue-assignment"
+  }
+];
+
+export const structuredRubricScoringTraceEvidence = [
+  {
+    capability: "Structured rubric scoring",
+    evidence: "Evaluator rubric review accepts criterion-level numeric scores, calculates the structured score total, and preserves criterion status and feedback with the submission.",
+    trace: "REQ-113:structured-rubric-score"
+  },
+  {
+    capability: "Score audit evidence",
+    evidence: "Saving rubric criterion scores appends assessment.rubric_scored to the submission audit trail before the evaluator finalizes the assessment result.",
+    trace: "REQ-113:rubric-score-audit"
   }
 ];
 

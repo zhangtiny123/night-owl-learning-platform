@@ -74,6 +74,7 @@ import {
   assessmentResultStateCatalog,
   assessmentResultStateTraceEvidence,
   assessmentSchedulingTraceEvidence,
+  structuredRubricScoringTraceEvidence,
   objectiveAssessmentSchedulingEligibilityChecks,
   objectiveAssessmentSchedulingEligibilityTraceEvidence,
   objectiveAssessmentWorkflowSteps,
@@ -165,6 +166,7 @@ import {
   platformServerStateQueryKey,
   platformServerStateTraceEvidence,
   requestCourseAcceleration,
+  scoreSubmissionRubric,
   submitAssessmentArtifacts as submitAssessmentArtifactsOnServer,
   validateAssessmentArtifactUpload,
   validateSelfEnrollmentRequest,
@@ -173,7 +175,8 @@ import {
   type AssessmentArtifactUploadFile,
   type AssessmentArtifactUploadRequest,
   type DegreePlanChangeRecord,
-  type PlatformServerState
+  type PlatformServerState,
+  type StructuredRubricScoreInput
 } from "./data/platformServerState";
 import { createNightOwlQueryClient } from "./queryClient";
 import { Alert, Badge, Button, Panel, ProgressBar, Skeleton, StatusState, Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui";
@@ -440,6 +443,12 @@ function AppWorkspace() {
       queryClient.setQueryData(platformServerStateQueryKey, updatedState);
     }
   });
+  const scoreSubmissionRubricMutation = useMutation({
+    mutationFn: scoreSubmissionRubric,
+    onSuccess: (updatedState) => {
+      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
+    }
+  });
   const accelerationDecisionMutation = useMutation({
     mutationFn: decideAccelerationRequest,
     onSuccess: (updatedState) => {
@@ -517,6 +526,10 @@ function AppWorkspace() {
     finalizeAssessmentMutation.mutate(submissionId);
   }
 
+  function updateRubricScore(input: StructuredRubricScoreInput) {
+    scoreSubmissionRubricMutation.mutate(input);
+  }
+
   function decideAcceleration(requestId: string, decision: AccelerationDecision) {
     accelerationDecisionMutation.mutate({ decision, requestId });
   }
@@ -574,6 +587,7 @@ function AppWorkspace() {
                 currentPath={currentPath}
                 onDecideAcceleration={decideAcceleration}
                 onFinalizeAssessment={finalizeAssessmentResult}
+                onUpdateRubricScore={updateRubricScore}
                 onNavigate={navigate}
                 onEmitLearningEvent={emitLearningEvent}
                 onRequestAcceleration={requestAcceleration}
@@ -729,6 +743,7 @@ function Workspace({
   onRequestAcceleration,
   requestedAccelerationCourseIds,
   onSubmitAssessment,
+  onUpdateRubricScore,
   role,
   submissions
 }: {
@@ -744,6 +759,7 @@ function Workspace({
   onRequestAcceleration: (courseId: string) => void;
   requestedAccelerationCourseIds: string[];
   onSubmitAssessment: (request: AssessmentArtifactUploadRequest) => void;
+  onUpdateRubricScore: (input: StructuredRubricScoreInput) => void;
   role: Role;
   submissions: AssessmentSubmission[];
 }) {
@@ -764,7 +780,13 @@ function Workspace({
         {role === "mentor" ? <MentorWorkspace accelerationRequests={accelerationRequests} onDecideAcceleration={onDecideAcceleration} /> : null}
         {role === "instructor" ? <InstructorWorkspace /> : null}
         {role === "author" ? <CurriculumAuthorWorkspace /> : null}
-        {role === "evaluator" ? <EvaluatorWorkspace onFinalizeAssessment={onFinalizeAssessment} submissions={submissions} /> : null}
+        {role === "evaluator" ? (
+          <EvaluatorWorkspace
+            onFinalizeAssessment={onFinalizeAssessment}
+            onUpdateRubricScore={onUpdateRubricScore}
+            submissions={submissions}
+          />
+        ) : null}
         {role === "support" ? <SupportWorkspace /> : null}
         {role === "admin" ? <AdminWorkspace /> : null}
       </section>
@@ -3434,9 +3456,11 @@ function FilterSelect({
 
 function EvaluatorWorkspace({
   onFinalizeAssessment,
+  onUpdateRubricScore,
   submissions
 }: {
   onFinalizeAssessment: (submissionId: string) => void;
+  onUpdateRubricScore: (input: StructuredRubricScoreInput) => void;
   submissions: AssessmentSubmission[];
 }) {
   const [statusFilter, setStatusFilter] = useState("All statuses");
@@ -3553,7 +3577,13 @@ function EvaluatorWorkspace({
                     id={`${criterion.id}-score`}
                     max={criterion.maxScore}
                     min={0}
-                    readOnly
+                    onChange={(event) =>
+                      onUpdateRubricScore({
+                        criterionId: criterion.id,
+                        score: Number(event.target.value),
+                        submissionId: activeSubmission.id
+                      })
+                    }
                     type="number"
                     value={criterion.score}
                   />
@@ -3588,6 +3618,21 @@ function EvaluatorWorkspace({
                   <Badge key={event} tone="neutral">{event}</Badge>
                 ))}
               </div>
+            </div>
+          </section>
+          <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-113 structured rubric scoring trace evidence">
+            <h3 className="font-semibold">Structured rubric scoring</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Current structured score: {rubricTotal}/{rubricMax} across {activeSubmission.rubricCriteria.length} rubric criteria.
+            </p>
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
+              {structuredRubricScoringTraceEvidence.map((item) => (
+                <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+                  <p className="font-semibold">{item.capability}</p>
+                  <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+                  <Badge tone="info">{item.trace}</Badge>
+                </div>
+              ))}
             </div>
           </section>
           <div className="mt-5 flex flex-wrap gap-3">

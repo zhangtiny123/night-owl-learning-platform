@@ -8,6 +8,7 @@ import {
   selfPacedAcceleration,
   type AssessmentSubmission,
   type ArtifactSecurityRecord,
+  type RubricCriterionStatus,
   type SelfEnrollmentPolicyViolation
 } from "./mockPlatform";
 import {
@@ -70,6 +71,12 @@ export type AssessmentArtifactUploadFile = {
   name: string;
   size: number;
   type: string;
+};
+
+export type StructuredRubricScoreInput = {
+  criterionId: string;
+  score: number;
+  submissionId: string;
 };
 
 export type AssessmentArtifactValidationResult =
@@ -198,6 +205,15 @@ function createArtifactSecurityRecord(submissionId: string, artifactName: string
     },
     trace: "REQ-110:secure-artifact-storage"
   };
+}
+
+function getRubricCriterionStatus(score: number, maxScore: number): RubricCriterionStatus {
+  const ratio = maxScore > 0 ? score / maxScore : 0;
+
+  if (ratio >= 1) return "Exceeds";
+  if (ratio >= 0.75) return "Meets";
+  if (ratio >= 0.5) return "Approaching";
+  return "Not Evident";
 }
 
 function assignSubmissionToEvaluatorQueue(record: AssessmentSubmission): AssessmentSubmission["evaluatorQueueAssignment"] {
@@ -534,6 +550,36 @@ export async function decideAccelerationRequest(input: { decision: AccelerationD
       }
     ]
   );
+
+  return clonePlatformServerState(serverState);
+}
+
+export async function scoreSubmissionRubric(input: StructuredRubricScoreInput) {
+  serverState = {
+    ...serverState,
+    submissions: serverState.submissions.map((record) =>
+      record.id === input.submissionId
+        ? {
+            ...record,
+            status: record.status === "Ready for Evaluation" ? "In Review" : record.status,
+            rubricCriteria: record.rubricCriteria.map((criterion) => {
+              if (criterion.id !== input.criterionId) return criterion;
+
+              const score = Math.min(Math.max(input.score, 0), criterion.maxScore);
+              const status = getRubricCriterionStatus(score, criterion.maxScore);
+
+              return {
+                ...criterion,
+                score,
+                status,
+                feedback: `${criterion.label} scored ${score}/${criterion.maxScore} (${status}) through structured rubric review.`
+              };
+            }),
+            auditTrail: Array.from(new Set([...record.auditTrail, "assessment.rubric_scored"]))
+          }
+        : record
+    )
+  };
 
   return clonePlatformServerState(serverState);
 }

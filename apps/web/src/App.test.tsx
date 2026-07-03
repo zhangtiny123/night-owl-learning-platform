@@ -23,6 +23,7 @@ import {
   assessmentSchedulingTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
+  structuredRubricScoringTraceEvidence,
   createStudentConfirmationNotification,
   validateAssessmentAccess,
   blockedSelfEnrollmentRequest,
@@ -86,6 +87,7 @@ import {
   platformServerStateTraceEvidence,
   requestCourseAcceleration,
   resetPlatformServerState,
+  scoreSubmissionRubric,
   submitAssessmentArtifacts,
   validateAssessmentArtifactUpload,
   validateSelfEnrollmentRequest
@@ -1631,6 +1633,13 @@ describe("App", () => {
     expect(screen.getByRole("region", { name: /evaluator decision evidence/i })).toBeInTheDocument();
     expect(screen.getAllByLabelText(/rubric score/i)[0]).toHaveValue(3);
     expect(screen.getAllByLabelText(/rubric feedback/i)[0]).toHaveValue("The design includes multi-zone redundancy and recovery targets.");
+    expect(screen.getByRole("region", { name: /REQ-113 structured rubric scoring trace evidence/i })).toBeInTheDocument();
+    expect(screen.getByText(/Current structured score: 8\/12 across 3 rubric criteria/i)).toBeInTheDocument();
+    expect(screen.getByText("REQ-113:structured-rubric-score")).toBeInTheDocument();
+    fireEvent.change(screen.getAllByLabelText(/rubric score/i)[2], { target: { value: "4" } });
+    expect(await screen.findByText(/Current structured score: 10\/12 across 3 rubric criteria/i)).toBeInTheDocument();
+    expect(screen.getByText(/Tradeoffs scored 4\/4 \(Exceeds\) through structured rubric review/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/assessment.rubric_scored/i).length).toBeGreaterThan(0);
     fireEvent.change(screen.getByLabelText(/assessment type/i), { target: { value: "Performance" } });
     expect(screen.getByText(/cloud architecture - performance assessment/i)).toBeInTheDocument();
 
@@ -1639,6 +1648,30 @@ describe("App", () => {
     expect((await screen.findAllByText(/assessment.result_received/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/assessment.coaching_report_available/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Completed/i).length).toBeGreaterThan(0);
+  });
+
+  it("scores a submission with structured rubric criteria for REQ-113", async () => {
+    expect(structuredRubricScoringTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-113:structured-rubric-score",
+      "REQ-113:rubric-score-audit"
+    ]);
+
+    const state = await scoreSubmissionRubric({
+      criterionId: "tradeoffs",
+      score: 4,
+      submissionId: "SUB-1042"
+    });
+    const submission = state.submissions.find((record) => record.id === "SUB-1042");
+    const scoredCriterion = submission?.rubricCriteria.find((criterion) => criterion.id === "tradeoffs");
+
+    expect(submission?.status).toBe("In Review");
+    expect(scoredCriterion).toMatchObject({
+      score: 4,
+      maxScore: 4,
+      status: "Exceeds",
+      feedback: "Document tradeoffs scored 4/4 (Exceeds) through structured rubric review."
+    });
+    expect(submission?.auditTrail).toEqual(expect.arrayContaining(["assessment.rubric_scored"]));
   });
 
   it("validates artifact type, size, required fields, and completeness for REQ-111", async () => {
