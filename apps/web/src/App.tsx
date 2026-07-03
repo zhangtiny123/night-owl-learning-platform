@@ -61,6 +61,7 @@ import {
   academicReviewTraceEvidence,
   academicOperationsAdministrators,
   academicActionAuditEvidence,
+  aiRecommendationGovernanceTraceEvidence,
   apiFirstBackendApiEvidence,
   assessmentArtifactSubmissionTraceEvidence,
   assessmentAccessValidationDecisions,
@@ -1802,6 +1803,29 @@ function StudentPaceRecommendationsPanel({ onNavigate }: { onNavigate: (path: st
               <p className="font-semibold text-foreground">{recommendation.sourceType}</p>
               <p className="mt-1">{recommendation.sourceDetail}</p>
             </div>
+            {recommendation.sourceType === "AI-generated recommendation" && recommendation.explainability && recommendation.humanOverride ? (
+              <section className="mt-3 rounded-md border border-border p-3" aria-label={`${recommendation.title} explainability and human override`}>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <p className="text-sm font-semibold">Explanation required</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{recommendation.explainability.reason}</p>
+                  </div>
+                  <Badge tone="info">{recommendation.explainability.confidence}</Badge>
+                </div>
+                <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                  {recommendation.explainability.signals.map((signal) => (
+                    <li key={signal}>{signal}</li>
+                  ))}
+                </ul>
+                <div className="mt-3 rounded-md bg-muted/60 p-2 text-sm">
+                  <p className="font-semibold text-foreground">{recommendation.humanOverride.role} override</p>
+                  <p className="mt-1 text-muted-foreground">{recommendation.humanOverride.policy}</p>
+                </div>
+                <Button className="mt-3 w-full" onClick={() => onNavigate("/staff/instructor")} variant="secondary">
+                  <ShieldCheck size={16} aria-hidden="true" />{recommendation.humanOverride.actionLabel}
+                </Button>
+              </section>
+            ) : null}
             <dl className="mt-3 space-y-3 text-sm">
               <div>
                 <dt className="font-semibold text-foreground">Why this action</dt>
@@ -1819,7 +1843,7 @@ function StudentPaceRecommendationsPanel({ onNavigate }: { onNavigate: (path: st
         ))}
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
-        {[...studentPaceRecommendationTraceEvidence, ...recommendationSourceTraceEvidence].map((item) => (
+        {[...studentPaceRecommendationTraceEvidence, ...recommendationSourceTraceEvidence, ...aiRecommendationGovernanceTraceEvidence].map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

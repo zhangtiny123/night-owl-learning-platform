@@ -7,6 +7,7 @@ import {
   academicReviewTraceEvidence,
   auditEvents,
   academicActionAuditEvidence,
+  aiRecommendationGovernanceTraceEvidence,
   apiFirstBackendApiEvidence,
   assessmentArtifactValidationPolicy,
   assessmentArtifactSubmissionTraceEvidence,
@@ -576,6 +577,13 @@ describe("App", () => {
       "Deterministic rule",
       "AI-generated recommendation"
     ]);
+    const aiRecommendation = studentNextActionRecommendations.find((item) => item.sourceType === "AI-generated recommendation");
+    expect(aiRecommendation?.explainability?.signals.length).toBeGreaterThan(0);
+    expect(aiRecommendation?.explainability?.reason.length).toBeGreaterThan(0);
+    expect(aiRecommendation?.humanOverride).toMatchObject({
+      role: "Course instructor",
+      actionLabel: "Request instructor override"
+    });
     expect(studentPaceRecommendationTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-197:pace-recommendations",
       "REQ-197:next-action-recommendations"
@@ -585,8 +593,13 @@ describe("App", () => {
       "REQ-201:predictive-recommendation-label",
       "REQ-201:ai-generated-recommendation-label"
     ]);
+    expect(aiRecommendationGovernanceTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-202:ai-recommendation-explainability",
+      "REQ-202:human-override"
+    ]);
     expect(studentPaceRecommendationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(recommendationSourceTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(aiRecommendationGovernanceTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
     render(<App />);
 
@@ -600,9 +613,17 @@ describe("App", () => {
     expect(recommendations.getAllByText("Deterministic rule").length).toBeGreaterThan(0);
     expect(recommendations.getAllByText("Predictive recommendation").length).toBeGreaterThan(0);
     expect(recommendations.getByText("AI-generated recommendation")).toBeInTheDocument();
+    expect(recommendations.getByRole("region", { name: /preview security context after blocker work explainability and human override/i })).toBeInTheDocument();
+    expect(recommendations.getByText("Explanation required")).toBeInTheDocument();
+    expect(recommendations.getByText(/deterministic prerequisite policy prevents progression/i)).toBeInTheDocument();
+    expect(recommendations.getByText("Linux prerequisite is incomplete")).toBeInTheDocument();
+    expect(recommendations.getByText("Course instructor override")).toBeInTheDocument();
+    expect(recommendations.getByRole("button", { name: /request instructor override/i })).toBeInTheDocument();
     expect(recommendations.getByText("REQ-201:deterministic-rule-label")).toBeInTheDocument();
     expect(recommendations.getByText("REQ-201:predictive-recommendation-label")).toBeInTheDocument();
     expect(recommendations.getByText("REQ-201:ai-generated-recommendation-label")).toBeInTheDocument();
+    expect(recommendations.getByText("REQ-202:ai-recommendation-explainability")).toBeInTheDocument();
+    expect(recommendations.getByText("REQ-202:human-override")).toBeInTheDocument();
     expect(recommendations.getByRole("button", { name: /start recommended cloud action/i })).toBeInTheDocument();
     expect(recommendations.getByText("Pace visibility")).toBeInTheDocument();
     expect(recommendations.getByText("Next-action recommendations")).toBeInTheDocument();

@@ -590,6 +590,16 @@ export type StudentNextActionRecommendation = {
   priority: "Now" | "Next" | "Later";
   sourceType: "Deterministic rule" | "Predictive recommendation" | "AI-generated recommendation";
   sourceDetail: string;
+  explainability?: {
+    signals: string[];
+    reason: string;
+    confidence: string;
+  };
+  humanOverride?: {
+    role: string;
+    actionLabel: string;
+    policy: string;
+  };
   trace: "REQ-197:next-action-recommendations";
 };
 
@@ -661,6 +671,20 @@ export const studentNextActionRecommendations: StudentNextActionRecommendation[]
     priority: "Later",
     sourceType: "AI-generated recommendation",
     sourceDetail: "AI-generated study preview; prerequisite rule still blocks progression.",
+    explainability: {
+      signals: [
+        "Linux prerequisite is incomplete",
+        "Managing Cloud Security is the next blocked course",
+        "Preview-only study reduces rework risk"
+      ],
+      reason: "The AI recommendation is limited to preview context because deterministic prerequisite policy prevents progression.",
+      confidence: "Medium confidence from course sequence, blocker state, and current assessment readiness."
+    },
+    humanOverride: {
+      role: "Course instructor",
+      actionLabel: "Request instructor override",
+      policy: "Instructor can replace, defer, or suppress this AI-generated recommendation before assigning support work."
+    },
     trace: "REQ-197:next-action-recommendations"
   }
 ];
@@ -693,6 +717,19 @@ export const recommendationSourceTraceEvidence = [
     capability: "AI-generated recommendation labeling",
     evidence: "AI-generated study preview guidance is labeled separately from deterministic progression rules and predictive forecasts.",
     trace: "REQ-201:ai-generated-recommendation-label"
+  }
+];
+
+export const aiRecommendationGovernanceTraceEvidence = [
+  {
+    capability: "AI recommendation explainability",
+    evidence: "AI-generated next-action recommendations include visible decision signals, rationale, and confidence context before the learner acts.",
+    trace: "REQ-202:ai-recommendation-explainability"
+  },
+  {
+    capability: "Human override",
+    evidence: "AI-generated recommendations expose a named instructor override action so human staff can replace, defer, or suppress the recommendation.",
+    trace: "REQ-202:human-override"
   }
 ];
 
