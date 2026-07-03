@@ -2855,6 +2855,29 @@ export const instructorSupportAssignments = [
   }
 ];
 
+export const instructorWorkbenchTraceEvidence = [
+  {
+    capability: "Instructor Workbench screen",
+    evidence: "Instructor role opens a dedicated workbench with assigned course sections, learner support filters, assessment faculty context, coaching reports, faculty evidence review, and course metrics.",
+    trace: "REQ-139:instructor-workbench-screen"
+  },
+  {
+    capability: "Course section readiness",
+    evidence: "Workbench summarizes assigned course progress and assessment readiness so instructors can identify sections needing instructional support.",
+    trace: "REQ-139:section-readiness"
+  },
+  {
+    capability: "Learner support triage",
+    evidence: "Instructors can filter assigned learners by course, competency, assessment status, and support signal to focus on failed attempts, low activity, blockers, and support requests.",
+    trace: "REQ-139:learner-support-triage"
+  },
+  {
+    capability: "Instructional evidence context",
+    evidence: "Workbench includes authorized coaching reports, assessment faculty teams, detailed evidence review, and course-level metrics for assigned instructional domains.",
+    trace: "REQ-139:instructional-evidence-context"
+  }
+];
+
 export const assessmentFacultyTeams = [
   {
     name: "Cloud assessment faculty",

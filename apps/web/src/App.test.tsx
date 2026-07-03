@@ -61,6 +61,7 @@ import {
   getCoreStudentDashboardState,
   humanSupportRoleTools,
   integrationHealth,
+  instructorWorkbenchTraceEvidence,
   lastActivityResume,
   lastActivityResumeTraceEvidence,
   mentorActionAuditLog,
@@ -2487,6 +2488,35 @@ describe("App", () => {
     expect(screen.getByRole("region", { name: /REQ-053 mentor acceleration request review/i })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /REQ-125 mentor authorized coaching reports/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /mentor roster/i })).toBeInTheDocument();
+  });
+
+  it("renders the Instructor Workbench and traces REQ-139", async () => {
+    expect(instructorWorkbenchTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-139:instructor-workbench-screen",
+      "REQ-139:section-readiness",
+      "REQ-139:learner-support-triage",
+      "REQ-139:instructional-evidence-context"
+    ]);
+    expect(instructorWorkbenchTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    const workbench = within(await screen.findByRole("region", { name: /REQ-139 instructor workbench/i }));
+    expect(workbench.getByRole("heading", { name: /instructor workbench/i })).toBeInTheDocument();
+    expect(workbench.getByText("Assigned domains")).toBeInTheDocument();
+    expect(workbench.getByText("Learners in view")).toBeInTheDocument();
+    expect(workbench.getByText("Support requests")).toBeInTheDocument();
+    expect(workbench.getByText("Avg pass rate")).toBeInTheDocument();
+    expect(workbench.getByText("REQ-139:instructor-workbench-screen")).toBeInTheDocument();
+    expect(workbench.getByText("REQ-139:section-readiness")).toBeInTheDocument();
+    expect(workbench.getByText("REQ-139:learner-support-triage")).toBeInTheDocument();
+    expect(workbench.getByText("REQ-139:instructional-evidence-context")).toBeInTheDocument();
+
+    expect(screen.getByRole("heading", { name: /section readiness/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /instructor learner filters/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-125 instructor authorized coaching reports/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-066 faculty evidence detail review/i })).toBeInTheDocument();
   });
 
   it("lets mentors view their assigned student roster and traces REQ-129", async () => {

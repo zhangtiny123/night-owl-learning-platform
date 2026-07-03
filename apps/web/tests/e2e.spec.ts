@@ -894,6 +894,17 @@ test("mentor can inspect student plan, attempts, support cases, and activity", a
 test("staff workbenches expose filters and admin-only platform controls", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /^instructor$/i }).click();
+  const instructorWorkbench = page.getByRole("region", { name: /REQ-139 instructor workbench/i });
+  await expect(instructorWorkbench).toBeVisible();
+  await expect(instructorWorkbench.getByRole("heading", { name: /instructor workbench/i })).toBeVisible();
+  await expect(instructorWorkbench).toContainText("Assigned domains");
+  await expect(instructorWorkbench).toContainText("Learners in view");
+  await expect(instructorWorkbench).toContainText("Support requests");
+  await expect(instructorWorkbench).toContainText("Avg pass rate");
+  await expect(instructorWorkbench).toContainText("REQ-139:instructor-workbench-screen");
+  await expect(instructorWorkbench).toContainText("REQ-139:section-readiness");
+  await expect(instructorWorkbench).toContainText("REQ-139:learner-support-triage");
+  await expect(instructorWorkbench).toContainText("REQ-139:instructional-evidence-context");
   await expect(page.getByRole("heading", { name: /course instructor support/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-031 role-specific human support tools/i })).toBeVisible();
   await expect(page.getByText(/instructional intervention planner/i)).toBeVisible();

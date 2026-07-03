@@ -128,6 +128,7 @@ import {
   instructorCourseMetrics,
   instructorLearners,
   instructorSupportAssignments,
+  instructorWorkbenchTraceEvidence,
   integrationHealth,
   lastActivityResume,
   lastActivityResumeTraceEvidence,
@@ -4110,6 +4111,33 @@ function InstructorWorkspace() {
 
   return (
     <>
+      <Panel aria-label="REQ-139 instructor workbench">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">REQ-139</p>
+            <h2 className="mt-1 text-2xl font-bold">Instructor Workbench</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Course delivery surface for assigned sections, learner support triage, assessment context, and instructional metrics.
+            </p>
+          </div>
+          <Badge tone="info">{filteredLearners.length} learners in view</Badge>
+        </div>
+        <div className="mt-5 grid gap-5 md:grid-cols-4">
+          <DashboardMetric label="Assigned domains" value={`${instructorSupportAssignments.length}`} detail="Instructor coverage" />
+          <DashboardMetric label="Learners in view" value={`${filteredLearners.length}`} detail="Filtered support queue" />
+          <DashboardMetric label="Support requests" value={`${instructorCourseMetrics.reduce((total, metric) => total + metric.supportRequests, 0)}`} detail="Across assigned courses" />
+          <DashboardMetric label="Avg pass rate" value={`${Math.round(instructorCourseMetrics.reduce((total, metric) => total + metric.passRate, 0) / instructorCourseMetrics.length)}%`} detail="Current course metrics" />
+        </div>
+        <div className="mt-5 grid gap-3 md:grid-cols-2">
+          {instructorWorkbenchTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </Panel>
       <Panel>
         <h2 className="text-xl font-bold">Course instructor support</h2>
         <p className="mt-1 text-sm text-muted-foreground">Instructors are assigned to specific courses and instructional domains so student support stays scoped to the right expertise.</p>
