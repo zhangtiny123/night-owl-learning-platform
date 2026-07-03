@@ -80,6 +80,7 @@ import {
   assessmentPolicyRuleDecisions,
   assessmentPolicyRuleTraceEvidence,
   assessmentNotificationSecurityTraceEvidence,
+  notificationDeliveryStatusTraceEvidence,
   assessmentOutcomeSignalCatalog,
   assessmentOutcomeSignalTraceEvidence,
   assessmentResultStateCatalog,
@@ -7378,7 +7379,9 @@ function StudentSignals({ mentorInteractionNotes }: { mentorInteractionNotes: Pl
                   <p className="text-xs font-semibold uppercase text-muted-foreground">{notification.label}</p>
                   <h3 className="mt-1 font-semibold">{notification.subject}</h3>
                 </div>
-                <Badge tone="success">Sent</Badge>
+                <Badge tone={notification.deliveryStatus === "Failed" ? "danger" : notification.deliveryStatus === "Pending" ? "warning" : "success"}>
+                  {notification.deliveryStatus}
+                </Badge>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">{notification.message}</p>
               <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
@@ -7398,6 +7401,10 @@ function StudentSignals({ mentorInteractionNotes }: { mentorInteractionNotes: Pl
                   <dt className="font-semibold">Sent</dt>
                   <dd className="text-muted-foreground">{notification.sentAt}</dd>
                 </div>
+                <div>
+                  <dt className="font-semibold">Failure reason</dt>
+                  <dd className="text-muted-foreground">{notification.failureReason ?? "None recorded"}</dd>
+                </div>
               </dl>
             </article>
           ))}
@@ -7411,6 +7418,13 @@ function StudentSignals({ mentorInteractionNotes }: { mentorInteractionNotes: Pl
             </div>
           ))}
           {assessmentNotificationSecurityTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+          {notificationDeliveryStatusTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

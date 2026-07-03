@@ -87,6 +87,8 @@ export type StudentNotificationDelivery = {
   label: string;
   recipient: string;
   channel: "Student portal" | "Email" | "SMS";
+  deliveryStatus: "Sent" | "Failed" | "Pending";
+  failureReason: string | null;
   subject: string;
   message: string;
   deliveryPayload: Record<string, string | number | boolean>;
@@ -96,6 +98,7 @@ export type StudentNotificationDelivery = {
   sourceService: string;
   trace: "REQ-183:student-notification-delivery";
   securityTrace: "REQ-184:sensitive-assessment-notification-guard";
+  statusTrace: "REQ-185:delivery-status-failure-reason";
 };
 
 export type ObjectiveAssessmentWorkflowStep = {
@@ -1909,7 +1912,7 @@ export const studentConfirmationNotificationTraceEvidence = [
   }
 ];
 
-const notificationCopyByKind: Record<StudentNotificationKind, Omit<StudentNotificationDelivery, "id" | "kind" | "recipient" | "sentAt" | "sourceService">> = {
+const notificationCopyByKind: Record<StudentNotificationKind, Omit<StudentNotificationDelivery, "id" | "kind" | "recipient" | "sentAt" | "sourceService" | "deliveryStatus" | "failureReason">> = {
   assessment_confirmation: {
     label: "Assessment confirmation",
     channel: "Student portal",
@@ -1919,7 +1922,8 @@ const notificationCopyByKind: Record<StudentNotificationKind, Omit<StudentNotifi
     blockedSensitiveFields: [],
     triggerEvent: "assessment.scheduled",
     trace: "REQ-183:student-notification-delivery",
-    securityTrace: "REQ-184:sensitive-assessment-notification-guard"
+    securityTrace: "REQ-184:sensitive-assessment-notification-guard",
+    statusTrace: "REQ-185:delivery-status-failure-reason"
   },
   result_availability: {
     label: "Result availability",
@@ -1930,7 +1934,8 @@ const notificationCopyByKind: Record<StudentNotificationKind, Omit<StudentNotifi
     blockedSensitiveFields: [],
     triggerEvent: "assessment.result_received",
     trace: "REQ-183:student-notification-delivery",
-    securityTrace: "REQ-184:sensitive-assessment-notification-guard"
+    securityTrace: "REQ-184:sensitive-assessment-notification-guard",
+    statusTrace: "REQ-185:delivery-status-failure-reason"
   },
   evaluator_feedback: {
     label: "Evaluator feedback",
@@ -1941,7 +1946,8 @@ const notificationCopyByKind: Record<StudentNotificationKind, Omit<StudentNotifi
     blockedSensitiveFields: [],
     triggerEvent: "assessment.coaching_report_available",
     trace: "REQ-183:student-notification-delivery",
-    securityTrace: "REQ-184:sensitive-assessment-notification-guard"
+    securityTrace: "REQ-184:sensitive-assessment-notification-guard",
+    statusTrace: "REQ-185:delivery-status-failure-reason"
   },
   mentor_message: {
     label: "Mentor message",
@@ -1952,7 +1958,8 @@ const notificationCopyByKind: Record<StudentNotificationKind, Omit<StudentNotifi
     blockedSensitiveFields: [],
     triggerEvent: "mentor.student_contacted",
     trace: "REQ-183:student-notification-delivery",
-    securityTrace: "REQ-184:sensitive-assessment-notification-guard"
+    securityTrace: "REQ-184:sensitive-assessment-notification-guard",
+    statusTrace: "REQ-185:delivery-status-failure-reason"
   },
   support_case_update: {
     label: "Support-case update",
@@ -1963,7 +1970,8 @@ const notificationCopyByKind: Record<StudentNotificationKind, Omit<StudentNotifi
     blockedSensitiveFields: [],
     triggerEvent: "support.case_resolved",
     trace: "REQ-183:student-notification-delivery",
-    securityTrace: "REQ-184:sensitive-assessment-notification-guard"
+    securityTrace: "REQ-184:sensitive-assessment-notification-guard",
+    statusTrace: "REQ-185:delivery-status-failure-reason"
   },
   approaching_deadline: {
     label: "Approaching deadline",
@@ -1974,7 +1982,8 @@ const notificationCopyByKind: Record<StudentNotificationKind, Omit<StudentNotifi
     blockedSensitiveFields: [],
     triggerEvent: "deadline.approaching",
     trace: "REQ-183:student-notification-delivery",
-    securityTrace: "REQ-184:sensitive-assessment-notification-guard"
+    securityTrace: "REQ-184:sensitive-assessment-notification-guard",
+    statusTrace: "REQ-185:delivery-status-failure-reason"
   },
   blocker_alert: {
     label: "Blocker alert",
@@ -1985,8 +1994,15 @@ const notificationCopyByKind: Record<StudentNotificationKind, Omit<StudentNotifi
     blockedSensitiveFields: [],
     triggerEvent: "blocker.detected",
     trace: "REQ-183:student-notification-delivery",
-    securityTrace: "REQ-184:sensitive-assessment-notification-guard"
+    securityTrace: "REQ-184:sensitive-assessment-notification-guard",
+    statusTrace: "REQ-185:delivery-status-failure-reason"
   }
+};
+
+const notificationDeliveryStatusByPayloadValue: Record<string, StudentNotificationDelivery["deliveryStatus"]> = {
+  failed: "Failed",
+  pending: "Pending",
+  sent: "Sent"
 };
 
 export const insecureAssessmentNotificationChannels = ["Email", "SMS"] as const;
@@ -2016,7 +2032,9 @@ const allowedNotificationPayloadFields = new Set([
   "blocker_id",
   "case_id",
   "channel",
+  "delivery_status",
   "due_at",
+  "failure_reason",
   "mentor_id",
   "notification_kind",
   "submission_id"
@@ -2032,6 +2050,24 @@ function notificationChannelForEvent(
   }
 
   return notificationChannelByPayloadValue[channel] ?? fallbackChannel;
+}
+
+function notificationDeliveryStatusForEvent(event: CanonicalEvent): StudentNotificationDelivery["deliveryStatus"] {
+  const deliveryStatus = event.payload?.delivery_status;
+  if (typeof deliveryStatus !== "string") {
+    return "Sent";
+  }
+
+  return notificationDeliveryStatusByPayloadValue[deliveryStatus] ?? "Sent";
+}
+
+function notificationFailureReasonForEvent(event: CanonicalEvent, deliveryStatus: StudentNotificationDelivery["deliveryStatus"]): string | null {
+  const failureReason = event.payload?.failure_reason;
+  if (deliveryStatus !== "Failed" || typeof failureReason !== "string" || failureReason.trim().length === 0) {
+    return null;
+  }
+
+  return failureReason.trim();
 }
 
 function isInsecureAssessmentNotificationChannel(channel: StudentNotificationDelivery["channel"]): boolean {
@@ -5154,7 +5190,14 @@ export const canonicalEvents: CanonicalEvent[] = [
     timestamp: "2026-07-03T12:00:00Z",
     sourceService: "notification-service",
     correlationId: "seed-deadline-001",
-    payload: { assessment_id: "pa-cloud", channel: "sms", notification_kind: "approaching_deadline", due_at: "2026-07-03T23:59:00Z" }
+    payload: {
+      assessment_id: "pa-cloud",
+      channel: "sms",
+      delivery_status: "failed",
+      due_at: "2026-07-03T23:59:00Z",
+      failure_reason: "SMS provider rejected the destination number.",
+      notification_kind: "approaching_deadline"
+    }
   }),
   createCanonicalEvent({
     eventId: "00000000-0000-4000-8000-000000000027",
@@ -5186,6 +5229,7 @@ export function getStudentNotificationDeliveries(events: CanonicalEvent[] = cano
 
     const notificationCopy = notificationCopyByKind[notificationKind];
     const channel = notificationChannelForEvent(event, notificationCopy.channel);
+    const deliveryStatus = notificationDeliveryStatusForEvent(event);
     const assessmentPayload = sanitizeAssessmentNotificationPayload(event.payload, channel);
 
     return [
@@ -5193,6 +5237,8 @@ export function getStudentNotificationDeliveries(events: CanonicalEvent[] = cano
         id: `student-notification-${event.event_id}`,
         kind: notificationKind,
         recipient: event.subject_id,
+        deliveryStatus,
+        failureReason: notificationFailureReasonForEvent(event, deliveryStatus),
         sentAt: event.timestamp,
         sourceService: event.source_service,
         ...notificationCopy,
@@ -5219,5 +5265,13 @@ export const assessmentNotificationSecurityTraceEvidence = [
     capability: "Sensitive assessment notification guard",
     evidence: "Student notification delivery sanitizes outbound event payloads before delivery and removes assessment scores, rubric feedback, artifact references, restricted prompts, secure test items, and answer keys from Email and SMS payloads.",
     trace: "REQ-184:sensitive-assessment-notification-guard"
+  }
+];
+
+export const notificationDeliveryStatusTraceEvidence = [
+  {
+    capability: "Delivery status and failure reason",
+    evidence: "Student notification records persist delivery status for every delivery attempt and retain the failure reason when a delivery provider rejects or cannot complete the attempt.",
+    trace: "REQ-185:delivery-status-failure-reason"
   }
 ];
