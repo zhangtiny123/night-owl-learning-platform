@@ -10,6 +10,14 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page.getByText("15% complete", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/remaining requirements for an online competency-based degree program/i)).toBeVisible();
   await expect(page.getByText("Contributes 20% of program completion (4 of 20 CUs)").first()).toBeVisible();
+  const nextBestAction = page.getByRole("region", { name: /REQ-233 next best action card/i });
+  await expect(nextBestAction).toBeVisible();
+  await expect(nextBestAction).toContainText("Next best action");
+  await expect(nextBestAction).toContainText("Submit performance assessment");
+  await expect(nextBestAction).toContainText("Cloud Architecture task is ready for evaluator review.");
+  await expect(nextBestAction.getByRole("button", { name: /upload artifacts/i })).toBeVisible();
+  await expect(nextBestAction).toContainText("REQ-233:next-best-action-card");
+  await expect(nextBestAction).toContainText("REQ-233:next-best-action-routing");
   const courseVisibility = page.getByRole("region", { name: /REQ-051 course visibility summary/i });
   await expect(courseVisibility).toBeVisible();
   await expect(courseVisibility).toContainText("Cloud Architecture");

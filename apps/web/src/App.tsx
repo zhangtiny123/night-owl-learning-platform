@@ -231,6 +231,7 @@ import {
   progressStateNonColorTraceEvidence,
   progressSummary,
   publicOpenEdxDiscussionEvidence,
+  nextBestActionCardTraceEvidence,
   recommendationSourceTraceEvidence,
   recommendedLearningUnits,
   recommendedLearningUnitsTraceEvidence,
@@ -2017,7 +2018,7 @@ function StudentNextStepPanel({
     : undefined;
 
   return (
-    <Panel aria-labelledby="next-best-action-heading" className="border-primary/20">
+    <Panel aria-label="REQ-233 next best action card" className="border-primary/20">
       <div className="flex items-start gap-3">
         <StepIcon className="mt-1 shrink-0 text-primary" size={20} aria-hidden="true" />
         <div>
@@ -2034,6 +2035,15 @@ function StudentNextStepPanel({
       >
         <StepIcon size={16} aria-hidden="true" />{nextStep.buttonLabel}
       </Button>
+      <div className="mt-4 grid gap-3">
+        {nextBestActionCardTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
     </Panel>
   );
 }

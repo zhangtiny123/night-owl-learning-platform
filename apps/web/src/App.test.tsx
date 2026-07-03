@@ -139,6 +139,7 @@ import {
   mentorRosterTraceEvidence,
   mentorStudent360TraceEvidence,
   mentorWorkbenchTraceEvidence,
+  nextBestActionCardTraceEvidence,
   openEdxDocumentedStackEvidence,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
@@ -245,6 +246,14 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /assessment center/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /workflow events/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /access scope/i })).toBeInTheDocument();
+    const nextBestAction = within(screen.getByRole("region", { name: /REQ-233 next best action card/i }));
+    expect(nextBestAction.getByRole("heading", { name: /next best action/i })).toBeInTheDocument();
+    expect(nextBestAction.getByText("Submit performance assessment")).toBeInTheDocument();
+    expect(nextBestAction.getByRole("button", { name: /upload artifacts/i })).toBeInTheDocument();
+    for (const item of nextBestActionCardTraceEvidence) {
+      expect(nextBestAction.getByText(item.capability)).toBeInTheDocument();
+      expect(nextBestAction.getByText(item.trace)).toBeInTheDocument();
+    }
     const notifications = within(screen.getByRole("region", { name: /REQ-183 student notification delivery/i }));
     expect(notifications.getByRole("heading", { name: /notification delivery/i })).toBeInTheDocument();
     expect(notifications.getByText("Assessment confirmation")).toBeInTheDocument();

@@ -617,6 +617,19 @@ export const studentDashboardTraceEvidence = [
   }
 ];
 
+export const nextBestActionCardTraceEvidence = [
+  {
+    capability: "Next best action card",
+    evidence: "Student dashboard renders a dedicated next best action card with the recommended action, action detail, and direct workflow button.",
+    trace: "REQ-233:next-best-action-card"
+  },
+  {
+    capability: "Action routing",
+    evidence: "The next best action card routes the learner to the course or assessment workflow tied to the computed recommendation.",
+    trace: "REQ-233:next-best-action-routing"
+  }
+];
+
 export const dashboardScreenTraceEvidence = [
   {
     capability: "Primary dashboard screen",
