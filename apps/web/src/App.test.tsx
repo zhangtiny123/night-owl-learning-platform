@@ -2797,7 +2797,8 @@ describe("App", () => {
   it("allows admins to view audit logs for REQ-208", async () => {
     expect(adminAuditLogTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-208:admin-audit-log-view",
-      "REQ-208:audit-event-traceability"
+      "REQ-208:audit-event-traceability",
+      "REQ-226:authorized-admin-audit-search"
     ]);
     expect(adminChangeLogTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-211:admin-change-audit-log"
@@ -2829,7 +2830,15 @@ describe("App", () => {
     expect(auditLogs.getByText(auditEvents[0].subject)).toBeInTheDocument();
     expect(auditLogs.getByText("REQ-208:admin-audit-log-view")).toBeInTheDocument();
     expect(auditLogs.getByText("REQ-208:audit-event-traceability")).toBeInTheDocument();
+    expect(auditLogs.getByText("REQ-226:authorized-admin-audit-search")).toBeInTheDocument();
     expect(auditLogs.getAllByText("REQ-211:admin-change-audit-log").length).toBeGreaterThan(0);
+
+    fireEvent.change(auditLogs.getByRole("searchbox", { name: /search audit logs/i }), {
+      target: { value: "assessment.eligibility_checked" }
+    });
+    expect(auditLogs.getByText("1 search matches")).toBeInTheDocument();
+    expect(auditLogs.getByText("assessment.eligibility_checked")).toBeInTheDocument();
+    expect(auditLogs.queryByText(auditEvents[0].event)).not.toBeInTheDocument();
   });
 
   it("shows audit and compliance controls for REQ-222", async () => {

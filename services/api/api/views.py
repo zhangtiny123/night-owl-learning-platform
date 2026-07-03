@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.db.models import Q
 from django.http import JsonResponse
 from django.utils import timezone
 from rest_framework import generics, status, views
@@ -586,6 +587,23 @@ class StaffWorkbenchView(views.APIView):
 class AuditEventListView(generics.ListAPIView):
     queryset = AuditEvent.objects.all().order_by("-occurred_at")
     serializer_class = AuditEventSerializer
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        search = self.request.query_params.get("search", "").strip()
+        if not search:
+            return queryset
+
+        return queryset.filter(
+            Q(actor_id__icontains=search)
+            | Q(subject_id__icontains=search)
+            | Q(action__icontains=search)
+            | Q(source_system__icontains=search)
+            | Q(correlation_id__icontains=search)
+            | Q(reason__icontains=search)
+            | Q(previous_state__icontains=search)
+            | Q(new_state__icontains=search)
+        )
 
     def list(self, request, *args, **kwargs):
         _enforce_role_scope(request, "admin")

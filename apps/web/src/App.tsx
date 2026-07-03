@@ -8690,14 +8690,36 @@ function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog:
   );
 }
 
-function formatAdminChangeState(state: AdminChangeLogRecord["previousState"]) {
+function formatAdminChangeState(state: Record<string, string | number | boolean | null>) {
   return Object.entries(state)
     .map(([key, value]) => `${key}: ${value}`)
     .join(" | ");
 }
 
+function auditEventMatchesSearch(event: AuditLogEvent, searchTerm: string) {
+  const query = searchTerm.trim().toLowerCase();
+  if (!query) {
+    return true;
+  }
+
+  return [
+    event.event,
+    event.domain,
+    event.actor,
+    event.subject,
+    event.time,
+    event.sourceSystem,
+    event.correlationId,
+    event.reason ?? "",
+    formatAdminChangeState(event.previousState),
+    formatAdminChangeState(event.newState)
+  ].some((value) => value.toLowerCase().includes(query));
+}
+
 function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminChangeLogRecord[]; events: AuditLogEvent[] }) {
-  const visibleEvents = events.slice(0, 10);
+  const [searchTerm, setSearchTerm] = useState("");
+  const matchingEvents = events.filter((event) => auditEventMatchesSearch(event, searchTerm));
+  const visibleEvents = matchingEvents.slice(0, 10);
   const visibleAdminChanges = adminChangeLog.slice(0, 10);
   const domains = Array.from(new Set(events.map((event) => event.domain)));
 
@@ -8713,10 +8735,24 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
         </div>
         <div className="flex flex-wrap gap-2">
           <Badge tone="info">{events.length} audit records</Badge>
+          <Badge tone="success">{matchingEvents.length} search matches</Badge>
           <Badge tone="warning">{adminChangeLog.length} admin changes</Badge>
           <Badge tone="success">{domains.length} domains</Badge>
         </div>
       </div>
+      <label className="mt-4 block max-w-xl text-sm font-semibold">
+        <span>Search audit logs</span>
+        <span className="relative mt-2 block">
+          <Search className="pointer-events-none absolute left-3 top-2.5 text-muted-foreground" size={18} aria-hidden="true" />
+          <input
+            className="h-10 w-full rounded-md border border-input bg-card pl-10 pr-3 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onChange={(event) => setSearchTerm(event.target.value)}
+            placeholder="Search event, actor, subject, reason, or state"
+            type="search"
+            value={searchTerm}
+          />
+        </span>
+      </label>
       <div className="mt-4 flex flex-wrap gap-2" aria-label="Admin audit log domains">
         {domains.map((domain) => (
           <Badge key={domain} tone="info">{domain.replace("_", " ")}</Badge>
@@ -8746,6 +8782,9 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
           </tbody>
         </table>
       </div>
+      {visibleEvents.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground" role="status">No audit records match the current search.</p>
+      ) : null}
       {visibleAdminChanges.length > 0 ? (
         <section className="mt-5 overflow-x-auto" aria-label="REQ-211 admin change audit log">
           <div className="flex flex-col gap-1">
@@ -8784,7 +8823,7 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
           </table>
         </section>
       ) : null}
-      <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-208 trace evidence">
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-208 trace evidence">
         {adminAuditLogTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>

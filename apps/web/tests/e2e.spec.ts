@@ -1222,6 +1222,11 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(adminAuditLogs).toContainText("integration.data_resync_requested");
   await expect(adminAuditLogs).toContainText("REQ-208:admin-audit-log-view");
   await expect(adminAuditLogs).toContainText("REQ-208:audit-event-traceability");
+  await expect(adminAuditLogs).toContainText("REQ-226:authorized-admin-audit-search");
+  await adminAuditLogs.getByRole("searchbox", { name: /search audit logs/i }).fill("integration.data_resync_requested");
+  await expect(adminAuditLogs).toContainText("1 search matches");
+  await expect(adminAuditLogs).toContainText("integration.data_resync_requested");
+  await expect(adminAuditLogs).not.toContainText("student.logged_in");
   await expect(adminAuditLogs).toContainText("REQ-211:admin-change-audit-log");
   await expect(adminAuditLogs).toContainText("Admin change log");
   await expect(adminAuditLogs).toContainText("Reason");

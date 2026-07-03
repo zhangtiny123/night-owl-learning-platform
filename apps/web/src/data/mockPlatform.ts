@@ -4436,6 +4436,11 @@ export const adminAuditLogTraceEvidence = [
     capability: "Audit event traceability",
     evidence: "Audit records retain event name, observable domain, actor, subject, and timestamp so administrators can inspect platform workflow changes.",
     trace: "REQ-208:audit-event-traceability"
+  },
+  {
+    capability: "Authorized audit log search",
+    evidence: "Authorized administrators can search audit records across event, domain, actor, subject, timestamp, source, correlation, reason, and state fields.",
+    trace: "REQ-226:authorized-admin-audit-search"
   }
 ];
 

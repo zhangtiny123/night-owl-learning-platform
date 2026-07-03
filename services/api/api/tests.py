@@ -400,6 +400,45 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(event["new_state"], {"attempt_state": "passed"})
         self.assertEqual(event["reason"], "Assessment vendor result updated the attempt outcome.")
 
+    def test_authorized_admin_can_search_audit_events(self):
+        AuditEvent.objects.create(
+            actor_id="system:night-owl",
+            subject_id="assessment-attempt:1042",
+            action="assessment.result.ingested",
+            source_system="night-owl-api",
+            correlation_id="req-226-search-match",
+            previous_state={"attempt_state": "scoring"},
+            new_state={"attempt_state": "passed"},
+            reason="Assessment vendor result updated the attempt outcome.",
+        )
+        AuditEvent.objects.create(
+            actor_id="mentor:lee",
+            subject_id="student:avery",
+            action="mentor.note.created",
+            source_system="night-owl-web",
+            correlation_id="mentor-note-001",
+            previous_state={"note_count": 1},
+            new_state={"note_count": 2},
+            reason="Mentor recorded a weekly check-in.",
+        )
+
+        support_response = self.client.get(
+            reverse("audit-events"),
+            {"search": "vendor"},
+            headers={"X-Night-Owl-Role": "support"},
+        )
+        admin_response = self.client.get(
+            reverse("audit-events"),
+            {"search": "vendor"},
+            headers={"X-Night-Owl-Role": "admin"},
+        )
+
+        self.assertEqual(support_response.status_code, 403)
+        self.assertEqual(admin_response.status_code, 200)
+        events = admin_response.json()["results"] if "results" in admin_response.json() else admin_response.json()
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["correlation_id"], "req-226-search-match")
+
     def test_audit_events_are_immutable_to_application_users(self):
         audit_event = AuditEvent.objects.create(
             actor_id="system:night-owl",
