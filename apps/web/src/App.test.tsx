@@ -22,6 +22,8 @@ import {
   assessmentAccessValidationTraceEvidence,
   assessmentAppealReviews,
   assessmentAppealReviewTraceEvidence,
+  assessmentAccessibilitySupport,
+  assessmentAccessibilityTraceEvidence,
   assessmentCenterTraceEvidence,
   assessmentEligibilityTraceEvidence,
   assessmentResultStateCatalog,
@@ -1307,6 +1309,58 @@ describe("App", () => {
     expect(assessmentCenter.getByText("Not eligible")).toBeInTheDocument();
     expect(assessmentCenter.getByText("Linux Foundations prerequisite evidence")).toBeInTheDocument();
     expect(assessmentCenter.getByText("Mentor blocker clearance")).toBeInTheDocument();
+  });
+
+  it("traces accessible assessment flows and vendor accommodation exceptions for REQ-219", async () => {
+    expect(assessmentAccessibilityTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-219:screen-reader-assessment-flow",
+      "REQ-219:keyboard-assessment-flow",
+      "REQ-219:vendor-constraint-accommodations-path"
+    ]);
+    expect(assessmentAccessibilityTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentAccessibilitySupport).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "objective-vendor-accessibility",
+          vendorConstraint: expect.stringMatching(/lockdown browser/i),
+          approvedAccommodationsPath: expect.stringMatching(/approved accommodation/i)
+        }),
+        expect.objectContaining({
+          id: "performance-upload-accessibility",
+          vendorConstraint: null,
+          trace: "REQ-219:screen-reader-assessment-flow"
+        }),
+        expect.objectContaining({
+          id: "assessment-queue-keyboard-accessibility",
+          vendorConstraint: null,
+          trace: "REQ-219:keyboard-assessment-flow"
+        })
+      ])
+    );
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("link", { name: /assessments/i }));
+    const assessmentCenterElement = (await screen.findAllByRole("region", { name: /REQ-085 assessment center/i }))
+      .find((element) => element.getAttribute("aria-label") === "REQ-085 assessment center");
+    expect(assessmentCenterElement).toBeDefined();
+    if (!assessmentCenterElement) throw new Error("Assessment Center region was not found");
+    const assessmentCenter = within(assessmentCenterElement);
+    const accessibleFlows = within(assessmentCenter.getByRole("region", { name: /REQ-219 accessible assessment flows/i }));
+
+    expect(accessibleFlows.getByText(/support screen-reader and keyboard users/i)).toBeInTheDocument();
+    expect(accessibleFlows.getByText("Objective assessment scheduling and secure launch")).toBeInTheDocument();
+    expect(accessibleFlows.getByText(/SecureExam lockdown browser blocks third-party screen-reader extensions/i)).toBeInTheDocument();
+    expect(accessibleFlows.getByText(/approved accommodation or alternate proctored modality/i)).toBeInTheDocument();
+    expect(accessibleFlows.getByText("Performance assessment artifact submission")).toBeInTheDocument();
+    expect(accessibleFlows.getByText(/Artifact upload inputs use programmatic labels/i)).toBeInTheDocument();
+    expect(accessibleFlows.getByText("Assessment queues, issues, and policy requests")).toBeInTheDocument();
+    expect(accessibleFlows.getByText(/shared accessible tab primitive/i)).toBeInTheDocument();
+
+    const traceEvidence = within(assessmentCenter.getByRole("region", { name: /REQ-085 assessment center trace evidence/i }));
+    expect(traceEvidence.getByText("REQ-219:screen-reader-assessment-flow")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-219:keyboard-assessment-flow")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-219:vendor-constraint-accommodations-path")).toBeInTheDocument();
   });
 
   it("shows content from multiple providers through a normalized course-content API for REQ-074", async () => {

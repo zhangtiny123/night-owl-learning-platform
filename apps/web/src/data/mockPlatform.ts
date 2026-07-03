@@ -59,6 +59,17 @@ export type AssessmentSchedulingWorkflow = {
   launchUrl: string;
 };
 
+export type AssessmentAccessibilitySupport = {
+  id: string;
+  assessmentType: AssessmentType;
+  flow: string;
+  screenReaderSupport: string;
+  keyboardSupport: string;
+  vendorConstraint: string | null;
+  approvedAccommodationsPath: string;
+  trace: "REQ-219:screen-reader-assessment-flow" | "REQ-219:keyboard-assessment-flow" | "REQ-219:vendor-constraint-accommodations-path";
+};
+
 export type StudentConfirmationNotification = {
   id: string;
   assessmentId: string;
@@ -2274,6 +2285,57 @@ export const assessmentSchedulingTraceEvidence = [
     capability: "Vendor and proctoring handoff",
     evidence: "Scheduling details show the integrated vendor workflow, proctoring handoff, launch URL, and confirmation state for objective assessment appointments.",
     trace: "REQ-089:vendor-proctoring-handoff"
+  }
+];
+
+export const assessmentAccessibilitySupport: AssessmentAccessibilitySupport[] = [
+  {
+    id: "objective-vendor-accessibility",
+    assessmentType: "Objective",
+    flow: "Objective assessment scheduling and secure launch",
+    screenReaderSupport: "Assessment Center exposes labelled regions, headings, eligibility details, vendor appointment records, and launch state changes to screen-reader users.",
+    keyboardSupport: "Scheduling, launch, queue tabs, and confirmation controls are reachable and operable with keyboard focus and Enter or Space activation.",
+    vendorConstraint: "SecureExam lockdown browser blocks third-party screen-reader extensions during live proctoring.",
+    approvedAccommodationsPath: "Student requests accessibility support before launch; Assessment Operations records the documented vendor constraint and routes an approved accommodation or alternate proctored modality.",
+    trace: "REQ-219:vendor-constraint-accommodations-path"
+  },
+  {
+    id: "performance-upload-accessibility",
+    assessmentType: "Performance",
+    flow: "Performance assessment artifact submission",
+    screenReaderSupport: "Artifact upload inputs use programmatic labels, helper text, validation announcements, and selected-file summaries for assistive technology.",
+    keyboardSupport: "File selection, submit, resubmit, retake, and appeal actions remain native controls with visible focus states and disabled-state text.",
+    vendorConstraint: null,
+    approvedAccommodationsPath: "No vendor constraint is documented; standard screen-reader and keyboard support is required in the student submission flow.",
+    trace: "REQ-219:screen-reader-assessment-flow"
+  },
+  {
+    id: "assessment-queue-keyboard-accessibility",
+    assessmentType: "External vendor assessment",
+    flow: "Assessment queues, issues, and policy requests",
+    screenReaderSupport: "Assessment queue cards announce course, type, eligibility, missing prerequisites, status, and available policy actions without relying on visual position or color.",
+    keyboardSupport: "Ready, submitted, and issues tabs use the shared accessible tab primitive and preserve keyboard navigation across assessment queues.",
+    vendorConstraint: null,
+    approvedAccommodationsPath: "No vendor constraint is documented for queue review; the portal workflow remains fully keyboard operable before any external launch.",
+    trace: "REQ-219:keyboard-assessment-flow"
+  }
+];
+
+export const assessmentAccessibilityTraceEvidence = [
+  {
+    capability: "Screen-reader assessment flow",
+    evidence: "Assessment Center exposes labelled regions, headings, form labels, helper text, validation announcements, and state text across scheduling, launch, queue, and artifact-submission flows.",
+    trace: "REQ-219:screen-reader-assessment-flow"
+  },
+  {
+    capability: "Keyboard assessment flow",
+    evidence: "Assessment scheduling, launch, artifact submission, retake, appeal, and queue tabs use native controls or accessible primitives with visible focus and keyboard activation.",
+    trace: "REQ-219:keyboard-assessment-flow"
+  },
+  {
+    capability: "Vendor constraint accommodations path",
+    evidence: "Assessment vendor constraints must be documented with a named accommodation path before an external assessment flow can diverge from screen-reader or keyboard support expectations.",
+    trace: "REQ-219:vendor-constraint-accommodations-path"
   }
 ];
 

@@ -164,6 +164,35 @@ test("student dashboard exposes REQ-218 non-color progress state evidence", asyn
   await expect(page.getByText("In progress").first()).toBeVisible();
 });
 
+test("assessment center exposes REQ-219 screen-reader and keyboard assessment flow evidence", async ({ page }) => {
+  await page.goto("/student/assessments");
+
+  const center = page.getByRole("region", { exact: true, name: "REQ-085 assessment center" });
+  const accessibleFlows = center.getByRole("region", { name: /REQ-219 accessible assessment flows/i });
+  await expect(accessibleFlows).toBeVisible();
+  await expect(accessibleFlows).toContainText("REQ-219:screen-reader-assessment-flow");
+  await expect(accessibleFlows).toContainText("REQ-219:keyboard-assessment-flow");
+  await expect(accessibleFlows).toContainText("REQ-219:vendor-constraint-accommodations-path");
+  await expect(accessibleFlows).toContainText("SecureExam lockdown browser blocks third-party screen-reader extensions");
+  await expect(accessibleFlows).toContainText("approved accommodation or alternate proctored modality");
+
+  const scheduling = center.getByRole("region", { name: /REQ-089 objective assessment scheduling/i });
+  const linuxSchedulingCard = scheduling.getByLabel("Linux Foundations");
+  const scheduleButton = linuxSchedulingCard.getByRole("button", { name: /schedule through secureexam assessment vendor/i });
+  await scheduleButton.focus();
+  await expect(scheduleButton).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(linuxSchedulingCard.getByRole("button", { name: /appointment scheduled/i })).toBeDisabled();
+
+  const issuesTab = center.getByRole("tab", { name: /issues/i });
+  await issuesTab.focus();
+  await expect(issuesTab).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(center.getByLabel("Issues", { exact: true }).getByText("Mentor blocker clearance")).toBeVisible();
+
+  await expect(center.getByLabel(/assessment artifacts/i)).toHaveAttribute("aria-describedby", /artifact-upload-help/);
+});
+
 async function getVisibleFocusStyle(target: Locator) {
   await target.focus();
   await expect(target).toBeFocused();

@@ -75,6 +75,8 @@ import {
   assessmentAccessValidationTraceEvidence,
   assessmentAppealReviews,
   assessmentAppealReviewTraceEvidence,
+  assessmentAccessibilitySupport,
+  assessmentAccessibilityTraceEvidence,
   assessmentCenterTraceEvidence,
   assessmentCompetencyMaps,
   assessmentCompetencyMapTraceEvidence,
@@ -9527,6 +9529,51 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-219 accessible assessment flows">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Accessible assessment flows</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Assessment scheduling, launch, submission, queue, and policy actions support screen-reader and keyboard users unless a documented vendor constraint routes to an approved accommodations path.
+            </p>
+          </div>
+          <Badge tone="info">REQ-219</Badge>
+        </div>
+        <div className="mt-3 grid gap-3">
+          {assessmentAccessibilitySupport.map((item) => (
+            <article className="rounded-md bg-muted/60 p-3" key={item.id} aria-labelledby={`${item.id}-heading`}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h4 className="font-semibold" id={`${item.id}-heading`}>{item.flow}</h4>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.assessmentType}</p>
+                </div>
+                <Badge tone={item.vendorConstraint ? "warning" : "success"}>
+                  {item.vendorConstraint ? "Vendor constraint documented" : "Accessible by default"}
+                </Badge>
+              </div>
+              <dl className="mt-3 grid gap-2 text-sm md:grid-cols-2">
+                <div>
+                  <dt className="font-semibold">Screen-reader support</dt>
+                  <dd className="text-muted-foreground">{item.screenReaderSupport}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Keyboard support</dt>
+                  <dd className="text-muted-foreground">{item.keyboardSupport}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Vendor constraint</dt>
+                  <dd className="text-muted-foreground">{item.vendorConstraint ?? "None documented"}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Accommodations path</dt>
+                  <dd className="text-muted-foreground">{item.approvedAccommodationsPath}</dd>
+                </div>
+              </dl>
+              <Badge className="mt-3" tone="info">{item.trace}</Badge>
+            </article>
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-093 retake and appeal policy requests">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -9650,6 +9697,7 @@ function AssessmentCenter({
             ...objectiveAssessmentSchedulingEligibilityTraceEvidence,
             ...objectiveAssessmentWorkflowTraceEvidence,
             ...performanceAssessmentWorkflowTraceEvidence,
+            ...assessmentAccessibilityTraceEvidence,
             ...assessmentResultDeliveryTraceEvidence,
             ...revisionResubmissionTraceEvidence,
             ...submissionVersionTraceEvidence,
