@@ -124,7 +124,10 @@ class CourseDetailView(generics.RetrieveAPIView):
 
 
 class AssessmentListView(generics.ListAPIView):
-    queryset = Assessment.objects.select_related("course").prefetch_related("competencies").order_by("title")
+    queryset = Assessment.objects.select_related("course").prefetch_related(
+        "competencies",
+        "rubric_dimensions__competencies",
+    ).order_by("title")
     serializer_class = AssessmentSerializer
 
 

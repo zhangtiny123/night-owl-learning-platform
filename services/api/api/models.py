@@ -150,6 +150,30 @@ class Assessment(TimestampedModel):
     competencies = models.ManyToManyField(Competency, related_name="assessments", blank=True)
 
 
+class AssessmentRubricDimension(TimestampedModel):
+    assessment = models.ForeignKey(
+        Assessment,
+        on_delete=models.CASCADE,
+        related_name="rubric_dimensions",
+    )
+    key = models.CharField(max_length=80)
+    label = models.CharField(max_length=180)
+    description = models.TextField(blank=True)
+    competencies = models.ManyToManyField(Competency, related_name="rubric_dimensions", blank=True)
+
+    class Meta:
+        ordering = ["assessment_id", "key"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["assessment", "key"],
+                name="unique_rubric_dimension_per_assessment",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.assessment.title} - {self.label}"
+
+
 class AssessmentAttempt(TimestampedModel):
     assessment = models.ForeignKey(Assessment, on_delete=models.PROTECT, related_name="attempts")
     student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name="assessment_attempts")

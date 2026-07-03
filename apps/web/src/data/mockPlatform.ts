@@ -3724,6 +3724,74 @@ export const learningUnitCompetencyMapTraceEvidence = [
   }
 ];
 
+export type AssessmentCompetencyMap = {
+  id: string;
+  assessmentTitle: string;
+  course: string;
+  assessmentType: AssessmentType;
+  rubricDimensions: {
+    id: string;
+    label: string;
+    competencyCodes: string[];
+  }[];
+  competencyCodes: string[];
+  owner: string;
+  status: "Mapped" | "Needs mapping";
+  lastReviewed: string;
+  trace: "REQ-162:assessment-rubric-competency-map";
+};
+
+export const assessmentCompetencyMaps: AssessmentCompetencyMap[] = [
+  {
+    id: "assessment-cloud-architecture-task",
+    assessmentTitle: "Architecture design task",
+    course: "Cloud Architecture",
+    assessmentType: "Performance",
+    rubricDimensions: [
+      { id: "resilience", label: "Resilience design", competencyCodes: ["CLOUD-RES-001"] },
+      { id: "managed-services", label: "Managed service selection", competencyCodes: ["CLOUD-SVC-002"] },
+      { id: "tradeoffs", label: "Architecture tradeoffs", competencyCodes: [] }
+    ],
+    competencyCodes: ["CLOUD-RES-001", "CLOUD-SVC-002"],
+    owner: "Cloud assessment faculty",
+    status: "Needs mapping",
+    lastReviewed: "July 2, 2026",
+    trace: "REQ-162:assessment-rubric-competency-map"
+  },
+  {
+    id: "assessment-linux-objective-check",
+    assessmentTitle: "Linux objective check",
+    course: "Linux Foundations",
+    assessmentType: "Objective",
+    rubricDimensions: [
+      { id: "users-groups", label: "Users and groups", competencyCodes: ["LINUX-IAM-002"] }
+    ],
+    competencyCodes: ["LINUX-IAM-002"],
+    owner: "Linux objective assessment faculty",
+    status: "Mapped",
+    lastReviewed: "July 1, 2026",
+    trace: "REQ-162:assessment-rubric-competency-map"
+  }
+];
+
+export const assessmentCompetencyMapTraceEvidence = [
+  {
+    capability: "Assessment competency mapping",
+    evidence: "Admin workspace lists assessments with course, type, owner, review status, and assessment-level competency codes.",
+    trace: "REQ-162:assessment-competency-map"
+  },
+  {
+    capability: "Rubric dimension competency mapping",
+    evidence: "Admins can select an assessment and map each rubric dimension to one or more governed competency definitions.",
+    trace: "REQ-162:rubric-dimension-competency-map"
+  },
+  {
+    capability: "Assessment mapping validation",
+    evidence: "The admin mapping workflow blocks saving while any assessment or rubric dimension has no mapped competency.",
+    trace: "REQ-162:mapping-validation"
+  }
+];
+
 export const supportKnowledgeResults = [
   {
     title: "Cloud Architecture performance assessment guide",

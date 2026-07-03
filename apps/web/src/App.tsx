@@ -68,6 +68,8 @@ import {
   assessmentAppealReviews,
   assessmentAppealReviewTraceEvidence,
   assessmentCenterTraceEvidence,
+  assessmentCompetencyMaps,
+  assessmentCompetencyMapTraceEvidence,
   assessmentEligibilityTraceEvidence,
   assessmentFacultyTeams,
   assessmentOperationsTeams,
@@ -93,6 +95,7 @@ import {
   objectiveAssessmentWorkflowTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
+  type AssessmentCompetencyMap,
   curriculumAuthorAssignments,
   curriculumContentAdminChangeQueue,
   curriculumContentAdminItems,
@@ -6377,6 +6380,237 @@ function LearningUnitCompetencyMappingPanel() {
   );
 }
 
+function AssessmentCompetencyMappingPanel() {
+  const [assessmentMaps, setAssessmentMaps] = useState<AssessmentCompetencyMap[]>(assessmentCompetencyMaps);
+  const [selectedAssessmentId, setSelectedAssessmentId] = useState(assessmentCompetencyMaps[0]?.id ?? "");
+  const [selectedAssessmentCompetencyCodes, setSelectedAssessmentCompetencyCodes] = useState<string[]>(assessmentCompetencyMaps[0]?.competencyCodes ?? []);
+  const [selectedDimensionCompetencyCodes, setSelectedDimensionCompetencyCodes] = useState<Record<string, string[]>>(
+    Object.fromEntries(assessmentCompetencyMaps[0]?.rubricDimensions.map((dimension) => [dimension.id, dimension.competencyCodes]) ?? [])
+  );
+  const [mappingError, setMappingError] = useState("");
+  const selectedAssessment = assessmentMaps.find((assessmentMap) => assessmentMap.id === selectedAssessmentId);
+  const mappedCount = assessmentMaps.filter((assessmentMap) => (
+    assessmentMap.competencyCodes.length > 0
+    && assessmentMap.rubricDimensions.every((dimension) => dimension.competencyCodes.length > 0)
+  )).length;
+
+  function selectAssessment(assessmentId: string) {
+    const nextAssessment = assessmentMaps.find((assessmentMap) => assessmentMap.id === assessmentId);
+    if (!nextAssessment) {
+      return;
+    }
+    setSelectedAssessmentId(nextAssessment.id);
+    setSelectedAssessmentCompetencyCodes(nextAssessment.competencyCodes);
+    setSelectedDimensionCompetencyCodes(Object.fromEntries(
+      nextAssessment.rubricDimensions.map((dimension) => [dimension.id, dimension.competencyCodes])
+    ));
+    setMappingError("");
+  }
+
+  function toggleAssessmentCompetency(competencyCode: string) {
+    setSelectedAssessmentCompetencyCodes((currentCodes) => (
+      currentCodes.includes(competencyCode)
+        ? currentCodes.filter((code) => code !== competencyCode)
+        : [...currentCodes, competencyCode]
+    ));
+  }
+
+  function toggleDimensionCompetency(dimensionId: string, competencyCode: string) {
+    setSelectedDimensionCompetencyCodes((currentMappings) => {
+      const currentCodes = currentMappings[dimensionId] ?? [];
+      const nextCodes = currentCodes.includes(competencyCode)
+        ? currentCodes.filter((code) => code !== competencyCode)
+        : [...currentCodes, competencyCode];
+      return { ...currentMappings, [dimensionId]: nextCodes };
+    });
+  }
+
+  function saveMapping() {
+    if (!selectedAssessment) {
+      return;
+    }
+
+    if (selectedAssessmentCompetencyCodes.length === 0) {
+      setMappingError("At least one competency must be mapped to the selected assessment.");
+      return;
+    }
+
+    const unmappedDimension = selectedAssessment.rubricDimensions.find((dimension) => (
+      (selectedDimensionCompetencyCodes[dimension.id] ?? []).length === 0
+    ));
+    if (unmappedDimension) {
+      setMappingError(`Rubric dimension "${unmappedDimension.label}" must map to at least one competency.`);
+      return;
+    }
+
+    setAssessmentMaps((currentMaps) => currentMaps.map((assessmentMap) => (
+      assessmentMap.id === selectedAssessment.id
+        ? {
+            ...assessmentMap,
+            competencyCodes: selectedAssessmentCompetencyCodes,
+            rubricDimensions: assessmentMap.rubricDimensions.map((dimension) => ({
+              ...dimension,
+              competencyCodes: selectedDimensionCompetencyCodes[dimension.id] ?? []
+            })),
+            lastReviewed: "July 3, 2026",
+            status: "Mapped"
+          }
+        : assessmentMap
+    )));
+    setMappingError("");
+  }
+
+  return (
+    <Panel aria-label="REQ-162 assessment and rubric competency mapping admin">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">REQ-162</p>
+          <h2 className="mt-1 text-xl font-bold">Assessment competency mapping</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Administrators map assessments and rubric dimensions to governed competencies before evaluator scoring evidence can update mastery.
+          </p>
+        </div>
+        <Badge tone={mappedCount === assessmentMaps.length ? "success" : "warning"}>{mappedCount} of {assessmentMaps.length} assessments mapped</Badge>
+      </div>
+
+      <div className="mt-5 grid gap-4 md:grid-cols-3">
+        <DashboardMetric label="Assessments" value={`${assessmentMaps.length}`} detail="Admin-governed assessment map" />
+        <DashboardMetric label="Mapped assessments" value={`${mappedCount}`} detail="Assessment and dimensions complete" />
+        <DashboardMetric label="Needs mapping" value={`${assessmentMaps.length - mappedCount}`} detail="Blocked from mastery updates" />
+      </div>
+
+      <div className="mt-5 grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
+        <section className="overflow-x-auto" aria-label="REQ-162 assessment mapping catalog">
+          <table className="w-full min-w-[900px] text-left text-sm">
+            <thead className="border-b border-border text-muted-foreground">
+              <tr>
+                <th className="py-3 pr-4 font-semibold">Assessment</th>
+                <th className="py-3 pr-4 font-semibold">Course</th>
+                <th className="py-3 pr-4 font-semibold">Assessment competencies</th>
+                <th className="py-3 pr-4 font-semibold">Rubric dimensions</th>
+                <th className="py-3 pr-4 font-semibold">Status</th>
+                <th className="py-3 font-semibold">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {assessmentMaps.map((assessmentMap) => (
+                <tr key={assessmentMap.id}>
+                  <td className="py-3 pr-4">
+                    <p className="font-semibold">{assessmentMap.assessmentTitle}</p>
+                    <p className="text-muted-foreground">{assessmentMap.assessmentType} - {assessmentMap.owner} - reviewed {assessmentMap.lastReviewed}</p>
+                    <Badge className="mt-2" tone="neutral">{assessmentMap.trace}</Badge>
+                  </td>
+                  <td className="py-3 pr-4">{assessmentMap.course}</td>
+                  <td className="py-3 pr-4">{assessmentMap.competencyCodes.join(", ")}</td>
+                  <td className="py-3 pr-4">
+                    {assessmentMap.rubricDimensions.map((dimension) => (
+                      <p key={dimension.id}>{dimension.label}: {dimension.competencyCodes.length > 0 ? dimension.competencyCodes.join(", ") : "No competencies mapped"}</p>
+                    ))}
+                  </td>
+                  <td className="py-3 pr-4"><Badge tone={statusTone(assessmentMap.status)}>{assessmentMap.status}</Badge></td>
+                  <td className="py-3">
+                    <Button onClick={() => selectAssessment(assessmentMap.id)} type="button" variant="secondary">
+                      <Pencil size={16} aria-hidden="true" />Map
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="rounded-md border border-border p-4" aria-label="REQ-162 assessment rubric competency mapping form">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="font-semibold">Map assessment evidence</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{selectedAssessment?.assessmentTitle ?? "Select an assessment"}</p>
+            </div>
+            {selectedAssessment ? <Badge tone={statusTone(selectedAssessment.status)}>{selectedAssessment.status}</Badge> : null}
+          </div>
+
+          {mappingError ? <Alert className="mt-4" tone="danger">{mappingError}</Alert> : null}
+
+          <label className="mt-4 block text-sm font-semibold">
+            Assessment
+            <select
+              aria-label="Assessment"
+              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onChange={(event) => selectAssessment(event.target.value)}
+              value={selectedAssessment?.id ?? ""}
+            >
+              {assessmentMaps.map((assessmentMap) => (
+                <option key={assessmentMap.id} value={assessmentMap.id}>{assessmentMap.assessmentTitle}</option>
+              ))}
+            </select>
+          </label>
+
+          <fieldset className="mt-4 space-y-3">
+            <legend className="text-sm font-semibold">Assessment competencies</legend>
+            {competencyDefinitions.map((definition) => {
+              const checkboxId = `assessment-map-${definition.code}`;
+              return (
+                <div className="flex items-start gap-3 rounded-md border border-border p-3 text-sm" key={definition.code}>
+                  <input
+                    checked={selectedAssessmentCompetencyCodes.includes(definition.code)}
+                    className="mt-1 size-4 rounded border-input"
+                    id={checkboxId}
+                    onChange={() => toggleAssessmentCompetency(definition.code)}
+                    type="checkbox"
+                  />
+                  <label className="block" htmlFor={checkboxId}>
+                    <span className="block font-semibold">{definition.code} - {definition.title}</span>
+                    <span className="block text-muted-foreground">{definition.domain}</span>
+                  </label>
+                </div>
+              );
+            })}
+          </fieldset>
+
+          <div className="mt-5 space-y-4">
+            {selectedAssessment?.rubricDimensions.map((dimension) => (
+              <fieldset className="space-y-3 rounded-md border border-border p-3" key={dimension.id}>
+                <legend className="px-1 text-sm font-semibold">{dimension.label}</legend>
+                {competencyDefinitions.map((definition) => {
+                  const checkboxId = `dimension-map-${dimension.id}-${definition.code}`;
+                  return (
+                    <div className="flex items-start gap-3 text-sm" key={definition.code}>
+                      <input
+                        checked={(selectedDimensionCompetencyCodes[dimension.id] ?? []).includes(definition.code)}
+                        className="mt-1 size-4 rounded border-input"
+                        id={checkboxId}
+                        onChange={() => toggleDimensionCompetency(dimension.id, definition.code)}
+                        type="checkbox"
+                      />
+                      <label className="block" htmlFor={checkboxId}>
+                        <span className="font-semibold">{definition.code}</span>
+                        <span className="text-muted-foreground"> - {definition.title}</span>
+                      </label>
+                    </div>
+                  );
+                })}
+              </fieldset>
+            ))}
+          </div>
+
+          <Button className="mt-4 w-full" onClick={saveMapping} type="button">
+            <Save size={16} aria-hidden="true" />Save assessment mapping
+          </Button>
+        </section>
+      </div>
+
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-162 trace evidence">
+        {assessmentCompetencyMapTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
 function AdminWorkspace() {
   return (
     <>
@@ -6415,6 +6649,7 @@ function AdminWorkspace() {
       <CurriculumContentAdminPanel />
       <CompetencyDefinitionAdminPanel />
       <LearningUnitCompetencyMappingPanel />
+      <AssessmentCompetencyMappingPanel />
       <AcademicReviewPanel />
       <PlatformMaintenanceTeamPanel />
       <StudentSupportTeamPanel />

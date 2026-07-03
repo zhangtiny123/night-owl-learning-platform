@@ -10,6 +10,7 @@ from .models import (
     Assessment,
     AssessmentAttempt,
     AssessmentAttemptState,
+    AssessmentRubricDimension,
     AuditEvent,
     Competency,
     CompetencyState,
@@ -94,10 +95,25 @@ class DegreePlanSerializer(serializers.ModelSerializer):
 class AssessmentSerializer(serializers.ModelSerializer):
     course = CourseSerializer()
     competencies = serializers.StringRelatedField(many=True)
+    rubric_dimensions = serializers.SerializerMethodField()
 
     class Meta:
         model = Assessment
-        fields = ["id", "course", "title", "assessment_type", "competencies"]
+        fields = ["id", "course", "title", "assessment_type", "competencies", "rubric_dimensions"]
+
+    def get_rubric_dimensions(self, assessment: Assessment) -> list[dict[str, object]]:
+        return AssessmentRubricDimensionSerializer(
+            assessment.rubric_dimensions.all(),
+            many=True,
+        ).data
+
+
+class AssessmentRubricDimensionSerializer(serializers.ModelSerializer):
+    competencies = serializers.StringRelatedField(many=True)
+
+    class Meta:
+        model = AssessmentRubricDimension
+        fields = ["id", "key", "label", "description", "competencies"]
 
 
 class CoachingReportSerializer(serializers.ModelSerializer):

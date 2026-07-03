@@ -204,6 +204,23 @@
       ]
     },
     {
+      "id": "REQ-162",
+      "category": "data_model",
+      "priority": "P1",
+      "statement": "admin can map assessments and rubric dimensions to competencies.",
+      "coverage": [
+        "services/api/api/models.py#Assessment.competencies",
+        "services/api/api/models.py#AssessmentRubricDimension",
+        "services/api/api/serializers.py#AssessmentSerializer",
+        "services/api/api/tests.py#CurriculumDomainObjectTests.test_admin_can_map_assessment_and_rubric_dimensions_to_competencies",
+        "apps/web/src/data/mockPlatform.ts#assessmentCompetencyMaps",
+        "apps/web/src/data/mockPlatform.ts#assessmentCompetencyMapTraceEvidence",
+        "apps/web/src/App.tsx#AssessmentCompetencyMappingPanel",
+        "apps/web/src/App.test.tsx",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-131",
       "category": "workflow",
       "priority": "P1",

@@ -83,6 +83,8 @@ import {
   instructorWorkbenchTraceEvidence,
   lastActivityResume,
   lastActivityResumeTraceEvidence,
+  assessmentCompetencyMaps,
+  assessmentCompetencyMapTraceEvidence,
   learningUnitCompetencyMaps,
   learningUnitCompetencyMapTraceEvidence,
   mentorActionAuditLog,
@@ -2015,6 +2017,42 @@ describe("App", () => {
     expect(unitMappingAdmin.getAllByText("LINUX-IAM-002").length).toBeGreaterThan(1);
     expect(unitMappingAdmin.getByText("3 of 3 units mapped")).toBeInTheDocument();
     expect(unitMappingAdmin.queryByText("No competencies mapped")).not.toBeInTheDocument();
+  });
+
+  it("lets admins map assessments and rubric dimensions to competencies for REQ-162", async () => {
+    expect(assessmentCompetencyMapTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-162:assessment-competency-map",
+      "REQ-162:rubric-dimension-competency-map",
+      "REQ-162:mapping-validation"
+    ]);
+    expect(
+      assessmentCompetencyMaps.some((assessmentMap) => (
+        assessmentMap.status === "Needs mapping"
+        && assessmentMap.rubricDimensions.some((dimension) => dimension.competencyCodes.length === 0)
+      ))
+    ).toBe(true);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    const assessmentMappingAdmin = within(await screen.findByRole("region", { name: /REQ-162 assessment and rubric competency mapping admin/i }));
+    expect(assessmentMappingAdmin.getByRole("heading", { name: /assessment competency mapping/i })).toBeInTheDocument();
+    expect(assessmentMappingAdmin.getByText("1 of 2 assessments mapped")).toBeInTheDocument();
+    expect(assessmentMappingAdmin.getAllByText(/Architecture tradeoffs: No competencies mapped/i).length).toBeGreaterThan(0);
+    expect(assessmentMappingAdmin.getByText("REQ-162:assessment-competency-map")).toBeInTheDocument();
+    expect(assessmentMappingAdmin.getByText("REQ-162:rubric-dimension-competency-map")).toBeInTheDocument();
+    expect(assessmentMappingAdmin.getByText("REQ-162:mapping-validation")).toBeInTheDocument();
+
+    fireEvent.click(assessmentMappingAdmin.getAllByRole("button", { name: /map/i })[0]);
+    const form = within(assessmentMappingAdmin.getByRole("region", { name: /REQ-162 assessment rubric competency mapping form/i }));
+    fireEvent.click(form.getByRole("button", { name: /save assessment mapping/i }));
+    expect(form.getByText(/Rubric dimension "Architecture tradeoffs" must map to at least one competency/i)).toBeInTheDocument();
+
+    const tradeoffDimension = within(form.getByRole("group", { name: /Architecture tradeoffs/i }));
+    fireEvent.click(tradeoffDimension.getByLabelText(/CLOUD-RES-001/i));
+    fireEvent.click(form.getByRole("button", { name: /save assessment mapping/i }));
+    expect(assessmentMappingAdmin.getByText("2 of 2 assessments mapped")).toBeInTheDocument();
+    expect(assessmentMappingAdmin.queryByText(/Architecture tradeoffs: No competencies mapped/i)).not.toBeInTheDocument();
+    expect(assessmentMappingAdmin.getAllByText(/Architecture tradeoffs: CLOUD-RES-001/i).length).toBeGreaterThan(0);
   });
 
   it("defines faculty evidence detail traceability for REQ-066", () => {

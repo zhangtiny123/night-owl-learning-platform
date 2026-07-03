@@ -14,6 +14,7 @@ from .models import (
     Assessment,
     AssessmentAttempt,
     AssessmentAttemptState,
+    AssessmentRubricDimension,
     AuditEvent,
     Competency,
     CompetencyState,
@@ -409,6 +410,13 @@ class CurriculumDomainObjectTests(TestCase):
             assessment_type="Performance",
         )
         self.assessment.competencies.add(self.competency)
+        self.rubric_dimension = AssessmentRubricDimension.objects.create(
+            assessment=self.assessment,
+            key="resilience",
+            label="Resilience design",
+            description="Rubric dimension for recovery and fault-tolerance evidence.",
+        )
+        self.rubric_dimension.competencies.add(self.competency)
         self.attempt = AssessmentAttempt.objects.create(
             assessment=self.assessment,
             student=self.student,
@@ -530,6 +538,58 @@ class CurriculumDomainObjectTests(TestCase):
         self.assertEqual(
             sorted(assessment["title"] for assessment in payload["assessments"]),
             ["Architecture design task", "Resilience objective check"],
+        )
+
+    def test_admin_can_map_assessment_and_rubric_dimensions_to_competencies(self):
+        secondary_competency = Competency.objects.create(
+            key="cloud.tradeoffs",
+            title="Document tradeoffs",
+            plain_language="Document architecture tradeoffs and operational impacts.",
+        )
+        secondary_competency.courses.add(self.course)
+        self.assessment.competencies.add(secondary_competency)
+        tradeoff_dimension = AssessmentRubricDimension.objects.create(
+            assessment=self.assessment,
+            key="tradeoffs",
+            label="Architecture tradeoffs",
+            description="Rubric dimension for documenting tradeoffs.",
+        )
+        tradeoff_dimension.competencies.add(secondary_competency)
+
+        self.assertEqual(
+            list(self.assessment.competencies.order_by("key").values_list("title", flat=True)),
+            ["Design resilient workloads", "Document tradeoffs"],
+        )
+        self.assertEqual(
+            list(
+                self.assessment.rubric_dimensions.get(key="tradeoffs")
+                .competencies.order_by("key")
+                .values_list("title", flat=True)
+            ),
+            ["Document tradeoffs"],
+        )
+
+        response = self.client.get(reverse("assessments"))
+
+        self.assertEqual(response.status_code, 200)
+        assessment_payload = next(
+            assessment
+            for assessment in response.json()
+            if assessment["title"] == "Architecture design task"
+        )
+        self.assertEqual(
+            sorted(assessment_payload["competencies"]),
+            ["Design resilient workloads", "Document tradeoffs"],
+        )
+        self.assertEqual(
+            {
+                dimension["label"]: dimension["competencies"]
+                for dimension in assessment_payload["rubric_dimensions"]
+            },
+            {
+                "Architecture tradeoffs": ["Document tradeoffs"],
+                "Resilience design": ["Design resilient workloads"],
+            },
         )
 
     def test_competency_state_choices_cover_required_display_states(self):
