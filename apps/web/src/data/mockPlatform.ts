@@ -1071,6 +1071,43 @@ export const lastActivityResumeTraceEvidence = [
   }
 ];
 
+export type EligibleAssessmentActionShortcut = {
+  assessmentId: string;
+  course: string;
+  assessmentType: AssessmentType;
+  eligibilityStatus: "Eligible";
+  eligibilityBasis: string;
+  actionLabel: string;
+  targetPath: "/student/assessments";
+  targetWorkflow: string;
+  oneClickBehavior: string;
+};
+
+export const eligibleAssessmentActionShortcut: EligibleAssessmentActionShortcut = {
+  assessmentId: "oa-linux",
+  course: "Linux Foundations",
+  assessmentType: "Objective",
+  eligibilityStatus: "Eligible",
+  eligibilityBasis: "Pre-assessment completed with no missing prerequisites.",
+  actionLabel: "Open assessment actions",
+  targetPath: "/student/assessments",
+  targetWorkflow: "Objective assessment scheduling",
+  oneClickBehavior: "One click opens the Assessment Center action workflow for the eligible Linux Foundations objective assessment without a chooser or intermediate screen."
+};
+
+export const eligibleAssessmentActionTraceEvidence = [
+  {
+    capability: "Eligible assessment shortcut",
+    evidence: "Student dashboard derives a one-click assessment shortcut only from an assessment with eligible status and no missing prerequisites.",
+    trace: "REQ-237:eligible-assessment-shortcut"
+  },
+  {
+    capability: "One-click assessment action access",
+    evidence: "The eligible assessment shortcut opens the Assessment Center action workflow directly from the student dashboard without an intermediate chooser or confirmation screen.",
+    trace: "REQ-237:one-click-assessment-actions"
+  }
+];
+
 export type RecommendedLearningUnit = {
   id: string;
   courseId: string;

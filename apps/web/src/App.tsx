@@ -84,6 +84,8 @@ import {
   assessmentCompetencyMaps,
   assessmentCompetencyMapTraceEvidence,
   assessmentEligibilityTraceEvidence,
+  eligibleAssessmentActionShortcut,
+  eligibleAssessmentActionTraceEvidence,
   assessmentFacultyTeams,
   assessmentOperationsTeams,
   assessmentAttempts,
@@ -1420,6 +1422,7 @@ function StudentDashboard({
 
       <UrgentBlockerPriorityQueue />
       <LastActivityResumePanel onNavigate={onNavigate} />
+      <EligibleAssessmentActionShortcutPanel onNavigate={onNavigate} />
       <StudentPaceRecommendationsPanel onNavigate={onNavigate} />
       <RecommendedLearningUnitsPanel onNavigate={onNavigate} />
       <SearchResourceDiscoveryPanel onNavigate={onNavigate} />
@@ -2135,6 +2138,55 @@ function LastActivityResumePanel({ onNavigate }: { onNavigate: (path: string) =>
       </dl>
       <div className="mt-4 grid gap-3 md:grid-cols-3">
         {lastActivityResumeTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function EligibleAssessmentActionShortcutPanel({ onNavigate }: { onNavigate: (path: string) => void }) {
+  return (
+    <section className="rounded-md border border-primary/30 bg-card p-4 shadow-soft" aria-label="REQ-237 one-click eligible assessment actions">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <ClipboardCheck className="shrink-0 text-primary" size={20} aria-hidden="true" />
+            <p className="text-sm font-semibold text-primary">Assessment action</p>
+          </div>
+          <h2 className="mt-1 text-xl font-bold">Eligible assessment actions</h2>
+          <p className="mt-2 text-sm text-muted-foreground">{eligibleAssessmentActionShortcut.oneClickBehavior}</p>
+        </div>
+        <Button onClick={() => onNavigate(eligibleAssessmentActionShortcut.targetPath)}>
+          <ArrowRight size={16} aria-hidden="true" />{eligibleAssessmentActionShortcut.actionLabel}
+        </Button>
+      </div>
+      <dl className="mt-4 grid gap-3 md:grid-cols-4">
+        <div className="rounded-md border border-border p-3">
+          <dt className="text-xs font-semibold text-muted-foreground">Course</dt>
+          <dd className="mt-1 text-sm font-bold">{eligibleAssessmentActionShortcut.course}</dd>
+        </div>
+        <div className="rounded-md border border-border p-3">
+          <dt className="text-xs font-semibold text-muted-foreground">Assessment</dt>
+          <dd className="mt-1 text-sm font-bold">{eligibleAssessmentActionShortcut.assessmentType}</dd>
+        </div>
+        <div className="rounded-md border border-border p-3">
+          <dt className="text-xs font-semibold text-muted-foreground">Eligibility</dt>
+          <dd className="mt-1 text-sm font-bold">{eligibleAssessmentActionShortcut.eligibilityStatus}</dd>
+          <dd className="mt-1 text-xs text-muted-foreground">{eligibleAssessmentActionShortcut.eligibilityBasis}</dd>
+        </div>
+        <div className="rounded-md border border-border p-3">
+          <dt className="text-xs font-semibold text-muted-foreground">Action workflow</dt>
+          <dd className="mt-1 text-sm font-bold">{eligibleAssessmentActionShortcut.targetWorkflow}</dd>
+          <dd className="mt-1 text-xs text-muted-foreground">{eligibleAssessmentActionShortcut.targetPath}</dd>
+        </div>
+      </dl>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {eligibleAssessmentActionTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

@@ -29,6 +29,8 @@ import {
   assessmentAccessibilityTraceEvidence,
   assessmentCenterTraceEvidence,
   assessmentEligibilityTraceEvidence,
+  eligibleAssessmentActionShortcut,
+  eligibleAssessmentActionTraceEvidence,
   assessmentResultStateCatalog,
   assessmentResultStateTraceEvidence,
   assessmentNotificationSecurityTraceEvidence,
@@ -480,6 +482,12 @@ describe("App", () => {
     expect(resumeActivity.getByText(/REQ-070:last-activity-context/i)).toBeInTheDocument();
     expect(resumeActivity.getByText(/REQ-070:resume-action/i)).toBeInTheDocument();
     expect(resumeActivity.getByText(/REQ-236:one-click-learning-resume/i)).toBeInTheDocument();
+    const assessmentActions = within(screen.getByRole("region", { name: /REQ-237 one-click eligible assessment actions/i }));
+    expect(assessmentActions.getByRole("heading", { name: /eligible assessment actions/i })).toBeInTheDocument();
+    expect(assessmentActions.getByText(eligibleAssessmentActionShortcut.course)).toBeInTheDocument();
+    expect(assessmentActions.getByText(eligibleAssessmentActionShortcut.oneClickBehavior)).toBeInTheDocument();
+    expect(assessmentActions.getByText("REQ-237:eligible-assessment-shortcut")).toBeInTheDocument();
+    expect(assessmentActions.getByText("REQ-237:one-click-assessment-actions")).toBeInTheDocument();
     const paceRecommendations = within(screen.getByRole("region", { name: /REQ-197 pace and next-action recommendations/i }));
     expect(paceRecommendations.getByRole("heading", { name: /pace and next actions/i })).toBeInTheDocument();
     expect(paceRecommendations.getByText("Term pace")).toBeInTheDocument();
@@ -612,8 +620,33 @@ describe("App", () => {
     expect(screen.getAllByText(lastActivityResume.resourceTitle).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: /back to dashboard/i }));
+    fireEvent.click(screen.getByRole("button", { name: /open assessment actions/i }));
+    expect(await screen.findByRole("heading", { name: /^assessments$/i })).toBeInTheDocument();
+    expect(window.location.pathname).toBe(eligibleAssessmentActionShortcut.targetPath);
+    const fullAssessmentCenter = within(screen.getByRole("region", { name: /^REQ-085 assessment center$/i }));
+    expect(fullAssessmentCenter.getByRole("heading", { name: /assessment center/i })).toBeInTheDocument();
+    expect(fullAssessmentCenter.getByRole("region", { name: /REQ-089 objective assessment scheduling/i })).toHaveTextContent(/Linux Foundations/);
+
+    fireEvent.click(screen.getByRole("link", { name: /^Home$/i }));
+    expect(await screen.findByRole("heading", { name: /avery johnson's dashboard/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /open linux foundations/i }));
     expect(await screen.findByRole("heading", { name: /course workspace: linux foundations/i })).toBeInTheDocument();
+  });
+
+  it("defines trace evidence for one-click eligible assessment actions", () => {
+    expect(eligibleAssessmentActionShortcut).toMatchObject({
+      assessmentId: "oa-linux",
+      course: "Linux Foundations",
+      eligibilityStatus: "Eligible",
+      actionLabel: "Open assessment actions",
+      targetPath: "/student/assessments",
+      targetWorkflow: "Objective assessment scheduling"
+    });
+    expect(eligibleAssessmentActionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-237:eligible-assessment-shortcut",
+      "REQ-237:one-click-assessment-actions"
+    ]);
+    expect(eligibleAssessmentActionTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
   });
 
   it("defines trace evidence for continuing from last activity", () => {
