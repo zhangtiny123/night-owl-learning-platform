@@ -462,6 +462,7 @@ class AssessmentResultIngestionView(views.APIView):
 
         attempt = result["attempt"]
         evidence = result["evidence"]
+        coaching_report = result["coaching_report"]
         return Response(
             {
                 "attempt_id": attempt.pk,
@@ -481,6 +482,14 @@ class AssessmentResultIngestionView(views.APIView):
                 else None,
                 "authenticity_method": result["authenticity"]["method"],
                 "authenticity_source": result["authenticity"]["source"],
+                "coaching_report": {
+                    "id": coaching_report.pk,
+                    "summary": coaching_report.summary,
+                    "strengths": coaching_report.strengths,
+                    "next_steps": coaching_report.next_steps,
+                    "trace": coaching_report.trace,
+                    "updated_at": coaching_report.updated_at.isoformat(),
+                },
                 "mastery_trail_entries": len(result["mastery_entries"]),
                 "trace": result["trace"],
             },

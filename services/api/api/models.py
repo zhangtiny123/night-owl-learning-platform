@@ -164,6 +164,23 @@ class AssessmentAttempt(TimestampedModel):
     result_recorded_at = models.DateTimeField(null=True, blank=True)
 
 
+class CoachingReport(TimestampedModel):
+    attempt = models.OneToOneField(
+        AssessmentAttempt,
+        on_delete=models.CASCADE,
+        related_name="coaching_report",
+    )
+    student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name="coaching_reports")
+    result_state = models.CharField(max_length=40, choices=AssessmentAttemptState.choices)
+    summary = models.TextField()
+    strengths = models.JSONField(default=list, blank=True)
+    next_steps = models.JSONField(default=list, blank=True)
+    source_system = models.CharField(max_length=80)
+    source_ref = models.CharField(max_length=160)
+    correlation_id = models.CharField(max_length=120)
+    trace = models.CharField(max_length=80, default="REQ-105:coaching-report-upsert")
+
+
 class Evidence(TimestampedModel):
     student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name="evidence")
     attempt = models.ForeignKey(AssessmentAttempt, on_delete=models.PROTECT, related_name="evidence")

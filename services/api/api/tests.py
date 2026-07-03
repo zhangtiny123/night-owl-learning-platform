@@ -16,6 +16,7 @@ from .models import (
     AuditEvent,
     Competency,
     CompetencyState,
+    CoachingReport,
     Course,
     DegreePlan,
     Evidence,
@@ -688,6 +689,31 @@ class EvidenceReviewTests(TestCase):
         self.assertEqual(mastery_trail[0]["artifact_refs"], ["architecture-diagram.pdf"])
         self.assertEqual(len(mastery_trail[0]["evidence_hash"]), 64)
 
+    def test_evidence_review_exposes_coaching_report_when_available(self):
+        CoachingReport.objects.create(
+            attempt=self.attempt,
+            student=self.student,
+            result_state=AssessmentAttemptState.REVISION_NEEDED,
+            summary="Revise the architecture tradeoff evidence.",
+            strengths=["Document tradeoffs"],
+            next_steps=["Resubmit updated architecture evidence."],
+            source_system="internal-scoring",
+            source_ref="SUB-1042",
+            correlation_id="coaching-report-1042",
+        )
+
+        response = self.client.get(
+            reverse("evidence-review"),
+            headers={"X-Night-Owl-Role": "instructor"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        coaching_report = response.json()["results"][0]["attempt"]["coaching_report"]
+        self.assertEqual(coaching_report["summary"], "Revise the architecture tradeoff evidence.")
+        self.assertEqual(coaching_report["strengths"], ["Document tradeoffs"])
+        self.assertEqual(coaching_report["next_steps"], ["Resubmit updated architecture evidence."])
+        self.assertEqual(coaching_report["trace"], "REQ-105:coaching-report-upsert")
+
     def test_student_cannot_access_evidence_review(self):
         response = self.client.get(
             reverse("evidence-review"),
@@ -790,7 +816,7 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(
             response.json()["trace"],
-            "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;REQ-104:result-metadata-storage",
+            "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;REQ-104:result-metadata-storage;REQ-105:coaching-report-upsert",
         )
         self.assertEqual(response.json()["authenticity_method"], "signed_payload")
         self.assertEqual(
@@ -805,9 +831,16 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(response.json()["attempt_number"], 1)
         self.assertIsNotNone(response.json()["result_recorded_at"])
         self.assertEqual(response.json()["mastery_trail_entries"], 1)
+        self.assertEqual(
+            response.json()["coaching_report"]["trace"],
+            "REQ-105:coaching-report-upsert",
+        )
+        self.assertIn("assessment passed", response.json()["coaching_report"]["summary"])
+        self.assertEqual(response.json()["coaching_report"]["strengths"], ["Document tradeoffs"])
 
         self.attempt.refresh_from_db()
         evidence = Evidence.objects.get(attempt=self.attempt)
+        coaching_report = CoachingReport.objects.get(attempt=self.attempt)
         audit_event = AuditEvent.objects.get(correlation_id="vendor-result-1042")
         mastery_entry = MasteryEvidenceTrailEntry.objects.get(correlation_id="vendor-result-1042")
 
@@ -837,6 +870,14 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(audit_event.new_state["result_status"], "passed")
         self.assertIsNotNone(audit_event.new_state["result_recorded_at"])
         self.assertEqual(audit_event.new_state["authenticity_method"], "signed_payload")
+        self.assertEqual(audit_event.previous_state["coaching_report"], None)
+        self.assertEqual(
+            audit_event.new_state["coaching_report"]["trace"],
+            "REQ-105:coaching-report-upsert",
+        )
+        self.assertEqual(coaching_report.result_state, AssessmentAttemptState.PASSED)
+        self.assertEqual(coaching_report.source_ref, "VENDOR-RESULT-1042")
+        self.assertEqual(coaching_report.correlation_id, "vendor-result-1042")
         self.assertEqual(mastery_entry.source_system, "assessment-vendor")
         self.assertEqual(mastery_entry.artifact_refs, ["architecture-diagram.pdf"])
 
@@ -867,8 +908,58 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(response.json()["authenticity_method"], "secure_api")
         self.assertEqual(response.json()["attempt_state"], AssessmentAttemptState.REVISION_NEEDED)
         self.assertEqual(response.json()["evidence_state"], CompetencyState.REVISION_NEEDED)
+        self.assertIn("needs revision", response.json()["coaching_report"]["summary"])
+        self.assertEqual(response.json()["coaching_report"]["trace"], "REQ-105:coaching-report-upsert")
         self.assertEqual(response.json()["mastery_trail_entries"], 0)
         self.assertFalse(MasteryEvidenceTrailEntry.objects.exists())
+
+    def test_ingestion_updates_existing_coaching_report_for_attempt(self):
+        existing_report = CoachingReport.objects.create(
+            attempt=self.attempt,
+            student=self.student,
+            result_state=AssessmentAttemptState.REVISION_NEEDED,
+            summary="Previous coaching report.",
+            strengths=["Previous strength"],
+            next_steps=["Previous next step"],
+            source_system="internal-scoring",
+            source_ref="OLD-RESULT",
+            correlation_id="old-result",
+        )
+        payload = {
+            "attempt_id": self.attempt.pk,
+            "result_state": "passed",
+            "source_system": "assessment-vendor",
+            "actor_id": "vendor:evaluator-42",
+            "correlation_id": "vendor-result-update",
+            "source_ref": "VENDOR-RESULT-UPDATE",
+            "normalized_score": "91.00",
+            "artifact_refs": ["revised-architecture.pdf"],
+            "rubric_snapshot": {"rubric": "Architecture design task", "score": "passed"},
+        }
+        payload["result_authenticity"] = self.signed_payload_authenticity(payload)
+
+        response = self.client.post(
+            reverse("assessment-result-ingestion"),
+            data=payload,
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "integration"},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        existing_report.refresh_from_db()
+        self.assertEqual(CoachingReport.objects.filter(attempt=self.attempt).count(), 1)
+        self.assertEqual(response.json()["coaching_report"]["id"], existing_report.pk)
+        self.assertEqual(existing_report.result_state, AssessmentAttemptState.PASSED)
+        self.assertEqual(existing_report.source_ref, "VENDOR-RESULT-UPDATE")
+        self.assertEqual(existing_report.correlation_id, "vendor-result-update")
+        self.assertIn("normalized score of 91.00", existing_report.summary)
+
+        audit_event = AuditEvent.objects.get(correlation_id="vendor-result-update")
+        self.assertEqual(audit_event.previous_state["coaching_report"]["source_ref"], "OLD-RESULT")
+        self.assertEqual(
+            audit_event.new_state["coaching_report"]["source_ref"],
+            "VENDOR-RESULT-UPDATE",
+        )
 
     def test_ingests_result_with_trusted_source_metadata(self):
         response = self.client.post(

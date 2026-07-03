@@ -13,6 +13,7 @@ from .models import (
     AuditEvent,
     Competency,
     CompetencyState,
+    CoachingReport,
     Course,
     DegreePlan,
     DegreePlanItem,
@@ -96,8 +97,26 @@ class AssessmentSerializer(serializers.ModelSerializer):
         fields = ["id", "course", "title", "assessment_type", "competencies"]
 
 
+class CoachingReportSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CoachingReport
+        fields = [
+            "id",
+            "result_state",
+            "summary",
+            "strengths",
+            "next_steps",
+            "source_system",
+            "source_ref",
+            "correlation_id",
+            "trace",
+            "updated_at",
+        ]
+
+
 class AssessmentAttemptSerializer(serializers.ModelSerializer):
     assessment = AssessmentSerializer()
+    coaching_report = serializers.SerializerMethodField()
 
     class Meta:
         model = AssessmentAttempt
@@ -111,7 +130,15 @@ class AssessmentAttemptSerializer(serializers.ModelSerializer):
             "raw_result_ref",
             "result_status",
             "result_recorded_at",
+            "coaching_report",
         ]
+
+    def get_coaching_report(self, attempt: AssessmentAttempt) -> dict[str, object] | None:
+        try:
+            report = attempt.coaching_report
+        except CoachingReport.DoesNotExist:
+            return None
+        return CoachingReportSerializer(report).data
 
 
 class MasteryEvidenceTrailEntrySerializer(serializers.ModelSerializer):
@@ -471,6 +498,14 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         evidence.save(update_fields=evidence_update_fields)
         evidence.competencies.set(validated_data["competencies"])
 
+        previous_coaching_report_state = self._coaching_report_state(attempt)
+        coaching_report = self._create_or_update_coaching_report(
+            attempt=attempt,
+            result_state=result_state,
+            source_ref=source_ref,
+            validated_data=validated_data,
+        )
+
         AuditEvent.objects.create(
             actor_id=validated_data["actor_id"],
             subject_id=f"assessment-attempt:{attempt.pk}",
@@ -488,6 +523,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                     previous_result_recorded_at.isoformat() if previous_result_recorded_at else None
                 ),
                 "authenticity_method": previous_authenticity_method,
+                "coaching_report": previous_coaching_report_state,
             },
             new_state={
                 "attempt_state": attempt.state,
@@ -500,8 +536,9 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "result_status": attempt.result_status,
                 "result_recorded_at": attempt.result_recorded_at.isoformat(),
                 "authenticity_method": evidence.authenticity_method,
+                "coaching_report": self._coaching_report_state(attempt),
             },
-            reason="Assessment result ingested after authenticity verification.",
+            reason="Assessment result ingested after authenticity verification and coaching report upsert.",
         )
 
         mastery_entries = []
@@ -518,7 +555,105 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         return {
             "attempt": attempt,
             "evidence": evidence,
+            "coaching_report": coaching_report,
             "mastery_entries": mastery_entries,
             "authenticity": authenticity,
-            "trace": "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;REQ-104:result-metadata-storage",
+            "trace": "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;REQ-104:result-metadata-storage;REQ-105:coaching-report-upsert",
+        }
+
+    def _create_or_update_coaching_report(
+        self,
+        *,
+        attempt: AssessmentAttempt,
+        result_state: str,
+        source_ref: str,
+        validated_data: dict,
+    ) -> CoachingReport:
+        competencies = [competency.title for competency in validated_data["competencies"]]
+        score = validated_data.get("normalized_score")
+        report_fields = self._coaching_report_fields(
+            result_state=result_state,
+            course_title=attempt.assessment.course.title,
+            competencies=competencies,
+            score=str(score) if score is not None else None,
+            artifact_refs=validated_data["artifact_refs"],
+            rubric_snapshot=validated_data["rubric_snapshot"],
+        )
+        report, _created = CoachingReport.objects.update_or_create(
+            attempt=attempt,
+            defaults={
+                "student": attempt.student,
+                "result_state": self.RESULT_TO_ATTEMPT_STATE[result_state],
+                "summary": report_fields["summary"],
+                "strengths": report_fields["strengths"],
+                "next_steps": report_fields["next_steps"],
+                "source_system": validated_data["source_system"],
+                "source_ref": source_ref,
+                "correlation_id": validated_data["correlation_id"],
+                "trace": "REQ-105:coaching-report-upsert",
+            },
+        )
+        return report
+
+    def _coaching_report_fields(
+        self,
+        *,
+        result_state: str,
+        course_title: str,
+        competencies: list[str],
+        score: str | None,
+        artifact_refs: list[str],
+        rubric_snapshot: dict,
+    ) -> dict[str, object]:
+        competency_text = ", ".join(competencies)
+        score_text = f" with a normalized score of {score}" if score else ""
+        artifact_text = " Submitted artifacts were reviewed." if artifact_refs else ""
+        rubric_text = " Rubric evidence is attached." if rubric_snapshot else ""
+
+        if result_state == "passed":
+            return {
+                "summary": (
+                    f"{course_title} assessment passed{score_text}. Demonstrated competencies: "
+                    f"{competency_text}.{artifact_text}{rubric_text}"
+                ),
+                "strengths": competencies,
+                "next_steps": [
+                    "Review the coaching report with your mentor.",
+                    "Archive final artifacts for portfolio evidence.",
+                ],
+            }
+        if result_state == "revision_needed":
+            return {
+                "summary": (
+                    f"{course_title} assessment needs revision{score_text}. Coaching focuses on: "
+                    f"{competency_text}.{artifact_text}{rubric_text}"
+                ),
+                "strengths": competencies,
+                "next_steps": [
+                    "Revise the submission using evaluator coaching.",
+                    "Resubmit updated artifacts when each competency gap is addressed.",
+                ],
+            }
+        return {
+            "summary": (
+                f"{course_title} assessment was not passed{score_text}. Coaching focuses on: "
+                f"{competency_text}.{artifact_text}{rubric_text}"
+            ),
+            "strengths": competencies,
+            "next_steps": [
+                "Meet with mentor or instructor to review the coaching report.",
+                "Prepare remediation evidence before the next attempt.",
+            ],
+        }
+
+    def _coaching_report_state(self, attempt: AssessmentAttempt) -> dict[str, object] | None:
+        report = CoachingReport.objects.filter(attempt=attempt).first()
+        if report is None:
+            return None
+        return {
+            "id": report.pk,
+            "result_state": report.result_state,
+            "source_ref": report.source_ref,
+            "correlation_id": report.correlation_id,
+            "trace": report.trace,
         }
