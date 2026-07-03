@@ -75,6 +75,7 @@ import {
   normalizedThirdPartyContentMetadata,
   portalImplementationDetailTraceEvidence,
   thirdPartyContentMetadataTraceEvidence,
+  vendorToolUnavailableTraceEvidence,
   verifyCoursewarePlatformUpgrade
 } from "./data/learningContentGateway";
 import { canonicalObservableDomains, isCanonicalEventType } from "./events/canonicalEvents";
@@ -899,6 +900,18 @@ describe("App", () => {
       placement: "resource-card",
       displayLabel: "Launch learning activity",
       url: "https://tools.example/resource/incident-scenario",
+      availability: {
+        status: "unavailable",
+        studentStatus: "Tool temporarily unavailable",
+        studentMessage: "The incident response scenario is temporarily unavailable. Your course progress is saved, and you can continue with other materials while support checks access.",
+        supportOptions: [
+          "Review the Identity and access control guide while access is restored.",
+          "Open a student support case for the security lab.",
+          "Message the course instructor if this blocks assessment preparation."
+        ],
+        safeRequestRef: "support-ref:D320-incident-scenario",
+        retryAfter: "Check again in 15 minutes"
+      },
       contextClaims: {
         courseId: "security",
         resourceId: "incident-scenario",
@@ -1018,6 +1031,47 @@ describe("App", () => {
     fireEvent.click(materials.getAllByRole("button", { name: /open materials/i })[1]);
     expect(await screen.findByRole("heading", { name: /course workspace: linux foundations/i })).toBeInTheDocument();
     expect(window.location.pathname).toBe("/student/courses/linux-foundations");
+  });
+
+  it("shows student-facing status and support options when vendor tools are unavailable for REQ-083", async () => {
+    expect(vendorToolUnavailableTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-083:student-facing-tool-status",
+      "REQ-083:support-options"
+    ]);
+    const securityOutline = normalizedLearningContentGateway.getCourseOutline("security");
+    const incidentScenario = securityOutline.sections[0].units[0].resources.find((resource) => resource.id === "incident-scenario");
+
+    expect(securityOutline.launch.availability.status).toBe("unavailable");
+    expect(securityOutline.launch.availability.supportOptions.length).toBeGreaterThan(0);
+    expect(incidentScenario?.launch.availability.status).toBe("unavailable");
+
+    window.history.pushState({}, "", "/student/content-gateway");
+    render(<App />);
+
+    const materials = within(screen.getByRole("region", { name: /gateway course materials/i }));
+    const securityCourse = within(materials.getByText("Managing Cloud Security").closest("article") as HTMLElement);
+    expect(securityCourse.getByText("Support options shown in workspace")).toBeInTheDocument();
+    expect(securityCourse.getByText("Student support status")).toBeInTheDocument();
+
+    fireEvent.click(securityCourse.getByRole("button", { name: /open materials/i }));
+    expect(await screen.findByRole("heading", { name: /course workspace: managing cloud security/i })).toBeInTheDocument();
+
+    const statusAlert = within(screen.getByRole("status", { name: /REQ-083 unavailable vendor tool status/i }));
+    expect(statusAlert.getByRole("heading", { name: /learning tool temporarily unavailable/i })).toBeInTheDocument();
+    expect(statusAlert.getByText(/dashboard and course progress remain available/i)).toBeInTheDocument();
+    expect(statusAlert.getByText(/open a student support case for learning tool access/i)).toBeInTheDocument();
+    expect(statusAlert.getByText(/support reference support-ref:D320-course-launch/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /tool unavailable/i })).toBeDisabled();
+
+    const support = within(screen.getByRole("region", { name: /REQ-083 unavailable vendor tool support/i }));
+    expect(support.getByRole("heading", { name: /unavailable learning tool support/i })).toBeInTheDocument();
+    expect(support.getByText(/without exposing provider identifiers/i)).toBeInTheDocument();
+    expect(support.getByText(/review the Identity and access control guide while access is restored/i)).toBeInTheDocument();
+    expect(support.getByText(/message the course instructor if this blocks assessment preparation/i)).toBeInTheDocument();
+    expect(support.getByText("REQ-083:student-facing-tool-status")).toBeInTheDocument();
+    expect(support.getByText("REQ-083:support-options")).toBeInTheDocument();
+    expect(screen.getAllByText(/incident response scenario is temporarily unavailable/i).length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText("tool-course:cloud-security-lab:D320")).not.toBeInTheDocument();
   });
 
   it("emits learning events for course, unit, resource, and practice activity workflows for REQ-073", async () => {

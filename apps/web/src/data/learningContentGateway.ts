@@ -18,6 +18,14 @@ export type ExternalToolLaunch = {
   placement: "course-workspace" | "resource-card";
   displayLabel: string;
   url: string;
+  availability: {
+    status: "available" | "unavailable";
+    studentStatus: string;
+    studentMessage: string;
+    supportOptions: string[];
+    safeRequestRef?: string;
+    retryAfter?: string;
+  };
   contextClaims: {
     courseId: string;
     resourceId?: string;
@@ -127,6 +135,7 @@ function createLaunch(input: {
   placement: ExternalToolLaunch["placement"];
   displayLabel: string;
   url: string;
+  availability?: Partial<ExternalToolLaunch["availability"]>;
 }): ExternalToolLaunch {
   return {
     launchId: `${input.launchType}:${input.courseId}:${input.resourceId ?? input.targetType}`,
@@ -135,6 +144,14 @@ function createLaunch(input: {
     placement: input.placement,
     displayLabel: input.displayLabel,
     url: input.url,
+    availability: {
+      status: input.availability?.status ?? "available",
+      studentStatus: input.availability?.studentStatus ?? "Ready",
+      studentMessage: input.availability?.studentMessage ?? "This learning activity is ready to open.",
+      supportOptions: input.availability?.supportOptions ?? ["Try opening the activity again.", "Contact student support if the activity still will not open."],
+      safeRequestRef: input.availability?.safeRequestRef,
+      retryAfter: input.availability?.retryAfter
+    },
     contextClaims: {
       courseId: input.courseId,
       resourceId: input.resourceId,
@@ -149,8 +166,12 @@ function createLaunch(input: {
   };
 }
 
-function createResource(input: Omit<LearningResource, "launch"> & { courseId: string; launchType?: ExternalToolLaunch["launchType"] }): LearningResource {
-  const { courseId, launchType = "deep-link", ...resource } = input;
+function createResource(input: Omit<LearningResource, "launch"> & {
+  availability?: Partial<ExternalToolLaunch["availability"]>;
+  courseId: string;
+  launchType?: ExternalToolLaunch["launchType"];
+}): LearningResource {
+  const { availability, courseId, launchType = "deep-link", ...resource } = input;
 
   return {
     ...resource,
@@ -161,7 +182,8 @@ function createResource(input: Omit<LearningResource, "launch"> & { courseId: st
       targetType: "resource",
       placement: "resource-card",
       displayLabel: "Launch learning activity",
-      url: resource.url
+      url: resource.url,
+      availability
     })
   };
 }
@@ -264,7 +286,15 @@ const openEdxCourseware: Record<string, CourseOutline> = {
       targetType: "course",
       placement: "course-workspace",
       displayLabel: "Launch external activity",
-      url: "https://tools.example/launch/cloud-security-lab/D320"
+      url: "https://tools.example/launch/cloud-security-lab/D320",
+      availability: {
+        status: "unavailable",
+        studentStatus: "Learning tool temporarily unavailable",
+        studentMessage: "The cloud security lab is temporarily unavailable. Your dashboard and course progress remain available while support works on access.",
+        supportOptions: ["Continue with available readings in this course.", "Open a student support case for learning tool access.", "Contact your mentor if this outage affects a due date."],
+        safeRequestRef: "support-ref:D320-course-launch",
+        retryAfter: "Check again in 15 minutes"
+      }
     }),
     sections: [
       {
@@ -278,7 +308,25 @@ const openEdxCourseware: Record<string, CourseOutline> = {
             completion: "not_started",
             resources: [
               createResource({ courseId: "security", launchType: "lti-1.3", id: "iam-reading", providerResourceKey: "tool-resource:cloud-security-lab:iam-reading", title: "Identity and access control guide", type: "Reading", url: "https://tools.example/resource/iam-reading", completion: "not_started", competencies: ["Apply least privilege"] }),
-              createResource({ courseId: "security", launchType: "lti-1.3", id: "incident-scenario", providerResourceKey: "tool-resource:cloud-security-lab:incident-scenario", title: "Incident response scenario", type: "Practice", url: "https://tools.example/resource/incident-scenario", completion: "not_started", competencies: ["Monitor incidents"] })
+              createResource({
+                availability: {
+                  status: "unavailable",
+                  studentStatus: "Tool temporarily unavailable",
+                  studentMessage: "The incident response scenario is temporarily unavailable. Your course progress is saved, and you can continue with other materials while support checks access.",
+                  supportOptions: ["Review the Identity and access control guide while access is restored.", "Open a student support case for the security lab.", "Message the course instructor if this blocks assessment preparation."],
+                  safeRequestRef: "support-ref:D320-incident-scenario",
+                  retryAfter: "Check again in 15 minutes"
+                },
+                courseId: "security",
+                launchType: "lti-1.3",
+                id: "incident-scenario",
+                providerResourceKey: "tool-resource:cloud-security-lab:incident-scenario",
+                title: "Incident response scenario",
+                type: "Practice",
+                url: "https://tools.example/resource/incident-scenario",
+                completion: "not_started",
+                competencies: ["Monitor incidents"]
+              })
             ]
           }
         ]
@@ -584,5 +632,18 @@ export const coursewarePlatformUpgradeTraceEvidence = [
     capability: "Portal rewrite avoided",
     evidence: "Courseware platform upgrades are checked through normalized outline, metadata, competency, and launch contracts, with portalRewriteRequired fixed to false.",
     trace: "REQ-082:no-major-portal-rewrite"
+  }
+];
+
+export const vendorToolUnavailableTraceEvidence = [
+  {
+    capability: "Student-facing unavailable status",
+    evidence: "Unavailable learning-tool launches carry a learner-safe status, message, retry guidance, and support reference in the normalized launch contract before rendering.",
+    trace: "REQ-083:student-facing-tool-status"
+  },
+  {
+    capability: "Support options for unavailable tools",
+    evidence: "Course workspaces render alternate learning actions, student support case guidance, and mentor or instructor escalation options when a vendor tool launch is unavailable.",
+    trace: "REQ-083:support-options"
   }
 ];

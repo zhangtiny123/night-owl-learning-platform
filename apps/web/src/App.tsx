@@ -45,6 +45,7 @@ import {
   normalizedLearningContentGateway,
   portalImplementationDetailTraceEvidence,
   thirdPartyContentMetadataTraceEvidence,
+  vendorToolUnavailableTraceEvidence,
   verifyCoursewarePlatformUpgrade,
   type CourseOutline,
   type LearningResource,
@@ -255,8 +256,8 @@ const roleAssignments = [
 type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info";
 
 function statusTone(status: string): BadgeTone {
-  if (["Active", "Approved", "Completed", "Demonstrated", "Enabled", "Passed", "On track", "Published", "Ready", "Ready for Assessment", "Resolved"].includes(status)) return "success";
-  if (["Blocked", "Denied", "Disabled", "Needs outreach", "Not Demonstrated", "Revision Needed"].includes(status)) return "danger";
+  if (["Active", "Approved", "Available", "Completed", "Demonstrated", "Enabled", "Passed", "On track", "Published", "Ready", "Ready for Assessment", "Resolved"].includes(status)) return "success";
+  if (["Blocked", "Denied", "Disabled", "Needs outreach", "Not Demonstrated", "Revision Needed", "Unavailable"].includes(status)) return "danger";
   if (["Appealed", "Assessment in Progress", "Attempted", "Draft", "In Review", "Needs Review", "Open", "Pending", "Planned", "Ready for Evaluation", "Review", "Scheduled", "Submitted", "Testing", "Under Review"].includes(status)) return "warning";
   if (["Learning", "Not Started", "Waived"].includes(status)) return "neutral";
   return "info";
@@ -919,19 +920,24 @@ function LearningContentGatewayScreen({ onNavigate }: { onNavigate: (path: strin
     const outline = normalizedLearningContentGateway.getCourseOutline(course.id);
     const units = outline.sections.flatMap((section) => section.units);
     const resources = units.flatMap((unit) => unit.resources);
+    const unavailableLaunchCount = [outline.launch, ...resources.map((resource) => resource.launch)]
+      .filter((launch) => launch.availability.status === "unavailable").length;
 
     return {
       course,
-      launchState: outline.sections.length > 0 ? "Ready" : "No materials",
+      launchState: unavailableLaunchCount > 0 ? "Support available" : outline.sections.length > 0 ? "Ready" : "No materials",
+      launchTone: unavailableLaunchCount > 0 ? "warning" as const : "success" as const,
       launchType: formatLaunchType(outline.launch.launchType),
       learningSourceLabel: getLearningSourceLabel(outline),
       resourceCount: resources.length,
       sectionCount: outline.sections.length,
+      unavailableLaunchCount,
       unitCount: units.length
     };
   });
   const totalResources = gatewayCourses.reduce((sum, item) => sum + item.resourceCount, 0);
-  const readyCourses = gatewayCourses.filter((item) => item.launchState === "Ready").length;
+  const readyCourses = gatewayCourses.filter((item) => item.unavailableLaunchCount === 0 && item.launchState === "Ready").length;
+  const supportNeededCourses = gatewayCourses.filter((item) => item.unavailableLaunchCount > 0).length;
 
   return (
     <>
@@ -947,12 +953,13 @@ function LearningContentGatewayScreen({ onNavigate }: { onNavigate: (path: strin
               </p>
             </div>
           </div>
-          <Badge tone="success">{readyCourses} courses ready</Badge>
+          <Badge tone={supportNeededCourses > 0 ? "warning" : "success"}>{readyCourses} ready / {supportNeededCourses} support status</Badge>
         </div>
         <dl className="mt-5 grid gap-3 md:grid-cols-3">
           <DashboardMetric label="Gateway courses" value={`${gatewayCourses.length}`} detail="Current term content entries" />
           <DashboardMetric label="Learning resources" value={`${totalResources}`} detail="Readings, labs, videos, rubrics, and practice" />
           <DashboardMetric label="Content boundary" value="Provider-neutral" detail="LTI/deep links stay inside the gateway" />
+          <DashboardMetric label="Tool support status" value={`${supportNeededCourses}`} detail="Courses with student-facing support guidance" />
         </dl>
       </section>
 
@@ -996,7 +1003,12 @@ function LearningContentGatewayScreen({ onNavigate }: { onNavigate: (path: strin
                   </div>
                   <div className="rounded-md border border-border p-3">
                     <dt className="text-muted-foreground">Launch status</dt>
-                    <dd className="mt-1 font-semibold">{item.launchState}</dd>
+                    <dd className="mt-1 flex flex-col gap-1 font-semibold">
+                      <span>{item.launchState}</span>
+                      {item.unavailableLaunchCount > 0 ? (
+                        <span className="text-xs font-normal text-muted-foreground">Support options shown in workspace</span>
+                      ) : null}
+                    </dd>
                   </div>
                 </dl>
               </div>
@@ -1005,6 +1017,9 @@ function LearningContentGatewayScreen({ onNavigate }: { onNavigate: (path: strin
                   <p className="text-sm font-semibold">Workspace action</p>
                   <p className="mt-1 text-sm text-muted-foreground">{item.course.assessmentStatus} assessment state</p>
                   <p className="mt-2 text-xs text-muted-foreground">{item.launchType} launch ready</p>
+                  {item.unavailableLaunchCount > 0 ? (
+                    <Badge tone={item.launchTone}>Student support status</Badge>
+                  ) : null}
                 </div>
                 <Button onClick={() => onNavigate(`/student/courses/${item.course.id}`)} variant="secondary">
                   <BookOpen size={16} aria-hidden="true" />Open materials
@@ -2059,6 +2074,8 @@ function StudentCourseWorkspace({
   const launchValidationCount = externalLaunches.filter((launch) =>
     launch.validation.signedLaunch && launch.validation.contextBound && launch.validation.returnUrlAllowed
   ).length;
+  const unavailableLaunches = [outline.launch, ...externalLaunches].filter((launch) => launch.availability.status === "unavailable");
+  const courseLaunchUnavailable = outline.launch.availability.status === "unavailable";
   const emitUnitEvent = (
     eventType: Extract<LearningActivityEventType, "learning_unit.started" | "learning_unit.completed">,
     unit: LearningUnit,
@@ -2116,10 +2133,32 @@ function StudentCourseWorkspace({
         </div>
         <div className="mt-5 flex flex-wrap gap-2 text-sm">
           <Badge tone="info">Learning source: {learningSourceLabel}</Badge>
-          <Badge tone="neutral">Course materials ready</Badge>
+          <Badge tone={courseLaunchUnavailable ? "warning" : "neutral"}>
+            {courseLaunchUnavailable ? outline.launch.availability.studentStatus : "Course materials ready"}
+          </Badge>
           <Badge tone="neutral">Progress synced</Badge>
         </div>
       </Panel>
+      {unavailableLaunches.length > 0 ? (
+        <Alert aria-label="REQ-083 unavailable vendor tool status" tone="warning">
+          <div className="flex gap-3">
+            <WifiOff className="mt-1 shrink-0 text-warning" aria-hidden="true" />
+            <div>
+              <h2 className="text-lg font-bold">Learning tool temporarily unavailable</h2>
+              <p className="text-sm text-foreground">{outline.launch.availability.studentMessage}</p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {outline.launch.availability.supportOptions.map((option) => (
+                  <div className="rounded-md border border-border bg-card p-3 text-sm" key={option}>{option}</div>
+                ))}
+              </div>
+              <p className="mt-3 text-xs text-muted-foreground">
+                {outline.launch.availability.retryAfter}
+                {outline.launch.availability.safeRequestRef ? ` - Support reference ${outline.launch.availability.safeRequestRef}` : ""}
+              </p>
+            </div>
+          </div>
+        </Alert>
+      ) : null}
       <section className="rounded-md border border-border p-4" aria-label="REQ-074 normalized course-content API">
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div>
@@ -2243,7 +2282,9 @@ function StudentCourseWorkspace({
                     {formatLaunchType(launch.launchType)} {launch.targetType} launch from {launch.placement.replace("-", " ")}.
                   </p>
                 </div>
-                <Badge tone="success">Validated</Badge>
+                <Badge tone={launch.availability.status === "unavailable" ? "warning" : "success"}>
+                  {launch.availability.status === "unavailable" ? "Support available" : "Validated"}
+                </Badge>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
                 Learner context: {launch.contextClaims.courseId}{launch.contextClaims.resourceId ? ` / ${launch.contextClaims.resourceId}` : ""} / {launch.contextClaims.role}
@@ -2261,6 +2302,53 @@ function StudentCourseWorkspace({
           ))}
         </div>
       </section>
+      {unavailableLaunches.length > 0 ? (
+        <section className="rounded-md border border-border p-4" aria-label="REQ-083 unavailable vendor tool support">
+          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+            <div>
+              <h2 className="text-xl font-bold">Unavailable learning tool support</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Unavailable launches keep progress visible, explain the current status, and give support options without exposing provider identifiers.
+              </p>
+            </div>
+            <Badge tone="warning">{unavailableLaunches.length} support status</Badge>
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            {unavailableLaunches.map((launch) => (
+              <div className="rounded-md border border-border p-3" key={launch.launchId}>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <p className="font-semibold">{launch.availability.studentStatus}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{launch.availability.studentMessage}</p>
+                  </div>
+                  <Badge tone="warning">Support available</Badge>
+                </div>
+                <ul className="mt-3 space-y-2 text-sm">
+                  {launch.availability.supportOptions.map((option) => (
+                    <li className="flex gap-2" key={option}>
+                      <LifeBuoy className="mt-0.5 shrink-0 text-primary" size={16} aria-hidden="true" />
+                      <span>{option}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  {launch.availability.retryAfter}
+                  {launch.availability.safeRequestRef ? ` - Support reference ${launch.availability.safeRequestRef}` : ""}
+                </p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            {vendorToolUnavailableTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border p-3" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
       <section className="rounded-md border border-border p-4" aria-label="REQ-082 courseware platform upgrade compatibility">
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div>
@@ -2415,12 +2503,18 @@ function StudentCourseWorkspace({
               <h2 className="text-xl font-bold">Learning resources</h2>
               <p className="text-sm text-muted-foreground">Course sections, units, resources, and completion status are shown in learner-facing terms.</p>
             </div>
-            <a
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              href={outline.launchUrl}
-            >
-              <ExternalLink size={16} aria-hidden="true" />Open courseware
-            </a>
+            {courseLaunchUnavailable ? (
+              <Button disabled variant="secondary">
+                <WifiOff size={16} aria-hidden="true" />Tool unavailable
+              </Button>
+            ) : (
+              <a
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                href={outline.launchUrl}
+              >
+                <ExternalLink size={16} aria-hidden="true" />Open courseware
+              </a>
+            )}
           </div>
           <div className="mt-4 space-y-4">
             {outline.sections.map((section) => (
@@ -2451,14 +2545,22 @@ function StudentCourseWorkspace({
                           <li className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between" key={resource.id}>
                             <span className="flex flex-col gap-1">
                               <span className="flex items-center gap-2"><FileText size={16} aria-hidden="true" />{resource.title}</span>
-                              <span className="text-xs text-muted-foreground">{resource.type} resource available in course materials</span>
+                              <span className="text-xs text-muted-foreground">
+                                {resource.launch.availability.status === "unavailable"
+                                  ? resource.launch.availability.studentMessage
+                                  : `${resource.type} resource available in course materials`}
+                              </span>
                             </span>
                             <span className="flex flex-wrap items-center gap-2">
                               <Badge tone={completionTone(resource.completion)}>{resource.type}</Badge>
-                              <Button className="min-h-8 px-2 py-1 text-xs" onClick={() => emitResourceViewed(resource, unit)} variant="ghost">
-                                <ExternalLink size={14} aria-hidden="true" />View resource
-                              </Button>
-                              {resource.type === "Practice" ? (
+                              {resource.launch.availability.status === "unavailable" ? (
+                                <Badge tone="warning">{resource.launch.availability.studentStatus}</Badge>
+                              ) : (
+                                <Button className="min-h-8 px-2 py-1 text-xs" onClick={() => emitResourceViewed(resource, unit)} variant="ghost">
+                                  <ExternalLink size={14} aria-hidden="true" />View resource
+                                </Button>
+                              )}
+                              {resource.type === "Practice" && resource.launch.availability.status === "available" ? (
                                 <Button className="min-h-8 px-2 py-1 text-xs" onClick={() => emitPracticeAttempted(resource, unit)} variant="ghost">
                                   <ListChecks size={14} aria-hidden="true" />Attempt practice
                                 </Button>
