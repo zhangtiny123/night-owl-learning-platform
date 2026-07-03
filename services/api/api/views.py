@@ -455,7 +455,7 @@ class EvidenceReviewListView(generics.ListAPIView):
 class AssessmentResultIngestionView(views.APIView):
     def post(self, request):
         _enforce_any_role_scope(request, {"integration"})
-        serializer = AssessmentResultIngestionSerializer(data=request.data)
+        serializer = AssessmentResultIngestionSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
             result = serializer.save()
@@ -470,6 +470,8 @@ class AssessmentResultIngestionView(views.APIView):
                 "evidence_state": evidence.state,
                 "source_ref": evidence.source_ref,
                 "result_source": attempt.result_source,
+                "authenticity_method": result["authenticity"]["method"],
+                "authenticity_source": result["authenticity"]["source"],
                 "mastery_trail_entries": len(result["mastery_entries"]),
                 "trace": result["trace"],
             },

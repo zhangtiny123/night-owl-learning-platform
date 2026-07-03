@@ -167,6 +167,10 @@ class Evidence(TimestampedModel):
     competencies = models.ManyToManyField(Competency, related_name="evidence")
     state = models.CharField(max_length=40, choices=CompetencyState.choices)
     source_ref = models.CharField(max_length=160)
+    authenticity_method = models.CharField(max_length=40, blank=True)
+    authenticity_source = models.CharField(max_length=160, blank=True)
+    authenticity_verified_at = models.DateTimeField(null=True, blank=True)
+    authenticity_details = models.JSONField(default=dict, blank=True)
 
 
 class ImmutableEvidenceTrailQuerySet(models.QuerySet):

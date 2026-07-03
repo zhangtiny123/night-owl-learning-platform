@@ -1,3 +1,9 @@
+import hashlib
+import hmac
+import json
+
+from django.conf import settings
+from django.utils import timezone
 from rest_framework import serializers
 
 from .models import (
@@ -133,6 +139,10 @@ class EvidenceReviewSerializer(serializers.ModelSerializer):
             "competencies",
             "state",
             "source_ref",
+            "authenticity_method",
+            "authenticity_source",
+            "authenticity_verified_at",
+            "authenticity_details",
             "activity",
             "mastery_trail",
             "updated_at",
@@ -184,6 +194,23 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         "revision_needed": CompetencyState.REVISION_NEEDED,
     }
     ALLOWED_SOURCE_SYSTEMS = {"assessment-vendor", "internal-scoring"}
+    TRUSTED_METADATA_ISSUERS = {
+        "assessment-vendor": "assessment-vendor-results-api",
+        "internal-scoring": "night-owl-internal-scoring",
+    }
+    TRUSTED_TRANSPORT_HEADERS = {"mtls", "private-service-network"}
+    SIGNED_PAYLOAD_FIELDS = (
+        "attempt_id",
+        "result_state",
+        "source_system",
+        "actor_id",
+        "correlation_id",
+        "source_ref",
+        "normalized_score",
+        "competency_keys",
+        "artifact_refs",
+        "rubric_snapshot",
+    )
 
     attempt_id = serializers.IntegerField()
     result_state = serializers.ChoiceField(choices=RESULT_TO_ATTEMPT_STATE.keys())
@@ -203,6 +230,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         default=list,
     )
     rubric_snapshot = serializers.DictField(required=False, default=dict)
+    result_authenticity = serializers.DictField()
 
     def validate_attempt_id(self, attempt_id):
         try:
@@ -250,7 +278,121 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             )
 
         attrs["competencies"] = competencies
+        attrs["authenticity"] = self._verify_result_authenticity(attrs)
         return attrs
+
+    def _verify_result_authenticity(self, attrs) -> dict[str, object]:
+        authenticity = attrs["result_authenticity"]
+        method = authenticity.get("method")
+        if method == "signed_payload":
+            return self._verify_signed_payload(attrs, authenticity)
+        if method == "secure_api":
+            return self._verify_secure_api(attrs, authenticity)
+        if method == "trusted_source_metadata":
+            return self._verify_trusted_source_metadata(attrs, authenticity)
+
+        raise serializers.ValidationError(
+            {
+                "result_authenticity": (
+                    "Use method signed_payload, secure_api, or trusted_source_metadata."
+                )
+            }
+        )
+
+    def _verify_signed_payload(self, attrs, authenticity: dict) -> dict[str, object]:
+        source_system = attrs["source_system"]
+        key_id = authenticity.get("key_id")
+        signature = authenticity.get("signature")
+        signing_keys = getattr(settings, "ASSESSMENT_RESULT_SIGNING_KEYS", {})
+        secret = signing_keys.get(source_system, {}).get(key_id)
+        if not key_id or not signature or not secret:
+            raise serializers.ValidationError(
+                {
+                    "result_authenticity": (
+                        "Signed payload authenticity requires a trusted key_id and signature."
+                    )
+                }
+            )
+
+        expected_signature = hmac.new(
+            secret.encode(),
+            self._canonical_signed_payload().encode(),
+            hashlib.sha256,
+        ).hexdigest()
+        if not hmac.compare_digest(signature, expected_signature):
+            raise serializers.ValidationError(
+                {"result_authenticity": "Signed payload signature is invalid."}
+            )
+
+        return {
+            "method": "signed_payload",
+            "source": f"{source_system}:{key_id}",
+            "details": {
+                "key_id": key_id,
+                "signature_algorithm": "hmac-sha256",
+                "trace": "REQ-103:signed-payload-authenticity",
+            },
+        }
+
+    def _verify_secure_api(self, attrs, authenticity: dict) -> dict[str, object]:
+        request = self.context.get("request")
+        trusted_transport = ""
+        if request is not None:
+            trusted_transport = request.headers.get("X-Night-Owl-Trusted-Transport", "").lower()
+
+        has_trusted_request = request is not None and (
+            request.is_secure() or trusted_transport in self.TRUSTED_TRANSPORT_HEADERS
+        )
+        if not has_trusted_request:
+            raise serializers.ValidationError(
+                {
+                    "result_authenticity": (
+                        "Secure API authenticity requires TLS or trusted service transport."
+                    )
+                }
+            )
+
+        return {
+            "method": "secure_api",
+            "source": attrs["source_system"],
+            "details": {
+                "transport": trusted_transport or "tls",
+                "asserted_by": authenticity.get("asserted_by", "night-owl-api-gateway"),
+                "trace": "REQ-103:secure-api-authenticity",
+            },
+        }
+
+    def _verify_trusted_source_metadata(self, attrs, authenticity: dict) -> dict[str, object]:
+        source_system = attrs["source_system"]
+        metadata = authenticity.get("source_metadata") or {}
+        expected_issuer = self.TRUSTED_METADATA_ISSUERS[source_system]
+        metadata_matches_source = (
+            metadata.get("issuer") == expected_issuer
+            and metadata.get("source_result_id") == attrs["correlation_id"]
+        )
+        if not metadata_matches_source:
+            raise serializers.ValidationError(
+                {"result_authenticity": "Trusted source metadata does not match the result source."}
+            )
+
+        return {
+            "method": "trusted_source_metadata",
+            "source": metadata["issuer"],
+            "details": {
+                "issuer": metadata["issuer"],
+                "source_result_id": metadata["source_result_id"],
+                "verified_claims": metadata.get("verified_claims", []),
+                "trace": "REQ-103:trusted-source-metadata-authenticity",
+            },
+        }
+
+    def _canonical_signed_payload(self) -> str:
+        payload = {
+            field: self.initial_data[field]
+            for field in self.SIGNED_PAYLOAD_FIELDS
+            if field in self.initial_data
+        }
+        return json.dumps(payload, sort_keys=True, separators=(",", ":"))
 
     def create(self, validated_data):
         attempt = validated_data["attempt_id"]
@@ -260,6 +402,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         result_state = validated_data["result_state"]
         evidence_state = self.RESULT_TO_COMPETENCY_STATE[result_state]
         source_ref = validated_data.get("source_ref") or f"assessment-result:{attempt.pk}"
+        authenticity = validated_data["authenticity"]
 
         attempt.state = self.RESULT_TO_ATTEMPT_STATE[result_state]
         attempt.result_source = validated_data["source_system"]
@@ -269,6 +412,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
 
         evidence = attempt.evidence.order_by("created_at").first()
         previous_evidence_state = evidence.state if evidence else None
+        previous_authenticity_method = evidence.authenticity_method if evidence else None
         if evidence is None:
             evidence = Evidence(
                 attempt=attempt,
@@ -279,8 +423,23 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         evidence.student = attempt.student
         evidence.state = evidence_state
         evidence.source_ref = source_ref
+        evidence.authenticity_method = authenticity["method"]
+        evidence.authenticity_source = authenticity["source"]
+        evidence.authenticity_verified_at = timezone.now()
+        evidence.authenticity_details = authenticity["details"]
         evidence_update_fields = (
-            None if evidence.pk is None else ["student", "state", "source_ref", "updated_at"]
+            None
+            if evidence.pk is None
+            else [
+                "student",
+                "state",
+                "source_ref",
+                "authenticity_method",
+                "authenticity_source",
+                "authenticity_verified_at",
+                "authenticity_details",
+                "updated_at",
+            ]
         )
         evidence.save(update_fields=evidence_update_fields)
         evidence.competencies.set(validated_data["competencies"])
@@ -296,6 +455,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "evidence_state": previous_evidence_state,
                 "normalized_score": str(previous_score) if previous_score is not None else None,
                 "result_source": previous_source,
+                "authenticity_method": previous_authenticity_method,
             },
             new_state={
                 "attempt_state": attempt.state,
@@ -304,8 +464,9 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                     str(attempt.normalized_score) if attempt.normalized_score is not None else None
                 ),
                 "result_source": attempt.result_source,
+                "authenticity_method": evidence.authenticity_method,
             },
-            reason="Assessment result ingested from vendor or internal scoring system.",
+            reason="Assessment result ingested after authenticity verification.",
         )
 
         mastery_entries = []
@@ -323,5 +484,6 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "attempt": attempt,
             "evidence": evidence,
             "mastery_entries": mastery_entries,
-            "trace": "REQ-102:assessment-result-ingestion",
+            "authenticity": authenticity,
+            "trace": "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity",
         }

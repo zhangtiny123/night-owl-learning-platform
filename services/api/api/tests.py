@@ -1,6 +1,11 @@
+import hashlib
+import hmac
+import json
+
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -692,7 +697,27 @@ class EvidenceReviewTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
 
+@override_settings(
+    ASSESSMENT_RESULT_SIGNING_KEYS={
+        "assessment-vendor": {
+            "vendor-results-v1": "test-assessment-vendor-results-key",
+        },
+    }
+)
 class AssessmentResultIngestionTests(TestCase):
+    SIGNED_PAYLOAD_FIELDS = (
+        "attempt_id",
+        "result_state",
+        "source_system",
+        "actor_id",
+        "correlation_id",
+        "source_ref",
+        "normalized_score",
+        "competency_keys",
+        "artifact_refs",
+        "rubric_snapshot",
+    )
+
     def setUp(self):
         self.user = get_user_model().objects.create_user(
             username="avery-result",
@@ -723,26 +748,55 @@ class AssessmentResultIngestionTests(TestCase):
             attempt_number=1,
         )
 
+    def signed_payload_authenticity(self, payload, key_id="vendor-results-v1"):
+        canonical_payload = {
+            field: payload[field]
+            for field in self.SIGNED_PAYLOAD_FIELDS
+            if field in payload
+        }
+        encoded_payload = json.dumps(
+            canonical_payload,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode()
+        secret = settings.ASSESSMENT_RESULT_SIGNING_KEYS[payload["source_system"]][key_id].encode()
+        return {
+            "method": "signed_payload",
+            "key_id": key_id,
+            "signature": hmac.new(secret, encoded_payload, hashlib.sha256).hexdigest(),
+        }
+
     def test_ingests_vendor_passed_assessment_result(self):
+        payload = {
+            "attempt_id": self.attempt.pk,
+            "result_state": "passed",
+            "source_system": "assessment-vendor",
+            "actor_id": "vendor:evaluator-42",
+            "correlation_id": "vendor-result-1042",
+            "source_ref": "VENDOR-RESULT-1042",
+            "normalized_score": "87.50",
+            "artifact_refs": ["architecture-diagram.pdf"],
+            "rubric_snapshot": {"rubric": "Architecture design task", "score": "passed"},
+        }
+        payload["result_authenticity"] = self.signed_payload_authenticity(payload)
+
         response = self.client.post(
             reverse("assessment-result-ingestion"),
-            data={
-                "attempt_id": self.attempt.pk,
-                "result_state": "passed",
-                "source_system": "assessment-vendor",
-                "actor_id": "vendor:evaluator-42",
-                "correlation_id": "vendor-result-1042",
-                "source_ref": "VENDOR-RESULT-1042",
-                "normalized_score": "87.50",
-                "artifact_refs": ["architecture-diagram.pdf"],
-                "rubric_snapshot": {"rubric": "Architecture design task", "score": "passed"},
-            },
+            data=payload,
             content_type="application/json",
             headers={"X-Night-Owl-Role": "integration"},
         )
 
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.json()["trace"], "REQ-102:assessment-result-ingestion")
+        self.assertEqual(
+            response.json()["trace"],
+            "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity",
+        )
+        self.assertEqual(response.json()["authenticity_method"], "signed_payload")
+        self.assertEqual(
+            response.json()["authenticity_source"],
+            "assessment-vendor:vendor-results-v1",
+        )
         self.assertEqual(response.json()["attempt_state"], AssessmentAttemptState.PASSED)
         self.assertEqual(response.json()["evidence_state"], CompetencyState.DEMONSTRATED)
         self.assertEqual(response.json()["mastery_trail_entries"], 1)
@@ -757,6 +811,11 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(str(self.attempt.normalized_score), "87.50")
         self.assertEqual(evidence.state, CompetencyState.DEMONSTRATED)
         self.assertEqual(evidence.source_ref, "VENDOR-RESULT-1042")
+        self.assertEqual(evidence.authenticity_method, "signed_payload")
+        self.assertEqual(
+            evidence.authenticity_details["trace"],
+            "REQ-103:signed-payload-authenticity",
+        )
         self.assertEqual(list(evidence.competencies.all()), [self.competency])
         self.assertEqual(audit_event.action, "assessment.result.ingested")
         self.assertEqual(
@@ -764,6 +823,7 @@ class AssessmentResultIngestionTests(TestCase):
             AssessmentAttemptState.SCORING,
         )
         self.assertEqual(audit_event.new_state["attempt_state"], AssessmentAttemptState.PASSED)
+        self.assertEqual(audit_event.new_state["authenticity_method"], "signed_payload")
         self.assertEqual(mastery_entry.source_system, "assessment-vendor")
         self.assertEqual(mastery_entry.artifact_refs, ["architecture-diagram.pdf"])
 
@@ -778,16 +838,79 @@ class AssessmentResultIngestionTests(TestCase):
                 "correlation_id": "internal-result-2048",
                 "source_ref": "INTERNAL-RESULT-2048",
                 "competency_keys": ["cloud.tradeoffs"],
+                "result_authenticity": {
+                    "method": "secure_api",
+                    "asserted_by": "night-owl-api-gateway",
+                },
+            },
+            content_type="application/json",
+            headers={
+                "X-Night-Owl-Role": "integration",
+                "X-Night-Owl-Trusted-Transport": "mtls",
+            },
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["authenticity_method"], "secure_api")
+        self.assertEqual(response.json()["attempt_state"], AssessmentAttemptState.REVISION_NEEDED)
+        self.assertEqual(response.json()["evidence_state"], CompetencyState.REVISION_NEEDED)
+        self.assertEqual(response.json()["mastery_trail_entries"], 0)
+        self.assertFalse(MasteryEvidenceTrailEntry.objects.exists())
+
+    def test_ingests_result_with_trusted_source_metadata(self):
+        response = self.client.post(
+            reverse("assessment-result-ingestion"),
+            data={
+                "attempt_id": self.attempt.pk,
+                "result_state": "not_passed",
+                "source_system": "assessment-vendor",
+                "actor_id": "vendor:evaluator-42",
+                "correlation_id": "vendor-result-metadata",
+                "result_authenticity": {
+                    "method": "trusted_source_metadata",
+                    "source_metadata": {
+                        "issuer": "assessment-vendor-results-api",
+                        "source_result_id": "vendor-result-metadata",
+                        "verified_claims": ["issuer", "source_result_id"],
+                    },
+                },
             },
             content_type="application/json",
             headers={"X-Night-Owl-Role": "integration"},
         )
 
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.json()["attempt_state"], AssessmentAttemptState.REVISION_NEEDED)
-        self.assertEqual(response.json()["evidence_state"], CompetencyState.REVISION_NEEDED)
-        self.assertEqual(response.json()["mastery_trail_entries"], 0)
-        self.assertFalse(MasteryEvidenceTrailEntry.objects.exists())
+        self.assertEqual(response.json()["authenticity_method"], "trusted_source_metadata")
+        evidence = Evidence.objects.get(attempt=self.attempt)
+        self.assertEqual(evidence.authenticity_source, "assessment-vendor-results-api")
+        self.assertEqual(
+            evidence.authenticity_details["trace"],
+            "REQ-103:trusted-source-metadata-authenticity",
+        )
+
+    def test_rejects_unverified_result_authenticity(self):
+        payload = {
+            "attempt_id": self.attempt.pk,
+            "result_state": "passed",
+            "source_system": "assessment-vendor",
+            "actor_id": "vendor:evaluator-42",
+            "correlation_id": "vendor-result-tampered",
+            "result_authenticity": {
+                "method": "signed_payload",
+                "key_id": "vendor-results-v1",
+                "signature": "invalid-signature",
+            },
+        }
+
+        response = self.client.post(
+            reverse("assessment-result-ingestion"),
+            data=payload,
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "integration"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Evidence.objects.filter(attempt=self.attempt).exists())
 
     def test_duplicate_correlation_is_rejected(self):
         payload = {
@@ -796,6 +919,14 @@ class AssessmentResultIngestionTests(TestCase):
             "source_system": "assessment-vendor",
             "actor_id": "vendor:evaluator-42",
             "correlation_id": "vendor-result-duplicate",
+            "result_authenticity": {
+                "method": "trusted_source_metadata",
+                "source_metadata": {
+                    "issuer": "assessment-vendor-results-api",
+                    "source_result_id": "vendor-result-duplicate",
+                    "verified_claims": ["issuer", "source_result_id"],
+                },
+            },
         }
 
         first_response = self.client.post(
@@ -827,6 +958,13 @@ class AssessmentResultIngestionTests(TestCase):
                 "source_system": "assessment-vendor",
                 "actor_id": "vendor:evaluator-42",
                 "correlation_id": "vendor-result-forbidden",
+                "result_authenticity": {
+                    "method": "trusted_source_metadata",
+                    "source_metadata": {
+                        "issuer": "assessment-vendor-results-api",
+                        "source_result_id": "vendor-result-forbidden",
+                    },
+                },
             },
             content_type="application/json",
             headers={"X-Night-Owl-Role": "student"},

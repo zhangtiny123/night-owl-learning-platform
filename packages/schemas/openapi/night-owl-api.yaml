@@ -98,6 +98,7 @@ paths:
         - integrations
       x-requirement-trace:
         - REQ-102
+        - REQ-103
       requestBody:
         required: true
         content:
@@ -110,6 +111,7 @@ paths:
                 - source_system
                 - actor_id
                 - correlation_id
+                - result_authenticity
               properties:
                 attempt_id:
                   type: integer
@@ -137,9 +139,25 @@ paths:
                     type: string
                 rubric_snapshot:
                   type: object
+                result_authenticity:
+                  type: object
+                  required:
+                    - method
+                  properties:
+                    method:
+                      type: string
+                      enum: [signed_payload, secure_api, trusted_source_metadata]
+                    key_id:
+                      type: string
+                    signature:
+                      type: string
+                    asserted_by:
+                      type: string
+                    source_metadata:
+                      type: object
       responses:
         "201":
-          description: Assessment result was ingested and attempt, evidence, audit, and mastery records were updated
+          description: Assessment result authenticity was verified before attempt, evidence, audit, and mastery records were updated
         "400":
           description: Result payload is invalid or duplicate
         "403":
