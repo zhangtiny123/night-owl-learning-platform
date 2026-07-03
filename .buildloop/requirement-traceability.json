@@ -217,6 +217,22 @@
       ]
     },
     {
+      "id": "REQ-088",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "user can see eligibility status and missing prerequisites.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#assessmentEligibilityTraceEvidence",
+        "apps/web/src/data/mockPlatform.ts#assessments",
+        "apps/web/src/App.tsx#AssessmentItem",
+        "apps/web/src/App.tsx#AssessmentCenter",
+        "apps/web/src/App.tsx#StudentCourseWorkspace",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-553",
       "category": "validation",
       "priority": "P1",

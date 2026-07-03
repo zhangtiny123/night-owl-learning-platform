@@ -342,8 +342,9 @@ test("student can open an active course from dashboard and degree plan", async (
   await expect(activeCourseAssessments).toContainText("2 required assessments for Cloud Architecture");
   await expect(activeCourseAssessments).toContainText("2 total for this active course");
   await expect(activeCourseAssessments).toContainText("Objective, Performance");
-  await expect(page.getByText("Objective - Architecture concepts checkpoint required before final pass")).toBeVisible();
-  await expect(page.getByText("Performance - Artifacts uploaded")).toBeVisible();
+  const learningAndAssessment = page.getByRole("region", { name: /Learning content and assessment requirements/i });
+  await expect(learningAndAssessment.getByText("Objective - Architecture concepts checkpoint required before final pass")).toBeVisible();
+  await expect(learningAndAssessment.getByText("Performance - Artifacts uploaded")).toBeVisible();
   const activeCourseAssessmentTrace = page.getByRole("region", { name: /REQ-086 active course assessment trace evidence/i });
   await expect(activeCourseAssessmentTrace).toBeVisible();
   await expect(activeCourseAssessmentTrace).toContainText("REQ-086:all-required-assessments");
@@ -472,7 +473,7 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("Track assessment readiness, submissions, evaluator feedback, and issue resolution");
   await expect(center).toContainText("1 ready");
   await expect(center).toContainText("2 submitted");
-  await expect(center).toContainText("1 issue");
+  await expect(center).toContainText("2 issues");
   const typeCatalog = center.getByRole("region", { name: /REQ-087 assessment type catalog/i });
   await expect(typeCatalog).toContainText("Objective");
   await expect(typeCatalog).toContainText("Performance");
@@ -488,7 +489,17 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-085:submission-feedback-tracking");
   await expect(center).toContainText("REQ-085:assessment-issue-resolution");
   await expect(center).toContainText("REQ-087:assessment-type-catalog");
+  await expect(center).toContainText("REQ-088:eligibility-status");
+  await expect(center).toContainText("REQ-088:missing-prerequisites");
 
+  await center.getByRole("tab", { name: /issues/i }).click();
+  await expect(center).toContainText("Conditionally eligible");
+  await expect(center).toContainText("Complete architecture concepts checkpoint");
+  await expect(center).toContainText("Not eligible");
+  await expect(center).toContainText("Linux Foundations prerequisite evidence");
+  await expect(center).toContainText("Mentor blocker clearance");
+
+  await center.getByRole("tab", { name: /ready/i }).click();
   await center.getByRole("button", { name: /submit artifacts/i }).click();
   await expect(center).toContainText("implementation-evidence.zip");
   await expect(center).toContainText("competency.state_changed");

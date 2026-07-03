@@ -9,6 +9,7 @@ import {
   academicActionAuditEvidence,
   apiFirstBackendApiEvidence,
   assessmentCenterTraceEvidence,
+  assessmentEligibilityTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
   blockedSelfEnrollmentRequest,
@@ -251,12 +252,18 @@ describe("App", () => {
     expect(activeCourseAssessments.getByText(/2 required assessments for Cloud Architecture/i)).toBeInTheDocument();
     expect(activeCourseAssessments.getByText("2 total for this active course")).toBeInTheDocument();
     expect(activeCourseAssessments.getByText("Objective, Performance")).toBeInTheDocument();
-    expect(screen.getByText(/Architecture concepts checkpoint required before final pass/i)).toBeInTheDocument();
-    expect(screen.getByText(/Objective - Architecture concepts checkpoint required before final pass/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Architecture concepts checkpoint required before final pass/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Objective - Architecture concepts checkpoint required before final pass/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Conditionally eligible").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Complete architecture concepts checkpoint").length).toBeGreaterThan(0);
     expect(screen.getByText(/Performance - Artifacts uploaded/i)).toBeInTheDocument();
+    expect(screen.getAllByText("No missing prerequisites").length).toBeGreaterThan(0);
     const activeCourseAssessmentTrace = within(screen.getByRole("region", { name: /REQ-086 active course assessment trace evidence/i }));
     expect(activeCourseAssessmentTrace.getByText("REQ-086:all-required-assessments")).toBeInTheDocument();
     expect(activeCourseAssessmentTrace.getByText("REQ-086:active-course-assessment-scope")).toBeInTheDocument();
+    const assessmentEligibilityTrace = within(screen.getByRole("region", { name: /REQ-088 assessment eligibility trace evidence/i }));
+    expect(assessmentEligibilityTrace.getByText("REQ-088:eligibility-status")).toBeInTheDocument();
+    expect(assessmentEligibilityTrace.getByText("REQ-088:missing-prerequisites")).toBeInTheDocument();
     const courseContribution = within(screen.getByRole("region", { name: /REQ-050 course program completion contribution/i }));
     expect(courseContribution.getByRole("heading", { name: /program completion contribution/i })).toBeInTheDocument();
     expect(courseContribution.getByText(/this course contributes 20% of B\.S\. Cloud Computing completion/i)).toBeInTheDocument();
@@ -758,9 +765,42 @@ describe("App", () => {
     expect(requiredAssessments.getByText(/2 required assessments for Cloud Architecture/i)).toBeInTheDocument();
     expect(requiredAssessments.getByText("2 total for this active course")).toBeInTheDocument();
     expect(requiredAssessments.getByText("Objective, Performance")).toBeInTheDocument();
-    expect(screen.getByText(/Objective - Architecture concepts checkpoint required before final pass/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Objective - Architecture concepts checkpoint required before final pass/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Performance - Artifacts uploaded/i)).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /REQ-086 active course assessment trace evidence/i })).toHaveTextContent(/active course's objective and performance assessment requirements together/i);
+  });
+
+  it("shows assessment eligibility status and missing prerequisites for REQ-088", async () => {
+    expect(assessmentEligibilityTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-088:eligibility-status",
+      "REQ-088:missing-prerequisites"
+    ]);
+    expect(assessmentEligibilityTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getAllByRole("button", { name: /open course/i })[0]);
+    const eligibilityTrace = within(await screen.findByRole("region", { name: /REQ-088 assessment eligibility trace evidence/i }));
+    expect(eligibilityTrace.getByText(/assessment cards show a distinct eligibility status/i)).toBeInTheDocument();
+    expect(eligibilityTrace.getByText(/assessment cards list missing prerequisite gates/i)).toBeInTheDocument();
+    expect(screen.getAllByText("Conditionally eligible").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Complete architecture concepts checkpoint").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Eligible").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("No missing prerequisites").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("link", { name: /assessments/i }));
+    const assessmentCenterElement = (await screen.findAllByRole("region", { name: /REQ-085 assessment center/i }))
+      .find((element) => element.getAttribute("aria-label") === "REQ-085 assessment center");
+    expect(assessmentCenterElement).toBeDefined();
+    if (!assessmentCenterElement) throw new Error("Assessment Center region was not found");
+    const assessmentCenter = within(assessmentCenterElement);
+    const issuesTab = assessmentCenter.getByRole("tab", { name: /issues/i });
+    fireEvent.pointerDown(issuesTab, { button: 0, ctrlKey: false });
+    fireEvent.pointerUp(issuesTab);
+    fireEvent.click(issuesTab);
+    expect(assessmentCenter.getByText("Not eligible")).toBeInTheDocument();
+    expect(assessmentCenter.getByText("Linux Foundations prerequisite evidence")).toBeInTheDocument();
+    expect(assessmentCenter.getByText("Mentor blocker clearance")).toBeInTheDocument();
   });
 
   it("shows content from multiple providers through a normalized course-content API for REQ-074", async () => {
@@ -1577,7 +1617,7 @@ describe("App", () => {
     expect(center.getByText(/track assessment readiness, submissions, evaluator feedback, and issue resolution/i)).toBeInTheDocument();
     expect(center.getByText("1 ready")).toBeInTheDocument();
     expect(center.getByText("2 submitted")).toBeInTheDocument();
-    expect(center.getByText("1 issue")).toBeInTheDocument();
+    expect(center.getByText("2 issues")).toBeInTheDocument();
     const typeCatalog = within(center.getByRole("region", { name: /REQ-087 assessment type catalog/i }));
     expect(typeCatalog.getByRole("heading", { name: /assessment types/i })).toBeInTheDocument();
     expect(typeCatalog.getByText("Objective")).toBeInTheDocument();
@@ -1588,13 +1628,15 @@ describe("App", () => {
     expect(typeCatalog.getByText("External vendor assessment")).toBeInTheDocument();
     expect(center.getByText("Linux Foundations")).toBeInTheDocument();
     expect(center.getByText(/Pre-assessment completed/)).toBeInTheDocument();
-    expect(center.getByText("Cloud Architecture")).toBeInTheDocument();
+    expect(center.getAllByText("Cloud Architecture").length).toBeGreaterThan(0);
     expect(center.getByText(/architecture-diagram\.pdf, tradeoff-analysis\.docx/i)).toBeInTheDocument();
     expect(center.getByRole("region", { name: /REQ-085 assessment center trace evidence/i })).toBeInTheDocument();
     expect(center.getByText("REQ-085:assessment-readiness-queue")).toBeInTheDocument();
     expect(center.getByText("REQ-085:submission-feedback-tracking")).toBeInTheDocument();
     expect(center.getByText("REQ-085:assessment-issue-resolution")).toBeInTheDocument();
     expect(center.getByText("REQ-087:assessment-type-catalog")).toBeInTheDocument();
+    expect(center.getByText("REQ-088:eligibility-status")).toBeInTheDocument();
+    expect(center.getByText("REQ-088:missing-prerequisites")).toBeInTheDocument();
   });
 
   it("traces role-specific tools for human-supported staff workflows", async () => {

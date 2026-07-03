@@ -20,6 +20,8 @@ export type AssessmentStatus =
   | "Passed"
   | "Revision Needed";
 
+export type AssessmentEligibilityStatus = "Eligible" | "Conditionally eligible" | "Not eligible";
+
 export type AssessmentType =
   | "Objective"
   | "Performance"
@@ -1205,7 +1207,9 @@ export const assessments = [
     course: "Linux Foundations",
     type: "Objective",
     status: "Eligible" as AssessmentStatus,
+    eligibilityStatus: "Eligible" as AssessmentEligibilityStatus,
     eligibility: "Pre-assessment completed",
+    missingPrerequisites: [] as string[],
     action: "Schedule"
   },
   {
@@ -1214,7 +1218,9 @@ export const assessments = [
     course: "Cloud Architecture",
     type: "Objective",
     status: "Scheduled" as AssessmentStatus,
+    eligibilityStatus: "Conditionally eligible" as AssessmentEligibilityStatus,
     eligibility: "Architecture concepts checkpoint required before final pass",
+    missingPrerequisites: ["Complete architecture concepts checkpoint"] as string[],
     action: "Review appointment"
   },
   {
@@ -1223,7 +1229,9 @@ export const assessments = [
     course: "Cloud Architecture",
     type: "Performance",
     status: "Submitted" as AssessmentStatus,
+    eligibilityStatus: "Eligible" as AssessmentEligibilityStatus,
     eligibility: "Artifacts uploaded",
+    missingPrerequisites: [] as string[],
     action: "View submission"
   },
   {
@@ -1232,7 +1240,9 @@ export const assessments = [
     course: "Managing Cloud Security",
     type: "Performance",
     status: "In Review" as AssessmentStatus,
+    eligibilityStatus: "Not eligible" as AssessmentEligibilityStatus,
     eligibility: "Evaluator assigned",
+    missingPrerequisites: ["Linux Foundations prerequisite evidence", "Mentor blocker clearance"] as string[],
     action: "View timeline"
   }
 ];
@@ -1310,6 +1320,19 @@ export const activeCourseAssessmentTraceEvidence = [
     capability: "Active course assessment scope",
     evidence: "Required assessments are filtered by course ID so the learner sees the active course's objective and performance assessment requirements together.",
     trace: "REQ-086:active-course-assessment-scope"
+  }
+];
+
+export const assessmentEligibilityTraceEvidence = [
+  {
+    capability: "Eligibility status visibility",
+    evidence: "Assessment cards show a distinct eligibility status so students can tell whether an assessment is eligible, conditionally eligible, or not eligible.",
+    trace: "REQ-088:eligibility-status"
+  },
+  {
+    capability: "Missing prerequisite visibility",
+    evidence: "Assessment cards list missing prerequisite gates when assessment eligibility is blocked or conditional, and state when no prerequisites are missing.",
+    trace: "REQ-088:missing-prerequisites"
   }
 ];
 

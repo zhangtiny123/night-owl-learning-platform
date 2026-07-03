@@ -60,6 +60,7 @@ import {
   academicActionAuditEvidence,
   apiFirstBackendApiEvidence,
   assessmentCenterTraceEvidence,
+  assessmentEligibilityTraceEvidence,
   assessmentFacultyTeams,
   assessmentOperationsTeams,
   assessmentAttempts,
@@ -2635,6 +2636,18 @@ function StudentCourseWorkspace({
                 ))}
               </div>
             </section>
+            <section className="rounded-md border border-border p-3" aria-label="REQ-088 assessment eligibility trace evidence">
+              <h3 className="font-bold">Eligibility trace evidence</h3>
+              <div className="mt-3 grid gap-3">
+                {assessmentEligibilityTraceEvidence.map((item) => (
+                  <div className="rounded-md bg-muted/60 p-3" key={item.trace}>
+                    <p className="font-semibold">{item.capability}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                    <Badge className="mt-2" tone="info">{item.trace}</Badge>
+                  </div>
+                ))}
+              </div>
+            </section>
           </div>
         </Panel>
       </section>
@@ -4343,7 +4356,8 @@ function AssessmentCenter({
   const activeSubmission = submissions[0];
   const readyAssessments = assessments.filter((assessment) => assessment.status === "Eligible");
   const submittedAssessments = assessments.filter((assessment) => ["Submitted", "In Review"].includes(assessment.status));
-  const issueCount = submissions.filter((submission) => submission.status === "Revision Needed").length + 1;
+  const prerequisiteIssueAssessments = assessments.filter((assessment) => assessment.missingPrerequisites.length > 0);
+  const issueCount = submissions.filter((submission) => submission.status === "Revision Needed").length + prerequisiteIssueAssessments.length;
 
   return (
     <Panel aria-label="REQ-085 assessment center" className={fullPage ? "space-y-5" : undefined}>
@@ -4367,7 +4381,7 @@ function AssessmentCenter({
           <p className="text-muted-foreground">Submitted or in review</p>
         </div>
         <div className="rounded-md border border-border p-3">
-          <p className="font-semibold">{issueCount} issue</p>
+          <p className="font-semibold">{issueCount} {issueCount === 1 ? "issue" : "issues"}</p>
           <p className="text-muted-foreground">Revision or access support</p>
         </div>
       </div>
@@ -4391,6 +4405,22 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-088 assessment eligibility issues">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Eligibility issues</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Assessments with conditional or blocked eligibility show the missing prerequisites before scheduling or submission.
+            </p>
+          </div>
+          <Badge tone="info">REQ-088</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {prerequisiteIssueAssessments.map((assessment) => (
+            <AssessmentItem assessment={assessment} key={assessment.id} />
+          ))}
+        </div>
+      </section>
       <Tabs className="mt-4" defaultValue="ready">
         <TabsList aria-label="Assessment queues">
           <TabsTrigger value="ready">Ready</TabsTrigger>
@@ -4410,7 +4440,10 @@ function AssessmentCenter({
             <StudentSubmissionCard onSubmitAssessment={onSubmitAssessment} submission={submission} key={submission.id} />
           ))}
         </TabsContent>
-        <TabsContent value="errors">
+        <TabsContent className="space-y-4" value="errors">
+          {prerequisiteIssueAssessments.map((assessment) => (
+            <AssessmentItem assessment={assessment} key={assessment.id} />
+          ))}
           <StatusState action={<Button variant="destructive">Resolve revision</Button>} state="error" title="One rubric revision needs review">
             Faculty feedback is ready for the Cloud Security artifact.
           </StatusState>
@@ -4419,7 +4452,7 @@ function AssessmentCenter({
       <section className="rounded-md border border-border p-3" aria-label="REQ-085 assessment center trace evidence">
         <h3 className="font-bold">Requirement trace evidence</h3>
         <div className="mt-3 grid gap-3">
-          {[...assessmentCenterTraceEvidence, ...assessmentTypeTraceEvidence].map((item) => (
+          {[...assessmentCenterTraceEvidence, ...assessmentTypeTraceEvidence, ...assessmentEligibilityTraceEvidence].map((item) => (
             <div className="rounded-md bg-muted/60 p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
@@ -4476,6 +4509,27 @@ function AssessmentItem({ assessment }: { assessment: (typeof assessments)[numbe
         <Badge tone={statusTone(assessment.status)}>{assessment.status}</Badge>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">{assessment.type} - {assessment.eligibility}</p>
+      <div className="mt-3 rounded-md bg-muted/60 p-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-semibold">Eligibility status</p>
+          <Badge tone={statusTone(assessment.eligibilityStatus)}>{assessment.eligibilityStatus}</Badge>
+        </div>
+        <div className="mt-3">
+          <p className="font-semibold">Missing prerequisites</p>
+          {assessment.missingPrerequisites.length > 0 ? (
+            <ul className="mt-2 space-y-1 text-muted-foreground">
+              {assessment.missingPrerequisites.map((prerequisite) => (
+                <li className="flex gap-2" key={prerequisite}>
+                  <AlertTriangle className="mt-0.5 shrink-0 text-warning" size={16} aria-hidden="true" />
+                  <span>{prerequisite}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-muted-foreground">No missing prerequisites</p>
+          )}
+        </div>
+      </div>
       <Button className="mt-3 w-full" variant="secondary"><CalendarCheck size={16} aria-hidden="true" />{assessment.action}</Button>
     </div>
   );
