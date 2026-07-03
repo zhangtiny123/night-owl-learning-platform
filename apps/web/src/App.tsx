@@ -133,6 +133,7 @@ import {
   lastActivityResumeTraceEvidence,
   mentorGuidance,
   mentorRoster,
+  mentorWorkbenchTraceEvidence,
   messages,
   normalizedAnalyticsModels,
   openEdxDocumentedStackEvidence,
@@ -3305,6 +3306,10 @@ function MentorWorkspace({
   const [sortBy, setSortBy] = useState("risk");
   const [onlyInactive, setOnlyInactive] = useState(false);
   const riskRank: Record<string, number> = { Blocked: 0, "Needs outreach": 1, "On track": 2 };
+  const pendingAccelerationCount = accelerationRequests.filter((request) => request.status === "Pending").length;
+  const inactiveLearnerCount = mentorRoster.filter((row) => row.inactivityDays > 0).length;
+  const urgentOutreachCount = mentorRoster.filter((row) => row.upcomingDeadline.includes("Jul 3")).length;
+  const openSupportCaseCount = supportCases.filter((supportCase) => supportCase.status === "Open").length;
   const filteredRoster = [...mentorRoster]
     .filter((row) => riskFilter === "All risks" || row.risk === riskFilter)
     .filter((row) => !onlyInactive || row.inactivityDays > 0)
@@ -3317,19 +3322,34 @@ function MentorWorkspace({
 
   return (
     <>
-      <Panel>
+      <Panel aria-label="REQ-128 mentor workbench">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-sm font-semibold text-primary">{student.program}</p>
-            <h2 className="mt-1 text-xl font-bold">Mentor view: {student.name}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Current term Jun 1 - Nov 30 with {student.activeCourses} active courses.</p>
+            <p className="text-sm font-semibold text-primary">REQ-128</p>
+            <h2 className="mt-1 text-2xl font-bold">Mentor Workbench</h2>
+            <h3 className="mt-3 text-xl font-bold">Mentor view: {student.name}</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {student.program} mentor surface for {student.name}: current term Jun 1 - Nov 30 with {student.activeCourses} active courses.
+            </p>
           </div>
-          <Badge tone="success">On track</Badge>
+          <Badge tone={urgentOutreachCount > 0 ? "warning" : "success"}>
+            {urgentOutreachCount > 0 ? `${urgentOutreachCount} urgent outreach` : "On track"}
+          </Badge>
         </div>
-        <div className="mt-5 grid gap-5 md:grid-cols-3">
+        <div className="mt-5 grid gap-5 md:grid-cols-4">
+          <DashboardMetric label="Pending requests" value={`${pendingAccelerationCount}`} detail="Acceleration decisions" />
+          <DashboardMetric label="Inactive learners" value={`${inactiveLearnerCount}`} detail="Need mentor outreach" />
+          <DashboardMetric label="Open cases" value={`${openSupportCaseCount}`} detail="Support coordination" />
           <DashboardMetric label="Active courses" value={`${student.activeCourses}`} detail="Current term load" />
-          <DashboardMetric label="Assessment attempts" value={`${assessmentAttempts.length}`} detail="Submitted, eligible, blocked" />
-          <DashboardMetric label="Support cases" value={`${supportCases.length}`} detail="Open and resolved" />
+        </div>
+        <div className="mt-5 grid gap-3 md:grid-cols-2">
+          {mentorWorkbenchTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
         </div>
       </Panel>
       <RoleSpecificToolsPanel roles={["Mentor"]} />
@@ -3342,9 +3362,7 @@ function MentorWorkspace({
               Mentor decisions can approve the requested course, deny it, or modify the acceleration path before the term plan changes.
             </p>
           </div>
-          <Badge tone={accelerationRequests.some((request) => request.status === "Pending") ? "warning" : "info"}>
-            {accelerationRequests.filter((request) => request.status === "Pending").length} pending
-          </Badge>
+          <Badge tone={pendingAccelerationCount > 0 ? "warning" : "info"}>{pendingAccelerationCount} pending</Badge>
         </div>
         <div className="mt-4 space-y-3">
           {accelerationRequests.length > 0 ? (

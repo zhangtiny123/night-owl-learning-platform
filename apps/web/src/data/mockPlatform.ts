@@ -2512,6 +2512,29 @@ export const mentorGuidance = {
   ]
 };
 
+export const mentorWorkbenchTraceEvidence = [
+  {
+    capability: "Mentor Workbench screen",
+    evidence: "Mentor role opens a dedicated workbench with assigned-learner progress, risk triage, acceleration review, outreach planning, coaching reports, and support context.",
+    trace: "REQ-128:mentor-workbench-screen"
+  },
+  {
+    capability: "Learner priority triage",
+    evidence: "Mentor roster can be filtered by risk, narrowed to inactive learners, and sorted by risk, pace, inactivity, or upcoming deadline.",
+    trace: "REQ-128:learner-priority-triage"
+  },
+  {
+    capability: "Mentor action queue",
+    evidence: "Workbench summarizes pending acceleration requests, open support cases, inactive learners, and urgent outreach due today so mentors can act from one surface.",
+    trace: "REQ-128:mentor-action-queue"
+  },
+  {
+    capability: "Assigned learner context",
+    evidence: "Mentors can review degree progress, term plan guidance, check-ins, assessment attempts, support cases, and authorized coaching reports for assigned learners.",
+    trace: "REQ-128:assigned-learner-context"
+  }
+];
+
 export const accelerationDecisionTraceEvidence = [
   {
     capability: "Mentor acceleration decisions",

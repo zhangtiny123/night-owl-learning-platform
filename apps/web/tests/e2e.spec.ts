@@ -227,6 +227,17 @@ test("mentor can approve acceleration requests", async ({ page }) => {
   await page.getByRole("button", { name: /request course acceleration/i }).click();
   await page.getByRole("button", { name: /^mentor$/i }).click();
 
+  const workbench = page.getByRole("region", { name: /REQ-128 mentor workbench/i });
+  await expect(workbench).toBeVisible();
+  await expect(workbench.getByRole("heading", { name: /mentor workbench/i })).toBeVisible();
+  await expect(workbench).toContainText("Pending requests");
+  await expect(workbench).toContainText("Inactive learners");
+  await expect(workbench).toContainText("Open cases");
+  await expect(workbench).toContainText("REQ-128:mentor-workbench-screen");
+  await expect(workbench).toContainText("REQ-128:learner-priority-triage");
+  await expect(workbench).toContainText("REQ-128:mentor-action-queue");
+  await expect(workbench).toContainText("REQ-128:assigned-learner-context");
+
   const review = page.getByRole("region", { name: /REQ-053 mentor acceleration request review/i });
   await expect(review).toBeVisible();
   await expect(review).toContainText("Cloud Deployment and Operations");

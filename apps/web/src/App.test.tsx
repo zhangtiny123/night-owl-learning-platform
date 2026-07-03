@@ -63,6 +63,7 @@ import {
   integrationHealth,
   lastActivityResume,
   lastActivityResumeTraceEvidence,
+  mentorWorkbenchTraceEvidence,
   openEdxDocumentedStackEvidence,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
@@ -2440,6 +2441,33 @@ describe("App", () => {
     expect(await screen.findByRole("region", { name: /REQ-031 human-supported role tools evidence/i })).toBeInTheDocument();
     expect(screen.getAllByText(/REQ-031:mentor-tools/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-031:support-tools/i).length).toBeGreaterThan(0);
+  });
+
+  it("renders the Mentor Workbench and traces REQ-128", async () => {
+    expect(mentorWorkbenchTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-128:mentor-workbench-screen",
+      "REQ-128:learner-priority-triage",
+      "REQ-128:mentor-action-queue",
+      "REQ-128:assigned-learner-context"
+    ]);
+    expect(mentorWorkbenchTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    const workbench = within(await screen.findByRole("region", { name: /REQ-128 mentor workbench/i }));
+    expect(workbench.getByRole("heading", { name: /mentor workbench/i })).toBeInTheDocument();
+    expect(workbench.getByText("Pending requests")).toBeInTheDocument();
+    expect(workbench.getByText("Inactive learners")).toBeInTheDocument();
+    expect(workbench.getByText("Open cases")).toBeInTheDocument();
+    expect(workbench.getByText("REQ-128:mentor-workbench-screen")).toBeInTheDocument();
+    expect(workbench.getByText("REQ-128:learner-priority-triage")).toBeInTheDocument();
+    expect(workbench.getByText("REQ-128:mentor-action-queue")).toBeInTheDocument();
+    expect(workbench.getByText("REQ-128:assigned-learner-context")).toBeInTheDocument();
+
+    expect(screen.getByRole("region", { name: /REQ-053 mentor acceleration request review/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-125 mentor authorized coaching reports/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /mentor roster/i })).toBeInTheDocument();
   });
 
   it("keeps seeded events canonical and exposes required vendor adapter boundaries", () => {
