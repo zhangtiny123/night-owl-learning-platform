@@ -60,6 +60,8 @@ import {
   academicActionAuditEvidence,
   apiFirstBackendApiEvidence,
   assessmentArtifactSubmissionTraceEvidence,
+  assessmentAccessValidationDecisions,
+  assessmentAccessValidationTraceEvidence,
   assessmentCenterTraceEvidence,
   assessmentEligibilityTraceEvidence,
   assessmentFacultyTeams,
@@ -4620,6 +4622,22 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-099 assessment access validations">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Assessment access validations</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              The system validates prerequisites, attempt limits, wait periods, instructor approvals, and active enrollment before assessment actions proceed.
+            </p>
+          </div>
+          <Badge tone="info">REQ-099</Badge>
+        </div>
+        <div className="mt-3 grid gap-3">
+          {assessmentAccessValidationDecisions.map((decision) => (
+            <AssessmentAccessValidationCard decision={decision} key={decision.id} />
+          ))}
+        </div>
+      </section>
       <Tabs className="mt-4" defaultValue="ready">
         <TabsList aria-label="Assessment queues">
           <TabsTrigger value="ready">Ready</TabsTrigger>
@@ -4661,6 +4679,7 @@ function AssessmentCenter({
             ...objectiveAssessmentWorkflowTraceEvidence,
             ...assessmentPolicyRequestTraceEvidence,
             ...assessmentPolicyRuleTraceEvidence,
+            ...assessmentAccessValidationTraceEvidence,
             ...assessmentArtifactSubmissionTraceEvidence
           ].map((item) => (
             <div className="rounded-md bg-muted/60 p-3" key={item.trace}>
@@ -4879,6 +4898,47 @@ function AssessmentPolicyRuleDecisionCard({
         Next eligible: {decision.nextEligibleAt}. {decision.decisionReason}
       </p>
       <p className="mt-2 text-xs text-muted-foreground">{decision.remediation}</p>
+    </article>
+  );
+}
+
+function AssessmentAccessValidationCard({
+  decision
+}: {
+  decision: (typeof assessmentAccessValidationDecisions)[number];
+}) {
+  const gateRows = [
+    ["Prerequisites", decision.gates.prerequisite],
+    ["Attempt limit", decision.gates.attemptLimit],
+    ["Wait period", decision.gates.waitPeriod],
+    ["Instructor approval", decision.gates.instructorApproval],
+    ["Active enrollment", decision.gates.activeEnrollment]
+  ];
+
+  return (
+    <article className="rounded-md bg-muted/60 p-3" aria-label={`${decision.course} assessment access validation`}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="font-semibold">{decision.course}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{decision.assessment}</p>
+        </div>
+        <Badge tone={decision.decision === "Allowed" ? "success" : "warning"}>{decision.decision}</Badge>
+      </div>
+      <dl className="mt-3 grid gap-2 text-sm md:grid-cols-2">
+        {gateRows.map(([label, status]) => (
+          <div key={label}>
+            <dt className="font-semibold">{label}</dt>
+            <dd className="text-muted-foreground">{status}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-sm text-muted-foreground">
+        Attempt {decision.attemptNumber} of {decision.maxAttempts}. Next eligible: {decision.nextEligibleAt}. Instructor approval: {decision.instructorApproval}. Active enrollment: {decision.activeEnrollment ? "Active" : "Inactive"}.
+      </p>
+      <p className="mt-2 text-sm text-muted-foreground">
+        {decision.reasons.length > 0 ? decision.reasons.join("; ") : "All assessment access gates passed."}
+      </p>
+      <Badge className="mt-3" tone="info">{decision.trace}</Badge>
     </article>
   );
 }

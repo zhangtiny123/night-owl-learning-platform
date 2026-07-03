@@ -78,6 +78,35 @@ export type ObjectiveAssessmentSchedulingEligibilityCheck = {
   trace: string;
 };
 
+export type AssessmentAccessValidationStatus = "Pass" | "Block";
+
+export type AssessmentAccessValidationInput = {
+  id: string;
+  course: string;
+  assessment: string;
+  activeEnrollment: boolean;
+  prerequisitesSatisfied: boolean;
+  missingPrerequisites: string[];
+  attemptNumber: number;
+  maxAttempts: number;
+  waitPeriodSatisfied: boolean;
+  nextEligibleAt: string;
+  instructorApproval: "Approved" | "Pending" | "Not required";
+};
+
+export type AssessmentAccessValidationDecision = AssessmentAccessValidationInput & {
+  decision: "Allowed" | "Blocked";
+  gates: {
+    prerequisite: AssessmentAccessValidationStatus;
+    attemptLimit: AssessmentAccessValidationStatus;
+    waitPeriod: AssessmentAccessValidationStatus;
+    instructorApproval: AssessmentAccessValidationStatus;
+    activeEnrollment: AssessmentAccessValidationStatus;
+  };
+  reasons: string[];
+  trace: string;
+};
+
 export type CoursePrerequisiteStatus = "Satisfied" | "In Progress" | "Blocked";
 
 export type AssessmentSubmissionStatus =
@@ -1561,6 +1590,105 @@ export const objectiveAssessmentSchedulingEligibilityTraceEvidence = [
     capability: "Objective assessment scheduling eligibility check",
     evidence: "Assessment Center checks objective assessments against type, current assessment status, eligibility status, missing prerequisites, and integrated vendor workflow before enabling scheduling.",
     trace: "REQ-098:objective-assessment-scheduling-eligibility-check"
+  }
+];
+
+export function validateAssessmentAccess(
+  input: AssessmentAccessValidationInput
+): AssessmentAccessValidationDecision {
+  const gates: AssessmentAccessValidationDecision["gates"] = {
+    prerequisite: input.prerequisitesSatisfied && input.missingPrerequisites.length === 0 ? "Pass" : "Block",
+    attemptLimit: input.attemptNumber <= input.maxAttempts ? "Pass" : "Block",
+    waitPeriod: input.waitPeriodSatisfied ? "Pass" : "Block",
+    instructorApproval: input.instructorApproval === "Approved" || input.instructorApproval === "Not required" ? "Pass" : "Block",
+    activeEnrollment: input.activeEnrollment ? "Pass" : "Block"
+  };
+  const reasons = [
+    gates.prerequisite === "Block" ? `Missing prerequisites: ${input.missingPrerequisites.join(", ") || "prerequisite evidence"}` : null,
+    gates.attemptLimit === "Block" ? `Attempt ${input.attemptNumber} exceeds limit ${input.maxAttempts}` : null,
+    gates.waitPeriod === "Block" ? `Wait period active until ${input.nextEligibleAt}` : null,
+    gates.instructorApproval === "Block" ? `Instructor approval is ${input.instructorApproval.toLowerCase()}` : null,
+    gates.activeEnrollment === "Block" ? "Student does not have active enrollment" : null
+  ].filter((reason): reason is string => reason !== null);
+
+  return {
+    ...input,
+    decision: reasons.length === 0 ? "Allowed" : "Blocked",
+    gates,
+    reasons,
+    trace: "REQ-099:assessment-access-validation"
+  };
+}
+
+export const assessmentAccessValidationInputs: AssessmentAccessValidationInput[] = [
+  {
+    id: "access-linux-oa",
+    course: "Linux Foundations",
+    assessment: "Objective assessment",
+    activeEnrollment: true,
+    prerequisitesSatisfied: true,
+    missingPrerequisites: [],
+    attemptNumber: 1,
+    maxAttempts: 2,
+    waitPeriodSatisfied: true,
+    nextEligibleAt: "2026-07-03",
+    instructorApproval: "Not required"
+  },
+  {
+    id: "access-security-oa",
+    course: "Managing Cloud Security",
+    assessment: "Objective assessment retake",
+    activeEnrollment: true,
+    prerequisitesSatisfied: false,
+    missingPrerequisites: ["Linux Foundations prerequisite evidence", "Instructor remediation plan"],
+    attemptNumber: 3,
+    maxAttempts: 2,
+    waitPeriodSatisfied: false,
+    nextEligibleAt: "2026-07-09",
+    instructorApproval: "Pending"
+  },
+  {
+    id: "access-closed-cloud-pa",
+    course: "Cloud Architecture",
+    assessment: "Performance assessment appeal",
+    activeEnrollment: false,
+    prerequisitesSatisfied: true,
+    missingPrerequisites: [],
+    attemptNumber: 1,
+    maxAttempts: 2,
+    waitPeriodSatisfied: true,
+    nextEligibleAt: "2026-07-02",
+    instructorApproval: "Approved"
+  }
+];
+
+export const assessmentAccessValidationDecisions = assessmentAccessValidationInputs.map(validateAssessmentAccess);
+
+export const assessmentAccessValidationTraceEvidence = [
+  {
+    capability: "Assessment prerequisite validation",
+    evidence: "Assessment access validation blocks scheduling, submission, retake, or appeal when prerequisite evidence is missing.",
+    trace: "REQ-099:prerequisite-validation"
+  },
+  {
+    capability: "Assessment attempt limit validation",
+    evidence: "Assessment access validation compares the current attempt number with the configured attempt limit before allowing another assessment action.",
+    trace: "REQ-099:attempt-limit-validation"
+  },
+  {
+    capability: "Assessment wait-period validation",
+    evidence: "Assessment access validation blocks actions until the next eligible date when a retake or appeal wait period is still active.",
+    trace: "REQ-099:wait-period-validation"
+  },
+  {
+    capability: "Instructor approval validation",
+    evidence: "Assessment access validation requires approved or not-required instructor approval before an assessment action can proceed.",
+    trace: "REQ-099:instructor-approval-validation"
+  },
+  {
+    capability: "Active enrollment validation",
+    evidence: "Assessment access validation blocks assessment actions for inactive enrollments even when the other assessment gates pass.",
+    trace: "REQ-099:active-enrollment-validation"
   }
 ];
 

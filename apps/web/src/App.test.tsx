@@ -9,6 +9,8 @@ import {
   academicActionAuditEvidence,
   apiFirstBackendApiEvidence,
   assessmentArtifactSubmissionTraceEvidence,
+  assessmentAccessValidationDecisions,
+  assessmentAccessValidationTraceEvidence,
   assessmentCenterTraceEvidence,
   assessmentEligibilityTraceEvidence,
   assessmentResultStateCatalog,
@@ -20,6 +22,7 @@ import {
   assessmentSchedulingTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
+  validateAssessmentAccess,
   blockedSelfEnrollmentRequest,
   canonicalEvents,
   competencyGraphNodes,
@@ -1679,6 +1682,38 @@ describe("App", () => {
       "REQ-098:objective-assessment-scheduling-eligibility-check"
     ]);
     expect(objectiveAssessmentSchedulingEligibilityTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentAccessValidationDecisions.map((item) => [item.course, item.decision])).toEqual([
+      ["Linux Foundations", "Allowed"],
+      ["Managing Cloud Security", "Blocked"],
+      ["Cloud Architecture", "Blocked"]
+    ]);
+    expect(assessmentAccessValidationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-099:prerequisite-validation",
+      "REQ-099:attempt-limit-validation",
+      "REQ-099:wait-period-validation",
+      "REQ-099:instructor-approval-validation",
+      "REQ-099:active-enrollment-validation"
+    ]);
+    expect(assessmentAccessValidationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(validateAssessmentAccess({
+      id: "unit-blocked-access",
+      course: "Security",
+      assessment: "Objective assessment",
+      activeEnrollment: false,
+      prerequisitesSatisfied: false,
+      missingPrerequisites: ["Prior course completion"],
+      attemptNumber: 4,
+      maxAttempts: 3,
+      waitPeriodSatisfied: false,
+      nextEligibleAt: "2026-07-10",
+      instructorApproval: "Pending"
+    }).gates).toEqual({
+      prerequisite: "Block",
+      attemptLimit: "Block",
+      waitPeriod: "Block",
+      instructorApproval: "Block",
+      activeEnrollment: "Block"
+    });
 
     window.history.pushState({}, "", "/student/assessments");
     render(<App />);
@@ -1778,6 +1813,21 @@ describe("App", () => {
     expect(center.getByText("REQ-094:wait-period")).toBeInTheDocument();
     expect(center.getByText("REQ-094:approvals")).toBeInTheDocument();
     expect(center.getByText("REQ-094:required-remediation")).toBeInTheDocument();
+    const accessValidations = within(center.getByRole("region", { name: /REQ-099 assessment access validations/i }));
+    expect(accessValidations.getByRole("heading", { name: /assessment access validations/i })).toBeInTheDocument();
+    expect(accessValidations.getByText(/validates prerequisites, attempt limits, wait periods, instructor approvals, and active enrollment/i)).toBeInTheDocument();
+    expect(accessValidations.getByText(/All assessment access gates passed/i)).toBeInTheDocument();
+    expect(accessValidations.getByText(/Missing prerequisites: Linux Foundations prerequisite evidence, Instructor remediation plan/i)).toBeInTheDocument();
+    expect(accessValidations.getByText(/Attempt 3 exceeds limit 2/i)).toBeInTheDocument();
+    expect(accessValidations.getByText(/Wait period active until 2026-07-09/i)).toBeInTheDocument();
+    expect(accessValidations.getByText(/Instructor approval is pending/i)).toBeInTheDocument();
+    expect(accessValidations.getByText(/Student does not have active enrollment/i)).toBeInTheDocument();
+    expect(accessValidations.getAllByText("REQ-099:assessment-access-validation").length).toBeGreaterThan(0);
+    expect(center.getByText("REQ-099:prerequisite-validation")).toBeInTheDocument();
+    expect(center.getByText("REQ-099:attempt-limit-validation")).toBeInTheDocument();
+    expect(center.getByText("REQ-099:wait-period-validation")).toBeInTheDocument();
+    expect(center.getByText("REQ-099:instructor-approval-validation")).toBeInTheDocument();
+    expect(center.getByText("REQ-099:active-enrollment-validation")).toBeInTheDocument();
     expect(center.getAllByText("Cloud Architecture").length).toBeGreaterThan(0);
     expect(center.getByText(/architecture-diagram\.pdf, tradeoff-analysis\.docx/i)).toBeInTheDocument();
     expect(center.getByRole("region", { name: /REQ-085 assessment center trace evidence/i })).toBeInTheDocument();

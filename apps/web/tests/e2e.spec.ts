@@ -549,6 +549,20 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-097:objective-assessment-audit-linkage");
   await expect(center).toContainText("REQ-093:policy-permitted-retake");
   await expect(center).toContainText("REQ-093:policy-permitted-appeal");
+  const accessValidations = center.getByRole("region", { name: /REQ-099 assessment access validations/i });
+  await expect(accessValidations).toContainText("Assessment access validations");
+  await expect(accessValidations).toContainText("prerequisites, attempt limits, wait periods, instructor approvals, and active enrollment");
+  await expect(accessValidations).toContainText("All assessment access gates passed");
+  await expect(accessValidations).toContainText("Attempt 3 exceeds limit 2");
+  await expect(accessValidations).toContainText("Wait period active until 2026-07-09");
+  await expect(accessValidations).toContainText("Instructor approval is pending");
+  await expect(accessValidations).toContainText("Student does not have active enrollment");
+  await expect(accessValidations).toContainText("REQ-099:assessment-access-validation");
+  await expect(center).toContainText("REQ-099:prerequisite-validation");
+  await expect(center).toContainText("REQ-099:attempt-limit-validation");
+  await expect(center).toContainText("REQ-099:wait-period-validation");
+  await expect(center).toContainText("REQ-099:instructor-approval-validation");
+  await expect(center).toContainText("REQ-099:active-enrollment-validation");
 
   await center.getByRole("tab", { name: /issues/i }).click();
   await expect(center).toContainText("Conditionally eligible");
