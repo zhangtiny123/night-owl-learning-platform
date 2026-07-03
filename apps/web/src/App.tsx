@@ -235,6 +235,8 @@ import {
   progressIntelligenceTraceEvidence,
   progressStateNonColorTraceEvidence,
   progressSummary,
+  programProgressSummary,
+  programProgressSummaryTraceEvidence,
   publicOpenEdxDiscussionEvidence,
   nextBestActionCardTraceEvidence,
   recommendationSourceTraceEvidence,
@@ -1432,6 +1434,7 @@ function StudentDashboard({
       <StudentDashboardPersonalizationPanel personalization={getStudentDashboardPersonalization(recommendationsState)} />
       <AccessibilityInclusiveDesignPanel />
       <DashboardCoreStudentStatePanel coreState={getCoreStudentDashboardState()} />
+      <ProgramProgressSummaryPanel />
       <ProgressIntelligencePanel />
 
       <CourseAndPlan
@@ -3372,6 +3375,76 @@ function CurrentTermProgressCard() {
       </Alert>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {currentTermProgressTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ProgramProgressSummaryPanel() {
+  const progressItems = [
+    {
+      label: "Completed CUs",
+      value: `${programProgressSummary.completedCredits}/${programProgressSummary.totalCredits}`,
+      detail: `${programProgressSummary.completionPercent}% of program`
+    },
+    {
+      label: "Active CUs",
+      value: `${programProgressSummary.activeCredits}`,
+      detail: `${programProgressSummary.currentTermAssignedCredits} current-term CUs assigned`
+    },
+    {
+      label: "Projected term CUs",
+      value: `${programProgressSummary.currentTermProjectedCredits}`,
+      detail: "Positioned for completion this term"
+    },
+    {
+      label: "Remaining CUs",
+      value: `${programProgressSummary.remainingCredits}`,
+      detail: `${programProgressSummary.blockedCredits} CUs blocked`
+    }
+  ];
+
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-239 program progress summary">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="flex items-start gap-3">
+          <GraduationCap className="mt-1 shrink-0 text-primary" size={20} aria-hidden="true" />
+          <div>
+            <p className="text-sm font-semibold text-primary">{programProgressSummary.programName}</p>
+            <h2 className="mt-1 text-xl font-bold">Program progress summary</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {programProgressSummary.completedCredits} of {programProgressSummary.totalCredits} CUs complete with {programProgressSummary.activeCredits} CUs active now.
+            </p>
+          </div>
+        </div>
+        <Badge tone={programProgressSummary.status === "On track" ? "success" : programProgressSummary.status === "Watch" ? "warning" : "danger"}>
+          {programProgressSummary.status}
+        </Badge>
+      </div>
+      <div className="mt-4">
+        <ProgressBar value={programProgressSummary.completionPercent} label="Program completion progress" />
+      </div>
+      <dl className="mt-4 grid gap-3 md:grid-cols-4">
+        {progressItems.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.label}>
+            <dt className="text-sm text-muted-foreground">{item.label}</dt>
+            <dd className="mt-1 text-lg font-bold">{item.value}</dd>
+            <dd className="text-sm text-muted-foreground">{item.detail}</dd>
+          </div>
+        ))}
+      </dl>
+      <Alert className="mt-4" tone="info">
+        <p className="font-semibold">Next milestone</p>
+        <p className="mt-1 text-sm text-foreground">{programProgressSummary.nextMilestone}</p>
+      </Alert>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {programProgressSummaryTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

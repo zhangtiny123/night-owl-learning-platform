@@ -159,6 +159,8 @@ import {
   progressStateNonColorTraceEvidence,
   recommendationSourceTraceEvidence,
   progressSummary,
+  programProgressSummary,
+  programProgressSummaryTraceEvidence,
   publicOpenEdxDiscussionEvidence,
   recommendedLearningUnits,
   recommendedLearningUnitsTraceEvidence,
@@ -429,6 +431,16 @@ describe("App", () => {
     expect(currentTermProgressCard.getByText(/clear linux prerequisite evidence/i)).toBeInTheDocument();
     expect(currentTermProgressCard.getByText("REQ-232:current-term-progress-card")).toBeInTheDocument();
     expect(currentTermProgressCard.getByText("REQ-232:term-progress-focus")).toBeInTheDocument();
+    const programProgress = within(screen.getByRole("region", { name: /REQ-239 program progress summary/i }));
+    expect(programProgress.getByRole("heading", { name: /program progress summary/i })).toBeInTheDocument();
+    expect(programProgress.getByText(/3 of 20 CUs complete with 7 CUs active now/i)).toBeInTheDocument();
+    expect(programProgress.getByRole("progressbar", { name: /program completion progress/i })).toHaveAttribute("aria-valuetext", "15% in progress");
+    expect(programProgress.getByText("Completed CUs")).toBeInTheDocument();
+    expect(programProgress.getByText("Projected term CUs")).toBeInTheDocument();
+    expect(programProgress.getByText("Next milestone")).toBeInTheDocument();
+    expect(programProgress.getByText(/unlock cloud deployment and operations/i)).toBeInTheDocument();
+    expect(programProgress.getByText("REQ-239:program-progress-summary")).toBeInTheDocument();
+    expect(programProgress.getByText("REQ-239:program-progress-next-milestone")).toBeInTheDocument();
     const activeCourseCards = within(screen.getByRole("region", { name: /REQ-234 active course cards/i }));
     expect(activeCourseCards.getByRole("heading", { name: /active courses/i })).toBeInTheDocument();
     expect(activeCourseCards.getByRole("article", { name: /cloud architecture active course card/i })).toBeInTheDocument();
@@ -2286,6 +2298,35 @@ describe("App", () => {
     expect(card.getByText(/current term progress card pairs numeric term progress/i)).toBeInTheDocument();
     expect(card.getByText("REQ-232:current-term-progress-card")).toBeInTheDocument();
     expect(card.getByText("REQ-232:term-progress-focus")).toBeInTheDocument();
+  });
+
+  it("renders program progress summary trace evidence for REQ-239", () => {
+    expect(programProgressSummary).toMatchObject({
+      programName: "B.S. Cloud Computing",
+      completedCredits: 3,
+      totalCredits: 20,
+      completionPercent: 15,
+      activeCredits: 7,
+      currentTermAssignedCredits: 10,
+      currentTermProjectedCredits: 7,
+      blockedCredits: 3,
+      remainingCredits: 7,
+      status: "Watch"
+    });
+    expect(programProgressSummary.nextMilestone).toMatch(/Cloud Deployment and Operations/);
+    expect(programProgressSummaryTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-239:program-progress-summary",
+      "REQ-239:program-progress-next-milestone"
+    ]);
+    expect(programProgressSummaryTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const summary = within(screen.getByRole("region", { name: /REQ-239 program progress summary/i }));
+    expect(summary.getByText(/student dashboard summarizes completed, active, current-term, blocked, remaining, and projected competency units/i)).toBeInTheDocument();
+    expect(summary.getByText(/program progress summary pairs the numeric program completion state with the next planned milestone/i)).toBeInTheDocument();
+    expect(summary.getByText("REQ-239:program-progress-summary")).toBeInTheDocument();
+    expect(summary.getByText("REQ-239:program-progress-next-milestone")).toBeInTheDocument();
   });
 
   it("renders active course cards trace evidence for REQ-234", () => {

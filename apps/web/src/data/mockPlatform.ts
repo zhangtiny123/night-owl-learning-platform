@@ -1298,6 +1298,59 @@ export const progressSummary = calculateProgressSummary(degreePlan);
 
 export const currentTermProgress = calculateCurrentTermProgress(degreePlan);
 
+export type ProgramProgressSummary = {
+  programName: string;
+  completedCredits: number;
+  totalCredits: number;
+  completionPercent: number;
+  activeCredits: number;
+  currentTermAssignedCredits: number;
+  currentTermProjectedCredits: number;
+  blockedCredits: number;
+  remainingCredits: number;
+  nextMilestone: string;
+  status: "On track" | "Watch" | "At risk";
+};
+
+export function calculateProgramProgressSummary(
+  plan: readonly DegreePlanRequirement[]
+): ProgramProgressSummary {
+  const summary = calculateProgressSummary(plan);
+  const termProgress = calculateCurrentTermProgress(plan);
+  const nextPlannedCourse = plan.find((item) => item.status === "Planned");
+
+  return {
+    programName: student.program,
+    completedCredits: summary.completedCredits,
+    totalCredits: summary.totalCredits,
+    completionPercent: summary.completionPercent,
+    activeCredits: summary.activeCredits,
+    currentTermAssignedCredits: termProgress.assignedCredits,
+    currentTermProjectedCredits: termProgress.projectedCompletionCredits,
+    blockedCredits: summary.blockedCredits,
+    remainingCredits: summary.plannedCredits + summary.remainingCredits,
+    nextMilestone: nextPlannedCourse
+      ? `Unlock ${nextPlannedCourse.course} after current-term blockers are cleared.`
+      : "Complete active requirements to continue program progression.",
+    status: termProgress.status
+  };
+}
+
+export const programProgressSummary = calculateProgramProgressSummary(degreePlan);
+
+export const programProgressSummaryTraceEvidence = [
+  {
+    capability: "Program progress summary",
+    evidence: "Student dashboard summarizes completed, active, current-term, blocked, remaining, and projected competency units from the shared degree-plan progress calculation.",
+    trace: "REQ-239:program-progress-summary"
+  },
+  {
+    capability: "Program progress next milestone",
+    evidence: "Program progress summary pairs the numeric program completion state with the next planned milestone so students can understand what moves after blockers are cleared.",
+    trace: "REQ-239:program-progress-next-milestone"
+  }
+];
+
 export function getCourseProgramContribution(courseId: string) {
   const requirement = degreePlan.find((item) => item.id === courseId);
   if (!requirement) return null;

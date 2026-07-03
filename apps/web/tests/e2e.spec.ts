@@ -65,6 +65,18 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(currentTermProgress).toContainText("Clear Linux prerequisite evidence");
   await expect(currentTermProgress.getByText("REQ-232:current-term-progress-card", { exact: true })).toBeVisible();
   await expect(currentTermProgress.getByText("REQ-232:term-progress-focus", { exact: true })).toBeVisible();
+  const programProgress = page.getByRole("region", { name: /REQ-239 program progress summary/i });
+  await expect(programProgress).toBeVisible();
+  await expect(programProgress).toContainText("Program progress summary");
+  await expect(programProgress).toContainText("3 of 20 CUs complete with 7 CUs active now");
+  await expect(programProgress.getByRole("progressbar", { name: /program completion progress/i })).toHaveAttribute(
+    "aria-valuetext",
+    "15% in progress"
+  );
+  await expect(programProgress).toContainText("Projected term CUs");
+  await expect(programProgress).toContainText("Unlock Cloud Deployment and Operations");
+  await expect(programProgress.getByText("REQ-239:program-progress-summary", { exact: true })).toBeVisible();
+  await expect(programProgress.getByText("REQ-239:program-progress-next-milestone", { exact: true })).toBeVisible();
   const termSummary = page.getByRole("region", { name: /REQ-040 current term course summary/i });
   await expect(termSummary).toBeVisible();
   await expect(termSummary.getByText("Term start date", { exact: true })).toBeVisible();
