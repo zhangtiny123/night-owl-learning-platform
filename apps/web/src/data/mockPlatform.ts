@@ -2481,6 +2481,81 @@ export const mentorStudent360TraceEvidence = [
   }
 ];
 
+export type MentorInteractionNoteVisibility = "mentor_private" | "student_shared" | "support_shared";
+
+export type MentorInteractionNote = {
+  id: string;
+  studentName: string;
+  mentorName: string;
+  interactionType: "Check-in" | "Outreach" | "Assessment follow-up" | "Support coordination";
+  note: string;
+  visibility: MentorInteractionNoteVisibility;
+  privacy: {
+    classification: "student_support_record";
+    pii: "minimal";
+    restrictedContentExcluded: boolean;
+    accessScope: string;
+  };
+  retention: {
+    policy: "mentor-interaction-note-retention-v1";
+    retainUntil: string;
+    disposition: "retain-then-review";
+  };
+  createdAt: string;
+  trace: "REQ-134:mentor-interaction-notes";
+};
+
+export const mentorInteractionNotePolicy = {
+  retentionPolicy: "mentor-interaction-note-retention-v1" as const,
+  retainUntil: "2033-07-03",
+  disposition: "retain-then-review" as const,
+  allowedVisibility: ["mentor_private", "student_shared", "support_shared"] as const,
+  restrictedTerms: ["ssn", "social security", "password", "answer key", "test item", "medical diagnosis"],
+  trace: "REQ-134:privacy-retention-rules" as const
+};
+
+export const mentorInteractionNotes: MentorInteractionNote[] = [
+  {
+    id: "mentor-note-avery-001",
+    studentName: "Avery Johnson",
+    mentorName: "Morgan Lee",
+    interactionType: "Assessment follow-up",
+    note: "Reviewed Cloud Architecture revision plan and confirmed next action is clarifying data-tier failure modes before the Jul 8 target.",
+    visibility: "mentor_private",
+    privacy: {
+      classification: "student_support_record",
+      pii: "minimal",
+      restrictedContentExcluded: true,
+      accessScope: "assigned_mentor_and_authorized_support"
+    },
+    retention: {
+      policy: mentorInteractionNotePolicy.retentionPolicy,
+      retainUntil: mentorInteractionNotePolicy.retainUntil,
+      disposition: mentorInteractionNotePolicy.disposition
+    },
+    createdAt: "2026-07-03 09:15 AM ET",
+    trace: "REQ-134:mentor-interaction-notes"
+  }
+];
+
+export const mentorInteractionNoteTraceEvidence = [
+  {
+    capability: "Add mentor interaction notes",
+    evidence: "Mentor workbench includes an assigned-learner note form that records student, interaction type, note body, visibility, mentor, timestamp, and trace metadata.",
+    trace: "REQ-134:mentor-interaction-notes"
+  },
+  {
+    capability: "Privacy validation",
+    evidence: "Mentor note validation rejects restricted personal, credential, medical, test-item, and answer-key content before a note is saved.",
+    trace: "REQ-134:privacy-guardrails"
+  },
+  {
+    capability: "Retention policy",
+    evidence: "Saved mentor notes carry the mentor-interaction-note-retention-v1 policy, retain-until date, disposition, classification, and access scope.",
+    trace: "REQ-134:retention-policy"
+  }
+];
+
 export const mentorGuidance = {
   degreeProgress: {
     completedCredits: progressSummary.completedCredits,

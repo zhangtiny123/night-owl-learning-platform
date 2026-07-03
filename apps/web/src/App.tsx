@@ -132,6 +132,8 @@ import {
   lastActivityResume,
   lastActivityResumeTraceEvidence,
   mentorGuidance,
+  mentorInteractionNotePolicy,
+  mentorInteractionNoteTraceEvidence,
   mentorRosterTraceEvidence,
   mentorRoster,
   mentorStudent360TraceEvidence,
@@ -171,6 +173,7 @@ import {
 } from "./data/mockPlatform";
 import {
   fetchPlatformServerState,
+  addMentorInteractionNote as addMentorInteractionNoteOnServer,
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
   finalizeAssessmentResult as finalizeAssessmentResultOnServer,
@@ -190,6 +193,7 @@ import {
   type AssessmentArtifactUploadFile,
   type AssessmentArtifactUploadRequest,
   type DegreePlanChangeRecord,
+  type MentorInteractionNoteInput,
   type PlatformServerState,
   type StructuredRubricScoreInput
 } from "./data/platformServerState";
@@ -483,6 +487,12 @@ function AppWorkspace() {
       queryClient.setQueryData(platformServerStateQueryKey, updatedState);
     }
   });
+  const mentorInteractionNoteMutation = useMutation({
+    mutationFn: addMentorInteractionNoteOnServer,
+    onSuccess: (updatedState) => {
+      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
+    }
+  });
   const activeRole = getRoleFromPath(currentPath);
   const activeNavItem = useMemo(
     () => roleNavigation[activeRole].find((item) => isActivePath(currentPath, item.path)) ?? roleNavigation[activeRole][0],
@@ -570,6 +580,10 @@ function AppWorkspace() {
     accelerationDecisionMutation.mutate({ decision, requestId });
   }
 
+  function addMentorInteractionNote(input: MentorInteractionNoteInput) {
+    mentorInteractionNoteMutation.mutate(input);
+  }
+
   const requestedAccelerationCourseIds = platformState.accelerationRequests
     .filter((request) => request.status === "Pending")
     .map((request) => request.requestedCourseId);
@@ -619,8 +633,10 @@ function AppWorkspace() {
                 canonicalEvents={platformState.canonicalEvents}
                 accelerationRequests={platformState.accelerationRequests}
                 degreePlanChanges={platformState.degreePlanChanges}
+                mentorInteractionNotes={platformState.mentorInteractionNotes}
                 requestedAccelerationCourseIds={requestedAccelerationCourseIds}
                 currentPath={currentPath}
+                onAddMentorInteractionNote={addMentorInteractionNote}
                 onDecideAcceleration={decideAcceleration}
                 onFinalizeAssessment={finalizeAssessmentResult}
                 onRequestAssessmentRevision={requestAssessmentRevision}
@@ -774,6 +790,8 @@ function Workspace({
   canonicalEvents,
   currentPath,
   degreePlanChanges,
+  mentorInteractionNotes,
+  onAddMentorInteractionNote,
   onDecideAcceleration,
   onEmitLearningEvent,
   onFinalizeAssessment,
@@ -792,6 +810,8 @@ function Workspace({
   canonicalEvents: CanonicalEvent[];
   currentPath: string;
   degreePlanChanges: DegreePlanChangeRecord[];
+  mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"];
+  onAddMentorInteractionNote: (input: MentorInteractionNoteInput) => void;
   onDecideAcceleration: (requestId: string, decision: AccelerationDecision) => void;
   onEmitLearningEvent: (input: LearningActivityEventInput) => void;
   onFinalizeAssessment: (submissionId: string) => void;
@@ -820,7 +840,14 @@ function Workspace({
             submissions={submissions}
           />
         ) : null}
-        {role === "mentor" ? <MentorWorkspace accelerationRequests={accelerationRequests} onDecideAcceleration={onDecideAcceleration} /> : null}
+        {role === "mentor" ? (
+          <MentorWorkspace
+            accelerationRequests={accelerationRequests}
+            interactionNotes={mentorInteractionNotes}
+            onAddInteractionNote={onAddMentorInteractionNote}
+            onDecideAcceleration={onDecideAcceleration}
+          />
+        ) : null}
         {role === "instructor" ? <InstructorWorkspace /> : null}
         {role === "author" ? <CurriculumAuthorWorkspace /> : null}
         {role === "evaluator" ? (
@@ -3299,21 +3326,32 @@ function RoleSpecificToolsPanel({ roles }: { roles: string[] }) {
 
 function MentorWorkspace({
   accelerationRequests,
+  interactionNotes,
+  onAddInteractionNote,
   onDecideAcceleration
 }: {
   accelerationRequests: AccelerationRequest[];
+  interactionNotes: PlatformServerState["mentorInteractionNotes"];
+  onAddInteractionNote: (input: MentorInteractionNoteInput) => void;
   onDecideAcceleration: (requestId: string, decision: AccelerationDecision) => void;
 }) {
   const [riskFilter, setRiskFilter] = useState("All risks");
   const [sortBy, setSortBy] = useState("risk");
   const [onlyInactive, setOnlyInactive] = useState(false);
   const [selectedStudent360, setSelectedStudent360] = useState<string | null>(null);
+  const [noteStudent, setNoteStudent] = useState(mentorRoster[0]?.name ?? "");
+  const [noteType, setNoteType] = useState<MentorInteractionNoteInput["interactionType"]>("Check-in");
+  const [noteVisibility, setNoteVisibility] = useState<MentorInteractionNoteInput["visibility"]>("mentor_private");
+  const [noteText, setNoteText] = useState("");
+  const [noteError, setNoteError] = useState("");
   const riskRank: Record<string, number> = { Blocked: 0, "Needs outreach": 1, "On track": 2 };
   const pendingAccelerationCount = accelerationRequests.filter((request) => request.status === "Pending").length;
   const inactiveLearnerCount = mentorRoster.filter((row) => row.inactivityDays > 0).length;
   const urgentOutreachCount = mentorRoster.filter((row) => row.upcomingDeadline.includes("Jul 3")).length;
   const openSupportCaseCount = supportCases.filter((supportCase) => supportCase.status === "Open").length;
   const selectedRosterStudent = mentorRoster.find((row) => row.name === selectedStudent360);
+  const restrictedNotePattern = new RegExp(mentorInteractionNotePolicy.restrictedTerms.join("|"), "i");
+  const visibleInteractionNotes = interactionNotes.slice(0, 3);
   const filteredRoster = [...mentorRoster]
     .filter((row) => riskFilter === "All risks" || row.risk === riskFilter)
     .filter((row) => !onlyInactive || row.inactivityDays > 0)
@@ -3358,6 +3396,135 @@ function MentorWorkspace({
       </Panel>
       <RoleSpecificToolsPanel roles={["Mentor"]} />
       <AuthorizedCoachingReportsPanel staffRole="mentor" />
+      <Panel aria-label="REQ-134 mentor interaction notes">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">REQ-134</p>
+            <h2 className="mt-1 text-xl font-bold">Interaction notes</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Mentor notes are scoped to assigned learner support, checked for restricted content, and saved with retention metadata.
+            </p>
+          </div>
+          <Badge tone="info">{mentorInteractionNotePolicy.retentionPolicy}</Badge>
+        </div>
+        <form
+          className="mt-4 grid gap-3 lg:grid-cols-[1fr_1fr_1fr_auto]"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const normalizedNote = noteText.trim().replace(/\s+/g, " ");
+
+            if (!normalizedNote) {
+              setNoteError("Interaction note is required.");
+              return;
+            }
+
+            if (restrictedNotePattern.test(normalizedNote)) {
+              setNoteError("Remove restricted personal, credential, medical, test-item, or answer-key content before saving.");
+              return;
+            }
+
+            setNoteError("");
+            onAddInteractionNote({
+              interactionType: noteType,
+              note: normalizedNote,
+              retentionPolicy: mentorInteractionNotePolicy.retentionPolicy,
+              studentName: noteStudent,
+              visibility: noteVisibility
+            });
+            setNoteText("");
+          }}
+        >
+          <label className="text-sm font-semibold">
+            Student
+            <select
+              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onChange={(event) => setNoteStudent(event.target.value)}
+              value={noteStudent}
+            >
+              {mentorRoster.map((row) => (
+                <option key={row.name}>{row.name}</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-semibold">
+            Interaction
+            <select
+              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onChange={(event) => setNoteType(event.target.value as MentorInteractionNoteInput["interactionType"])}
+              value={noteType}
+            >
+              <option>Check-in</option>
+              <option>Outreach</option>
+              <option>Assessment follow-up</option>
+              <option>Support coordination</option>
+            </select>
+          </label>
+          <label className="text-sm font-semibold">
+            Visibility
+            <select
+              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onChange={(event) => setNoteVisibility(event.target.value as MentorInteractionNoteInput["visibility"])}
+              value={noteVisibility}
+            >
+              <option value="mentor_private">Mentor private</option>
+              <option value="student_shared">Student shared</option>
+              <option value="support_shared">Support shared</option>
+            </select>
+          </label>
+          <Button className="self-end" type="submit" variant="secondary">
+            <MessageSquare size={16} aria-hidden="true" />Save note
+          </Button>
+          <label className="text-sm font-semibold lg:col-span-4">
+            Note
+            <textarea
+              className="mt-1 min-h-24 w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              maxLength={500}
+              onChange={(event) => setNoteText(event.target.value)}
+              placeholder="Summarize student-support interaction and next action."
+              value={noteText}
+            />
+          </label>
+        </form>
+        {noteError ? (
+          <Alert tone="danger">
+            <span className="font-semibold">Privacy validation: </span>{noteError}
+          </Alert>
+        ) : null}
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          <section className="rounded-md border border-border p-3" aria-label="Saved mentor interaction notes">
+            <h3 className="font-bold">Saved notes</h3>
+            <div className="mt-3 space-y-3">
+              {visibleInteractionNotes.map((note) => (
+                <article className="rounded-md border border-border p-3" key={note.id}>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <p className="font-semibold">{note.studentName}</p>
+                      <p className="text-sm text-muted-foreground">{note.interactionType} by {note.mentorName} - {note.createdAt}</p>
+                    </div>
+                    <Badge tone="info">{note.visibility.replace("_", " ")}</Badge>
+                  </div>
+                  <p className="mt-2 text-sm">{note.note}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {note.privacy.classification}; {note.privacy.accessScope}; retain until {note.retention.retainUntil}; {note.trace}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </section>
+          <section className="rounded-md border border-border p-3" aria-label="REQ-134 trace evidence">
+            <h3 className="font-bold">Trace evidence</h3>
+            <div className="mt-3 space-y-3">
+              {mentorInteractionNoteTraceEvidence.map((item) => (
+                <div key={item.trace}>
+                  <p className="font-semibold">{item.capability}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      </Panel>
       <Panel aria-label="REQ-053 mentor acceleration request review">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>

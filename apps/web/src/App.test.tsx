@@ -63,6 +63,9 @@ import {
   integrationHealth,
   lastActivityResume,
   lastActivityResumeTraceEvidence,
+  mentorInteractionNotePolicy,
+  mentorInteractionNoteTraceEvidence,
+  mentorInteractionNotes,
   mentorRoster,
   mentorRosterTraceEvidence,
   mentorStudent360TraceEvidence,
@@ -98,6 +101,7 @@ import {
   degreePlanChangeLedgerTraceEvidence,
   finalizeAssessmentResult,
   getInitialPlatformServerState,
+  addMentorInteractionNote,
   platformServerStateTraceEvidence,
   requestAssessmentRevision,
   requestCourseAcceleration,
@@ -105,6 +109,7 @@ import {
   resetPlatformServerState,
   scoreSubmissionRubric,
   submitAssessmentArtifacts,
+  validateMentorInteractionNote,
   validateAssessmentArtifactUpload,
   validateSelfEnrollmentRequest
 } from "./data/platformServerState";
@@ -1509,7 +1514,7 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /assessment attempts/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /support cases/i })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^risk$/i), { target: { value: "Blocked" } });
-    expect(screen.getByText(/taylor kim/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/taylor kim/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(/ahead by 8 days/i)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^sort$/i), { target: { value: "inactivity" } });
     fireEvent.click(screen.getByLabelText(/inactive/i));
@@ -2501,6 +2506,85 @@ describe("App", () => {
     expect(roster.getByText("Taylor Kim")).toBeInTheDocument();
     expect(roster.queryByText("Avery Johnson")).not.toBeInTheDocument();
     expect(roster.queryByText("Sam Rivera")).not.toBeInTheDocument();
+  });
+
+  it("validates and persists mentor interaction notes with REQ-134 privacy and retention rules", async () => {
+    expect(mentorInteractionNotes[0].retention.policy).toBe("mentor-interaction-note-retention-v1");
+    expect(mentorInteractionNoteTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-134:mentor-interaction-notes",
+      "REQ-134:privacy-guardrails",
+      "REQ-134:retention-policy"
+    ]);
+    expect(mentorInteractionNoteTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    const blocked = validateMentorInteractionNote({
+      interactionType: "Check-in",
+      note: "Student shared password during the call.",
+      retentionPolicy: mentorInteractionNotePolicy.retentionPolicy,
+      studentName: "Avery Johnson",
+      visibility: "mentor_private"
+    });
+    expect(blocked.allowed).toBe(false);
+    if (!blocked.allowed) {
+      expect(blocked.errors.join(" ")).toMatch(/restricted content: password/i);
+    }
+
+    const updatedState = await addMentorInteractionNote({
+      interactionType: "Outreach",
+      note: "Called Sam about Linux assessment readiness and agreed on a Friday follow-up.",
+      retentionPolicy: mentorInteractionNotePolicy.retentionPolicy,
+      studentName: "Sam Rivera",
+      visibility: "support_shared"
+    });
+
+    expect(updatedState.mentorInteractionNotes[0]).toMatchObject({
+      studentName: "Sam Rivera",
+      mentorName: "Morgan Lee",
+      visibility: "support_shared",
+      trace: "REQ-134:mentor-interaction-notes"
+    });
+    expect(updatedState.mentorInteractionNotes[0].privacy).toMatchObject({
+      classification: "student_support_record",
+      restrictedContentExcluded: true,
+      accessScope: "assigned_mentor_and_authorized_support"
+    });
+    expect(updatedState.mentorInteractionNotes[0].retention).toMatchObject({
+      policy: "mentor-interaction-note-retention-v1",
+      retainUntil: "2033-07-03",
+      disposition: "retain-then-review"
+    });
+    expect(updatedState.auditEvents[0]).toMatchObject({
+      event: "mentor.student_contacted",
+      actor: "mentor:Morgan",
+      subject: "student:sam-rivera"
+    });
+  });
+
+  it("lets mentors add interaction notes from the workbench and traces REQ-134", async () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    const notes = within(await screen.findByRole("region", { name: /REQ-134 mentor interaction notes/i }));
+    expect(notes.getByRole("heading", { name: /interaction notes/i })).toBeInTheDocument();
+    expect(notes.getByText("REQ-134:mentor-interaction-notes")).toBeInTheDocument();
+    expect(notes.getByText("REQ-134:privacy-guardrails")).toBeInTheDocument();
+    expect(notes.getByText("REQ-134:retention-policy")).toBeInTheDocument();
+    expect(notes.getByText(/retain until 2033-07-03/i)).toBeInTheDocument();
+
+    fireEvent.change(notes.getByLabelText(/^student$/i), { target: { value: "Taylor Kim" } });
+    fireEvent.change(notes.getByRole("combobox", { name: /^interaction$/i }), { target: { value: "Outreach" } });
+    fireEvent.change(notes.getByRole("combobox", { name: /^visibility$/i }), { target: { value: "support_shared" } });
+    fireEvent.change(notes.getByLabelText(/^note$/i), { target: { value: "Discussed extension review and agreed to send support-case update after eligibility review." } });
+    fireEvent.click(notes.getByRole("button", { name: /save note/i }));
+
+    expect(await notes.findByText(/discussed extension review/i)).toBeInTheDocument();
+    expect(notes.getAllByText("Taylor Kim").length).toBeGreaterThan(0);
+    expect(notes.getAllByText(/support shared/i).length).toBeGreaterThan(0);
+
+    fireEvent.change(notes.getByLabelText(/^note$/i), { target: { value: "Do not save password details." } });
+    fireEvent.click(notes.getByRole("button", { name: /save note/i }));
+    expect(within(notes.getByRole("status")).getByText(/privacy validation/i)).toBeInTheDocument();
+    expect(notes.getByText(/remove restricted personal/i)).toBeInTheDocument();
   });
 
   it("lets mentors open a 360-degree student view and traces REQ-131", async () => {

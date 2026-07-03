@@ -5,9 +5,13 @@ import {
   blockedSelfEnrollmentRequest,
   canonicalEvents,
   degreePlan,
+  mentorInteractionNotePolicy,
+  mentorInteractionNotes,
   selfPacedAcceleration,
   type AssessmentSubmission,
   type ArtifactSecurityRecord,
+  type MentorInteractionNote,
+  type MentorInteractionNoteVisibility,
   type RubricCriterionStatus,
   type SelfEnrollmentPolicyViolation
 } from "./mockPlatform";
@@ -58,6 +62,7 @@ export type PlatformServerState = {
   auditEvents: AuditLogEvent[];
   canonicalEvents: CanonicalEvent[];
   degreePlanChanges: DegreePlanChangeRecord[];
+  mentorInteractionNotes: MentorInteractionNote[];
   submissions: AssessmentSubmission[];
 };
 
@@ -86,6 +91,18 @@ export type AssessmentArtifactValidationResult =
 export type SelfEnrollmentValidationResult =
   | { allowed: true; courseId: string }
   | { allowed: false; courseId: string; violations: SelfEnrollmentPolicyViolation[] };
+
+export type MentorInteractionNoteInput = {
+  interactionType: MentorInteractionNote["interactionType"];
+  note: string;
+  retentionPolicy: string;
+  studentName: string;
+  visibility: MentorInteractionNoteVisibility;
+};
+
+export type MentorInteractionNoteValidationResult =
+  | { allowed: true; note: string; trace: typeof mentorInteractionNotePolicy.trace }
+  | { allowed: false; errors: string[]; trace: typeof mentorInteractionNotePolicy.trace };
 
 export const platformServerStateQueryKey = ["platform-server-state"] as const;
 
@@ -138,6 +155,7 @@ const initialPlatformServerState: PlatformServerState = {
   auditEvents,
   canonicalEvents,
   degreePlanChanges: seedDegreePlanChanges,
+  mentorInteractionNotes,
   submissions: assessmentSubmissions
 };
 
@@ -152,6 +170,11 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
       ...change,
       previousState: { ...change.previousState },
       newState: { ...change.newState }
+    })),
+    mentorInteractionNotes: state.mentorInteractionNotes.map((note) => ({
+      ...note,
+      privacy: { ...note.privacy },
+      retention: { ...note.retention }
     })),
     submissions: state.submissions.map((submission) => ({
       ...submission,
@@ -356,6 +379,43 @@ export function validateSelfEnrollmentRequest(courseId: string): SelfEnrollmentV
   }
 
   return { allowed: false, courseId, violations };
+}
+
+export function validateMentorInteractionNote(input: MentorInteractionNoteInput): MentorInteractionNoteValidationResult {
+  const errors: string[] = [];
+  const normalizedNote = input.note.trim().replace(/\s+/g, " ");
+  const lowerNote = normalizedNote.toLowerCase();
+
+  if (!input.studentName.trim()) {
+    errors.push("Student is required.");
+  }
+
+  if (!normalizedNote) {
+    errors.push("Interaction note is required.");
+  }
+
+  if (normalizedNote.length > 500) {
+    errors.push("Interaction note must be 500 characters or fewer.");
+  }
+
+  if (!mentorInteractionNotePolicy.allowedVisibility.includes(input.visibility)) {
+    errors.push("Interaction note visibility is not allowed.");
+  }
+
+  if (input.retentionPolicy !== mentorInteractionNotePolicy.retentionPolicy) {
+    errors.push("Interaction note retention policy is required.");
+  }
+
+  const restrictedTerm = mentorInteractionNotePolicy.restrictedTerms.find((term) => lowerNote.includes(term));
+  if (restrictedTerm) {
+    errors.push(`Interaction note includes restricted content: ${restrictedTerm}.`);
+  }
+
+  if (errors.length > 0) {
+    return { allowed: false, errors: Array.from(new Set(errors)), trace: mentorInteractionNotePolicy.trace };
+  }
+
+  return { allowed: true, note: normalizedNote, trace: mentorInteractionNotePolicy.trace };
 }
 
 function getArtifactExtension(artifactName: string) {
@@ -586,6 +646,53 @@ export async function decideAccelerationRequest(input: { decision: AccelerationD
         event: eventByDecision[input.decision],
         actor: "mentor:Morgan",
         subject: targetRequest ? `course:${targetRequest.requestedCourseId}` : input.requestId
+      }
+    ]
+  );
+
+  return clonePlatformServerState(serverState);
+}
+
+export async function addMentorInteractionNote(input: MentorInteractionNoteInput) {
+  const validation = validateMentorInteractionNote(input);
+
+  if (!validation.allowed) {
+    throw new Error(`Mentor interaction note validation failed: ${validation.errors.join(" ")}`);
+  }
+
+  const timestamp = "2026-07-03T15:30:00Z";
+  const newNote: MentorInteractionNote = {
+    id: `mentor-note-${Date.parse(timestamp)}`,
+    studentName: input.studentName,
+    mentorName: "Morgan Lee",
+    interactionType: input.interactionType,
+    note: validation.note,
+    visibility: input.visibility,
+    privacy: {
+      classification: "student_support_record",
+      pii: "minimal",
+      restrictedContentExcluded: true,
+      accessScope: "assigned_mentor_and_authorized_support"
+    },
+    retention: {
+      policy: mentorInteractionNotePolicy.retentionPolicy,
+      retainUntil: mentorInteractionNotePolicy.retainUntil,
+      disposition: mentorInteractionNotePolicy.disposition
+    },
+    createdAt: "2026-07-03 11:30 AM ET",
+    trace: "REQ-134:mentor-interaction-notes"
+  };
+
+  serverState = recordAuditEvents(
+    {
+      ...serverState,
+      mentorInteractionNotes: [newNote, ...serverState.mentorInteractionNotes]
+    },
+    [
+      {
+        event: "mentor.student_contacted",
+        actor: "mentor:Morgan",
+        subject: `student:${input.studentName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`
       }
     ]
   );
