@@ -317,6 +317,20 @@
       ]
     },
     {
+      "id": "REQ-184",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "system avoids sending sensitive assessment details through insecure channels.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#sanitizeAssessmentNotificationPayload",
+        "apps/web/src/data/mockPlatform.ts#getStudentNotificationDeliveries",
+        "apps/web/src/data/mockPlatform.ts#assessmentNotificationSecurityTraceEvidence",
+        "apps/web/src/App.tsx#StudentSignals",
+        "apps/web/src/App.test.tsx",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-116",
       "category": "workflow",
       "priority": "P1",

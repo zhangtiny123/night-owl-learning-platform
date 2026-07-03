@@ -18,6 +18,7 @@ import {
   assessmentEligibilityTraceEvidence,
   assessmentResultStateCatalog,
   assessmentResultStateTraceEvidence,
+  assessmentNotificationSecurityTraceEvidence,
   assessmentPolicyRequestOptions,
   assessmentPolicyRequestTraceEvidence,
   assessmentPolicyRuleDecisions,
@@ -32,6 +33,8 @@ import {
   revisionResubmissionTraceEvidence,
   structuredRubricScoringTraceEvidence,
   createStudentConfirmationNotification,
+  getStudentNotificationDeliveries,
+  sensitiveAssessmentNotificationFields,
   validateAssessmentAccess,
   blockedSelfEnrollmentRequest,
   canonicalEvents,
@@ -173,7 +176,7 @@ import {
   vendorToolUnavailableTraceEvidence,
   verifyCoursewarePlatformUpgrade
 } from "./data/learningContentGateway";
-import { canonicalObservableDomains, isCanonicalEventType } from "./events/canonicalEvents";
+import { canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType } from "./events/canonicalEvents";
 import { createNightOwlQueryClient } from "./queryClient";
 
 describe("App", () => {
@@ -202,6 +205,7 @@ describe("App", () => {
     expect(notifications.getByText("Approaching deadline")).toBeInTheDocument();
     expect(notifications.getByText("Blocker alert")).toBeInTheDocument();
     expect(notifications.getByText("REQ-183:student-notification-delivery")).toBeInTheDocument();
+    expect(notifications.getByText("REQ-184:sensitive-assessment-notification-guard")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /recent audit events/i })).not.toBeInTheDocument();
   });
 
@@ -2751,10 +2755,49 @@ describe("App", () => {
       "blocker_alert"
     ]);
     expect(studentNotificationDeliveries.every((item) => item.recipient === "student:Avery" && item.trace === "REQ-183:student-notification-delivery")).toBe(true);
+    expect(studentNotificationDeliveries.every((item) => item.securityTrace === "REQ-184:sensitive-assessment-notification-guard")).toBe(true);
     expect(studentNotificationDeliveryTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-183:student-notification-delivery"
     ]);
     expect(studentNotificationDeliveryTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentNotificationSecurityTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-184:sensitive-assessment-notification-guard"
+    ]);
+    expect(assessmentNotificationSecurityTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    const insecureResultDelivery = getStudentNotificationDeliveries([
+      createCanonicalEvent({
+        eventId: "00000000-0000-4000-8000-000000000184",
+        eventType: "notification.sent",
+        actorId: "system",
+        subjectId: "student:Avery",
+        timestamp: "2026-07-03T12:30:00Z",
+        sourceService: "notification-service",
+        correlationId: "sensitive-result-sms",
+        payload: {
+          assessment_id: "pa-cloud",
+          channel: "sms",
+          notification_kind: "result_availability",
+          normalized_score: 92,
+          rubric_feedback: "Architecture evidence exceeded rubric threshold.",
+          artifact_refs: "assessment-artifacts/SUB-1042/design.pdf",
+          secure_test_item: "restricted prompt text",
+          answer_key: "restricted answer key"
+        }
+      })
+    ])[0];
+    expect(insecureResultDelivery.channel).toBe("SMS");
+    expect(insecureResultDelivery.blockedSensitiveFields).toEqual([
+      "answer_key",
+      "artifact_refs",
+      "normalized_score",
+      "rubric_feedback",
+      "secure_test_item"
+    ]);
+    expect(Object.keys(insecureResultDelivery.deliveryPayload)).toEqual(["assessment_id", "channel", "notification_kind"]);
+    sensitiveAssessmentNotificationFields.forEach((field) => {
+      expect(insecureResultDelivery.deliveryPayload).not.toHaveProperty(field);
+      expect(insecureResultDelivery.message.toLowerCase()).not.toContain(field.replaceAll("_", " "));
+    });
     expect(assessmentPolicyRequestOptions.map((item) => [item.requestType, item.permitted])).toEqual([
       ["Retake", true],
       ["Appeal", true],

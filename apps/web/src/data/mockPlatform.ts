@@ -89,10 +89,13 @@ export type StudentNotificationDelivery = {
   channel: "Student portal" | "Email" | "SMS";
   subject: string;
   message: string;
+  deliveryPayload: Record<string, string | number | boolean>;
+  blockedSensitiveFields: string[];
   sentAt: string;
   triggerEvent: string;
   sourceService: string;
   trace: "REQ-183:student-notification-delivery";
+  securityTrace: "REQ-184:sensitive-assessment-notification-guard";
 };
 
 export type ObjectiveAssessmentWorkflowStep = {
@@ -1912,58 +1915,155 @@ const notificationCopyByKind: Record<StudentNotificationKind, Omit<StudentNotifi
     channel: "Student portal",
     subject: "Assessment appointment confirmed",
     message: "Your scheduled assessment appointment is confirmed and available from the Assessment Center.",
+    deliveryPayload: {},
+    blockedSensitiveFields: [],
     triggerEvent: "assessment.scheduled",
-    trace: "REQ-183:student-notification-delivery"
+    trace: "REQ-183:student-notification-delivery",
+    securityTrace: "REQ-184:sensitive-assessment-notification-guard"
   },
   result_availability: {
     label: "Result availability",
     channel: "Student portal",
     subject: "Assessment result available",
     message: "Your official assessment result is available with the current competency impact.",
+    deliveryPayload: {},
+    blockedSensitiveFields: [],
     triggerEvent: "assessment.result_received",
-    trace: "REQ-183:student-notification-delivery"
+    trace: "REQ-183:student-notification-delivery",
+    securityTrace: "REQ-184:sensitive-assessment-notification-guard"
   },
   evaluator_feedback: {
     label: "Evaluator feedback",
     channel: "Student portal",
     subject: "Evaluator feedback available",
     message: "Evaluator feedback and coaching guidance are ready for review.",
+    deliveryPayload: {},
+    blockedSensitiveFields: [],
     triggerEvent: "assessment.coaching_report_available",
-    trace: "REQ-183:student-notification-delivery"
+    trace: "REQ-183:student-notification-delivery",
+    securityTrace: "REQ-184:sensitive-assessment-notification-guard"
   },
   mentor_message: {
     label: "Mentor message",
     channel: "Email",
     subject: "New mentor message",
     message: "Your mentor sent a message about your assessment plan and next steps.",
+    deliveryPayload: {},
+    blockedSensitiveFields: [],
     triggerEvent: "mentor.student_contacted",
-    trace: "REQ-183:student-notification-delivery"
+    trace: "REQ-183:student-notification-delivery",
+    securityTrace: "REQ-184:sensitive-assessment-notification-guard"
   },
   support_case_update: {
     label: "Support-case update",
     channel: "Student portal",
     subject: "Support case updated",
     message: "Your assessment access support case has a new status update.",
+    deliveryPayload: {},
+    blockedSensitiveFields: [],
     triggerEvent: "support.case_resolved",
-    trace: "REQ-183:student-notification-delivery"
+    trace: "REQ-183:student-notification-delivery",
+    securityTrace: "REQ-184:sensitive-assessment-notification-guard"
   },
   approaching_deadline: {
     label: "Approaching deadline",
     channel: "SMS",
     subject: "Assessment deadline approaching",
     message: "Your assessment task deadline is approaching; review the required action from your dashboard.",
+    deliveryPayload: {},
+    blockedSensitiveFields: [],
     triggerEvent: "deadline.approaching",
-    trace: "REQ-183:student-notification-delivery"
+    trace: "REQ-183:student-notification-delivery",
+    securityTrace: "REQ-184:sensitive-assessment-notification-guard"
   },
   blocker_alert: {
     label: "Blocker alert",
     channel: "Student portal",
     subject: "Blocker needs attention",
     message: "A blocker is preventing assessment progress and needs student or support action.",
+    deliveryPayload: {},
+    blockedSensitiveFields: [],
     triggerEvent: "blocker.detected",
-    trace: "REQ-183:student-notification-delivery"
+    trace: "REQ-183:student-notification-delivery",
+    securityTrace: "REQ-184:sensitive-assessment-notification-guard"
   }
 };
+
+export const insecureAssessmentNotificationChannels = ["Email", "SMS"] as const;
+
+export const sensitiveAssessmentNotificationFields = [
+  "answer_key",
+  "artifact_ref",
+  "artifact_refs",
+  "competency_evidence",
+  "evaluator_feedback",
+  "normalized_score",
+  "raw_result_ref",
+  "restricted_prompt",
+  "rubric_feedback",
+  "rubric_snapshot",
+  "secure_test_item"
+] as const;
+
+const notificationChannelByPayloadValue: Record<string, StudentNotificationDelivery["channel"]> = {
+  email: "Email",
+  sms: "SMS",
+  student_portal: "Student portal"
+};
+
+const allowedNotificationPayloadFields = new Set([
+  "assessment_id",
+  "blocker_id",
+  "case_id",
+  "channel",
+  "due_at",
+  "mentor_id",
+  "notification_kind",
+  "submission_id"
+]);
+
+function notificationChannelForEvent(
+  event: CanonicalEvent,
+  fallbackChannel: StudentNotificationDelivery["channel"]
+): StudentNotificationDelivery["channel"] {
+  const channel = event.payload?.channel;
+  if (typeof channel !== "string") {
+    return fallbackChannel;
+  }
+
+  return notificationChannelByPayloadValue[channel] ?? fallbackChannel;
+}
+
+function isInsecureAssessmentNotificationChannel(channel: StudentNotificationDelivery["channel"]): boolean {
+  return insecureAssessmentNotificationChannels.includes(channel as (typeof insecureAssessmentNotificationChannels)[number]);
+}
+
+export function sanitizeAssessmentNotificationPayload(
+  payload: CanonicalEvent["payload"] = {},
+  channel: StudentNotificationDelivery["channel"]
+): Pick<StudentNotificationDelivery, "deliveryPayload" | "blockedSensitiveFields"> {
+  const deliveryPayload: StudentNotificationDelivery["deliveryPayload"] = {};
+  const blockedSensitiveFields: string[] = [];
+  const sensitiveFields = new Set<string>(sensitiveAssessmentNotificationFields);
+  const shouldBlockSensitiveDetails = isInsecureAssessmentNotificationChannel(channel);
+
+  Object.entries(payload).forEach(([field, value]) => {
+    const isSensitive = sensitiveFields.has(field);
+    if (isSensitive && shouldBlockSensitiveDetails) {
+      blockedSensitiveFields.push(field);
+      return;
+    }
+
+    if (allowedNotificationPayloadFields.has(field) || (isSensitive && !shouldBlockSensitiveDetails)) {
+      deliveryPayload[field] = value;
+    }
+  });
+
+  return {
+    deliveryPayload,
+    blockedSensitiveFields: blockedSensitiveFields.sort()
+  };
+}
 
 export function checkObjectiveAssessmentSchedulingEligibility(
   assessment: AssessmentRecord
@@ -5084,6 +5184,10 @@ export function getStudentNotificationDeliveries(events: CanonicalEvent[] = cano
       return [];
     }
 
+    const notificationCopy = notificationCopyByKind[notificationKind];
+    const channel = notificationChannelForEvent(event, notificationCopy.channel);
+    const assessmentPayload = sanitizeAssessmentNotificationPayload(event.payload, channel);
+
     return [
       {
         id: `student-notification-${event.event_id}`,
@@ -5091,7 +5195,10 @@ export function getStudentNotificationDeliveries(events: CanonicalEvent[] = cano
         recipient: event.subject_id,
         sentAt: event.timestamp,
         sourceService: event.source_service,
-        ...notificationCopyByKind[notificationKind]
+        ...notificationCopy,
+        channel,
+        deliveryPayload: assessmentPayload.deliveryPayload,
+        blockedSensitiveFields: assessmentPayload.blockedSensitiveFields
       }
     ];
   });
@@ -5104,5 +5211,13 @@ export const studentNotificationDeliveryTraceEvidence = [
     capability: "Student notification delivery",
     evidence: "Canonical notification.sent events deliver assessment confirmations, result availability, evaluator feedback, mentor messages, support-case updates, approaching deadlines, and blocker alerts to student-facing channels.",
     trace: "REQ-183:student-notification-delivery"
+  }
+];
+
+export const assessmentNotificationSecurityTraceEvidence = [
+  {
+    capability: "Sensitive assessment notification guard",
+    evidence: "Student notification delivery sanitizes outbound event payloads before delivery and removes assessment scores, rubric feedback, artifact references, restricted prompts, secure test items, and answer keys from Email and SMS payloads.",
+    trace: "REQ-184:sensitive-assessment-notification-guard"
   }
 ];

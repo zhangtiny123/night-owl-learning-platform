@@ -79,6 +79,7 @@ import {
   assessmentSubmissions,
   assessmentPolicyRuleDecisions,
   assessmentPolicyRuleTraceEvidence,
+  assessmentNotificationSecurityTraceEvidence,
   assessmentOutcomeSignalCatalog,
   assessmentOutcomeSignalTraceEvidence,
   assessmentResultStateCatalog,
@@ -7403,6 +7404,13 @@ function StudentSignals({ mentorInteractionNotes }: { mentorInteractionNotes: Pl
         </div>
         <div className="mt-4 space-y-3 border-t border-border pt-4">
           {studentNotificationDeliveryTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+          {assessmentNotificationSecurityTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
