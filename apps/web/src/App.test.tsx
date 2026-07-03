@@ -34,6 +34,8 @@ import {
   getCoreStudentDashboardState,
   humanSupportRoleTools,
   integrationHealth,
+  lastActivityResume,
+  lastActivityResumeTraceEvidence,
   openEdxDocumentedStackEvidence,
   platformEvents,
   platformReliabilityEvidence,
@@ -156,6 +158,14 @@ describe("App", () => {
     expect(urgentBlockers).toHaveTextContent(/REQ-044:academic-operational-blockers/i);
     expect(Boolean(urgentBlockers.compareDocumentPosition(screen.getByRole("heading", { name: /active courses/i })) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     expect(Boolean(urgentBlockers.compareDocumentPosition(screen.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i })) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    const resumeActivity = within(screen.getByRole("region", { name: /REQ-070 continue from last activity/i }));
+    expect(resumeActivity.getByRole("heading", { name: /continue from last activity/i })).toBeInTheDocument();
+    expect(resumeActivity.getByText(lastActivityResume.courseTitle)).toBeInTheDocument();
+    expect(resumeActivity.getByText(lastActivityResume.unitTitle)).toBeInTheDocument();
+    expect(resumeActivity.getByText(lastActivityResume.resourceTitle)).toBeInTheDocument();
+    expect(resumeActivity.getByText(lastActivityResume.lastActivityAt)).toBeInTheDocument();
+    expect(resumeActivity.getByText(/REQ-070:last-activity-context/i)).toBeInTheDocument();
+    expect(resumeActivity.getByText(/REQ-070:resume-action/i)).toBeInTheDocument();
     expect(screen.getByText(/data management foundations/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /self-paced acceleration/i })).toBeInTheDocument();
     expect(screen.getByText(/students who already know the material can prove readiness/i)).toBeInTheDocument();
@@ -226,8 +236,28 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /instructor support/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /back to dashboard/i }));
+    fireEvent.click(screen.getByRole("button", { name: /continue last activity/i }));
+    expect(await screen.findByRole("heading", { name: /course workspace: linux foundations/i })).toBeInTheDocument();
+    expect(window.location.pathname).toBe(lastActivityResume.targetPath);
+    expect(screen.getByText(lastActivityResume.resourceTitle)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /back to dashboard/i }));
     fireEvent.click(screen.getByRole("button", { name: /open linux foundations/i }));
     expect(await screen.findByRole("heading", { name: /course workspace: linux foundations/i })).toBeInTheDocument();
+  });
+
+  it("defines trace evidence for continuing from last activity", () => {
+    expect(lastActivityResume).toMatchObject({
+      courseId: "linux-foundations",
+      resourceTitle: "Command-line practice set",
+      state: "In progress",
+      targetPath: "/student/courses/linux-foundations"
+    });
+    expect(lastActivityResumeTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-070:last-activity-context",
+      "REQ-070:resume-action"
+    ]);
+    expect(lastActivityResumeTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
   });
 
   it("supports self-paced acceleration requests for students who already know the material", async () => {

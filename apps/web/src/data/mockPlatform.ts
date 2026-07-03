@@ -309,6 +309,35 @@ export const courses = [
   }
 ];
 
+export const lastActivityResume = {
+  courseId: "linux-foundations",
+  courseTitle: "Linux Foundations",
+  courseCode: "D281",
+  sectionTitle: "Shell workflows",
+  unitTitle: "Users, permissions, and services",
+  resourceTitle: "Command-line practice set",
+  resourceType: "Practice",
+  lastActivityAt: "July 2, 2026 at 8:42 PM ET",
+  progressLabel: "46% mastery progress",
+  state: "In progress",
+  actionLabel: "Continue last activity",
+  detail: "Resume the in-progress command-line practice set from the Linux Foundations course workspace.",
+  targetPath: "/student/courses/linux-foundations"
+};
+
+export const lastActivityResumeTraceEvidence = [
+  {
+    capability: "Last activity capture",
+    evidence: "Student dashboard stores the most recent in-progress course, unit, resource, timestamp, and completion state as a resumable learning context.",
+    trace: "REQ-070:last-activity-context"
+  },
+  {
+    capability: "Resume action",
+    evidence: "Student dashboard exposes a continue action that routes the learner back to the course workspace for the last in-progress activity.",
+    trace: "REQ-070:resume-action"
+  }
+];
+
 export const courseVisibilityTraceEvidence = [
   {
     capability: "Prerequisite visibility",

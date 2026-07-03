@@ -86,6 +86,8 @@ import {
   instructorLearners,
   instructorSupportAssignments,
   integrationHealth,
+  lastActivityResume,
+  lastActivityResumeTraceEvidence,
   mentorGuidance,
   mentorRoster,
   messages,
@@ -814,6 +816,7 @@ function StudentDashboard({
       ) : null}
 
       <UrgentBlockerPriorityQueue />
+      <LastActivityResumePanel onNavigate={onNavigate} />
       <StudentDashboardPersonalizationPanel personalization={getStudentDashboardPersonalization(recommendationsState)} />
       <DashboardCoreStudentStatePanel coreState={getCoreStudentDashboardState()} />
 
@@ -1096,6 +1099,57 @@ function StudentNextStepPanel({
         <StepIcon size={16} aria-hidden="true" />{nextStep.buttonLabel}
       </Button>
     </Panel>
+  );
+}
+
+function LastActivityResumePanel({ onNavigate }: { onNavigate: (path: string) => void }) {
+  return (
+    <section className="rounded-md border border-primary/30 bg-card p-4 shadow-soft" aria-label="REQ-070 continue from last activity">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <Activity className="shrink-0 text-primary" size={20} aria-hidden="true" />
+            <p className="text-sm font-semibold text-primary">Resume learning</p>
+          </div>
+          <h2 className="mt-1 text-xl font-bold">Continue from last activity</h2>
+          <p className="mt-2 text-sm text-muted-foreground">{lastActivityResume.detail}</p>
+        </div>
+        <Button onClick={() => onNavigate(lastActivityResume.targetPath)}>
+          <ArrowRight size={16} aria-hidden="true" />{lastActivityResume.actionLabel}
+        </Button>
+      </div>
+      <dl className="mt-4 grid gap-3 md:grid-cols-4">
+        <div className="rounded-md border border-border p-3">
+          <dt className="text-xs font-semibold text-muted-foreground">Course</dt>
+          <dd className="mt-1 text-sm font-bold">{lastActivityResume.courseTitle}</dd>
+          <dd className="mt-1 text-xs text-muted-foreground">{lastActivityResume.courseCode}</dd>
+        </div>
+        <div className="rounded-md border border-border p-3">
+          <dt className="text-xs font-semibold text-muted-foreground">Unit</dt>
+          <dd className="mt-1 text-sm font-bold">{lastActivityResume.unitTitle}</dd>
+          <dd className="mt-1 text-xs text-muted-foreground">{lastActivityResume.sectionTitle}</dd>
+        </div>
+        <div className="rounded-md border border-border p-3">
+          <dt className="text-xs font-semibold text-muted-foreground">Resource</dt>
+          <dd className="mt-1 text-sm font-bold">{lastActivityResume.resourceTitle}</dd>
+          <dd className="mt-1 text-xs text-muted-foreground">{lastActivityResume.resourceType} - {lastActivityResume.state}</dd>
+        </div>
+        <div className="rounded-md border border-border p-3">
+          <dt className="text-xs font-semibold text-muted-foreground">Last opened</dt>
+          <dd className="mt-1 text-sm font-bold">{lastActivityResume.lastActivityAt}</dd>
+          <dd className="mt-1 text-xs text-muted-foreground">{lastActivityResume.progressLabel}</dd>
+        </div>
+      </dl>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {lastActivityResumeTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
