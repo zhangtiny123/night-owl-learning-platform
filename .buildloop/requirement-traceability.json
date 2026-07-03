@@ -645,6 +645,20 @@
       ]
     },
     {
+      "id": "REQ-248",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "student can see which courses are done, active, planned, blocked, and remaining.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#courseStatusBuckets",
+        "apps/web/src/data/mockPlatform.ts#courseStatusBucketTraceEvidence",
+        "apps/web/src/App.tsx#CourseStatusBucketsPanel",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-553",
       "category": "validation",
       "priority": "P1",

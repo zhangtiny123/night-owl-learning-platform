@@ -87,6 +87,8 @@ import {
   courseContentMappingVersionTraceEvidence,
   courseSequence,
   courseSequenceTraceEvidence,
+  courseStatusBuckets,
+  courseStatusBucketTraceEvidence,
   courseVisibilityTraceEvidence,
   courseWorkspaceTraceEvidence,
   courseProgramCompletionTraceEvidence,
@@ -2449,6 +2451,42 @@ describe("App", () => {
     expect(completed.getByText(/assessment result accepted and competency evidence recorded/i)).toBeInTheDocument();
     expect(completed.getByText("REQ-242:completed-courses")).toBeInTheDocument();
     expect(completed.getByText("REQ-242:completion-evidence")).toBeInTheDocument();
+  });
+
+  it("renders course status buckets trace evidence for REQ-248", () => {
+    expect(courseStatusBuckets.map((item) => item.studentLabel)).toEqual([
+      "Done",
+      "Active",
+      "Planned",
+      "Blocked",
+      "Remaining"
+    ]);
+    expect(courseStatusBuckets.map((item) => [item.status, item.courses.length, item.credits])).toEqual([
+      ["Completed", 1, 3],
+      ["Active", 2, 7],
+      ["Planned", 1, 4],
+      ["Blocked", 1, 3],
+      ["Remaining", 1, 3]
+    ]);
+    expect(courseStatusBucketTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-248:course-status-buckets",
+      "REQ-248:bucket-course-evidence"
+    ]);
+    expect(courseStatusBucketTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const buckets = within(screen.getByRole("region", { name: /REQ-248 course status buckets/i }));
+    expect(buckets.getByRole("heading", { name: /^course status buckets$/i })).toBeInTheDocument();
+    expect(buckets.getByText(/done, active, planned, blocked, and remaining courses/i)).toBeInTheDocument();
+    expect(buckets.getByRole("article", { name: /done course bucket/i })).toHaveTextContent("Network and Security Foundations");
+    expect(buckets.getByRole("article", { name: /active course bucket/i })).toHaveTextContent("Linux Foundations");
+    expect(buckets.getByRole("article", { name: /active course bucket/i })).toHaveTextContent("Cloud Architecture");
+    expect(buckets.getByRole("article", { name: /planned course bucket/i })).toHaveTextContent("Cloud Deployment and Operations");
+    expect(buckets.getByRole("article", { name: /blocked course bucket/i })).toHaveTextContent("Managing Cloud Security");
+    expect(buckets.getByRole("article", { name: /remaining course bucket/i })).toHaveTextContent("Data Management Foundations");
+    expect(buckets.getByText("REQ-248:course-status-buckets")).toBeInTheDocument();
+    expect(buckets.getByText("REQ-248:bucket-course-evidence")).toBeInTheDocument();
   });
 
   it("renders transfer and waived requirements trace evidence for REQ-246", () => {

@@ -1452,6 +1452,76 @@ export function calculateProgressSummary(plan: readonly DegreePlanRequirement[])
 
 export const progressSummary = calculateProgressSummary(degreePlan);
 
+export type CourseStatusBucket = {
+  status: DegreePlanStatus;
+  label: string;
+  studentLabel: string;
+  courses: string[];
+  credits: number;
+  planningContext: string;
+};
+
+const courseStatusBucketDefinitions: Array<{
+  status: DegreePlanStatus;
+  label: string;
+  studentLabel: string;
+  planningContext: string;
+}> = [
+  {
+    status: "Completed",
+    label: "Done courses",
+    studentLabel: "Done",
+    planningContext: "Accepted evidence already counts toward program completion."
+  },
+  {
+    status: "Active",
+    label: "Active courses",
+    studentLabel: "Active",
+    planningContext: "Current-term courses in progress or ready for assessment."
+  },
+  {
+    status: "Planned",
+    label: "Planned courses",
+    studentLabel: "Planned",
+    planningContext: "Next-term courses already placed in the plan."
+  },
+  {
+    status: "Blocked",
+    label: "Blocked courses",
+    studentLabel: "Blocked",
+    planningContext: "Current-term courses paused until prerequisite evidence clears."
+  },
+  {
+    status: "Remaining",
+    label: "Remaining courses",
+    studentLabel: "Remaining",
+    planningContext: "Unscheduled requirements still left after current plan work."
+  }
+];
+
+export const courseStatusBuckets = courseStatusBucketDefinitions.map((definition): CourseStatusBucket => {
+  const requirements = degreePlan.filter((item) => item.status === definition.status);
+
+  return {
+    ...definition,
+    courses: requirements.map((item) => item.course),
+    credits: requirements.reduce((sum, item) => sum + item.credits, 0)
+  };
+});
+
+export const courseStatusBucketTraceEvidence = [
+  {
+    capability: "Student course status buckets",
+    evidence: "Student dashboard groups the shared degree-plan read model into done, active, planned, blocked, and remaining course buckets.",
+    trace: "REQ-248:course-status-buckets"
+  },
+  {
+    capability: "Bucket course names and counts",
+    evidence: "Each course status bucket shows the learner-facing bucket label, course count, competency-unit total, course names, and planning context.",
+    trace: "REQ-248:bucket-course-evidence"
+  }
+];
+
 export type CompletedCourseRecord = {
   courseId: string;
   course: string;

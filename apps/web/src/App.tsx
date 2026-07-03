@@ -166,6 +166,8 @@ import {
   courseProgramCompletionTraceEvidence,
   courseSequence,
   courseSequenceTraceEvidence,
+  courseStatusBuckets,
+  courseStatusBucketTraceEvidence,
   courseAddRequestTraceEvidence,
   accelerationRequestActionTraceEvidence,
   createStudentConfirmationNotification,
@@ -1460,6 +1462,7 @@ function StudentDashboard({
       <CurrentTermProgressCard />
       <TermTimelinePanel />
       <CourseSequencePanel onNavigate={onNavigate} />
+      <CourseStatusBucketsPanel />
       <CompletedCoursesPanel onNavigate={onNavigate} />
       <TransferWaivedRequirementsPanel />
       <ActiveCoursesPanel onNavigate={onNavigate} />
@@ -3657,6 +3660,55 @@ function CompletedCoursesPanel({ onNavigate }: { onNavigate: (path: string) => v
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {completedCoursesTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function CourseStatusBucketsPanel() {
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-248 course status buckets">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="flex items-start gap-3">
+          <ListChecks className="mt-1 shrink-0 text-primary" size={20} aria-hidden="true" />
+          <div>
+            <p className="text-sm font-semibold text-primary">Course status</p>
+            <h2 className="mt-1 text-xl font-bold">Course status buckets</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Done, active, planned, blocked, and remaining courses from {student.name}'s shared degree plan.
+            </p>
+          </div>
+        </div>
+        <Badge tone="info">{degreePlan.length} courses grouped</Badge>
+      </div>
+      <div className="mt-4 grid gap-3 lg:grid-cols-5">
+        {courseStatusBuckets.map((bucket) => (
+          <article className="rounded-md border border-border p-4" key={bucket.status} aria-label={`${bucket.studentLabel} course bucket`}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-muted-foreground">{bucket.label}</p>
+                <h3 className="mt-1 text-2xl font-bold">{bucket.courses.length}</h3>
+              </div>
+              <Badge className="w-fit" tone={statusTone(bucket.status)}>{bucket.studentLabel}</Badge>
+            </div>
+            <p className="mt-2 text-sm font-semibold">{bucket.credits} CUs</p>
+            <ul className="mt-3 space-y-2 text-sm">
+              {bucket.courses.map((course) => (
+                <li className="text-foreground" key={course}>{course}</li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-muted-foreground">{bucket.planningContext}</p>
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {courseStatusBucketTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
