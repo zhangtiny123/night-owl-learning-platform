@@ -3335,6 +3335,12 @@ export const mentorRoster = [
   {
     name: "Avery Johnson",
     risk: "On track",
+    priorityScore: 12,
+    primaryRiskSignal: "Current-term assessment due",
+    riskSignals: [
+      { label: "Assessment due", severity: "Low", evidence: "Cloud Architecture PA due Jul 8" },
+      { label: "Pace", severity: "Low", evidence: "Ahead by 8 days" }
+    ],
     pace: "Ahead by 8 days",
     termStatus: "Current term",
     assessmentBlocker: "None",
@@ -3347,6 +3353,14 @@ export const mentorRoster = [
   {
     name: "Sam Rivera",
     risk: "Needs outreach",
+    priorityScore: 74,
+    primaryRiskSignal: "Retake approval before assessment window closes",
+    riskSignals: [
+      { label: "Assessment blocker", severity: "High", evidence: "Retake approval required" },
+      { label: "Deadline", severity: "High", evidence: "Linux OA window closes Jul 5" },
+      { label: "Inactivity", severity: "Medium", evidence: "4 inactive days" },
+      { label: "Pace", severity: "Medium", evidence: "Behind by 11 days" }
+    ],
     pace: "Behind by 11 days",
     termStatus: "Current term",
     assessmentBlocker: "Retake approval",
@@ -3359,6 +3373,14 @@ export const mentorRoster = [
   {
     name: "Taylor Kim",
     risk: "Blocked",
+    priorityScore: 96,
+    primaryRiskSignal: "Inactive learner with intervention due today",
+    riskSignals: [
+      { label: "Blocker", severity: "Critical", evidence: "Eligibility review blocks assessment progress" },
+      { label: "Inactivity", severity: "Critical", evidence: "9 inactive days" },
+      { label: "Deadline", severity: "Critical", evidence: "Mentor intervention due Jul 3" },
+      { label: "Pace", severity: "High", evidence: "Behind by 19 days" }
+    ],
     pace: "Behind by 19 days",
     termStatus: "Extension review",
     assessmentBlocker: "Eligibility review",
@@ -3385,6 +3407,16 @@ export const mentorRosterTraceEvidence = [
     capability: "Urgent outreach highlights",
     evidence: "Mentor roster rows explicitly flag learners needing urgent outreach, show the urgency reason, and visually distinguish those students from lower-priority roster rows.",
     trace: "REQ-136:urgent-outreach-highlights"
+  },
+  {
+    capability: "Risk signal prioritization",
+    evidence: "Mentor dashboard ranks assigned learners by computed risk priority using blocker, inactivity, deadline, pace, and assessment signals before routine roster review.",
+    trace: "REQ-198:risk-signal-prioritization"
+  },
+  {
+    capability: "Risk signal transparency",
+    evidence: "Mentors can inspect the specific risk signals, severity, evidence, and primary reason used to prioritize each assigned learner.",
+    trace: "REQ-198:risk-signal-transparency"
   }
 ];
 

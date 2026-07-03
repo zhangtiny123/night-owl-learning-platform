@@ -1345,6 +1345,13 @@ test("human-supported roles expose role-specific tools", async ({ page }) => {
   await expect(page.getByRole("region", { name: /REQ-031 role-specific human support tools/i })).toBeVisible();
   await expect(page.getByText(/mentor intervention planner/i)).toBeVisible();
   await expect(page.getByText(/sort risk roster/i)).toBeVisible();
+  const riskPriority = page.getByRole("region", { name: /REQ-198 mentor risk signal prioritization/i });
+  await expect(riskPriority).toBeVisible();
+  await expect(riskPriority).toContainText("Priority 1");
+  await expect(riskPriority).toContainText("Taylor Kim");
+  await expect(riskPriority).toContainText("Inactive learner with intervention due today");
+  await expect(page.getByText("REQ-198:risk-signal-prioritization", { exact: true })).toBeVisible();
+  await expect(page.getByText("REQ-198:risk-signal-transparency", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: /^evaluator$/i }).click();
   await expect(page.getByText(/evaluator decision workbench/i)).toBeVisible();

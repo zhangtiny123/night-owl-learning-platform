@@ -386,6 +386,13 @@ function statusTone(status: string): BadgeTone {
   return "info";
 }
 
+function riskSeverityTone(severity: string): BadgeTone {
+  if (severity === "Critical" || severity === "High") return "danger";
+  if (severity === "Medium") return "warning";
+  if (severity === "Low") return "success";
+  return "info";
+}
+
 function getCompletionImpact(status: DegreePlanStatus) {
   if (status === "Completed") return "Already counted in completed program progress.";
   if (status === "Active") return "Completing this current-term course adds its full competency-unit share to program completion.";
@@ -4060,7 +4067,8 @@ function MentorWorkspace({
   onDecideAcceleration: (requestId: string, decision: AccelerationDecision) => void;
 }) {
   const [riskFilter, setRiskFilter] = useState("All risks");
-  const [sortBy, setSortBy] = useState("risk");
+  const [riskSignalFilter, setRiskSignalFilter] = useState("All signals");
+  const [sortBy, setSortBy] = useState("priority");
   const [onlyInactive, setOnlyInactive] = useState(false);
   const [selectedStudent360, setSelectedStudent360] = useState<string | null>(null);
   const [noteStudent, setNoteStudent] = useState(mentorRoster[0]?.name ?? "");
@@ -4084,10 +4092,14 @@ function MentorWorkspace({
   const visibleInteractionNotes = interactionNotes.slice(0, 3);
   const visibleFollowUpTasks = followUpTasks.slice(0, 4);
   const visibleMentorActionAuditLog = mentorActionAuditLog.slice(0, 5);
+  const riskSignalOptions = Array.from(new Set(mentorRoster.flatMap((row) => row.riskSignals.map((signal) => signal.label)))).sort();
+  const prioritizedRiskRoster = [...mentorRoster].sort((a, b) => b.priorityScore - a.priorityScore);
   const filteredRoster = [...mentorRoster]
     .filter((row) => riskFilter === "All risks" || row.risk === riskFilter)
+    .filter((row) => riskSignalFilter === "All signals" || row.riskSignals.some((signal) => signal.label === riskSignalFilter))
     .filter((row) => !onlyInactive || row.inactivityDays > 0)
     .sort((a, b) => {
+      if (sortBy === "priority") return b.priorityScore - a.priorityScore;
       if (sortBy === "risk") return riskRank[a.risk] - riskRank[b.risk];
       if (sortBy === "inactivity") return b.inactivityDays - a.inactivityDays;
       if (sortBy === "deadline") return a.upcomingDeadline.localeCompare(b.upcomingDeadline);
@@ -4587,10 +4599,10 @@ function MentorWorkspace({
           <div>
             <h2 className="text-xl font-bold">Mentor roster</h2>
             <p className="text-sm text-muted-foreground">
-              Assigned student roster for Morgan Lee. Sort and filter by risk, pace, term status, blockers, inactivity, and deadlines.
+              Assigned student roster for Morgan Lee. Sort and filter by risk, signal, pace, term status, blockers, inactivity, and deadlines.
             </p>
           </div>
-          <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+          <div className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
             <label className="text-sm font-semibold">
               Risk
               <select
@@ -4605,12 +4617,26 @@ function MentorWorkspace({
               </select>
             </label>
             <label className="text-sm font-semibold">
+              Signal
+              <select
+                className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onChange={(event) => setRiskSignalFilter(event.target.value)}
+                value={riskSignalFilter}
+              >
+                <option>All signals</option>
+                {riskSignalOptions.map((signal) => (
+                  <option key={signal}>{signal}</option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm font-semibold">
               Sort
               <select
                 className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onChange={(event) => setSortBy(event.target.value)}
                 value={sortBy}
               >
+                <option value="priority">Risk priority</option>
                 <option value="risk">Risk</option>
                 <option value="pace">Pace</option>
                 <option value="inactivity">Inactivity</option>
@@ -4623,6 +4649,39 @@ function MentorWorkspace({
             </label>
           </div>
         </div>
+        <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-198 mentor risk signal prioritization">
+          <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-primary">REQ-198</p>
+              <h3 className="mt-1 text-lg font-bold">Risk priority</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Priority combines blocker, inactivity, deadline, pace, and assessment signals before routine roster review.
+              </p>
+            </div>
+            <Badge tone="warning">{prioritizedRiskRoster[0]?.priorityScore ?? 0} top score</Badge>
+          </div>
+          <div className="mt-4 grid gap-3 lg:grid-cols-3">
+            {prioritizedRiskRoster.map((row, index) => (
+              <article className="rounded-md border border-border p-3" key={`${row.name}-priority`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-normal text-muted-foreground">Priority {index + 1}</p>
+                    <h4 className="mt-1 font-bold">{row.name}</h4>
+                  </div>
+                  <Badge tone={statusTone(row.risk)}>{row.priorityScore}</Badge>
+                </div>
+                <p className="mt-2 text-sm font-semibold">{row.primaryRiskSignal}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {row.riskSignals.map((signal) => (
+                    <Badge key={`${row.name}-${signal.label}`} tone={riskSeverityTone(signal.severity)}>
+                      {signal.label}: {signal.severity}
+                    </Badge>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
         <div className="mt-4 divide-y divide-border">
           {filteredRoster.map((row) => (
             <div
@@ -4640,6 +4699,14 @@ function MentorWorkspace({
                 </div>
                 <p className="text-sm text-muted-foreground">{row.pace} - {row.termStatus} - {row.assessmentBlocker}</p>
                 <p className="text-sm text-muted-foreground">{row.inactivityDays} inactive days - {row.upcomingDeadline}</p>
+                <p className="mt-1 text-sm font-semibold">Risk priority {row.priorityScore}: {row.primaryRiskSignal}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {row.riskSignals.map((signal) => (
+                    <span className="text-xs text-muted-foreground" key={`${row.name}-${signal.label}-evidence`}>
+                      <span className="font-semibold text-foreground">{signal.label}</span> ({signal.severity}): {signal.evidence}
+                    </span>
+                  ))}
+                </div>
                 {row.urgentOutreach ? (
                   <p className="mt-1 text-sm font-semibold text-warning">{row.urgentOutreachReason}</p>
                 ) : null}

@@ -2030,7 +2030,7 @@ describe("App", () => {
     expect(screen.queryByText(/ahead by 8 days/i)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^sort$/i), { target: { value: "inactivity" } });
     fireEvent.click(screen.getByLabelText(/inactive/i));
-    expect(screen.getByText(/9 inactive days/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/9 inactive days/i).length).toBeGreaterThan(0);
     expect(await screen.findByRole("status", { name: /plan synced/i })).toBeInTheDocument();
     expect(screen.getByRole("status", { name: /loading recommendations/i })).toBeInTheDocument();
     expect(screen.getByRole("status", { name: /no pending artifacts/i })).toBeInTheDocument();
@@ -3711,32 +3711,60 @@ describe("App", () => {
     expect(mentorRosterTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-129:assigned-student-roster",
       "REQ-129:roster-review-controls",
-      "REQ-136:urgent-outreach-highlights"
+      "REQ-136:urgent-outreach-highlights",
+      "REQ-198:risk-signal-prioritization",
+      "REQ-198:risk-signal-transparency"
     ]);
+    expect(mentorRoster.map((row) => row.priorityScore)).toEqual([12, 74, 96]);
+    expect([...mentorRoster].sort((a, b) => b.priorityScore - a.priorityScore).map((row) => row.name)).toEqual(["Taylor Kim", "Sam Rivera", "Avery Johnson"]);
+    expect(mentorRoster.flatMap((row) => row.riskSignals.map((signal) => signal.label))).toEqual(
+      expect.arrayContaining(["Assessment blocker", "Blocker", "Deadline", "Inactivity", "Pace"])
+    );
     expect(mentorRosterTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
     render(<App />);
 
     fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
     const roster = within(await screen.findByRole("region", { name: /REQ-129 assigned student roster/i }));
+    const riskPriority = within(roster.getByRole("region", { name: /REQ-198 mentor risk signal prioritization/i }));
     expect(roster.getByRole("heading", { name: /mentor roster/i })).toBeInTheDocument();
     expect(roster.getByText(/assigned student roster for morgan lee/i)).toBeInTheDocument();
-    expect(roster.getByText("Avery Johnson")).toBeInTheDocument();
-    expect(roster.getByText("Sam Rivera")).toBeInTheDocument();
-    expect(roster.getByText("Taylor Kim")).toBeInTheDocument();
+    expect(riskPriority.getByRole("heading", { name: /risk priority/i })).toBeInTheDocument();
+    expect(riskPriority.getByText(/priority combines blocker, inactivity, deadline, pace, and assessment signals/i)).toBeInTheDocument();
+    expect(riskPriority.getByText("96 top score")).toBeInTheDocument();
+    expect(riskPriority.getByText("Priority 1")).toBeInTheDocument();
+    expect(riskPriority.getByText("Inactive learner with intervention due today")).toBeInTheDocument();
+    expect(riskPriority.getByText("Retake approval before assessment window closes")).toBeInTheDocument();
+    expect(riskPriority.getByText("Blocker: Critical")).toBeInTheDocument();
+    expect(riskPriority.getByText("Assessment blocker: High")).toBeInTheDocument();
+    expect(roster.getAllByText("Avery Johnson").length).toBeGreaterThan(0);
+    expect(roster.getAllByText("Sam Rivera").length).toBeGreaterThan(0);
+    expect(roster.getAllByText("Taylor Kim").length).toBeGreaterThan(0);
     expect(roster.getByText(/behind by 11 days - current term - retake approval/i)).toBeInTheDocument();
     expect(roster.getByText(/9 inactive days - mentor intervention due jul 3/i)).toBeInTheDocument();
+    expect(roster.getByText(/risk priority 96: inactive learner with intervention due today/i)).toBeInTheDocument();
+    expect(roster.getByRole("group", { name: /taylor kim roster row - urgent outreach/i })).toHaveTextContent(/Blocker \(Critical\): Eligibility review blocks assessment progress/i);
     expect(roster.getAllByText("Urgent outreach")).toHaveLength(2);
     expect(roster.getByRole("group", { name: /sam rivera roster row - urgent outreach/i })).toHaveTextContent(/retake approval and objective assessment window closes in 2 days/i);
     expect(roster.getByRole("group", { name: /taylor kim roster row - urgent outreach/i })).toHaveTextContent(/inactive 9 days with mentor intervention due today/i);
     expect(roster.getByText("REQ-129:assigned-student-roster")).toBeInTheDocument();
     expect(roster.getByText("REQ-129:roster-review-controls")).toBeInTheDocument();
     expect(roster.getByText("REQ-136:urgent-outreach-highlights")).toBeInTheDocument();
+    expect(roster.getByText("REQ-198:risk-signal-prioritization")).toBeInTheDocument();
+    expect(roster.getByText("REQ-198:risk-signal-transparency")).toBeInTheDocument();
 
-    fireEvent.change(roster.getByLabelText(/risk/i), { target: { value: "Blocked" } });
-    expect(roster.getByText("Taylor Kim")).toBeInTheDocument();
-    expect(roster.queryByText("Avery Johnson")).not.toBeInTheDocument();
-    expect(roster.queryByText("Sam Rivera")).not.toBeInTheDocument();
+    const visibleRows = () => roster.getAllByRole("group", { name: /roster row/i });
+    expect(visibleRows().map((row) => row.getAttribute("aria-label"))).toEqual([
+      "Taylor Kim roster row - urgent outreach",
+      "Sam Rivera roster row - urgent outreach",
+      "Avery Johnson roster row"
+    ]);
+
+    fireEvent.change(roster.getByLabelText(/^signal$/i), { target: { value: "Blocker" } });
+    expect(visibleRows().map((row) => row.getAttribute("aria-label"))).toEqual(["Taylor Kim roster row - urgent outreach"]);
+
+    fireEvent.change(roster.getByLabelText(/^risk$/i), { target: { value: "Blocked" } });
+    expect(visibleRows().map((row) => row.getAttribute("aria-label"))).toEqual(["Taylor Kim roster row - urgent outreach"]);
   });
 
   it("validates and persists mentor interaction notes with REQ-134 privacy and retention rules", async () => {
@@ -4016,9 +4044,9 @@ describe("App", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
     const roster = within(await screen.findByRole("region", { name: /REQ-129 assigned student roster/i }));
-    const samRosterRow = roster.getByText("Sam Rivera").closest(".grid");
+    const samRosterRow = roster.getByRole("group", { name: /sam rivera roster row - urgent outreach/i });
     expect(samRosterRow).not.toBeNull();
-    fireEvent.click(within(samRosterRow as HTMLElement).getByRole("button", { name: /open 360 view/i }));
+    fireEvent.click(within(samRosterRow).getByRole("button", { name: /open 360 view/i }));
 
     const student360 = within(await screen.findByRole("region", { name: /REQ-131 360-degree student view/i }));
     expect(student360.getByRole("heading", { name: /360-degree student view/i })).toBeInTheDocument();
