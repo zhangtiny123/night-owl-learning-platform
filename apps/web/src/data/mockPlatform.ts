@@ -3597,6 +3597,67 @@ export const curriculumContentAdminTraceEvidence = [
   }
 ];
 
+export type CompetencyDefinitionStatus =
+  | "Active"
+  | "Draft"
+  | "In Review";
+
+export type CompetencyDefinition = {
+  id: string;
+  code: string;
+  title: string;
+  description: string;
+  domain: string;
+  owner: string;
+  status: CompetencyDefinitionStatus;
+  mappedCourses: string[];
+  evidenceStandard: string;
+  lastUpdated: string;
+  trace: "REQ-160:competency-definition-create-edit";
+};
+
+export const competencyDefinitions: CompetencyDefinition[] = [
+  {
+    id: "comp-cloud-resilience",
+    code: "CLOUD-RES-001",
+    title: "Design resilient workloads",
+    description: "Learner designs highly available cloud workloads with recovery objectives, failure modes, and operational tradeoffs.",
+    domain: "Cloud Architecture",
+    owner: "Riley Chen",
+    status: "Active",
+    mappedCourses: ["Cloud Architecture"],
+    evidenceStandard: "Performance assessment rubric must meet resilience, recovery, and tradeoff criteria.",
+    lastUpdated: "July 1, 2026",
+    trace: "REQ-160:competency-definition-create-edit"
+  },
+  {
+    id: "comp-linux-users",
+    code: "LINUX-IAM-002",
+    title: "Manage users",
+    description: "Learner manages Linux identities, groups, permissions, and command-line account operations.",
+    domain: "Linux Foundations",
+    owner: "Dr. Hana Okafor",
+    status: "In Review",
+    mappedCourses: ["Linux Foundations"],
+    evidenceStandard: "Objective assessment and lab evidence must demonstrate secure user and group administration.",
+    lastUpdated: "July 2, 2026",
+    trace: "REQ-160:competency-definition-create-edit"
+  }
+];
+
+export const competencyDefinitionTraceEvidence = [
+  {
+    capability: "Competency definition creation",
+    evidence: "Admin workspace provides a validated form for creating competency definitions with code, title, description, domain, owner, status, mapped courses, and evidence standard.",
+    trace: "REQ-160:competency-definition-create"
+  },
+  {
+    capability: "Competency definition editing",
+    evidence: "Admin workspace lets administrators select an existing competency definition, edit governance fields, and save the updated definition in the managed catalog.",
+    trace: "REQ-160:competency-definition-edit"
+  }
+];
+
 export const supportKnowledgeResults = [
   {
     title: "Cloud Architecture performance assessment guide",

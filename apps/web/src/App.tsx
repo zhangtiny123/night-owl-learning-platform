@@ -27,7 +27,10 @@ import {
   Menu,
   MessageSquare,
   MonitorCheck,
+  Pencil,
+  PlusCircle,
   Rocket,
+  Save,
   Search,
   ShieldCheck,
   Wrench,
@@ -101,6 +104,7 @@ import {
   dashboardCoreStudentStateTraceEvidence,
   degreePlanGroupingTraceEvidence,
   type AssessmentSubmission,
+  type CompetencyDefinition,
   type DegreePlanStatus,
   type InstructorRecommendation,
   assessments,
@@ -108,6 +112,8 @@ import {
   blockedSelfEnrollmentRequest,
   blockers,
   competencyBasedProgression,
+  competencyDefinitionTraceEvidence,
+  competencyDefinitions,
   competencyFirstProgressPolicy,
   courseVisibilityTraceEvidence,
   courseWorkspaceTraceEvidence,
@@ -5929,6 +5935,277 @@ function CurriculumContentAdminPanel() {
   );
 }
 
+type CompetencyDefinitionFormState = Omit<CompetencyDefinition, "id" | "lastUpdated" | "mappedCourses" | "trace"> & {
+  mappedCourses: string;
+};
+
+function toCompetencyDefinitionForm(definition: CompetencyDefinition): CompetencyDefinitionFormState {
+  return {
+    code: definition.code,
+    description: definition.description,
+    domain: definition.domain,
+    evidenceStandard: definition.evidenceStandard,
+    mappedCourses: definition.mappedCourses.join(", "),
+    owner: definition.owner,
+    status: definition.status,
+    title: definition.title
+  };
+}
+
+function createBlankCompetencyDefinitionForm(): CompetencyDefinitionFormState {
+  return {
+    code: "",
+    description: "",
+    domain: "",
+    evidenceStandard: "",
+    mappedCourses: "",
+    owner: "",
+    status: "Draft",
+    title: ""
+  };
+}
+
+function createCompetencyDefinitionId(title: string, existingCount: number) {
+  const slug = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+
+  return `comp-${slug || "definition"}-${existingCount + 1}`;
+}
+
+function CompetencyDefinitionAdminPanel() {
+  const [definitions, setDefinitions] = useState<CompetencyDefinition[]>(competencyDefinitions);
+  const [selectedDefinitionId, setSelectedDefinitionId] = useState(competencyDefinitions[0]?.id ?? "new");
+  const selectedDefinition = definitions.find((definition) => definition.id === selectedDefinitionId);
+  const [form, setForm] = useState<CompetencyDefinitionFormState>(
+    selectedDefinition ? toCompetencyDefinitionForm(selectedDefinition) : createBlankCompetencyDefinitionForm()
+  );
+  const [formError, setFormError] = useState("");
+  const isCreating = selectedDefinitionId === "new";
+  const activeCount = definitions.filter((definition) => definition.status === "Active").length;
+
+  function selectDefinition(definition: CompetencyDefinition) {
+    setSelectedDefinitionId(definition.id);
+    setForm(toCompetencyDefinitionForm(definition));
+    setFormError("");
+  }
+
+  function startNewDefinition() {
+    setSelectedDefinitionId("new");
+    setForm(createBlankCompetencyDefinitionForm());
+    setFormError("");
+  }
+
+  function updateFormField<Field extends keyof CompetencyDefinitionFormState>(field: Field, value: CompetencyDefinitionFormState[Field]) {
+    setForm((currentForm) => ({ ...currentForm, [field]: value }));
+  }
+
+  function saveDefinition() {
+    const requiredFields: (keyof CompetencyDefinitionFormState)[] = ["code", "title", "description", "domain", "owner", "evidenceStandard"];
+    const missingField = requiredFields.find((field) => form[field].trim().length === 0);
+    if (missingField) {
+      setFormError("Code, title, description, domain, owner, and evidence standard are required.");
+      return;
+    }
+
+    const mappedCourses = form.mappedCourses
+      .split(",")
+      .map((course) => course.trim())
+      .filter(Boolean);
+
+    if (mappedCourses.length === 0) {
+      setFormError("At least one mapped course is required.");
+      return;
+    }
+
+    const savedDefinition: CompetencyDefinition = {
+      ...form,
+      id: isCreating ? createCompetencyDefinitionId(form.title, definitions.length) : selectedDefinitionId,
+      lastUpdated: "July 3, 2026",
+      mappedCourses,
+      trace: "REQ-160:competency-definition-create-edit"
+    };
+
+    setDefinitions((currentDefinitions) => (
+      isCreating
+        ? [...currentDefinitions, savedDefinition]
+        : currentDefinitions.map((definition) => definition.id === selectedDefinitionId ? savedDefinition : definition)
+    ));
+    setSelectedDefinitionId(savedDefinition.id);
+    setForm(toCompetencyDefinitionForm(savedDefinition));
+    setFormError("");
+  }
+
+  return (
+    <Panel aria-label="REQ-160 competency definition admin">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">REQ-160</p>
+          <h2 className="mt-1 text-xl font-bold">Competency definitions</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Administrators create and edit governed competency definitions before they are mapped into courses, assessments, and evidence standards.
+          </p>
+        </div>
+        <Button onClick={startNewDefinition} type="button" variant="secondary">
+          <PlusCircle size={16} aria-hidden="true" />New definition
+        </Button>
+      </div>
+
+      <div className="mt-5 grid gap-4 md:grid-cols-3">
+        <DashboardMetric label="Definitions" value={`${definitions.length}`} detail="Admin-governed competency catalog" />
+        <DashboardMetric label="Active" value={`${activeCount}`} detail="Available for course mapping" />
+        <DashboardMetric label="Needs review" value={`${definitions.length - activeCount}`} detail="Draft or review state" />
+      </div>
+
+      <div className="mt-5 grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
+        <section className="overflow-x-auto" aria-label="REQ-160 competency definition catalog">
+          <table className="w-full min-w-[840px] text-left text-sm">
+            <thead className="border-b border-border text-muted-foreground">
+              <tr>
+                <th className="py-3 pr-4 font-semibold">Code</th>
+                <th className="py-3 pr-4 font-semibold">Definition</th>
+                <th className="py-3 pr-4 font-semibold">Owner</th>
+                <th className="py-3 pr-4 font-semibold">Mapped courses</th>
+                <th className="py-3 pr-4 font-semibold">Status</th>
+                <th className="py-3 font-semibold">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {definitions.map((definition) => (
+                <tr key={definition.id}>
+                  <td className="py-3 pr-4 font-semibold">{definition.code}</td>
+                  <td className="py-3 pr-4">
+                    <p className="font-semibold">{definition.title}</p>
+                    <p className="text-muted-foreground">{definition.domain} - {definition.lastUpdated}</p>
+                    <Badge className="mt-2" tone="neutral">{definition.trace}</Badge>
+                  </td>
+                  <td className="py-3 pr-4 text-muted-foreground">{definition.owner}</td>
+                  <td className="py-3 pr-4">{definition.mappedCourses.join(", ")}</td>
+                  <td className="py-3 pr-4"><Badge tone={statusTone(definition.status)}>{definition.status}</Badge></td>
+                  <td className="py-3">
+                    <Button onClick={() => selectDefinition(definition)} type="button" variant="secondary">
+                      <Pencil size={16} aria-hidden="true" />Edit
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="rounded-md border border-border p-4" aria-label="REQ-160 competency definition form">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="font-semibold">{isCreating ? "Create competency definition" : "Edit competency definition"}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">Required governance fields are validated before the catalog is updated.</p>
+            </div>
+            <Badge tone={isCreating ? "info" : statusTone(form.status)}>{isCreating ? "New" : form.status}</Badge>
+          </div>
+
+          {formError ? <Alert className="mt-4" tone="danger">{formError}</Alert> : null}
+
+          <div className="mt-4 grid gap-3">
+            <label className="text-sm font-semibold">
+              Competency code
+              <input
+                aria-label="Competency code"
+                className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onChange={(event) => updateFormField("code", event.target.value)}
+                value={form.code}
+              />
+            </label>
+            <label className="text-sm font-semibold">
+              Competency title
+              <input
+                aria-label="Competency title"
+                className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onChange={(event) => updateFormField("title", event.target.value)}
+                value={form.title}
+              />
+            </label>
+            <label className="text-sm font-semibold">
+              Description
+              <textarea
+                aria-label="Competency description"
+                className="mt-1 min-h-24 w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onChange={(event) => updateFormField("description", event.target.value)}
+                value={form.description}
+              />
+            </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-semibold">
+                Domain
+                <input
+                  aria-label="Competency domain"
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onChange={(event) => updateFormField("domain", event.target.value)}
+                  value={form.domain}
+                />
+              </label>
+              <label className="text-sm font-semibold">
+                Owner
+                <input
+                  aria-label="Competency owner"
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onChange={(event) => updateFormField("owner", event.target.value)}
+                  value={form.owner}
+                />
+              </label>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-semibold">
+                Status
+                <select
+                  aria-label="Competency status"
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onChange={(event) => updateFormField("status", event.target.value as CompetencyDefinition["status"])}
+                  value={form.status}
+                >
+                  <option>Draft</option>
+                  <option>In Review</option>
+                  <option>Active</option>
+                </select>
+              </label>
+              <label className="text-sm font-semibold">
+                Mapped courses
+                <input
+                  aria-label="Mapped courses"
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onChange={(event) => updateFormField("mappedCourses", event.target.value)}
+                  value={form.mappedCourses}
+                />
+              </label>
+            </div>
+            <label className="text-sm font-semibold">
+              Evidence standard
+              <textarea
+                aria-label="Evidence standard"
+                className="mt-1 min-h-20 w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onChange={(event) => updateFormField("evidenceStandard", event.target.value)}
+                value={form.evidenceStandard}
+              />
+            </label>
+            <Button onClick={saveDefinition} type="button">
+              <Save size={16} aria-hidden="true" />{isCreating ? "Create definition" : "Save definition"}
+            </Button>
+          </div>
+        </section>
+      </div>
+
+      <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-160 trace evidence">
+        {competencyDefinitionTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
 function AdminWorkspace() {
   return (
     <>
@@ -5965,6 +6242,7 @@ function AdminWorkspace() {
       </Panel>
       <AcademicOperationsAdministratorPanel />
       <CurriculumContentAdminPanel />
+      <CompetencyDefinitionAdminPanel />
       <AcademicReviewPanel />
       <PlatformMaintenanceTeamPanel />
       <StudentSupportTeamPanel />

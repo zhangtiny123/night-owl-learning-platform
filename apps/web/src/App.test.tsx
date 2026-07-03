@@ -38,6 +38,8 @@ import {
   coachingReportTraceEvidence,
   competencyGraphNodes,
   competencyGraphTraceEvidence,
+  competencyDefinitionTraceEvidence,
+  competencyDefinitions,
   competencyProgressPlainLanguage,
   competencyProgressTraceEvidence,
   competencyStateCatalog,
@@ -1932,6 +1934,52 @@ describe("App", () => {
     expect(screen.getByText(/cached course outline fallback - active/i)).toBeInTheDocument();
     expect(screen.getByText(/course_resource_day, learning_activity_event/i)).toBeInTheDocument();
     expect(screen.getByText(/integration.request_failed: 503 vendor unavailable/i)).toBeInTheDocument();
+  });
+
+  it("lets admins create and edit competency definitions for REQ-160", async () => {
+    expect(competencyDefinitionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-160:competency-definition-create",
+      "REQ-160:competency-definition-edit"
+    ]);
+    expect(competencyDefinitions.every((definition) => definition.trace === "REQ-160:competency-definition-create-edit")).toBe(true);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    const competencyAdmin = within(await screen.findByRole("region", { name: /REQ-160 competency definition admin/i }));
+    expect(competencyAdmin.getByRole("heading", { name: /competency definitions/i })).toBeInTheDocument();
+    expect(competencyAdmin.getByText("CLOUD-RES-001")).toBeInTheDocument();
+    expect(competencyAdmin.getByText("LINUX-IAM-002")).toBeInTheDocument();
+    expect(competencyAdmin.getByText("REQ-160:competency-definition-create")).toBeInTheDocument();
+    expect(competencyAdmin.getByText("REQ-160:competency-definition-edit")).toBeInTheDocument();
+
+    fireEvent.click(competencyAdmin.getAllByRole("button", { name: /edit/i })[1]);
+    const form = within(competencyAdmin.getByRole("region", { name: /REQ-160 competency definition form/i }));
+    fireEvent.change(form.getByLabelText(/competency title/i), { target: { value: "Manage Linux users and groups" } });
+    fireEvent.change(form.getByLabelText(/evidence standard/i), {
+      target: { value: "Lab and objective assessment evidence must demonstrate secure user and group administration." }
+    });
+    fireEvent.click(form.getByRole("button", { name: /save definition/i }));
+    expect(competencyAdmin.getByText("Manage Linux users and groups")).toBeInTheDocument();
+
+    fireEvent.click(competencyAdmin.getByRole("button", { name: /new definition/i }));
+    fireEvent.click(form.getByRole("button", { name: /create definition/i }));
+    expect(form.getByText(/code, title, description, domain, owner, and evidence standard are required/i)).toBeInTheDocument();
+
+    fireEvent.change(form.getByLabelText(/competency code/i), { target: { value: "SEC-IAM-003" } });
+    fireEvent.change(form.getByLabelText(/competency title/i), { target: { value: "Apply least privilege policies" } });
+    fireEvent.change(form.getByLabelText(/competency description/i), {
+      target: { value: "Learner applies least privilege policies across cloud access scenarios." }
+    });
+    fireEvent.change(form.getByLabelText(/competency domain/i), { target: { value: "Managing Cloud Security" } });
+    fireEvent.change(form.getByLabelText(/competency owner/i), { target: { value: "Miguel Torres" } });
+    fireEvent.change(form.getByLabelText(/competency status/i), { target: { value: "Active" } });
+    fireEvent.change(form.getByLabelText(/mapped courses/i), { target: { value: "Managing Cloud Security" } });
+    fireEvent.change(form.getByLabelText(/evidence standard/i), {
+      target: { value: "Scenario assessment evidence must demonstrate least privilege role design." }
+    });
+    fireEvent.click(form.getByRole("button", { name: /create definition/i }));
+    expect(competencyAdmin.getByText("SEC-IAM-003")).toBeInTheDocument();
+    expect(competencyAdmin.getByText("Apply least privilege policies")).toBeInTheDocument();
   });
 
   it("defines faculty evidence detail traceability for REQ-066", () => {
