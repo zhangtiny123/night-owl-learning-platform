@@ -97,6 +97,7 @@ import {
   objectiveAssessmentWorkflowTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
+  approvedContentIndexTraceEvidence,
   authorizedKnowledgeSearchTraceEvidence,
   type AssessmentCompetencyMap,
   curriculumAuthorAssignments,
@@ -1804,6 +1805,7 @@ type SearchDiscoveryResult = {
   status: string;
   actionLabel: string;
   targetPath?: string;
+  approvalState: "Approved" | "Draft" | "Pending review" | "Retired";
   allowedRoles: Role[];
   searchText: string;
 };
@@ -1818,6 +1820,7 @@ const staffOnlySearchResults: SearchDiscoveryResult[] = [
     detail: "Staff-only escalation routing for assessment access incidents",
     status: "Restricted",
     actionLabel: "Open staff runbook",
+    approvalState: "Approved",
     allowedRoles: ["support", "admin"],
     searchText: [
       "assessment escalation runbook",
@@ -1829,8 +1832,34 @@ const staffOnlySearchResults: SearchDiscoveryResult[] = [
   }
 ];
 
+const unapprovedSearchResults: SearchDiscoveryResult[] = [
+  {
+    id: "draft-resource:kubernetes-hardening-guide",
+    title: "Draft Kubernetes hardening guide",
+    category: "Course resource",
+    type: "Reading",
+    context: "Managing Cloud Security - Draft learning unit",
+    detail: "Apply least privilege - Awaiting curriculum approval",
+    status: "Pending review",
+    actionLabel: "Open resource course",
+    targetPath: "/student/courses/cloud-security",
+    approvalState: "Pending review",
+    allowedRoles: ["student"],
+    searchText: [
+      "draft kubernetes hardening guide",
+      "managing cloud security",
+      "apply least privilege",
+      "pending review"
+    ].join(" ").toLowerCase()
+  }
+];
+
 function searchResultIsAllowedForRole(result: SearchDiscoveryResult, role: Role) {
   return result.allowedRoles.includes(role) || role === "admin";
+}
+
+function searchResultIsApproved(result: SearchDiscoveryResult) {
+  return result.approvalState === "Approved";
 }
 
 function buildSearchDiscoveryResults(role: Role): SearchDiscoveryResult[] {
@@ -1844,6 +1873,7 @@ function buildSearchDiscoveryResults(role: Role): SearchDiscoveryResult[] {
     status: course.status,
     actionLabel: "Open course workspace",
     targetPath: `/student/courses/${course.id}`,
+    approvalState: "Approved" as const,
     allowedRoles: ["student"] as Role[],
     searchText: [
       course.title,
@@ -1878,6 +1908,7 @@ function buildSearchDiscoveryResults(role: Role): SearchDiscoveryResult[] {
             status,
             actionLabel: "Open resource course",
             targetPath: `/student/courses/${course.id}`,
+            approvalState: "Approved" as const,
             allowedRoles: ["student"] as Role[],
             searchText: [
               resource.title,
@@ -1904,6 +1935,7 @@ function buildSearchDiscoveryResults(role: Role): SearchDiscoveryResult[] {
     detail: `${result.competency} - ${result.assessmentType}`,
     status: "Available",
     actionLabel: "Open support article",
+    approvalState: "Approved" as const,
     allowedRoles: ["student"] as Role[],
     searchText: [
       result.title,
@@ -1924,6 +1956,7 @@ function buildSearchDiscoveryResults(role: Role): SearchDiscoveryResult[] {
     detail: resource.detail,
     status: "Available",
     actionLabel: resource.channel,
+    approvalState: "Approved" as const,
     allowedRoles: ["student"] as Role[],
     searchText: [resource.label, resource.detail, resource.channel, "support"].join(" ").toLowerCase()
   }));
@@ -1933,8 +1966,9 @@ function buildSearchDiscoveryResults(role: Role): SearchDiscoveryResult[] {
     ...courseResourceResults,
     ...supportArticleResults,
     ...helpContentResults,
+    ...unapprovedSearchResults,
     ...staffOnlySearchResults
-  ].filter((result) => searchResultIsAllowedForRole(result, role));
+  ].filter((result) => searchResultIsApproved(result) && searchResultIsAllowedForRole(result, role));
 }
 
 function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: string) => void }) {
@@ -1950,7 +1984,7 @@ function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: strin
   const helpContentResultCount = discoveryResults.filter((result) => result.category === "Help content").length;
 
   return (
-    <section className="rounded-md border border-border p-4" aria-label="REQ-186 search and resource discovery; REQ-187 authorized content search; REQ-188 role-based search access">
+    <section className="rounded-md border border-border p-4" aria-label="REQ-186 search and resource discovery; REQ-187 authorized content search; REQ-188 role-based search access; REQ-190 approved content indexing">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -2026,7 +2060,7 @@ function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: strin
         </Alert>
       )}
       <div className="mt-4 grid gap-3 md:grid-cols-3">
-        {[...searchResourceDiscoveryTraceEvidence, ...authorizedKnowledgeSearchTraceEvidence, ...roleBasedSearchAccessTraceEvidence].map((item) => (
+        {[...searchResourceDiscoveryTraceEvidence, ...authorizedKnowledgeSearchTraceEvidence, ...roleBasedSearchAccessTraceEvidence, ...approvedContentIndexTraceEvidence].map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

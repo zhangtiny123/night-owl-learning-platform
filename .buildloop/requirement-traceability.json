@@ -331,6 +331,20 @@
       ]
     },
     {
+      "id": "REQ-190",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "system indexes approved content only.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#approvedContentIndexTraceEvidence",
+        "apps/web/src/App.tsx#buildSearchDiscoveryResults",
+        "apps/web/src/App.tsx#searchResultIsApproved",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-116",
       "category": "workflow",
       "priority": "P1",

@@ -29,6 +29,7 @@ import {
   assessmentSchedulingTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
+  approvedContentIndexTraceEvidence,
   authorizedKnowledgeSearchTraceEvidence,
   authorizedCoachingReportTraceEvidence,
   notificationDeliveryStatusTraceEvidence,
@@ -396,6 +397,7 @@ describe("App", () => {
     expect(searchDiscovery.getByText("REQ-186:unified-resource-search")).toBeInTheDocument();
     expect(searchDiscovery.getByText("REQ-186:resource-discovery-context")).toBeInTheDocument();
     expect(searchDiscovery.getByText("REQ-186:no-match-guidance")).toBeInTheDocument();
+    expect(searchDiscovery.getByText("REQ-190:approved-content-index")).toBeInTheDocument();
     expect(screen.getByText(/data management foundations/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /self-paced acceleration/i })).toBeInTheDocument();
     expect(screen.getByText(/students who already know the material can prove readiness/i)).toBeInTheDocument();
@@ -610,6 +612,29 @@ describe("App", () => {
     expect(searchDiscovery.queryByText("Assessment escalation runbook")).not.toBeInTheDocument();
     expect(searchDiscovery.queryByText("Internal runbook")).not.toBeInTheDocument();
     expect(searchDiscovery.getByRole("status", { name: /no resource search results/i })).toBeInTheDocument();
+  });
+
+  it("indexes approved content only for student search", () => {
+    expect(approvedContentIndexTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-190:approved-content-index",
+      "REQ-190:draft-content-shielding"
+    ]);
+
+    render(<App />);
+
+    const searchDiscovery = within(screen.getByRole("region", { name: /REQ-190 approved content indexing/i }));
+    const searchBox = searchDiscovery.getByRole("searchbox", { name: /search resources/i });
+
+    expect(searchDiscovery.getByText("REQ-190:approved-content-index")).toBeInTheDocument();
+    expect(searchDiscovery.getByText("REQ-190:draft-content-shielding")).toBeInTheDocument();
+
+    fireEvent.change(searchBox, { target: { value: "draft kubernetes hardening guide" } });
+    expect(searchDiscovery.queryByText("Draft Kubernetes hardening guide")).not.toBeInTheDocument();
+    expect(searchDiscovery.queryByText("Pending review")).not.toBeInTheDocument();
+    expect(searchDiscovery.getByRole("status", { name: /no resource search results/i })).toBeInTheDocument();
+
+    fireEvent.change(searchBox, { target: { value: "assessment rubric" } });
+    expect(searchDiscovery.getByText("Architecture assessment rubric")).toBeInTheDocument();
   });
 
   it("supports self-paced acceleration requests for students who already know the material", async () => {

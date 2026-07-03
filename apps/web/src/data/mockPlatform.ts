@@ -1495,6 +1495,19 @@ export const roleBasedSearchAccessTraceEvidence = [
   }
 ];
 
+export const approvedContentIndexTraceEvidence = [
+  {
+    capability: "Approved-only content index",
+    evidence: "Student search candidates carry approval state and the dashboard index admits only approved course, resource, support article, and help content before matching or result counts.",
+    trace: "REQ-190:approved-content-index"
+  },
+  {
+    capability: "Draft content shielding",
+    evidence: "Draft or review-pending content candidates are excluded from the searchable index even when their role permissions would otherwise allow student visibility.",
+    trace: "REQ-190:draft-content-shielding"
+  }
+];
+
 export const studentSupportTeams = [
   {
     name: "Student success support",

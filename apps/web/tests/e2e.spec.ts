@@ -91,6 +91,8 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(searchDiscovery.getByText("REQ-187:cross-catalog-search", { exact: true })).toBeVisible();
   await expect(searchDiscovery.getByText("REQ-188:role-scoped-search-results", { exact: true })).toBeVisible();
   await expect(searchDiscovery.getByText("REQ-188:staff-only-result-shielding", { exact: true })).toBeVisible();
+  await expect(searchDiscovery.getByText("REQ-190:approved-content-index", { exact: true })).toBeVisible();
+  await expect(searchDiscovery.getByText("REQ-190:draft-content-shielding", { exact: true })).toBeVisible();
   await searchDiscovery.getByRole("searchbox", { name: /search resources/i }).fill("D281");
   await expect(searchDiscovery).toContainText("Linux Foundations");
   await expect(searchDiscovery).toContainText("Authorized course");
@@ -103,6 +105,10 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await searchDiscovery.getByRole("searchbox", { name: /search resources/i }).fill("assessment escalation runbook");
   await expect(searchDiscovery).not.toContainText("Assessment escalation runbook");
   await expect(searchDiscovery).not.toContainText("Internal runbook");
+  await expect(searchDiscovery.getByRole("status", { name: /no resource search results/i })).toBeVisible();
+  await searchDiscovery.getByRole("searchbox", { name: /search resources/i }).fill("draft kubernetes hardening guide");
+  await expect(searchDiscovery).not.toContainText("Draft Kubernetes hardening guide");
+  await expect(searchDiscovery).not.toContainText("Pending review");
   await expect(searchDiscovery.getByRole("status", { name: /no resource search results/i })).toBeVisible();
   await searchDiscovery.getByRole("searchbox", { name: /search resources/i }).fill("unmatched topic");
   await expect(searchDiscovery.getByRole("status", { name: /no resource search results/i })).toBeVisible();
