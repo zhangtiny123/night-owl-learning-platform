@@ -1398,7 +1398,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/evaluator: evaluator decision workbench/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-036 academic action audit evidence/i })).toBeVisible();
   await expect(page.getByText(/assessment submission and results/i)).toBeVisible();
-  await expect(page.getByText(/event_id, actor_id, subject_id, timestamp, source_service, correlation_id - REQ-036:assessment-actions/i)).toBeVisible();
+  await expect(page.getByText(/event_id, actor_id, subject_id, event_type, timestamp, source_service, correlation_id, previous_state, new_state, reason - REQ-036:assessment-actions/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-037 student journey observability evidence/i })).toBeVisible();
   await expect(page.getByText(/student-impacting journey monitors/i)).toBeVisible();
   await expect(page.getByText(/dashboard to next best action/i)).toBeVisible();

@@ -334,6 +334,8 @@ class SubmissionIntegrityConcernCreateSerializer(serializers.Serializer):
 
 
 class AuditEventSerializer(serializers.ModelSerializer):
+    timestamp = serializers.DateTimeField(source="occurred_at", read_only=True)
+
     class Meta:
         model = AuditEvent
         fields = [
@@ -341,6 +343,7 @@ class AuditEventSerializer(serializers.ModelSerializer):
             "actor_id",
             "subject_id",
             "action",
+            "timestamp",
             "occurred_at",
             "source_system",
             "correlation_id",

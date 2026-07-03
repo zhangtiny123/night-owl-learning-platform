@@ -12,6 +12,8 @@
     "timestamp",
     "source_service",
     "correlation_id",
+    "previous_state",
+    "new_state",
     "schema_version"
   ],
   "properties": {
@@ -71,6 +73,9 @@
     "timestamp": { "type": "string", "format": "date-time" },
     "source_service": { "type": "string", "minLength": 1 },
     "correlation_id": { "type": "string", "minLength": 1 },
+    "previous_state": { "type": "object", "additionalProperties": true },
+    "new_state": { "type": "object", "additionalProperties": true },
+    "reason": { "type": "string", "minLength": 1 },
     "schema_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
     "payload": { "type": "object", "additionalProperties": true }
   },

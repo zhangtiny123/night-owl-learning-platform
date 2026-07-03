@@ -4642,6 +4642,14 @@ describe("App", () => {
     expect(allEvents.every((event) => isCanonicalEventType(event.event))).toBe(true);
     expect(canonicalEvents.every((event) => isCanonicalEventType(event.event_type))).toBe(true);
     expect(canonicalEvents.every((event) => event.schema_version === "1.0.0" && event.event_id.length > 0)).toBe(true);
+    expect(canonicalEvents.every((event) => event.actor_id.length > 0)).toBe(true);
+    expect(canonicalEvents.every((event) => event.subject_id.length > 0)).toBe(true);
+    expect(canonicalEvents.every((event) => event.event_type.length > 0)).toBe(true);
+    expect(canonicalEvents.every((event) => Number.isFinite(Date.parse(event.timestamp)))).toBe(true);
+    expect(canonicalEvents.every((event) => event.source_service.length > 0)).toBe(true);
+    expect(canonicalEvents.every((event) => event.correlation_id.length > 0)).toBe(true);
+    expect(canonicalEvents.every((event) => event.previous_state && typeof event.previous_state === "object")).toBe(true);
+    expect(canonicalEvents.every((event) => event.new_state && typeof event.new_state === "object")).toBe(true);
     expect(canonicalObservableDomains.every((domain) => canonicalEvents.some((event) => event.event_domain === domain))).toBe(true);
     expect(canonicalEvents.map((event) => event.event_domain)).toEqual([...auditEvents, ...platformEvents].map((event) => event.domain));
     expect(integrationHealth.map((integration) => integration.vendor)).toEqual([
@@ -4877,13 +4885,15 @@ describe("App", () => {
     expect(academicActionAuditEvidence.map((item) => item.trace)).toEqual([
       "REQ-036:assessment-actions",
       "REQ-036:progress-actions",
-      "REQ-036:learning-support-actions"
+      "REQ-036:learning-support-actions",
+      "REQ-224:audit-event-required-fields"
     ]);
     expect(academicActionAuditEvidence.every((item) =>
-      ["event_id", "actor_id", "subject_id", "timestamp", "source_service", "correlation_id"].every((field) =>
+      ["actor_id", "subject_id", "event_type", "timestamp", "source_service", "correlation_id", "previous_state", "new_state", "reason"].every((field) =>
         item.traceFields.includes(field)
       )
     )).toBe(true);
+    expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-224:audit-event-required-fields")).toBe(true);
 
     const academicEventTypes = new Set(academicActionAuditEvidence.flatMap((item) => item.eventTypes));
     const academicEvents = canonicalEvents.filter((event) => academicEventTypes.has(event.event_type));
@@ -4895,6 +4905,8 @@ describe("App", () => {
     expect(academicEvents.every((event) => Number.isFinite(Date.parse(event.timestamp)))).toBe(true);
     expect(academicEvents.every((event) => event.source_service.length > 0)).toBe(true);
     expect(academicEvents.every((event) => event.correlation_id.length > 0)).toBe(true);
+    expect(academicEvents.every((event) => event.previous_state && typeof event.previous_state === "object")).toBe(true);
+    expect(academicEvents.every((event) => event.new_state && typeof event.new_state === "object")).toBe(true);
 
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
@@ -4902,7 +4914,7 @@ describe("App", () => {
     expect(screen.getByText("Assessment submission and results")).toBeInTheDocument();
     expect(screen.getByText("Competency and degree-plan changes")).toBeInTheDocument();
     expect(screen.getByText("Learning and mentoring activity")).toBeInTheDocument();
-    expect(screen.getByText(/event_id, actor_id, subject_id, timestamp, source_service, correlation_id - REQ-036:assessment-actions/i)).toBeInTheDocument();
+    expect(screen.getByText(/event_id, actor_id, subject_id, event_type, timestamp, source_service, correlation_id, previous_state, new_state, reason - REQ-036:assessment-actions/i)).toBeInTheDocument();
   });
 
   it("traces student-impacting journey observability for REQ-037", async () => {

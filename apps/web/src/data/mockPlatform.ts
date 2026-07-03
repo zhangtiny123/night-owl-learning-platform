@@ -1,5 +1,9 @@
 import { normalizedLearningContentGateway } from "./learningContentGateway";
-import { canonicalEventToAuditLog, createCanonicalEvent, type CanonicalEvent } from "../events/canonicalEvents";
+import {
+  canonicalEventToAuditLog,
+  createCanonicalEvent,
+  type CanonicalEvent
+} from "../events/canonicalEvents";
 import { createMockIntegrationBoundaries } from "../integrations/adapters";
 
 export type CourseStatus =
@@ -5523,23 +5527,30 @@ export const academicActionAuditEvidence = [
   {
     actionGroup: "Assessment submission and results",
     eventTypes: ["assessment.eligibility_checked", "assessment.submitted", "assessment.result_received", "assessment.coaching_report_available"],
-    traceFields: ["event_id", "actor_id", "subject_id", "timestamp", "source_service", "correlation_id"],
+    traceFields: ["event_id", "actor_id", "subject_id", "event_type", "timestamp", "source_service", "correlation_id", "previous_state", "new_state", "reason"],
     evidence: "Assessment eligibility, submissions, evaluator results, and coaching reports are written as canonical audit events with actor, subject, source, time, and correlation metadata.",
     trace: "REQ-036:assessment-actions"
   },
   {
     actionGroup: "Competency and degree-plan changes",
     eventTypes: ["competency.state_changed", "degree_plan.course_added", "degree_plan.course_completed", "degree_plan.acceleration_requested"],
-    traceFields: ["event_id", "actor_id", "subject_id", "timestamp", "source_service", "correlation_id"],
+    traceFields: ["event_id", "actor_id", "subject_id", "event_type", "timestamp", "source_service", "correlation_id", "previous_state", "new_state", "reason"],
     evidence: "Competency state transitions and degree-plan changes are traceable from the admin event stream back to the initiating actor and affected academic record.",
     trace: "REQ-036:progress-actions"
   },
   {
     actionGroup: "Learning and mentoring activity",
     eventTypes: ["course.opened", "learning_unit.started", "learning_unit.completed", "resource.viewed", "mentor.student_contacted"],
-    traceFields: ["event_id", "actor_id", "subject_id", "timestamp", "source_service", "correlation_id"],
+    traceFields: ["event_id", "actor_id", "subject_id", "event_type", "timestamp", "source_service", "correlation_id", "previous_state", "new_state", "reason"],
     evidence: "Learning-resource activity and mentor contact actions share the same canonical audit contract, so academic support decisions can be reconstructed during review.",
     trace: "REQ-036:learning-support-actions"
+  },
+  {
+    actionGroup: "Canonical audit event contract",
+    eventTypes: ["assessment.result_received", "competency.state_changed", "integration.request_failed"],
+    traceFields: ["actor_id", "subject_id", "event_type", "timestamp", "source_service", "correlation_id", "previous_state", "new_state", "reason"],
+    evidence: "REQ-224 audit events include actor, subject, action, timestamp, source system, correlation ID, previous state, new state, and an optional reason when the event explains a governed decision.",
+    trace: "REQ-224:audit-event-required-fields"
   }
 ];
 

@@ -373,11 +373,32 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertTrue(any("unversioned_vendor_payload" in item["avoided_customization"] for item in guardrails))
 
     def test_audit_events_are_admin_scoped(self):
+        AuditEvent.objects.create(
+            actor_id="system:night-owl",
+            subject_id="assessment-attempt:1042",
+            action="assessment.result.ingested",
+            source_system="night-owl-api",
+            correlation_id="req-224-contract",
+            previous_state={"attempt_state": "scoring"},
+            new_state={"attempt_state": "passed"},
+            reason="Assessment vendor result updated the attempt outcome.",
+        )
+
         support_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "support"})
         admin_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "admin"})
 
         self.assertEqual(support_response.status_code, 403)
         self.assertEqual(admin_response.status_code, 200)
+        event = admin_response.json()["results"][0] if "results" in admin_response.json() else admin_response.json()[0]
+        self.assertEqual(event["actor_id"], "system:night-owl")
+        self.assertEqual(event["subject_id"], "assessment-attempt:1042")
+        self.assertEqual(event["action"], "assessment.result.ingested")
+        self.assertIsNotNone(event["timestamp"])
+        self.assertEqual(event["source_system"], "night-owl-api")
+        self.assertEqual(event["correlation_id"], "req-224-contract")
+        self.assertEqual(event["previous_state"], {"attempt_state": "scoring"})
+        self.assertEqual(event["new_state"], {"attempt_state": "passed"})
+        self.assertEqual(event["reason"], "Assessment vendor result updated the attempt outcome.")
 
 
 class CurriculumDomainObjectTests(TestCase):

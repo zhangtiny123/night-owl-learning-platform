@@ -102,16 +102,25 @@ export type CanonicalEvent = {
   timestamp: string;
   source_service: string;
   correlation_id: string;
+  previous_state: Record<string, string | number | boolean | null>;
+  new_state: Record<string, string | number | boolean | null>;
+  reason?: string;
   schema_version: "1.0.0";
   payload?: Record<string, string | number | boolean>;
 };
 
 export type AuditLogEvent = {
   event: CanonicalEventType;
+  action: CanonicalEventType;
   domain: CanonicalEventDomain;
   actor: string;
   subject: string;
   time: string;
+  sourceSystem: string;
+  correlationId: string;
+  previousState: CanonicalEvent["previous_state"];
+  newState: CanonicalEvent["new_state"];
+  reason?: string;
 };
 
 export function createCanonicalEvent(input: {
@@ -121,6 +130,9 @@ export function createCanonicalEvent(input: {
   timestamp: string;
   sourceService: string;
   correlationId: string;
+  previousState?: CanonicalEvent["previous_state"];
+  newState?: CanonicalEvent["new_state"];
+  reason?: string;
   eventId?: string;
   payload?: CanonicalEvent["payload"];
 }): CanonicalEvent {
@@ -133,6 +145,9 @@ export function createCanonicalEvent(input: {
     timestamp: input.timestamp,
     source_service: input.sourceService,
     correlation_id: input.correlationId,
+    previous_state: input.previousState ?? {},
+    new_state: input.newState ?? {},
+    ...(input.reason ? { reason: input.reason } : {}),
     schema_version: "1.0.0",
     ...(input.payload ? { payload: input.payload } : {})
   };
@@ -141,10 +156,16 @@ export function createCanonicalEvent(input: {
 export function canonicalEventToAuditLog(event: CanonicalEvent): AuditLogEvent {
   return {
     event: event.event_type,
+    action: event.event_type,
     domain: event.event_domain,
     actor: event.actor_id,
     subject: event.subject_id,
-    time: event.timestamp
+    time: event.timestamp,
+    sourceSystem: event.source_service,
+    correlationId: event.correlation_id,
+    previousState: event.previous_state,
+    newState: event.new_state,
+    ...(event.reason ? { reason: event.reason } : {})
   };
 }
 
