@@ -820,6 +820,12 @@ test("mentor can inspect student plan, attempts, support cases, and activity", a
   await expect(page.getByText(/resolve prerequisite blocker after linux evidence is accepted/i)).toBeVisible();
   await expect(page.getByRole("button", { name: /update term plan/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /assessment attempts/i })).toBeVisible();
+  const mentorReports = page.getByRole("region", { name: /REQ-125 mentor authorized coaching reports/i });
+  await expect(mentorReports).toBeVisible();
+  await expect(mentorReports).toContainText("Cloud Architecture coaching report");
+  await expect(mentorReports).toContainText("Clarify data-tier failure modes");
+  await expect(mentorReports).toContainText("REQ-125:mentor-authorized-coaching-report");
+  await expect(mentorReports).toContainText("REQ-125:role-scoped-coaching-report-api");
   await expect(page.getByRole("heading", { name: /support cases/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /degree plan/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /access scope/i })).toBeVisible();
@@ -837,6 +843,12 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/cloud architecture, cloud deployment and operations/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /assessment faculty teams/i })).toBeVisible();
   await expect(page.getByText(/cloud assessment faculty/i)).toBeVisible();
+  const instructorReports = page.getByRole("region", { name: /REQ-125 instructor authorized coaching reports/i });
+  await expect(instructorReports).toBeVisible();
+  await expect(instructorReports).toContainText("Cloud Architecture coaching report");
+  await expect(instructorReports).toContainText("Cloud architecture instructor review");
+  await expect(instructorReports).toContainText("REQ-125:instructor-authorized-coaching-report");
+  await expect(instructorReports).toContainText("REQ-125:role-scoped-coaching-report-api");
   const facultyEvidence = page.getByRole("region", { name: /REQ-066 faculty evidence detail review/i });
   await expect(facultyEvidence).toBeVisible();
   await expect(facultyEvidence.getByText("SUB-1042", { exact: true })).toBeVisible();

@@ -28,6 +28,7 @@ import {
   assessmentSchedulingTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
+  authorizedCoachingReportTraceEvidence,
   revisionResubmissionTraceEvidence,
   structuredRubricScoringTraceEvidence,
   createStudentConfirmationNotification,
@@ -187,6 +188,33 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /open course workspace/i }));
     expect(await screen.findByRole("heading", { name: /course workspace: cloud architecture/i })).toBeInTheDocument();
     expect(window.location.pathname).toBe("/student/courses/cloud-architecture");
+  });
+
+  it("renders authorized coaching reports for instructors and mentors", async () => {
+    expect(authorizedCoachingReportTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-125:instructor-authorized-coaching-report",
+      "REQ-125:mentor-authorized-coaching-report",
+      "REQ-125:role-scoped-coaching-report-api"
+    ]);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    const mentorReports = within(screen.getByRole("region", { name: /REQ-125 mentor authorized coaching reports/i }));
+    expect(mentorReports.getByText("1 available")).toBeInTheDocument();
+    expect(mentorReports.getByText(/cloud architecture coaching report/i)).toBeInTheDocument();
+    expect(mentorReports.getByText(/evaluator feedback is available/i)).toBeInTheDocument();
+    expect(mentorReports.getByText(/clarify data-tier failure modes/i)).toBeInTheDocument();
+    expect(mentorReports.getByText("REQ-125:mentor-authorized-coaching-report")).toBeInTheDocument();
+    expect(mentorReports.getByText("REQ-125:role-scoped-coaching-report-api")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    const instructorReports = within(screen.getByRole("region", { name: /REQ-125 instructor authorized coaching reports/i }));
+    expect(instructorReports.getByText("1 available")).toBeInTheDocument();
+    expect(instructorReports.getByText(/cloud architecture instructor review/i)).toBeInTheDocument();
+    expect(instructorReports.getByText(/document tradeoffs/i)).toBeInTheDocument();
+    expect(instructorReports.getByText("REQ-125:instructor-authorized-coaching-report")).toBeInTheDocument();
+    expect(instructorReports.getByText("REQ-125:role-scoped-coaching-report-api")).toBeInTheDocument();
   });
 
   it("renders degree plan states and opens course workspaces with gateway content", async () => {

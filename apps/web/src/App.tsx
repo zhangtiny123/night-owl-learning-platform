@@ -71,6 +71,7 @@ import {
   assessmentAttempts,
   assessmentPolicyRequestOptions,
   assessmentPolicyRequestTraceEvidence,
+  assessmentSubmissions,
   assessmentPolicyRuleDecisions,
   assessmentPolicyRuleTraceEvidence,
   assessmentOutcomeSignalCatalog,
@@ -79,6 +80,7 @@ import {
   assessmentResultDeliveryTraceEvidence,
   assessmentResultStateTraceEvidence,
   assessmentSchedulingTraceEvidence,
+  authorizedCoachingReportTraceEvidence,
   coachingReportTraceEvidence,
   structuredRubricScoringTraceEvidence,
   objectiveAssessmentSchedulingEligibilityChecks,
@@ -3102,6 +3104,83 @@ function CoachingReportsScreen({
   );
 }
 
+function AuthorizedCoachingReportsPanel({ staffRole }: { staffRole: "mentor" | "instructor" }) {
+  const reports = getCoachingReportRecords(assessmentSubmissions);
+  const visibleTraceEvidence = authorizedCoachingReportTraceEvidence.filter((item) =>
+    staffRole === "mentor" ? item.trace !== "REQ-125:instructor-authorized-coaching-report" : item.trace !== "REQ-125:mentor-authorized-coaching-report"
+  );
+
+  return (
+    <Panel aria-label={`REQ-125 ${staffRole} authorized coaching reports`}>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">REQ-125</p>
+          <h2 className="text-xl font-bold">Authorized coaching reports</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {staffRole === "mentor"
+              ? "Mentors can review available coaching reports for assigned learners to coordinate follow-up and term-plan support."
+              : "Instructors can review available coaching reports for assigned assessment support without exposing restricted assessment content."}
+          </p>
+        </div>
+        <Badge tone={reports.length > 0 ? "success" : "neutral"}>{reports.length} available</Badge>
+      </div>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        {reports.map((item) => (
+          <article className="rounded-md border border-border p-4" key={`${staffRole}-${item.id}`}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-primary">{item.id}</p>
+                <h3 className="mt-1 font-bold">{item.course} coaching report</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{item.submittedAt} - {item.type} assessment</p>
+              </div>
+              <Badge tone={statusTone(item.status)}>{item.status}</Badge>
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">{item.report.summary}</p>
+            <div className="mt-4 grid gap-3 md:grid-cols-2">
+              <section className="rounded-md bg-muted/60 p-3" aria-label={`${item.id} strengths`}>
+                <h4 className="font-semibold">Strengths</h4>
+                <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+                  {item.report.strengths.map((strength) => (
+                    <li key={strength}>{strength}</li>
+                  ))}
+                </ul>
+              </section>
+              <section className="rounded-md bg-muted/60 p-3" aria-label={`${item.id} improvement areas`}>
+                <h4 className="font-semibold">Improvement areas</h4>
+                <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+                  {item.report.improvementAreas.map((area) => (
+                    <li key={area}>{area}</li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+            <section className="mt-4 rounded-md bg-muted/60 p-3" aria-label={`${item.id} coaching next steps`}>
+              <h4 className="font-semibold">Next steps and recommendations</h4>
+              <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+                {item.report.nextSteps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+                {item.report.recommendations.map((recommendation) => (
+                  <li key={`${recommendation.type}-${recommendation.title}`}>{recommendation.title}: {recommendation.detail}</li>
+                ))}
+              </ul>
+            </section>
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {visibleTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={`${staffRole}-${item.trace}`}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="neutral">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
 function SubmissionVersionHistory({ submission }: { submission: AssessmentSubmission }) {
   return (
     <section className="rounded-md bg-muted p-3" aria-label="REQ-117 submission version history">
@@ -3254,6 +3333,7 @@ function MentorWorkspace({
         </div>
       </Panel>
       <RoleSpecificToolsPanel roles={["Mentor"]} />
+      <AuthorizedCoachingReportsPanel staffRole="mentor" />
       <Panel aria-label="REQ-053 mentor acceleration request review">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
@@ -3527,6 +3607,7 @@ function InstructorWorkspace() {
         </div>
       </Panel>
       <RoleSpecificToolsPanel roles={["Instructor"]} />
+      <AuthorizedCoachingReportsPanel staffRole="instructor" />
       <AssessmentFacultyTeamPanel />
       <FacultyEvidenceDetailPanel />
       <Panel>

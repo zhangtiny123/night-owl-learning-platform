@@ -2355,6 +2355,24 @@ export const coachingReportTraceEvidence = [
   }
 ];
 
+export const authorizedCoachingReportTraceEvidence = [
+  {
+    capability: "Instructor coaching report access",
+    evidence: "Instructor workbench exposes coaching report summaries, strengths, improvement areas, next steps, and recommendations for assigned assessment support.",
+    trace: "REQ-125:instructor-authorized-coaching-report"
+  },
+  {
+    capability: "Mentor coaching report access",
+    evidence: "Mentor workbench exposes the same coaching report details so mentors can coordinate authorized student coaching and term-plan follow-up.",
+    trace: "REQ-125:mentor-authorized-coaching-report"
+  },
+  {
+    capability: "Role-scoped report API",
+    evidence: "The evidence review API authorizes instructor and mentor roles and serializes the related coaching report when one is available.",
+    trace: "REQ-125:role-scoped-coaching-report-api"
+  }
+];
+
 export const revisionResubmissionTraceEvidence = [
   {
     capability: "Allowed revision resubmission",

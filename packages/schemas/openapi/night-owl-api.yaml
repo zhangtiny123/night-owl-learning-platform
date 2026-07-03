@@ -182,9 +182,10 @@ paths:
       x-requirement-trace:
         - REQ-064
         - REQ-066
+        - REQ-125
       responses:
         "200":
-          description: Competency evidence review list with attempts, activity state changes, and immutable demonstrated-mastery trail snapshots
+          description: Competency evidence review list with attempts, activity state changes, coaching reports for authorized instructors and mentors, and immutable demonstrated-mastery trail snapshots
         "403":
           description: Role cannot access evidence review
   /staff/{role}/workbench:

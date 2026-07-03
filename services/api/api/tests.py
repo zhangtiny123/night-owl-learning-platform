@@ -722,7 +722,7 @@ class EvidenceReviewTests(TestCase):
         self.assertEqual(mastery_trail[0]["artifact_refs"], ["architecture-diagram.pdf"])
         self.assertEqual(len(mastery_trail[0]["evidence_hash"]), 64)
 
-    def test_evidence_review_exposes_coaching_report_when_available(self):
+    def test_instructor_and_mentor_can_view_coaching_report_when_authorized(self):
         CoachingReport.objects.create(
             attempt=self.attempt,
             student=self.student,
@@ -743,19 +743,21 @@ class EvidenceReviewTests(TestCase):
             correlation_id="coaching-report-1042",
         )
 
-        response = self.client.get(
-            reverse("evidence-review"),
-            headers={"X-Night-Owl-Role": "instructor"},
-        )
+        for role in ("instructor", "mentor"):
+            with self.subTest(role=role):
+                response = self.client.get(
+                    reverse("evidence-review"),
+                    headers={"X-Night-Owl-Role": role},
+                )
 
-        self.assertEqual(response.status_code, 200)
-        coaching_report = response.json()["results"][0]["attempt"]["coaching_report"]
-        self.assertEqual(coaching_report["summary"], "Revise the architecture tradeoff evidence.")
-        self.assertEqual(coaching_report["strengths"], ["Document tradeoffs"])
-        self.assertEqual(coaching_report["improvement_areas"], ["Document tradeoffs"])
-        self.assertEqual(coaching_report["next_steps"], ["Resubmit updated architecture evidence."])
-        self.assertEqual(coaching_report["recommendations"][0]["type"], "learning_unit")
-        self.assertEqual(coaching_report["trace"], "REQ-105:coaching-report-upsert")
+                self.assertEqual(response.status_code, 200)
+                coaching_report = response.json()["results"][0]["attempt"]["coaching_report"]
+                self.assertEqual(coaching_report["summary"], "Revise the architecture tradeoff evidence.")
+                self.assertEqual(coaching_report["strengths"], ["Document tradeoffs"])
+                self.assertEqual(coaching_report["improvement_areas"], ["Document tradeoffs"])
+                self.assertEqual(coaching_report["next_steps"], ["Resubmit updated architecture evidence."])
+                self.assertEqual(coaching_report["recommendations"][0]["type"], "learning_unit")
+                self.assertEqual(coaching_report["trace"], "REQ-105:coaching-report-upsert")
 
     def test_student_cannot_access_evidence_review(self):
         response = self.client.get(
