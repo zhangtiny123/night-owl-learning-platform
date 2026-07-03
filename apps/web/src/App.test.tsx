@@ -65,6 +65,7 @@ import {
   lastActivityResumeTraceEvidence,
   mentorRoster,
   mentorRosterTraceEvidence,
+  mentorStudent360TraceEvidence,
   mentorWorkbenchTraceEvidence,
   openEdxDocumentedStackEvidence,
   performanceAssessmentWorkflowSteps,
@@ -2498,6 +2499,38 @@ describe("App", () => {
     expect(roster.getByText("Taylor Kim")).toBeInTheDocument();
     expect(roster.queryByText("Avery Johnson")).not.toBeInTheDocument();
     expect(roster.queryByText("Sam Rivera")).not.toBeInTheDocument();
+  });
+
+  it("lets mentors open a 360-degree student view and traces REQ-131", async () => {
+    expect(mentorStudent360TraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-131:open-student-360-view",
+      "REQ-131:student-context-aggregation"
+    ]);
+    expect(mentorStudent360TraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    const roster = within(await screen.findByRole("region", { name: /REQ-129 assigned student roster/i }));
+    const samRosterRow = roster.getByText("Sam Rivera").closest(".grid");
+    expect(samRosterRow).not.toBeNull();
+    fireEvent.click(within(samRosterRow as HTMLElement).getByRole("button", { name: /open 360 view/i }));
+
+    const student360 = within(await screen.findByRole("region", { name: /REQ-131 360-degree student view/i }));
+    expect(student360.getByRole("heading", { name: /360-degree student view/i })).toBeInTheDocument();
+    expect(student360.getByRole("heading", { name: /sam rivera/i })).toBeInTheDocument();
+    expect(student360.getByText(/behind by 11 days/i)).toBeInTheDocument();
+    expect(student360.getByText(/linux oa window closes jul 5/i)).toBeInTheDocument();
+    expect(student360.getByText("3/20 CUs")).toBeInTheDocument();
+    expect(student360.getAllByText("Cloud Architecture").length).toBeGreaterThan(0);
+    expect(student360.getByText(/submit clarified tradeoff evidence/i)).toBeInTheDocument();
+    expect(student360.getAllByText("Linux Foundations").length).toBeGreaterThan(0);
+    expect(student360.getByText(/objective assessment/i)).toBeInTheDocument();
+    expect(student360.getByText(/eligible/i)).toBeInTheDocument();
+    expect(student360.getByText(/case-312: assessment access \(open\)/i)).toBeInTheDocument();
+    expect(student360.getByText(/last activity: linux foundations/i)).toBeInTheDocument();
+    expect(student360.getByText("REQ-131:open-student-360-view")).toBeInTheDocument();
+    expect(student360.getByText("REQ-131:student-context-aggregation")).toBeInTheDocument();
   });
 
   it("keeps seeded events canonical and exposes required vendor adapter boundaries", () => {

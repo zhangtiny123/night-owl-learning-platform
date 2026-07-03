@@ -204,6 +204,18 @@
       ]
     },
     {
+      "id": "REQ-131",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "mentor can open a 360-degree student view.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#mentorStudent360TraceEvidence",
+        "apps/web/src/App.tsx#MentorWorkspace",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts"
+      ]
+    },
+    {
       "id": "REQ-102",
       "category": "integration",
       "priority": "P1",

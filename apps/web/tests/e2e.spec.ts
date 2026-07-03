@@ -247,6 +247,17 @@ test("mentor can approve acceleration requests", async ({ page }) => {
   await expect(roster).toContainText("Taylor Kim");
   await expect(roster).toContainText("REQ-129:assigned-student-roster");
   await expect(roster).toContainText("REQ-129:roster-review-controls");
+  await roster.getByText("Sam Rivera").locator("..").locator("..").getByRole("button", { name: /open 360 view/i }).click();
+  const student360 = page.getByRole("region", { name: /REQ-131 360-degree student view/i });
+  await expect(student360).toBeVisible();
+  await expect(student360.getByRole("heading", { name: /360-degree student view/i })).toBeVisible();
+  await expect(student360.getByRole("heading", { name: /sam rivera/i })).toBeVisible();
+  await expect(student360).toContainText("Behind by 11 days");
+  await expect(student360).toContainText("Linux OA window closes Jul 5");
+  await expect(student360).toContainText("Cloud Architecture - Active - Submit clarified tradeoff evidence");
+  await expect(student360).toContainText("CASE-312: Assessment access (Open)");
+  await expect(student360).toContainText("REQ-131:open-student-360-view");
+  await expect(student360).toContainText("REQ-131:student-context-aggregation");
 
   const review = page.getByRole("region", { name: /REQ-053 mentor acceleration request review/i });
   await expect(review).toBeVisible();

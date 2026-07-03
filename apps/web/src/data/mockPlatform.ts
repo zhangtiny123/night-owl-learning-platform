@@ -2468,6 +2468,19 @@ export const mentorRosterTraceEvidence = [
   }
 ];
 
+export const mentorStudent360TraceEvidence = [
+  {
+    capability: "Open assigned student 360 view",
+    evidence: "Mentor roster rows include an Open 360 view action that loads the assigned learner into a consolidated student context panel.",
+    trace: "REQ-131:open-student-360-view"
+  },
+  {
+    capability: "360-degree student context",
+    evidence: "The mentor 360 view combines profile, degree progress, term plan, course status, assessment attempts, blockers, coaching report, support cases, and recent activity context.",
+    trace: "REQ-131:student-context-aggregation"
+  }
+];
+
 export const mentorGuidance = {
   degreeProgress: {
     completedCredits: progressSummary.completedCredits,
