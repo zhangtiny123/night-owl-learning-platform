@@ -77,6 +77,7 @@ import {
   studentConfirmationNotificationTraceEvidence,
   studentDashboardTraceEvidence,
   studentJourneyObservability,
+  submissionVersionTraceEvidence,
   urgentBlockerPriorityTraceEvidence,
   upcomingStudentItemsTraceEvidence,
   upgradeabilityGuardrails,
@@ -1724,8 +1725,36 @@ describe("App", () => {
     expect(resubmittedSubmission?.artifacts).toEqual(
       expect.arrayContaining(["revised-architecture-diagram.pdf", "revised-tradeoff-analysis.docx"])
     );
+    expect(resubmittedSubmission?.submissionVersions.map((version) => version.versionNumber)).toEqual([1, 2]);
+    expect(resubmittedSubmission?.submissionVersions[0].artifactRefs).toEqual(["architecture-diagram.pdf", "tradeoff-analysis.docx"]);
+    expect(resubmittedSubmission?.submissionVersions[1]).toMatchObject({
+      artifactRefs: ["revised-architecture-diagram.pdf", "revised-tradeoff-analysis.docx"],
+      changeReason: "Student resubmitted revised artifacts after evaluator feedback.",
+      trace: "REQ-117:submission-version-history"
+    });
     expect(resubmittedSubmission?.auditTrail).toEqual(expect.arrayContaining(["assessment.revision_resubmitted"]));
     expect(resubmittedState.auditEvents.map((event) => event.event)).toEqual(expect.arrayContaining(["assessment.revision_resubmitted"]));
+  });
+
+  it("tracks all submission versions for REQ-117", async () => {
+    expect(submissionVersionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-117:submission-version-history"
+    ]);
+
+    const revisionState = await requestAssessmentRevision("SUB-1042");
+    expect(revisionState.submissions[0].submissionVersions).toHaveLength(1);
+
+    const resubmittedState = await reviseAndResubmitAssessment({
+      artifactNames: ["revised-architecture-diagram.pdf", "revised-tradeoff-analysis.docx"],
+      submissionId: "SUB-1042"
+    });
+    const versionHistory = resubmittedState.submissions[0].submissionVersions;
+
+    expect(versionHistory).toHaveLength(2);
+    expect(versionHistory.map((version) => version.versionNumber)).toEqual([1, 2]);
+    expect(versionHistory[0].artifactRefs).toEqual(["architecture-diagram.pdf", "tradeoff-analysis.docx"]);
+    expect(versionHistory[1].artifactRefs).toEqual(["revised-architecture-diagram.pdf", "revised-tradeoff-analysis.docx"]);
+    expect(versionHistory.every((version) => version.trace === "REQ-117:submission-version-history")).toBe(true);
   });
 
   it("renders the allowed revision and resubmission workflow for REQ-116", async () => {
@@ -2221,6 +2250,7 @@ describe("App", () => {
     expect(center.getByText("REQ-088:eligibility-status")).toBeInTheDocument();
     expect(center.getByText("REQ-088:missing-prerequisites")).toBeInTheDocument();
     expect(center.getAllByText("REQ-098:objective-assessment-scheduling-eligibility-check").length).toBeGreaterThan(0);
+    expect(center.getAllByText("REQ-117:submission-version-history").length).toBeGreaterThan(0);
   });
 
   it("traces role-specific tools for human-supported staff workflows", async () => {

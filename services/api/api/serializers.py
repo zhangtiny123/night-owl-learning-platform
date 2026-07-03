@@ -22,6 +22,7 @@ from .models import (
     LearningUnit,
     MasteryEvidenceTrailEntry,
     Program,
+    SubmissionVersion,
 )
 
 
@@ -118,6 +119,7 @@ class CoachingReportSerializer(serializers.ModelSerializer):
 class AssessmentAttemptSerializer(serializers.ModelSerializer):
     assessment = AssessmentSerializer()
     coaching_report = serializers.SerializerMethodField()
+    submission_versions = serializers.SerializerMethodField()
 
     class Meta:
         model = AssessmentAttempt
@@ -132,6 +134,7 @@ class AssessmentAttemptSerializer(serializers.ModelSerializer):
             "result_status",
             "result_recorded_at",
             "coaching_report",
+            "submission_versions",
         ]
 
     def get_coaching_report(self, attempt: AssessmentAttempt) -> dict[str, object] | None:
@@ -140,6 +143,32 @@ class AssessmentAttemptSerializer(serializers.ModelSerializer):
         except CoachingReport.DoesNotExist:
             return None
         return CoachingReportSerializer(report).data
+
+    def get_submission_versions(self, attempt: AssessmentAttempt) -> list[dict[str, object]]:
+        return SubmissionVersionSerializer(
+            attempt.submission_versions.all(),
+            many=True,
+        ).data
+
+
+class SubmissionVersionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SubmissionVersion
+        fields = [
+            "id",
+            "version_number",
+            "state",
+            "source_ref",
+            "submitted_at",
+            "submitted_by",
+            "source_system",
+            "correlation_id",
+            "artifact_refs",
+            "result_ref",
+            "result_state",
+            "trace",
+            "created_at",
+        ]
 
 
 class MasteryEvidenceTrailEntrySerializer(serializers.ModelSerializer):
@@ -517,6 +546,17 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             coaching_report=coaching_report,
             correlation_id=validated_data["correlation_id"],
         )
+        submission_version = SubmissionVersion.create_next_for_attempt(
+            attempt=attempt,
+            submitted_by=validated_data["actor_id"],
+            source_system=validated_data["source_system"],
+            correlation_id=validated_data["correlation_id"],
+            source_ref=source_ref,
+            artifact_refs=validated_data["artifact_refs"],
+            state=attempt.state,
+            result_ref=source_ref,
+            result_state=result_state,
+        )
 
         AuditEvent.objects.create(
             actor_id=validated_data["actor_id"],
@@ -553,11 +593,16 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "coaching_report": self._coaching_report_state(attempt),
                 "course_completion_state": course_completion["new_state"],
                 "unsuccessful_result_workflow": unsuccessful_result_workflow,
+                "submission_version": {
+                    "id": submission_version.pk,
+                    "version_number": submission_version.version_number,
+                    "trace": submission_version.trace,
+                },
             },
             reason=(
                 "Assessment result ingested after authenticity verification, coaching report "
                 "upsert, competency update, course completion evaluation, and unsuccessful "
-                "result workflow evaluation."
+                "result workflow evaluation while preserving the submission version history."
             ),
         )
 
@@ -579,12 +624,14 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "unsuccessful_result_workflow": unsuccessful_result_workflow,
             "course_completion": course_completion,
             "mastery_entries": mastery_entries,
+            "submission_version": submission_version,
             "authenticity": authenticity,
             "trace": (
                 "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;"
                 "REQ-104:result-metadata-storage;REQ-105:coaching-report-upsert;"
                 "REQ-106:competency-and-course-completion-update;"
-                "REQ-107:unsuccessful-result-workflow-trigger"
+                "REQ-107:unsuccessful-result-workflow-trigger;"
+                "REQ-117:submission-version-history"
             ),
         }
 

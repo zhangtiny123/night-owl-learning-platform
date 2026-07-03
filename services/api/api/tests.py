@@ -26,6 +26,7 @@ from .models import (
     MasteryEvidenceTrailEntry,
     Program,
     StudentProfile,
+    SubmissionVersion,
 )
 from .serializers import CompetencySerializer
 
@@ -585,6 +586,24 @@ class EvidenceReviewTests(TestCase):
             new_state={"state": "submitted"},
             reason="Student submitted required assessment artifacts.",
         )
+        SubmissionVersion.create_next_for_attempt(
+            attempt=self.attempt,
+            submitted_by="student:Avery",
+            source_system="night-owl-web",
+            correlation_id="test-submission-v1",
+            source_ref="SUB-1042",
+            artifact_refs=["architecture-diagram.pdf", "tradeoff-analysis.docx"],
+            state=AssessmentAttemptState.SUBMITTED,
+        )
+        SubmissionVersion.create_next_for_attempt(
+            attempt=self.attempt,
+            submitted_by="student:Avery",
+            source_system="night-owl-web",
+            correlation_id="test-submission-v2",
+            source_ref="SUB-1042",
+            artifact_refs=["architecture-diagram-v2.pdf", "tradeoff-analysis-v2.docx"],
+            state=AssessmentAttemptState.SUBMITTED,
+        )
 
     def test_evaluator_can_review_competency_evidence_with_student_activity(self):
         response = self.client.get(
@@ -602,6 +621,18 @@ class EvidenceReviewTests(TestCase):
         self.assertEqual(evidence["activity"][0]["previous_state"], {"course_state": "ready_for_assessment"})
         self.assertEqual(evidence["activity"][0]["new_state"], {"state": "submitted"})
         self.assertEqual(evidence["activity"][0]["reason"], "Student submitted required assessment artifacts.")
+        self.assertEqual(
+            [version["version_number"] for version in evidence["attempt"]["submission_versions"]],
+            [1, 2],
+        )
+        self.assertEqual(
+            evidence["attempt"]["submission_versions"][1]["artifact_refs"],
+            ["architecture-diagram-v2.pdf", "tradeoff-analysis-v2.docx"],
+        )
+        self.assertEqual(
+            evidence["attempt"]["submission_versions"][1]["trace"],
+            "REQ-117:submission-version-history",
+        )
 
     def test_faculty_can_review_detailed_evidence_attempts_and_state_history(self):
         response = self.client.get(
@@ -829,7 +860,13 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(
             response.json()["trace"],
-            "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;REQ-104:result-metadata-storage;REQ-105:coaching-report-upsert;REQ-106:competency-and-course-completion-update;REQ-107:unsuccessful-result-workflow-trigger",
+            (
+                "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;"
+                "REQ-104:result-metadata-storage;REQ-105:coaching-report-upsert;"
+                "REQ-106:competency-and-course-completion-update;"
+                "REQ-107:unsuccessful-result-workflow-trigger;"
+                "REQ-117:submission-version-history"
+            ),
         )
         self.assertEqual(response.json()["authenticity_method"], "signed_payload")
         self.assertEqual(
@@ -858,6 +895,12 @@ class AssessmentResultIngestionTests(TestCase):
             },
         )
         self.assertEqual(response.json()["mastery_trail_entries"], 1)
+        self.assertEqual(response.json()["submission_version"]["version_number"], 1)
+        self.assertEqual(response.json()["submission_version"]["artifact_refs"], ["architecture-diagram.pdf"])
+        self.assertEqual(
+            response.json()["submission_version"]["trace"],
+            "REQ-117:submission-version-history",
+        )
         self.assertIsNone(response.json()["unsuccessful_result_workflow"])
         self.assertEqual(
             response.json()["coaching_report"]["trace"],
@@ -871,6 +914,7 @@ class AssessmentResultIngestionTests(TestCase):
         coaching_report = CoachingReport.objects.get(attempt=self.attempt)
         audit_event = AuditEvent.objects.get(correlation_id="vendor-result-1042")
         mastery_entry = MasteryEvidenceTrailEntry.objects.get(correlation_id="vendor-result-1042")
+        submission_version = SubmissionVersion.objects.get(correlation_id="vendor-result-1042")
         self.degree_plan_item.refresh_from_db()
 
         self.assertEqual(self.attempt.state, AssessmentAttemptState.PASSED)
@@ -895,6 +939,11 @@ class AssessmentResultIngestionTests(TestCase):
         )
         self.assertEqual(audit_event.new_state["attempt_state"], AssessmentAttemptState.PASSED)
         self.assertEqual(audit_event.new_state["raw_result_ref"], "VENDOR-RESULT-1042")
+        self.assertEqual(audit_event.new_state["submission_version"]["version_number"], 1)
+        self.assertEqual(
+            audit_event.new_state["submission_version"]["trace"],
+            "REQ-117:submission-version-history",
+        )
         self.assertEqual(audit_event.new_state["normalized_score"], "87.50")
         self.assertEqual(audit_event.new_state["result_status"], "passed")
         self.assertIsNotNone(audit_event.new_state["result_recorded_at"])
@@ -919,6 +968,10 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(self.degree_plan_item.blocker_reason, "")
         self.assertEqual(mastery_entry.source_system, "assessment-vendor")
         self.assertEqual(mastery_entry.artifact_refs, ["architecture-diagram.pdf"])
+        self.assertEqual(submission_version.attempt, self.attempt)
+        self.assertEqual(submission_version.source_ref, "VENDOR-RESULT-1042")
+        self.assertEqual(submission_version.result_state, "passed")
+        self.assertEqual(submission_version.trace, "REQ-117:submission-version-history")
 
     def test_passed_result_updates_relevant_competencies_without_completing_partial_course(self):
         secondary_competency = Competency.objects.create(
@@ -1003,6 +1056,11 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(response.json()["coaching_report"]["trace"], "REQ-105:coaching-report-upsert")
         self.assertEqual(response.json()["mastery_trail_entries"], 0)
         self.assertFalse(MasteryEvidenceTrailEntry.objects.exists())
+        self.assertEqual(response.json()["submission_version"]["version_number"], 1)
+        self.assertEqual(
+            SubmissionVersion.objects.get(correlation_id="internal-result-2048").result_state,
+            "revision_needed",
+        )
 
     def test_ingestion_updates_existing_coaching_report_for_attempt(self):
         existing_report = CoachingReport.objects.create(

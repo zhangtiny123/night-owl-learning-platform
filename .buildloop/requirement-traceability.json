@@ -306,6 +306,28 @@
       ]
     },
     {
+      "id": "REQ-117",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "system tracks all submission versions.",
+      "coverage": [
+        "services/api/api/models.py#SubmissionVersion",
+        "services/api/api/serializers.py#SubmissionVersionSerializer",
+        "services/api/api/serializers.py#AssessmentResultIngestionSerializer",
+        "services/api/api/views.py#EvidenceReviewListView",
+        "services/api/api/views.py#AssessmentResultIngestionView",
+        "services/api/api/tests.py#EvidenceReviewTests.test_evaluator_can_review_competency_evidence_with_student_activity",
+        "services/api/api/tests.py#AssessmentResultIngestionTests.test_ingests_vendor_passed_assessment_result",
+        "apps/web/src/data/mockPlatform.ts#submissionVersionTraceEvidence",
+        "apps/web/src/data/platformServerState.ts#submitAssessmentArtifacts",
+        "apps/web/src/data/platformServerState.ts#reviseAndResubmitAssessment",
+        "apps/web/src/App.tsx#SubmissionVersionHistory",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-088",
       "category": "workflow",
       "priority": "P1",

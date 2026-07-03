@@ -142,6 +142,7 @@ import {
   revisionResubmissionTraceEvidence,
   selfPacedAcceleration,
   selfEnrollmentPolicyTraceEvidence,
+  submissionVersionTraceEvidence,
   staffAuthorizationScopes,
   student,
   studentConfirmationNotificationTraceEvidence,
@@ -2868,8 +2869,35 @@ function StudentAssessmentResult({ submission }: { submission: AssessmentSubmiss
             <Badge className="mt-3" tone="info">{submission.revisionResubmission.trace}</Badge>
           </section>
         ) : null}
+        <SubmissionVersionHistory submission={submission} />
       </div>
     </article>
+  );
+}
+
+function SubmissionVersionHistory({ submission }: { submission: AssessmentSubmission }) {
+  return (
+    <section className="rounded-md bg-muted p-3" aria-label="REQ-117 submission version history">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="font-semibold">Submission versions</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {submission.submissionVersions.length} version{submission.submissionVersions.length === 1 ? "" : "s"} retained for {submission.id}.
+          </p>
+        </div>
+        <Badge tone="info">REQ-117:submission-version-history</Badge>
+      </div>
+      <ol className="mt-3 space-y-2 text-sm">
+        {submission.submissionVersions.map((version) => (
+          <li className="rounded-md border border-border bg-card p-3" key={`${submission.id}-v${version.versionNumber}`}>
+            <p className="font-semibold">Version {version.versionNumber}: {version.status}</p>
+            <p className="mt-1 text-muted-foreground">{version.submittedAt} by {version.submittedBy}</p>
+            <p className="mt-1 text-muted-foreground">Artifacts: {version.artifactRefs.join(", ")}</p>
+            <p className="mt-1 text-muted-foreground">{version.changeReason}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -4951,6 +4979,7 @@ function AssessmentCenter({
             ...performanceAssessmentWorkflowTraceEvidence,
             ...assessmentResultDeliveryTraceEvidence,
             ...revisionResubmissionTraceEvidence,
+            ...submissionVersionTraceEvidence,
             ...assessmentPolicyRequestTraceEvidence,
             ...assessmentPolicyRuleTraceEvidence,
             ...assessmentAccessValidationTraceEvidence,
@@ -5375,6 +5404,12 @@ function StudentSubmissionCard({
         <div>
           <dt className="font-semibold">Audit trail</dt>
           <dd className="text-muted-foreground">{submission.auditTrail.join(", ")}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Submission versions</dt>
+          <dd className="text-muted-foreground">
+            {submission.submissionVersions.map((version) => `v${version.versionNumber}: ${version.artifactRefs.join(", ")}`).join("; ")}
+          </dd>
         </div>
         <div>
           <dt className="font-semibold">Evaluator queue</dt>

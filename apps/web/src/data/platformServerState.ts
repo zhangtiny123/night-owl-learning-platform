@@ -235,6 +235,27 @@ function assignSubmissionToEvaluatorQueue(record: AssessmentSubmission): Assessm
   };
 }
 
+function nextSubmissionVersion(
+  record: AssessmentSubmission,
+  artifactRefs: string[],
+  submittedAt: string,
+  changeReason: string
+): AssessmentSubmission["submissionVersions"][number] {
+  const versionNumber = record.submissionVersions.length + 1;
+
+  return {
+    versionNumber,
+    submittedAt,
+    submittedBy: "student:Avery",
+    status: "Ready for Evaluation",
+    artifactRefs,
+    sourceRef: record.id,
+    correlationId: `${record.id.toLowerCase()}-v${versionNumber}`,
+    changeReason,
+    trace: "REQ-117:submission-version-history"
+  };
+}
+
 function recordAuditEvents(
   state: PlatformServerState,
   events: { event: CanonicalEventType; actor: string; subject: string }[]
@@ -412,8 +433,17 @@ export async function submitAssessmentArtifacts(request: AssessmentArtifactUploa
                   createArtifactSecurityRecord(submissionId, artifactName)
                 )
               ],
+              submissionVersions: [
+                ...record.submissionVersions,
+                nextSubmissionVersion(
+                  record,
+                  uploadedArtifactNames,
+                  "2026-07-02 11:04 AM ET",
+                  "Student submitted a complete performance assessment artifact package."
+                )
+              ],
               competencyEvidence: record.competencyEvidence.map((evidence) => ({ ...evidence, state: "Under Review" })),
-              auditTrail: Array.from(new Set([...record.auditTrail, "assessment.submitted", "assessment.evaluator_queue_assigned", "competency.state_changed"]))
+              auditTrail: Array.from(new Set([...record.auditTrail, "assessment.submission_version_recorded", "assessment.submitted", "assessment.evaluator_queue_assigned", "competency.state_changed"]))
             }
           : record
       )
@@ -733,6 +763,15 @@ export async function reviseAndResubmitAssessment(request: AssessmentArtifactUpl
                   createArtifactSecurityRecord(submissionId, artifactName)
                 )
               ],
+              submissionVersions: [
+                ...record.submissionVersions,
+                nextSubmissionVersion(
+                  record,
+                  uploadedArtifactNames,
+                  "2026-07-02 11:53 AM ET",
+                  "Student resubmitted revised artifacts after evaluator feedback."
+                )
+              ],
               competencyEvidence: record.competencyEvidence.map((evidence) => ({ ...evidence, state: "Under Review" })),
               revisionResubmission: record.revisionResubmission
                 ? {
@@ -746,6 +785,7 @@ export async function reviseAndResubmitAssessment(request: AssessmentArtifactUpl
               auditTrail: Array.from(
                 new Set([
                   ...record.auditTrail,
+                  "assessment.submission_version_recorded",
                   "assessment.revision_resubmitted",
                   "assessment.submitted",
                   "assessment.evaluator_queue_assigned",

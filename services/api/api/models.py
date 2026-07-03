@@ -193,6 +193,74 @@ class Evidence(TimestampedModel):
     authenticity_details = models.JSONField(default=dict, blank=True)
 
 
+class SubmissionVersion(TimestampedModel):
+    attempt = models.ForeignKey(
+        AssessmentAttempt,
+        on_delete=models.PROTECT,
+        related_name="submission_versions",
+    )
+    student = models.ForeignKey(
+        StudentProfile,
+        on_delete=models.PROTECT,
+        related_name="submission_versions",
+    )
+    version_number = models.PositiveIntegerField()
+    state = models.CharField(max_length=40, choices=AssessmentAttemptState.choices)
+    source_ref = models.CharField(max_length=160)
+    submitted_at = models.DateTimeField(default=timezone.now)
+    submitted_by = models.CharField(max_length=120)
+    source_system = models.CharField(max_length=80)
+    correlation_id = models.CharField(max_length=120)
+    artifact_refs = models.JSONField(default=list, blank=True)
+    result_ref = models.CharField(max_length=160, blank=True)
+    result_state = models.CharField(max_length=40, blank=True)
+    trace = models.CharField(max_length=80, default="REQ-117:submission-version-history")
+
+    class Meta:
+        ordering = ["version_number", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["attempt", "version_number"],
+                name="unique_submission_version_per_attempt",
+            )
+        ]
+
+    @classmethod
+    def create_next_for_attempt(
+        cls,
+        *,
+        attempt: AssessmentAttempt,
+        submitted_by: str,
+        source_system: str,
+        correlation_id: str,
+        source_ref: str,
+        artifact_refs: list[str] | None = None,
+        state: str | None = None,
+        result_ref: str = "",
+        result_state: str = "",
+    ) -> "SubmissionVersion":
+        latest_version = (
+            cls.objects.filter(attempt=attempt).order_by("-version_number").values_list(
+                "version_number",
+                flat=True,
+            ).first()
+            or 0
+        )
+        return cls.objects.create(
+            attempt=attempt,
+            student=attempt.student,
+            version_number=latest_version + 1,
+            state=state or attempt.state,
+            source_ref=source_ref,
+            submitted_by=submitted_by,
+            source_system=source_system,
+            correlation_id=correlation_id,
+            artifact_refs=artifact_refs or [],
+            result_ref=result_ref,
+            result_state=result_state,
+        )
+
+
 class ImmutableEvidenceTrailQuerySet(models.QuerySet):
     def update(self, **kwargs):
         raise ValidationError("Mastery evidence trail entries are immutable after creation.")

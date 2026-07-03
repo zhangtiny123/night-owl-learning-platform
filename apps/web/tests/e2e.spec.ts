@@ -736,6 +736,10 @@ test("student can revise and resubmit when evaluator allows revision", async ({ 
 
   await expect(page.getByText(/revised-architecture-diagram.pdf/i).first()).toBeVisible();
   await expect(page.getByText(/revised-tradeoff-analysis.docx/i).first()).toBeVisible();
+  await expect(revisionCard).toContainText("Submission versions");
+  await expect(revisionCard).toContainText("v1: architecture-diagram.pdf, tradeoff-analysis.docx");
+  await expect(revisionCard).toContainText("v2: revised-architecture-diagram.pdf, revised-tradeoff-analysis.docx");
+  await expect(page.getByText("REQ-117:submission-version-history").first()).toBeVisible();
 });
 
 test("mentor can inspect student plan, attempts, support cases, and activity", async ({ page }) => {

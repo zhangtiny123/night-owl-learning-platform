@@ -227,6 +227,18 @@ export type RevisionResubmissionPermission = {
   trace: "REQ-116:revision-resubmission-allowed";
 };
 
+export type SubmissionVersionRecord = {
+  versionNumber: number;
+  submittedAt: string;
+  submittedBy: string;
+  status: AssessmentSubmissionStatus;
+  artifactRefs: string[];
+  sourceRef: string;
+  correlationId: string;
+  changeReason: string;
+  trace: "REQ-117:submission-version-history";
+};
+
 export type AssessmentSubmission = {
   id: string;
   assessmentId: string;
@@ -241,6 +253,7 @@ export type AssessmentSubmission = {
   submittedAt: string;
   artifacts: string[];
   artifactSecurity: ArtifactSecurityRecord[];
+  submissionVersions: SubmissionVersionRecord[];
   rubric: string;
   rubricCriteria: RubricCriterion[];
   coachingReport?: {
@@ -2163,6 +2176,14 @@ export const revisionResubmissionTraceEvidence = [
   }
 ];
 
+export const submissionVersionTraceEvidence = [
+  {
+    capability: "Submission version history",
+    evidence: "Every accepted assessment submission and revision resubmission keeps an ordered version record with version number, submitted timestamp, artifact references, source reference, correlation id, status, and change reason.",
+    trace: "REQ-117:submission-version-history"
+  }
+];
+
 export const assessmentArtifactValidationPolicy: ArtifactValidationPolicy = {
   allowedExtensions: [".pdf", ".doc", ".docx", ".zip", ".png", ".jpg", ".jpeg"],
   allowedMimeTypes: [
@@ -2891,6 +2912,19 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
     artifactSecurity: [
       artifactSecurityRecord("SUB-1042", "architecture-diagram.pdf"),
       artifactSecurityRecord("SUB-1042", "tradeoff-analysis.docx")
+    ],
+    submissionVersions: [
+      {
+        versionNumber: 1,
+        submittedAt: "2026-07-02 10:12 AM ET",
+        submittedBy: "student:Avery",
+        status: "Ready for Evaluation",
+        artifactRefs: ["architecture-diagram.pdf", "tradeoff-analysis.docx"],
+        sourceRef: "SUB-1042",
+        correlationId: "submission-1042-v1",
+        changeReason: "Initial complete performance assessment artifact package submitted.",
+        trace: "REQ-117:submission-version-history"
+      }
     ],
     rubric: "Architecture design task",
     rubricCriteria: [

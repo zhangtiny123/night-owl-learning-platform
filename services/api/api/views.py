@@ -433,6 +433,7 @@ class EvidenceReviewListView(generics.ListAPIView):
                 "attempt__assessment__course",
             )
             .prefetch_related("competencies", "attempt__assessment__competencies")
+            .prefetch_related("attempt__submission_versions")
             .prefetch_related("mastery_trail", "mastery_trail__competency")
             .order_by("-updated_at")
         )
@@ -463,6 +464,7 @@ class AssessmentResultIngestionView(views.APIView):
         attempt = result["attempt"]
         evidence = result["evidence"]
         coaching_report = result["coaching_report"]
+        submission_version = result["submission_version"]
         return Response(
             {
                 "attempt_id": attempt.pk,
@@ -493,6 +495,13 @@ class AssessmentResultIngestionView(views.APIView):
                 },
                 "unsuccessful_result_workflow": result["unsuccessful_result_workflow"],
                 "mastery_trail_entries": len(result["mastery_entries"]),
+                "submission_version": {
+                    "id": submission_version.pk,
+                    "version_number": submission_version.version_number,
+                    "source_ref": submission_version.source_ref,
+                    "artifact_refs": submission_version.artifact_refs,
+                    "trace": submission_version.trace,
+                },
                 "trace": result["trace"],
             },
             status=201,
