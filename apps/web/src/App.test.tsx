@@ -12,6 +12,8 @@ import {
   assessmentArtifactSubmissionTraceEvidence,
   assessmentAccessValidationDecisions,
   assessmentAccessValidationTraceEvidence,
+  assessmentAppealReviews,
+  assessmentAppealReviewTraceEvidence,
   assessmentCenterTraceEvidence,
   assessmentEligibilityTraceEvidence,
   assessmentResultStateCatalog,
@@ -2029,6 +2031,33 @@ describe("App", () => {
       "REQ-094:required-remediation"
     ]);
     expect(assessmentPolicyRuleTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentAppealReviews).toEqual([
+      expect.objectContaining({
+        submissionId: "SUB-1042",
+        originalEvaluator: "Priya Shah",
+        independentReviewer: "Owen Brooks",
+        status: "Independent Review",
+        trace: "REQ-118:appeal-independent-review"
+      })
+    ]);
+    expect(assessmentAppealReviews.every((appeal) => appeal.independentReviewer !== appeal.originalEvaluator)).toBe(true);
+    expect(assessmentAppealReviews[0].reviewSteps.map((step) => step.label)).toEqual([
+      "Capture appeal request",
+      "Assign independent reviewer",
+      "Independent rubric review",
+      "Record appeal decision"
+    ]);
+    expect(assessmentAppealReviews[0].allowedDecisions).toEqual([
+      "Uphold original result",
+      "Revise result",
+      "Escalate to academic operations"
+    ]);
+    expect(assessmentAppealReviewTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-118:appeal-workflow",
+      "REQ-118:independent-reviewer",
+      "REQ-118:appeal-decision-controls"
+    ]);
+    expect(assessmentAppealReviewTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(objectiveAssessmentWorkflowSteps.map((item) => item.trace)).toEqual([
       "REQ-097:readiness-validation",
       "REQ-097:vendor-proctoring-appointment",
@@ -2224,6 +2253,28 @@ describe("App", () => {
     expect(center.getByText("REQ-094:wait-period")).toBeInTheDocument();
     expect(center.getByText("REQ-094:approvals")).toBeInTheDocument();
     expect(center.getByText("REQ-094:required-remediation")).toBeInTheDocument();
+    const appealReview = within(center.getByRole("region", { name: /REQ-118 independent appeal review workflow/i }));
+    expect(appealReview.getByRole("heading", { name: /independent appeal review/i })).toBeInTheDocument();
+    expect(appealReview.getByText(/route to a reviewer who is separate from the original evaluator/i)).toBeInTheDocument();
+    const appealArticle = appealReview.getByRole("article", { name: /Cloud Architecture independent appeal review/i });
+    expect(appealArticle).toHaveTextContent("APR-3107");
+    expect(appealArticle).toHaveTextContent("Priya Shah");
+    expect(appealArticle).toHaveTextContent("Owen Brooks - Assessment operations appeal reviewer - independent from original evaluator");
+    expect(appealArticle).toHaveTextContent("Reviewer cannot be the original evaluator");
+    expect(appealArticle).toHaveTextContent("Original rubric scores and appeal rationale are retained");
+    expect(appealArticle).toHaveTextContent("Decision requires reason, timestamp, and audit event");
+    expect(appealArticle).toHaveTextContent("Capture appeal request");
+    expect(appealArticle).toHaveTextContent("Assign independent reviewer");
+    expect(appealArticle).toHaveTextContent("Independent rubric review");
+    expect(appealArticle).toHaveTextContent("Record appeal decision");
+    expect(appealArticle).toHaveTextContent("Uphold original result");
+    expect(appealArticle).toHaveTextContent("Revise result");
+    expect(appealArticle).toHaveTextContent("Escalate to academic operations");
+    expect(appealArticle).toHaveTextContent("assessment.appeal_requested");
+    expect(appealArticle).toHaveTextContent("REQ-118:appeal-independent-review");
+    expect(center.getByText("REQ-118:appeal-workflow")).toBeInTheDocument();
+    expect(center.getByText("REQ-118:independent-reviewer")).toBeInTheDocument();
+    expect(center.getByText("REQ-118:appeal-decision-controls")).toBeInTheDocument();
     const accessValidations = within(center.getByRole("region", { name: /REQ-099 assessment access validations/i }));
     expect(accessValidations.getByRole("heading", { name: /assessment access validations/i })).toBeInTheDocument();
     expect(accessValidations.getByText(/validates prerequisites, attempt limits, wait periods, instructor approvals, and active enrollment/i)).toBeInTheDocument();

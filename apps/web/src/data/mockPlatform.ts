@@ -320,6 +320,32 @@ export type AssessmentPolicyRuleDecision = {
   };
 };
 
+export type AssessmentAppealReview = {
+  id: string;
+  submissionId: string;
+  course: string;
+  assessment: string;
+  studentName: string;
+  originalEvaluator: string;
+  independentReviewer: string;
+  reviewerRole: string;
+  status: "Appeal Submitted" | "Independent Review" | "Decision Ready";
+  submittedAt: string;
+  dueAt: string;
+  issueSummary: string;
+  policyBasis: string;
+  independenceControls: string[];
+  reviewSteps: {
+    label: string;
+    owner: string;
+    status: "Complete" | "In Review" | "Pending";
+    evidence: string;
+  }[];
+  allowedDecisions: ("Uphold original result" | "Revise result" | "Escalate to academic operations")[];
+  auditTrail: string[];
+  trace: "REQ-118:appeal-independent-review";
+};
+
 export type FacultyEvidenceDetail = {
   id: string;
   studentName: string;
@@ -2106,6 +2132,76 @@ export const assessmentPolicyRuleTraceEvidence = [
     capability: "Required remediation rule application",
     evidence: "Assessment Center requires coaching, instructor remediation, or appeal evidence to be complete before policy actions proceed.",
     trace: "REQ-094:required-remediation"
+  }
+];
+
+export const assessmentAppealReviews: AssessmentAppealReview[] = [
+  {
+    id: "APR-3107",
+    submissionId: "SUB-1042",
+    course: "Cloud Architecture",
+    assessment: "Architecture design task",
+    studentName: student.name,
+    originalEvaluator: "Priya Shah",
+    independentReviewer: "Owen Brooks",
+    reviewerRole: "Assessment operations appeal reviewer",
+    status: "Independent Review",
+    submittedAt: "2026-07-02 12:08 PM ET",
+    dueAt: "2026-07-05 5:00 PM ET",
+    issueSummary: "Student appealed the tradeoff criterion decision and supplied a rubric citation for independent review.",
+    policyBasis: "Appeal policy permits an independent reviewer when the submitted issue concerns scoring consistency or rubric application.",
+    independenceControls: [
+      "Reviewer cannot be the original evaluator",
+      "Original rubric scores and appeal rationale are retained",
+      "Decision requires reason, timestamp, and audit event"
+    ],
+    reviewSteps: [
+      {
+        label: "Capture appeal request",
+        owner: "Student portal",
+        status: "Complete",
+        evidence: "assessment.appeal_requested captured issue summary, policy basis, and source submission."
+      },
+      {
+        label: "Assign independent reviewer",
+        owner: "Assessment operations",
+        status: "Complete",
+        evidence: "Owen Brooks is assigned separately from original evaluator Priya Shah."
+      },
+      {
+        label: "Independent rubric review",
+        owner: "Appeal reviewer",
+        status: "In Review",
+        evidence: "Reviewer compares rubric criteria, artifacts, coaching report, and original evaluation notes."
+      },
+      {
+        label: "Record appeal decision",
+        owner: "Appeal reviewer",
+        status: "Pending",
+        evidence: "Allowed decisions preserve or revise the result with decision rationale and audit trail."
+      }
+    ],
+    allowedDecisions: ["Uphold original result", "Revise result", "Escalate to academic operations"],
+    auditTrail: ["assessment.appeal_requested", "assessment.result_received", "assessment.coaching_report_available"],
+    trace: "REQ-118:appeal-independent-review"
+  }
+];
+
+export const assessmentAppealReviewTraceEvidence = [
+  {
+    capability: "Appeal workflow",
+    evidence: "Assessment appeals are represented with source submission, issue summary, policy basis, due date, status, steps, allowed decisions, and audit trail.",
+    trace: "REQ-118:appeal-workflow"
+  },
+  {
+    capability: "Independent reviewer assignment",
+    evidence: "Appeal records retain the original evaluator and assign a separate reviewer with independence controls that prevent the original evaluator from deciding the appeal.",
+    trace: "REQ-118:independent-reviewer"
+  },
+  {
+    capability: "Appeal decision controls",
+    evidence: "Independent reviewers can uphold, revise, or escalate the appeal only after review steps preserve rationale, timestamps, and audit evidence.",
+    trace: "REQ-118:appeal-decision-controls"
   }
 ];
 

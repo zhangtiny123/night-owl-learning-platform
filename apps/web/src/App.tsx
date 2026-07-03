@@ -62,6 +62,8 @@ import {
   assessmentArtifactSubmissionTraceEvidence,
   assessmentAccessValidationDecisions,
   assessmentAccessValidationTraceEvidence,
+  assessmentAppealReviews,
+  assessmentAppealReviewTraceEvidence,
   assessmentCenterTraceEvidence,
   assessmentEligibilityTraceEvidence,
   assessmentFacultyTeams,
@@ -4909,6 +4911,22 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-118 independent appeal review workflow">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Independent appeal review</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Appeal requests route to a reviewer who is separate from the original evaluator before an uphold, revise, or escalation decision is recorded.
+            </p>
+          </div>
+          <Badge tone="info">REQ-118</Badge>
+        </div>
+        <div className="mt-3 grid gap-3">
+          {assessmentAppealReviews.map((appeal) => (
+            <AssessmentAppealReviewCard appeal={appeal} key={appeal.id} />
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-099 assessment access validations">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -4982,6 +5000,7 @@ function AssessmentCenter({
             ...submissionVersionTraceEvidence,
             ...assessmentPolicyRequestTraceEvidence,
             ...assessmentPolicyRuleTraceEvidence,
+            ...assessmentAppealReviewTraceEvidence,
             ...assessmentAccessValidationTraceEvidence,
             ...assessmentArtifactSubmissionTraceEvidence
           ].map((item) => (
@@ -5216,6 +5235,90 @@ function AssessmentPolicyRequestCard({
         {request.requestType === "Retake" ? <CalendarCheck size={16} aria-hidden="true" /> : <Flag size={16} aria-hidden="true" />}
         {actionText}
       </Button>
+    </article>
+  );
+}
+
+function AssessmentAppealReviewCard({
+  appeal
+}: {
+  appeal: (typeof assessmentAppealReviews)[number];
+}) {
+  const reviewerIsIndependent = appeal.independentReviewer !== appeal.originalEvaluator;
+
+  return (
+    <article className="rounded-md bg-muted/60 p-3" aria-label={`${appeal.course} independent appeal review`}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="font-semibold">{appeal.course}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{appeal.assessment} - {appeal.id}</p>
+        </div>
+        <Badge tone={statusTone(appeal.status)}>{appeal.status}</Badge>
+      </div>
+      <dl className="mt-3 grid gap-2 text-sm md:grid-cols-2">
+        <div>
+          <dt className="font-semibold">Student</dt>
+          <dd className="text-muted-foreground">{appeal.studentName}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Source submission</dt>
+          <dd className="text-muted-foreground">{appeal.submissionId}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Original evaluator</dt>
+          <dd className="text-muted-foreground">{appeal.originalEvaluator}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Independent reviewer</dt>
+          <dd className="text-muted-foreground">
+            {appeal.independentReviewer} - {appeal.reviewerRole} - {reviewerIsIndependent ? "independent from original evaluator" : "reviewer conflict"}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Submitted</dt>
+          <dd className="text-muted-foreground">{appeal.submittedAt}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Decision due</dt>
+          <dd className="text-muted-foreground">{appeal.dueAt}</dd>
+        </div>
+      </dl>
+      <p className="mt-3 text-sm text-muted-foreground">{appeal.issueSummary}</p>
+      <p className="mt-2 text-sm text-muted-foreground">{appeal.policyBasis}</p>
+      <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <section className="rounded-md border border-border bg-card p-3" aria-label={`${appeal.id} independence controls`}>
+          <p className="text-sm font-semibold">Independence controls</p>
+          <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+            {appeal.independenceControls.map((control) => (
+              <li key={control}>{control}</li>
+            ))}
+          </ul>
+        </section>
+        <section className="rounded-md border border-border bg-card p-3" aria-label={`${appeal.id} allowed appeal decisions`}>
+          <p className="text-sm font-semibold">Allowed decisions</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {appeal.allowedDecisions.map((decision) => (
+              <Badge key={decision} tone="neutral">{decision}</Badge>
+            ))}
+          </div>
+        </section>
+      </div>
+      <div className="mt-3 grid gap-2">
+        {appeal.reviewSteps.map((step) => (
+          <div className="rounded-md border border-border bg-card p-3 text-sm" key={step.label}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="font-semibold">{step.label}</p>
+                <p className="mt-1 text-muted-foreground">{step.owner}</p>
+              </div>
+              <Badge tone={statusTone(step.status)}>{step.status}</Badge>
+            </div>
+            <p className="mt-2 text-muted-foreground">{step.evidence}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-xs text-muted-foreground">Audit trail: {appeal.auditTrail.join(", ")}</p>
+      <Badge className="mt-3" tone="info">{appeal.trace}</Badge>
     </article>
   );
 }
