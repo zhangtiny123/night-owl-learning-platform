@@ -184,6 +184,7 @@ import {
   objectiveAssessmentSchedulingEligibilityTraceEvidence,
   objectiveAssessmentWorkflowSteps,
   objectiveAssessmentWorkflowTraceEvidence,
+  accelerationRequestActionTraceEvidence,
   selfEnrollmentPolicyTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
   studentConfirmationNotifications,
@@ -1015,6 +1016,11 @@ describe("App", () => {
       "REQ-052:eligible-course-add-request"
     ]);
     expect(courseAddRequestTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(accelerationRequestActionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-247:acceleration-request-action",
+      "REQ-247:target-validation"
+    ]);
+    expect(accelerationRequestActionTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
     render(<App />);
 
@@ -1026,9 +1032,16 @@ describe("App", () => {
     expect(addRequest.getByText(/Prerequisites and mentor policy gate are satisfied/i)).toBeInTheDocument();
     expect(addRequest.getByText("REQ-052:planned-term-complete")).toBeInTheDocument();
     expect(addRequest.getByText("REQ-052:eligible-course-add-request")).toBeInTheDocument();
+    const requestAction = within(screen.getByRole("region", { name: /REQ-247 acceleration request action/i }));
+    expect(requestAction.getByRole("heading", { name: /acceleration request action/i })).toBeInTheDocument();
+    expect(requestAction.getByText(/validates Cloud Deployment and Operations as the approved acceleration target/i)).toBeInTheDocument();
+    expect(requestAction.getByText("Target ready")).toBeInTheDocument();
+    expect(requestAction.getByText("REQ-247:acceleration-request-action")).toBeInTheDocument();
+    expect(requestAction.getByText("REQ-247:target-validation")).toBeInTheDocument();
 
     fireEvent.click(addRequest.getByRole("button", { name: /request course add/i }));
     expect(await addRequest.findByRole("button", { name: /course add requested/i })).toBeDisabled();
+    expect(await requestAction.findByText("Target validation passed")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
     expect((await screen.findAllByText(/degree_plan.acceleration_requested/i)).length).toBeGreaterThan(0);
@@ -1043,7 +1056,11 @@ describe("App", () => {
     ]);
     expect(selfEnrollmentPolicyTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
-    expect(validateSelfEnrollmentRequest("cloud-operations")).toEqual({ allowed: true, courseId: "cloud-operations" });
+    expect(validateSelfEnrollmentRequest("cloud-operations")).toEqual({
+      allowed: true,
+      courseId: "cloud-operations",
+      trace: "REQ-247:target-validation"
+    });
     const blockedValidation = validateSelfEnrollmentRequest(blockedSelfEnrollmentRequest.courseId);
     expect(blockedValidation).toEqual({
       allowed: false,

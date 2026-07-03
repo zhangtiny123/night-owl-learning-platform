@@ -158,7 +158,7 @@ export type AssessmentArtifactValidationResult =
   | { allowed: false; errors: string[]; trace: typeof assessmentArtifactValidationPolicy.trace };
 
 export type SelfEnrollmentValidationResult =
-  | { allowed: true; courseId: string }
+  | { allowed: true; courseId: string; trace: "REQ-247:target-validation" }
   | { allowed: false; courseId: string; violations: SelfEnrollmentPolicyViolation[] };
 
 export type MentorInteractionNoteInput = {
@@ -547,7 +547,7 @@ export function validateSelfEnrollmentRequest(courseId: string): SelfEnrollmentV
   const requirement = degreePlan.find((item) => item.id === courseId);
 
   if (courseId === selfPacedAcceleration.readyCourseId && requirement?.status === "Planned") {
-    return { allowed: true, courseId };
+    return { allowed: true, courseId, trace: "REQ-247:target-validation" };
   }
 
   if (courseId === blockedSelfEnrollmentRequest.courseId) {

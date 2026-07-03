@@ -167,6 +167,7 @@ import {
   courseSequence,
   courseSequenceTraceEvidence,
   courseAddRequestTraceEvidence,
+  accelerationRequestActionTraceEvidence,
   createStudentConfirmationNotification,
   courses,
   competencyGraphNodes,
@@ -9981,6 +9982,28 @@ function CourseAndPlan({
           >
             <Rocket size={16} aria-hidden="true" />{accelerationRequested ? selfPacedAcceleration.courseAddRequestedLabel : selfPacedAcceleration.courseAddRequestLabel}
           </Button>
+          <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-247 acceleration request action">
+            <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+              <div>
+                <h4 className="font-semibold">Acceleration request action</h4>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  The request action validates {selfPacedAcceleration.readyCourse} as the approved acceleration target before submitting it for mentor review.
+                </p>
+              </div>
+              <Badge tone={accelerationRequested ? "warning" : "success"}>
+                {accelerationRequested ? "Target validation passed" : "Target ready"}
+              </Badge>
+            </div>
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
+              {accelerationRequestActionTraceEvidence.map((item) => (
+                <div className="rounded-md bg-muted/60 p-3" key={item.trace}>
+                  <p className="font-semibold">{item.capability}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+                </div>
+              ))}
+            </div>
+          </section>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {courseAddRequestTraceEvidence.map((item) => (
               <div className="rounded-md border border-border p-3" key={item.trace}>

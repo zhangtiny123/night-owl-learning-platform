@@ -2260,6 +2260,19 @@ export const courseAddRequestTraceEvidence = [
   }
 ];
 
+export const accelerationRequestActionTraceEvidence = [
+  {
+    capability: "Acceleration request action",
+    evidence: "The student-facing acceleration action submits the eligible target course for mentor review and records the canonical acceleration request event.",
+    trace: "REQ-247:acceleration-request-action"
+  },
+  {
+    capability: "Acceleration target validation",
+    evidence: "The request action validates the selected course against planned status, prerequisite blockers, program rules, and the approved acceleration target before state changes.",
+    trace: "REQ-247:target-validation"
+  }
+];
+
 export type SelfEnrollmentPolicyViolation = {
   category: "Prerequisite" | "Program rule" | "Academic policy";
   label: string;
