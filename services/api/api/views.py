@@ -470,6 +470,15 @@ class AssessmentResultIngestionView(views.APIView):
                 "evidence_state": evidence.state,
                 "source_ref": evidence.source_ref,
                 "result_source": attempt.result_source,
+                "raw_result_ref": attempt.raw_result_ref,
+                "normalized_score": (
+                    str(attempt.normalized_score) if attempt.normalized_score is not None else None
+                ),
+                "result_status": attempt.result_status,
+                "attempt_number": attempt.attempt_number,
+                "result_recorded_at": attempt.result_recorded_at.isoformat()
+                if attempt.result_recorded_at
+                else None,
                 "authenticity_method": result["authenticity"]["method"],
                 "authenticity_source": result["authenticity"]["source"],
                 "mastery_trail_entries": len(result["mastery_entries"]),

@@ -790,7 +790,7 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(
             response.json()["trace"],
-            "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity",
+            "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;REQ-104:result-metadata-storage",
         )
         self.assertEqual(response.json()["authenticity_method"], "signed_payload")
         self.assertEqual(
@@ -799,6 +799,11 @@ class AssessmentResultIngestionTests(TestCase):
         )
         self.assertEqual(response.json()["attempt_state"], AssessmentAttemptState.PASSED)
         self.assertEqual(response.json()["evidence_state"], CompetencyState.DEMONSTRATED)
+        self.assertEqual(response.json()["raw_result_ref"], "VENDOR-RESULT-1042")
+        self.assertEqual(response.json()["normalized_score"], "87.50")
+        self.assertEqual(response.json()["result_status"], "passed")
+        self.assertEqual(response.json()["attempt_number"], 1)
+        self.assertIsNotNone(response.json()["result_recorded_at"])
         self.assertEqual(response.json()["mastery_trail_entries"], 1)
 
         self.attempt.refresh_from_db()
@@ -809,6 +814,10 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(self.attempt.state, AssessmentAttemptState.PASSED)
         self.assertEqual(self.attempt.result_source, "assessment-vendor")
         self.assertEqual(str(self.attempt.normalized_score), "87.50")
+        self.assertEqual(self.attempt.raw_result_ref, "VENDOR-RESULT-1042")
+        self.assertEqual(self.attempt.result_status, "passed")
+        self.assertEqual(self.attempt.attempt_number, 1)
+        self.assertIsNotNone(self.attempt.result_recorded_at)
         self.assertEqual(evidence.state, CompetencyState.DEMONSTRATED)
         self.assertEqual(evidence.source_ref, "VENDOR-RESULT-1042")
         self.assertEqual(evidence.authenticity_method, "signed_payload")
@@ -823,6 +832,10 @@ class AssessmentResultIngestionTests(TestCase):
             AssessmentAttemptState.SCORING,
         )
         self.assertEqual(audit_event.new_state["attempt_state"], AssessmentAttemptState.PASSED)
+        self.assertEqual(audit_event.new_state["raw_result_ref"], "VENDOR-RESULT-1042")
+        self.assertEqual(audit_event.new_state["normalized_score"], "87.50")
+        self.assertEqual(audit_event.new_state["result_status"], "passed")
+        self.assertIsNotNone(audit_event.new_state["result_recorded_at"])
         self.assertEqual(audit_event.new_state["authenticity_method"], "signed_payload")
         self.assertEqual(mastery_entry.source_system, "assessment-vendor")
         self.assertEqual(mastery_entry.artifact_refs, ["architecture-diagram.pdf"])

@@ -101,7 +101,17 @@ class AssessmentAttemptSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = AssessmentAttempt
-        fields = ["id", "assessment", "state", "attempt_number", "normalized_score", "result_source"]
+        fields = [
+            "id",
+            "assessment",
+            "state",
+            "attempt_number",
+            "normalized_score",
+            "result_source",
+            "raw_result_ref",
+            "result_status",
+            "result_recorded_at",
+        ]
 
 
 class MasteryEvidenceTrailEntrySerializer(serializers.ModelSerializer):
@@ -399,16 +409,33 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         previous_attempt_state = attempt.state
         previous_score = attempt.normalized_score
         previous_source = attempt.result_source
+        previous_raw_result_ref = attempt.raw_result_ref
+        previous_result_status = attempt.result_status
+        previous_result_recorded_at = attempt.result_recorded_at
         result_state = validated_data["result_state"]
         evidence_state = self.RESULT_TO_COMPETENCY_STATE[result_state]
         source_ref = validated_data.get("source_ref") or f"assessment-result:{attempt.pk}"
         authenticity = validated_data["authenticity"]
+        result_recorded_at = timezone.now()
 
         attempt.state = self.RESULT_TO_ATTEMPT_STATE[result_state]
         attempt.result_source = validated_data["source_system"]
+        attempt.raw_result_ref = source_ref
+        attempt.result_status = result_state
+        attempt.result_recorded_at = result_recorded_at
         if "normalized_score" in validated_data:
             attempt.normalized_score = validated_data["normalized_score"]
-        attempt.save(update_fields=["state", "result_source", "normalized_score", "updated_at"])
+        attempt.save(
+            update_fields=[
+                "state",
+                "result_source",
+                "raw_result_ref",
+                "result_status",
+                "result_recorded_at",
+                "normalized_score",
+                "updated_at",
+            ]
+        )
 
         evidence = attempt.evidence.order_by("created_at").first()
         previous_evidence_state = evidence.state if evidence else None
@@ -455,6 +482,11 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "evidence_state": previous_evidence_state,
                 "normalized_score": str(previous_score) if previous_score is not None else None,
                 "result_source": previous_source,
+                "raw_result_ref": previous_raw_result_ref,
+                "result_status": previous_result_status,
+                "result_recorded_at": (
+                    previous_result_recorded_at.isoformat() if previous_result_recorded_at else None
+                ),
                 "authenticity_method": previous_authenticity_method,
             },
             new_state={
@@ -464,6 +496,9 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                     str(attempt.normalized_score) if attempt.normalized_score is not None else None
                 ),
                 "result_source": attempt.result_source,
+                "raw_result_ref": attempt.raw_result_ref,
+                "result_status": attempt.result_status,
+                "result_recorded_at": attempt.result_recorded_at.isoformat(),
                 "authenticity_method": evidence.authenticity_method,
             },
             reason="Assessment result ingested after authenticity verification.",
@@ -485,5 +520,5 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "evidence": evidence,
             "mastery_entries": mastery_entries,
             "authenticity": authenticity,
-            "trace": "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity",
+            "trace": "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;REQ-104:result-metadata-storage",
         }

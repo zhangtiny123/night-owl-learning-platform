@@ -99,6 +99,7 @@ paths:
       x-requirement-trace:
         - REQ-102
         - REQ-103
+        - REQ-104
       requestBody:
         required: true
         content:
@@ -157,7 +158,7 @@ paths:
                       type: object
       responses:
         "201":
-          description: Assessment result authenticity was verified before attempt, evidence, audit, and mastery records were updated
+          description: Assessment result authenticity was verified before attempt, evidence, audit, mastery records, and REQ-104 result metadata were updated
         "400":
           description: Result payload is invalid or duplicate
         "403":

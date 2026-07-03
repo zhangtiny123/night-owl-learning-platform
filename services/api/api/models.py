@@ -159,6 +159,9 @@ class AssessmentAttempt(TimestampedModel):
     attempt_number = models.PositiveIntegerField(default=1)
     normalized_score = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     result_source = models.CharField(max_length=120, blank=True)
+    raw_result_ref = models.CharField(max_length=160, blank=True)
+    result_status = models.CharField(max_length=40, blank=True)
+    result_recorded_at = models.DateTimeField(null=True, blank=True)
 
 
 class Evidence(TimestampedModel):
