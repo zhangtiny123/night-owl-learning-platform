@@ -18,7 +18,18 @@ export type AssessmentStatus =
   | "Submitted"
   | "In Review"
   | "Passed"
+  | "Not Passed"
   | "Revision Needed";
+
+export type AssessmentResultState =
+  | "Scheduled"
+  | "Submitted"
+  | "In Review"
+  | "Passed"
+  | "Not Passed"
+  | "Revision Needed"
+  | "Appealed"
+  | "Closed";
 
 export type AssessmentEligibilityStatus = "Eligible" | "Conditionally eligible" | "Not eligible";
 
@@ -1325,6 +1336,53 @@ export const assessmentTypeCatalog: {
   }
 ];
 
+export const assessmentResultStateCatalog: {
+  state: AssessmentResultState;
+  studentMeaning: string;
+  example: string;
+}[] = [
+  {
+    state: "Scheduled",
+    studentMeaning: "An assessment appointment or attempt window is confirmed.",
+    example: "Linux objective assessment appointment"
+  },
+  {
+    state: "Submitted",
+    studentMeaning: "Required assessment work has been sent for scoring or evaluator review.",
+    example: "Cloud Architecture artifact package"
+  },
+  {
+    state: "In Review",
+    studentMeaning: "An evaluator or assessment vendor is reviewing the submitted attempt.",
+    example: "Performance rubric review"
+  },
+  {
+    state: "Passed",
+    studentMeaning: "The result met the required competency threshold.",
+    example: "Readiness check met threshold"
+  },
+  {
+    state: "Not Passed",
+    studentMeaning: "The attempt did not meet the required threshold and needs a retake or follow-up.",
+    example: "Objective assessment retake needed"
+  },
+  {
+    state: "Revision Needed",
+    studentMeaning: "Evaluator feedback requires the student to revise and resubmit work.",
+    example: "Rubric evidence revision"
+  },
+  {
+    state: "Appealed",
+    studentMeaning: "The result is under appeal after a student challenge or review request.",
+    example: "Assessment score appeal"
+  },
+  {
+    state: "Closed",
+    studentMeaning: "The assessment result workflow is complete with no open student action.",
+    example: "Finalized assessment record"
+  }
+];
+
 export const assessmentCenterTraceEvidence = [
   {
     capability: "Assessment readiness queue",
@@ -1348,6 +1406,14 @@ export const assessmentTypeTraceEvidence = [
     capability: "Assessment type visibility",
     evidence: "Assessment Center displays the required assessment type catalog: objective, performance, pre-assessment, certification, lab, and external vendor assessment.",
     trace: "REQ-087:assessment-type-catalog"
+  }
+];
+
+export const assessmentResultStateTraceEvidence = [
+  {
+    capability: "Assessment result state visibility",
+    evidence: "Assessment Center displays the required result states: scheduled, submitted, in review, passed, not passed, revision needed, appealed, and closed.",
+    trace: "REQ-091:assessment-result-states"
   }
 ];
 

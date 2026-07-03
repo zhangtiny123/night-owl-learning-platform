@@ -11,6 +11,8 @@ import {
   assessmentArtifactSubmissionTraceEvidence,
   assessmentCenterTraceEvidence,
   assessmentEligibilityTraceEvidence,
+  assessmentResultStateCatalog,
+  assessmentResultStateTraceEvidence,
   assessmentSchedulingTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
@@ -1611,6 +1613,18 @@ describe("App", () => {
     ]);
     expect(assessmentTypeTraceEvidence.map((item) => item.trace)).toEqual(["REQ-087:assessment-type-catalog"]);
     expect(assessmentTypeTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentResultStateCatalog.map((item) => item.state)).toEqual([
+      "Scheduled",
+      "Submitted",
+      "In Review",
+      "Passed",
+      "Not Passed",
+      "Revision Needed",
+      "Appealed",
+      "Closed"
+    ]);
+    expect(assessmentResultStateTraceEvidence.map((item) => item.trace)).toEqual(["REQ-091:assessment-result-states"]);
+    expect(assessmentResultStateTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentSchedulingTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-089:objective-assessment-scheduling",
       "REQ-089:vendor-proctoring-handoff"
@@ -1640,6 +1654,11 @@ describe("App", () => {
     expect(typeCatalog.getByText("Certification")).toBeInTheDocument();
     expect(typeCatalog.getByText("Lab")).toBeInTheDocument();
     expect(typeCatalog.getByText("External vendor assessment")).toBeInTheDocument();
+    const resultStates = within(center.getByRole("region", { name: /REQ-091 assessment result state catalog/i }));
+    expect(resultStates.getByRole("heading", { name: /assessment result states/i })).toBeInTheDocument();
+    for (const state of ["Scheduled", "Submitted", "In Review", "Passed", "Not Passed", "Revision Needed", "Appealed", "Closed"]) {
+      expect(resultStates.getByText(state)).toBeInTheDocument();
+    }
     expect(center.getAllByText("Linux Foundations").length).toBeGreaterThan(0);
     expect(center.getByText(/Pre-assessment completed/)).toBeInTheDocument();
     const scheduling = within(center.getByRole("region", { name: /REQ-089 objective assessment scheduling/i }));
@@ -1661,6 +1680,7 @@ describe("App", () => {
     expect(center.getByText("REQ-085:submission-feedback-tracking")).toBeInTheDocument();
     expect(center.getByText("REQ-085:assessment-issue-resolution")).toBeInTheDocument();
     expect(center.getByText("REQ-087:assessment-type-catalog")).toBeInTheDocument();
+    expect(center.getByText("REQ-091:assessment-result-states")).toBeInTheDocument();
     expect(center.getByText("REQ-088:eligibility-status")).toBeInTheDocument();
     expect(center.getByText("REQ-088:missing-prerequisites")).toBeInTheDocument();
   });

@@ -65,6 +65,8 @@ import {
   assessmentFacultyTeams,
   assessmentOperationsTeams,
   assessmentAttempts,
+  assessmentResultStateCatalog,
+  assessmentResultStateTraceEvidence,
   assessmentSchedulingTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
@@ -4422,6 +4424,26 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-091 assessment result state catalog">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Assessment result states</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Students can distinguish each result state from appointment through final closure.
+            </p>
+          </div>
+          <Badge tone="info">REQ-091</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {assessmentResultStateCatalog.map((item) => (
+            <div className="rounded-md bg-muted/60 p-3" key={item.state}>
+              <p className="font-semibold">{item.state}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.studentMeaning}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.example}</p>
+            </div>
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-088 assessment eligibility issues">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -4499,6 +4521,7 @@ function AssessmentCenter({
           {[
             ...assessmentCenterTraceEvidence,
             ...assessmentTypeTraceEvidence,
+            ...assessmentResultStateTraceEvidence,
             ...assessmentEligibilityTraceEvidence,
             ...assessmentSchedulingTraceEvidence,
             ...assessmentArtifactSubmissionTraceEvidence

@@ -481,6 +481,15 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(typeCatalog).toContainText("Certification");
   await expect(typeCatalog).toContainText("Lab");
   await expect(typeCatalog).toContainText("External vendor assessment");
+  const resultStates = center.getByRole("region", { name: /REQ-091 assessment result state catalog/i });
+  await expect(resultStates).toContainText("Scheduled");
+  await expect(resultStates).toContainText("Submitted");
+  await expect(resultStates).toContainText("In Review");
+  await expect(resultStates).toContainText("Passed");
+  await expect(resultStates).toContainText("Not Passed");
+  await expect(resultStates).toContainText("Revision Needed");
+  await expect(resultStates).toContainText("Appealed");
+  await expect(resultStates).toContainText("Closed");
   await expect(center).toContainText("Linux Foundations");
   await expect(center).toContainText("Pre-assessment completed");
   const scheduling = center.getByRole("region", { name: /REQ-089 objective assessment scheduling/i });
@@ -497,6 +506,7 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-085:submission-feedback-tracking");
   await expect(center).toContainText("REQ-085:assessment-issue-resolution");
   await expect(center).toContainText("REQ-087:assessment-type-catalog");
+  await expect(center).toContainText("REQ-091:assessment-result-states");
   await expect(center).toContainText("REQ-088:eligibility-status");
   await expect(center).toContainText("REQ-088:missing-prerequisites");
   await expect(center).toContainText("REQ-089:objective-assessment-scheduling");
