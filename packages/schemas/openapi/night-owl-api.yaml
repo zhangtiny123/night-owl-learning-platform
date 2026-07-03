@@ -39,9 +39,10 @@ paths:
         - integrations
       x-requirement-trace:
         - REQ-056
+        - REQ-251
       responses:
         "200":
-          description: Progress report using the shared completed competency units over required competency units calculation
+          description: Progress report using the shared completed competency units over required competency units calculation and canonical course status catalog
         "403":
           description: Role cannot access progress reports
   /me/degree-plan:

@@ -14,7 +14,41 @@ export type CourseStatus =
   | "Planned"
   | "Remaining";
 
-export type DegreePlanStatus = "Completed" | "Active" | "Planned" | "Blocked" | "Remaining";
+export type DegreePlanStatus = "Completed" | "Active" | "Ready for Assessment" | "Planned" | "Blocked" | "Remaining";
+export type CanonicalCourseStatus = DegreePlanStatus;
+
+export const courseStatusCatalog: Array<{
+  status: CanonicalCourseStatus;
+  apiValue: string;
+  label: CanonicalCourseStatus;
+  operationalBucket: "completed" | "active" | "planned" | "blocked" | "remaining";
+  tone: "success" | "warning" | "danger" | "neutral";
+}> = [
+  { status: "Completed", apiValue: "completed", label: "Completed", operationalBucket: "completed", tone: "success" },
+  { status: "Active", apiValue: "active", label: "Active", operationalBucket: "active", tone: "success" },
+  { status: "Ready for Assessment", apiValue: "ready_for_assessment", label: "Ready for Assessment", operationalBucket: "active", tone: "success" },
+  { status: "Planned", apiValue: "planned", label: "Planned", operationalBucket: "planned", tone: "warning" },
+  { status: "Blocked", apiValue: "blocked", label: "Blocked", operationalBucket: "blocked", tone: "danger" },
+  { status: "Remaining", apiValue: "remaining", label: "Remaining", operationalBucket: "remaining", tone: "neutral" }
+];
+
+export const courseStatusDisplayOrder = courseStatusCatalog.map((item) => item.status);
+export const activeOperationalCourseStatuses = courseStatusCatalog
+  .filter((item) => item.operationalBucket === "active")
+  .map((item) => item.status);
+
+export const courseStatusConsistencyTraceEvidence = [
+  {
+    capability: "Canonical course status labels",
+    evidence: "Student, mentor, staff, mobile, and reporting clients use the same course status catalog labels and API values instead of client-specific wording.",
+    trace: "REQ-251:canonical-course-status-labels"
+  },
+  {
+    capability: "Consistent active-work grouping",
+    evidence: "Ready for Assessment remains a visible course status while progress and planning totals group it with active current-term work across clients.",
+    trace: "REQ-251:consistent-active-work-grouping"
+  }
+];
 
 export type AssessmentStatus =
   | "Eligible"
@@ -886,9 +920,13 @@ export function calculateCurrentTermProgress(plan: readonly DegreePlanRequiremen
   const currentTermRequirements = plan.filter((item) => item.term === "Current term");
   const creditsForStatus = (status: DegreePlanStatus) =>
     currentTermRequirements.filter((item) => item.status === status).reduce((sum, item) => sum + item.credits, 0);
+  const creditsForOperationalBucket = (bucket: (typeof courseStatusCatalog)[number]["operationalBucket"]) =>
+    currentTermRequirements
+      .filter((item) => courseStatusCatalog.find((status) => status.status === item.status)?.operationalBucket === bucket)
+      .reduce((sum, item) => sum + item.credits, 0);
   const assignedCredits = currentTermRequirements.reduce((sum, item) => sum + item.credits, 0);
   const completedCredits = creditsForStatus("Completed");
-  const activeCredits = creditsForStatus("Active");
+  const activeCredits = creditsForOperationalBucket("active");
   const blockedCredits = creditsForStatus("Blocked");
 
   return {
@@ -1024,7 +1062,7 @@ export const courseSequence: CourseSequenceItem[] = [
     courseId: "cloud-architecture",
     course: "Cloud Architecture",
     term: "Current term",
-    status: "Active",
+    status: "Ready for Assessment",
     prerequisite: "Cloud Foundations",
     nextAction: "Submit final performance assessment evidence",
     unlocks: "Cloud Deployment and Operations"
@@ -1404,7 +1442,7 @@ export const courseWorkspaceTraceEvidence = [
 export const degreePlan = [
   { id: "network-security", course: "Network and Security Foundations", status: "Completed" as DegreePlanStatus, credits: 3, term: "Completed" },
   { id: "linux-foundations", course: "Linux Foundations", status: "Active" as DegreePlanStatus, credits: 3, term: "Current term" },
-  { id: "cloud-architecture", course: "Cloud Architecture", status: "Active" as DegreePlanStatus, credits: 4, term: "Current term" },
+  { id: "cloud-architecture", course: "Cloud Architecture", status: "Ready for Assessment" as DegreePlanStatus, credits: 4, term: "Current term" },
   { id: "security", course: "Managing Cloud Security", status: "Blocked" as DegreePlanStatus, credits: 3, term: "Current term", blocker: "Complete Linux Foundations" },
   { id: "cloud-operations", course: "Cloud Deployment and Operations", status: "Planned" as DegreePlanStatus, credits: 4, term: "Next term" },
   { id: "data-management", course: "Data Management Foundations", status: "Remaining" as DegreePlanStatus, credits: 3, term: "Unscheduled" }
@@ -1432,18 +1470,24 @@ export function calculateProgressSummary(plan: readonly DegreePlanRequirement[])
   const creditsForStatus = (status: DegreePlanStatus) =>
     plan.filter((item) => item.status === status).reduce((sum, item) => sum + item.credits, 0);
   const coursesForStatus = (status: DegreePlanStatus) => plan.filter((item) => item.status === status).length;
+  const creditsForOperationalBucket = (bucket: (typeof courseStatusCatalog)[number]["operationalBucket"]) =>
+    plan
+      .filter((item) => courseStatusCatalog.find((status) => status.status === item.status)?.operationalBucket === bucket)
+      .reduce((sum, item) => sum + item.credits, 0);
+  const coursesForOperationalBucket = (bucket: (typeof courseStatusCatalog)[number]["operationalBucket"]) =>
+    plan.filter((item) => courseStatusCatalog.find((status) => status.status === item.status)?.operationalBucket === bucket).length;
   const completedCredits = creditsForStatus("Completed");
 
   return {
     totalCredits,
     completedCredits,
-    activeCredits: creditsForStatus("Active"),
+    activeCredits: creditsForOperationalBucket("active"),
     plannedCredits: creditsForStatus("Planned"),
     blockedCredits: creditsForStatus("Blocked"),
     remainingCredits: creditsForStatus("Remaining"),
     completionPercent: totalCredits === 0 ? 0 : Math.round((completedCredits / totalCredits) * 100),
     completedCourses: coursesForStatus("Completed"),
-    activeCourses: coursesForStatus("Active"),
+    activeCourses: coursesForOperationalBucket("active"),
     plannedCourses: coursesForStatus("Planned"),
     blockedCourses: coursesForStatus("Blocked"),
     remainingCourses: coursesForStatus("Remaining")
@@ -1463,36 +1507,42 @@ export type CourseStatusBucket = {
 
 const courseStatusBucketDefinitions: Array<{
   status: DegreePlanStatus;
+  includedStatuses: DegreePlanStatus[];
   label: string;
   studentLabel: string;
   planningContext: string;
 }> = [
   {
     status: "Completed",
+    includedStatuses: ["Completed"],
     label: "Done courses",
     studentLabel: "Done",
     planningContext: "Accepted evidence already counts toward program completion."
   },
   {
     status: "Active",
+    includedStatuses: ["Active", "Ready for Assessment"],
     label: "Active courses",
     studentLabel: "Active",
-    planningContext: "Current-term courses in progress or ready for assessment."
+    planningContext: "Current-term courses in progress or explicitly ready for assessment."
   },
   {
     status: "Planned",
+    includedStatuses: ["Planned"],
     label: "Planned courses",
     studentLabel: "Planned",
     planningContext: "Next-term courses already placed in the plan."
   },
   {
     status: "Blocked",
+    includedStatuses: ["Blocked"],
     label: "Blocked courses",
     studentLabel: "Blocked",
     planningContext: "Current-term courses paused until prerequisite evidence clears."
   },
   {
     status: "Remaining",
+    includedStatuses: ["Remaining"],
     label: "Remaining courses",
     studentLabel: "Remaining",
     planningContext: "Unscheduled requirements still left after current plan work."
@@ -1500,7 +1550,7 @@ const courseStatusBucketDefinitions: Array<{
 ];
 
 export const courseStatusBuckets = courseStatusBucketDefinitions.map((definition): CourseStatusBucket => {
-  const requirements = degreePlan.filter((item) => item.status === definition.status);
+  const requirements = degreePlan.filter((item) => definition.includedStatuses.includes(item.status));
 
   return {
     ...definition,

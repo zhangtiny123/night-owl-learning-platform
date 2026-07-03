@@ -80,10 +80,18 @@ class CompetencySerializer(serializers.ModelSerializer):
 
 class DegreePlanItemSerializer(serializers.ModelSerializer):
     course = CourseSerializer()
+    status_label = serializers.SerializerMethodField()
+    status_trace = serializers.SerializerMethodField()
 
     class Meta:
         model = DegreePlanItem
-        fields = ["id", "course", "status", "term_label", "blocker_reason"]
+        fields = ["id", "course", "status", "status_label", "status_trace", "term_label", "blocker_reason"]
+
+    def get_status_label(self, item: DegreePlanItem) -> str:
+        return item.get_status_display()
+
+    def get_status_trace(self, item: DegreePlanItem) -> str:
+        return "REQ-251:canonical-course-status-labels"
 
 
 class DegreePlanSerializer(serializers.ModelSerializer):

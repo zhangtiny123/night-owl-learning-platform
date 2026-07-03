@@ -38,6 +38,11 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(statusBuckets).toContainText("Data Management Foundations");
   await expect(statusBuckets.getByText("REQ-248:course-status-buckets", { exact: true })).toBeVisible();
   await expect(statusBuckets.getByText("REQ-248:bucket-course-evidence", { exact: true })).toBeVisible();
+  const statusConsistency = page.getByRole("region", { name: /REQ-251 consistent course status across clients/i });
+  await expect(statusConsistency).toBeVisible();
+  await expect(statusConsistency).toContainText("Ready for Assessment");
+  await expect(statusConsistency.getByText("REQ-251:canonical-course-status-labels", { exact: true })).toBeVisible();
+  await expect(statusConsistency.getByText("REQ-251:consistent-active-work-grouping", { exact: true })).toBeVisible();
   await expect(page.getByText("Contributes 20% of program completion (4 of 20 CUs)").first()).toBeVisible();
   const nextBestAction = page.getByRole("region", { name: /REQ-233 next best action card/i });
   await expect(nextBestAction).toBeVisible();
@@ -1165,7 +1170,7 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(reviewTracking).toContainText("91 minutes");
   await expect(page.getByText("assessment.evaluator_review_tracked", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /^student$/i }).click();
-  await page.getByRole("button", { name: /open cloud architecture/i }).click();
+  await page.getByRole("article", { name: /cloud architecture active course card/i }).getByRole("button", { name: /open course/i }).click();
   const returnedResult = page.getByRole("region", { name: /REQ-115 returned evaluation result/i });
   await expect(returnedResult).toBeVisible();
   await expect(returnedResult).toContainText("Your Cloud Architecture evaluation result is available.");

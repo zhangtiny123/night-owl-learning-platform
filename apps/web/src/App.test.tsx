@@ -89,6 +89,8 @@ import {
   courseSequenceTraceEvidence,
   courseStatusBuckets,
   courseStatusBucketTraceEvidence,
+  courseStatusConsistencyTraceEvidence,
+  courseStatusDisplayOrder,
   courseVisibilityTraceEvidence,
   courseWorkspaceTraceEvidence,
   courseProgramCompletionTraceEvidence,
@@ -1351,7 +1353,8 @@ describe("App", () => {
     expect(inProgressCourses.getByText("Linux Foundations", { exact: true })).toBeInTheDocument();
     expect(inProgressCourses.getByText(/cloud architecture/i)).toBeInTheDocument();
     expect(inProgressCourses.getByText(/20% of program/i)).toBeInTheDocument();
-    expect(inProgressCourses.getAllByText(/in progress/i)).toHaveLength(2);
+    expect(inProgressCourses.getAllByText(/in progress/i)).toHaveLength(1);
+    expect(inProgressCourses.getByText("Ready for Assessment")).toBeInTheDocument();
     const plannedCourses = within(groupedPlan.getByRole("region", { name: /planned courses/i }));
     expect(plannedCourses.getByText(/cloud deployment and operations/i)).toBeInTheDocument();
     const blockedCourses = within(groupedPlan.getByRole("region", { name: /blocked courses/i }));
@@ -2555,6 +2558,30 @@ describe("App", () => {
     expect(buckets.getByRole("article", { name: /remaining course bucket/i })).toHaveTextContent("Data Management Foundations");
     expect(buckets.getByText("REQ-248:course-status-buckets")).toBeInTheDocument();
     expect(buckets.getByText("REQ-248:bucket-course-evidence")).toBeInTheDocument();
+  });
+
+  it("shows consistent course status across clients for REQ-251", () => {
+    expect(courseStatusDisplayOrder).toEqual([
+      "Completed",
+      "Active",
+      "Ready for Assessment",
+      "Planned",
+      "Blocked",
+      "Remaining"
+    ]);
+    expect(degreePlan.find((item) => item.id === "cloud-architecture")?.status).toBe("Ready for Assessment");
+    expect(courseStatusConsistencyTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-251:canonical-course-status-labels",
+      "REQ-251:consistent-active-work-grouping"
+    ]);
+
+    render(<App />);
+
+    const statusEvidence = within(screen.getByRole("region", { name: /REQ-251 consistent course status across clients/i }));
+    expect(statusEvidence.getAllByText("Ready for Assessment").length).toBeGreaterThanOrEqual(3);
+    expect(statusEvidence.getByText(/Course cards, degree-plan requirements, mentor planning, mobile API values, and reporting totals use one status catalog/i)).toBeInTheDocument();
+    expect(statusEvidence.getByText("REQ-251:canonical-course-status-labels")).toBeInTheDocument();
+    expect(statusEvidence.getByText("REQ-251:consistent-active-work-grouping")).toBeInTheDocument();
   });
 
   it("renders transfer and waived requirements trace evidence for REQ-246", () => {

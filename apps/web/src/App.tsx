@@ -168,6 +168,8 @@ import {
   courseSequenceTraceEvidence,
   courseStatusBuckets,
   courseStatusBucketTraceEvidence,
+  courseStatusConsistencyTraceEvidence,
+  courseStatusDisplayOrder,
   courseAddRequestTraceEvidence,
   accelerationRequestActionTraceEvidence,
   createStudentConfirmationNotification,
@@ -477,7 +479,7 @@ function statusTone(status: string): BadgeTone {
   if (["Active", "Approved", "Available", "Completed", "Compliant", "Demonstrated", "Enabled", "Passed", "On track", "Published", "Ready", "Ready for Assessment", "Resolved"].includes(status)) return "success";
   if (["Blocked", "Denied", "Disabled", "Needs intervention", "Needs outreach", "Not Demonstrated", "Revision Needed", "Unavailable"].includes(status)) return "danger";
   if (["Appealed", "Assessment in Progress", "Attempted", "Draft", "In Review", "Needs Review", "Open", "Pending", "Planned", "Ready for Evaluation", "Review", "Scheduled", "Submitted", "Testing", "Under Review", "Watch"].includes(status)) return "warning";
-  if (["Learning", "Not Started", "Waived"].includes(status)) return "neutral";
+  if (["Learning", "Not Started", "Remaining", "Waived"].includes(status)) return "neutral";
   return "info";
 }
 
@@ -490,7 +492,7 @@ function riskSeverityTone(severity: string): BadgeTone {
 
 function getCompletionImpact(status: DegreePlanStatus) {
   if (status === "Completed") return "Already counted in completed program progress.";
-  if (status === "Active") return "Completing this current-term course adds its full competency-unit share to program completion.";
+  if (status === "Active" || status === "Ready for Assessment") return "Completing this current-term course adds its full competency-unit share to program completion.";
   if (status === "Blocked") return "This contribution is paused until the blocker is cleared.";
   if (status === "Planned") return "This planned course contributes when it is pulled into an active term and completed.";
   return "This remaining course contributes after it is scheduled and completed.";
@@ -1485,6 +1487,7 @@ function StudentDashboard({
       <TermTimelinePanel />
       <CourseSequencePanel onNavigate={onNavigate} />
       <CourseStatusBucketsPanel />
+      <CourseStatusConsistencyPanel />
       <CompletedCoursesPanel onNavigate={onNavigate} />
       <TransferWaivedRequirementsPanel />
       <ActiveCoursesPanel onNavigate={onNavigate} />
@@ -2993,13 +2996,13 @@ function DegreePlanWorkspace({
   );
 }
 
-const degreePlanGroups = [
-  { status: "Completed", label: "Completed courses", emptyLabel: "No completed courses yet." },
-  { status: "Active", label: "In-progress courses", emptyLabel: "No in-progress courses right now." },
-  { status: "Planned", label: "Planned courses", emptyLabel: "No planned courses yet." },
-  { status: "Blocked", label: "Blocked courses", emptyLabel: "No blocked courses." },
-  { status: "Remaining", label: "Remaining courses", emptyLabel: "No remaining unscheduled courses." }
-] as const;
+const degreePlanGroups: Array<{ statuses: DegreePlanStatus[]; label: string; emptyLabel: string }> = [
+  { statuses: ["Completed"], label: "Completed courses", emptyLabel: "No completed courses yet." },
+  { statuses: ["Active", "Ready for Assessment"], label: "In-progress courses", emptyLabel: "No in-progress courses right now." },
+  { statuses: ["Planned"], label: "Planned courses", emptyLabel: "No planned courses yet." },
+  { statuses: ["Blocked"], label: "Blocked courses", emptyLabel: "No blocked courses." },
+  { statuses: ["Remaining"], label: "Remaining courses", emptyLabel: "No remaining unscheduled courses." }
+];
 
 function degreePlanDisplayStatus(status: string) {
   return status === "Active" ? "In progress" : status;
@@ -3025,18 +3028,18 @@ function DegreePlanRequirements({
       </div>
       <div className="mt-4 grid gap-2 sm:grid-cols-5">
         {degreePlanGroups.map((group) => (
-          <div className="rounded-md border border-border p-3" key={group.status}>
+          <div className="rounded-md border border-border p-3" key={group.label}>
             <p className="text-xs font-semibold text-muted-foreground">{group.label}</p>
-            <p className="mt-1 text-xl font-bold">{degreePlan.filter((item) => item.status === group.status).length}</p>
+            <p className="mt-1 text-xl font-bold">{degreePlan.filter((item) => group.statuses.includes(item.status)).length}</p>
           </div>
         ))}
       </div>
       <section className="mt-5 space-y-5" aria-label="REQ-049 grouped full degree plan">
         {degreePlanGroups.map((group) => {
-          const groupCourses = degreePlan.filter((item) => item.status === group.status);
+          const groupCourses = degreePlan.filter((item) => group.statuses.includes(item.status));
 
           return (
-            <section className="rounded-md border border-border p-4" key={group.status} aria-label={group.label}>
+            <section className="rounded-md border border-border p-4" key={group.label} aria-label={group.label}>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <h3 className="text-base font-bold">{group.label}</h3>
                 <Badge tone="info">{groupCourses.length} courses</Badge>
@@ -3731,6 +3734,61 @@ function CourseStatusBucketsPanel() {
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {courseStatusBucketTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function CourseStatusConsistencyPanel() {
+  const cloudCourse = courses.find((course) => course.id === "cloud-architecture");
+  const cloudRequirement = degreePlan.find((item) => item.id === "cloud-architecture");
+  const cloudSequence = courseSequence.find((item) => item.courseId === "cloud-architecture");
+
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-251 consistent course status across clients">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="flex items-start gap-3">
+          <MonitorCheck className="mt-1 shrink-0 text-primary" size={20} aria-hidden="true" />
+          <div>
+            <p className="text-sm font-semibold text-primary">Course status contract</p>
+            <h2 className="mt-1 text-xl font-bold">Consistent course status across clients</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Course cards, degree-plan requirements, mentor planning, mobile API values, and reporting totals use one status catalog.
+            </p>
+          </div>
+        </div>
+        <Badge tone="success">{courseStatusDisplayOrder.length} canonical statuses</Badge>
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-3">
+        <div className="rounded-md border border-border p-3">
+          <p className="text-sm font-semibold text-muted-foreground">Student course card</p>
+          <p className="mt-1 font-bold">{cloudCourse?.title}</p>
+          <Badge className="mt-2 w-fit" tone={statusTone(cloudCourse?.status ?? "")}>{cloudCourse?.status}</Badge>
+        </div>
+        <div className="rounded-md border border-border p-3">
+          <p className="text-sm font-semibold text-muted-foreground">Degree plan and mentor plan</p>
+          <p className="mt-1 font-bold">{cloudRequirement?.course}</p>
+          <Badge className="mt-2 w-fit" tone={statusTone(cloudRequirement?.status ?? "")}>{cloudRequirement?.status}</Badge>
+        </div>
+        <div className="rounded-md border border-border p-3">
+          <p className="text-sm font-semibold text-muted-foreground">Sequence and reporting bucket</p>
+          <p className="mt-1 font-bold">{cloudSequence?.course}</p>
+          <Badge className="mt-2 w-fit" tone={statusTone(cloudSequence?.status ?? "")}>{cloudSequence?.status}</Badge>
+        </div>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {courseStatusDisplayOrder.map((status) => (
+          <Badge key={status} tone={statusTone(status)}>{status}</Badge>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {courseStatusConsistencyTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
@@ -9906,7 +9964,7 @@ function CourseAndPlan({
   onRequestAcceleration?: (courseId: string) => void;
   requestedAccelerationCourseIds?: string[];
 }) {
-  const planStatuses = ["Completed", "Active", "Planned", "Blocked", "Remaining"];
+  const planStatuses = courseStatusDisplayOrder;
   const accelerationRequested = requestedAccelerationCourseIds.includes(selfPacedAcceleration.readyCourseId);
   const activeCourseCards = courses.filter((course) => ["Active", "Ready for Assessment"].includes(course.status));
 

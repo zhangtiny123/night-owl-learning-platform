@@ -35,10 +35,19 @@ def health(request):
 DEGREE_PLAN_REQUIREMENTS = (
     {"id": "network-security", "status": "completed", "credits": 3},
     {"id": "linux-foundations", "status": "active", "credits": 3},
-    {"id": "cloud-architecture", "status": "active", "credits": 4},
+    {"id": "cloud-architecture", "status": "ready_for_assessment", "credits": 4},
     {"id": "security", "status": "blocked", "credits": 3},
     {"id": "cloud-operations", "status": "planned", "credits": 4},
     {"id": "data-management", "status": "remaining", "credits": 3},
+)
+
+COURSE_STATUS_CATALOG = (
+    {"value": "completed", "label": "Completed", "operational_bucket": "completed"},
+    {"value": "active", "label": "Active", "operational_bucket": "active"},
+    {"value": "ready_for_assessment", "label": "Ready for Assessment", "operational_bucket": "active"},
+    {"value": "planned", "label": "Planned", "operational_bucket": "planned"},
+    {"value": "blocked", "label": "Blocked", "operational_bucket": "blocked"},
+    {"value": "remaining", "label": "Remaining", "operational_bucket": "remaining"},
 )
 
 
@@ -51,22 +60,40 @@ def progress_summary():
     def courses_for_status(status):
         return sum(1 for item in DEGREE_PLAN_REQUIREMENTS if item["status"] == status)
 
+    def credits_for_bucket(bucket):
+        status_values = {
+            status["value"]
+            for status in COURSE_STATUS_CATALOG
+            if status["operational_bucket"] == bucket
+        }
+        return sum(item["credits"] for item in DEGREE_PLAN_REQUIREMENTS if item["status"] in status_values)
+
+    def courses_for_bucket(bucket):
+        status_values = {
+            status["value"]
+            for status in COURSE_STATUS_CATALOG
+            if status["operational_bucket"] == bucket
+        }
+        return sum(1 for item in DEGREE_PLAN_REQUIREMENTS if item["status"] in status_values)
+
     completed_credits = credits_for_status("completed")
     return {
         "total_credits": total_credits,
         "completed_credits": completed_credits,
-        "active_credits": credits_for_status("active"),
+        "active_credits": credits_for_bucket("active"),
         "planned_credits": credits_for_status("planned"),
         "blocked_credits": credits_for_status("blocked"),
         "remaining_credits": credits_for_status("remaining"),
         "completion_percent": 0 if total_credits == 0 else round((completed_credits / total_credits) * 100),
         "completed_courses": courses_for_status("completed"),
-        "active_courses": courses_for_status("active"),
+        "active_courses": courses_for_bucket("active"),
         "planned_courses": courses_for_status("planned"),
         "blocked_courses": courses_for_status("blocked"),
         "remaining_courses": courses_for_status("remaining"),
         "calculation": "completed competency units / required competency units",
+        "course_status_catalog": COURSE_STATUS_CATALOG,
         "trace": "REQ-056:shared-progress-calculation",
+        "status_trace": "REQ-251:consistent-active-work-grouping",
     }
 
 
