@@ -77,6 +77,8 @@ import {
   coreStudentFlowWcagTraceEvidence,
   courseContentMappingVersions,
   courseContentMappingVersionTraceEvidence,
+  courseSequence,
+  courseSequenceTraceEvidence,
   courseVisibilityTraceEvidence,
   courseWorkspaceTraceEvidence,
   courseProgramCompletionTraceEvidence,
@@ -554,7 +556,7 @@ describe("App", () => {
     expect(searchDiscovery.getByText("REQ-186:resource-discovery-context")).toBeInTheDocument();
     expect(searchDiscovery.getByText("REQ-186:no-match-guidance")).toBeInTheDocument();
     expect(searchDiscovery.getByText("REQ-190:approved-content-index")).toBeInTheDocument();
-    expect(screen.getByText(/data management foundations/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/data management foundations/i).length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: /self-paced acceleration/i })).toBeInTheDocument();
     expect(screen.getByText(/students who already know the material can prove readiness/i)).toBeInTheDocument();
     expect(screen.getByText(/prior knowledge check/i)).toBeInTheDocument();
@@ -2362,6 +2364,36 @@ describe("App", () => {
     expect(timeline.getByText("Term close")).toBeInTheDocument();
     expect(timeline.getAllByText("REQ-240:term-timeline").length).toBeGreaterThan(0);
     expect(timeline.getAllByText("REQ-240:timeline-milestone-status").length).toBeGreaterThan(0);
+  });
+
+  it("renders course sequence trace evidence for REQ-241", () => {
+    expect(courseSequence.map((item) => item.sequence)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(courseSequence.map((item) => item.course)).toEqual([
+      "Network and Security Foundations",
+      "Linux Foundations",
+      "Cloud Architecture",
+      "Managing Cloud Security",
+      "Cloud Deployment and Operations",
+      "Data Management Foundations"
+    ]);
+    expect(courseSequenceTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-241:course-sequence",
+      "REQ-241:sequence-validation"
+    ]);
+    expect(courseSequenceTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const sequence = within(screen.getByRole("region", { name: /REQ-241 course sequence/i }));
+    expect(sequence.getByRole("heading", { name: /^course sequence$/i })).toBeInTheDocument();
+    expect(sequence.getByText("Step 1")).toBeInTheDocument();
+    expect(sequence.getByText("Step 6")).toBeInTheDocument();
+    expect(sequence.getAllByText("Linux Foundations").length).toBeGreaterThan(0);
+    expect(sequence.getByText("Complete shell workflow lab and readiness quiz")).toBeInTheDocument();
+    expect(sequence.getByText("Linux Foundations evidence accepted")).toBeInTheDocument();
+    expect(sequence.getAllByText("Cloud Deployment and Operations").length).toBeGreaterThan(0);
+    expect(sequence.getByText("REQ-241:course-sequence")).toBeInTheDocument();
+    expect(sequence.getByText("REQ-241:sequence-validation")).toBeInTheDocument();
   });
 
   it("renders active course cards trace evidence for REQ-234", () => {

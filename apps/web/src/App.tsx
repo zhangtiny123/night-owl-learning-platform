@@ -160,6 +160,8 @@ import {
   courseVisibilityTraceEvidence,
   courseWorkspaceTraceEvidence,
   courseProgramCompletionTraceEvidence,
+  courseSequence,
+  courseSequenceTraceEvidence,
   courseAddRequestTraceEvidence,
   createStudentConfirmationNotification,
   courses,
@@ -1446,6 +1448,7 @@ function StudentDashboard({
       />
       <CurrentTermProgressCard />
       <TermTimelinePanel />
+      <CourseSequencePanel onNavigate={onNavigate} />
       <CourseVisibilitySummary />
       <CurrentTermCourseSummary />
       <UpcomingStudentItems />
@@ -3501,6 +3504,77 @@ function TermTimelinePanel() {
       </ol>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {termTimelineTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function CourseSequencePanel({ onNavigate }: { onNavigate: (path: string) => void }) {
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-241 course sequence">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="flex items-start gap-3">
+          <ListChecks className="mt-1 shrink-0 text-primary" size={20} aria-hidden="true" />
+          <div>
+            <p className="text-sm font-semibold text-primary">Course sequence</p>
+            <h2 className="mt-1 text-xl font-bold">Course sequence</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Ordered program path from completed foundations through current-term blockers, next-term planning, and remaining requirements.
+            </p>
+          </div>
+        </div>
+        <Badge tone="info">{courseSequence.length} sequenced courses</Badge>
+      </div>
+      <ol className="mt-4 grid gap-3 lg:grid-cols-2">
+        {courseSequence.map((item) => {
+          const courseAvailable = courses.some((course) => course.id === item.courseId);
+
+          return (
+            <li className="rounded-md border border-border p-4" key={item.courseId}>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase text-muted-foreground">Step {item.sequence}</p>
+                  <h3 className="mt-1 font-bold">{item.course}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.term}</p>
+                </div>
+                <Badge className="w-fit" tone={statusTone(item.status)}>{degreePlanDisplayStatus(item.status)}</Badge>
+              </div>
+              <dl className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+                <div>
+                  <dt className="font-semibold text-foreground">Prerequisite</dt>
+                  <dd className="mt-1 text-muted-foreground">{item.prerequisite}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-foreground">Next action</dt>
+                  <dd className="mt-1 text-muted-foreground">{item.nextAction}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-foreground">Unlocks</dt>
+                  <dd className="mt-1 text-muted-foreground">{item.unlocks}</dd>
+                </div>
+              </dl>
+              {courseAvailable ? (
+                <Button
+                  className="mt-4"
+                  disabled={item.status === "Blocked"}
+                  onClick={() => onNavigate(`/student/courses/${item.courseId}`)}
+                  variant="secondary"
+                >
+                  <ArrowRight size={16} aria-hidden="true" />Open course
+                </Button>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {courseSequenceTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

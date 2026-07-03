@@ -987,6 +987,93 @@ export const termTimelineTraceEvidence = [
   }
 ];
 
+export type CourseSequenceItem = {
+  sequence: number;
+  courseId: string;
+  course: string;
+  term: string;
+  status: DegreePlanStatus;
+  prerequisite: string;
+  nextAction: string;
+  unlocks: string;
+};
+
+export const courseSequence: CourseSequenceItem[] = [
+  {
+    sequence: 1,
+    courseId: "network-security",
+    course: "Network and Security Foundations",
+    term: "Completed",
+    status: "Completed",
+    prerequisite: "Program start",
+    nextAction: "Completed before current term",
+    unlocks: "Linux Foundations"
+  },
+  {
+    sequence: 2,
+    courseId: "linux-foundations",
+    course: "Linux Foundations",
+    term: "Current term",
+    status: "Active",
+    prerequisite: "Network and Security Foundations",
+    nextAction: "Complete shell workflow lab and readiness quiz",
+    unlocks: "Managing Cloud Security"
+  },
+  {
+    sequence: 3,
+    courseId: "cloud-architecture",
+    course: "Cloud Architecture",
+    term: "Current term",
+    status: "Active",
+    prerequisite: "Cloud Foundations",
+    nextAction: "Submit final performance assessment evidence",
+    unlocks: "Cloud Deployment and Operations"
+  },
+  {
+    sequence: 4,
+    courseId: "security",
+    course: "Managing Cloud Security",
+    term: "Current term",
+    status: "Blocked",
+    prerequisite: "Linux Foundations evidence accepted",
+    nextAction: "Resolve prerequisite blocker before assessment work",
+    unlocks: "Security assessment path"
+  },
+  {
+    sequence: 5,
+    courseId: "cloud-operations",
+    course: "Cloud Deployment and Operations",
+    term: "Next term",
+    status: "Planned",
+    prerequisite: "Cloud Architecture completion",
+    nextAction: "Confirm next-term start after current assessments",
+    unlocks: "Program completion milestone"
+  },
+  {
+    sequence: 6,
+    courseId: "data-management",
+    course: "Data Management Foundations",
+    term: "Unscheduled",
+    status: "Remaining",
+    prerequisite: "Mentor placement review",
+    nextAction: "Sequence after current-term outcomes post",
+    unlocks: "Remaining program requirements"
+  }
+];
+
+export const courseSequenceTraceEvidence = [
+  {
+    capability: "Course sequence",
+    evidence: "Student dashboard renders the ordered course sequence across completed, current-term, blocked, planned, and remaining requirements.",
+    trace: "REQ-241:course-sequence"
+  },
+  {
+    capability: "Sequence validation",
+    evidence: "Each sequence item exposes order, term placement, prerequisite, status, next action, and downstream unlock context so students can validate their path.",
+    trace: "REQ-241:sequence-validation"
+  }
+];
+
 export type UpcomingStudentItemType = "Assessment appointment" | "Mentor meeting" | "Support task";
 
 export type UpcomingStudentItem = {

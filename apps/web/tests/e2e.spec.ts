@@ -79,6 +79,17 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(termTimeline).toContainText("Owner: Morgan Lee");
   await expect(termTimeline.getByText("REQ-240:term-timeline", { exact: true }).first()).toBeVisible();
   await expect(termTimeline.getByText("REQ-240:timeline-milestone-status", { exact: true }).first()).toBeVisible();
+  const courseSequence = page.getByRole("region", { name: /REQ-241 course sequence/i });
+  await expect(courseSequence).toBeVisible();
+  await expect(courseSequence).toContainText("Course sequence");
+  await expect(courseSequence).toContainText("Step 1");
+  await expect(courseSequence).toContainText("Step 6");
+  await expect(courseSequence).toContainText("Linux Foundations");
+  await expect(courseSequence).toContainText("Complete shell workflow lab and readiness quiz");
+  await expect(courseSequence).toContainText("Linux Foundations evidence accepted");
+  await expect(courseSequence).toContainText("Cloud Deployment and Operations");
+  await expect(courseSequence.getByText("REQ-241:course-sequence", { exact: true })).toBeVisible();
+  await expect(courseSequence.getByText("REQ-241:sequence-validation", { exact: true })).toBeVisible();
   const programProgress = page.getByRole("region", { name: /REQ-239 program progress summary/i });
   await expect(programProgress).toBeVisible();
   await expect(programProgress).toContainText("Program progress summary");
