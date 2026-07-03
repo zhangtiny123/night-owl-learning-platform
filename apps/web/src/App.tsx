@@ -67,6 +67,8 @@ import {
   assessmentAttempts,
   assessmentPolicyRequestOptions,
   assessmentPolicyRequestTraceEvidence,
+  assessmentPolicyRuleDecisions,
+  assessmentPolicyRuleTraceEvidence,
   assessmentResultStateCatalog,
   assessmentResultStateTraceEvidence,
   assessmentSchedulingTraceEvidence,
@@ -4514,6 +4516,22 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-094 assessment policy rule decisions">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Policy rule decisions</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Retake and appeal decisions apply attempt count, wait-period, approval, and remediation rules before a student action proceeds.
+            </p>
+          </div>
+          <Badge tone="info">REQ-094</Badge>
+        </div>
+        <div className="mt-3 grid gap-3">
+          {assessmentPolicyRuleDecisions.map((decision) => (
+            <AssessmentPolicyRuleDecisionCard decision={decision} key={decision.id} />
+          ))}
+        </div>
+      </section>
       <Tabs className="mt-4" defaultValue="ready">
         <TabsList aria-label="Assessment queues">
           <TabsTrigger value="ready">Ready</TabsTrigger>
@@ -4552,6 +4570,7 @@ function AssessmentCenter({
             ...assessmentEligibilityTraceEvidence,
             ...assessmentSchedulingTraceEvidence,
             ...assessmentPolicyRequestTraceEvidence,
+            ...assessmentPolicyRuleTraceEvidence,
             ...assessmentArtifactSubmissionTraceEvidence
           ].map((item) => (
             <div className="rounded-md bg-muted/60 p-3" key={item.trace}>
@@ -4668,6 +4687,48 @@ function ObjectiveAssessmentSchedulingCard({
         {isScheduled ? <ShieldCheck size={16} aria-hidden="true" /> : <ExternalLink size={16} aria-hidden="true" />}
         {isScheduled ? "Appointment scheduled" : `Schedule through ${workflow.vendor}`}
       </Button>
+    </article>
+  );
+}
+
+function AssessmentPolicyRuleDecisionCard({
+  decision
+}: {
+  decision: (typeof assessmentPolicyRuleDecisions)[number];
+}) {
+  return (
+    <article className="rounded-md bg-muted/60 p-3" aria-label={`${decision.course} ${decision.requestType} policy decision`}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="font-semibold">{decision.course}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{decision.assessment}</p>
+        </div>
+        <Badge tone={decision.decision === "Allowed" ? "success" : "warning"}>
+          {decision.decision}
+        </Badge>
+      </div>
+      <dl className="mt-3 grid gap-2 text-sm md:grid-cols-2">
+        <div>
+          <dt className="font-semibold">Attempt count</dt>
+          <dd className="text-muted-foreground">{decision.appliedRules.attemptCount}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Wait period</dt>
+          <dd className="text-muted-foreground">{decision.appliedRules.waitPeriod}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Approval</dt>
+          <dd className="text-muted-foreground">{decision.appliedRules.approval}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Required remediation</dt>
+          <dd className="text-muted-foreground">{decision.appliedRules.remediation}</dd>
+        </div>
+      </dl>
+      <p className="mt-3 text-sm text-muted-foreground">
+        Next eligible: {decision.nextEligibleAt}. {decision.decisionReason}
+      </p>
+      <p className="mt-2 text-xs text-muted-foreground">{decision.remediation}</p>
     </article>
   );
 }

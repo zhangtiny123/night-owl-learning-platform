@@ -15,6 +15,8 @@ import {
   assessmentResultStateTraceEvidence,
   assessmentPolicyRequestOptions,
   assessmentPolicyRequestTraceEvidence,
+  assessmentPolicyRuleDecisions,
+  assessmentPolicyRuleTraceEvidence,
   assessmentSchedulingTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
@@ -1642,6 +1644,18 @@ describe("App", () => {
       "REQ-093:policy-permitted-appeal"
     ]);
     expect(assessmentPolicyRequestTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentPolicyRuleDecisions.map((item) => [item.requestType, item.decision])).toEqual([
+      ["Retake", "Allowed"],
+      ["Retake", "Blocked"],
+      ["Appeal", "Allowed"]
+    ]);
+    expect(assessmentPolicyRuleTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-094:attempt-count",
+      "REQ-094:wait-period",
+      "REQ-094:approvals",
+      "REQ-094:required-remediation"
+    ]);
+    expect(assessmentPolicyRuleTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
     window.history.pushState({}, "", "/student/assessments");
     render(<App />);
@@ -1697,6 +1711,22 @@ describe("App", () => {
     expect(policyRequests.getByText(/policy window closed/i)).toBeInTheDocument();
     expect(center.getByText("REQ-093:policy-permitted-retake")).toBeInTheDocument();
     expect(center.getByText("REQ-093:policy-permitted-appeal")).toBeInTheDocument();
+    const policyDecisions = within(center.getByRole("region", { name: /REQ-094 assessment policy rule decisions/i }));
+    expect(policyDecisions.getByRole("heading", { name: /policy rule decisions/i })).toBeInTheDocument();
+    expect(policyDecisions.getByText(/attempt 1 of 2 retakes allowed without approval/i)).toBeInTheDocument();
+    expect(policyDecisions.getByText(/48-hour wait elapsed before the next eligible date/i)).toBeInTheDocument();
+    expect(policyDecisions.getByText(/additional approval is not required until a third attempt/i)).toBeInTheDocument();
+    expect(policyDecisions.getByText(/required coaching and practice remediation are complete/i)).toBeInTheDocument();
+    expect(policyDecisions.getByText(/attempt 3 exceeds the 2-attempt no-approval limit/i)).toBeInTheDocument();
+    expect(policyDecisions.getByText(/7-day wait must finish before another attempt can be scheduled/i)).toBeInTheDocument();
+    expect(policyDecisions.getByText(/mentor or assessment operations approval is pending/i)).toBeInTheDocument();
+    expect(policyDecisions.getByText(/required instructor remediation is still open/i)).toBeInTheDocument();
+    expect(policyDecisions.getAllByText("Allowed").length).toBeGreaterThan(0);
+    expect(policyDecisions.getByText("Blocked")).toBeInTheDocument();
+    expect(center.getByText("REQ-094:attempt-count")).toBeInTheDocument();
+    expect(center.getByText("REQ-094:wait-period")).toBeInTheDocument();
+    expect(center.getByText("REQ-094:approvals")).toBeInTheDocument();
+    expect(center.getByText("REQ-094:required-remediation")).toBeInTheDocument();
     expect(center.getAllByText("Cloud Architecture").length).toBeGreaterThan(0);
     expect(center.getByText(/architecture-diagram\.pdf, tradeoff-analysis\.docx/i)).toBeInTheDocument();
     expect(center.getByRole("region", { name: /REQ-085 assessment center trace evidence/i })).toBeInTheDocument();

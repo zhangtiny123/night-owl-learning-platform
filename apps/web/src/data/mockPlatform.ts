@@ -127,6 +127,29 @@ export type AssessmentPolicyRequestOption = {
   unavailableReason?: string;
 };
 
+export type AssessmentPolicyRuleDecision = {
+  id: string;
+  course: string;
+  assessment: string;
+  requestType: AssessmentPolicyRequestType;
+  attemptNumber: number;
+  maxAttemptsWithoutApproval: number;
+  submittedAt: string;
+  nextEligibleAt: string;
+  waitPeriod: string;
+  approvalStatus: "Not required" | "Required" | "Approved" | "Pending";
+  remediationStatus: "Required" | "Completed";
+  remediation: string;
+  decision: "Allowed" | "Blocked";
+  decisionReason: string;
+  appliedRules: {
+    attemptCount: string;
+    waitPeriod: string;
+    approval: string;
+    remediation: string;
+  };
+};
+
 export type FacultyEvidenceDetail = {
   id: string;
   studentName: string;
@@ -1514,6 +1537,98 @@ export const assessmentPolicyRequestTraceEvidence = [
     capability: "Policy-permitted appeal request",
     evidence: "Assessment Center exposes an appeal request action only when assessment policy permits appeal review for the current result state and appeal window.",
     trace: "REQ-093:policy-permitted-appeal"
+  }
+];
+
+export const assessmentPolicyRuleDecisions: AssessmentPolicyRuleDecision[] = [
+  {
+    id: "rule-linux-oa-retake",
+    course: "Linux Foundations",
+    assessment: "Objective assessment attempt 1",
+    requestType: "Retake",
+    attemptNumber: 1,
+    maxAttemptsWithoutApproval: 2,
+    submittedAt: "2026-07-01",
+    nextEligibleAt: "2026-07-03",
+    waitPeriod: "48 hours after the last not-passed result",
+    approvalStatus: "Not required",
+    remediationStatus: "Completed",
+    remediation: "Mentor coaching plan acknowledged and shell workflow lab completed.",
+    decision: "Allowed",
+    decisionReason: "Attempt count is within the policy limit, the wait period has elapsed, no approval is required, and remediation is complete.",
+    appliedRules: {
+      attemptCount: "Attempt 1 of 2 retakes allowed without approval.",
+      waitPeriod: "48-hour wait elapsed before the next eligible date.",
+      approval: "Additional approval is not required until a third attempt.",
+      remediation: "Required coaching and practice remediation are complete."
+    }
+  },
+  {
+    id: "rule-security-oa-retake",
+    course: "Managing Cloud Security",
+    assessment: "Objective assessment attempt 3",
+    requestType: "Retake",
+    attemptNumber: 3,
+    maxAttemptsWithoutApproval: 2,
+    submittedAt: "2026-07-02",
+    nextEligibleAt: "2026-07-09",
+    waitPeriod: "7 days after a third not-passed result",
+    approvalStatus: "Pending",
+    remediationStatus: "Required",
+    remediation: "Instructor remediation plan and mentor retake approval are required before another attempt.",
+    decision: "Blocked",
+    decisionReason: "Attempt count exceeds the no-approval limit, the wait period is still active, approval is pending, and remediation is not complete.",
+    appliedRules: {
+      attemptCount: "Attempt 3 exceeds the 2-attempt no-approval limit.",
+      waitPeriod: "7-day wait must finish before another attempt can be scheduled.",
+      approval: "Mentor or assessment operations approval is pending.",
+      remediation: "Required instructor remediation is still open."
+    }
+  },
+  {
+    id: "rule-cloud-pa-appeal",
+    course: "Cloud Architecture",
+    assessment: "Performance assessment rubric decision",
+    requestType: "Appeal",
+    attemptNumber: 1,
+    maxAttemptsWithoutApproval: 2,
+    submittedAt: "2026-07-02",
+    nextEligibleAt: "2026-07-02",
+    waitPeriod: "No wait when appeal is inside the active review window",
+    approvalStatus: "Approved",
+    remediationStatus: "Completed",
+    remediation: "Student acknowledged evaluator feedback and attached the disputed rubric evidence.",
+    decision: "Allowed",
+    decisionReason: "Appeal is inside the active review window with required approval and remediation evidence attached.",
+    appliedRules: {
+      attemptCount: "Attempt count does not block an appeal review.",
+      waitPeriod: "No appeal wait applies while the review window is active.",
+      approval: "Assessment faculty approval is recorded.",
+      remediation: "Required feedback acknowledgement and appeal evidence are complete."
+    }
+  }
+];
+
+export const assessmentPolicyRuleTraceEvidence = [
+  {
+    capability: "Attempt count rule application",
+    evidence: "Assessment Center evaluates the current attempt number against the policy limit before allowing another retake or appeal action.",
+    trace: "REQ-094:attempt-count"
+  },
+  {
+    capability: "Wait-period rule application",
+    evidence: "Assessment Center shows the next eligible date and blocks requests while the configured wait period is still active.",
+    trace: "REQ-094:wait-period"
+  },
+  {
+    capability: "Approval rule application",
+    evidence: "Assessment Center distinguishes not-required, pending, and approved policy approvals before enabling assessment policy actions.",
+    trace: "REQ-094:approvals"
+  },
+  {
+    capability: "Required remediation rule application",
+    evidence: "Assessment Center requires coaching, instructor remediation, or appeal evidence to be complete before policy actions proceed.",
+    trace: "REQ-094:required-remediation"
   }
 ];
 
