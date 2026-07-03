@@ -139,6 +139,7 @@ import {
   publicOpenEdxDiscussionEvidence,
   recommendedLearningUnits,
   recommendedLearningUnitsTraceEvidence,
+  revisionResubmissionTraceEvidence,
   selfPacedAcceleration,
   selfEnrollmentPolicyTraceEvidence,
   staffAuthorizationScopes,
@@ -166,7 +167,9 @@ import {
   optimisticallyRequestCourseAcceleration,
   platformServerStateQueryKey,
   platformServerStateTraceEvidence,
+  requestAssessmentRevision as requestAssessmentRevisionOnServer,
   requestCourseAcceleration,
+  reviseAndResubmitAssessment as reviseAndResubmitAssessmentOnServer,
   scoreSubmissionRubric,
   submitAssessmentArtifacts as submitAssessmentArtifactsOnServer,
   validateAssessmentArtifactUpload,
@@ -416,6 +419,12 @@ function AppWorkspace() {
       queryClient.setQueryData(platformServerStateQueryKey, updatedState);
     }
   });
+  const reviseAndResubmitAssessmentMutation = useMutation({
+    mutationFn: reviseAndResubmitAssessmentOnServer,
+    onSuccess: (updatedState) => {
+      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
+    }
+  });
   const accelerationMutation = useMutation<
     PlatformServerState,
     Error,
@@ -440,6 +449,12 @@ function AppWorkspace() {
   });
   const finalizeAssessmentMutation = useMutation({
     mutationFn: finalizeAssessmentResultOnServer,
+    onSuccess: (updatedState) => {
+      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
+    }
+  });
+  const requestAssessmentRevisionMutation = useMutation({
+    mutationFn: requestAssessmentRevisionOnServer,
     onSuccess: (updatedState) => {
       queryClient.setQueryData(platformServerStateQueryKey, updatedState);
     }
@@ -517,6 +532,10 @@ function AppWorkspace() {
     submitAssessmentMutation.mutate(request);
   }
 
+  function reviseAndResubmitAssessment(request: AssessmentArtifactUploadRequest) {
+    reviseAndResubmitAssessmentMutation.mutate(request);
+  }
+
   function requestAcceleration(courseId: string) {
     if (!validateSelfEnrollmentRequest(courseId).allowed) return;
 
@@ -525,6 +544,10 @@ function AppWorkspace() {
 
   function finalizeAssessmentResult(submissionId: string) {
     finalizeAssessmentMutation.mutate(submissionId);
+  }
+
+  function requestAssessmentRevision(submissionId: string) {
+    requestAssessmentRevisionMutation.mutate(submissionId);
   }
 
   function updateRubricScore(input: StructuredRubricScoreInput) {
@@ -588,11 +611,13 @@ function AppWorkspace() {
                 currentPath={currentPath}
                 onDecideAcceleration={decideAcceleration}
                 onFinalizeAssessment={finalizeAssessmentResult}
+                onRequestAssessmentRevision={requestAssessmentRevision}
                 onUpdateRubricScore={updateRubricScore}
                 onNavigate={navigate}
                 onEmitLearningEvent={emitLearningEvent}
                 onRequestAcceleration={requestAcceleration}
                 onSubmitAssessment={submitAssessmentArtifacts}
+                onResubmitAssessmentRevision={reviseAndResubmitAssessment}
                 role={activeRole}
                 submissions={platformState.submissions}
               />
@@ -741,7 +766,9 @@ function Workspace({
   onEmitLearningEvent,
   onFinalizeAssessment,
   onNavigate,
+  onRequestAssessmentRevision,
   onRequestAcceleration,
+  onResubmitAssessmentRevision,
   requestedAccelerationCourseIds,
   onSubmitAssessment,
   onUpdateRubricScore,
@@ -757,7 +784,9 @@ function Workspace({
   onEmitLearningEvent: (input: LearningActivityEventInput) => void;
   onFinalizeAssessment: (submissionId: string) => void;
   onNavigate: (path: string) => void;
+  onRequestAssessmentRevision: (submissionId: string) => void;
   onRequestAcceleration: (courseId: string) => void;
+  onResubmitAssessmentRevision: (request: AssessmentArtifactUploadRequest) => void;
   requestedAccelerationCourseIds: string[];
   onSubmitAssessment: (request: AssessmentArtifactUploadRequest) => void;
   onUpdateRubricScore: (input: StructuredRubricScoreInput) => void;
@@ -774,6 +803,7 @@ function Workspace({
             onEmitLearningEvent={onEmitLearningEvent}
             onNavigate={onNavigate}
             onRequestAcceleration={onRequestAcceleration}
+            onResubmitAssessmentRevision={onResubmitAssessmentRevision}
             onSubmitAssessment={onSubmitAssessment}
             submissions={submissions}
           />
@@ -784,6 +814,7 @@ function Workspace({
         {role === "evaluator" ? (
           <EvaluatorWorkspace
             onFinalizeAssessment={onFinalizeAssessment}
+            onRequestAssessmentRevision={onRequestAssessmentRevision}
             onUpdateRubricScore={onUpdateRubricScore}
             submissions={submissions}
           />
@@ -792,7 +823,13 @@ function Workspace({
         {role === "admin" ? <AdminWorkspace /> : null}
       </section>
       <aside className="space-y-5" aria-label="Platform context">
-        {role === "student" && currentPath !== "/student/assessments" ? <AssessmentCenter onSubmitAssessment={onSubmitAssessment} submissions={submissions} /> : null}
+        {role === "student" && currentPath !== "/student/assessments" ? (
+          <AssessmentCenter
+            onResubmitAssessmentRevision={onResubmitAssessmentRevision}
+            onSubmitAssessment={onSubmitAssessment}
+            submissions={submissions}
+          />
+        ) : null}
         {role === "admin" ? (
           <>
             <PlatformHealth />
@@ -815,6 +852,7 @@ function StudentWorkspace({
   onEmitLearningEvent,
   onNavigate,
   onRequestAcceleration,
+  onResubmitAssessmentRevision,
   onSubmitAssessment,
   submissions
 }: {
@@ -823,6 +861,7 @@ function StudentWorkspace({
   onEmitLearningEvent: (input: LearningActivityEventInput) => void;
   onNavigate: (path: string) => void;
   onRequestAcceleration: (courseId: string) => void;
+  onResubmitAssessmentRevision: (request: AssessmentArtifactUploadRequest) => void;
   onSubmitAssessment: (request: AssessmentArtifactUploadRequest) => void;
   submissions: AssessmentSubmission[];
 }) {
@@ -870,7 +909,14 @@ function StudentWorkspace({
   }
 
   if (currentPath === "/student/assessments") {
-    return <AssessmentCenter fullPage onSubmitAssessment={onSubmitAssessment} submissions={submissions} />;
+    return (
+      <AssessmentCenter
+        fullPage
+        onResubmitAssessmentRevision={onResubmitAssessmentRevision}
+        onSubmitAssessment={onSubmitAssessment}
+        submissions={submissions}
+      />
+    );
   }
 
   if (currentPath === "/student/content-gateway") {
@@ -2805,6 +2851,23 @@ function StudentAssessmentResult({ submission }: { submission: AssessmentSubmiss
             <Badge className="mt-3" tone="info">{submission.studentResultDelivery.trace}</Badge>
           </section>
         ) : null}
+        {submission.revisionResubmission ? (
+          <section className="rounded-md bg-muted p-3" aria-label="REQ-116 revision resubmission permission">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="font-semibold">Revision resubmission</p>
+                <p className="mt-1 text-muted-foreground">{submission.revisionResubmission.reason}</p>
+              </div>
+              <Badge tone={submission.revisionResubmission.allowed ? "success" : "neutral"}>
+                {submission.revisionResubmission.allowed ? "Allowed" : "Closed"}
+              </Badge>
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Required actions: {submission.revisionResubmission.requiredActions.join("; ")}
+            </p>
+            <Badge className="mt-3" tone="info">{submission.revisionResubmission.trace}</Badge>
+          </section>
+        ) : null}
       </div>
     </article>
   );
@@ -3489,10 +3552,12 @@ function FilterSelect({
 
 function EvaluatorWorkspace({
   onFinalizeAssessment,
+  onRequestAssessmentRevision,
   onUpdateRubricScore,
   submissions
 }: {
   onFinalizeAssessment: (submissionId: string) => void;
+  onRequestAssessmentRevision: (submissionId: string) => void;
   onUpdateRubricScore: (input: StructuredRubricScoreInput) => void;
   submissions: AssessmentSubmission[];
 }) {
@@ -3669,7 +3734,9 @@ function EvaluatorWorkspace({
             </div>
           </section>
           <div className="mt-5 flex flex-wrap gap-3">
-            <Button variant="secondary"><MessageSquare size={16} aria-hidden="true" />Send feedback</Button>
+            <Button onClick={() => onRequestAssessmentRevision(activeSubmission.id)} variant="secondary">
+              <MessageSquare size={16} aria-hidden="true" />Request revision
+            </Button>
             <Button onClick={() => onFinalizeAssessment(activeSubmission.id)}>
               <CheckCircle2 size={16} aria-hidden="true" />Finalize result
             </Button>
@@ -4482,10 +4549,12 @@ function StatusGrid() {
 
 function AssessmentCenter({
   fullPage = false,
+  onResubmitAssessmentRevision,
   onSubmitAssessment,
   submissions
 }: {
   fullPage?: boolean;
+  onResubmitAssessmentRevision: (request: AssessmentArtifactUploadRequest) => void;
   onSubmitAssessment: (request: AssessmentArtifactUploadRequest) => void;
   submissions: AssessmentSubmission[];
 }) {
@@ -4767,6 +4836,7 @@ function AssessmentCenter({
           {performanceAssessmentWorkflowSteps.map((step) => (
             <PerformanceAssessmentWorkflowStepCard
               key={step.id}
+              onResubmitAssessmentRevision={onResubmitAssessmentRevision}
               onSubmitAssessment={onSubmitAssessment}
               step={step}
               submission={submissions.find((item) => item.assessmentId === step.assessmentId)}
@@ -4838,12 +4908,23 @@ function AssessmentCenter({
             <AssessmentItem assessment={assessment} key={assessment.id} onSchedule={handleScheduleAssessment} />
           ))}
           {activeSubmission ? (
-            <StudentSubmissionCard instanceId="ready" onSubmitAssessment={onSubmitAssessment} submission={activeSubmission} />
+            <StudentSubmissionCard
+              instanceId="ready"
+              onResubmitAssessmentRevision={onResubmitAssessmentRevision}
+              onSubmitAssessment={onSubmitAssessment}
+              submission={activeSubmission}
+            />
           ) : null}
         </TabsContent>
         <TabsContent className="space-y-4" value="submitted">
           {submissions.map((submission) => (
-            <StudentSubmissionCard instanceId="submitted" onSubmitAssessment={onSubmitAssessment} submission={submission} key={submission.id} />
+            <StudentSubmissionCard
+              instanceId="submitted"
+              key={submission.id}
+              onResubmitAssessmentRevision={onResubmitAssessmentRevision}
+              onSubmitAssessment={onSubmitAssessment}
+              submission={submission}
+            />
           ))}
         </TabsContent>
         <TabsContent className="space-y-4" value="errors">
@@ -4869,6 +4950,7 @@ function AssessmentCenter({
             ...objectiveAssessmentWorkflowTraceEvidence,
             ...performanceAssessmentWorkflowTraceEvidence,
             ...assessmentResultDeliveryTraceEvidence,
+            ...revisionResubmissionTraceEvidence,
             ...assessmentPolicyRequestTraceEvidence,
             ...assessmentPolicyRuleTraceEvidence,
             ...assessmentAccessValidationTraceEvidence,
@@ -4887,10 +4969,12 @@ function AssessmentCenter({
 }
 
 function PerformanceAssessmentWorkflowStepCard({
+  onResubmitAssessmentRevision,
   onSubmitAssessment,
   step,
   submission
 }: {
+  onResubmitAssessmentRevision: (request: AssessmentArtifactUploadRequest) => void;
   onSubmitAssessment: (request: AssessmentArtifactUploadRequest) => void;
   step: (typeof performanceAssessmentWorkflowSteps)[number];
   submission?: AssessmentSubmission;
@@ -4898,6 +4982,7 @@ function PerformanceAssessmentWorkflowStepCard({
   const [selectedArtifactNames, setSelectedArtifactNames] = useState<string[]>([]);
   const [selectedArtifactFiles, setSelectedArtifactFiles] = useState<AssessmentArtifactUploadFile[]>([]);
   const isSubmitStep = step.id === "performance-artifact-package";
+  const canResubmitRevision = submission?.status === "Revision Needed" && submission.revisionResubmission?.allowed === true;
   const artifactCount = submission?.artifacts.length ?? 0;
   const hasSelectedArtifacts = selectedArtifactNames.length > 0;
   const validation = submission
@@ -4983,11 +5068,18 @@ function PerformanceAssessmentWorkflowStepCard({
           <Button
             className="w-full"
             disabled={!hasSelectedArtifacts || isSubmitted || Boolean(validationErrors.length)}
-            onClick={() => onSubmitAssessment({ artifactFiles: selectedArtifactFiles, artifactNames: selectedArtifactNames, submissionId: submission.id })}
+            onClick={() => {
+              const request = { artifactFiles: selectedArtifactFiles, artifactNames: selectedArtifactNames, submissionId: submission.id };
+              if (canResubmitRevision) {
+                onResubmitAssessmentRevision(request);
+              } else {
+                onSubmitAssessment(request);
+              }
+            }}
             variant={isSubmitted ? "secondary" : "primary"}
           >
             <ClipboardCheck size={16} aria-hidden="true" />
-            {isSubmitted ? `Artifact package submitted (${artifactCount})` : "Submit performance artifacts"}
+            {isSubmitted ? `Artifact package submitted (${artifactCount})` : canResubmitRevision ? "Resubmit revised artifacts" : "Submit performance artifacts"}
           </Button>
         </div>
       ) : null}
@@ -5246,10 +5338,12 @@ function AssessmentAccessValidationCard({
 
 function StudentSubmissionCard({
   instanceId,
+  onResubmitAssessmentRevision,
   onSubmitAssessment,
   submission
 }: {
   instanceId: string;
+  onResubmitAssessmentRevision: (request: AssessmentArtifactUploadRequest) => void;
   onSubmitAssessment: (request: AssessmentArtifactUploadRequest) => void;
   submission: AssessmentSubmission;
 }) {
@@ -5259,6 +5353,7 @@ function StudentSubmissionCard({
   const validation = validateAssessmentArtifactUpload({ artifactFiles: selectedArtifactFiles, artifactNames: selectedArtifactNames, submissionId: submission.id });
   const validationErrors = hasSelectedArtifacts && !validation.allowed ? validation.errors : [];
   const isSubmitted = hasSelectedArtifacts && selectedArtifactNames.every((artifactName) => submission.artifacts.includes(artifactName));
+  const canResubmitRevision = submission.status === "Revision Needed" && submission.revisionResubmission?.allowed === true;
   const uploadInputId = `${submission.id}-${instanceId}-artifact-upload`;
 
   return (
@@ -5289,7 +5384,32 @@ function StudentSubmissionCard({
               : "Waiting for evaluator queue assignment"}
           </dd>
         </div>
+        <div>
+          <dt className="font-semibold">Revision resubmission</dt>
+          <dd className="text-muted-foreground">
+            {submission.revisionResubmission
+              ? `${submission.revisionResubmission.allowed ? "Allowed" : "Closed"} - attempt ${submission.revisionResubmission.nextAttemptNumber} due ${submission.revisionResubmission.dueAt} - ${submission.revisionResubmission.trace}`
+              : "Not available unless evaluator feedback allows revision."}
+          </dd>
+        </div>
       </dl>
+      {submission.revisionResubmission ? (
+        <section className="mt-3 rounded-md bg-muted p-3" aria-label="REQ-116 revision resubmission permission">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <p className="font-semibold">Revision window</p>
+              <p className="mt-1 text-sm text-muted-foreground">{submission.revisionResubmission.reason}</p>
+            </div>
+            <Badge tone={canResubmitRevision ? "success" : "neutral"}>
+              {canResubmitRevision ? "Allowed" : "Closed"}
+            </Badge>
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Required actions: {submission.revisionResubmission.requiredActions.join("; ")}
+          </p>
+          <Badge className="mt-3" tone="info">{submission.revisionResubmission.trace}</Badge>
+        </section>
+      ) : null}
       <div className="mt-3 grid gap-2">
         <label className="text-sm font-semibold" htmlFor={uploadInputId}>Assessment artifacts</label>
         <input
@@ -5316,10 +5436,17 @@ function StudentSubmissionCard({
         ) : null}
         <Button
           disabled={!hasSelectedArtifacts || isSubmitted || validationErrors.length > 0}
-          onClick={() => onSubmitAssessment({ artifactFiles: selectedArtifactFiles, artifactNames: selectedArtifactNames, submissionId: submission.id })}
+          onClick={() => {
+            const request = { artifactFiles: selectedArtifactFiles, artifactNames: selectedArtifactNames, submissionId: submission.id };
+            if (canResubmitRevision) {
+              onResubmitAssessmentRevision(request);
+            } else {
+              onSubmitAssessment(request);
+            }
+          }}
           variant={isSubmitted ? "secondary" : "primary"}
         >
-          <ClipboardCheck size={16} aria-hidden="true" />{isSubmitted ? "Artifacts submitted" : "Submit artifacts"}
+          <ClipboardCheck size={16} aria-hidden="true" />{isSubmitted ? "Artifacts submitted" : canResubmitRevision ? "Resubmit revision" : "Submit artifacts"}
         </Button>
         <Button variant="secondary">
           <FileText size={16} aria-hidden="true" />View feedback

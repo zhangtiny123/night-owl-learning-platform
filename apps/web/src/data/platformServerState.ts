@@ -174,6 +174,12 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
           }
         : undefined,
       studentResultDelivery: submission.studentResultDelivery ? { ...submission.studentResultDelivery } : undefined,
+      revisionResubmission: submission.revisionResubmission
+        ? {
+            ...submission.revisionResubmission,
+            requiredActions: [...submission.revisionResubmission.requiredActions]
+          }
+        : undefined,
       rubricCriteria: submission.rubricCriteria.map((criterion) => ({ ...criterion }))
     }))
   };
@@ -627,6 +633,133 @@ export async function finalizeAssessmentResult(submissionId: string) {
       { event: "assessment.result_received", actor: "evaluator:Priya", subject: submissionId },
       { event: "assessment.coaching_report_available", actor: "system", subject: submissionId },
       { event: "competency.state_changed", actor: "system", subject: "cloud-architecture" }
+    ]
+  );
+
+  return clonePlatformServerState(serverState);
+}
+
+export async function requestAssessmentRevision(submissionId: string) {
+  serverState = recordAuditEvents(
+    {
+      ...serverState,
+      submissions: serverState.submissions.map((record) =>
+        record.id === submissionId
+          ? {
+              ...record,
+              status: "Revision Needed",
+              courseState: "Assessment in Progress",
+              competencyEvidence: record.competencyEvidence.map((evidence) => ({ ...evidence, state: "Revision Needed" })),
+              coachingReport: {
+                summary: "Evaluator feedback requires a revised Cloud Architecture artifact package.",
+                strengths: ["Resilient architecture pattern is clearly justified", "Managed service selection is appropriate"],
+                nextSteps: ["Clarify data-tier failure modes", "Upload revised diagram and tradeoff analysis", "Resubmit after each rubric gap is addressed"]
+              },
+              studentResultDelivery: {
+                channel: "Student portal",
+                deliveredAt: "2026-07-02 11:42 AM ET",
+                resultState: "Revision Needed",
+                summary: "Your Cloud Architecture evaluation needs revision before it can be completed.",
+                competencyImpact: "Mapped competencies remain open until the revised artifacts are accepted by an evaluator.",
+                nextAction: "Revise the artifact package using evaluator feedback, then resubmit through the student portal.",
+                trace: "REQ-115:evaluation-result-returned"
+              },
+              revisionResubmission: {
+                allowed: true,
+                attemptNumber: 1,
+                nextAttemptNumber: 2,
+                dueAt: "2026-07-08 11:59 PM ET",
+                requiredActions: ["Clarify data-tier failure modes", "Attach revised architecture diagram", "Attach revised tradeoff analysis"],
+                reason: "Evaluator marked the performance assessment as Revision Needed and opened a revision window.",
+                trace: "REQ-116:revision-resubmission-allowed"
+              },
+              auditTrail: Array.from(
+                new Set([
+                  ...record.auditTrail,
+                  "assessment.result_received",
+                  "assessment.coaching_report_available",
+                  "assessment.result_returned_to_student",
+                  "assessment.revision_requested",
+                  "competency.state_changed"
+                ])
+              )
+            }
+          : record
+      )
+    },
+    [
+      { event: "assessment.result_received", actor: "evaluator:Priya", subject: submissionId },
+      { event: "assessment.coaching_report_available", actor: "system", subject: submissionId },
+      { event: "assessment.revision_requested", actor: "evaluator:Priya", subject: submissionId },
+      { event: "competency.state_changed", actor: "system", subject: "cloud-architecture" }
+    ]
+  );
+
+  return clonePlatformServerState(serverState);
+}
+
+export async function reviseAndResubmitAssessment(request: AssessmentArtifactUploadRequest) {
+  const { submissionId } = request;
+  const validation = validateAssessmentArtifactUpload(request);
+  const targetSubmission = serverState.submissions.find((record) => record.id === submissionId);
+
+  if (!targetSubmission?.revisionResubmission?.allowed || targetSubmission.status !== "Revision Needed") {
+    throw new Error("Revision resubmission is not allowed for this assessment submission.");
+  }
+
+  if (!validation.allowed) {
+    throw new Error(`Assessment artifact validation failed: ${validation.errors.join(" ")}`);
+  }
+
+  const uploadedArtifactNames = validation.artifactNames;
+
+  serverState = recordAuditEvents(
+    {
+      ...serverState,
+      submissions: serverState.submissions.map((record) =>
+        record.id === submissionId
+          ? {
+              ...record,
+              status: "Ready for Evaluation",
+              courseState: "Assessment in Progress",
+              submittedAt: "2026-07-02 11:53 AM ET",
+              artifacts: Array.from(new Set([...record.artifacts, ...uploadedArtifactNames])),
+              evaluatorQueueAssignment: assignSubmissionToEvaluatorQueue(record),
+              artifactSecurity: [
+                ...record.artifactSecurity.filter(
+                  (artifact) => !uploadedArtifactNames.includes(artifact.artifactName)
+                ),
+                ...uploadedArtifactNames.map((artifactName) =>
+                  createArtifactSecurityRecord(submissionId, artifactName)
+                )
+              ],
+              competencyEvidence: record.competencyEvidence.map((evidence) => ({ ...evidence, state: "Under Review" })),
+              revisionResubmission: record.revisionResubmission
+                ? {
+                    ...record.revisionResubmission,
+                    allowed: false,
+                    attemptNumber: record.revisionResubmission.nextAttemptNumber,
+                    nextAttemptNumber: record.revisionResubmission.nextAttemptNumber + 1,
+                    reason: "Revision artifact package was resubmitted and routed back to the evaluator queue."
+                  }
+                : undefined,
+              auditTrail: Array.from(
+                new Set([
+                  ...record.auditTrail,
+                  "assessment.revision_resubmitted",
+                  "assessment.submitted",
+                  "assessment.evaluator_queue_assigned",
+                  "competency.state_changed"
+                ])
+              )
+            }
+          : record
+      )
+    },
+    [
+      { event: "assessment.revision_resubmitted", actor: "student:Avery", subject: submissionId },
+      { event: "assessment.submitted", actor: "student:Avery", subject: submissionId },
+      { event: "competency.state_changed", actor: "system", subject: "course:cloud-architecture" }
     ]
   );
 

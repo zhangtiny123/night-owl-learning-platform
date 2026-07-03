@@ -217,6 +217,16 @@ export type StudentEvaluationResultDelivery = {
   trace: "REQ-115:evaluation-result-returned";
 };
 
+export type RevisionResubmissionPermission = {
+  allowed: boolean;
+  attemptNumber: number;
+  nextAttemptNumber: number;
+  dueAt: string;
+  requiredActions: string[];
+  reason: string;
+  trace: "REQ-116:revision-resubmission-allowed";
+};
+
 export type AssessmentSubmission = {
   id: string;
   assessmentId: string;
@@ -239,6 +249,7 @@ export type AssessmentSubmission = {
     nextSteps: string[];
   };
   studentResultDelivery?: StudentEvaluationResultDelivery;
+  revisionResubmission?: RevisionResubmissionPermission;
   competencyEvidence: {
     competency: string;
     state: "Ready" | "Under Review" | "Demonstrated" | "Revision Needed";
@@ -2136,6 +2147,19 @@ export const assessmentResultDeliveryTraceEvidence = [
     capability: "Student evaluation result delivery",
     evidence: "When an evaluator finalizes a performance assessment, the system returns the evaluation result to the student in the portal with result state, coaching summary, competency impact, next action, and delivery timestamp.",
     trace: "REQ-115:evaluation-result-returned"
+  }
+];
+
+export const revisionResubmissionTraceEvidence = [
+  {
+    capability: "Allowed revision resubmission",
+    evidence: "When evaluator feedback marks a performance submission as Revision Needed and revision is allowed, the student can upload revised artifacts and resubmit them to the evaluator queue.",
+    trace: "REQ-116:revision-resubmission-allowed"
+  },
+  {
+    capability: "Blocked revision resubmission",
+    evidence: "Revision resubmission is rejected unless the submission is in Revision Needed state with an explicit allowed revision permission.",
+    trace: "REQ-116:revision-resubmission-guard"
   }
 ];
 

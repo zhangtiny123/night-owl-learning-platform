@@ -288,6 +288,24 @@
       ]
     },
     {
+      "id": "REQ-116",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "student can revise and resubmit when allowed.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#revisionResubmissionTraceEvidence",
+        "apps/web/src/data/platformServerState.ts#requestAssessmentRevision",
+        "apps/web/src/data/platformServerState.ts#reviseAndResubmitAssessment",
+        "apps/web/src/App.tsx#EvaluatorWorkspace",
+        "apps/web/src/App.tsx#StudentSubmissionCard",
+        "apps/web/src/App.tsx#StudentAssessmentResult",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "packages/schemas/events/canonical-event.schema.json#/properties/event_type/enum",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-088",
       "category": "workflow",
       "priority": "P1",

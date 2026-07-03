@@ -24,6 +24,7 @@ import {
   assessmentSchedulingTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
+  revisionResubmissionTraceEvidence,
   structuredRubricScoringTraceEvidence,
   createStudentConfirmationNotification,
   validateAssessmentAccess,
@@ -87,7 +88,9 @@ import {
   finalizeAssessmentResult,
   getInitialPlatformServerState,
   platformServerStateTraceEvidence,
+  requestAssessmentRevision,
   requestCourseAcceleration,
+  reviseAndResubmitAssessment,
   resetPlatformServerState,
   scoreSubmissionRubric,
   submitAssessmentArtifacts,
@@ -1676,6 +1679,81 @@ describe("App", () => {
     });
     expect(submission?.studentResultDelivery?.summary).toContain("Cloud Architecture evaluation result is available");
     expect(submission?.auditTrail).toEqual(expect.arrayContaining(["assessment.result_returned_to_student"]));
+  });
+
+  it("lets students revise and resubmit only when allowed for REQ-116", async () => {
+    expect(revisionResubmissionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-116:revision-resubmission-allowed",
+      "REQ-116:revision-resubmission-guard"
+    ]);
+
+    await expect(
+      reviseAndResubmitAssessment({
+        artifactNames: ["revised-architecture-diagram.pdf", "revised-tradeoff-analysis.docx"],
+        submissionId: "SUB-1042"
+      })
+    ).rejects.toThrow(/not allowed/i);
+
+    const revisionState = await requestAssessmentRevision("SUB-1042");
+    const revisionSubmission = revisionState.submissions.find((record) => record.id === "SUB-1042");
+
+    expect(revisionSubmission).toMatchObject({
+      status: "Revision Needed",
+      revisionResubmission: {
+        allowed: true,
+        nextAttemptNumber: 2,
+        trace: "REQ-116:revision-resubmission-allowed"
+      }
+    });
+    expect(revisionSubmission?.studentResultDelivery?.resultState).toBe("Revision Needed");
+    expect(revisionSubmission?.auditTrail).toEqual(expect.arrayContaining(["assessment.revision_requested"]));
+
+    const resubmittedState = await reviseAndResubmitAssessment({
+      artifactNames: ["revised-architecture-diagram.pdf", "revised-tradeoff-analysis.docx"],
+      submissionId: "SUB-1042"
+    });
+    const resubmittedSubmission = resubmittedState.submissions.find((record) => record.id === "SUB-1042");
+
+    expect(resubmittedSubmission).toMatchObject({
+      status: "Ready for Evaluation",
+      revisionResubmission: {
+        allowed: false,
+        attemptNumber: 2
+      }
+    });
+    expect(resubmittedSubmission?.artifacts).toEqual(
+      expect.arrayContaining(["revised-architecture-diagram.pdf", "revised-tradeoff-analysis.docx"])
+    );
+    expect(resubmittedSubmission?.auditTrail).toEqual(expect.arrayContaining(["assessment.revision_resubmitted"]));
+    expect(resubmittedState.auditEvents.map((event) => event.event)).toEqual(expect.arrayContaining(["assessment.revision_resubmitted"]));
+  });
+
+  it("renders the allowed revision and resubmission workflow for REQ-116", async () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /request revision/i }));
+
+    fireEvent.click(screen.getByRole("button", { name: /^student$/i }));
+    const revisionPermission = await screen.findByRole("region", { name: /REQ-116 revision resubmission permission/i });
+    expect(within(revisionPermission).getByText("Revision window", { exact: true })).toBeInTheDocument();
+    expect(within(revisionPermission).getByText("Allowed")).toBeInTheDocument();
+    expect(within(revisionPermission).getByText("REQ-116:revision-resubmission-allowed")).toBeInTheDocument();
+
+    fireEvent.change(screen.getAllByLabelText(/assessment artifacts/i)[0], {
+      target: {
+        files: [
+          new File(["diagram"], "revised-architecture-diagram.pdf", { type: "application/pdf" }),
+          new File(["analysis"], "revised-tradeoff-analysis.docx", {
+            type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          })
+        ]
+      }
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: /resubmit revision/i })[0]);
+
+    expect(await screen.findByText(/revised-architecture-diagram.pdf/i)).toBeInTheDocument();
+    expect(screen.getByText(/revised-tradeoff-analysis.docx/i)).toBeInTheDocument();
   });
 
   it("scores a submission with structured rubric criteria for REQ-113", async () => {

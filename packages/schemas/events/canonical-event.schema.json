@@ -37,6 +37,8 @@
         "assessment.scheduled",
         "assessment.started",
         "assessment.submitted",
+        "assessment.revision_requested",
+        "assessment.revision_resubmitted",
         "assessment.result_received",
         "assessment.coaching_report_available",
         "assessment.retake_requested",

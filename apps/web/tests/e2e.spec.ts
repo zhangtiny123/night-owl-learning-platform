@@ -708,6 +708,36 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(page.getByText("Completed").first()).toBeVisible();
 });
 
+test("student can revise and resubmit when evaluator allows revision", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /^evaluator$/i }).click();
+  await page.getByRole("button", { name: /request revision/i }).click();
+
+  await page.getByRole("button", { name: /^student$/i }).click();
+  const revisionPermission = page.getByRole("region", { name: /REQ-116 revision resubmission permission/i }).first();
+  await expect(revisionPermission).toBeVisible();
+  await expect(revisionPermission).toContainText("Allowed");
+  await expect(revisionPermission).toContainText("REQ-116:revision-resubmission-allowed");
+
+  const revisionCard = page.locator("article", { hasText: "Revision resubmission" }).first();
+  await revisionCard.locator("input[type='file']").setInputFiles([
+    {
+      buffer: Buffer.from("diagram"),
+      mimeType: "application/pdf",
+      name: "revised-architecture-diagram.pdf"
+    },
+    {
+      buffer: Buffer.from("analysis"),
+      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      name: "revised-tradeoff-analysis.docx"
+    }
+  ]);
+  await revisionCard.getByRole("button", { name: /resubmit revision/i }).click();
+
+  await expect(page.getByText(/revised-architecture-diagram.pdf/i).first()).toBeVisible();
+  await expect(page.getByText(/revised-tradeoff-analysis.docx/i).first()).toBeVisible();
+});
+
 test("mentor can inspect student plan, attempts, support cases, and activity", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /^mentor$/i }).click();
