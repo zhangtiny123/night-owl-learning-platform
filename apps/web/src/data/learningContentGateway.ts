@@ -2,6 +2,7 @@ export type CompletionState = "not_started" | "in_progress" | "completed";
 
 export type LearningResource = {
   id: string;
+  providerResourceKey: string;
   title: string;
   type: "Reading" | "Lab" | "Video" | "Rubric" | "Practice";
   url: string;
@@ -24,6 +25,9 @@ export type CourseSection = {
 
 export type CourseOutline = {
   courseId: string;
+  providerId: "open-edx" | "third-party-tools";
+  providerName: string;
+  providerType: "LMS" | "Learning tool";
   providerCourseKey: string;
   launchUrl: string;
   sections: CourseSection[];
@@ -32,11 +36,15 @@ export type CourseOutline = {
 export type LearningContentGateway = {
   domain: "learning";
   getCourseOutline: (courseId: string) => CourseOutline;
+  listProviders: () => Pick<CourseOutline, "providerId" | "providerName" | "providerType">[];
 };
 
 const openEdxCourseware: Record<string, CourseOutline> = {
   "cloud-architecture": {
     courseId: "cloud-architecture",
+    providerId: "open-edx",
+    providerName: "Open edX",
+    providerType: "LMS",
     providerCourseKey: "course-v1:WGU+D338+2026_T2",
     launchUrl: "https://openedx.example.edu/courses/course-v1:WGU+D338+2026_T2/course/",
     sections: [
@@ -50,8 +58,8 @@ const openEdxCourseware: Record<string, CourseOutline> = {
             title: "Fault domains and recovery objectives",
             completion: "completed",
             resources: [
-              { id: "resilience-reading", title: "Architecture resilience guide", type: "Reading", url: "https://openedx.example.edu/xblock/resilience-reading", completion: "completed" },
-              { id: "resilience-lab", title: "Multi-zone design lab", type: "Lab", url: "https://openedx.example.edu/xblock/resilience-lab", completion: "completed" }
+              { id: "resilience-reading", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@html+block@resilience-reading", title: "Architecture resilience guide", type: "Reading", url: "https://openedx.example.edu/xblock/resilience-reading", completion: "completed" },
+              { id: "resilience-lab", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@vertical+block@resilience-lab", title: "Multi-zone design lab", type: "Lab", url: "https://openedx.example.edu/xblock/resilience-lab", completion: "completed" }
             ]
           }
         ]
@@ -66,8 +74,8 @@ const openEdxCourseware: Record<string, CourseOutline> = {
             title: "Cost, reliability, and operations tradeoffs",
             completion: "in_progress",
             resources: [
-              { id: "service-video", title: "Managed service decision patterns", type: "Video", url: "https://openedx.example.edu/xblock/service-video", completion: "completed" },
-              { id: "architecture-rubric", title: "Architecture assessment rubric", type: "Rubric", url: "https://openedx.example.edu/xblock/architecture-rubric", completion: "in_progress" }
+              { id: "service-video", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@video+block@service-video", title: "Managed service decision patterns", type: "Video", url: "https://openedx.example.edu/xblock/service-video", completion: "completed" },
+              { id: "architecture-rubric", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@html+block@architecture-rubric", title: "Architecture assessment rubric", type: "Rubric", url: "https://openedx.example.edu/xblock/architecture-rubric", completion: "in_progress" }
             ]
           }
         ]
@@ -76,6 +84,9 @@ const openEdxCourseware: Record<string, CourseOutline> = {
   },
   "linux-foundations": {
     courseId: "linux-foundations",
+    providerId: "open-edx",
+    providerName: "Open edX",
+    providerType: "LMS",
     providerCourseKey: "course-v1:WGU+D281+2026_T2",
     launchUrl: "https://openedx.example.edu/courses/course-v1:WGU+D281+2026_T2/course/",
     sections: [
@@ -89,8 +100,8 @@ const openEdxCourseware: Record<string, CourseOutline> = {
             title: "Users, permissions, and services",
             completion: "in_progress",
             resources: [
-              { id: "shell-practice", title: "Command-line practice set", type: "Practice", url: "https://openedx.example.edu/xblock/shell-practice", completion: "in_progress" },
-              { id: "systemd-lab", title: "Service configuration lab", type: "Lab", url: "https://openedx.example.edu/xblock/systemd-lab", completion: "not_started" }
+              { id: "shell-practice", providerResourceKey: "block-v1:WGU+D281+2026_T2+type@problem+block@shell-practice", title: "Command-line practice set", type: "Practice", url: "https://openedx.example.edu/xblock/shell-practice", completion: "in_progress" },
+              { id: "systemd-lab", providerResourceKey: "block-v1:WGU+D281+2026_T2+type@vertical+block@systemd-lab", title: "Service configuration lab", type: "Lab", url: "https://openedx.example.edu/xblock/systemd-lab", completion: "not_started" }
             ]
           }
         ]
@@ -99,8 +110,11 @@ const openEdxCourseware: Record<string, CourseOutline> = {
   },
   security: {
     courseId: "security",
-    providerCourseKey: "course-v1:WGU+D320+2026_T2",
-    launchUrl: "https://openedx.example.edu/courses/course-v1:WGU+D320+2026_T2/course/",
+    providerId: "third-party-tools",
+    providerName: "Cloud Security Lab Tool",
+    providerType: "Learning tool",
+    providerCourseKey: "tool-course:cloud-security-lab:D320",
+    launchUrl: "https://tools.example/launch/cloud-security-lab/D320",
     sections: [
       {
         id: "cloud-risk",
@@ -112,8 +126,8 @@ const openEdxCourseware: Record<string, CourseOutline> = {
             title: "Least privilege and incident monitoring",
             completion: "not_started",
             resources: [
-              { id: "iam-reading", title: "Identity and access control guide", type: "Reading", url: "https://openedx.example.edu/xblock/iam-reading", completion: "not_started" },
-              { id: "incident-scenario", title: "Incident response scenario", type: "Practice", url: "https://openedx.example.edu/xblock/incident-scenario", completion: "not_started" }
+              { id: "iam-reading", providerResourceKey: "tool-resource:cloud-security-lab:iam-reading", title: "Identity and access control guide", type: "Reading", url: "https://tools.example/resource/iam-reading", completion: "not_started" },
+              { id: "incident-scenario", providerResourceKey: "tool-resource:cloud-security-lab:incident-scenario", title: "Incident response scenario", type: "Practice", url: "https://tools.example/resource/incident-scenario", completion: "not_started" }
             ]
           }
         ]
@@ -122,14 +136,38 @@ const openEdxCourseware: Record<string, CourseOutline> = {
   }
 };
 
-export const openEdxLearningContentGateway: LearningContentGateway = {
+const providers: Pick<CourseOutline, "providerId" | "providerName" | "providerType">[] = [
+  { providerId: "open-edx", providerName: "Open edX", providerType: "LMS" },
+  { providerId: "third-party-tools", providerName: "Cloud Security Lab Tool", providerType: "Learning tool" }
+];
+
+export const normalizedLearningContentGateway: LearningContentGateway = {
   domain: "learning",
   getCourseOutline(courseId) {
     return openEdxCourseware[courseId] ?? {
       courseId,
+      providerId: "open-edx",
+      providerName: "Open edX",
+      providerType: "LMS",
       providerCourseKey: `course-v1:WGU+${courseId}+2026_T2`,
       launchUrl: `https://openedx.example.edu/courses/${courseId}/course/`,
       sections: []
     };
+  },
+  listProviders() {
+    return providers.map((provider) => ({ ...provider }));
   }
 };
+
+export const courseContentProviderTraceEvidence = [
+  {
+    capability: "Normalized course-content API",
+    evidence: "Course outlines expose the same course, section, unit, resource, completion, launch, provider, and provider-key fields for every learning provider.",
+    trace: "REQ-074:normalized-course-content-api"
+  },
+  {
+    capability: "Multiple learning providers",
+    evidence: "Open edX courseware and the Cloud Security Lab Tool both resolve through the LearningContentGateway without changing the student course workspace.",
+    trace: "REQ-074:multiple-provider-content"
+  }
+];

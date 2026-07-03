@@ -179,6 +179,20 @@
       ]
     },
     {
+      "id": "REQ-074",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "system can show content from multiple providers using a normalized course-content API.",
+      "coverage": [
+        "apps/web/src/data/learningContentGateway.ts#normalizedLearningContentGateway",
+        "apps/web/src/data/learningContentGateway.ts#courseContentProviderTraceEvidence",
+        "apps/web/src/App.tsx#StudentCourseWorkspace",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-127",
       "category": "policy",
       "priority": "P1",

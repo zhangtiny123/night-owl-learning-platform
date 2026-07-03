@@ -62,6 +62,10 @@ import {
   resetPlatformServerState,
   validateSelfEnrollmentRequest
 } from "./data/platformServerState";
+import {
+  courseContentProviderTraceEvidence,
+  normalizedLearningContentGateway
+} from "./data/learningContentGateway";
 import { canonicalObservableDomains, isCanonicalEventType } from "./events/canonicalEvents";
 import { createNightOwlQueryClient } from "./queryClient";
 
@@ -211,7 +215,8 @@ describe("App", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /open course/i })[0]);
     expect(await screen.findByRole("heading", { name: /course workspace: cloud architecture/i })).toBeInTheDocument();
     expect(window.location.pathname).toBe("/student/courses/cloud-architecture");
-    expect(screen.getByText(/gateway: open edx adapter/i)).toBeInTheDocument();
+    expect(screen.getByText(/gateway: normalized course-content API/i)).toBeInTheDocument();
+    expect(screen.getByText(/provider: open edx/i)).toBeInTheDocument();
     const courseWorkspace = within(screen.getByRole("region", { name: /REQ-067 course workspace/i }));
     expect(courseWorkspace.getByRole("heading", { name: /^course workspace$/i })).toBeInTheDocument();
     expect(courseWorkspace.getByText(/dedicated workspace for Cloud Architecture with learning resources, assessment requirements, next actions, and instructor support/i)).toBeInTheDocument();
@@ -221,6 +226,7 @@ describe("App", () => {
     expect(courseWorkspace.getByText("REQ-067:workspace-navigation")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /learning resources/i })).toBeInTheDocument();
     expect(screen.getByText(/architecture assessment rubric/i)).toBeInTheDocument();
+    expect(screen.getByText(/block-v1:WGU\+D338\+2026_T2\+type@html\+block@architecture-rubric/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /assessment requirements/i })).toBeInTheDocument();
     const courseContribution = within(screen.getByRole("region", { name: /REQ-050 course program completion contribution/i }));
     expect(courseContribution.getByRole("heading", { name: /program completion contribution/i })).toBeInTheDocument();
@@ -706,6 +712,48 @@ describe("App", () => {
     expect(workspace.getByText(/student course routes open a dedicated workspace/i)).toBeInTheDocument();
     expect(workspace.getByText(/course workspace combines learning resources, competency mastery, next actions, assessment requirements/i)).toBeInTheDocument();
     expect(workspace.getByText(/dashboard and degree-plan course actions navigate into the selected course workspace/i)).toBeInTheDocument();
+  });
+
+  it("shows content from multiple providers through a normalized course-content API for REQ-074", async () => {
+    expect(courseContentProviderTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-074:normalized-course-content-api",
+      "REQ-074:multiple-provider-content"
+    ]);
+    expect(courseContentProviderTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(normalizedLearningContentGateway.listProviders()).toEqual([
+      { providerId: "open-edx", providerName: "Open edX", providerType: "LMS" },
+      { providerId: "third-party-tools", providerName: "Cloud Security Lab Tool", providerType: "Learning tool" }
+    ]);
+
+    const openEdxOutline = normalizedLearningContentGateway.getCourseOutline("cloud-architecture");
+    const toolOutline = normalizedLearningContentGateway.getCourseOutline("security");
+
+    expect(openEdxOutline.providerName).toBe("Open edX");
+    expect(toolOutline.providerName).toBe("Cloud Security Lab Tool");
+    expect(openEdxOutline.sections[0].units[0].resources[0]).toEqual(
+      expect.objectContaining({ providerResourceKey: expect.stringMatching(/^block-v1:/) })
+    );
+    expect(toolOutline.sections[0].units[0].resources[0]).toEqual(
+      expect.objectContaining({ providerResourceKey: expect.stringMatching(/^tool-resource:/) })
+    );
+
+    render(<App />);
+
+    fireEvent.click(screen.getAllByRole("button", { name: /open course/i })[0]);
+    const openEdxEvidence = within(await screen.findByRole("region", { name: /REQ-074 normalized course-content API/i }));
+    expect(openEdxEvidence.getByText(/Open edX content renders through the same course, section, unit, resource, launch, and completion contract/i)).toBeInTheDocument();
+    expect(openEdxEvidence.getByText("REQ-074:normalized-course-content-api")).toBeInTheDocument();
+    expect(openEdxEvidence.getByText("REQ-074:multiple-provider-content")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /back to dashboard/i }));
+    fireEvent.click(screen.getByRole("button", { name: /open managing cloud security/i }));
+
+    expect(await screen.findByRole("heading", { name: /course workspace: managing cloud security/i })).toBeInTheDocument();
+    expect(screen.getByText(/provider: cloud security lab tool/i)).toBeInTheDocument();
+    expect(screen.getByText("tool-course:cloud-security-lab:D320")).toBeInTheDocument();
+    expect(screen.getByText("tool-resource:cloud-security-lab:incident-scenario")).toBeInTheDocument();
+    const toolEvidence = within(screen.getByRole("region", { name: /REQ-074 normalized course-content API/i }));
+    expect(toolEvidence.getByText(/Cloud Security Lab Tool content renders through the same course, section, unit, resource, launch, and completion contract/i)).toBeInTheDocument();
   });
 
   it("emits learning events for course, unit, resource, and practice activity workflows for REQ-073", async () => {

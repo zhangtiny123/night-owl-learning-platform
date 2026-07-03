@@ -1,4 +1,4 @@
-import { openEdxLearningContentGateway } from "./learningContentGateway";
+import { normalizedLearningContentGateway } from "./learningContentGateway";
 import { canonicalEventToAuditLog, createCanonicalEvent, type CanonicalEvent } from "../events/canonicalEvents";
 import { createMockIntegrationBoundaries } from "../integrations/adapters";
 
@@ -1634,7 +1634,7 @@ export const normalizedAnalyticsModels = [
   { model: "Support activity", grain: "support_case_event", owner: "Support workbench", status: "Current" }
 ];
 
-export const integrationHealth = createMockIntegrationBoundaries(openEdxLearningContentGateway);
+export const integrationHealth = createMockIntegrationBoundaries(normalizedLearningContentGateway);
 
 export const platformReliabilityEvidence = {
   baseline: "Tightly coupled LMS-only architecture",

@@ -36,7 +36,13 @@ import {
   X
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { openEdxLearningContentGateway, type CourseOutline, type LearningResource, type LearningUnit } from "./data/learningContentGateway";
+import {
+  courseContentProviderTraceEvidence,
+  normalizedLearningContentGateway,
+  type CourseOutline,
+  type LearningResource,
+  type LearningUnit
+} from "./data/learningContentGateway";
 import {
   accelerationDecisionTraceEvidence,
   analyticsHealth,
@@ -741,7 +747,7 @@ function StudentWorkspace({
     return (
       <StudentCourseWorkspace
         course={selectedCourse}
-        outline={openEdxLearningContentGateway.getCourseOutline(selectedCourse.id)}
+        outline={normalizedLearningContentGateway.getCourseOutline(selectedCourse.id)}
         onEmitLearningEvent={onEmitLearningEvent}
         onNavigate={onNavigate}
         onRequestAcceleration={onRequestAcceleration}
@@ -1964,10 +1970,32 @@ function StudentCourseWorkspace({
           <ProgressBar value={course.readiness} label="Assessment readiness" />
         </div>
         <div className="mt-5 flex flex-wrap gap-2 text-sm">
-          <Badge tone="info">Gateway: Open edX adapter</Badge>
+          <Badge tone="info">Gateway: normalized course-content API</Badge>
+          <Badge tone="info">Provider: {outline.providerName}</Badge>
+          <Badge tone="neutral">{outline.providerType}</Badge>
           <Badge tone="neutral">{outline.providerCourseKey}</Badge>
         </div>
       </Panel>
+      <section className="rounded-md border border-border p-4" aria-label="REQ-074 normalized course-content API">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Normalized course content</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {outline.providerName} content renders through the same course, section, unit, resource, launch, and completion contract used by every provider.
+            </p>
+          </div>
+          <Badge tone="info">{outline.providerId}</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {courseContentProviderTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-4" aria-label="REQ-067 course workspace">
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div>
@@ -2084,7 +2112,7 @@ function StudentCourseWorkspace({
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-xl font-bold">Learning resources</h2>
-              <p className="text-sm text-muted-foreground">Outline, sections, units, resources, and completion status come through the gateway.</p>
+              <p className="text-sm text-muted-foreground">Outline, sections, units, resources, launch URLs, provider keys, and completion status come through the normalized API.</p>
             </div>
             <a
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -2120,7 +2148,10 @@ function StudentCourseWorkspace({
                       <ul className="mt-2 space-y-2">
                         {unit.resources.map((resource) => (
                           <li className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between" key={resource.id}>
-                            <span className="flex items-center gap-2"><FileText size={16} aria-hidden="true" />{resource.title}</span>
+                            <span className="flex flex-col gap-1">
+                              <span className="flex items-center gap-2"><FileText size={16} aria-hidden="true" />{resource.title}</span>
+                              <span className="text-xs text-muted-foreground">{resource.providerResourceKey}</span>
+                            </span>
                             <span className="flex flex-wrap items-center gap-2">
                               <Badge tone={completionTone(resource.completion)}>{resource.type}</Badge>
                               <Button className="min-h-8 px-2 py-1 text-xs" onClick={() => emitResourceViewed(resource, unit)} variant="ghost">
