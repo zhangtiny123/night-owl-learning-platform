@@ -85,6 +85,7 @@ import {
   platformServerStateTraceEvidence,
   requestCourseAcceleration,
   resetPlatformServerState,
+  submitAssessmentArtifacts,
   validateSelfEnrollmentRequest
 } from "./data/platformServerState";
 import {
@@ -1581,6 +1582,7 @@ describe("App", () => {
     expect(assessmentArtifactSubmissionTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-090:performance-artifact-submission",
       "REQ-109:multi-artifact-upload",
+      "REQ-110:secure-artifact-storage",
       "REQ-090:submission-audit-trail"
     ]);
 
@@ -1601,6 +1603,11 @@ describe("App", () => {
     expect(screen.getAllByText(/competency.state_changed/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-090:performance-artifact-submission/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-109:multi-artifact-upload/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-110:secure-artifact-storage/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/AES-256-GCM envelope encryption/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/signed access URLs issued/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/assessment-artifact-retention-v1 until 2033-07-02/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/malware scan clean/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-090:submission-audit-trail/i).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
@@ -1622,6 +1629,38 @@ describe("App", () => {
     expect((await screen.findAllByText(/assessment.result_received/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/assessment.coaching_report_available/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Completed/i).length).toBeGreaterThan(0);
+  });
+
+  it("stores uploaded artifact security metadata for REQ-110", async () => {
+    const state = await submitAssessmentArtifacts({
+      artifactNames: ["implementation-evidence.zip", "deployment-notes.pdf"],
+      submissionId: "SUB-1042"
+    });
+    const submission = state.submissions.find((record) => record.id === "SUB-1042");
+
+    expect(submission?.artifactSecurity).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          artifactName: "implementation-evidence.zip",
+          encryption: expect.objectContaining({
+            status: "Encrypted",
+            algorithm: "AES-256-GCM envelope encryption"
+          }),
+          signedAccess: expect.objectContaining({
+            url: "/api/artifacts/SUB-1042/implementation-evidence.zip?access=signed"
+          }),
+          retention: expect.objectContaining({
+            policy: "assessment-artifact-retention-v1",
+            retainUntil: "2033-07-02"
+          }),
+          malwareScan: expect.objectContaining({
+            status: "Clean",
+            scanner: "night-owl-malware-scan"
+          }),
+          trace: "REQ-110:secure-artifact-storage"
+        })
+      ])
+    );
   });
 
   it("renders the dedicated Assessment Center screen and traces REQ-085", async () => {

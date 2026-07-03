@@ -364,6 +364,20 @@ function getSelectedArtifactNames(files: FileList | null) {
   return Array.from(files ?? []).map((file) => file.name).filter(Boolean);
 }
 
+function artifactSecuritySummary(artifactSecurity: AssessmentSubmission["artifactSecurity"]) {
+  if (artifactSecurity.length === 0) return "No uploaded artifacts secured yet.";
+
+  const firstArtifact = artifactSecurity[0];
+  return [
+    `${artifactSecurity.length} encrypted artifact${artifactSecurity.length === 1 ? "" : "s"}`,
+    `${firstArtifact.encryption.algorithm}`,
+    "signed access URLs issued",
+    `${firstArtifact.retention.policy} until ${firstArtifact.retention.retainUntil}`,
+    `malware scan ${firstArtifact.malwareScan.status.toLowerCase()}`,
+    firstArtifact.trace
+  ].join("; ");
+}
+
 export function App() {
   const queryClient = useMemo(() => createNightOwlQueryClient(), []);
 
@@ -4816,6 +4830,12 @@ function PerformanceAssessmentWorkflowStepCard({
           <dd className="text-muted-foreground">{submission ? submission.artifacts.join(", ") : "No artifact package found"}</dd>
         </div>
         <div>
+          <dt className="font-semibold">Artifact security</dt>
+          <dd className="text-muted-foreground">
+            {submission ? artifactSecuritySummary(submission.artifactSecurity) : "No artifact security record found"}
+          </dd>
+        </div>
+        <div>
           <dt className="font-semibold">Audit trail</dt>
           <dd className="text-muted-foreground">{submission ? submission.auditTrail.join(", ") : "No audit trail found"}</dd>
         </div>
@@ -5124,6 +5144,10 @@ function StudentSubmissionCard({
         <div>
           <dt className="font-semibold">Artifacts</dt>
           <dd className="text-muted-foreground">{submission.artifacts.join(", ")}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Artifact security</dt>
+          <dd className="text-muted-foreground">{artifactSecuritySummary(submission.artifactSecurity)}</dd>
         </div>
         <div>
           <dt className="font-semibold">Audit trail</dt>

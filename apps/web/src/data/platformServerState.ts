@@ -6,6 +6,7 @@ import {
   degreePlan,
   selfPacedAcceleration,
   type AssessmentSubmission,
+  type ArtifactSecurityRecord,
   type SelfEnrollmentPolicyViolation
 } from "./mockPlatform";
 import {
@@ -136,6 +137,13 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
     submissions: state.submissions.map((submission) => ({
       ...submission,
       artifacts: [...submission.artifacts],
+      artifactSecurity: submission.artifactSecurity.map((artifact) => ({
+        ...artifact,
+        encryption: { ...artifact.encryption },
+        signedAccess: { ...artifact.signedAccess },
+        retention: { ...artifact.retention },
+        malwareScan: { ...artifact.malwareScan }
+      })),
       auditTrail: [...submission.auditTrail],
       competencyEvidence: submission.competencyEvidence.map((evidence) => ({ ...evidence })),
       coachingReport: submission.coachingReport
@@ -147,6 +155,35 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
         : undefined,
       rubricCriteria: submission.rubricCriteria.map((criterion) => ({ ...criterion }))
     }))
+  };
+}
+
+function createArtifactSecurityRecord(submissionId: string, artifactName: string): ArtifactSecurityRecord {
+  const safeName = artifactName.toLowerCase().replace(/[^a-z0-9.-]+/g, "-");
+
+  return {
+    artifactName,
+    storageKey: `assessment-artifacts/${submissionId}/${safeName}`,
+    encryption: {
+      status: "Encrypted",
+      algorithm: "AES-256-GCM envelope encryption",
+      keyScope: "per-artifact data key"
+    },
+    signedAccess: {
+      url: `/api/artifacts/${submissionId}/${safeName}?access=signed`,
+      expiresAt: "2026-07-02T16:04:00Z"
+    },
+    retention: {
+      policy: "assessment-artifact-retention-v1",
+      retainUntil: "2033-07-02",
+      disposition: "retain-then-review"
+    },
+    malwareScan: {
+      status: "Clean",
+      scanner: "night-owl-malware-scan",
+      scannedAt: "2026-07-02T15:04:00Z"
+    },
+    trace: "REQ-110:secure-artifact-storage"
   };
 }
 
@@ -268,6 +305,14 @@ export async function submitAssessmentArtifacts({ artifactNames, submissionId }:
               courseState: "Assessment in Progress",
               submittedAt: "2026-07-02 11:04 AM ET",
               artifacts: Array.from(new Set([...record.artifacts, ...uploadedArtifactNames])),
+              artifactSecurity: [
+                ...record.artifactSecurity.filter(
+                  (artifact) => !uploadedArtifactNames.includes(artifact.artifactName)
+                ),
+                ...uploadedArtifactNames.map((artifactName) =>
+                  createArtifactSecurityRecord(submissionId, artifactName)
+                )
+              ],
               competencyEvidence: record.competencyEvidence.map((evidence) => ({ ...evidence, state: "Under Review" })),
               auditTrail: Array.from(new Set([...record.auditTrail, "assessment.submitted", "competency.state_changed"]))
             }

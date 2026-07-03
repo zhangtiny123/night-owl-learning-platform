@@ -143,6 +143,31 @@ export type AssessmentSubmissionStatus =
 
 export type RubricCriterionStatus = "Exceeds" | "Meets" | "Approaching" | "Not Evident";
 
+export type ArtifactSecurityRecord = {
+  artifactName: string;
+  storageKey: string;
+  encryption: {
+    status: "Encrypted";
+    algorithm: "AES-256-GCM envelope encryption";
+    keyScope: "per-artifact data key";
+  };
+  signedAccess: {
+    url: string;
+    expiresAt: string;
+  };
+  retention: {
+    policy: "assessment-artifact-retention-v1";
+    retainUntil: string;
+    disposition: "retain-then-review";
+  };
+  malwareScan: {
+    status: "Clean";
+    scanner: "night-owl-malware-scan";
+    scannedAt: string;
+  };
+  trace: "REQ-110:secure-artifact-storage";
+};
+
 export type RubricCriterion = {
   id: string;
   label: string;
@@ -165,6 +190,7 @@ export type AssessmentSubmission = {
   assignedEvaluator: string;
   submittedAt: string;
   artifacts: string[];
+  artifactSecurity: ArtifactSecurityRecord[];
   rubric: string;
   rubricCriteria: RubricCriterion[];
   coachingReport?: {
@@ -2030,6 +2056,11 @@ export const assessmentArtifactSubmissionTraceEvidence = [
     trace: "REQ-109:multi-artifact-upload"
   },
   {
+    capability: "Secure uploaded artifact storage",
+    evidence: "Uploaded assessment artifacts are stored with encrypted object metadata, short-lived signed access URLs, retention policy dates, and clean malware scan status before evaluator review.",
+    trace: "REQ-110:secure-artifact-storage"
+  },
+  {
     capability: "Submission audit trail",
     evidence: "Submitting performance assessment artifacts records assessment.submitted and competency.state_changed evidence so the submission is traceable after upload.",
     trace: "REQ-090:submission-audit-trail"
@@ -2693,6 +2724,35 @@ export const evaluatorQueue = [
   { id: "SUB-1041", course: "Data Management", age: "5h", rubric: "SQL performance task", status: "Quality review" }
 ];
 
+function artifactSecurityRecord(submissionId: string, artifactName: string): ArtifactSecurityRecord {
+  const safeName = artifactName.toLowerCase().replace(/[^a-z0-9.-]+/g, "-");
+
+  return {
+    artifactName,
+    storageKey: `assessment-artifacts/${submissionId}/${safeName}`,
+    encryption: {
+      status: "Encrypted",
+      algorithm: "AES-256-GCM envelope encryption",
+      keyScope: "per-artifact data key"
+    },
+    signedAccess: {
+      url: `/api/artifacts/${submissionId}/${safeName}?access=signed`,
+      expiresAt: "2026-07-02T16:04:00Z"
+    },
+    retention: {
+      policy: "assessment-artifact-retention-v1",
+      retainUntil: "2033-07-02",
+      disposition: "retain-then-review"
+    },
+    malwareScan: {
+      status: "Clean",
+      scanner: "night-owl-malware-scan",
+      scannedAt: "2026-07-02T15:04:00Z"
+    },
+    trace: "REQ-110:secure-artifact-storage"
+  };
+}
+
 export const assessmentSubmissions: AssessmentSubmission[] = [
   {
     id: "SUB-1042",
@@ -2706,6 +2766,10 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
     assignedEvaluator: "Priya Shah",
     submittedAt: "2026-07-02 10:12 AM ET",
     artifacts: ["architecture-diagram.pdf", "tradeoff-analysis.docx"],
+    artifactSecurity: [
+      artifactSecurityRecord("SUB-1042", "architecture-diagram.pdf"),
+      artifactSecurityRecord("SUB-1042", "tradeoff-analysis.docx")
+    ],
     rubric: "Architecture design task",
     rubricCriteria: [
       {
