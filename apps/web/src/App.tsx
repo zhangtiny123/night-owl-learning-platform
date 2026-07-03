@@ -102,10 +102,12 @@ import {
   restrictedAssessmentContentExclusion,
   restrictedAssessmentContentTraceEvidence,
   type AssessmentCompetencyMap,
+  curriculumAssessmentPatterns,
   curriculumAuthorAssignments,
   curriculumContentAdminChangeQueue,
   curriculumContentAdminItems,
   curriculumContentAdminTraceEvidence,
+  curriculumDashboardTraceEvidence,
   curriculumDesignReviews,
   currentTermCourseSummaryTraceEvidence,
   dashboardNoncriticalServiceTraceEvidence,
@@ -7571,6 +7573,84 @@ function ContentEffectivenessMetricsPanel() {
   );
 }
 
+function CurriculumDashboardAssessmentPatternsPanel() {
+  const averageFirstAttemptPassRate = Math.round(
+    curriculumAssessmentPatterns.reduce((sum, pattern) => sum + pattern.firstAttemptPassRate, 0) / curriculumAssessmentPatterns.length
+  );
+  const averageRevisionRate = Math.round(
+    curriculumAssessmentPatterns.reduce((sum, pattern) => sum + pattern.revisionRate, 0) / curriculumAssessmentPatterns.length
+  );
+  const assessmentInterventionCount = curriculumAssessmentPatterns.filter((pattern) => pattern.status === "Needs intervention").length;
+
+  return (
+    <Panel aria-label="REQ-200 curriculum dashboard assessment patterns">
+      <div>
+        <p className="text-sm font-semibold text-primary">REQ-200</p>
+        <h2 className="mt-1 text-xl font-bold">Curriculum dashboard</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Curriculum teams review assessment outcome patterns alongside content effectiveness signals by course, competency, and linked learning item.
+        </p>
+      </div>
+
+      <div className="mt-5 grid gap-4 md:grid-cols-3">
+        <DashboardMetric label="Assessment patterns" value={`${curriculumAssessmentPatterns.length}`} detail="Course-competency signals" />
+        <DashboardMetric label="First-attempt pass" value={`${averageFirstAttemptPassRate}%`} detail="Pattern average" />
+        <DashboardMetric label="Revision rate" value={`${averageRevisionRate}%`} detail={`${assessmentInterventionCount} intervention priority`} />
+      </div>
+
+      <section className="mt-5 overflow-x-auto" aria-label="REQ-200 assessment pattern table">
+        <table className="w-full min-w-[1040px] text-left text-sm">
+          <thead className="border-b border-border text-muted-foreground">
+            <tr>
+              <th className="py-3 pr-4 font-semibold">Assessment</th>
+              <th className="py-3 pr-4 font-semibold">Linked content</th>
+              <th className="py-3 pr-4 font-semibold">Pattern</th>
+              <th className="py-3 pr-4 font-semibold">Curriculum action</th>
+              <th className="py-3 font-semibold">Status</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {curriculumAssessmentPatterns.map((pattern) => (
+              <tr key={pattern.id}>
+                <td className="py-3 pr-4">
+                  <p className="font-semibold">{pattern.assessment}</p>
+                  <p className="text-muted-foreground">{pattern.course} - {pattern.assessmentType}</p>
+                  <p className="text-muted-foreground">{pattern.program} - {pattern.competency}</p>
+                  <Badge className="mt-2" tone="neutral">{pattern.trace}</Badge>
+                </td>
+                <td className="py-3 pr-4">
+                  <p>{pattern.linkedContentItem}</p>
+                  <p className="text-muted-foreground">{pattern.attemptsReviewed} attempts reviewed</p>
+                </td>
+                <td className="py-3 pr-4">
+                  <p>{pattern.firstAttemptPassRate}% first-attempt pass rate</p>
+                  <p className="text-muted-foreground">{pattern.revisionRate}% revision rate</p>
+                  <p className="text-muted-foreground">Common miss: {pattern.commonMissedEvidence}</p>
+                </td>
+                <td className="py-3 pr-4">
+                  <p>{pattern.patternSignal}</p>
+                  <p className="mt-1 text-muted-foreground">{pattern.curriculumAction}</p>
+                </td>
+                <td className="py-3"><Badge tone={statusTone(pattern.status)}>{pattern.status}</Badge></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-200 trace evidence">
+        {curriculumDashboardTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
 function AdminWorkspace() {
   return (
     <>
@@ -7612,6 +7692,7 @@ function AdminWorkspace() {
       <AssessmentCompetencyMappingPanel />
       <CourseContentMappingVersionPanel />
       <ContentEffectivenessMetricsPanel />
+      <CurriculumDashboardAssessmentPatternsPanel />
       <AcademicReviewPanel />
       <PlatformMaintenanceTeamPanel />
       <StudentSupportTeamPanel />

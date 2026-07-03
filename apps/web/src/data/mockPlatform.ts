@@ -4465,6 +4465,101 @@ export const contentEffectivenessTraceEvidence = [
   }
 ];
 
+export type CurriculumAssessmentPatternStatus =
+  | "Aligned"
+  | "Watch"
+  | "Needs intervention";
+
+export type CurriculumAssessmentPattern = {
+  id: string;
+  course: string;
+  program: string;
+  assessment: string;
+  assessmentType: AssessmentType;
+  competency: string;
+  linkedContentItem: string;
+  attemptsReviewed: number;
+  firstAttemptPassRate: number;
+  revisionRate: number;
+  commonMissedEvidence: string;
+  patternSignal: string;
+  curriculumAction: string;
+  status: CurriculumAssessmentPatternStatus;
+  trace: "REQ-200:assessment-pattern";
+};
+
+export const curriculumAssessmentPatterns: CurriculumAssessmentPattern[] = [
+  {
+    id: "assessment-pattern-cloud-tradeoffs",
+    course: "Cloud Architecture",
+    program: "B.S. Cloud Computing",
+    assessment: "Cloud architecture performance task",
+    assessmentType: "Performance",
+    competency: "CLOUD-SVC-002",
+    linkedContentItem: "Cost, reliability, and operations tradeoffs",
+    attemptsReviewed: 31,
+    firstAttemptPassRate: 58,
+    revisionRate: 34,
+    commonMissedEvidence: "Managed-service tradeoff rationale",
+    patternSignal: "Revisions cluster around missing cost, reliability, and operations evidence after content completion.",
+    curriculumAction: "Refresh examples and add a practice decision checkpoint before submission.",
+    status: "Needs intervention",
+    trace: "REQ-200:assessment-pattern"
+  },
+  {
+    id: "assessment-pattern-cloud-resilience",
+    course: "Cloud Architecture",
+    program: "B.S. Cloud Computing",
+    assessment: "Cloud architecture performance task",
+    assessmentType: "Performance",
+    competency: "CLOUD-RES-001",
+    linkedContentItem: "Fault domains and recovery objectives",
+    attemptsReviewed: 36,
+    firstAttemptPassRate: 84,
+    revisionRate: 9,
+    commonMissedEvidence: "Recovery objective justification",
+    patternSignal: "High pass rates align with strong recovery objective practice completion.",
+    curriculumAction: "Keep content current and reuse the practice pattern in adjacent resilience units.",
+    status: "Aligned",
+    trace: "REQ-200:assessment-pattern"
+  },
+  {
+    id: "assessment-pattern-linux-iam",
+    course: "Linux Foundations",
+    program: "Technology college",
+    assessment: "Linux Foundations objective assessment",
+    assessmentType: "Objective",
+    competency: "LINUX-IAM-002",
+    linkedContentItem: "Users, groups, and permissions",
+    attemptsReviewed: 24,
+    firstAttemptPassRate: 72,
+    revisionRate: 0,
+    commonMissedEvidence: "Command syntax under timed checks",
+    patternSignal: "Missed items concentrate on user and permission commands despite acceptable lab completion.",
+    curriculumAction: "Add short command-reference drills and tag objective prep resources.",
+    status: "Watch",
+    trace: "REQ-200:assessment-pattern"
+  }
+];
+
+export const curriculumDashboardTraceEvidence = [
+  {
+    capability: "Curriculum effectiveness dashboard",
+    evidence: "Curriculum dashboard shows content effectiveness metrics beside assessment outcome patterns for course and competency review.",
+    trace: "REQ-200:curriculum-dashboard"
+  },
+  {
+    capability: "Assessment pattern analysis",
+    evidence: "Assessment patterns expose first-attempt pass rate, revision rate, missed evidence, pattern signal, linked content item, and curriculum action.",
+    trace: "REQ-200:assessment-pattern"
+  },
+  {
+    capability: "Effectiveness-to-assessment alignment",
+    evidence: "Dashboard links content items to competency-level assessment patterns so curriculum owners can identify where content effectiveness and assessment outcomes diverge.",
+    trace: "REQ-200:effectiveness-assessment-alignment"
+  }
+];
+
 export type CourseContentMappingVersionStatus =
   | "Published"
   | "Draft"

@@ -63,8 +63,10 @@ import {
   courseWorkspaceTraceEvidence,
   courseProgramCompletionTraceEvidence,
   courseAddRequestTraceEvidence,
+  curriculumAssessmentPatterns,
   curriculumContentAdminItems,
   curriculumContentAdminTraceEvidence,
+  curriculumDashboardTraceEvidence,
   currentTermCourseSummaryTraceEvidence,
   dashboardNoncriticalServiceTraceEvidence,
   dashboardCoreStudentStatePerformance,
@@ -2385,6 +2387,36 @@ describe("App", () => {
     expect(effectivenessAdmin.queryByText("Users, groups, and permissions")).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^effectiveness status$/i), { target: { value: "All statuses" } });
     expect(effectivenessAdmin.getByText("Users, groups, and permissions")).toBeInTheDocument();
+  });
+
+  it("lets curriculum teams review content effectiveness and assessment patterns for REQ-200", async () => {
+    expect(curriculumDashboardTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-200:curriculum-dashboard",
+      "REQ-200:assessment-pattern",
+      "REQ-200:effectiveness-assessment-alignment"
+    ]);
+    expect(curriculumAssessmentPatterns.some((pattern) => pattern.status === "Needs intervention")).toBe(true);
+    expect(curriculumAssessmentPatterns.every((pattern) => pattern.trace === "REQ-200:assessment-pattern")).toBe(true);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+
+    const dashboard = within(await screen.findByRole("region", { name: /REQ-200 curriculum dashboard assessment patterns/i }));
+    const assessmentPatterns = within(screen.getByRole("region", { name: /REQ-200 assessment pattern table/i }));
+    expect(dashboard.getByRole("heading", { name: /curriculum dashboard/i })).toBeInTheDocument();
+    expect(dashboard.getAllByText("Assessment patterns").length).toBeGreaterThan(0);
+    expect(dashboard.getByText("First-attempt pass")).toBeInTheDocument();
+    expect(dashboard.getByText("Revision rate")).toBeInTheDocument();
+    expect(assessmentPatterns.getAllByText("Cloud architecture performance task").length).toBeGreaterThan(0);
+    expect(assessmentPatterns.getByText("Cost, reliability, and operations tradeoffs")).toBeInTheDocument();
+    expect(assessmentPatterns.getByText("58% first-attempt pass rate")).toBeInTheDocument();
+    expect(assessmentPatterns.getByText("34% revision rate")).toBeInTheDocument();
+    expect(assessmentPatterns.getByText("Common miss: Managed-service tradeoff rationale")).toBeInTheDocument();
+    expect(assessmentPatterns.getByText("Revisions cluster around missing cost, reliability, and operations evidence after content completion.")).toBeInTheDocument();
+    expect(assessmentPatterns.getByText("Refresh examples and add a practice decision checkpoint before submission.")).toBeInTheDocument();
+    expect(assessmentPatterns.getAllByText("REQ-200:assessment-pattern").length).toBeGreaterThan(0);
+    expect(dashboard.getByText("REQ-200:curriculum-dashboard")).toBeInTheDocument();
+    expect(dashboard.getByText("REQ-200:effectiveness-assessment-alignment")).toBeInTheDocument();
   });
 
   it("defines faculty evidence detail traceability for REQ-066", () => {
