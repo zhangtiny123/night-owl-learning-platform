@@ -33,9 +33,41 @@ export type CourseOutline = {
   sections: CourseSection[];
 };
 
+export type ThirdPartyContentMetadata = {
+  providerResourceKey: string;
+  title: string;
+  resourceType: LearningResource["type"];
+  launchUrl: string;
+  providerModifiedAt: string;
+  providerTags: string[];
+  source: {
+    providerId: CourseOutline["providerId"];
+    providerName: string;
+    providerType: CourseOutline["providerType"];
+    providerCourseKey: string;
+  };
+};
+
+export type NormalizedContentMetadata = {
+  contentId: string;
+  provider: {
+    id: CourseOutline["providerId"];
+    name: string;
+    type: CourseOutline["providerType"];
+  };
+  providerCourseKey: string;
+  providerResourceKey: string;
+  title: string;
+  type: LearningResource["type"];
+  launchUrl: string;
+  lastModifiedAt: string;
+  tags: string[];
+};
+
 export type LearningContentGateway = {
   domain: "learning";
   getCourseOutline: (courseId: string) => CourseOutline;
+  getContentMetadata: (providerResourceKey: string) => NormalizedContentMetadata;
   listProviders: () => Pick<CourseOutline, "providerId" | "providerName" | "providerType">[];
 };
 
@@ -141,6 +173,57 @@ const providers: Pick<CourseOutline, "providerId" | "providerName" | "providerTy
   { providerId: "third-party-tools", providerName: "Cloud Security Lab Tool", providerType: "Learning tool" }
 ];
 
+const rawThirdPartyContentMetadata: ThirdPartyContentMetadata[] = [
+  {
+    providerResourceKey: "block-v1:WGU+D338+2026_T2+type@html+block@resilience-reading",
+    title: "Architecture resilience guide",
+    resourceType: "Reading",
+    launchUrl: "https://openedx.example.edu/xblock/resilience-reading",
+    providerModifiedAt: "2026-05-18T14:30:00Z",
+    providerTags: ["architecture", "resilience"],
+    source: {
+      providerId: "open-edx",
+      providerName: "Open edX",
+      providerType: "LMS",
+      providerCourseKey: "course-v1:WGU+D338+2026_T2"
+    }
+  },
+  {
+    providerResourceKey: "tool-resource:cloud-security-lab:incident-scenario",
+    title: "Incident response scenario",
+    resourceType: "Practice",
+    launchUrl: "https://tools.example/resource/incident-scenario",
+    providerModifiedAt: "2026-05-20T16:00:00Z",
+    providerTags: ["security", "incident-response"],
+    source: {
+      providerId: "third-party-tools",
+      providerName: "Cloud Security Lab Tool",
+      providerType: "Learning tool",
+      providerCourseKey: "tool-course:cloud-security-lab:D320"
+    }
+  }
+];
+
+export function normalizeThirdPartyContentMetadata(metadata: ThirdPartyContentMetadata): NormalizedContentMetadata {
+  return {
+    contentId: `${metadata.source.providerId}:${metadata.providerResourceKey}`,
+    provider: {
+      id: metadata.source.providerId,
+      name: metadata.source.providerName,
+      type: metadata.source.providerType
+    },
+    providerCourseKey: metadata.source.providerCourseKey,
+    providerResourceKey: metadata.providerResourceKey,
+    title: metadata.title,
+    type: metadata.resourceType,
+    launchUrl: metadata.launchUrl,
+    lastModifiedAt: metadata.providerModifiedAt,
+    tags: [...metadata.providerTags].sort()
+  };
+}
+
+export const normalizedThirdPartyContentMetadata = rawThirdPartyContentMetadata.map(normalizeThirdPartyContentMetadata);
+
 export const normalizedLearningContentGateway: LearningContentGateway = {
   domain: "learning",
   getCourseOutline(courseId) {
@@ -153,6 +236,46 @@ export const normalizedLearningContentGateway: LearningContentGateway = {
       launchUrl: `https://openedx.example.edu/courses/${courseId}/course/`,
       sections: []
     };
+  },
+  getContentMetadata(providerResourceKey) {
+    const normalizedMetadata = normalizedThirdPartyContentMetadata.find((metadata) => metadata.providerResourceKey === providerResourceKey);
+
+    if (normalizedMetadata) {
+      return {
+        ...normalizedMetadata,
+        provider: { ...normalizedMetadata.provider },
+        tags: [...normalizedMetadata.tags]
+      };
+    }
+
+    const outline = Object.values(openEdxCourseware).find((course) =>
+      course.sections.some((section) =>
+        section.units.some((unit) => unit.resources.some((resource) => resource.providerResourceKey === providerResourceKey))
+      )
+    );
+    const resource = outline?.sections
+      .flatMap((section) => section.units)
+      .flatMap((unit) => unit.resources)
+      .find((item) => item.providerResourceKey === providerResourceKey);
+
+    if (!outline || !resource) {
+      throw new Error(`Unknown content metadata key: ${providerResourceKey}`);
+    }
+
+    return normalizeThirdPartyContentMetadata({
+      providerResourceKey: resource.providerResourceKey,
+      title: resource.title,
+      resourceType: resource.type,
+      launchUrl: resource.url,
+      providerModifiedAt: "2026-05-01T00:00:00Z",
+      providerTags: [resource.type.toLowerCase()],
+      source: {
+        providerId: outline.providerId,
+        providerName: outline.providerName,
+        providerType: outline.providerType,
+        providerCourseKey: outline.providerCourseKey
+      }
+    });
   },
   listProviders() {
     return providers.map((provider) => ({ ...provider }));
@@ -195,5 +318,18 @@ export const learningContentGatewayTraceEvidence = [
     capability: "Gateway-backed course access",
     evidence: "Gateway course rows are resolved from the normalized learning content boundary before routing learners into the selected course workspace.",
     trace: "REQ-076:gateway-backed-course-access"
+  }
+];
+
+export const thirdPartyContentMetadataTraceEvidence = [
+  {
+    capability: "Common content metadata shape",
+    evidence: "Provider-specific content keys, titles, resource types, launch URLs, modified timestamps, tags, provider identity, and course keys normalize into one content metadata contract.",
+    trace: "REQ-078:common-content-metadata"
+  },
+  {
+    capability: "Third-party metadata normalization",
+    evidence: "LMS-style blocks and external learning-tool resources use the same normalized metadata fields before they are consumed by the learning content gateway.",
+    trace: "REQ-078:third-party-content-metadata-normalized"
   }
 ];

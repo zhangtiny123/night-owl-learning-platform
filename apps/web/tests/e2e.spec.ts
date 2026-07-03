@@ -371,6 +371,12 @@ test("student can open an active course from dashboard and degree plan", async (
   await expect(page.getByText("tool-resource:cloud-security-lab:incident-scenario")).not.toBeVisible();
   const thirdPartyContent = page.getByRole("region", { name: /REQ-074 normalized course-content API/i });
   await expect(thirdPartyContent).toContainText("Course materials render through the same course, section, unit, resource, launch, and completion experience");
+  const thirdPartyMetadata = page.getByRole("region", { name: /REQ-078 third-party content metadata normalization/i });
+  await expect(thirdPartyMetadata).toBeVisible();
+  await expect(thirdPartyMetadata).toContainText("Common content metadata");
+  await expect(thirdPartyMetadata).toContainText("Common format");
+  await expect(thirdPartyMetadata).toContainText("REQ-078:common-content-metadata");
+  await expect(thirdPartyMetadata).toContainText("REQ-078:third-party-content-metadata-normalized");
 
   await page.getByRole("button", { name: /back to dashboard/i }).click();
   await page.getByRole("button", { name: /open linux foundations/i }).click();

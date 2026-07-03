@@ -41,6 +41,7 @@ import {
   learningContentGatewayTraceEvidence,
   normalizedLearningContentGateway,
   portalImplementationDetailTraceEvidence,
+  thirdPartyContentMetadataTraceEvidence,
   type CourseOutline,
   type LearningResource,
   type LearningUnit
@@ -2045,6 +2046,7 @@ function StudentCourseWorkspace({
   const accelerationRequested = requestedAccelerationCourseIds.includes(selfPacedAcceleration.readyCourseId);
   const programContribution = getCourseProgramContribution(course.id);
   const learningSourceLabel = getLearningSourceLabel(outline);
+  const normalizedMetadata = resources.map((resource) => normalizedLearningContentGateway.getContentMetadata(resource.providerResourceKey));
   const emitUnitEvent = (
     eventType: Extract<LearningActivityEventType, "learning_unit.started" | "learning_unit.completed">,
     unit: LearningUnit,
@@ -2138,6 +2140,31 @@ function StudentCourseWorkspace({
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {portalImplementationDetailTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="rounded-md border border-border p-4" aria-label="REQ-078 third-party content metadata normalization">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Common content metadata</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Third-party content metadata is normalized into one content, provider, course key, resource key, title, type, launch, timestamp, and tag shape.
+            </p>
+          </div>
+          <Badge tone="success">{normalizedMetadata.length} records normalized</Badge>
+        </div>
+        <dl className="mt-4 grid gap-3 md:grid-cols-3">
+          <DashboardMetric label="Metadata contract" value="Common format" detail="Provider fields mapped before gateway use" />
+          <DashboardMetric label="Provider types" value={`${new Set(normalizedMetadata.map((metadata) => metadata.provider.type)).size}`} detail="LMS and learning-tool records share fields" />
+          <DashboardMetric label="Tagged resources" value={`${normalizedMetadata.filter((metadata) => metadata.tags.length > 0).length}`} detail="Normalized tag arrays" />
+        </dl>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {thirdPartyContentMetadataTraceEvidence.map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

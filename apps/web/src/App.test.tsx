@@ -66,7 +66,10 @@ import {
   courseContentProviderTraceEvidence,
   learningContentGatewayTraceEvidence,
   normalizedLearningContentGateway,
-  portalImplementationDetailTraceEvidence
+  normalizeThirdPartyContentMetadata,
+  normalizedThirdPartyContentMetadata,
+  portalImplementationDetailTraceEvidence,
+  thirdPartyContentMetadataTraceEvidence
 } from "./data/learningContentGateway";
 import { canonicalObservableDomains, isCanonicalEventType } from "./events/canonicalEvents";
 import { createNightOwlQueryClient } from "./queryClient";
@@ -783,6 +786,61 @@ describe("App", () => {
     expect(shieldingEvidence.getByText(/learners see course materials, progress, and actions without provider keys/i)).toBeInTheDocument();
     expect(shieldingEvidence.getByText("REQ-075:provider-neutral-portal")).toBeInTheDocument();
     expect(shieldingEvidence.getByText("REQ-075:internal-details-hidden")).toBeInTheDocument();
+  });
+
+  it("normalizes third-party content metadata into a common format for REQ-078", async () => {
+    expect(thirdPartyContentMetadataTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-078:common-content-metadata",
+      "REQ-078:third-party-content-metadata-normalized"
+    ]);
+    expect(thirdPartyContentMetadataTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    const normalizedToolMetadata = normalizeThirdPartyContentMetadata({
+      providerResourceKey: "tool-resource:cloud-security-lab:incident-scenario",
+      title: "Incident response scenario",
+      resourceType: "Practice",
+      launchUrl: "https://tools.example/resource/incident-scenario",
+      providerModifiedAt: "2026-05-20T16:00:00Z",
+      providerTags: ["incident-response", "security"],
+      source: {
+        providerId: "third-party-tools",
+        providerName: "Cloud Security Lab Tool",
+        providerType: "Learning tool",
+        providerCourseKey: "tool-course:cloud-security-lab:D320"
+      }
+    });
+
+    expect(normalizedToolMetadata).toEqual({
+      contentId: "third-party-tools:tool-resource:cloud-security-lab:incident-scenario",
+      provider: {
+        id: "third-party-tools",
+        name: "Cloud Security Lab Tool",
+        type: "Learning tool"
+      },
+      providerCourseKey: "tool-course:cloud-security-lab:D320",
+      providerResourceKey: "tool-resource:cloud-security-lab:incident-scenario",
+      title: "Incident response scenario",
+      type: "Practice",
+      launchUrl: "https://tools.example/resource/incident-scenario",
+      lastModifiedAt: "2026-05-20T16:00:00Z",
+      tags: ["incident-response", "security"]
+    });
+    expect(normalizedThirdPartyContentMetadata).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ providerResourceKey: expect.stringMatching(/^block-v1:/), title: "Architecture resilience guide", type: "Reading" }),
+        expect.objectContaining({ providerResourceKey: expect.stringMatching(/^tool-resource:/), title: "Incident response scenario", type: "Practice" })
+      ])
+    );
+    expect(normalizedLearningContentGateway.getContentMetadata("tool-resource:cloud-security-lab:incident-scenario")).toEqual(normalizedToolMetadata);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /open managing cloud security/i }));
+    const metadataEvidence = within(await screen.findByRole("region", { name: /REQ-078 third-party content metadata normalization/i }));
+    expect(metadataEvidence.getByRole("heading", { name: /common content metadata/i })).toBeInTheDocument();
+    expect(metadataEvidence.getByText(/third-party content metadata is normalized into one content, provider, course key, resource key, title, type, launch, timestamp, and tag shape/i)).toBeInTheDocument();
+    expect(metadataEvidence.getByText("REQ-078:common-content-metadata")).toBeInTheDocument();
+    expect(metadataEvidence.getByText("REQ-078:third-party-content-metadata-normalized")).toBeInTheDocument();
   });
 
   it("renders the learning content gateway screen for REQ-076", async () => {
