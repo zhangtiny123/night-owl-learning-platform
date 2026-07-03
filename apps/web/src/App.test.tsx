@@ -47,6 +47,8 @@ import {
   competencyFirstProgressPolicy,
   contentEffectivenessMetrics,
   contentEffectivenessTraceEvidence,
+  courseContentMappingVersions,
+  courseContentMappingVersionTraceEvidence,
   courseVisibilityTraceEvidence,
   courseWorkspaceTraceEvidence,
   courseProgramCompletionTraceEvidence,
@@ -2055,6 +2057,44 @@ describe("App", () => {
     expect(assessmentMappingAdmin.getByText("2 of 2 assessments mapped")).toBeInTheDocument();
     expect(assessmentMappingAdmin.queryByText(/Architecture tradeoffs: No competencies mapped/i)).not.toBeInTheDocument();
     expect(assessmentMappingAdmin.getAllByText(/Architecture tradeoffs: CLOUD-RES-001/i).length).toBeGreaterThan(0);
+  });
+
+  it("lets admins version course-content mappings for REQ-164", async () => {
+    expect(courseContentMappingVersionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-164:mapping-version-catalog",
+      "REQ-164:mapping-version-publication",
+      "REQ-164:mapping-version-validation"
+    ]);
+    expect(courseContentMappingVersionTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(courseContentMappingVersions.some((version) => version.status === "Draft" && version.mappingEntries.length > 0)).toBe(true);
+    expect(courseContentMappingVersions.every((version) => version.trace === "REQ-164:course-content-mapping-version")).toBe(true);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    const mappingVersionAdmin = within(await screen.findByRole("region", { name: /REQ-164 course-content mapping version admin/i }));
+    expect(mappingVersionAdmin.getByRole("heading", { name: /course-content mapping versions/i })).toBeInTheDocument();
+    expect(mappingVersionAdmin.getAllByText("mapping-2026.07").length).toBeGreaterThan(0);
+    expect(mappingVersionAdmin.getByText("mapping-2026.08-draft")).toBeInTheDocument();
+    expect(mappingVersionAdmin.getByText("Cost, reliability, and operations tradeoffs: CLOUD-SVC-002")).toBeInTheDocument();
+    expect(mappingVersionAdmin.getAllByText("REQ-164:course-content-mapping-version").length).toBeGreaterThan(0);
+    expect(mappingVersionAdmin.getByText("REQ-164:mapping-version-catalog")).toBeInTheDocument();
+    expect(mappingVersionAdmin.getByText("REQ-164:mapping-version-publication")).toBeInTheDocument();
+    expect(mappingVersionAdmin.getByText("REQ-164:mapping-version-validation")).toBeInTheDocument();
+
+    const form = within(mappingVersionAdmin.getByRole("region", { name: /REQ-164 course-content mapping version form/i }));
+    fireEvent.change(form.getByLabelText(/mapping entries/i), { target: { value: "" } });
+    fireEvent.click(form.getByRole("button", { name: /publish mapping version/i }));
+    expect(form.getByText(/at least one content-to-competency mapping entry is required/i)).toBeInTheDocument();
+
+    fireEvent.change(form.getByLabelText(/mapping entries/i), {
+      target: {
+        value: "Managed service decision patterns | block-v1:WGU+D338+2026_T2+type@video+block@service-video | CLOUD-SVC-002"
+      }
+    });
+    fireEvent.click(form.getByRole("button", { name: /publish mapping version/i }));
+    expect(mappingVersionAdmin.getAllByText("mapping-2026.08").length).toBeGreaterThan(0);
+    expect(mappingVersionAdmin.getAllByText("Published").length).toBeGreaterThan(1);
+    expect(mappingVersionAdmin.getAllByText("Managed service decision patterns: CLOUD-SVC-002").length).toBeGreaterThan(0);
   });
 
   it("lets admins view content effectiveness metrics for REQ-163", async () => {

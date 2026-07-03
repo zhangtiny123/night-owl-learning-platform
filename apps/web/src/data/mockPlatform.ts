@@ -3899,6 +3899,121 @@ export const contentEffectivenessTraceEvidence = [
   }
 ];
 
+export type CourseContentMappingVersionStatus =
+  | "Published"
+  | "Draft"
+  | "Archived";
+
+export type CourseContentMappingVersion = {
+  id: string;
+  course: string;
+  provider: string;
+  version: string;
+  status: CourseContentMappingVersionStatus;
+  effectiveFrom: string;
+  createdBy: string;
+  approvedBy?: string;
+  changeSummary: string;
+  mappingEntries: {
+    contentItem: string;
+    contentKey: string;
+    competencyCodes: string[];
+  }[];
+  trace: "REQ-164:course-content-mapping-version";
+};
+
+export const courseContentMappingVersions: CourseContentMappingVersion[] = [
+  {
+    id: "ccmv-cloud-2026-07",
+    course: "Cloud Architecture",
+    provider: "Open edX",
+    version: "mapping-2026.07",
+    status: "Published",
+    effectiveFrom: "July 1, 2026",
+    createdBy: "Riley Chen",
+    approvedBy: "Academic operations",
+    changeSummary: "Baseline production mapping for Cloud Architecture course content.",
+    mappingEntries: [
+      {
+        contentItem: "Architecture resilience guide",
+        contentKey: "block-v1:WGU+D338+2026_T2+type@html+block@resilience-reading",
+        competencyCodes: ["CLOUD-RES-001"]
+      },
+      {
+        contentItem: "Architecture assessment rubric",
+        contentKey: "block-v1:WGU+D338+2026_T2+type@html+block@architecture-rubric",
+        competencyCodes: ["CLOUD-RES-001", "CLOUD-SVC-002"]
+      }
+    ],
+    trace: "REQ-164:course-content-mapping-version"
+  },
+  {
+    id: "ccmv-cloud-2026-08-draft",
+    course: "Cloud Architecture",
+    provider: "Open edX",
+    version: "mapping-2026.08-draft",
+    status: "Draft",
+    effectiveFrom: "August 1, 2026",
+    createdBy: "Riley Chen",
+    changeSummary: "Adds managed-service tradeoff content to the course-content competency map.",
+    mappingEntries: [
+      {
+        contentItem: "Managed service decision patterns",
+        contentKey: "block-v1:WGU+D338+2026_T2+type@video+block@service-video",
+        competencyCodes: ["CLOUD-SVC-002"]
+      },
+      {
+        contentItem: "Cost, reliability, and operations tradeoffs",
+        contentKey: "unit:service-tradeoffs",
+        competencyCodes: ["CLOUD-SVC-002"]
+      }
+    ],
+    trace: "REQ-164:course-content-mapping-version"
+  },
+  {
+    id: "ccmv-security-2026-07",
+    course: "Managing Cloud Security",
+    provider: "Third-party labs",
+    version: "mapping-2026.07",
+    status: "Published",
+    effectiveFrom: "July 1, 2026",
+    createdBy: "Miguel Torres",
+    approvedBy: "Academic operations",
+    changeSummary: "Published third-party lab mappings for security scenario resources.",
+    mappingEntries: [
+      {
+        contentItem: "Identity and access control guide",
+        contentKey: "tool-resource:cloud-security-lab:iam-reading",
+        competencyCodes: ["SEC-IAM-003"]
+      },
+      {
+        contentItem: "Incident response scenario",
+        contentKey: "tool-resource:cloud-security-lab:incident-scenario",
+        competencyCodes: ["SEC-IR-004"]
+      }
+    ],
+    trace: "REQ-164:course-content-mapping-version"
+  }
+];
+
+export const courseContentMappingVersionTraceEvidence = [
+  {
+    capability: "Versioned course-content mappings",
+    evidence: "Admin workspace lists course-content mapping versions by course, provider, version, effective date, author, approval, status, and mapped content entries.",
+    trace: "REQ-164:mapping-version-catalog"
+  },
+  {
+    capability: "Mapping version publication",
+    evidence: "Administrators can publish a new course-content mapping version from mapped draft entries without overwriting prior published versions.",
+    trace: "REQ-164:mapping-version-publication"
+  },
+  {
+    capability: "Version validation",
+    evidence: "The admin versioning workflow blocks publishing a course-content mapping version until at least one content-to-competency entry is present.",
+    trace: "REQ-164:mapping-version-validation"
+  }
+];
+
 export const supportKnowledgeResults = [
   {
     title: "Cloud Architecture performance assessment guide",

@@ -108,6 +108,7 @@ import {
   degreePlanGroupingTraceEvidence,
   type AssessmentSubmission,
   type CompetencyDefinition,
+  type CourseContentMappingVersion,
   type DegreePlanStatus,
   type InstructorRecommendation,
   assessments,
@@ -120,6 +121,8 @@ import {
   competencyFirstProgressPolicy,
   contentEffectivenessMetrics,
   contentEffectivenessTraceEvidence,
+  courseContentMappingVersions,
+  courseContentMappingVersionTraceEvidence,
   courseVisibilityTraceEvidence,
   courseWorkspaceTraceEvidence,
   courseProgramCompletionTraceEvidence,
@@ -6613,6 +6616,239 @@ function AssessmentCompetencyMappingPanel() {
   );
 }
 
+function serializeMappingEntries(version: CourseContentMappingVersion) {
+  return version.mappingEntries
+    .map((entry) => `${entry.contentItem} | ${entry.contentKey} | ${entry.competencyCodes.join(", ")}`)
+    .join("\n");
+}
+
+function parseMappingEntryLines(rawEntries: string) {
+  return rawEntries
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [contentItem = "", contentKey = "", competencyCodes = ""] = line.split("|").map((part) => part.trim());
+
+      return {
+        contentItem,
+        contentKey,
+        competencyCodes: competencyCodes
+          .split(",")
+          .map((code) => code.trim())
+          .filter(Boolean)
+      };
+    })
+    .filter((entry) => entry.contentItem.length > 0 && entry.contentKey.length > 0 && entry.competencyCodes.length > 0);
+}
+
+function CourseContentMappingVersionPanel() {
+  const [versions, setVersions] = useState<CourseContentMappingVersion[]>(courseContentMappingVersions);
+  const [sourceVersionId, setSourceVersionId] = useState(courseContentMappingVersions.find((version) => version.status === "Draft")?.id ?? courseContentMappingVersions[0]?.id ?? "");
+  const sourceVersion = versions.find((version) => version.id === sourceVersionId) ?? versions[0];
+  const [newVersion, setNewVersion] = useState("mapping-2026.08");
+  const [effectiveFrom, setEffectiveFrom] = useState("August 1, 2026");
+  const [changeSummary, setChangeSummary] = useState(sourceVersion?.changeSummary ?? "");
+  const [mappingEntryText, setMappingEntryText] = useState(sourceVersion ? serializeMappingEntries(sourceVersion) : "");
+  const [versionError, setVersionError] = useState("");
+  const publishedCount = versions.filter((version) => version.status === "Published").length;
+  const draftCount = versions.filter((version) => version.status === "Draft").length;
+
+  function selectSourceVersion(versionId: string) {
+    const nextVersion = versions.find((version) => version.id === versionId);
+    if (!nextVersion) {
+      return;
+    }
+
+    setSourceVersionId(nextVersion.id);
+    setChangeSummary(nextVersion.changeSummary);
+    setMappingEntryText(serializeMappingEntries(nextVersion));
+    setVersionError("");
+  }
+
+  function publishVersion() {
+    if (!sourceVersion) {
+      return;
+    }
+
+    const mappingEntries = parseMappingEntryLines(mappingEntryText);
+    if (mappingEntries.length === 0) {
+      setVersionError("At least one content-to-competency mapping entry is required before publishing a version.");
+      return;
+    }
+
+    if (newVersion.trim().length === 0 || effectiveFrom.trim().length === 0 || changeSummary.trim().length === 0) {
+      setVersionError("Version, effective date, and change summary are required.");
+      return;
+    }
+
+    const publishedVersion: CourseContentMappingVersion = {
+      ...sourceVersion,
+      id: `${sourceVersion.id}-${versions.length + 1}`,
+      version: newVersion.trim(),
+      status: "Published",
+      effectiveFrom: effectiveFrom.trim(),
+      approvedBy: "Academic operations",
+      changeSummary: changeSummary.trim(),
+      mappingEntries,
+      trace: "REQ-164:course-content-mapping-version"
+    };
+
+    setVersions((currentVersions) => [...currentVersions, publishedVersion]);
+    setSourceVersionId(publishedVersion.id);
+    setVersionError("");
+  }
+
+  return (
+    <Panel aria-label="REQ-164 course-content mapping version admin">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">REQ-164</p>
+          <h2 className="mt-1 text-xl font-bold">Course-content mapping versions</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Administrators version course-content competency mappings so draft changes can be reviewed and published without replacing prior mapping history.
+          </p>
+        </div>
+        <Badge tone="info">{publishedCount} published versions</Badge>
+      </div>
+
+      <div className="mt-5 grid gap-4 md:grid-cols-4">
+        <DashboardMetric label="Mapping versions" value={`${versions.length}`} detail="Tracked course-content maps" />
+        <DashboardMetric label="Published" value={`${publishedCount}`} detail="Available for learner analytics" />
+        <DashboardMetric label="Drafts" value={`${draftCount}`} detail="Awaiting admin publication" />
+        <DashboardMetric label="Mapped entries" value={`${versions.reduce((total, version) => total + version.mappingEntries.length, 0)}`} detail="Content-to-competency links" />
+      </div>
+
+      <div className="mt-5 grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
+        <section className="overflow-x-auto" aria-label="REQ-164 course-content mapping version catalog">
+          <table className="w-full min-w-[980px] text-left text-sm">
+            <thead className="border-b border-border text-muted-foreground">
+              <tr>
+                <th className="py-3 pr-4 font-semibold">Course</th>
+                <th className="py-3 pr-4 font-semibold">Version</th>
+                <th className="py-3 pr-4 font-semibold">Governance</th>
+                <th className="py-3 pr-4 font-semibold">Mappings</th>
+                <th className="py-3 pr-4 font-semibold">Status</th>
+                <th className="py-3 font-semibold">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {versions.map((version) => (
+                <tr key={version.id}>
+                  <td className="py-3 pr-4">
+                    <p className="font-semibold">{version.course}</p>
+                    <p className="text-muted-foreground">{version.provider}</p>
+                    <Badge className="mt-2" tone="neutral">{version.trace}</Badge>
+                  </td>
+                  <td className="py-3 pr-4">
+                    <p className="font-semibold">{version.version}</p>
+                    <p className="text-muted-foreground">Effective {version.effectiveFrom}</p>
+                  </td>
+                  <td className="py-3 pr-4">
+                    <p>Created by {version.createdBy}</p>
+                    <p className="text-muted-foreground">Approved by {version.approvedBy ?? "Pending approval"}</p>
+                    <p className="mt-1 text-muted-foreground">{version.changeSummary}</p>
+                  </td>
+                  <td className="py-3 pr-4">
+                    {version.mappingEntries.map((entry) => (
+                      <p key={`${version.id}-${entry.contentKey}`}>{entry.contentItem}: {entry.competencyCodes.join(", ")}</p>
+                    ))}
+                  </td>
+                  <td className="py-3 pr-4"><Badge tone={statusTone(version.status)}>{version.status}</Badge></td>
+                  <td className="py-3">
+                    <Button onClick={() => selectSourceVersion(version.id)} type="button" variant="secondary">
+                      <Pencil size={16} aria-hidden="true" />Use version
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="rounded-md border border-border p-4" aria-label="REQ-164 course-content mapping version form">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="font-semibold">Publish mapping version</h3>
+              <p className="mt-1 text-sm text-muted-foreground">Create a new immutable version from reviewed content-to-competency entries.</p>
+            </div>
+            {sourceVersion ? <Badge tone={statusTone(sourceVersion.status)}>{sourceVersion.status}</Badge> : null}
+          </div>
+
+          {versionError ? <Alert className="mt-4" tone="danger">{versionError}</Alert> : null}
+
+          <div className="mt-4 grid gap-3">
+            <label className="text-sm font-semibold">
+              Source mapping version
+              <select
+                aria-label="Source mapping version"
+                className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onChange={(event) => selectSourceVersion(event.target.value)}
+                value={sourceVersion?.id ?? ""}
+              >
+                {versions.map((version) => (
+                  <option key={version.id} value={version.id}>{version.course} - {version.version}</option>
+                ))}
+              </select>
+            </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-semibold">
+                New mapping version
+                <input
+                  aria-label="New mapping version"
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onChange={(event) => setNewVersion(event.target.value)}
+                  value={newVersion}
+                />
+              </label>
+              <label className="text-sm font-semibold">
+                Effective date
+                <input
+                  aria-label="Mapping effective date"
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onChange={(event) => setEffectiveFrom(event.target.value)}
+                  value={effectiveFrom}
+                />
+              </label>
+            </div>
+            <label className="text-sm font-semibold">
+              Change summary
+              <textarea
+                aria-label="Mapping change summary"
+                className="mt-1 min-h-20 w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onChange={(event) => setChangeSummary(event.target.value)}
+                value={changeSummary}
+              />
+            </label>
+            <label className="text-sm font-semibold">
+              Mapping entries
+              <textarea
+                aria-label="Mapping entries"
+                className="mt-1 min-h-32 w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onChange={(event) => setMappingEntryText(event.target.value)}
+                value={mappingEntryText}
+              />
+            </label>
+            <Button onClick={publishVersion} type="button">
+              <Save size={16} aria-hidden="true" />Publish mapping version
+            </Button>
+          </div>
+        </section>
+      </div>
+
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-164 trace evidence">
+        {courseContentMappingVersionTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
 function ContentEffectivenessMetricsPanel() {
   const [programFilter, setProgramFilter] = useState("All programs");
   const [statusFilter, setStatusFilter] = useState("All statuses");
@@ -6765,6 +7001,7 @@ function AdminWorkspace() {
       <CompetencyDefinitionAdminPanel />
       <LearningUnitCompetencyMappingPanel />
       <AssessmentCompetencyMappingPanel />
+      <CourseContentMappingVersionPanel />
       <ContentEffectivenessMetricsPanel />
       <AcademicReviewPanel />
       <PlatformMaintenanceTeamPanel />
