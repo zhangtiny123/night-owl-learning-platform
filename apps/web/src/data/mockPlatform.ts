@@ -2384,6 +2384,19 @@ export const structuredRubricScoringTraceEvidence = [
   }
 ];
 
+export const rubricDimensionScoringTraceEvidence = [
+  {
+    capability: "Rubric dimension scoring",
+    evidence: "Evaluator rubric review exposes each rubric dimension as a scoreable control with numeric bounds, competency mapping, status, and feedback.",
+    trace: "REQ-151:rubric-dimension-scoring"
+  },
+  {
+    capability: "Dimension score persistence",
+    evidence: "Saving a rubric dimension score updates the submission's dimension status, recalculates the total, and records assessment.rubric_scored audit evidence.",
+    trace: "REQ-151:dimension-score-persistence"
+  }
+];
+
 export const assessmentResultDeliveryTraceEvidence = [
   {
     capability: "Student evaluation result delivery",

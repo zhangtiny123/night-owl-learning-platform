@@ -170,6 +170,7 @@ import {
   recommendedLearningUnits,
   recommendedLearningUnitsTraceEvidence,
   revisionResubmissionTraceEvidence,
+  rubricDimensionScoringTraceEvidence,
   selfPacedAcceleration,
   selfEnrollmentPolicyTraceEvidence,
   submissionVersionTraceEvidence,
@@ -5077,13 +5078,13 @@ function EvaluatorWorkspace({
               <p className="mt-1 text-sm text-muted-foreground">Finalize only after every rubric criterion has a score, feedback, competency mapping, and audit trail entry.</p>
             </div>
           </div>
-          <div className="mt-5 space-y-4">
+          <section className="mt-5 space-y-4" aria-label="REQ-151 rubric dimension scoring">
             {activeSubmission.rubricCriteria.map((criterion) => (
               <fieldset className="rounded-md border border-border p-4" key={criterion.id}>
                 <legend className="px-1 font-semibold">{criterion.label}</legend>
                 <p className="mt-1 text-sm text-muted-foreground">Competency: {criterion.competency}</p>
                 <div className="mt-3 grid gap-3 md:grid-cols-[160px_1fr_auto] md:items-center">
-                  <label className="text-sm font-semibold" htmlFor={`${criterion.id}-score`}>Rubric score</label>
+                  <label className="text-sm font-semibold" htmlFor={`${criterion.id}-score`}>Rubric dimension score</label>
                   <input
                     className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     id={`${criterion.id}-score`}
@@ -5110,7 +5111,7 @@ function EvaluatorWorkspace({
                 />
               </fieldset>
             ))}
-          </div>
+          </section>
           <section className="mt-5 grid gap-4 lg:grid-cols-2" aria-label="Evaluator decision evidence">
             <div className="rounded-md border border-border p-4">
               <h3 className="font-semibold">Competency evidence updates</h3>
@@ -5139,6 +5140,21 @@ function EvaluatorWorkspace({
             </p>
             <div className="mt-3 grid gap-3 md:grid-cols-2">
               {structuredRubricScoringTraceEvidence.map((item) => (
+                <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+                  <p className="font-semibold">{item.capability}</p>
+                  <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+                  <Badge tone="info">{item.trace}</Badge>
+                </div>
+              ))}
+            </div>
+          </section>
+          <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-151 rubric dimension scoring trace evidence">
+            <h3 className="font-semibold">Rubric dimension scoring</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Evaluators can score each rubric dimension independently while preserving competency mapping, feedback, and audit evidence.
+            </p>
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
+              {rubricDimensionScoringTraceEvidence.map((item) => (
                 <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
                   <p className="font-semibold">{item.capability}</p>
                   <p className="mt-1 text-muted-foreground">{item.evidence}</p>

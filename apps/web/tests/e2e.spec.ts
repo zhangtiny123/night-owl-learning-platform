@@ -833,9 +833,13 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(page.getByText("Rubric decision", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: /evaluator decision evidence/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-113 structured rubric scoring trace evidence/i })).toBeVisible();
+  await expect(page.getByRole("region", { exact: true, name: "REQ-151 rubric dimension scoring" })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-151 rubric dimension scoring trace evidence/i })).toBeVisible();
   await expect(page.getByText("REQ-113:structured-rubric-score")).toBeVisible();
+  await expect(page.getByText("REQ-151:rubric-dimension-scoring")).toBeVisible();
+  await expect(page.getByText("REQ-151:dimension-score-persistence")).toBeVisible();
   await expect(page.getByText(/Current structured score: 8\/12 across 3 rubric criteria/i)).toBeVisible();
-  await page.getByLabel(/rubric score/i).nth(2).fill("4");
+  await page.getByLabel(/rubric dimension score/i).nth(2).fill("4");
   await expect(page.getByText(/Current structured score: 10\/12 across 3 rubric criteria/i)).toBeVisible();
   await expect(page.getByText("assessment.rubric_scored", { exact: true })).toBeVisible();
   await page.getByLabel(/assessment type/i).selectOption("Performance");

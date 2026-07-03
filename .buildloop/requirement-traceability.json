@@ -370,6 +370,20 @@
       ]
     },
     {
+      "id": "REQ-151",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "evaluator can score rubric dimensions.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#rubricDimensionScoringTraceEvidence",
+        "apps/web/src/data/platformServerState.ts#scoreSubmissionRubric",
+        "apps/web/src/App.tsx#EvaluatorWorkspace",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-553",
       "category": "validation",
       "priority": "P1",

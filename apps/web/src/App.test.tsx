@@ -99,6 +99,7 @@ import {
   publicOpenEdxDiscussionEvidence,
   recommendedLearningUnits,
   recommendedLearningUnitsTraceEvidence,
+  rubricDimensionScoringTraceEvidence,
   objectiveAssessmentSchedulingEligibilityChecks,
   objectiveAssessmentSchedulingEligibilityTraceEvidence,
   objectiveAssessmentWorkflowSteps,
@@ -1822,12 +1823,16 @@ describe("App", () => {
     expect(screen.getByText(/performance tasks/i)).toBeInTheDocument();
     expect(screen.getByText("Rubric decision", { exact: true })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /evaluator decision evidence/i })).toBeInTheDocument();
-    expect(screen.getAllByLabelText(/rubric score/i)[0]).toHaveValue(3);
+    expect(screen.getByRole("region", { name: (name) => name === "REQ-151 rubric dimension scoring" })).toBeInTheDocument();
+    expect(screen.getAllByLabelText(/rubric dimension score/i)[0]).toHaveValue(3);
     expect(screen.getAllByLabelText(/rubric feedback/i)[0]).toHaveValue("The design includes multi-zone redundancy and recovery targets.");
     expect(screen.getByRole("region", { name: /REQ-113 structured rubric scoring trace evidence/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-151 rubric dimension scoring trace evidence/i })).toBeInTheDocument();
     expect(screen.getByText(/Current structured score: 8\/12 across 3 rubric criteria/i)).toBeInTheDocument();
     expect(screen.getByText("REQ-113:structured-rubric-score")).toBeInTheDocument();
-    fireEvent.change(screen.getAllByLabelText(/rubric score/i)[2], { target: { value: "4" } });
+    expect(screen.getByText("REQ-151:rubric-dimension-scoring")).toBeInTheDocument();
+    expect(screen.getByText("REQ-151:dimension-score-persistence")).toBeInTheDocument();
+    fireEvent.change(screen.getAllByLabelText(/rubric dimension score/i)[2], { target: { value: "4" } });
     expect(await screen.findByText(/Current structured score: 10\/12 across 3 rubric criteria/i)).toBeInTheDocument();
     expect(screen.getByText(/Tradeoffs scored 4\/4 \(Exceeds\) through structured rubric review/i)).toBeInTheDocument();
     expect(screen.getAllByText(/assessment.rubric_scored/i).length).toBeGreaterThan(0);
@@ -1990,6 +1995,31 @@ describe("App", () => {
       maxScore: 4,
       status: "Exceeds",
       feedback: "Document tradeoffs scored 4/4 (Exceeds) through structured rubric review."
+    });
+    expect(submission?.auditTrail).toEqual(expect.arrayContaining(["assessment.rubric_scored"]));
+  });
+
+  it("lets evaluators score rubric dimensions for REQ-151", async () => {
+    expect(rubricDimensionScoringTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-151:rubric-dimension-scoring",
+      "REQ-151:dimension-score-persistence"
+    ]);
+
+    const state = await scoreSubmissionRubric({
+      criterionId: "managed-services",
+      score: 1,
+      submissionId: "SUB-1042"
+    });
+    const submission = state.submissions.find((record) => record.id === "SUB-1042");
+    const scoredDimension = submission?.rubricCriteria.find((criterion) => criterion.id === "managed-services");
+
+    expect(scoredDimension).toMatchObject({
+      label: "Select managed services",
+      competency: "cloud.managed-services",
+      score: 1,
+      maxScore: 4,
+      status: "Not Evident",
+      feedback: "Select managed services scored 1/4 (Not Evident) through structured rubric review."
     });
     expect(submission?.auditTrail).toEqual(expect.arrayContaining(["assessment.rubric_scored"]));
   });
