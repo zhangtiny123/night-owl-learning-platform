@@ -10,6 +10,8 @@ import {
   academicReviewTraceEvidence,
   auditEvents,
   academicActionAuditEvidence,
+  auditComplianceControls,
+  auditComplianceTraceEvidence,
   adminAuditLogTraceEvidence,
   adminConsoleControlGroups,
   adminConsoleTraceEvidence,
@@ -2828,6 +2830,45 @@ describe("App", () => {
     expect(auditLogs.getByText("REQ-208:admin-audit-log-view")).toBeInTheDocument();
     expect(auditLogs.getByText("REQ-208:audit-event-traceability")).toBeInTheDocument();
     expect(auditLogs.getAllByText("REQ-211:admin-change-audit-log").length).toBeGreaterThan(0);
+  });
+
+  it("shows audit and compliance controls for REQ-222", async () => {
+    expect(auditComplianceControls.map((control) => control.trace)).toEqual([
+      "REQ-222:audit-control-coverage",
+      "REQ-222:compliance-review-readiness",
+      "REQ-222:retention-export-controls"
+    ]);
+    expect(auditComplianceTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-222:audit-control-coverage",
+      "REQ-222:compliance-review-readiness",
+      "REQ-222:retention-export-controls"
+    ]);
+    expect(auditComplianceControls.every((control) =>
+      control.area.length > 0 &&
+      control.owner.length > 0 &&
+      control.policy.length > 0 &&
+      control.lastReviewed.length > 0 &&
+      control.nextReview.length > 0
+    )).toBe(true);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: /audit compliance/i }));
+    await waitFor(() => expect(window.location.pathname).toBe("/admin/audit-compliance"));
+
+    const compliance = within(await screen.findByRole("region", { name: /REQ-222 audit and compliance/i }));
+    expect(compliance.getByRole("heading", { name: /^audit and compliance$/i })).toBeInTheDocument();
+    expect(compliance.getByText("Audit records sampled")).toBeInTheDocument();
+    expect(compliance.getByText(`${auditEvents.length}`)).toBeInTheDocument();
+    expect(compliance.getByText("7 years")).toBeInTheDocument();
+    expect(compliance.getByText("Canonical audit coverage")).toBeInTheDocument();
+    expect(compliance.getByText("Compliance review packet")).toBeInTheDocument();
+    expect(compliance.getAllByText("Retention and export controls").length).toBeGreaterThan(0);
+    expect(compliance.getByText("audit-event-contract-v1")).toBeInTheDocument();
+    expect(compliance.getByText("academic-compliance-review-v2")).toBeInTheDocument();
+    expect(compliance.getByText("academic-records-retention-v1")).toBeInTheDocument();
+    expect(compliance.getAllByText("REQ-222:audit-control-coverage").length).toBeGreaterThan(0);
+    expect(compliance.getAllByText("REQ-222:compliance-review-readiness").length).toBeGreaterThan(0);
+    expect(compliance.getAllByText("REQ-222:retention-export-controls").length).toBeGreaterThan(0);
   });
 
   it("lets admins trigger safe data re-sync for REQ-209", async () => {

@@ -64,6 +64,8 @@ import {
   academicReviewTraceEvidence,
   academicOperationsAdministrators,
   academicActionAuditEvidence,
+  auditComplianceControls,
+  auditComplianceTraceEvidence,
   adminAuditLogTraceEvidence,
   adminConsoleControlGroups,
   adminConsoleTraceEvidence,
@@ -390,6 +392,7 @@ const roleNavigation: Record<Role, NavItem[]> = {
     { label: "Curriculum Content", path: "/admin/curriculum-content", icon: Library, description: "Review content inventory and publishing governance" },
     { label: "Feature Flags", path: "/admin/feature-flags", icon: Flag, description: "Target cohorts, programs, roles, and environments" },
     { label: "Audit Logs", path: "/admin/audit-logs", icon: Activity, description: "Review administrator-visible canonical audit records" },
+    { label: "Audit Compliance", path: "/admin/audit-compliance", icon: ListChecks, description: "Review audit controls, retention, and compliance evidence" },
     { label: "Platform Health", path: "/admin/platform-health", icon: ShieldCheck, description: "Integrations, events, and audit trail" }
   ]
 };
@@ -431,7 +434,7 @@ const roleAssignments = [
 type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info";
 
 function statusTone(status: string): BadgeTone {
-  if (["Active", "Approved", "Available", "Completed", "Demonstrated", "Enabled", "Passed", "On track", "Published", "Ready", "Ready for Assessment", "Resolved"].includes(status)) return "success";
+  if (["Active", "Approved", "Available", "Completed", "Compliant", "Demonstrated", "Enabled", "Passed", "On track", "Published", "Ready", "Ready for Assessment", "Resolved"].includes(status)) return "success";
   if (["Blocked", "Denied", "Disabled", "Needs intervention", "Needs outreach", "Not Demonstrated", "Revision Needed", "Unavailable"].includes(status)) return "danger";
   if (["Appealed", "Assessment in Progress", "Attempted", "Draft", "In Review", "Needs Review", "Open", "Pending", "Planned", "Ready for Evaluation", "Review", "Scheduled", "Submitted", "Testing", "Under Review", "Watch"].includes(status)) return "warning";
   if (["Learning", "Not Started", "Waived"].includes(status)) return "neutral";
@@ -8404,6 +8407,7 @@ function AdminWorkspace({
         </div>
       </Panel>
       <AdminDataResyncPanel dataResyncRequests={dataResyncRequests} onRequestDataResync={onRequestDataResync} />
+      <AdminAuditCompliancePanel adminChangeLog={adminChangeLog} events={auditEvents} />
       <AdminAuditLogPanel adminChangeLog={adminChangeLog} events={auditEvents} />
       <Panel>
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -8606,6 +8610,82 @@ function AdminDataResyncPanel({
           </table>
         </div>
       ) : null}
+    </Panel>
+  );
+}
+
+function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog: AdminChangeLogRecord[]; events: AuditLogEvent[] }) {
+  const domains = Array.from(new Set(events.map((event) => event.domain)));
+  const latestAuditTime = events[0]?.time ?? "No audit events recorded";
+  const monitoredControls = auditComplianceControls.filter((control) => control.status !== "Compliant").length;
+
+  return (
+    <Panel aria-label="REQ-222 audit and compliance">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">Audit and compliance</p>
+          <h2 className="mt-1 text-xl font-bold">Audit and compliance</h2>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+            Compliance reviewers can confirm audit coverage, control ownership, retention policy, and export readiness from the administrator workspace.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Badge tone="info">{domains.length} audit domains</Badge>
+          <Badge tone="success">{adminChangeLog.length} governed changes</Badge>
+          <Badge tone={monitoredControls > 0 ? "warning" : "success"}>{monitoredControls} controls to monitor</Badge>
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-3 md:grid-cols-3">
+        <DashboardMetric label="Audit records sampled" value={`${events.length}`} detail={`Latest event: ${latestAuditTime}`} />
+        <DashboardMetric label="Admin change records" value={`${adminChangeLog.length}`} detail="Actor, reason, previous state, and new state retained" />
+        <DashboardMetric label="Retention policy" value="7 years" detail="Academic-records retention with scoped export controls" />
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-2" aria-label="REQ-222 audited domains">
+        {domains.map((domain) => (
+          <Badge key={domain} tone="info">{domain.replace("_", " ")}</Badge>
+        ))}
+      </div>
+
+      <div className="mt-5 overflow-x-auto">
+        <table className="w-full min-w-[880px] text-left text-sm">
+          <thead className="border-b border-border text-muted-foreground">
+            <tr>
+              <th className="py-3 pr-4 font-semibold">Control</th>
+              <th className="py-3 pr-4 font-semibold">Owner</th>
+              <th className="py-3 pr-4 font-semibold">Policy</th>
+              <th className="py-3 pr-4 font-semibold">Review window</th>
+              <th className="py-3 font-semibold">Status</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {auditComplianceControls.map((control) => (
+              <tr key={control.trace}>
+                <td className="py-3 pr-4">
+                  <p className="font-semibold">{control.area}</p>
+                  <p className="mt-1 text-muted-foreground">{control.evidence}</p>
+                  <Badge className="mt-2" tone="info">{control.trace}</Badge>
+                </td>
+                <td className="py-3 pr-4 text-muted-foreground">{control.owner}</td>
+                <td className="py-3 pr-4 text-muted-foreground">{control.policy}</td>
+                <td className="py-3 pr-4 text-muted-foreground">{control.lastReviewed} to {control.nextReview}</td>
+                <td className="py-3"><Badge tone={statusTone(control.status)}>{control.status}</Badge></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-222 trace evidence">
+        {auditComplianceTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
     </Panel>
   );
 }

@@ -4435,6 +4435,70 @@ export const adminAuditLogTraceEvidence = [
   }
 ];
 
+export type AuditComplianceControlStatus = "Compliant" | "Monitor" | "Review";
+
+export type AuditComplianceControl = {
+  area: string;
+  owner: string;
+  status: AuditComplianceControlStatus;
+  evidence: string;
+  policy: string;
+  lastReviewed: string;
+  nextReview: string;
+  trace: "REQ-222:audit-control-coverage" | "REQ-222:compliance-review-readiness" | "REQ-222:retention-export-controls";
+};
+
+export const auditComplianceControls: AuditComplianceControl[] = [
+  {
+    area: "Canonical audit coverage",
+    owner: "Platform operations",
+    status: "Compliant",
+    evidence: "Academic, assessment, mentor, learning, integration, and admin workflows emit canonical audit records with actor, subject, timestamp, domain, and event name.",
+    policy: "audit-event-contract-v1",
+    lastReviewed: "July 1, 2026",
+    nextReview: "August 1, 2026",
+    trace: "REQ-222:audit-control-coverage"
+  },
+  {
+    area: "Compliance review packet",
+    owner: "Academic compliance",
+    status: "Monitor",
+    evidence: "Audit logs, admin change records, degree-plan ledger entries, and integration health evidence are visible from administrator workflows for review sampling.",
+    policy: "academic-compliance-review-v2",
+    lastReviewed: "June 28, 2026",
+    nextReview: "July 15, 2026",
+    trace: "REQ-222:compliance-review-readiness"
+  },
+  {
+    area: "Retention and export controls",
+    owner: "Security and records",
+    status: "Compliant",
+    evidence: "Audit records are retained under the academic-records retention policy and prepared for scoped export without exposing learner PII beyond governed subjects.",
+    policy: "academic-records-retention-v1",
+    lastReviewed: "June 25, 2026",
+    nextReview: "July 25, 2026",
+    trace: "REQ-222:retention-export-controls"
+  }
+];
+
+export const auditComplianceTraceEvidence = [
+  {
+    capability: "Audit control coverage",
+    evidence: "The compliance screen aggregates canonical audit domains, admin change records, and trace badges so reviewers can confirm audit coverage across governed workflows.",
+    trace: "REQ-222:audit-control-coverage"
+  },
+  {
+    capability: "Compliance review readiness",
+    evidence: "Reviewers can see owners, review dates, control status, policy references, and evidence summaries for audit and compliance checks.",
+    trace: "REQ-222:compliance-review-readiness"
+  },
+  {
+    capability: "Retention and export controls",
+    evidence: "The screen states retention policy and scoped export controls while preserving safe audit subjects instead of exposing secrets or sensitive payloads.",
+    trace: "REQ-222:retention-export-controls"
+  }
+];
+
 export type DataResyncTargetType = "student" | "course" | "assessment";
 
 export type DataResyncTarget = {
