@@ -141,6 +141,9 @@ import {
   studentNotificationDeliveries,
   studentNotificationDeliveryTraceEvidence,
   studentDashboardTraceEvidence,
+  studentNextActionRecommendations,
+  studentPaceRecommendationTraceEvidence,
+  studentPaceSummary,
   studentVisibleMentorNoteTraceEvidence,
   studentJourneyObservability,
   submissionVersionTraceEvidence,
@@ -383,6 +386,19 @@ describe("App", () => {
     expect(resumeActivity.getByText(lastActivityResume.lastActivityAt)).toBeInTheDocument();
     expect(resumeActivity.getByText(/REQ-070:last-activity-context/i)).toBeInTheDocument();
     expect(resumeActivity.getByText(/REQ-070:resume-action/i)).toBeInTheDocument();
+    const paceRecommendations = within(screen.getByRole("region", { name: /REQ-197 pace and next-action recommendations/i }));
+    expect(paceRecommendations.getByRole("heading", { name: /pace and next actions/i })).toBeInTheDocument();
+    expect(paceRecommendations.getByText("Term pace")).toBeInTheDocument();
+    expect(paceRecommendations.getAllByText("On pace").length).toBeGreaterThan(0);
+    expect(paceRecommendations.getByText("7 CUs in reach")).toBeInTheDocument();
+    expect(paceRecommendations.getByText("1 blocker")).toBeInTheDocument();
+    expect(paceRecommendations.getByText("Submit Cloud Architecture evidence")).toBeInTheDocument();
+    expect(paceRecommendations.getByText(/Performance assessment artifacts are ready for evaluator review/i)).toBeInTheDocument();
+    expect(paceRecommendations.getByText("Finish Linux service readiness")).toBeInTheDocument();
+    expect(paceRecommendations.getByText(/Clears the downstream security course blocker/i)).toBeInTheDocument();
+    expect(paceRecommendations.getByText("Preview security context after blocker work")).toBeInTheDocument();
+    expect(paceRecommendations.getByText("REQ-197:pace-recommendations")).toBeInTheDocument();
+    expect(paceRecommendations.getByText("REQ-197:next-action-recommendations")).toBeInTheDocument();
     const learningRecommendations = within(screen.getByRole("region", { name: /REQ-071 recommended learning units/i }));
     expect(learningRecommendations.getByRole("heading", { name: /recommended learning units/i })).toBeInTheDocument();
     expect(learningRecommendations.getByText(/recommendations prioritize learning units by competency gaps and assessment readiness/i)).toBeInTheDocument();
@@ -537,6 +553,34 @@ describe("App", () => {
       "REQ-071:assessment-readiness-recommendations",
       "REQ-071:learning-unit-actions"
     ]);
+  });
+
+  it("renders student pace and next-action recommendations for REQ-197", () => {
+    expect(studentPaceSummary.map((item) => item.trace)).toEqual([
+      "REQ-197:pace-recommendations",
+      "REQ-197:pace-recommendations",
+      "REQ-197:pace-recommendations"
+    ]);
+    expect(studentNextActionRecommendations.map((item) => item.priority)).toEqual(["Now", "Next", "Later"]);
+    expect(studentNextActionRecommendations.every((item) => item.rationale.length > 0 && item.outcome.length > 0 && item.targetPath.startsWith("/student/courses/"))).toBe(true);
+    expect(studentPaceRecommendationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-197:pace-recommendations",
+      "REQ-197:next-action-recommendations"
+    ]);
+    expect(studentPaceRecommendationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const recommendations = within(screen.getByRole("region", { name: /REQ-197 pace and next-action recommendations/i }));
+    expect(recommendations.getByRole("heading", { name: /pace and next actions/i })).toBeInTheDocument();
+    expect(recommendations.getByText(/54% of the term elapsed/i)).toBeInTheDocument();
+    expect(recommendations.getByText(/Managing Cloud Security is at risk/i)).toBeInTheDocument();
+    expect(recommendations.getByText("Submit Cloud Architecture evidence")).toBeInTheDocument();
+    expect(recommendations.getByText("Finish Linux service readiness")).toBeInTheDocument();
+    expect(recommendations.getByText("Preview security context after blocker work")).toBeInTheDocument();
+    expect(recommendations.getByRole("button", { name: /start recommended cloud action/i })).toBeInTheDocument();
+    expect(recommendations.getByText("Pace visibility")).toBeInTheDocument();
+    expect(recommendations.getByText("Next-action recommendations")).toBeInTheDocument();
   });
 
   it("renders analytics and progress intelligence for REQ-193", () => {

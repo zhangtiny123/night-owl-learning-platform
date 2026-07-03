@@ -569,6 +569,99 @@ export const studentDashboardTraceEvidence = [
   }
 ];
 
+export type StudentPaceSummary = {
+  label: string;
+  value: string;
+  detail: string;
+  status: "On pace" | "Watch" | "Needs intervention";
+  trace: "REQ-197:pace-recommendations";
+};
+
+export type StudentNextActionRecommendation = {
+  id: string;
+  title: string;
+  course: string;
+  rationale: string;
+  outcome: string;
+  actionLabel: string;
+  targetPath: string;
+  priority: "Now" | "Next" | "Later";
+  trace: "REQ-197:next-action-recommendations";
+};
+
+export const studentPaceSummary: StudentPaceSummary[] = [
+  {
+    label: "Term pace",
+    value: "On pace",
+    detail: "54% of the term elapsed with 7 active CUs positioned for completion this term.",
+    status: "On pace",
+    trace: "REQ-197:pace-recommendations"
+  },
+  {
+    label: "Completion target",
+    value: "7 CUs in reach",
+    detail: "Cloud Architecture and Linux Foundations can move the student from 3 to 10 completed CUs after accepted evidence.",
+    status: "On pace",
+    trace: "REQ-197:pace-recommendations"
+  },
+  {
+    label: "Pace risk",
+    value: "1 blocker",
+    detail: "Managing Cloud Security is at risk until Linux prerequisite evidence is demonstrated.",
+    status: "Needs intervention",
+    trace: "REQ-197:pace-recommendations"
+  }
+];
+
+export const studentNextActionRecommendations: StudentNextActionRecommendation[] = [
+  {
+    id: "submit-cloud-architecture-evidence",
+    title: "Submit Cloud Architecture evidence",
+    course: "Cloud Architecture",
+    rationale: "Performance assessment artifacts are ready for evaluator review and can complete 4 CUs.",
+    outcome: "Keeps current-term completion pace on track and prepares the acceleration decision.",
+    actionLabel: "Start recommended Cloud action",
+    targetPath: "/student/courses/cloud-architecture",
+    priority: "Now",
+    trace: "REQ-197:next-action-recommendations"
+  },
+  {
+    id: "finish-linux-readiness",
+    title: "Finish Linux service readiness",
+    course: "Linux Foundations",
+    rationale: "Service configuration evidence is the prerequisite blocker for Managing Cloud Security.",
+    outcome: "Clears the downstream security course blocker and preserves the next 3-CU completion path.",
+    actionLabel: "Start recommended Linux action",
+    targetPath: "/student/courses/linux-foundations",
+    priority: "Next",
+    trace: "REQ-197:next-action-recommendations"
+  },
+  {
+    id: "review-security-preview",
+    title: "Preview security context after blocker work",
+    course: "Managing Cloud Security",
+    rationale: "Security work should stay preview-only until Linux evidence is accepted.",
+    outcome: "Avoids wasted effort while still showing the next course that opens after prerequisite clearance.",
+    actionLabel: "Preview recommended Security action",
+    targetPath: "/student/courses/security",
+    priority: "Later",
+    trace: "REQ-197:next-action-recommendations"
+  }
+];
+
+export const studentPaceRecommendationTraceEvidence = [
+  {
+    capability: "Pace visibility",
+    evidence: "Student dashboard shows term pace, reachable competency units, and blocker risk using learner-facing progress language.",
+    trace: "REQ-197:pace-recommendations"
+  },
+  {
+    capability: "Next-action recommendations",
+    evidence: "Student dashboard recommends prioritized next actions with course context, rationale, expected outcome, and direct course-workspace actions.",
+    trace: "REQ-197:next-action-recommendations"
+  }
+];
+
 export const studentDashboardPersonalizationTraceEvidence = [
   {
     capability: "Role and program context",
