@@ -72,8 +72,23 @@ export type DegreePlanChangeRecord = {
   newState: DegreePlanStateSnapshot;
 };
 
+export type AdminChangeStateSnapshot = Record<string, string>;
+
+export type AdminChangeLogRecord = {
+  id: string;
+  action: CanonicalEventType;
+  actor: string;
+  timestamp: string;
+  reason: string;
+  subject: string;
+  previousState: AdminChangeStateSnapshot;
+  newState: AdminChangeStateSnapshot;
+  trace: "REQ-211:admin-change-audit-log";
+};
+
 export type PlatformServerState = {
   accelerationRequests: AccelerationRequest[];
+  adminChangeLog: AdminChangeLogRecord[];
   auditEvents: AuditLogEvent[];
   canonicalEvents: CanonicalEvent[];
   dataResyncRequests: DataResyncRequestRecord[];
@@ -222,6 +237,7 @@ const seedDegreePlanChanges: DegreePlanChangeRecord[] = [
 
 const initialPlatformServerState: PlatformServerState = {
   accelerationRequests: [],
+  adminChangeLog: [],
   auditEvents,
   canonicalEvents,
   dataResyncRequests: [],
@@ -238,6 +254,11 @@ let serverState = clonePlatformServerState(initialPlatformServerState);
 function clonePlatformServerState(state: PlatformServerState): PlatformServerState {
   return {
     accelerationRequests: state.accelerationRequests.map((request) => ({ ...request })),
+    adminChangeLog: state.adminChangeLog.map((change) => ({
+      ...change,
+      previousState: { ...change.previousState },
+      newState: { ...change.newState }
+    })),
     auditEvents: state.auditEvents.map((event) => ({ ...event })),
     canonicalEvents: state.canonicalEvents.map((event) => ({ ...event })),
     dataResyncRequests: state.dataResyncRequests.map((request) => ({ ...request })),
@@ -597,6 +618,8 @@ export async function requestDataResync(input: DataResyncRequestInput) {
   }
 
   const requestedAt = new Date().toISOString();
+  const subject = `${validation.target.targetType}:${validation.target.id}`;
+  const reason = `Administrator requested scoped re-sync for ${validation.target.label} after target validation.`;
   const request: DataResyncRequestRecord = {
     ...validation.target,
     actor: "admin:Jordan Smith",
@@ -608,7 +631,7 @@ export async function requestDataResync(input: DataResyncRequestInput) {
   const event = createCanonicalEvent({
     eventType: "integration.data_resync_requested",
     actorId: request.actor,
-    subjectId: `${request.targetType}:${request.id}`,
+    subjectId: subject,
     timestamp: requestedAt,
     sourceService: "night-owl-web",
     correlationId: `admin-resync-${request.targetType}-${request.id}-${Date.parse(requestedAt)}`,
@@ -617,9 +640,29 @@ export async function requestDataResync(input: DataResyncRequestInput) {
       target_type: request.targetType
     }
   });
+  const adminChange: AdminChangeLogRecord = {
+    id: `admin-change-${request.targetType}-${request.id}-${Date.parse(requestedAt)}`,
+    action: "integration.data_resync_requested",
+    actor: request.actor,
+    timestamp: requestedAt,
+    reason,
+    subject,
+    previousState: {
+      sourceSystem: request.sourceSystem,
+      syncStatus: "No queued admin re-sync",
+      targetType: request.targetType
+    },
+    newState: {
+      sourceSystem: request.sourceSystem,
+      syncStatus: request.status,
+      targetType: request.targetType
+    },
+    trace: "REQ-211:admin-change-audit-log"
+  };
 
   serverState = {
     ...serverState,
+    adminChangeLog: [adminChange, ...serverState.adminChangeLog],
     auditEvents: [canonicalEventToAuditLog(event), ...serverState.auditEvents],
     canonicalEvents: [event, ...serverState.canonicalEvents],
     dataResyncRequests: [request, ...serverState.dataResyncRequests]
@@ -1591,5 +1634,13 @@ export const degreePlanChangeLedgerTraceEvidence = [
     capability: "Degree-plan change ledger",
     evidence: "Every degree-plan mutation writes a ledger record with actor, timestamp, reason, previous state, and new state.",
     trace: "REQ-054:degree-plan-change-ledger"
+  }
+];
+
+export const adminChangeLogTraceEvidence = [
+  {
+    capability: "Admin change audit log",
+    evidence: "Administrator mutations write audit records with actor, timestamp, reason, previous state, and new state.",
+    trace: "REQ-211:admin-change-audit-log"
   }
 ];

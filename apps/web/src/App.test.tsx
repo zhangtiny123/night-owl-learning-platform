@@ -166,6 +166,7 @@ import {
 } from "./data/mockPlatform";
 import {
   completeRequiredAssessmentReview,
+  adminChangeLogTraceEvidence,
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
   finalizeAssessmentResult,
@@ -2559,6 +2560,10 @@ describe("App", () => {
       "REQ-208:admin-audit-log-view",
       "REQ-208:audit-event-traceability"
     ]);
+    expect(adminChangeLogTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-211:admin-change-audit-log"
+    ]);
+    expect(adminChangeLogTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(auditEvents.length).toBeGreaterThan(0);
     expect(auditEvents[0]).toMatchObject({
       actor: expect.any(String),
@@ -2585,6 +2590,7 @@ describe("App", () => {
     expect(auditLogs.getByText(auditEvents[0].subject)).toBeInTheDocument();
     expect(auditLogs.getByText("REQ-208:admin-audit-log-view")).toBeInTheDocument();
     expect(auditLogs.getByText("REQ-208:audit-event-traceability")).toBeInTheDocument();
+    expect(auditLogs.getAllByText("REQ-211:admin-change-audit-log").length).toBeGreaterThan(0);
   });
 
   it("lets admins trigger safe data re-sync for REQ-209", async () => {
@@ -2620,6 +2626,24 @@ describe("App", () => {
       event: "integration.data_resync_requested",
       subject: "assessment:pa-cloud"
     });
+    expect(updatedState.adminChangeLog[0]).toMatchObject({
+      action: "integration.data_resync_requested",
+      actor: "admin:Jordan Smith",
+      subject: "assessment:pa-cloud",
+      reason: "Administrator requested scoped re-sync for Cloud Architecture after target validation.",
+      previousState: {
+        sourceSystem: "Assessment vendor",
+        syncStatus: "No queued admin re-sync",
+        targetType: "assessment"
+      },
+      newState: {
+        sourceSystem: "Assessment vendor",
+        syncStatus: "Queued",
+        targetType: "assessment"
+      },
+      trace: "REQ-211:admin-change-audit-log"
+    });
+    expect(updatedState.adminChangeLog[0].timestamp).toEqual(updatedState.dataResyncRequests[0].requestedAt);
 
     resetPlatformServerState();
     render(<App />);
@@ -2640,6 +2664,13 @@ describe("App", () => {
     expect(resyncPanel.getByText("Assessment vendor")).toBeInTheDocument();
     expect(resyncPanel.getByText("Queued")).toBeInTheDocument();
     expect((await screen.findAllByText("integration.data_resync_requested")).length).toBeGreaterThan(0);
+    const auditLogs = within(screen.getByRole("region", { name: /REQ-208 admin audit logs/i }));
+    expect(auditLogs.getByRole("heading", { name: /admin change log/i })).toBeInTheDocument();
+    expect(auditLogs.getAllByText("REQ-211:admin-change-audit-log").length).toBeGreaterThan(0);
+    expect(auditLogs.getAllByText("admin:Jordan Smith").length).toBeGreaterThan(0);
+    expect(auditLogs.getByText(/administrator requested scoped re-sync for Cloud Architecture/i)).toBeInTheDocument();
+    expect(auditLogs.getByText(/syncStatus: No queued admin re-sync/i)).toBeInTheDocument();
+    expect(auditLogs.getByText(/syncStatus: Queued/i)).toBeInTheDocument();
   });
 
   it("defines faculty evidence detail traceability for REQ-066", () => {

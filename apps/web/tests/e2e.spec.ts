@@ -1208,6 +1208,14 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(adminAuditLogs).toContainText("integration.data_resync_requested");
   await expect(adminAuditLogs).toContainText("REQ-208:admin-audit-log-view");
   await expect(adminAuditLogs).toContainText("REQ-208:audit-event-traceability");
+  await expect(adminAuditLogs).toContainText("REQ-211:admin-change-audit-log");
+  await expect(adminAuditLogs).toContainText("Admin change log");
+  await expect(adminAuditLogs).toContainText("Reason");
+  await expect(adminAuditLogs).toContainText("Previous state");
+  await expect(adminAuditLogs).toContainText("New state");
+  await expect(adminAuditLogs).toContainText("Administrator requested scoped re-sync for Cloud Architecture after target validation.");
+  await expect(adminAuditLogs).toContainText("syncStatus: No queued admin re-sync");
+  await expect(adminAuditLogs).toContainText("syncStatus: Queued");
   await expect(page.getByRole("heading", { name: /platform health/i })).toBeVisible();
   const integrationHealth = page.getByRole("region", { name: /REQ-206 admin integration health/i });
   await expect(integrationHealth).toBeVisible();

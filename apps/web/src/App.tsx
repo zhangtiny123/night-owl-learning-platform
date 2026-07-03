@@ -251,6 +251,7 @@ import {
   addMentorFollowUpTask as addMentorFollowUpTaskOnServer,
   addMentorInteractionNote as addMentorInteractionNoteOnServer,
   completeRequiredAssessmentReview as completeRequiredAssessmentReviewOnServer,
+  adminChangeLogTraceEvidence,
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
   finalizeAssessmentResult as finalizeAssessmentResultOnServer,
@@ -272,6 +273,7 @@ import {
   validateSelfEnrollmentRequest,
   type AccelerationDecision,
   type AccelerationRequest,
+  type AdminChangeLogRecord,
   type AssessmentArtifactUploadFile,
   type AssessmentArtifactUploadRequest,
   type CompleteRequiredReviewInput,
@@ -808,6 +810,7 @@ function AppWorkspace() {
               </header>
               <Workspace
                 auditEvents={platformState.auditEvents}
+                adminChangeLog={platformState.adminChangeLog}
                 canonicalEvents={platformState.canonicalEvents}
                 accelerationRequests={platformState.accelerationRequests}
                 degreePlanChanges={platformState.degreePlanChanges}
@@ -977,6 +980,7 @@ function TopNavigation({
 
 function Workspace({
   accelerationRequests,
+  adminChangeLog,
   assessmentAccessDecisions,
   auditEvents,
   canonicalEvents,
@@ -1010,6 +1014,7 @@ function Workspace({
   submissions
 }: {
   accelerationRequests: AccelerationRequest[];
+  adminChangeLog: AdminChangeLogRecord[];
   assessmentAccessDecisions: typeof assessmentAccessValidationDecisions;
   auditEvents: AuditLogEvent[];
   canonicalEvents: CanonicalEvent[];
@@ -1094,6 +1099,7 @@ function Workspace({
         {role === "admin" ? (
           <AdminWorkspace
             auditEvents={auditEvents}
+            adminChangeLog={adminChangeLog}
             dataResyncRequests={dataResyncRequests}
             onRequestDataResync={onRequestDataResync}
           />
@@ -8046,10 +8052,12 @@ function CurriculumDashboardAssessmentPatternsPanel() {
 
 function AdminWorkspace({
   auditEvents,
+  adminChangeLog,
   dataResyncRequests,
   onRequestDataResync
 }: {
   auditEvents: AuditLogEvent[];
+  adminChangeLog: AdminChangeLogRecord[];
   dataResyncRequests: PlatformServerState["dataResyncRequests"];
   onRequestDataResync: (input: DataResyncRequestInput) => void;
 }) {
@@ -8105,7 +8113,7 @@ function AdminWorkspace({
         </div>
       </Panel>
       <AdminDataResyncPanel dataResyncRequests={dataResyncRequests} onRequestDataResync={onRequestDataResync} />
-      <AdminAuditLogPanel events={auditEvents} />
+      <AdminAuditLogPanel adminChangeLog={adminChangeLog} events={auditEvents} />
       <Panel>
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
@@ -8311,8 +8319,15 @@ function AdminDataResyncPanel({
   );
 }
 
-function AdminAuditLogPanel({ events }: { events: AuditLogEvent[] }) {
+function formatAdminChangeState(state: AdminChangeLogRecord["previousState"]) {
+  return Object.entries(state)
+    .map(([key, value]) => `${key}: ${value}`)
+    .join(" | ");
+}
+
+function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminChangeLogRecord[]; events: AuditLogEvent[] }) {
   const visibleEvents = events.slice(0, 10);
+  const visibleAdminChanges = adminChangeLog.slice(0, 10);
   const domains = Array.from(new Set(events.map((event) => event.domain)));
 
   return (
@@ -8322,11 +8337,12 @@ function AdminAuditLogPanel({ events }: { events: AuditLogEvent[] }) {
           <p className="text-sm font-semibold text-primary">Audit governance</p>
           <h2 className="mt-1 text-xl font-bold">Audit logs</h2>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            Administrators can review recent platform audit records by event, domain, actor, subject, and timestamp.
+            Administrators can review recent platform audit records and admin changes by actor, timestamp, reason, previous state, and new state.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Badge tone="info">{events.length} audit records</Badge>
+          <Badge tone="warning">{adminChangeLog.length} admin changes</Badge>
           <Badge tone="success">{domains.length} domains</Badge>
         </div>
       </div>
@@ -8359,8 +8375,55 @@ function AdminAuditLogPanel({ events }: { events: AuditLogEvent[] }) {
           </tbody>
         </table>
       </div>
+      {visibleAdminChanges.length > 0 ? (
+        <section className="mt-5 overflow-x-auto" aria-label="REQ-211 admin change audit log">
+          <div className="flex flex-col gap-1">
+            <h3 className="font-bold">Admin change log</h3>
+            <p className="text-sm text-muted-foreground">
+              Admin mutations retain actor, timestamp, reason, previous state, and new state for audit review.
+            </p>
+          </div>
+          <table className="mt-3 w-full min-w-[920px] text-left text-sm">
+            <thead className="border-b border-border text-muted-foreground">
+              <tr>
+                <th className="py-3 pr-4 font-semibold">Action</th>
+                <th className="py-3 pr-4 font-semibold">Actor</th>
+                <th className="py-3 pr-4 font-semibold">Timestamp</th>
+                <th className="py-3 pr-4 font-semibold">Reason</th>
+                <th className="py-3 pr-4 font-semibold">Previous state</th>
+                <th className="py-3 font-semibold">New state</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {visibleAdminChanges.map((change) => (
+                <tr key={change.id}>
+                  <td className="py-3 pr-4 font-semibold">
+                    <p>{change.action}</p>
+                    <p className="text-xs text-muted-foreground">{change.subject}</p>
+                    <Badge className="mt-2" tone="info">{change.trace}</Badge>
+                  </td>
+                  <td className="py-3 pr-4 text-muted-foreground">{change.actor}</td>
+                  <td className="py-3 pr-4 text-muted-foreground">{change.timestamp}</td>
+                  <td className="py-3 pr-4 text-muted-foreground">{change.reason}</td>
+                  <td className="py-3 pr-4 text-muted-foreground">{formatAdminChangeState(change.previousState)}</td>
+                  <td className="py-3 text-muted-foreground">{formatAdminChangeState(change.newState)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
       <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-208 trace evidence">
         {adminAuditLogTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3" aria-label="REQ-211 trace evidence">
+        {adminChangeLogTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>
