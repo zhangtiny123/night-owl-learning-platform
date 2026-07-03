@@ -99,6 +99,7 @@ import {
   courseWorkspaceTraceEvidence,
   courseProgramCompletionTraceEvidence,
   courseAddRequestTraceEvidence,
+  createStudentConfirmationNotification,
   courses,
   competencyGraphNodes,
   competencyProgressPlainLanguage,
@@ -138,6 +139,7 @@ import {
   selfEnrollmentPolicyTraceEvidence,
   staffAuthorizationScopes,
   student,
+  studentConfirmationNotificationTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
   studentDashboardTraceEvidence,
   studentJourneyObservability,
@@ -4400,6 +4402,9 @@ function AssessmentCenter({
   const scheduledObjectiveAssessments = visibleAssessments.filter(
     (assessment) => assessment.type === "Objective" && assessment.status === "Scheduled" && assessment.schedulingWorkflow
   );
+  const confirmationNotifications = scheduledObjectiveAssessments
+    .map(createStudentConfirmationNotification)
+    .filter((notification): notification is NonNullable<ReturnType<typeof createStudentConfirmationNotification>> => notification !== null);
   const issueCount = submissions.filter((submission) => submission.status === "Revision Needed").length + prerequisiteIssueAssessments.length;
   const handleScheduleAssessment = useCallback((assessmentId: string) => {
     setScheduledAssessmentIds((currentIds) => currentIds.includes(assessmentId) ? currentIds : [...currentIds, assessmentId]);
@@ -4519,6 +4524,49 @@ function AssessmentCenter({
               key={assessment.id}
               onSchedule={handleScheduleAssessment}
             />
+          ))}
+        </div>
+      </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-101 student confirmation notification">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Confirmation notifications</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              The system sends the student a confirmation notification when an objective assessment appointment is scheduled.
+            </p>
+          </div>
+          <Badge tone="info">REQ-101</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {confirmationNotifications.map((notification) => (
+            <article className="rounded-md bg-muted/60 p-3" key={notification.id} aria-label={`${notification.course} confirmation notification`}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h4 className="font-semibold">{notification.subject}</h4>
+                  <p className="mt-1 text-sm text-muted-foreground">{notification.message}</p>
+                </div>
+                <Badge tone="success">Sent</Badge>
+              </div>
+              <dl className="mt-3 grid gap-2 text-sm">
+                <div>
+                  <dt className="font-semibold">Recipient</dt>
+                  <dd className="text-muted-foreground">{notification.recipient}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Channel</dt>
+                  <dd className="text-muted-foreground">{notification.channel}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Event</dt>
+                  <dd className="text-muted-foreground">{notification.eventType}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Sent</dt>
+                  <dd className="text-muted-foreground">{notification.sentAt}</dd>
+                </div>
+              </dl>
+              <Badge className="mt-3" tone="info">{notification.trace}</Badge>
+            </article>
           ))}
         </div>
       </section>
@@ -4675,6 +4723,7 @@ function AssessmentCenter({
             ...assessmentResultStateTraceEvidence,
             ...assessmentEligibilityTraceEvidence,
             ...assessmentSchedulingTraceEvidence,
+            ...studentConfirmationNotificationTraceEvidence,
             ...objectiveAssessmentSchedulingEligibilityTraceEvidence,
             ...objectiveAssessmentWorkflowTraceEvidence,
             ...assessmentPolicyRequestTraceEvidence,

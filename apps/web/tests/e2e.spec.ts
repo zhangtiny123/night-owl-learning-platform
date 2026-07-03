@@ -509,6 +509,12 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   const linuxSchedulingCard = scheduling.getByLabel("Linux Foundations");
   await linuxSchedulingCard.getByRole("button", { name: /schedule through secureexam assessment vendor/i }).click();
   await expect(linuxSchedulingCard.getByRole("button", { name: /appointment scheduled/i })).toBeDisabled();
+  const confirmationNotification = center.getByRole("region", { name: /REQ-101 student confirmation notification/i });
+  await expect(confirmationNotification).toContainText("Confirmation notifications");
+  await expect(confirmationNotification).toContainText("The system sends the student a confirmation notification");
+  await expect(confirmationNotification).toContainText("Linux Foundations assessment appointment confirmed");
+  await expect(confirmationNotification).toContainText("notification.sent");
+  await expect(confirmationNotification).toContainText("REQ-101:student-confirmation-notification");
   const objectiveWorkflow = center.getByRole("region", { name: /REQ-097 objective assessment workflow/i });
   await expect(objectiveWorkflow).toContainText("Objective assessment workflow");
   await expect(objectiveWorkflow).toContainText("Validate objective assessment readiness");
@@ -544,6 +550,7 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-088:missing-prerequisites");
   await expect(center).toContainText("REQ-089:objective-assessment-scheduling");
   await expect(center).toContainText("REQ-089:vendor-proctoring-handoff");
+  await expect(center).toContainText("REQ-101:student-confirmation-notification");
   await expect(center).toContainText("REQ-098:objective-assessment-scheduling-eligibility-check");
   await expect(center).toContainText("REQ-097:objective-assessment-workflow");
   await expect(center).toContainText("REQ-097:objective-assessment-audit-linkage");

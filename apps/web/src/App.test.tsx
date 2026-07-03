@@ -22,6 +22,7 @@ import {
   assessmentSchedulingTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
+  createStudentConfirmationNotification,
   validateAssessmentAccess,
   blockedSelfEnrollmentRequest,
   canonicalEvents,
@@ -66,6 +67,8 @@ import {
   objectiveAssessmentWorkflowTraceEvidence,
   selfEnrollmentPolicyTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
+  studentConfirmationNotifications,
+  studentConfirmationNotificationTraceEvidence,
   studentDashboardTraceEvidence,
   studentJourneyObservability,
   urgentBlockerPriorityTraceEvidence,
@@ -1169,7 +1172,8 @@ describe("App", () => {
       "learning_unit.started",
       "learning_unit.completed",
       "resource.viewed",
-      "practice_activity.attempted"
+      "practice_activity.attempted",
+      "notification.sent"
     ]));
 
     render(<App />);
@@ -1641,6 +1645,33 @@ describe("App", () => {
       "REQ-089:vendor-proctoring-handoff"
     ]);
     expect(assessmentSchedulingTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(studentConfirmationNotifications.map((item) => [item.course, item.eventType, item.trace])).toEqual([
+      ["Cloud Architecture", "notification.sent", "REQ-101:student-confirmation-notification"]
+    ]);
+    expect(createStudentConfirmationNotification({
+      id: "oa-scheduled-test",
+      courseId: "linux-foundations",
+      course: "Linux Foundations",
+      type: "Objective",
+      status: "Scheduled",
+      eligibilityStatus: "Eligible",
+      eligibility: "Pre-assessment completed",
+      missingPrerequisites: [],
+      action: "Review appointment",
+      schedulingWorkflow: {
+        vendor: "SecureExam Assessment Vendor",
+        proctoringProvider: "Night Owl Proctoring",
+        workflow: "Integrated vendor scheduling",
+        appointmentWindow: "Tomorrow, 7:00 PM-9:00 PM ET",
+        handoff: "Eligibility token sent to proctoring workflow after vendor slot selection.",
+        confirmation: "Vendor appointment and proctoring session are confirmed together.",
+        launchUrl: "https://assessment-vendor.example/schedule/oa-linux"
+      }
+    })?.eventType).toBe("notification.sent");
+    expect(studentConfirmationNotificationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-101:student-confirmation-notification"
+    ]);
+    expect(studentConfirmationNotificationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentPolicyRequestOptions.map((item) => [item.requestType, item.permitted])).toEqual([
       ["Retake", true],
       ["Appeal", true],

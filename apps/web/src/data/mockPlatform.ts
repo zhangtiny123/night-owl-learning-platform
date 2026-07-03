@@ -53,6 +53,19 @@ export type AssessmentSchedulingWorkflow = {
   launchUrl: string;
 };
 
+export type StudentConfirmationNotification = {
+  id: string;
+  assessmentId: string;
+  course: string;
+  recipient: string;
+  channel: "Student portal";
+  eventType: "notification.sent";
+  subject: string;
+  message: string;
+  sentAt: string;
+  trace: string;
+};
+
 export type ObjectiveAssessmentWorkflowStep = {
   id: string;
   assessmentId: string;
@@ -1547,6 +1560,37 @@ export const assessmentSchedulingTraceEvidence = [
   }
 ];
 
+export function createStudentConfirmationNotification(assessment: AssessmentRecord): StudentConfirmationNotification | null {
+  if (assessment.type !== "Objective" || assessment.status !== "Scheduled" || !assessment.schedulingWorkflow) {
+    return null;
+  }
+
+  return {
+    id: `student-confirmation-${assessment.id}`,
+    assessmentId: assessment.id,
+    course: assessment.course,
+    recipient: "student:Avery",
+    channel: "Student portal",
+    eventType: "notification.sent",
+    subject: `${assessment.course} assessment appointment confirmed`,
+    message: `${assessment.schedulingWorkflow.confirmation}. ${assessment.schedulingWorkflow.appointmentWindow}.`,
+    sentAt: "2026-07-02T14:11:31Z",
+    trace: "REQ-101:student-confirmation-notification"
+  };
+}
+
+export const studentConfirmationNotifications = assessments
+  .map(createStudentConfirmationNotification)
+  .filter((notification): notification is StudentConfirmationNotification => notification !== null);
+
+export const studentConfirmationNotificationTraceEvidence = [
+  {
+    capability: "Student confirmation notification",
+    evidence: "When an objective assessment appointment is scheduled, the system records a notification.sent event and shows the student the appointment confirmation in the student portal.",
+    trace: "REQ-101:student-confirmation-notification"
+  }
+];
+
 export function checkObjectiveAssessmentSchedulingEligibility(
   assessment: AssessmentRecord
 ): ObjectiveAssessmentSchedulingEligibilityCheck | null {
@@ -2767,6 +2811,16 @@ export const canonicalEvents: CanonicalEvent[] = [
     timestamp: "2026-07-02T14:11:30Z",
     sourceService: "assessment-vendor-adapter",
     correlationId: "seed-assessment-001"
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000021",
+    eventType: "notification.sent",
+    actorId: "system",
+    subjectId: "student:Avery",
+    timestamp: "2026-07-02T14:11:31Z",
+    sourceService: "notification-service",
+    correlationId: "seed-assessment-001",
+    payload: { assessment_id: "oa-linux", channel: "student_portal", notification_kind: "assessment_confirmation" }
   }),
   createCanonicalEvent({
     eventId: "00000000-0000-4000-8000-000000000018",
