@@ -20,6 +20,7 @@ import {
   assessmentPolicyRequestTraceEvidence,
   assessmentPolicyRuleDecisions,
   assessmentPolicyRuleTraceEvidence,
+  assessmentResultDeliveryTraceEvidence,
   assessmentSchedulingTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
@@ -83,6 +84,7 @@ import {
 import {
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
+  finalizeAssessmentResult,
   getInitialPlatformServerState,
   platformServerStateTraceEvidence,
   requestCourseAcceleration,
@@ -1644,10 +1646,36 @@ describe("App", () => {
     expect(screen.getByText(/cloud architecture - performance assessment/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /finalize result/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^student$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /open cloud architecture/i }));
+    const returnedResult = within(await screen.findByRole("region", { name: /REQ-115 returned evaluation result/i }));
+    expect(returnedResult.getByText(/your cloud architecture evaluation result is available/i)).toBeInTheDocument();
+    expect(returnedResult.getByText("Student portal")).toBeInTheDocument();
+    expect(returnedResult.getByText("2026-07-02 11:36 AM ET")).toBeInTheDocument();
+    expect(returnedResult.getByText(/all mapped competencies are demonstrated/i)).toBeInTheDocument();
+    expect(returnedResult.getByText("REQ-115:evaluation-result-returned")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
     expect((await screen.findAllByText(/assessment.result_received/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/assessment.coaching_report_available/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Completed/i).length).toBeGreaterThan(0);
+  });
+
+  it("returns finalized evaluation results to the student for REQ-115", async () => {
+    expect(assessmentResultDeliveryTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-115:evaluation-result-returned"
+    ]);
+
+    const state = await finalizeAssessmentResult("SUB-1042");
+    const submission = state.submissions.find((record) => record.id === "SUB-1042");
+
+    expect(submission?.studentResultDelivery).toMatchObject({
+      channel: "Student portal",
+      deliveredAt: "2026-07-02 11:36 AM ET",
+      resultState: "Passed",
+      trace: "REQ-115:evaluation-result-returned"
+    });
+    expect(submission?.studentResultDelivery?.summary).toContain("Cloud Architecture evaluation result is available");
+    expect(submission?.auditTrail).toEqual(expect.arrayContaining(["assessment.result_returned_to_student"]));
   });
 
   it("scores a submission with structured rubric criteria for REQ-113", async () => {

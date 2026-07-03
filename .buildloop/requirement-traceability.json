@@ -274,6 +274,20 @@
       ]
     },
     {
+      "id": "REQ-115",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "system returns evaluation result to student.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#assessmentResultDeliveryTraceEvidence",
+        "apps/web/src/data/platformServerState.ts#finalizeAssessmentResult",
+        "apps/web/src/App.tsx#StudentAssessmentResult",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-088",
       "category": "workflow",
       "priority": "P1",

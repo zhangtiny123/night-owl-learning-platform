@@ -173,6 +173,7 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
             strengths: [...submission.coachingReport.strengths]
           }
         : undefined,
+      studentResultDelivery: submission.studentResultDelivery ? { ...submission.studentResultDelivery } : undefined,
       rubricCriteria: submission.rubricCriteria.map((criterion) => ({ ...criterion }))
     }))
   };
@@ -600,8 +601,23 @@ export async function finalizeAssessmentResult(submissionId: string) {
                 strengths: ["Architecture requirements are satisfied", "Operational tradeoffs are linked to business constraints"],
                 nextSteps: ["Review the coaching report with your mentor", "Archive final artifacts for portfolio evidence"]
               },
+              studentResultDelivery: {
+                channel: "Student portal",
+                deliveredAt: "2026-07-02 11:36 AM ET",
+                resultState: "Passed",
+                summary: "Your Cloud Architecture evaluation result is available.",
+                competencyImpact: "All mapped competencies are demonstrated and the course state is completed.",
+                nextAction: "Review the coaching report with your mentor and archive final artifacts for portfolio evidence.",
+                trace: "REQ-115:evaluation-result-returned"
+              },
               auditTrail: Array.from(
-                new Set([...record.auditTrail, "assessment.result_received", "assessment.coaching_report_available", "competency.state_changed"])
+                new Set([
+                  ...record.auditTrail,
+                  "assessment.result_received",
+                  "assessment.coaching_report_available",
+                  "assessment.result_returned_to_student",
+                  "competency.state_changed"
+                ])
               )
             }
           : record

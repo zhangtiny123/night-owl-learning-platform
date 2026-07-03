@@ -72,6 +72,7 @@ import {
   assessmentPolicyRuleDecisions,
   assessmentPolicyRuleTraceEvidence,
   assessmentResultStateCatalog,
+  assessmentResultDeliveryTraceEvidence,
   assessmentResultStateTraceEvidence,
   assessmentSchedulingTraceEvidence,
   structuredRubricScoringTraceEvidence,
@@ -2772,6 +2773,38 @@ function StudentAssessmentResult({ submission }: { submission: AssessmentSubmiss
             </Button>
           </div>
         ) : null}
+        {submission.studentResultDelivery ? (
+          <section className="rounded-md bg-muted p-3" aria-label="REQ-115 returned evaluation result">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="font-semibold">Returned evaluation result</p>
+                <p className="mt-1 text-muted-foreground">{submission.studentResultDelivery.summary}</p>
+              </div>
+              <Badge tone={statusTone(submission.studentResultDelivery.resultState)}>
+                {submission.studentResultDelivery.resultState}
+              </Badge>
+            </div>
+            <dl className="mt-3 grid gap-2 text-sm">
+              <div>
+                <dt className="font-semibold">Returned through</dt>
+                <dd className="text-muted-foreground">{submission.studentResultDelivery.channel}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Returned at</dt>
+                <dd className="text-muted-foreground">{submission.studentResultDelivery.deliveredAt}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Competency impact</dt>
+                <dd className="text-muted-foreground">{submission.studentResultDelivery.competencyImpact}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Next action</dt>
+                <dd className="text-muted-foreground">{submission.studentResultDelivery.nextAction}</dd>
+              </div>
+            </dl>
+            <Badge className="mt-3" tone="info">{submission.studentResultDelivery.trace}</Badge>
+          </section>
+        ) : null}
       </div>
     </article>
   );
@@ -4835,6 +4868,7 @@ function AssessmentCenter({
             ...objectiveAssessmentSchedulingEligibilityTraceEvidence,
             ...objectiveAssessmentWorkflowTraceEvidence,
             ...performanceAssessmentWorkflowTraceEvidence,
+            ...assessmentResultDeliveryTraceEvidence,
             ...assessmentPolicyRequestTraceEvidence,
             ...assessmentPolicyRuleTraceEvidence,
             ...assessmentAccessValidationTraceEvidence,

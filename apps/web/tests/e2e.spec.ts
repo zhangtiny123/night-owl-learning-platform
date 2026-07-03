@@ -694,6 +694,14 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(page.getByText(/cloud architecture - performance assessment/i)).toBeVisible();
   await expect(page.getByLabel(/rubric feedback/i).first()).toHaveValue(/multi-zone redundancy/i);
   await page.getByRole("button", { name: /finalize result/i }).click();
+  await page.getByRole("button", { name: /^student$/i }).click();
+  await page.getByRole("button", { name: /open cloud architecture/i }).click();
+  const returnedResult = page.getByRole("region", { name: /REQ-115 returned evaluation result/i });
+  await expect(returnedResult).toBeVisible();
+  await expect(returnedResult).toContainText("Your Cloud Architecture evaluation result is available.");
+  await expect(returnedResult).toContainText("Student portal");
+  await expect(returnedResult).toContainText("All mapped competencies are demonstrated");
+  await expect(returnedResult).toContainText("REQ-115:evaluation-result-returned");
   await page.getByRole("button", { name: /^admin$/i }).click();
   await expect(page.getByText("assessment.result_received", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("assessment.coaching_report_available", { exact: true }).first()).toBeVisible();

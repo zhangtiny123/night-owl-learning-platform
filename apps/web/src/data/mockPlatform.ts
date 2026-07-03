@@ -207,6 +207,16 @@ export type StructuredRubricScore = {
   trace: "REQ-113:structured-rubric-score";
 };
 
+export type StudentEvaluationResultDelivery = {
+  channel: "Student portal";
+  deliveredAt: string;
+  resultState: "Passed" | "Not Passed" | "Revision Needed";
+  summary: string;
+  competencyImpact: string;
+  nextAction: string;
+  trace: "REQ-115:evaluation-result-returned";
+};
+
 export type AssessmentSubmission = {
   id: string;
   assessmentId: string;
@@ -228,6 +238,7 @@ export type AssessmentSubmission = {
     strengths: string[];
     nextSteps: string[];
   };
+  studentResultDelivery?: StudentEvaluationResultDelivery;
   competencyEvidence: {
     competency: string;
     state: "Ready" | "Under Review" | "Demonstrated" | "Revision Needed";
@@ -2117,6 +2128,14 @@ export const structuredRubricScoringTraceEvidence = [
     capability: "Score audit evidence",
     evidence: "Saving rubric criterion scores appends assessment.rubric_scored to the submission audit trail before the evaluator finalizes the assessment result.",
     trace: "REQ-113:rubric-score-audit"
+  }
+];
+
+export const assessmentResultDeliveryTraceEvidence = [
+  {
+    capability: "Student evaluation result delivery",
+    evidence: "When an evaluator finalizes a performance assessment, the system returns the evaluation result to the student in the portal with result state, coaching summary, competency impact, next action, and delivery timestamp.",
+    trace: "REQ-115:evaluation-result-returned"
   }
 ];
 
