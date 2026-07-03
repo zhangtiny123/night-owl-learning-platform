@@ -337,6 +337,17 @@ test("student can open an active course from dashboard and degree plan", async (
   await expect(page.getByText("course-v1:WGU+D338+2026_T2")).not.toBeVisible();
   await expect(page.getByText("block-v1:WGU+D338+2026_T2+type@html+block@architecture-rubric")).not.toBeVisible();
   await expect(page.getByRole("heading", { name: /assessment requirements/i })).toBeVisible();
+  const activeCourseAssessments = page.getByRole("region", { name: /REQ-086 all required assessments for active course/i });
+  await expect(activeCourseAssessments).toBeVisible();
+  await expect(activeCourseAssessments).toContainText("2 required assessments for Cloud Architecture");
+  await expect(activeCourseAssessments).toContainText("2 total for this active course");
+  await expect(activeCourseAssessments).toContainText("Objective, Performance");
+  await expect(page.getByText("Objective - Architecture concepts checkpoint required before final pass")).toBeVisible();
+  await expect(page.getByText("Performance - Artifacts uploaded")).toBeVisible();
+  const activeCourseAssessmentTrace = page.getByRole("region", { name: /REQ-086 active course assessment trace evidence/i });
+  await expect(activeCourseAssessmentTrace).toBeVisible();
+  await expect(activeCourseAssessmentTrace).toContainText("REQ-086:all-required-assessments");
+  await expect(activeCourseAssessmentTrace).toContainText("REQ-086:active-course-assessment-scope");
   const courseContribution = page.getByRole("region", { name: /REQ-050 course program completion contribution/i });
   await expect(courseContribution).toBeVisible();
   await expect(courseContribution).toContainText("This course contributes 20% of B.S. Cloud Computing completion");

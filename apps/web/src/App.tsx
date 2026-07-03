@@ -53,6 +53,7 @@ import {
 } from "./data/learningContentGateway";
 import {
   accelerationDecisionTraceEvidence,
+  activeCourseAssessmentTraceEvidence,
   analyticsHealth,
   academicReviewTraceEvidence,
   academicOperationsAdministrators,
@@ -2072,6 +2073,8 @@ function StudentCourseWorkspace({
   submissions: AssessmentSubmission[];
 }) {
   const resources = outline.sections.flatMap((section) => section.units.flatMap((unit) => unit.resources));
+  const courseAssessments = assessments.filter((assessment) => assessment.courseId === course.id);
+  const courseAssessmentTypes = Array.from(new Set(courseAssessments.map((assessment) => assessment.type))).join(", ") || "No required assessments";
   const courseSubmissions = submissions.filter((submission) => submission.courseId === course.id);
   const accelerationRequested = requestedAccelerationCourseIds.includes(selfPacedAcceleration.readyCourseId);
   const programContribution = getCourseProgramContribution(course.id);
@@ -2586,18 +2589,50 @@ function StudentCourseWorkspace({
           </div>
         </Panel>
         <Panel>
-          <h2 className="text-xl font-bold">Assessment requirements</h2>
+          <section aria-label="REQ-086 all required assessments for active course">
+            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+              <div>
+                <h2 className="text-xl font-bold">Assessment requirements</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {courseAssessments.length} required assessments for {course.title}.
+                </p>
+              </div>
+              <Badge tone="info">REQ-086</Badge>
+            </div>
+            <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+              <div className="rounded-md border border-border p-3">
+                <p className="font-semibold">Required assessment count</p>
+                <p className="mt-1 text-muted-foreground">{courseAssessments.length} total for this active course</p>
+              </div>
+              <div className="rounded-md border border-border p-3">
+                <p className="font-semibold">Assessment types</p>
+                <p className="mt-1 text-muted-foreground">{courseAssessmentTypes}</p>
+              </div>
+            </div>
+          </section>
           <div className="mt-4 space-y-4">
             <div className="rounded-md border border-border p-4">
               <p className="font-semibold">{course.assessmentStatus}</p>
               <p className="mt-1 text-sm text-muted-foreground">{course.readiness}% readiness based on competencies and {resources.length} learning resources.</p>
             </div>
-            {assessments.filter((assessment) => assessment.course === course.title).map((assessment) => (
+            {courseAssessments.map((assessment) => (
               <AssessmentItem assessment={assessment} key={assessment.id} />
             ))}
             {courseSubmissions.map((submission) => (
               <StudentAssessmentResult submission={submission} key={submission.id} />
             ))}
+            <section className="rounded-md border border-border p-3" aria-label="REQ-086 active course assessment trace evidence">
+              <h3 className="font-bold">Requirement trace evidence</h3>
+              <div className="mt-3 grid gap-3">
+                {activeCourseAssessmentTraceEvidence.map((item) => (
+                  <div className="rounded-md bg-muted/60 p-3" key={item.trace}>
+                    <p className="font-semibold">{item.capability}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                    <Badge className="mt-2" tone="info">{item.trace}</Badge>
+                  </div>
+                ))}
+              </div>
+            </section>
           </div>
         </Panel>
       </section>

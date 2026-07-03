@@ -1193,6 +1193,7 @@ export const analyticsHealth = {
 export const assessments = [
   {
     id: "oa-linux",
+    courseId: "linux-foundations",
     course: "Linux Foundations",
     type: "Objective",
     status: "Eligible" as AssessmentStatus,
@@ -1200,7 +1201,17 @@ export const assessments = [
     action: "Schedule"
   },
   {
+    id: "oa-cloud-architecture",
+    courseId: "cloud-architecture",
+    course: "Cloud Architecture",
+    type: "Objective",
+    status: "Scheduled" as AssessmentStatus,
+    eligibility: "Architecture concepts checkpoint required before final pass",
+    action: "Review appointment"
+  },
+  {
     id: "pa-cloud",
+    courseId: "cloud-architecture",
     course: "Cloud Architecture",
     type: "Performance",
     status: "Submitted" as AssessmentStatus,
@@ -1209,6 +1220,7 @@ export const assessments = [
   },
   {
     id: "pa-security",
+    courseId: "security",
     course: "Managing Cloud Security",
     type: "Performance",
     status: "In Review" as AssessmentStatus,
@@ -1232,6 +1244,19 @@ export const assessmentCenterTraceEvidence = [
     capability: "Assessment issue resolution",
     evidence: "Assessment Center separates assessment issues and revision needs so students can identify and resolve blocked assessment work.",
     trace: "REQ-085:assessment-issue-resolution"
+  }
+];
+
+export const activeCourseAssessmentTraceEvidence = [
+  {
+    capability: "All required assessments",
+    evidence: "Selected active course workspaces list every required assessment for that course with assessment type, eligibility basis, status, and learner action.",
+    trace: "REQ-086:all-required-assessments"
+  },
+  {
+    capability: "Active course assessment scope",
+    evidence: "Required assessments are filtered by course ID so the learner sees the active course's objective and performance assessment requirements together.",
+    trace: "REQ-086:active-course-assessment-scope"
   }
 ];
 

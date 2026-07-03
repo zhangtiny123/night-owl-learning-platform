@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 import {
   accelerationDecisionTraceEvidence,
+  activeCourseAssessmentTraceEvidence,
   academicReviewTraceEvidence,
   auditEvents,
   academicActionAuditEvidence,
@@ -244,6 +245,16 @@ describe("App", () => {
     expect(screen.queryByText(/Provider:/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/block-v1:WGU\+D338\+2026_T2\+type@html\+block@architecture-rubric/i)).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /assessment requirements/i })).toBeInTheDocument();
+    const activeCourseAssessments = within(screen.getByRole("region", { name: /REQ-086 all required assessments for active course/i }));
+    expect(activeCourseAssessments.getByText(/2 required assessments for Cloud Architecture/i)).toBeInTheDocument();
+    expect(activeCourseAssessments.getByText("2 total for this active course")).toBeInTheDocument();
+    expect(activeCourseAssessments.getByText("Objective, Performance")).toBeInTheDocument();
+    expect(screen.getByText(/Architecture concepts checkpoint required before final pass/i)).toBeInTheDocument();
+    expect(screen.getByText(/Objective - Architecture concepts checkpoint required before final pass/i)).toBeInTheDocument();
+    expect(screen.getByText(/Performance - Artifacts uploaded/i)).toBeInTheDocument();
+    const activeCourseAssessmentTrace = within(screen.getByRole("region", { name: /REQ-086 active course assessment trace evidence/i }));
+    expect(activeCourseAssessmentTrace.getByText("REQ-086:all-required-assessments")).toBeInTheDocument();
+    expect(activeCourseAssessmentTrace.getByText("REQ-086:active-course-assessment-scope")).toBeInTheDocument();
     const courseContribution = within(screen.getByRole("region", { name: /REQ-050 course program completion contribution/i }));
     expect(courseContribution.getByRole("heading", { name: /program completion contribution/i })).toBeInTheDocument();
     expect(courseContribution.getByText(/this course contributes 20% of B\.S\. Cloud Computing completion/i)).toBeInTheDocument();
@@ -728,6 +739,26 @@ describe("App", () => {
     expect(workspace.getByText(/student course routes open a dedicated workspace/i)).toBeInTheDocument();
     expect(workspace.getByText(/course workspace combines learning resources, competency mastery, next actions, assessment requirements/i)).toBeInTheDocument();
     expect(workspace.getByText(/dashboard and degree-plan course actions navigate into the selected course workspace/i)).toBeInTheDocument();
+  });
+
+  it("shows all required assessments for an active course for REQ-086", async () => {
+    expect(activeCourseAssessmentTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-086:all-required-assessments",
+      "REQ-086:active-course-assessment-scope"
+    ]);
+    expect(activeCourseAssessmentTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getAllByRole("button", { name: /open course/i })[0]);
+    const requiredAssessments = within(await screen.findByRole("region", { name: /REQ-086 all required assessments for active course/i }));
+    expect(requiredAssessments.getByRole("heading", { name: /assessment requirements/i })).toBeInTheDocument();
+    expect(requiredAssessments.getByText(/2 required assessments for Cloud Architecture/i)).toBeInTheDocument();
+    expect(requiredAssessments.getByText("2 total for this active course")).toBeInTheDocument();
+    expect(requiredAssessments.getByText("Objective, Performance")).toBeInTheDocument();
+    expect(screen.getByText(/Objective - Architecture concepts checkpoint required before final pass/i)).toBeInTheDocument();
+    expect(screen.getByText(/Performance - Artifacts uploaded/i)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-086 active course assessment trace evidence/i })).toHaveTextContent(/active course's objective and performance assessment requirements together/i);
   });
 
   it("shows content from multiple providers through a normalized course-content API for REQ-074", async () => {
