@@ -9,6 +9,11 @@ urlpatterns = [
     path("courses", views.CourseListView.as_view(), name="courses"),
     path("courses/<int:pk>", views.CourseDetailView.as_view(), name="course-detail"),
     path("assessments", views.AssessmentListView.as_view(), name="assessments"),
+    path(
+        "integrations/assessment-results",
+        views.AssessmentResultIngestionView.as_view(),
+        name="assessment-result-ingestion",
+    ),
     path("evidence/review", views.EvidenceReviewListView.as_view(), name="evidence-review"),
     path("staff/<str:role>/workbench", views.StaffWorkbenchView.as_view(), name="staff-workbench"),
     path("reports/progress", views.ProgressReportView.as_view(), name="progress-report"),

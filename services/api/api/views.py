@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.http import JsonResponse
 from django.utils import timezone
 from rest_framework import generics, views
@@ -15,6 +16,7 @@ from .integrations import (
 )
 from .models import Assessment, AuditEvent, Course, Evidence
 from .serializers import (
+    AssessmentResultIngestionSerializer,
     AssessmentSerializer,
     AuditEventSerializer,
     CourseSerializer,
@@ -448,3 +450,28 @@ class EvidenceReviewListView(generics.ListAPIView):
     def list(self, request, *args, **kwargs):
         _enforce_any_role_scope(request, {"evaluator", "instructor", "mentor"})
         return super().list(request, *args, **kwargs)
+
+
+class AssessmentResultIngestionView(views.APIView):
+    def post(self, request):
+        _enforce_any_role_scope(request, {"integration"})
+        serializer = AssessmentResultIngestionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            result = serializer.save()
+
+        attempt = result["attempt"]
+        evidence = result["evidence"]
+        return Response(
+            {
+                "attempt_id": attempt.pk,
+                "attempt_state": attempt.state,
+                "evidence_id": evidence.pk,
+                "evidence_state": evidence.state,
+                "source_ref": evidence.source_ref,
+                "result_source": attempt.result_source,
+                "mastery_trail_entries": len(result["mastery_entries"]),
+                "trace": result["trace"],
+            },
+            status=201,
+        )

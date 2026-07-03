@@ -89,6 +89,61 @@ paths:
       responses:
         "200":
           description: Assessment list
+  /integrations/assessment-results:
+    post:
+      summary: Ingest assessment result from a vendor or internal scoring system
+      tags:
+        - Integrations
+      x-night-owl-consumers:
+        - integrations
+      x-requirement-trace:
+        - REQ-102
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - attempt_id
+                - result_state
+                - source_system
+                - actor_id
+                - correlation_id
+              properties:
+                attempt_id:
+                  type: integer
+                result_state:
+                  type: string
+                  enum: [passed, not_passed, revision_needed]
+                source_system:
+                  type: string
+                  enum: [assessment-vendor, internal-scoring]
+                actor_id:
+                  type: string
+                correlation_id:
+                  type: string
+                source_ref:
+                  type: string
+                normalized_score:
+                  type: string
+                competency_keys:
+                  type: array
+                  items:
+                    type: string
+                artifact_refs:
+                  type: array
+                  items:
+                    type: string
+                rubric_snapshot:
+                  type: object
+      responses:
+        "201":
+          description: Assessment result was ingested and attempt, evidence, audit, and mastery records were updated
+        "400":
+          description: Result payload is invalid or duplicate
+        "403":
+          description: Role cannot ingest assessment results
   /evidence/review:
     get:
       summary: Review competency evidence with related assessment and student activity

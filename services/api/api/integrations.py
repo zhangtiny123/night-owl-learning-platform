@@ -193,7 +193,7 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
             "assessment adapter."
         ),
         adapter="AssessmentVendorAdapter",
-        operations=("schedule",),
+        operations=("schedule", "ingest_result"),
         reliability_controls=("idempotent_scheduling_handoff", "result_ingestion_queue"),
         upgrade_contract="AssessmentAdapter v1",
         extraction_feeds=("assessment_attempt", "assessment_result_event"),

@@ -204,6 +204,20 @@
       ]
     },
     {
+      "id": "REQ-102",
+      "category": "integration",
+      "priority": "P1",
+      "statement": "system ingests assessment result from vendor or internal scoring system.",
+      "coverage": [
+        "services/api/api/serializers.py#AssessmentResultIngestionSerializer",
+        "services/api/api/views.py#AssessmentResultIngestionView",
+        "services/api/api/urls.py#assessment-result-ingestion",
+        "services/api/api/integrations.py#INTEGRATION_BOUNDARIES.assessment-vendor",
+        "services/api/api/tests.py#AssessmentResultIngestionTests",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1integrations~1assessment-results"
+      ]
+    },
+    {
       "id": "REQ-085",
       "category": "screen",
       "priority": "P1",

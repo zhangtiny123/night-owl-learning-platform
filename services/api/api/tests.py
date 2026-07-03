@@ -169,7 +169,15 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         )
         self.assertEqual(
             {operation for integration in integrations for operation in integration["operations"]},
-            {"course_outline", "launch", "schedule", "create_session", "create_interaction", "enrollment"},
+            {
+                "course_outline",
+                "launch",
+                "schedule",
+                "ingest_result",
+                "create_session",
+                "create_interaction",
+                "enrollment",
+            },
         )
 
     def test_admin_integration_catalog_exposes_reliability_upgrade_and_extraction_evidence(self):
@@ -678,6 +686,149 @@ class EvidenceReviewTests(TestCase):
     def test_student_cannot_access_evidence_review(self):
         response = self.client.get(
             reverse("evidence-review"),
+            headers={"X-Night-Owl-Role": "student"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+
+class AssessmentResultIngestionTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="avery-result",
+            first_name="Avery",
+            last_name="Johnson",
+        )
+        self.student = StudentProfile.objects.create(
+            user=self.user,
+            program_name="B.S. Cloud Computing",
+            external_ref="student:AveryResult",
+        )
+        self.course = Course.objects.create(code="D338", title="Cloud Architecture")
+        self.competency = Competency.objects.create(
+            key="cloud.tradeoffs",
+            title="Document tradeoffs",
+            plain_language="Document architecture tradeoffs and failure modes.",
+        )
+        self.assessment = Assessment.objects.create(
+            course=self.course,
+            title="Architecture design task",
+            assessment_type="Performance",
+        )
+        self.assessment.competencies.add(self.competency)
+        self.attempt = AssessmentAttempt.objects.create(
+            assessment=self.assessment,
+            student=self.student,
+            state=AssessmentAttemptState.SCORING,
+            attempt_number=1,
+        )
+
+    def test_ingests_vendor_passed_assessment_result(self):
+        response = self.client.post(
+            reverse("assessment-result-ingestion"),
+            data={
+                "attempt_id": self.attempt.pk,
+                "result_state": "passed",
+                "source_system": "assessment-vendor",
+                "actor_id": "vendor:evaluator-42",
+                "correlation_id": "vendor-result-1042",
+                "source_ref": "VENDOR-RESULT-1042",
+                "normalized_score": "87.50",
+                "artifact_refs": ["architecture-diagram.pdf"],
+                "rubric_snapshot": {"rubric": "Architecture design task", "score": "passed"},
+            },
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "integration"},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["trace"], "REQ-102:assessment-result-ingestion")
+        self.assertEqual(response.json()["attempt_state"], AssessmentAttemptState.PASSED)
+        self.assertEqual(response.json()["evidence_state"], CompetencyState.DEMONSTRATED)
+        self.assertEqual(response.json()["mastery_trail_entries"], 1)
+
+        self.attempt.refresh_from_db()
+        evidence = Evidence.objects.get(attempt=self.attempt)
+        audit_event = AuditEvent.objects.get(correlation_id="vendor-result-1042")
+        mastery_entry = MasteryEvidenceTrailEntry.objects.get(correlation_id="vendor-result-1042")
+
+        self.assertEqual(self.attempt.state, AssessmentAttemptState.PASSED)
+        self.assertEqual(self.attempt.result_source, "assessment-vendor")
+        self.assertEqual(str(self.attempt.normalized_score), "87.50")
+        self.assertEqual(evidence.state, CompetencyState.DEMONSTRATED)
+        self.assertEqual(evidence.source_ref, "VENDOR-RESULT-1042")
+        self.assertEqual(list(evidence.competencies.all()), [self.competency])
+        self.assertEqual(audit_event.action, "assessment.result.ingested")
+        self.assertEqual(
+            audit_event.previous_state["attempt_state"],
+            AssessmentAttemptState.SCORING,
+        )
+        self.assertEqual(audit_event.new_state["attempt_state"], AssessmentAttemptState.PASSED)
+        self.assertEqual(mastery_entry.source_system, "assessment-vendor")
+        self.assertEqual(mastery_entry.artifact_refs, ["architecture-diagram.pdf"])
+
+    def test_ingests_internal_scoring_revision_result_without_mastery_trail(self):
+        response = self.client.post(
+            reverse("assessment-result-ingestion"),
+            data={
+                "attempt_id": self.attempt.pk,
+                "result_state": "revision_needed",
+                "source_system": "internal-scoring",
+                "actor_id": "scoring:rubric-engine",
+                "correlation_id": "internal-result-2048",
+                "source_ref": "INTERNAL-RESULT-2048",
+                "competency_keys": ["cloud.tradeoffs"],
+            },
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "integration"},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["attempt_state"], AssessmentAttemptState.REVISION_NEEDED)
+        self.assertEqual(response.json()["evidence_state"], CompetencyState.REVISION_NEEDED)
+        self.assertEqual(response.json()["mastery_trail_entries"], 0)
+        self.assertFalse(MasteryEvidenceTrailEntry.objects.exists())
+
+    def test_duplicate_correlation_is_rejected(self):
+        payload = {
+            "attempt_id": self.attempt.pk,
+            "result_state": "not_passed",
+            "source_system": "assessment-vendor",
+            "actor_id": "vendor:evaluator-42",
+            "correlation_id": "vendor-result-duplicate",
+        }
+
+        first_response = self.client.post(
+            reverse("assessment-result-ingestion"),
+            data=payload,
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "integration"},
+        )
+        second_response = self.client.post(
+            reverse("assessment-result-ingestion"),
+            data=payload,
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "integration"},
+        )
+
+        self.assertEqual(first_response.status_code, 201)
+        self.assertEqual(second_response.status_code, 400)
+        self.assertEqual(
+            AuditEvent.objects.filter(correlation_id="vendor-result-duplicate").count(),
+            1,
+        )
+
+    def test_student_cannot_ingest_assessment_results(self):
+        response = self.client.post(
+            reverse("assessment-result-ingestion"),
+            data={
+                "attempt_id": self.attempt.pk,
+                "result_state": "passed",
+                "source_system": "assessment-vendor",
+                "actor_id": "vendor:evaluator-42",
+                "correlation_id": "vendor-result-forbidden",
+            },
+            content_type="application/json",
             headers={"X-Night-Owl-Role": "student"},
         )
 
