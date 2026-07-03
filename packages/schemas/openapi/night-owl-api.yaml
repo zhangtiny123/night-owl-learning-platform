@@ -230,6 +230,10 @@ paths:
       x-night-owl-consumers:
         - staff
         - integrations
+      x-requirement-trace:
+        - REQ-034
+        - REQ-206
+        - REQ-231
       responses:
         "200":
           description: Integration catalog and trace evidence

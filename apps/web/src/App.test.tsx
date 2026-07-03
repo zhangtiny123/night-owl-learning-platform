@@ -105,6 +105,7 @@ import {
   getCoreStudentDashboardState,
   humanSupportRoleTools,
   integrationHealth,
+  integrationRequirementTraceEvidence,
   integrationHealthTraceEvidence,
   instructorAssignedStudents,
   instructorAssignedStudentsTraceEvidence,
@@ -4885,6 +4886,30 @@ describe("App", () => {
     expect(within(healthAdapters).getAllByText(/API latency/i).length).toBeGreaterThan(0);
     expect(within(healthAdapters).getAllByText(/Vendor failures/i).length).toBeGreaterThan(0);
     expect(within(healthAdapters).getByText(/integration.request_failed: 503 vendor unavailable/i)).toBeInTheDocument();
+  });
+
+  it("traces integrations for REQ-231", async () => {
+    expect(integrationRequirementTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-231:integration-catalog",
+      "REQ-231:adapter-boundaries",
+      "REQ-231:operational-evidence"
+    ]);
+    expect(integrationRequirementTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(integrationRequirementTraceEvidence.flatMap((item) => item.integrationCoverage)).toEqual(
+      expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "support", "safe failure references"])
+    );
+    expect(integrationHealth.map((integration) => integration.upgradeContract)).toEqual(
+      expect.arrayContaining(["LearningContentGateway v1", "AssessmentAdapter v1", "EnrollmentReadAdapter v1"])
+    );
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    const integrations = within(await screen.findByRole("region", { name: /REQ-231 integrations trace evidence/i }));
+    expect(integrations.getByText(/REQ-231:integration-catalog/)).toBeInTheDocument();
+    expect(integrations.getByText(/REQ-231:adapter-boundaries/)).toBeInTheDocument();
+    expect(integrations.getByText(/REQ-231:operational-evidence/)).toBeInTheDocument();
+    expect(integrations.getByText(/vendor-neutral integration catalog/i)).toBeInTheDocument();
   });
 
   it("traces WGU public Open edX discussion evidence for REQ-020", async () => {

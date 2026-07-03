@@ -5375,6 +5375,27 @@ export const integrationHealthTraceEvidence = [
   }
 ];
 
+export const integrationRequirementTraceEvidence = [
+  {
+    capability: "Vendor adapter catalog",
+    integrationCoverage: ["Open edX", "Third-party tool", "Assessment vendor", "Proctoring vendor", "Salesforce/contact-center", "SIS"],
+    evidence: "The platform exposes a vendor-neutral integration catalog with typed adapter domains, operations, versioned contracts, reliability controls, and extraction feeds.",
+    trace: "REQ-231:integration-catalog"
+  },
+  {
+    capability: "Integration isolation",
+    integrationCoverage: ["learning", "tooling", "assessment", "proctoring", "crm", "sis", "support"],
+    evidence: "Learning, tool launch, assessment, proctoring, CRM, SIS, and support workflows remain behind adapter boundaries so vendor changes do not rewrite core student or staff workflows.",
+    trace: "REQ-231:adapter-boundaries"
+  },
+  {
+    capability: "Operational integration evidence",
+    integrationCoverage: ["health telemetry", "safe failure references", "upgrade contracts", "normalized extraction feeds"],
+    evidence: "Integration evidence includes health telemetry, degraded-state controls, safe request references, upgrade contracts, and normalized feeds without exposing secrets or PII.",
+    trace: "REQ-231:operational-evidence"
+  }
+];
+
 export const platformReliabilityEvidence = {
   baseline: "Tightly coupled LMS-only architecture",
   reliability: "Adapter fallbacks, degraded-state reporting, queue metrics, and failure telemetry isolate vendor outages.",

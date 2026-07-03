@@ -247,6 +247,25 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertTrue(all(integration["extraction_feeds"] for integration in integrations))
         self.assertTrue(all(integration["lms_only_risk_reduction"] for integration in integrations))
 
+    def test_admin_integration_catalog_exposes_req_231_trace_evidence(self):
+        response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        trace_evidence = response.json()["integration_requirement_trace_evidence"]
+        self.assertEqual(
+            [item["trace"] for item in trace_evidence],
+            [
+                "REQ-231:integration-catalog",
+                "REQ-231:adapter-boundaries",
+                "REQ-231:operational-evidence",
+            ],
+        )
+        self.assertTrue(all(item["capability"] for item in trace_evidence))
+        self.assertIn("Open edX", trace_evidence[0]["integration_coverage"])
+        self.assertIn("Assessment vendor", trace_evidence[0]["integration_coverage"])
+        self.assertIn("sis", trace_evidence[1]["integration_coverage"])
+        self.assertIn("safe_failure_references", trace_evidence[2]["integration_coverage"])
+
     def test_admin_integration_catalog_exposes_wgu_open_edx_public_discussion_evidence(self):
         response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
 

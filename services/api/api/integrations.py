@@ -275,6 +275,50 @@ def platform_reliability_evidence() -> dict[str, object]:
     }
 
 
+def integration_requirement_trace_evidence() -> list[dict[str, object]]:
+    return [
+        {
+            "capability": "vendor_adapter_catalog",
+            "integration_coverage": [
+                "Open edX",
+                "Third-party tool",
+                "Assessment vendor",
+                "Proctoring vendor",
+                "Salesforce/contact-center",
+                "SIS",
+            ],
+            "evidence": (
+                "integration_catalog_exposes_adapter_domains_operations_versioned_contracts_"
+                "reliability_controls_and_extraction_feeds"
+            ),
+            "trace": "REQ-231:integration-catalog",
+        },
+        {
+            "capability": "integration_isolation",
+            "integration_coverage": ["learning", "tooling", "assessment", "proctoring", "crm", "sis"],
+            "evidence": (
+                "core_student_staff_and_platform_workflows_depend_on_adapter_boundaries_"
+                "instead_of_vendor_payloads"
+            ),
+            "trace": "REQ-231:adapter-boundaries",
+        },
+        {
+            "capability": "operational_integration_evidence",
+            "integration_coverage": [
+                "health_telemetry",
+                "safe_failure_references",
+                "upgrade_contracts",
+                "normalized_extraction_feeds",
+            ],
+            "evidence": (
+                "integration_operations_include_health_degraded_state_upgrade_and_feed_evidence_"
+                "without_secrets_or_pii"
+            ),
+            "trace": "REQ-231:operational-evidence",
+        },
+    ]
+
+
 def public_open_edx_discussion_evidence() -> list[dict[str, str]]:
     return [
         {

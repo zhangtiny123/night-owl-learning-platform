@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from .integrations import (
     api_first_backend_api_evidence,
     integration_catalog,
+    integration_requirement_trace_evidence,
     open_edx_documented_stack_evidence,
     platform_reliability_evidence,
     public_open_edx_discussion_evidence,
@@ -139,6 +140,7 @@ class IntegrationCatalogView(views.APIView):
             {
                 "integrations": integration_catalog(),
                 "api_first_backend_api_evidence": api_first_backend_api_evidence(),
+                "integration_requirement_trace_evidence": integration_requirement_trace_evidence(),
                 "open_edx_documented_stack_evidence": open_edx_documented_stack_evidence(),
                 "platform_reliability_evidence": platform_reliability_evidence(),
                 "public_open_edx_discussion_evidence": public_open_edx_discussion_evidence(),
