@@ -511,6 +511,12 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             source_ref=source_ref,
             validated_data=validated_data,
         )
+        unsuccessful_result_workflow = self._trigger_unsuccessful_result_workflow(
+            attempt=attempt,
+            result_state=result_state,
+            coaching_report=coaching_report,
+            correlation_id=validated_data["correlation_id"],
+        )
 
         AuditEvent.objects.create(
             actor_id=validated_data["actor_id"],
@@ -531,6 +537,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "authenticity_method": previous_authenticity_method,
                 "coaching_report": previous_coaching_report_state,
                 "course_completion_state": course_completion["previous_state"],
+                "unsuccessful_result_workflow": None,
             },
             new_state={
                 "attempt_state": attempt.state,
@@ -545,10 +552,12 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "authenticity_method": evidence.authenticity_method,
                 "coaching_report": self._coaching_report_state(attempt),
                 "course_completion_state": course_completion["new_state"],
+                "unsuccessful_result_workflow": unsuccessful_result_workflow,
             },
             reason=(
                 "Assessment result ingested after authenticity verification, coaching report "
-                "upsert, competency update, and course completion evaluation."
+                "upsert, competency update, course completion evaluation, and unsuccessful "
+                "result workflow evaluation."
             ),
         )
 
@@ -567,13 +576,15 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "attempt": attempt,
             "evidence": evidence,
             "coaching_report": coaching_report,
+            "unsuccessful_result_workflow": unsuccessful_result_workflow,
             "course_completion": course_completion,
             "mastery_entries": mastery_entries,
             "authenticity": authenticity,
             "trace": (
                 "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;"
                 "REQ-104:result-metadata-storage;REQ-105:coaching-report-upsert;"
-                "REQ-106:competency-and-course-completion-update"
+                "REQ-106:competency-and-course-completion-update;"
+                "REQ-107:unsuccessful-result-workflow-trigger"
             ),
         }
 
@@ -720,4 +731,42 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "source_ref": report.source_ref,
             "correlation_id": report.correlation_id,
             "trace": report.trace,
+        }
+
+    def _trigger_unsuccessful_result_workflow(
+        self,
+        *,
+        attempt: AssessmentAttempt,
+        result_state: str,
+        coaching_report: CoachingReport,
+        correlation_id: str,
+    ) -> dict[str, object] | None:
+        if result_state != "not_passed":
+            return None
+
+        assessment_type = attempt.assessment.assessment_type.lower()
+        workflow_type = "retake" if "objective" in assessment_type else "remediation"
+        next_attempt_number = attempt.attempt_number + 1
+        required_actions = [
+            "Review coaching report with mentor or instructor.",
+            "Complete remediation evidence before another attempt is scheduled.",
+        ]
+        if workflow_type == "retake":
+            required_actions.append("Request retake when policy eligibility checks pass.")
+        else:
+            required_actions.append("Submit remediation artifacts for evaluator review.")
+
+        return {
+            "workflow_type": workflow_type,
+            "trigger_event": "assessment.result.not_passed",
+            "attempt_id": attempt.pk,
+            "assessment_id": attempt.assessment_id,
+            "course_id": attempt.assessment.course_id,
+            "current_attempt_number": attempt.attempt_number,
+            "next_attempt_number": next_attempt_number,
+            "coaching_report_id": coaching_report.pk,
+            "status": "triggered",
+            "required_actions": required_actions,
+            "correlation_id": correlation_id,
+            "trace": "REQ-107:unsuccessful-result-workflow-trigger",
         }

@@ -491,6 +491,7 @@ class AssessmentResultIngestionView(views.APIView):
                     "trace": coaching_report.trace,
                     "updated_at": coaching_report.updated_at.isoformat(),
                 },
+                "unsuccessful_result_workflow": result["unsuccessful_result_workflow"],
                 "mastery_trail_entries": len(result["mastery_entries"]),
                 "trace": result["trace"],
             },

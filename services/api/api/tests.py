@@ -829,7 +829,7 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(
             response.json()["trace"],
-            "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;REQ-104:result-metadata-storage;REQ-105:coaching-report-upsert;REQ-106:competency-and-course-completion-update",
+            "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;REQ-104:result-metadata-storage;REQ-105:coaching-report-upsert;REQ-106:competency-and-course-completion-update;REQ-107:unsuccessful-result-workflow-trigger",
         )
         self.assertEqual(response.json()["authenticity_method"], "signed_payload")
         self.assertEqual(
@@ -858,6 +858,7 @@ class AssessmentResultIngestionTests(TestCase):
             },
         )
         self.assertEqual(response.json()["mastery_trail_entries"], 1)
+        self.assertIsNone(response.json()["unsuccessful_result_workflow"])
         self.assertEqual(
             response.json()["coaching_report"]["trace"],
             "REQ-105:coaching-report-upsert",
@@ -1075,12 +1076,79 @@ class AssessmentResultIngestionTests(TestCase):
 
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.json()["authenticity_method"], "trusted_source_metadata")
+        self.assertEqual(response.json()["attempt_state"], AssessmentAttemptState.NOT_PASSED)
+        self.assertEqual(response.json()["evidence_state"], CompetencyState.NOT_DEMONSTRATED)
+        self.assertIn(
+            "REQ-107:unsuccessful-result-workflow-trigger",
+            response.json()["trace"],
+        )
+        self.assertEqual(
+            response.json()["unsuccessful_result_workflow"],
+            {
+                "workflow_type": "remediation",
+                "trigger_event": "assessment.result.not_passed",
+                "attempt_id": self.attempt.pk,
+                "assessment_id": self.assessment.pk,
+                "course_id": self.course.pk,
+                "current_attempt_number": 1,
+                "next_attempt_number": 2,
+                "coaching_report_id": response.json()["coaching_report"]["id"],
+                "status": "triggered",
+                "required_actions": [
+                    "Review coaching report with mentor or instructor.",
+                    "Complete remediation evidence before another attempt is scheduled.",
+                    "Submit remediation artifacts for evaluator review.",
+                ],
+                "correlation_id": "vendor-result-metadata",
+                "trace": "REQ-107:unsuccessful-result-workflow-trigger",
+            },
+        )
         evidence = Evidence.objects.get(attempt=self.attempt)
+        audit_event = AuditEvent.objects.get(correlation_id="vendor-result-metadata")
         self.assertEqual(evidence.authenticity_source, "assessment-vendor-results-api")
         self.assertEqual(
             evidence.authenticity_details["trace"],
             "REQ-103:trusted-source-metadata-authenticity",
         )
+        self.assertEqual(
+            audit_event.new_state["unsuccessful_result_workflow"]["workflow_type"],
+            "remediation",
+        )
+        self.assertEqual(
+            audit_event.new_state["unsuccessful_result_workflow"]["trace"],
+            "REQ-107:unsuccessful-result-workflow-trigger",
+        )
+
+    def test_not_passed_objective_result_triggers_retake_workflow(self):
+        self.assessment.assessment_type = "Objective"
+        self.assessment.save(update_fields=["assessment_type", "updated_at"])
+        response = self.client.post(
+            reverse("assessment-result-ingestion"),
+            data={
+                "attempt_id": self.attempt.pk,
+                "result_state": "not_passed",
+                "source_system": "assessment-vendor",
+                "actor_id": "vendor:evaluator-42",
+                "correlation_id": "vendor-result-objective-retake",
+                "result_authenticity": {
+                    "method": "trusted_source_metadata",
+                    "source_metadata": {
+                        "issuer": "assessment-vendor-results-api",
+                        "source_result_id": "vendor-result-objective-retake",
+                        "verified_claims": ["issuer", "source_result_id"],
+                    },
+                },
+            },
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "integration"},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        workflow = response.json()["unsuccessful_result_workflow"]
+        self.assertEqual(workflow["workflow_type"], "retake")
+        self.assertEqual(workflow["status"], "triggered")
+        self.assertIn("Request retake when policy eligibility checks pass.", workflow["required_actions"])
+        self.assertEqual(workflow["trace"], "REQ-107:unsuccessful-result-workflow-trigger")
 
     def test_rejects_unverified_result_authenticity(self):
         payload = {
