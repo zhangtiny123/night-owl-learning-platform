@@ -4357,6 +4357,54 @@ export const adminAuditLogTraceEvidence = [
   }
 ];
 
+export type DataResyncTargetType = "student" | "course" | "assessment";
+
+export type DataResyncTarget = {
+  id: string;
+  label: string;
+  sourceSystem: string;
+  targetType: DataResyncTargetType;
+};
+
+export const dataResyncTargets: DataResyncTarget[] = [
+  {
+    id: "avery-johnson",
+    label: student.name,
+    sourceSystem: "Student information system",
+    targetType: "student"
+  },
+  ...courses.map((course) => ({
+    id: course.id,
+    label: course.title,
+    sourceSystem: "Learning content gateway",
+    targetType: "course" as const
+  })),
+  ...assessments.map((assessment) => ({
+    id: assessment.id,
+    label: assessment.course,
+    sourceSystem: "Assessment vendor",
+    targetType: "assessment" as const
+  }))
+];
+
+export const adminDataResyncTraceEvidence = [
+  {
+    capability: "Selected record re-sync",
+    evidence: "Administrators can select governed student, course, or assessment records and trigger a scoped data re-sync request.",
+    trace: "REQ-209:selected-record-resync"
+  },
+  {
+    capability: "Target validation",
+    evidence: "Re-sync requests validate the selected target type and record id against the governed target catalog before recording an admin action.",
+    trace: "REQ-209:target-validation"
+  },
+  {
+    capability: "Safe audit trail",
+    evidence: "Approved re-sync requests write a canonical integration audit event with safe record references and source-system context.",
+    trace: "REQ-209:safe-resync-audit"
+  }
+];
+
 export const adminConsoleControlGroups = [
   {
     area: "Access governance",

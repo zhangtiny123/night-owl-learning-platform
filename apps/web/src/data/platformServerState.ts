@@ -4,6 +4,7 @@ import {
   auditEvents,
   blockedSelfEnrollmentRequest,
   canonicalEvents,
+  dataResyncTargets,
   degreePlan,
   instructorRecommendationOptions,
   seededInstructorRecommendations,
@@ -15,6 +16,8 @@ import {
   selfPacedAcceleration,
   type AssessmentSubmission,
   type ArtifactSecurityRecord,
+  type DataResyncTarget,
+  type DataResyncTargetType,
   type EvaluatorFeedback,
   type RubricAnalyticsResult,
   type SubmissionIntegrityConcern,
@@ -73,6 +76,7 @@ export type PlatformServerState = {
   accelerationRequests: AccelerationRequest[];
   auditEvents: AuditLogEvent[];
   canonicalEvents: CanonicalEvent[];
+  dataResyncRequests: DataResyncRequestRecord[];
   degreePlanChanges: DegreePlanChangeRecord[];
   instructorRecommendations: InstructorRecommendation[];
   mentorActionAuditLog: MentorActionAuditLogEntry[];
@@ -80,6 +84,22 @@ export type PlatformServerState = {
   mentorInteractionNotes: MentorInteractionNote[];
   submissions: AssessmentSubmission[];
 };
+
+export type DataResyncRequestInput = {
+  targetId: string;
+  targetType: DataResyncTargetType;
+};
+
+export type DataResyncRequestRecord = DataResyncTarget & {
+  actor: "admin:Jordan Smith";
+  requestedAt: string;
+  status: "Queued";
+  trace: "REQ-209:safe-resync-audit";
+};
+
+export type DataResyncTargetValidationResult =
+  | { allowed: true; target: DataResyncTarget; trace: "REQ-209:target-validation" }
+  | { allowed: false; errors: string[]; trace: "REQ-209:target-validation" };
 
 export type AssessmentArtifactUploadRequest = {
   artifactFiles?: AssessmentArtifactUploadFile[];
@@ -204,6 +224,7 @@ const initialPlatformServerState: PlatformServerState = {
   accelerationRequests: [],
   auditEvents,
   canonicalEvents,
+  dataResyncRequests: [],
   degreePlanChanges: seedDegreePlanChanges,
   instructorRecommendations: seededInstructorRecommendations,
   mentorActionAuditLog,
@@ -219,6 +240,7 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
     accelerationRequests: state.accelerationRequests.map((request) => ({ ...request })),
     auditEvents: state.auditEvents.map((event) => ({ ...event })),
     canonicalEvents: state.canonicalEvents.map((event) => ({ ...event })),
+    dataResyncRequests: state.dataResyncRequests.map((request) => ({ ...request })),
     degreePlanChanges: state.degreePlanChanges.map((change) => ({
       ...change,
       previousState: { ...change.previousState },
@@ -546,6 +568,64 @@ export function validateSelfEnrollmentRequest(courseId: string): SelfEnrollmentV
   }
 
   return { allowed: false, courseId, violations };
+}
+
+export function validateDataResyncTarget(input: DataResyncRequestInput): DataResyncTargetValidationResult {
+  const errors: string[] = [];
+
+  if (!["student", "course", "assessment"].includes(input.targetType)) {
+    errors.push("Choose a supported re-sync target type.");
+  }
+
+  const target = dataResyncTargets.find((candidate) => candidate.targetType === input.targetType && candidate.id === input.targetId);
+  if (!target) {
+    errors.push("Choose an existing student, course, or assessment record before re-sync.");
+  }
+
+  if (errors.length > 0 || !target) {
+    return { allowed: false, errors, trace: "REQ-209:target-validation" };
+  }
+
+  return { allowed: true, target, trace: "REQ-209:target-validation" };
+}
+
+export async function requestDataResync(input: DataResyncRequestInput) {
+  const validation = validateDataResyncTarget(input);
+
+  if (!validation.allowed) {
+    throw new Error(`Data re-sync target validation failed: ${validation.errors.join(" ")}`);
+  }
+
+  const requestedAt = new Date().toISOString();
+  const request: DataResyncRequestRecord = {
+    ...validation.target,
+    actor: "admin:Jordan Smith",
+    requestedAt,
+    status: "Queued",
+    trace: "REQ-209:safe-resync-audit"
+  };
+
+  const event = createCanonicalEvent({
+    eventType: "integration.data_resync_requested",
+    actorId: request.actor,
+    subjectId: `${request.targetType}:${request.id}`,
+    timestamp: requestedAt,
+    sourceService: "night-owl-web",
+    correlationId: `admin-resync-${request.targetType}-${request.id}-${Date.parse(requestedAt)}`,
+    payload: {
+      source_system: request.sourceSystem,
+      target_type: request.targetType
+    }
+  });
+
+  serverState = {
+    ...serverState,
+    auditEvents: [canonicalEventToAuditLog(event), ...serverState.auditEvents],
+    canonicalEvents: [event, ...serverState.canonicalEvents],
+    dataResyncRequests: [request, ...serverState.dataResyncRequests]
+  };
+
+  return clonePlatformServerState(serverState);
 }
 
 export async function recommendInstructorStudyPlanOrResource(input: InstructorRecommendationInput) {

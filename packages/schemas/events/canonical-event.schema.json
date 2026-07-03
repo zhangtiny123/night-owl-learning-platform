@@ -50,6 +50,7 @@
         "support.case_created",
         "support.case_resolved",
         "notification.sent",
+        "integration.data_resync_requested",
         "integration.request_failed"
       ]
     },

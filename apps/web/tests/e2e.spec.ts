@@ -1182,6 +1182,18 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(adminConsole).toContainText("REQ-203:admin-console-shell");
   await expect(adminConsole).toContainText("REQ-203:governance-controls");
   await expect(adminConsole).toContainText("REQ-203:operational-observability");
+  const dataResync = page.getByRole("region", { name: /REQ-209 admin data re-sync/i });
+  await expect(dataResync).toBeVisible();
+  await expect(dataResync.getByRole("heading", { name: /safe data re-sync/i })).toBeVisible();
+  await expect(dataResync).toContainText("REQ-209:selected-record-resync");
+  await expect(dataResync).toContainText("REQ-209:target-validation");
+  await expect(dataResync).toContainText("REQ-209:safe-resync-audit");
+  await dataResync.getByLabel(/target type/i).selectOption("assessment");
+  await dataResync.getByLabel(/record/i).selectOption("pa-cloud");
+  await dataResync.getByRole("button", { name: /trigger re-sync/i }).click();
+  await expect(dataResync).toContainText("assessment:pa-cloud");
+  await expect(dataResync).toContainText("Assessment vendor");
+  await expect(dataResync).toContainText("Queued");
   await page.getByRole("link", { name: /audit logs/i }).click();
   await expect(page).toHaveURL(/\/admin\/audit-logs$/);
   const adminAuditLogs = page.getByRole("region", { name: /REQ-208 admin audit logs/i });
@@ -1193,6 +1205,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(adminAuditLogs).toContainText("Actor");
   await expect(adminAuditLogs).toContainText("Subject");
   await expect(adminAuditLogs).toContainText("Timestamp");
+  await expect(adminAuditLogs).toContainText("integration.data_resync_requested");
   await expect(adminAuditLogs).toContainText("REQ-208:admin-audit-log-view");
   await expect(adminAuditLogs).toContainText("REQ-208:audit-event-traceability");
   await expect(page.getByRole("heading", { name: /platform health/i })).toBeVisible();

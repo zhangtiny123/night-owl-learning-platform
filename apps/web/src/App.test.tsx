@@ -10,6 +10,7 @@ import {
   adminAuditLogTraceEvidence,
   adminConsoleControlGroups,
   adminConsoleTraceEvidence,
+  adminDataResyncTraceEvidence,
   aiRecommendationGovernanceTraceEvidence,
   apiFirstBackendApiEvidence,
   assessmentArtifactValidationPolicy,
@@ -80,6 +81,7 @@ import {
   degreePlanGroupingTraceEvidence,
   degreePlan,
   degreePlanTraceEvidence,
+  dataResyncTargets,
   evaluatorAssignedSubmissionQueueTraceEvidence,
   evaluatorArtifactAccessTraceEvidence,
   evaluatorFeedbackTraceEvidence,
@@ -172,6 +174,7 @@ import {
   addMentorFollowUpTask,
   addMentorInteractionNote,
   platformServerStateTraceEvidence,
+  requestDataResync,
   requestAssessmentRevision,
   requestCourseAcceleration,
   reviseAndResubmitAssessment,
@@ -183,6 +186,7 @@ import {
   validateMentorFollowUpTask,
   validateMentorInteractionNote,
   validateAssessmentArtifactUpload,
+  validateDataResyncTarget,
   validateSelfEnrollmentRequest
 } from "./data/platformServerState";
 import {
@@ -2581,6 +2585,61 @@ describe("App", () => {
     expect(auditLogs.getByText(auditEvents[0].subject)).toBeInTheDocument();
     expect(auditLogs.getByText("REQ-208:admin-audit-log-view")).toBeInTheDocument();
     expect(auditLogs.getByText("REQ-208:audit-event-traceability")).toBeInTheDocument();
+  });
+
+  it("lets admins trigger safe data re-sync for REQ-209", async () => {
+    expect(adminDataResyncTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-209:selected-record-resync",
+      "REQ-209:target-validation",
+      "REQ-209:safe-resync-audit"
+    ]);
+    expect(adminDataResyncTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(dataResyncTargets.map((target) => target.targetType)).toEqual(expect.arrayContaining(["student", "course", "assessment"]));
+
+    expect(validateDataResyncTarget({ targetId: "cloud-architecture", targetType: "course" })).toMatchObject({
+      allowed: true,
+      trace: "REQ-209:target-validation"
+    });
+    expect(validateDataResyncTarget({ targetId: "missing-record", targetType: "assessment" })).toMatchObject({
+      allowed: false,
+      trace: "REQ-209:target-validation"
+    });
+    await expect(requestDataResync({ targetId: "missing-record", targetType: "assessment" })).rejects.toThrow(/target validation failed/i);
+
+    const updatedState = await requestDataResync({ targetId: "pa-cloud", targetType: "assessment" });
+    expect(updatedState.dataResyncRequests[0]).toMatchObject({
+      actor: "admin:Jordan Smith",
+      id: "pa-cloud",
+      status: "Queued",
+      targetType: "assessment",
+      trace: "REQ-209:safe-resync-audit"
+    });
+    expect(updatedState.auditEvents[0]).toMatchObject({
+      actor: "admin:Jordan Smith",
+      domain: "integration",
+      event: "integration.data_resync_requested",
+      subject: "assessment:pa-cloud"
+    });
+
+    resetPlatformServerState();
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+
+    const resyncPanel = within(await screen.findByRole("region", { name: /REQ-209 admin data re-sync/i }));
+    expect(resyncPanel.getByRole("heading", { name: /safe data re-sync/i })).toBeInTheDocument();
+    expect(resyncPanel.getByText("REQ-209:selected-record-resync")).toBeInTheDocument();
+    expect(resyncPanel.getByText("REQ-209:target-validation")).toBeInTheDocument();
+    expect(resyncPanel.getByText("REQ-209:safe-resync-audit")).toBeInTheDocument();
+
+    fireEvent.change(resyncPanel.getByLabelText(/target type/i), { target: { value: "assessment" } });
+    await waitFor(() => expect(resyncPanel.getByLabelText(/record/i)).toHaveValue("oa-linux"));
+    fireEvent.change(resyncPanel.getByLabelText(/record/i), { target: { value: "pa-cloud" } });
+    fireEvent.click(resyncPanel.getByRole("button", { name: /trigger re-sync/i }));
+
+    expect(await resyncPanel.findByText("assessment:pa-cloud")).toBeInTheDocument();
+    expect(resyncPanel.getByText("Assessment vendor")).toBeInTheDocument();
+    expect(resyncPanel.getByText("Queued")).toBeInTheDocument();
+    expect((await screen.findAllByText("integration.data_resync_requested")).length).toBeGreaterThan(0);
   });
 
   it("defines faculty evidence detail traceability for REQ-066", () => {

@@ -29,6 +29,7 @@ import {
   MonitorCheck,
   Pencil,
   PlusCircle,
+  RefreshCw,
   Rocket,
   Save,
   Search,
@@ -64,6 +65,7 @@ import {
   adminAuditLogTraceEvidence,
   adminConsoleControlGroups,
   adminConsoleTraceEvidence,
+  adminDataResyncTraceEvidence,
   aiRecommendationGovernanceTraceEvidence,
   apiFirstBackendApiEvidence,
   assessmentArtifactSubmissionTraceEvidence,
@@ -152,6 +154,7 @@ import {
   competencyGraphTraceEvidence,
   degreePlan,
   degreePlanTraceEvidence,
+  dataResyncTargets,
   evaluatorAssignedSubmissionQueueTraceEvidence,
   evaluatorArtifactAccessTraceEvidence,
   evaluatorFeedbackTraceEvidence,
@@ -257,6 +260,7 @@ import {
   platformServerStateQueryKey,
   platformServerStateTraceEvidence,
   recommendInstructorStudyPlanOrResource,
+  requestDataResync,
   requestAssessmentRevision as requestAssessmentRevisionOnServer,
   requestCourseAcceleration,
   reviseAndResubmitAssessment as reviseAndResubmitAssessmentOnServer,
@@ -271,6 +275,7 @@ import {
   type AssessmentArtifactUploadFile,
   type AssessmentArtifactUploadRequest,
   type CompleteRequiredReviewInput,
+  type DataResyncRequestInput,
   type DegreePlanChangeRecord,
   type EvaluatorFeedbackInput,
   type InstructorRecommendationInput,
@@ -615,6 +620,12 @@ function AppWorkspace() {
       queryClient.setQueryData(platformServerStateQueryKey, updatedState);
     }
   });
+  const dataResyncMutation = useMutation({
+    mutationFn: requestDataResync,
+    onSuccess: (updatedState) => {
+      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
+    }
+  });
   const activeRole = getRoleFromPath(currentPath);
   const [approvedRetakeReadinessIds, setApprovedRetakeReadinessIds] = useState<string[]>([]);
   const activeNavItem = useMemo(
@@ -743,6 +754,10 @@ function AppWorkspace() {
     instructorRecommendationMutation.mutate(input);
   }
 
+  function triggerDataResync(input: DataResyncRequestInput) {
+    dataResyncMutation.mutate(input);
+  }
+
   function approveRetakeReadiness(approvalId: string) {
     setApprovedRetakeReadinessIds((currentIds) => currentIds.includes(approvalId) ? currentIds : [...currentIds, approvalId]);
   }
@@ -799,6 +814,7 @@ function AppWorkspace() {
                 instructorRecommendations={platformState.instructorRecommendations}
                 onApproveRetakeReadiness={approveRetakeReadiness}
                 mentorActionAuditLog={platformState.mentorActionAuditLog}
+                dataResyncRequests={platformState.dataResyncRequests}
                 mentorFollowUpTasks={platformState.mentorFollowUpTasks}
                 mentorInteractionNotes={platformState.mentorInteractionNotes}
                 requestedAccelerationCourseIds={requestedAccelerationCourseIds}
@@ -809,6 +825,7 @@ function AppWorkspace() {
                 onCompleteRequiredReview={completeRequiredReview}
                 onFinalizeAssessment={finalizeAssessmentResult}
                 onRecommendInstructorStudyPlanOrResource={sendInstructorRecommendation}
+                onRequestDataResync={triggerDataResync}
                 onRequestAssessmentRevision={requestAssessmentRevision}
                 onFlagSubmissionIntegrityConcern={flagSubmissionIntegrityConcern}
                 onUpdateEvaluatorFeedback={updateEvaluatorFeedback}
@@ -964,6 +981,7 @@ function Workspace({
   auditEvents,
   canonicalEvents,
   currentPath,
+  dataResyncRequests,
   degreePlanChanges,
   instructorRecommendations,
   mentorActionAuditLog,
@@ -978,6 +996,7 @@ function Workspace({
   onFinalizeAssessment,
   onFlagSubmissionIntegrityConcern,
   onRecommendInstructorStudyPlanOrResource,
+  onRequestDataResync,
   onNavigate,
   onRequestAssessmentRevision,
   onRequestAcceleration,
@@ -995,6 +1014,7 @@ function Workspace({
   auditEvents: AuditLogEvent[];
   canonicalEvents: CanonicalEvent[];
   currentPath: string;
+  dataResyncRequests: PlatformServerState["dataResyncRequests"];
   degreePlanChanges: DegreePlanChangeRecord[];
   instructorRecommendations: InstructorRecommendation[];
   mentorActionAuditLog: PlatformServerState["mentorActionAuditLog"];
@@ -1009,6 +1029,7 @@ function Workspace({
   onFinalizeAssessment: (submissionId: string) => void;
   onFlagSubmissionIntegrityConcern: (input: SubmissionIntegrityConcernInput) => void;
   onRecommendInstructorStudyPlanOrResource: (input: InstructorRecommendationInput) => void;
+  onRequestDataResync: (input: DataResyncRequestInput) => void;
   onNavigate: (path: string) => void;
   onRequestAssessmentRevision: (submissionId: string) => void;
   onRequestAcceleration: (courseId: string) => void;
@@ -1070,7 +1091,13 @@ function Workspace({
           />
         ) : null}
         {role === "support" ? <SupportWorkspace /> : null}
-        {role === "admin" ? <AdminWorkspace auditEvents={auditEvents} /> : null}
+        {role === "admin" ? (
+          <AdminWorkspace
+            auditEvents={auditEvents}
+            dataResyncRequests={dataResyncRequests}
+            onRequestDataResync={onRequestDataResync}
+          />
+        ) : null}
       </section>
       <aside className="space-y-5" aria-label="Platform context">
         {role === "student" && currentPath !== "/student/assessments" ? (
@@ -8017,7 +8044,15 @@ function CurriculumDashboardAssessmentPatternsPanel() {
   );
 }
 
-function AdminWorkspace({ auditEvents }: { auditEvents: AuditLogEvent[] }) {
+function AdminWorkspace({
+  auditEvents,
+  dataResyncRequests,
+  onRequestDataResync
+}: {
+  auditEvents: AuditLogEvent[];
+  dataResyncRequests: PlatformServerState["dataResyncRequests"];
+  onRequestDataResync: (input: DataResyncRequestInput) => void;
+}) {
   return (
     <>
       <Panel aria-label="REQ-203 admin console">
@@ -8069,6 +8104,7 @@ function AdminWorkspace({ auditEvents }: { auditEvents: AuditLogEvent[] }) {
           ))}
         </div>
       </Panel>
+      <AdminDataResyncPanel dataResyncRequests={dataResyncRequests} onRequestDataResync={onRequestDataResync} />
       <AdminAuditLogPanel events={auditEvents} />
       <Panel>
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -8164,6 +8200,114 @@ function AdminWorkspace({ auditEvents }: { auditEvents: AuditLogEvent[] }) {
         </div>
       </Panel>
     </>
+  );
+}
+
+function AdminDataResyncPanel({
+  dataResyncRequests,
+  onRequestDataResync
+}: {
+  dataResyncRequests: PlatformServerState["dataResyncRequests"];
+  onRequestDataResync: (input: DataResyncRequestInput) => void;
+}) {
+  const [targetType, setTargetType] = useState<DataResyncRequestInput["targetType"]>("student");
+  const availableTargets = dataResyncTargets.filter((target) => target.targetType === targetType);
+  const [targetId, setTargetId] = useState(availableTargets[0]?.id ?? "");
+
+  useEffect(() => {
+    const targets = dataResyncTargets.filter((target) => target.targetType === targetType);
+    setTargetId(targets[0]?.id ?? "");
+  }, [targetType]);
+
+  const selectedTarget = availableTargets.find((target) => target.id === targetId);
+
+  return (
+    <Panel aria-label="REQ-209 admin data re-sync">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">Data operations</p>
+          <h2 className="mt-1 text-xl font-bold">Safe data re-sync</h2>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+            Administrators can trigger a scoped re-sync for a selected student, course, or assessment record after target validation.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Badge tone="info">{dataResyncTargets.length} valid targets</Badge>
+          <Badge tone="success">{dataResyncRequests.length} queued requests</Badge>
+        </div>
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-[180px_minmax(0,1fr)_auto] md:items-end">
+        <label className="block text-sm font-semibold">
+          Target type
+          <select
+            className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            onChange={(event) => setTargetType(event.target.value as DataResyncRequestInput["targetType"])}
+            value={targetType}
+          >
+            <option value="student">Student</option>
+            <option value="course">Course</option>
+            <option value="assessment">Assessment</option>
+          </select>
+        </label>
+        <label className="block text-sm font-semibold">
+          Record
+          <select
+            className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            onChange={(event) => setTargetId(event.target.value)}
+            value={targetId}
+          >
+            {availableTargets.map((target) => (
+              <option key={`${target.targetType}-${target.id}`} value={target.id}>
+                {target.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button disabled={!selectedTarget} onClick={() => selectedTarget && onRequestDataResync({ targetId: selectedTarget.id, targetType })}>
+          <RefreshCw size={16} aria-hidden="true" />Trigger re-sync
+        </Button>
+      </div>
+      {selectedTarget ? (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Validated target: {selectedTarget.targetType}:{selectedTarget.id} from {selectedTarget.sourceSystem}.
+        </p>
+      ) : null}
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-209 trace evidence">
+        {adminDataResyncTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+      {dataResyncRequests.length > 0 ? (
+        <div className="mt-4 overflow-x-auto" aria-label="Queued data re-sync requests">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="border-b border-border text-muted-foreground">
+              <tr>
+                <th className="py-3 pr-4 font-semibold">Target</th>
+                <th className="py-3 pr-4 font-semibold">Source system</th>
+                <th className="py-3 pr-4 font-semibold">Actor</th>
+                <th className="py-3 pr-4 font-semibold">Requested</th>
+                <th className="py-3 font-semibold">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {dataResyncRequests.map((request) => (
+                <tr key={`${request.targetType}-${request.id}-${request.requestedAt}`}>
+                  <td className="py-3 pr-4 font-semibold">{request.targetType}:{request.id}</td>
+                  <td className="py-3 pr-4 text-muted-foreground">{request.sourceSystem}</td>
+                  <td className="py-3 pr-4 text-muted-foreground">{request.actor}</td>
+                  <td className="py-3 pr-4 text-muted-foreground">{request.requestedAt}</td>
+                  <td className="py-3"><Badge tone="warning">{request.status}</Badge></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+    </Panel>
   );
 }
 
