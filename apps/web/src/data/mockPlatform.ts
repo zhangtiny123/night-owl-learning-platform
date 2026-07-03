@@ -3792,6 +3792,113 @@ export const assessmentCompetencyMapTraceEvidence = [
   }
 ];
 
+export type ContentEffectivenessStatus =
+  | "Effective"
+  | "Watch"
+  | "Needs intervention";
+
+export type ContentEffectivenessMetric = {
+  id: string;
+  course: string;
+  program: string;
+  contentItem: string;
+  provider: string;
+  competency: string;
+  cohort: string;
+  activeLearners: number;
+  completionRate: number;
+  assessmentPassRate: number;
+  competencyGapClosure: number;
+  averageRating: number;
+  supportCases: number;
+  trend: "Improving" | "Stable" | "Declining";
+  status: ContentEffectivenessStatus;
+  insight: string;
+  recommendedAction: string;
+  trace: "REQ-163:content-effectiveness-metric";
+};
+
+export const contentEffectivenessMetrics: ContentEffectivenessMetric[] = [
+  {
+    id: "content-effectiveness-cloud-resilience",
+    course: "Cloud Architecture",
+    program: "B.S. Cloud Computing",
+    contentItem: "Fault domains and recovery objectives",
+    provider: "Open edX",
+    competency: "CLOUD-RES-001",
+    cohort: "July 2026 active learners",
+    activeLearners: 42,
+    completionRate: 91,
+    assessmentPassRate: 84,
+    competencyGapClosure: 76,
+    averageRating: 4.6,
+    supportCases: 2,
+    trend: "Improving",
+    status: "Effective",
+    insight: "Learners who complete the recovery objective practice show stronger resilience rubric performance.",
+    recommendedAction: "Keep current content and monitor next cohort.",
+    trace: "REQ-163:content-effectiveness-metric"
+  },
+  {
+    id: "content-effectiveness-service-tradeoffs",
+    course: "Cloud Architecture",
+    program: "B.S. Cloud Computing",
+    contentItem: "Cost, reliability, and operations tradeoffs",
+    provider: "Open edX",
+    competency: "CLOUD-SVC-002",
+    cohort: "July 2026 active learners",
+    activeLearners: 37,
+    completionRate: 63,
+    assessmentPassRate: 58,
+    competencyGapClosure: 49,
+    averageRating: 3.4,
+    supportCases: 7,
+    trend: "Declining",
+    status: "Needs intervention",
+    insight: "Assessment attempts still miss managed-service tradeoff evidence after the learning unit is completed.",
+    recommendedAction: "Send to curriculum review queue with assessment example refresh.",
+    trace: "REQ-163:content-effectiveness-metric"
+  },
+  {
+    id: "content-effectiveness-linux-users",
+    course: "Linux Foundations",
+    program: "Technology college",
+    contentItem: "Users, groups, and permissions",
+    provider: "Open edX",
+    competency: "LINUX-IAM-002",
+    cohort: "July 2026 active learners",
+    activeLearners: 29,
+    completionRate: 78,
+    assessmentPassRate: 72,
+    competencyGapClosure: 68,
+    averageRating: 4.1,
+    supportCases: 4,
+    trend: "Stable",
+    status: "Watch",
+    insight: "Learners complete the lab sequence but still request command syntax support before objective checks.",
+    recommendedAction: "Add a short command-reference practice item.",
+    trace: "REQ-163:content-effectiveness-metric"
+  }
+];
+
+export const contentEffectivenessTraceEvidence = [
+  {
+    capability: "Content effectiveness dashboard",
+    evidence: "Admin workspace summarizes content effectiveness with learner count, completion, assessment pass rate, competency gap closure, ratings, support cases, trend, and status.",
+    trace: "REQ-163:content-effectiveness-dashboard"
+  },
+  {
+    capability: "Metric-level content insight",
+    evidence: "Each metric row links a content item to course, program, provider, competency, cohort, insight, and recommended action for curriculum follow-up.",
+    trace: "REQ-163:content-effectiveness-metric"
+  },
+  {
+    capability: "Effectiveness filtering",
+    evidence: "Administrators can filter effectiveness metrics by program and status to focus review on weak or at-risk content.",
+    trace: "REQ-163:content-effectiveness-filter"
+  }
+];
+
 export const supportKnowledgeResults = [
   {
     title: "Cloud Architecture performance assessment guide",

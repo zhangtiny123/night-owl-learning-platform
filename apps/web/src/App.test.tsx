@@ -45,6 +45,8 @@ import {
   competencyStateCatalog,
   competencyStateTraceEvidence,
   competencyFirstProgressPolicy,
+  contentEffectivenessMetrics,
+  contentEffectivenessTraceEvidence,
   courseVisibilityTraceEvidence,
   courseWorkspaceTraceEvidence,
   courseProgramCompletionTraceEvidence,
@@ -2053,6 +2055,44 @@ describe("App", () => {
     expect(assessmentMappingAdmin.getByText("2 of 2 assessments mapped")).toBeInTheDocument();
     expect(assessmentMappingAdmin.queryByText(/Architecture tradeoffs: No competencies mapped/i)).not.toBeInTheDocument();
     expect(assessmentMappingAdmin.getAllByText(/Architecture tradeoffs: CLOUD-RES-001/i).length).toBeGreaterThan(0);
+  });
+
+  it("lets admins view content effectiveness metrics for REQ-163", async () => {
+    expect(contentEffectivenessTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-163:content-effectiveness-dashboard",
+      "REQ-163:content-effectiveness-metric",
+      "REQ-163:content-effectiveness-filter"
+    ]);
+    expect(contentEffectivenessMetrics.some((metric) => metric.status === "Needs intervention")).toBe(true);
+    expect(contentEffectivenessMetrics.every((metric) => metric.trace === "REQ-163:content-effectiveness-metric")).toBe(true);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    const effectivenessAdmin = within(await screen.findByRole("region", { name: /REQ-163 content effectiveness metrics admin/i }));
+    expect(effectivenessAdmin.getByRole("heading", { name: /content effectiveness metrics/i })).toBeInTheDocument();
+    expect(effectivenessAdmin.getByText("Avg completion")).toBeInTheDocument();
+    expect(effectivenessAdmin.getByText("Avg pass rate")).toBeInTheDocument();
+    expect(effectivenessAdmin.getByText("Gap closure")).toBeInTheDocument();
+    expect(effectivenessAdmin.getAllByText("Needs intervention").length).toBeGreaterThan(0);
+    expect(effectivenessAdmin.getByText("Fault domains and recovery objectives")).toBeInTheDocument();
+    expect(effectivenessAdmin.getByText("Cost, reliability, and operations tradeoffs")).toBeInTheDocument();
+    expect(effectivenessAdmin.getByText("Users, groups, and permissions")).toBeInTheDocument();
+    expect(effectivenessAdmin.getByText("63% completion")).toBeInTheDocument();
+    expect(effectivenessAdmin.getByText("58% assessment pass rate")).toBeInTheDocument();
+    expect(effectivenessAdmin.getByText("49% competency gap closure")).toBeInTheDocument();
+    expect(effectivenessAdmin.getByText("Assessment attempts still miss managed-service tradeoff evidence after the learning unit is completed.")).toBeInTheDocument();
+    expect(effectivenessAdmin.getByText("Send to curriculum review queue with assessment example refresh.")).toBeInTheDocument();
+    expect(effectivenessAdmin.getAllByText("REQ-163:content-effectiveness-metric").length).toBeGreaterThan(0);
+    expect(effectivenessAdmin.getByText("REQ-163:content-effectiveness-dashboard")).toBeInTheDocument();
+    expect(effectivenessAdmin.getByText("REQ-163:content-effectiveness-filter")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/^effectiveness status$/i), { target: { value: "Needs intervention" } });
+    expect(effectivenessAdmin.getByText("Cost, reliability, and operations tradeoffs")).toBeInTheDocument();
+    expect(effectivenessAdmin.queryByText("Fault domains and recovery objectives")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^effectiveness program$/i), { target: { value: "Technology college" } });
+    expect(effectivenessAdmin.queryByText("Users, groups, and permissions")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^effectiveness status$/i), { target: { value: "All statuses" } });
+    expect(effectivenessAdmin.getByText("Users, groups, and permissions")).toBeInTheDocument();
   });
 
   it("defines faculty evidence detail traceability for REQ-066", () => {

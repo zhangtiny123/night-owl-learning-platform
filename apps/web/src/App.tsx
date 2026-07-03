@@ -118,6 +118,8 @@ import {
   competencyDefinitionTraceEvidence,
   competencyDefinitions,
   competencyFirstProgressPolicy,
+  contentEffectivenessMetrics,
+  contentEffectivenessTraceEvidence,
   courseVisibilityTraceEvidence,
   courseWorkspaceTraceEvidence,
   courseProgramCompletionTraceEvidence,
@@ -358,8 +360,8 @@ type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info";
 
 function statusTone(status: string): BadgeTone {
   if (["Active", "Approved", "Available", "Completed", "Demonstrated", "Enabled", "Passed", "On track", "Published", "Ready", "Ready for Assessment", "Resolved"].includes(status)) return "success";
-  if (["Blocked", "Denied", "Disabled", "Needs outreach", "Not Demonstrated", "Revision Needed", "Unavailable"].includes(status)) return "danger";
-  if (["Appealed", "Assessment in Progress", "Attempted", "Draft", "In Review", "Needs Review", "Open", "Pending", "Planned", "Ready for Evaluation", "Review", "Scheduled", "Submitted", "Testing", "Under Review"].includes(status)) return "warning";
+  if (["Blocked", "Denied", "Disabled", "Needs intervention", "Needs outreach", "Not Demonstrated", "Revision Needed", "Unavailable"].includes(status)) return "danger";
+  if (["Appealed", "Assessment in Progress", "Attempted", "Draft", "In Review", "Needs Review", "Open", "Pending", "Planned", "Ready for Evaluation", "Review", "Scheduled", "Submitted", "Testing", "Under Review", "Watch"].includes(status)) return "warning";
   if (["Learning", "Not Started", "Waived"].includes(status)) return "neutral";
   return "info";
 }
@@ -6611,6 +6613,119 @@ function AssessmentCompetencyMappingPanel() {
   );
 }
 
+function ContentEffectivenessMetricsPanel() {
+  const [programFilter, setProgramFilter] = useState("All programs");
+  const [statusFilter, setStatusFilter] = useState("All statuses");
+  const filteredMetrics = contentEffectivenessMetrics.filter((metric) => {
+    const programMatches = programFilter === "All programs" || metric.program === programFilter;
+    const statusMatches = statusFilter === "All statuses" || metric.status === statusFilter;
+    return programMatches && statusMatches;
+  });
+  const averageCompletion = Math.round(
+    contentEffectivenessMetrics.reduce((sum, metric) => sum + metric.completionRate, 0) / contentEffectivenessMetrics.length
+  );
+  const averagePassRate = Math.round(
+    contentEffectivenessMetrics.reduce((sum, metric) => sum + metric.assessmentPassRate, 0) / contentEffectivenessMetrics.length
+  );
+  const averageGapClosure = Math.round(
+    contentEffectivenessMetrics.reduce((sum, metric) => sum + metric.competencyGapClosure, 0) / contentEffectivenessMetrics.length
+  );
+  const interventionCount = contentEffectivenessMetrics.filter((metric) => metric.status === "Needs intervention").length;
+
+  return (
+    <Panel aria-label="REQ-163 content effectiveness metrics admin">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">REQ-163</p>
+          <h2 className="mt-1 text-xl font-bold">Content effectiveness metrics</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Administrators compare learning content completion, assessment outcomes, competency gap closure, learner feedback, support load, and review status.
+          </p>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <FilterSelect
+            label="Effectiveness program"
+            onChange={setProgramFilter}
+            options={["All programs", ...Array.from(new Set(contentEffectivenessMetrics.map((metric) => metric.program)))]}
+            value={programFilter}
+          />
+          <FilterSelect
+            label="Effectiveness status"
+            onChange={setStatusFilter}
+            options={["All statuses", ...Array.from(new Set(contentEffectivenessMetrics.map((metric) => metric.status)))]}
+            value={statusFilter}
+          />
+        </div>
+      </div>
+
+      <div className="mt-5 grid gap-4 md:grid-cols-4">
+        <DashboardMetric label="Avg completion" value={`${averageCompletion}%`} detail="Across tracked content" />
+        <DashboardMetric label="Avg pass rate" value={`${averagePassRate}%`} detail="Linked assessments" />
+        <DashboardMetric label="Gap closure" value={`${averageGapClosure}%`} detail="Competency improvement" />
+        <DashboardMetric label="Needs intervention" value={`${interventionCount}`} detail="Admin review priority" />
+      </div>
+
+      <section className="mt-5 overflow-x-auto" aria-label="REQ-163 content effectiveness metric table">
+        <table className="w-full min-w-[1040px] text-left text-sm">
+          <thead className="border-b border-border text-muted-foreground">
+            <tr>
+              <th className="py-3 pr-4 font-semibold">Content item</th>
+              <th className="py-3 pr-4 font-semibold">Cohort</th>
+              <th className="py-3 pr-4 font-semibold">Effectiveness</th>
+              <th className="py-3 pr-4 font-semibold">Learner signal</th>
+              <th className="py-3 pr-4 font-semibold">Insight</th>
+              <th className="py-3 font-semibold">Status</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {filteredMetrics.map((metric) => (
+              <tr key={metric.id}>
+                <td className="py-3 pr-4">
+                  <p className="font-semibold">{metric.contentItem}</p>
+                  <p className="text-muted-foreground">{metric.course} - {metric.provider}</p>
+                  <p className="text-muted-foreground">{metric.program} - {metric.competency}</p>
+                  <Badge className="mt-2" tone="neutral">{metric.trace}</Badge>
+                </td>
+                <td className="py-3 pr-4">
+                  <p>{metric.cohort}</p>
+                  <p className="text-muted-foreground">{metric.activeLearners} active learners</p>
+                </td>
+                <td className="py-3 pr-4">
+                  <p>{metric.completionRate}% completion</p>
+                  <p className="text-muted-foreground">{metric.assessmentPassRate}% assessment pass rate</p>
+                  <p className="text-muted-foreground">{metric.competencyGapClosure}% competency gap closure</p>
+                </td>
+                <td className="py-3 pr-4">
+                  <p>{metric.averageRating.toFixed(1)} / 5 learner rating</p>
+                  <p className="text-muted-foreground">{metric.supportCases} support cases</p>
+                  <Badge className="mt-2" tone={metric.trend === "Declining" ? "danger" : metric.trend === "Improving" ? "success" : "info"}>
+                    {metric.trend}
+                  </Badge>
+                </td>
+                <td className="py-3 pr-4">
+                  <p>{metric.insight}</p>
+                  <p className="mt-1 text-muted-foreground">{metric.recommendedAction}</p>
+                </td>
+                <td className="py-3"><Badge tone={statusTone(metric.status)}>{metric.status}</Badge></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-163 trace evidence">
+        {contentEffectivenessTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
 function AdminWorkspace() {
   return (
     <>
@@ -6650,6 +6765,7 @@ function AdminWorkspace() {
       <CompetencyDefinitionAdminPanel />
       <LearningUnitCompetencyMappingPanel />
       <AssessmentCompetencyMappingPanel />
+      <ContentEffectivenessMetricsPanel />
       <AcademicReviewPanel />
       <PlatformMaintenanceTeamPanel />
       <StudentSupportTeamPanel />
