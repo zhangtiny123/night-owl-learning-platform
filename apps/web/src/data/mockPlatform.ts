@@ -5193,6 +5193,39 @@ export const upgradeabilityGuardrails = [
   }
 ];
 
+export const accessibilityInclusiveDesignTraceEvidence = [
+  {
+    capability: "Keyboard-first navigation",
+    inclusiveDesignControl: "Skip link and visible focus order",
+    evidence: "Student screens provide a skip-to-content target and visible focus treatment before dashboard content, navigation, search, role switching, and primary actions.",
+    trace: "REQ-212:keyboard-navigation"
+  },
+  {
+    capability: "Semantic screen structure",
+    inclusiveDesignControl: "Landmarks, headings, labels, and accessible names",
+    evidence: "The role-aware shell exposes primary navigation, main content, platform context, labeled dashboard regions, and icon-only controls with accessible names.",
+    trace: "REQ-212:semantic-structure"
+  },
+  {
+    capability: "Inclusive status communication",
+    inclusiveDesignControl: "Text status, badge labels, and non-color cues",
+    evidence: "Progress, blockers, assessment readiness, search telemetry, and service degradation use plain-language text, roles, and labels instead of relying on color alone.",
+    trace: "REQ-212:non-color-status"
+  },
+  {
+    capability: "Motion and vestibular safety",
+    inclusiveDesignControl: "Reduced-motion preference",
+    evidence: "Global styles disable smooth transitions and pulse animations when the learner requests reduced motion.",
+    trace: "REQ-212:reduced-motion"
+  },
+  {
+    capability: "Accommodation and support routing",
+    inclusiveDesignControl: "Accessible materials and support escalation",
+    evidence: "Student support surfaces accessibility resources, accommodation request steps, and support-team routing from the dashboard, search, and support directory.",
+    trace: "REQ-212:inclusive-support"
+  }
+];
+
 export const academicActionAuditEvidence = [
   {
     actionGroup: "Assessment submission and results",

@@ -58,6 +58,7 @@ import {
 import {
   accelerationDecisionTraceEvidence,
   activeCourseAssessmentTraceEvidence,
+  accessibilityInclusiveDesignTraceEvidence,
   analyticsHealth,
   academicReviewTraceEvidence,
   academicOperationsAdministrators,
@@ -1322,6 +1323,7 @@ function StudentDashboard({
       <RecommendedLearningUnitsPanel onNavigate={onNavigate} />
       <SearchResourceDiscoveryPanel onNavigate={onNavigate} />
       <StudentDashboardPersonalizationPanel personalization={getStudentDashboardPersonalization(recommendationsState)} />
+      <AccessibilityInclusiveDesignPanel />
       <DashboardCoreStudentStatePanel coreState={getCoreStudentDashboardState()} />
       <ProgressIntelligencePanel />
 
@@ -1520,6 +1522,34 @@ function DashboardCoreStudentStatePanel({ coreState }: { coreState: ReturnType<t
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
             <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
           </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function AccessibilityInclusiveDesignPanel() {
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-212 accessibility and inclusive design">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div>
+          <h2 className="text-xl font-bold">Accessibility and inclusive design</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Student-facing workflows keep keyboard access, semantic structure, status clarity, motion preferences, and accommodation support visible in the main learning experience.
+          </p>
+        </div>
+        <Badge tone="success">WCAG-oriented</Badge>
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {accessibilityInclusiveDesignTraceEvidence.map((item) => (
+          <article className="rounded-md border border-border p-3" key={item.trace}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <h3 className="font-semibold">{item.capability}</h3>
+              <Badge tone="info">{item.inclusiveDesignControl}</Badge>
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </article>
         ))}
       </div>
     </section>

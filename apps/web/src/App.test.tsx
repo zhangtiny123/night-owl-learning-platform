@@ -4,6 +4,7 @@ import { App } from "./App";
 import {
   accelerationDecisionTraceEvidence,
   activeCourseAssessmentTraceEvidence,
+  accessibilityInclusiveDesignTraceEvidence,
   academicReviewTraceEvidence,
   auditEvents,
   academicActionAuditEvidence,
@@ -2110,6 +2111,38 @@ describe("App", () => {
     expect(screen.getByText(/degree_plan.course_completed/i)).toBeInTheDocument();
     expect(screen.getByText(/degree_plan.viewed/i)).toBeInTheDocument();
     expect(screen.getByText(/degree_plan.acceleration_requested/i)).toBeInTheDocument();
+  });
+
+  it("traces accessibility and inclusive design controls for REQ-212", () => {
+    expect(accessibilityInclusiveDesignTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-212:keyboard-navigation",
+      "REQ-212:semantic-structure",
+      "REQ-212:non-color-status",
+      "REQ-212:reduced-motion",
+      "REQ-212:inclusive-support"
+    ]);
+    expect(accessibilityInclusiveDesignTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const skipLink = screen.getByRole("link", { name: /skip to content/i });
+    expect(skipLink).toHaveAttribute("href", "#main");
+    skipLink.focus();
+    expect(skipLink).toHaveFocus();
+    expect(screen.getByRole("main")).toHaveAttribute("id", "main");
+    expect(screen.getByRole("navigation", { name: /role-aware navigation/i })).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: /platform context/i })).toBeInTheDocument();
+
+    const accessibility = within(screen.getByRole("region", { name: /REQ-212 accessibility and inclusive design/i }));
+    expect(accessibility.getByRole("heading", { name: /accessibility and inclusive design/i })).toBeInTheDocument();
+    expect(accessibility.getByText(/keyboard access, semantic structure, status clarity, motion preferences, and accommodation support/i)).toBeInTheDocument();
+    expect(accessibility.getByText("REQ-212:keyboard-navigation")).toBeInTheDocument();
+    expect(accessibility.getByText("REQ-212:semantic-structure")).toBeInTheDocument();
+    expect(accessibility.getByText("REQ-212:non-color-status")).toBeInTheDocument();
+    expect(accessibility.getByText("REQ-212:reduced-motion")).toBeInTheDocument();
+    expect(accessibility.getByText("REQ-212:inclusive-support")).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: /search telemetry status/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/accessibility resources/i).length).toBeGreaterThan(0);
   });
 
   it("renders staff filters, scoped context, and admin-only health and audit panels", async () => {
