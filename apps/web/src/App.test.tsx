@@ -29,6 +29,7 @@ import {
   assessmentSchedulingTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
+  authorizedKnowledgeSearchTraceEvidence,
   authorizedCoachingReportTraceEvidence,
   notificationDeliveryStatusTraceEvidence,
   revisionResubmissionTraceEvidence,
@@ -547,12 +548,47 @@ describe("App", () => {
 
     fireEvent.change(searchBox, { target: { value: "least privilege" } });
     expect(searchDiscovery.getByText("Identity and access control guide")).toBeInTheDocument();
-    expect(searchDiscovery.getByText(/Apply least privilege/i)).toBeInTheDocument();
+    expect(searchDiscovery.getAllByText(/Apply least privilege/i).length).toBeGreaterThan(0);
     expect(searchDiscovery.getAllByRole("button", { name: /open resource course/i }).length).toBeGreaterThan(0);
 
     fireEvent.change(searchBox, { target: { value: "no matching topic" } });
     expect(searchDiscovery.getByRole("status", { name: /no resource search results/i })).toBeInTheDocument();
     expect(searchDiscovery.getByText(/student services can help route unclear searches/i)).toBeInTheDocument();
+  });
+
+  it("searches across authorized courses, resources, support articles, and help content", () => {
+    expect(authorizedKnowledgeSearchTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-187:authorized-course-search",
+      "REQ-187:cross-catalog-search",
+      "REQ-187:authorized-result-context"
+    ]);
+
+    render(<App />);
+
+    const searchDiscovery = within(screen.getByRole("region", { name: /REQ-187 authorized content search/i }));
+    const searchBox = searchDiscovery.getByRole("searchbox", { name: /search resources/i });
+
+    expect(searchDiscovery.getByText("Authorized courses")).toBeInTheDocument();
+    expect(searchDiscovery.getByText("Support articles")).toBeInTheDocument();
+    expect(searchDiscovery.getByText("Help content")).toBeInTheDocument();
+
+    fireEvent.change(searchBox, { target: { value: "D281" } });
+    expect(searchDiscovery.getByText("Linux Foundations")).toBeInTheDocument();
+    expect(searchDiscovery.getByText("Authorized course")).toBeInTheDocument();
+    expect(searchDiscovery.getByRole("button", { name: /open course workspace/i })).toBeInTheDocument();
+
+    fireEvent.change(searchBox, { target: { value: "connectivity" } });
+    expect(searchDiscovery.getByText("Linux lab connectivity checklist")).toBeInTheDocument();
+    expect(searchDiscovery.getByText("Support article")).toBeInTheDocument();
+    expect(searchDiscovery.getByRole("button", { name: /open support article/i })).toBeInTheDocument();
+
+    fireEvent.change(searchBox, { target: { value: "library" } });
+    expect(searchDiscovery.getByText("Library resources")).toBeInTheDocument();
+    expect(searchDiscovery.getAllByText("Help content").length).toBeGreaterThan(0);
+
+    expect(searchDiscovery.getByText("REQ-187:authorized-course-search")).toBeInTheDocument();
+    expect(searchDiscovery.getByText("REQ-187:cross-catalog-search")).toBeInTheDocument();
+    expect(searchDiscovery.getByText("REQ-187:authorized-result-context")).toBeInTheDocument();
   });
 
   it("supports self-paced acceleration requests for students who already know the material", async () => {
@@ -1600,7 +1636,8 @@ describe("App", () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getAllByRole("button", { name: /open course/i })[1]);
+    const activeCourses = within(screen.getByRole("region", { name: /active courses/i }));
+    fireEvent.click(activeCourses.getAllByRole("button", { name: /open course/i })[1]);
     expect(await screen.findByRole("heading", { name: /course workspace: linux foundations/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /start unit/i }));

@@ -97,6 +97,7 @@ import {
   objectiveAssessmentWorkflowTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
+  authorizedKnowledgeSearchTraceEvidence,
   type AssessmentCompetencyMap,
   curriculumAuthorAssignments,
   curriculumContentAdminChangeQueue,
@@ -1795,7 +1796,7 @@ function RecommendedLearningUnitsPanel({ onNavigate }: { onNavigate: (path: stri
 type SearchDiscoveryResult = {
   id: string;
   title: string;
-  category: "Course resource" | "Support resource";
+  category: "Authorized course" | "Course resource" | "Support article" | "Help content";
   type: string;
   context: string;
   detail: string;
@@ -1806,7 +1807,29 @@ type SearchDiscoveryResult = {
 };
 
 function buildSearchDiscoveryResults(): SearchDiscoveryResult[] {
-  const courseResults = courses.flatMap((course) => {
+  const authorizedCourseResults = courses.map((course) => ({
+    id: `course:${course.id}`,
+    title: course.title,
+    category: "Authorized course" as const,
+    type: course.code,
+    context: `${course.termAssignment} - ${course.assessmentStatus}`,
+    detail: course.overview,
+    status: course.status,
+    actionLabel: "Open course workspace",
+    targetPath: `/student/courses/${course.id}`,
+    searchText: [
+      course.title,
+      course.code,
+      course.status,
+      course.assessmentStatus,
+      course.termAssignment,
+      course.overview,
+      course.nextActions.join(" "),
+      course.competencies.join(" ")
+    ].join(" ").toLowerCase()
+  }));
+
+  const courseResourceResults = courses.flatMap((course) => {
     const outline = normalizedLearningContentGateway.getCourseOutline(course.id);
 
     return outline.sections.flatMap((section) =>
@@ -1843,10 +1866,29 @@ function buildSearchDiscoveryResults(): SearchDiscoveryResult[] {
     );
   });
 
-  const supportResults = supportResources.map((resource) => ({
-    id: `support:${resource.label}`,
+  const supportArticleResults = supportKnowledgeResults.map((result) => ({
+    id: `article:${result.title}`,
+    title: result.title,
+    category: "Support article" as const,
+    type: result.resourceType,
+    context: `${result.course} - ${result.supportTopic}`,
+    detail: `${result.competency} - ${result.assessmentType}`,
+    status: "Available",
+    actionLabel: "Open support article",
+    searchText: [
+      result.title,
+      result.course,
+      result.competency,
+      result.resourceType,
+      result.supportTopic,
+      result.assessmentType
+    ].join(" ").toLowerCase()
+  }));
+
+  const helpContentResults = supportResources.map((resource) => ({
+    id: `help:${resource.label}`,
     title: resource.label,
-    category: "Support resource" as const,
+    category: "Help content" as const,
     type: "Support",
     context: resource.channel,
     detail: resource.detail,
@@ -1855,7 +1897,7 @@ function buildSearchDiscoveryResults(): SearchDiscoveryResult[] {
     searchText: [resource.label, resource.detail, resource.channel, "support"].join(" ").toLowerCase()
   }));
 
-  return [...courseResults, ...supportResults];
+  return [...authorizedCourseResults, ...courseResourceResults, ...supportArticleResults, ...helpContentResults];
 }
 
 function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: string) => void }) {
@@ -1865,11 +1907,13 @@ function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: strin
   const visibleResults = normalizedQuery.length > 0
     ? discoveryResults.filter((result) => result.searchText.includes(normalizedQuery))
     : discoveryResults;
+  const authorizedCourseResultCount = discoveryResults.filter((result) => result.category === "Authorized course").length;
   const courseResultCount = discoveryResults.filter((result) => result.category === "Course resource").length;
-  const supportResultCount = discoveryResults.filter((result) => result.category === "Support resource").length;
+  const supportArticleResultCount = discoveryResults.filter((result) => result.category === "Support article").length;
+  const helpContentResultCount = discoveryResults.filter((result) => result.category === "Help content").length;
 
   return (
-    <section className="rounded-md border border-border p-4" aria-label="REQ-186 search and resource discovery">
+    <section className="rounded-md border border-border p-4" aria-label="REQ-186 search and resource discovery; REQ-187 authorized content search">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -1877,25 +1921,27 @@ function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: strin
             <h2 className="text-xl font-bold">Search and resource discovery</h2>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            Find course resources, competency-aligned activities, and student support resources from one student dashboard search.
+            Find authorized courses, course resources, support articles, and help content from one student dashboard search.
           </p>
         </div>
         <Badge tone="info">{visibleResults.length} results</Badge>
       </div>
-      <div className="mt-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_220px_220px]">
+      <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_160px_160px_160px_160px]">
         <label className="relative">
           <span className="sr-only">Search resources</span>
           <Search className="pointer-events-none absolute left-3 top-2.5 text-muted-foreground" size={18} aria-hidden="true" />
           <input
             className="h-10 w-full rounded-md border border-input bg-card pl-10 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search by course, competency, resource, or support"
+            placeholder="Search by course, competency, article, or help topic"
             type="search"
             value={query}
           />
         </label>
+        <DashboardMetric label="Authorized courses" value={`${authorizedCourseResultCount}`} detail="Current learner course access" />
         <DashboardMetric label="Course resources" value={`${courseResultCount}`} detail="Readings, labs, videos, rubrics, and practice" />
-        <DashboardMetric label="Support resources" value={`${supportResultCount}`} detail="Mentor, assessment, technical, accessibility, library, services" />
+        <DashboardMetric label="Support articles" value={`${supportArticleResultCount}`} detail="Assessment, technical, accessibility knowledge" />
+        <DashboardMetric label="Help content" value={`${helpContentResultCount}`} detail="Mentor, assessment, technical, accessibility, library, services" />
       </div>
       {visibleResults.length > 0 ? (
         <div className="mt-4 grid gap-3 lg:grid-cols-2">
@@ -1907,7 +1953,7 @@ function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: strin
                   <h3 className="mt-1 font-semibold">{result.title}</h3>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Badge tone={result.category === "Course resource" ? "info" : "success"}>{result.type}</Badge>
+                  <Badge tone={result.category === "Help content" || result.category === "Support article" ? "success" : "info"}>{result.type}</Badge>
                   <Badge tone={result.status === "Available" || result.status === "Completed" ? "success" : "warning"}>{result.status}</Badge>
                 </div>
               </div>
@@ -1916,6 +1962,10 @@ function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: strin
               {result.targetPath ? (
                 <Button className="mt-3" onClick={() => result.targetPath && onNavigate(result.targetPath)} variant="secondary">
                   <ArrowRight size={16} aria-hidden="true" />{result.actionLabel}
+                </Button>
+              ) : result.category === "Support article" ? (
+                <Button className="mt-3" variant="secondary">
+                  <FileText size={16} aria-hidden="true" />{result.actionLabel}
                 </Button>
               ) : (
                 <Button className="mt-3" variant="secondary">
@@ -1939,7 +1989,7 @@ function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: strin
         </Alert>
       )}
       <div className="mt-4 grid gap-3 md:grid-cols-3">
-        {searchResourceDiscoveryTraceEvidence.map((item) => (
+        {[...searchResourceDiscoveryTraceEvidence, ...authorizedKnowledgeSearchTraceEvidence].map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

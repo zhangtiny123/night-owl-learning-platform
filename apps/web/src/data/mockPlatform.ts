@@ -1464,6 +1464,24 @@ export const searchResourceDiscoveryTraceEvidence = [
   }
 ];
 
+export const authorizedKnowledgeSearchTraceEvidence = [
+  {
+    capability: "Authorized course search",
+    evidence: "Student search indexes only the learner's authorized course list with course code, title, status, term assignment, overview, competencies, and next actions.",
+    trace: "REQ-187:authorized-course-search"
+  },
+  {
+    capability: "Cross-catalog search",
+    evidence: "The same student search returns authorized course resources, support knowledge articles, and help content alongside course records.",
+    trace: "REQ-187:cross-catalog-search"
+  },
+  {
+    capability: "Result authorization context",
+    evidence: "Each result exposes its category, learner-facing status, contextual source, and action without leaking unauthorized courses or internal provider metadata.",
+    trace: "REQ-187:authorized-result-context"
+  }
+];
+
 export const studentSupportTeams = [
   {
     name: "Student success support",
