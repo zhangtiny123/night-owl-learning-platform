@@ -119,6 +119,7 @@ import {
   competencyGraphTraceEvidence,
   degreePlan,
   degreePlanTraceEvidence,
+  evaluatorAssignedSubmissionQueueTraceEvidence,
   evaluatorQueue,
   evaluatorWorkbenchTraceEvidence,
   exceptionalCompetencyReviews,
@@ -4953,7 +4954,13 @@ function EvaluatorWorkspace({
             </div>
           </div>
         </section>
-        <div className="mt-4 divide-y divide-border">
+        <section className="mt-4 divide-y divide-border" aria-label="REQ-149 assigned submission queue">
+          <div className="py-4">
+            <h3 className="font-semibold">Assigned submission queue</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Evaluator-scoped queue showing assigned submissions, review status, queue assignment evidence, and review entry points.
+            </p>
+          </div>
           {reviewQueue.map((item) => (
             <div className="grid gap-3 py-4 md:grid-cols-[1fr_auto_auto]" key={item.id}>
               <div>
@@ -4979,7 +4986,7 @@ function EvaluatorWorkspace({
               <Button variant="secondary"><ClipboardCheck size={16} aria-hidden="true" />Open review</Button>
             </div>
           ))}
-        </div>
+        </section>
       </Panel>
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <RoleSpecificToolsPanel roles={["Evaluator"]} />
@@ -4987,6 +4994,13 @@ function EvaluatorWorkspace({
           <h3 className="font-semibold">Evaluator workbench trace evidence</h3>
           <div className="mt-3 space-y-3">
             {evaluatorWorkbenchTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+                <Badge tone="info">{item.trace}</Badge>
+              </div>
+            ))}
+            {evaluatorAssignedSubmissionQueueTraceEvidence.map((item) => (
               <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
                 <p className="font-semibold">{item.capability}</p>
                 <p className="mt-1 text-muted-foreground">{item.evidence}</p>

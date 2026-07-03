@@ -54,6 +54,7 @@ import {
   degreePlanGroupingTraceEvidence,
   degreePlan,
   degreePlanTraceEvidence,
+  evaluatorAssignedSubmissionQueueTraceEvidence,
   evaluatorWorkbenchTraceEvidence,
   exceptionalCompetencyReviews,
   facultyEvidenceDetails,
@@ -1236,6 +1237,26 @@ describe("App", () => {
     expect(traceEvidence.getByText("REQ-148:evaluation-triage")).toBeInTheDocument();
     expect(traceEvidence.getByText("REQ-148:rubric-decision-controls")).toBeInTheDocument();
     expect(screen.getByText(/finalize only after every rubric criterion/i)).toBeInTheDocument();
+  });
+
+  it("renders the assigned submission queue for REQ-149", async () => {
+    expect(evaluatorAssignedSubmissionQueueTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-149:assigned-submission-queue"
+    ]);
+    expect(evaluatorAssignedSubmissionQueueTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
+    const assignedQueue = within(screen.getByRole("region", { name: /^REQ-149 assigned submission queue$/i }));
+    expect(assignedQueue.getByRole("heading", { name: /assigned submission queue/i })).toBeInTheDocument();
+    expect(assignedQueue.getByText("SUB-1042")).toBeInTheDocument();
+    expect(assignedQueue.getByText(/cloud architecture - performance assessment - architecture design task/i)).toBeInTheDocument();
+    expect(assignedQueue.getAllByText(/performance evaluator queue/i).length).toBeGreaterThan(0);
+    expect(assignedQueue.getAllByRole("button", { name: /open review/i }).length).toBeGreaterThan(0);
+
+    const traceEvidence = within(screen.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i }));
+    expect(traceEvidence.getByText("REQ-149:assigned-submission-queue")).toBeInTheDocument();
   });
 
   it("renders the learning content gateway screen for REQ-076", async () => {

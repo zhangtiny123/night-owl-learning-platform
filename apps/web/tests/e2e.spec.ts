@@ -807,9 +807,16 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(workbench.getByRole("heading", { name: /evaluator workbench/i })).toBeVisible();
   await expect(workbench).toContainText("Evaluation triage");
   await expect(workbench).toContainText("Rubric completion");
+  const assignedQueue = page.getByRole("region", { exact: true, name: "REQ-149 assigned submission queue" });
+  await expect(assignedQueue).toBeVisible();
+  await expect(assignedQueue.getByRole("heading", { name: /assigned submission queue/i })).toBeVisible();
+  await expect(assignedQueue).toContainText("SUB-1042");
+  await expect(assignedQueue).toContainText("Performance evaluator queue");
+  await expect(assignedQueue.getByRole("button", { name: /open review/i }).first()).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i })).toContainText("REQ-148:evaluator-workbench-screen");
   await expect(page.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i })).toContainText("REQ-148:evaluation-triage");
   await expect(page.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i })).toContainText("REQ-148:rubric-decision-controls");
+  await expect(page.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i })).toContainText("REQ-149:assigned-submission-queue");
   await expect(page.getByRole("heading", { name: /performance assessment rubric review/i })).toBeVisible();
   await expect(page.getByLabel(/submission status/i)).toHaveValue("All statuses");
   await expect(page.getByLabel(/assessment type/i)).toHaveValue("All assessment types");

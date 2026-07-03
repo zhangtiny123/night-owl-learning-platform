@@ -3715,6 +3715,14 @@ export const evaluatorWorkbenchTraceEvidence = [
   }
 ];
 
+export const evaluatorAssignedSubmissionQueueTraceEvidence = [
+  {
+    capability: "Assigned submission queue",
+    evidence: "Evaluator workbench lists only evaluator-scoped assessment submissions with queue assignment, status, student, course, rubric, submitted time, and review action.",
+    trace: "REQ-149:assigned-submission-queue"
+  }
+];
+
 function artifactSecurityRecord(submissionId: string, artifactName: string): ArtifactSecurityRecord {
   const safeName = artifactName.toLowerCase().replace(/[^a-z0-9.-]+/g, "-");
 
