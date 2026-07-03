@@ -63,6 +63,7 @@ import {
   competencyBasedProgression,
   competencyFirstProgressPolicy,
   courseVisibilityTraceEvidence,
+  courseWorkspaceTraceEvidence,
   courseProgramCompletionTraceEvidence,
   courseAddRequestTraceEvidence,
   courses,
@@ -1752,6 +1753,26 @@ function StudentCourseWorkspace({
           <Badge tone="neutral">{outline.providerCourseKey}</Badge>
         </div>
       </Panel>
+      <section className="rounded-md border border-border p-4" aria-label="REQ-067 course workspace">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Course workspace</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Dedicated workspace for {course.title} with learning resources, assessment requirements, next actions, and instructor support.
+            </p>
+          </div>
+          <Badge tone="info">Student course route</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          {courseWorkspaceTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
       {programContribution ? (
         <section className="rounded-md border border-border p-4" aria-label="REQ-050 course program completion contribution">
           <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">

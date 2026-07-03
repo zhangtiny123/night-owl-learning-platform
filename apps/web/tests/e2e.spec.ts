@@ -282,6 +282,13 @@ test("student can open an active course from dashboard and degree plan", async (
   await expect(page).toHaveURL(/\/student\/courses\/cloud-architecture$/);
   await expect(page.getByRole("heading", { name: /course workspace: cloud architecture/i })).toBeVisible();
   await expect(page.getByText(/gateway: open edx adapter/i)).toBeVisible();
+  const courseWorkspace = page.getByRole("region", { name: /REQ-067 course workspace/i });
+  await expect(courseWorkspace).toBeVisible();
+  await expect(courseWorkspace).toContainText("Dedicated workspace for Cloud Architecture");
+  await expect(courseWorkspace).toContainText("Student course route");
+  await expect(courseWorkspace).toContainText("REQ-067:dedicated-course-workspace");
+  await expect(courseWorkspace).toContainText("REQ-067:learning-assessment-workspace");
+  await expect(courseWorkspace).toContainText("REQ-067:workspace-navigation");
   await expect(page.getByRole("heading", { name: /learning resources/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /assessment requirements/i })).toBeVisible();
   const courseContribution = page.getByRole("region", { name: /REQ-050 course program completion contribution/i });

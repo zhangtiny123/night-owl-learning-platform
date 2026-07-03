@@ -17,6 +17,7 @@ import {
   competencyStateTraceEvidence,
   competencyFirstProgressPolicy,
   courseVisibilityTraceEvidence,
+  courseWorkspaceTraceEvidence,
   courseProgramCompletionTraceEvidence,
   courseAddRequestTraceEvidence,
   currentTermCourseSummaryTraceEvidence,
@@ -187,6 +188,13 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: /course workspace: cloud architecture/i })).toBeInTheDocument();
     expect(window.location.pathname).toBe("/student/courses/cloud-architecture");
     expect(screen.getByText(/gateway: open edx adapter/i)).toBeInTheDocument();
+    const courseWorkspace = within(screen.getByRole("region", { name: /REQ-067 course workspace/i }));
+    expect(courseWorkspace.getByRole("heading", { name: /^course workspace$/i })).toBeInTheDocument();
+    expect(courseWorkspace.getByText(/dedicated workspace for Cloud Architecture with learning resources, assessment requirements, next actions, and instructor support/i)).toBeInTheDocument();
+    expect(courseWorkspace.getByText("Student course route")).toBeInTheDocument();
+    expect(courseWorkspace.getByText("REQ-067:dedicated-course-workspace")).toBeInTheDocument();
+    expect(courseWorkspace.getByText("REQ-067:learning-assessment-workspace")).toBeInTheDocument();
+    expect(courseWorkspace.getByText("REQ-067:workspace-navigation")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /learning resources/i })).toBeInTheDocument();
     expect(screen.getByText(/architecture assessment rubric/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /assessment requirements/i })).toBeInTheDocument();
@@ -618,6 +626,23 @@ describe("App", () => {
     expect(visibility.getAllByText("Linux Foundations").length).toBeGreaterThan(0);
     expect(visibility.getAllByText("Blocked").length).toBeGreaterThan(0);
     expect(visibility.getByText("In Review")).toBeInTheDocument();
+  });
+
+  it("traces the dedicated course workspace for REQ-067", async () => {
+    expect(courseWorkspaceTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-067:dedicated-course-workspace",
+      "REQ-067:learning-assessment-workspace",
+      "REQ-067:workspace-navigation"
+    ]);
+    expect(courseWorkspaceTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getAllByRole("button", { name: /open course/i })[0]);
+    const workspace = within(await screen.findByRole("region", { name: /REQ-067 course workspace/i }));
+    expect(workspace.getByText(/student course routes open a dedicated workspace/i)).toBeInTheDocument();
+    expect(workspace.getByText(/course workspace combines learning resources, competency mastery, next actions, assessment requirements/i)).toBeInTheDocument();
+    expect(workspace.getByText(/dashboard and degree-plan course actions navigate into the selected course workspace/i)).toBeInTheDocument();
   });
 
   it("renders student dashboard loading, empty, error, and degraded analytics states", () => {

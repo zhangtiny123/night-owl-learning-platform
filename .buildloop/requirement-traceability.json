@@ -151,6 +151,19 @@
       ]
     },
     {
+      "id": "REQ-067",
+      "category": "screen",
+      "priority": "P1",
+      "statement": "Course Workspace",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#courseWorkspaceTraceEvidence",
+        "apps/web/src/App.tsx#StudentCourseWorkspace",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-127",
       "category": "policy",
       "priority": "P1",

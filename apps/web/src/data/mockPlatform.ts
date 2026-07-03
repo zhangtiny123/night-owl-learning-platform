@@ -327,6 +327,24 @@ export const courseVisibilityTraceEvidence = [
   }
 ];
 
+export const courseWorkspaceTraceEvidence = [
+  {
+    capability: "Dedicated course workspace",
+    evidence: "Student course routes open a dedicated workspace with course identity, status, progress, readiness, provider course key, and Open edX courseware launch access.",
+    trace: "REQ-067:dedicated-course-workspace"
+  },
+  {
+    capability: "Learning and assessment workspace",
+    evidence: "Course workspace combines learning resources, competency mastery, next actions, assessment requirements, submission evidence, and instructor support in one student-facing screen.",
+    trace: "REQ-067:learning-assessment-workspace"
+  },
+  {
+    capability: "Workspace navigation",
+    evidence: "Student dashboard and degree-plan course actions navigate into the selected course workspace while preserving a return path to the dashboard.",
+    trace: "REQ-067:workspace-navigation"
+  }
+];
+
 export const degreePlan = [
   { id: "network-security", course: "Network and Security Foundations", status: "Completed" as DegreePlanStatus, credits: 3, term: "Completed" },
   { id: "linux-foundations", course: "Linux Foundations", status: "Active" as DegreePlanStatus, credits: 3, term: "Current term" },
