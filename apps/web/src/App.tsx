@@ -38,6 +38,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   courseContentProviderTraceEvidence,
+  learningContentGatewayTraceEvidence,
   normalizedLearningContentGateway,
   portalImplementationDetailTraceEvidence,
   type CourseOutline,
@@ -182,7 +183,8 @@ const roleNavigation: Record<Role, NavItem[]> = {
   student: [
     { label: "Home", path: "/student", icon: Home, description: "Current term, next action, and progress" },
     { label: "Degree Plan", path: "/student/degree-plan", icon: GraduationCap, description: "Program requirements and blockers" },
-    { label: "Courses", path: "/student/courses", icon: BookOpen, description: "Active learning and assessments" }
+    { label: "Courses", path: "/student/courses", icon: BookOpen, description: "Active learning and assessments" },
+    { label: "Content Gateway", path: "/student/content-gateway", icon: Library, description: "Learning materials across course sources" }
   ],
   mentor: [
     { label: "Roster", path: "/mentor", icon: Users, description: "Students needing mentor attention" },
@@ -784,6 +786,10 @@ function StudentWorkspace({
     );
   }
 
+  if (currentPath === "/student/content-gateway") {
+    return <LearningContentGatewayScreen onNavigate={onNavigate} />;
+  }
+
   return (
     <StudentDashboard
       onNavigate={onNavigate}
@@ -899,6 +905,129 @@ function StudentDashboard({
       <SupportDirectory />
       <StudentSupportTeamPanel />
       <StudentSignals />
+    </>
+  );
+}
+
+function LearningContentGatewayScreen({ onNavigate }: { onNavigate: (path: string) => void }) {
+  const gatewayCourses = courses.map((course) => {
+    const outline = normalizedLearningContentGateway.getCourseOutline(course.id);
+    const units = outline.sections.flatMap((section) => section.units);
+    const resources = units.flatMap((unit) => unit.resources);
+
+    return {
+      course,
+      launchState: outline.sections.length > 0 ? "Ready" : "No materials",
+      learningSourceLabel: getLearningSourceLabel(outline),
+      resourceCount: resources.length,
+      sectionCount: outline.sections.length,
+      unitCount: units.length
+    };
+  });
+  const totalResources = gatewayCourses.reduce((sum, item) => sum + item.resourceCount, 0);
+  const readyCourses = gatewayCourses.filter((item) => item.launchState === "Ready").length;
+
+  return (
+    <>
+      <section className="rounded-md border border-border p-4" aria-label="REQ-076 learning content gateway">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div className="flex gap-3">
+            <Library className="mt-1 shrink-0 text-primary" size={22} aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold text-primary">Learning content</p>
+              <h2 className="text-2xl font-bold">Learning Content Gateway</h2>
+              <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+                Open current course materials from one provider-neutral gateway before continuing into the full course workspace.
+              </p>
+            </div>
+          </div>
+          <Badge tone="success">{readyCourses} courses ready</Badge>
+        </div>
+        <dl className="mt-5 grid gap-3 md:grid-cols-3">
+          <DashboardMetric label="Gateway courses" value={`${gatewayCourses.length}`} detail="Current term content entries" />
+          <DashboardMetric label="Learning resources" value={`${totalResources}`} detail="Readings, labs, videos, rubrics, and practice" />
+          <DashboardMetric label="Content boundary" value="Provider-neutral" detail="Learner labels hide implementation identifiers" />
+        </dl>
+      </section>
+
+      <section className="rounded-md border border-border p-4" aria-label="Gateway course materials">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Course materials</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Each row is resolved through the normalized learning content gateway and opens the matching course workspace.
+            </p>
+          </div>
+          <Badge tone="info">Launch queue</Badge>
+        </div>
+        <div className="mt-4 grid gap-3">
+          {gatewayCourses.map((item) => (
+            <article className="grid gap-4 rounded-md border border-border p-4 lg:grid-cols-[minmax(0,1fr)_220px]" key={item.course.id}>
+              <div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <p className="text-sm font-semibold text-muted-foreground">{item.course.code}</p>
+                    <h3 className="text-lg font-bold">{item.course.title}</h3>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge tone={statusTone(item.course.status)}>{item.course.status}</Badge>
+                    <Badge tone="info">{item.learningSourceLabel}</Badge>
+                  </div>
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground">{item.course.overview}</p>
+                <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-4">
+                  <div className="rounded-md border border-border p-3">
+                    <dt className="text-muted-foreground">Sections</dt>
+                    <dd className="mt-1 font-semibold">{item.sectionCount}</dd>
+                  </div>
+                  <div className="rounded-md border border-border p-3">
+                    <dt className="text-muted-foreground">Units</dt>
+                    <dd className="mt-1 font-semibold">{item.unitCount}</dd>
+                  </div>
+                  <div className="rounded-md border border-border p-3">
+                    <dt className="text-muted-foreground">Resources</dt>
+                    <dd className="mt-1 font-semibold">{item.resourceCount}</dd>
+                  </div>
+                  <div className="rounded-md border border-border p-3">
+                    <dt className="text-muted-foreground">Launch status</dt>
+                    <dd className="mt-1 font-semibold">{item.launchState}</dd>
+                  </div>
+                </dl>
+              </div>
+              <div className="flex flex-col justify-between gap-3 rounded-md border border-border bg-muted p-4">
+                <div>
+                  <p className="text-sm font-semibold">Workspace action</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.course.assessmentStatus} assessment state</p>
+                </div>
+                <Button onClick={() => onNavigate(`/student/courses/${item.course.id}`)} variant="secondary">
+                  <BookOpen size={16} aria-hidden="true" />Open materials
+                </Button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-md border border-border p-4" aria-label="REQ-076 learning content gateway trace evidence">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Learning content gateway trace evidence</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              The gateway screen keeps courseware access inside the same normalized learning boundary used by course workspaces.
+            </p>
+          </div>
+          <Badge tone="success">REQ-076</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {learningContentGatewayTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </>
   );
 }

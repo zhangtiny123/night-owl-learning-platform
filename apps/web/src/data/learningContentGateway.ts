@@ -184,3 +184,16 @@ export const portalImplementationDetailTraceEvidence = [
     trace: "REQ-075:internal-details-hidden"
   }
 ];
+
+export const learningContentGatewayTraceEvidence = [
+  {
+    capability: "Learning content gateway screen",
+    evidence: "The student content gateway lists current courses with provider-neutral learning-source labels, launch readiness, section counts, unit counts, resource counts, and course-workspace actions.",
+    trace: "REQ-076:learning-content-gateway-screen"
+  },
+  {
+    capability: "Gateway-backed course access",
+    evidence: "Gateway course rows are resolved from the normalized learning content boundary before routing learners into the selected course workspace.",
+    trace: "REQ-076:gateway-backed-course-access"
+  }
+];

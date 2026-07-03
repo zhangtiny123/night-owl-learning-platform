@@ -393,6 +393,39 @@ test("student can open an active course from dashboard and degree plan", async (
   await expect(eventStream).toContainText("practice_activity.attempted");
 });
 
+test("student can use the learning content gateway", async ({ page }) => {
+  await page.goto("/student/content-gateway");
+
+  await expect(page.getByRole("heading", { name: /^content gateway$/i })).toBeVisible();
+  const gateway = page.getByRole("region", { name: /REQ-076 learning content gateway$/i });
+  await expect(gateway).toBeVisible();
+  await expect(gateway).toContainText("Learning Content Gateway");
+  await expect(gateway).toContainText("provider-neutral gateway");
+  await expect(gateway).toContainText("Gateway courses");
+  await expect(gateway).toContainText("Learning resources");
+  await expect(gateway).toContainText("Provider-neutral");
+
+  const materials = page.getByRole("region", { name: /gateway course materials/i });
+  await expect(materials).toBeVisible();
+  await expect(materials).toContainText("Cloud Architecture");
+  await expect(materials).toContainText("Linux Foundations");
+  await expect(materials).toContainText("Managing Cloud Security");
+  await expect(materials).toContainText("Course materials");
+  await expect(materials).toContainText("External course activity");
+  await expect(page.getByText("Open edX")).not.toBeVisible();
+  await expect(page.getByText("course-v1:WGU+D338+2026_T2")).not.toBeVisible();
+  await expect(page.getByText("tool-course:cloud-security-lab:D320")).not.toBeVisible();
+
+  const traceEvidence = page.getByRole("region", { name: /REQ-076 learning content gateway trace evidence/i });
+  await expect(traceEvidence).toBeVisible();
+  await expect(traceEvidence).toContainText("REQ-076:learning-content-gateway-screen");
+  await expect(traceEvidence).toContainText("REQ-076:gateway-backed-course-access");
+
+  await materials.getByRole("button", { name: /open materials/i }).nth(1).click();
+  await expect(page).toHaveURL(/\/student\/courses\/linux-foundations$/);
+  await expect(page.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeVisible();
+});
+
 test("assessment submission and evaluator rubric finalization update audit trail", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /submit artifacts/i }).first().click();

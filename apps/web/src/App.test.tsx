@@ -64,6 +64,7 @@ import {
 } from "./data/platformServerState";
 import {
   courseContentProviderTraceEvidence,
+  learningContentGatewayTraceEvidence,
   normalizedLearningContentGateway,
   portalImplementationDetailTraceEvidence
 } from "./data/learningContentGateway";
@@ -782,6 +783,44 @@ describe("App", () => {
     expect(shieldingEvidence.getByText(/learners see course materials, progress, and actions without provider keys/i)).toBeInTheDocument();
     expect(shieldingEvidence.getByText("REQ-075:provider-neutral-portal")).toBeInTheDocument();
     expect(shieldingEvidence.getByText("REQ-075:internal-details-hidden")).toBeInTheDocument();
+  });
+
+  it("renders the learning content gateway screen for REQ-076", async () => {
+    expect(learningContentGatewayTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-076:learning-content-gateway-screen",
+      "REQ-076:gateway-backed-course-access"
+    ]);
+    expect(learningContentGatewayTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    window.history.pushState({}, "", "/student/content-gateway");
+    render(<App />);
+
+    expect(screen.getByRole("heading", { name: /^content gateway$/i })).toBeInTheDocument();
+    const gateway = within(screen.getByRole("region", { name: /REQ-076 learning content gateway$/i }));
+    expect(gateway.getByRole("heading", { name: /learning content gateway/i })).toBeInTheDocument();
+    expect(gateway.getByText(/provider-neutral gateway/i)).toBeInTheDocument();
+    expect(gateway.getByText("Gateway courses")).toBeInTheDocument();
+    expect(gateway.getByText("Learning resources")).toBeInTheDocument();
+    expect(gateway.getByText("Provider-neutral")).toBeInTheDocument();
+
+    const materials = within(screen.getByRole("region", { name: /gateway course materials/i }));
+    expect(materials.getByText("Cloud Architecture")).toBeInTheDocument();
+    expect(materials.getByText("Linux Foundations")).toBeInTheDocument();
+    expect(materials.getByText("Managing Cloud Security")).toBeInTheDocument();
+    expect(materials.getAllByText("Course materials").length).toBeGreaterThan(0);
+    expect(materials.getByText("External course activity")).toBeInTheDocument();
+    expect(materials.getAllByText("Ready").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Open edX")).not.toBeInTheDocument();
+    expect(screen.queryByText("course-v1:WGU+D338+2026_T2")).not.toBeInTheDocument();
+    expect(screen.queryByText("tool-course:cloud-security-lab:D320")).not.toBeInTheDocument();
+
+    const traceEvidence = within(screen.getByRole("region", { name: /REQ-076 learning content gateway trace evidence/i }));
+    expect(traceEvidence.getByText("REQ-076:learning-content-gateway-screen")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-076:gateway-backed-course-access")).toBeInTheDocument();
+
+    fireEvent.click(materials.getAllByRole("button", { name: /open materials/i })[1]);
+    expect(await screen.findByRole("heading", { name: /course workspace: linux foundations/i })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/student/courses/linux-foundations");
   });
 
   it("emits learning events for course, unit, resource, and practice activity workflows for REQ-073", async () => {
