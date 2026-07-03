@@ -73,6 +73,8 @@ import {
   assessmentPolicyRequestTraceEvidence,
   assessmentPolicyRuleDecisions,
   assessmentPolicyRuleTraceEvidence,
+  assessmentOutcomeSignalCatalog,
+  assessmentOutcomeSignalTraceEvidence,
   assessmentResultStateCatalog,
   assessmentResultDeliveryTraceEvidence,
   assessmentResultStateTraceEvidence,
@@ -4924,6 +4926,45 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-124 official results and readiness signals">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Official results and readiness signals</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Official assessment results are separated from practice and pre-assessment readiness signals before progress or coaching updates are applied.
+            </p>
+          </div>
+          <Badge tone="info">REQ-124</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {assessmentOutcomeSignalCatalog.map((item) => (
+            <article className="rounded-md bg-muted/60 p-3" key={item.id}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="font-semibold">{item.label}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.studentMeaning}</p>
+                </div>
+                <Badge tone={item.kind === "official_result" ? "success" : "warning"}>
+                  {item.kind === "official_result" ? "Official result" : "Readiness signal"}
+                </Badge>
+              </div>
+              <dl className="mt-3 grid gap-2 text-sm">
+                <div>
+                  <dt className="font-semibold">Source</dt>
+                  <dd className="text-muted-foreground">{item.source}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Competency completion</dt>
+                  <dd className="text-muted-foreground">
+                    {item.countsForCompetencyCompletion ? "Can update competency and course completion" : "Does not complete competency or course state"}
+                  </dd>
+                </div>
+              </dl>
+              <Badge className="mt-3" tone="info">{item.trace}</Badge>
+            </article>
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-088 assessment eligibility issues">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -5212,6 +5253,7 @@ function AssessmentCenter({
             ...assessmentCenterTraceEvidence,
             ...assessmentTypeTraceEvidence,
             ...assessmentResultStateTraceEvidence,
+            ...assessmentOutcomeSignalTraceEvidence,
             ...assessmentEligibilityTraceEvidence,
             ...assessmentSchedulingTraceEvidence,
             ...studentConfirmationNotificationTraceEvidence,

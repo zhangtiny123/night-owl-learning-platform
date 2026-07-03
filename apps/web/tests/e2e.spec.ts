@@ -527,6 +527,14 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(resultStates).toContainText("Revision Needed");
   await expect(resultStates).toContainText("Appealed");
   await expect(resultStates).toContainText("Closed");
+  const outcomeSignals = center.getByRole("region", { name: /REQ-124 official results and readiness signals/i });
+  await expect(outcomeSignals).toContainText("Official result");
+  await expect(outcomeSignals).toContainText("Readiness signal");
+  await expect(outcomeSignals).toContainText("Can update competency and course completion");
+  await expect(outcomeSignals).toContainText("Does not complete competency or course state");
+  await expect(outcomeSignals).toContainText("Pre-assessment readiness signal");
+  await expect(outcomeSignals).toContainText("Practice activity readiness signal");
+  await expect(outcomeSignals).toContainText("REQ-124:official-result-readiness-distinction");
   await expect(center).toContainText("Linux Foundations");
   await expect(center).toContainText("Pre-assessment completed");
   const scheduling = center.getByRole("region", { name: /REQ-089 objective assessment scheduling/i });

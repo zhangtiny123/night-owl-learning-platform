@@ -33,6 +33,8 @@ export type AssessmentResultState =
 
 export type AssessmentEligibilityStatus = "Eligible" | "Conditionally eligible" | "Not eligible";
 
+export type AssessmentOutcomeSignalKind = "official_result" | "readiness_signal";
+
 export type AssessmentPolicyRequestType = "Retake" | "Appeal";
 
 export type AssessmentType =
@@ -1598,7 +1600,7 @@ export const assessmentResultStateCatalog: {
   {
     state: "Passed",
     studentMeaning: "The result met the required competency threshold.",
-    example: "Readiness check met threshold"
+    example: "Official Linux objective assessment result"
   },
   {
     state: "Not Passed",
@@ -1619,6 +1621,53 @@ export const assessmentResultStateCatalog: {
     state: "Closed",
     studentMeaning: "The assessment result workflow is complete with no open student action.",
     example: "Finalized assessment record"
+  }
+];
+
+export const assessmentOutcomeSignalCatalog: {
+  id: string;
+  label: string;
+  kind: AssessmentOutcomeSignalKind;
+  source: string;
+  countsForCompetencyCompletion: boolean;
+  studentMeaning: string;
+  trace: "REQ-124:official-result-readiness-distinction";
+}[] = [
+  {
+    id: "official-objective-result",
+    label: "Official objective assessment result",
+    kind: "official_result",
+    source: "assessment-vendor-adapter",
+    countsForCompetencyCompletion: true,
+    studentMeaning: "Official results can update pass/fail state, mastery records, course completion, and coaching reports.",
+    trace: "REQ-124:official-result-readiness-distinction"
+  },
+  {
+    id: "official-performance-result",
+    label: "Official performance evaluation result",
+    kind: "official_result",
+    source: "evaluator-rubric-workflow",
+    countsForCompetencyCompletion: true,
+    studentMeaning: "Evaluator-finalized rubric decisions are official results that can change mastery and course state.",
+    trace: "REQ-124:official-result-readiness-distinction"
+  },
+  {
+    id: "pre-assessment-readiness",
+    label: "Pre-assessment readiness signal",
+    kind: "readiness_signal",
+    source: "readiness-check-workflow",
+    countsForCompetencyCompletion: false,
+    studentMeaning: "Pre-assessment outcomes guide scheduling and preparation but do not post official pass/fail results.",
+    trace: "REQ-124:official-result-readiness-distinction"
+  },
+  {
+    id: "practice-activity-readiness",
+    label: "Practice activity readiness signal",
+    kind: "readiness_signal",
+    source: "learning-content-gateway",
+    countsForCompetencyCompletion: false,
+    studentMeaning: "Practice activity can support readiness and recommendations but cannot complete competencies by itself.",
+    trace: "REQ-124:official-result-readiness-distinction"
   }
 ];
 
@@ -1653,6 +1702,14 @@ export const assessmentResultStateTraceEvidence = [
     capability: "Assessment result state visibility",
     evidence: "Assessment Center displays the required result states: scheduled, submitted, in review, passed, not passed, revision needed, appealed, and closed.",
     trace: "REQ-091:assessment-result-states"
+  }
+];
+
+export const assessmentOutcomeSignalTraceEvidence = [
+  {
+    capability: "Official result and readiness signal distinction",
+    evidence: "Assessment Center labels official assessment results separately from practice activity and pre-assessment readiness signals, including whether each signal can complete competency or course state.",
+    trace: "REQ-124:official-result-readiness-distinction"
   }
 ];
 
@@ -3312,11 +3369,11 @@ export const canonicalEvents: CanonicalEvent[] = [
     eventId: "00000000-0000-4000-8000-000000000009",
     eventType: "assessment.result_received",
     actorId: "evaluator:Priya",
-    subjectId: "assessment:linux-practice",
+    subjectId: "assessment:oa-linux",
     timestamp: "2026-07-02T14:12:30Z",
     sourceService: "assessment-vendor-adapter",
     correlationId: "seed-assessment-003",
-    payload: { normalized_score: 88, passed: true }
+    payload: { normalized_score: 88, passed: true, signal_kind: "official_result" }
   }),
   createCanonicalEvent({
     eventId: "00000000-0000-4000-8000-000000000019",

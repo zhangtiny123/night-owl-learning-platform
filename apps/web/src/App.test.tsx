@@ -22,6 +22,8 @@ import {
   assessmentPolicyRequestTraceEvidence,
   assessmentPolicyRuleDecisions,
   assessmentPolicyRuleTraceEvidence,
+  assessmentOutcomeSignalCatalog,
+  assessmentOutcomeSignalTraceEvidence,
   assessmentResultDeliveryTraceEvidence,
   assessmentSchedulingTraceEvidence,
   assessmentTypeCatalog,
@@ -2026,6 +2028,16 @@ describe("App", () => {
     ]);
     expect(assessmentResultStateTraceEvidence.map((item) => item.trace)).toEqual(["REQ-091:assessment-result-states"]);
     expect(assessmentResultStateTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentOutcomeSignalCatalog.map((item) => [item.kind, item.countsForCompetencyCompletion])).toEqual([
+      ["official_result", true],
+      ["official_result", true],
+      ["readiness_signal", false],
+      ["readiness_signal", false]
+    ]);
+    expect(assessmentOutcomeSignalTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-124:official-result-readiness-distinction"
+    ]);
+    expect(assessmentOutcomeSignalTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentSchedulingTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-089:objective-assessment-scheduling",
       "REQ-089:vendor-proctoring-handoff"
@@ -2199,6 +2211,15 @@ describe("App", () => {
     for (const state of ["Scheduled", "Submitted", "In Review", "Passed", "Not Passed", "Revision Needed", "Appealed", "Closed"]) {
       expect(resultStates.getByText(state)).toBeInTheDocument();
     }
+    const outcomeSignals = within(center.getByRole("region", { name: /REQ-124 official results and readiness signals/i }));
+    expect(outcomeSignals.getByRole("heading", { name: /official results and readiness signals/i })).toBeInTheDocument();
+    expect(outcomeSignals.getAllByText("Official result").length).toBe(2);
+    expect(outcomeSignals.getAllByText("Readiness signal").length).toBe(2);
+    expect(outcomeSignals.getAllByText(/can update competency and course completion/i).length).toBe(2);
+    expect(outcomeSignals.getAllByText(/does not complete competency or course state/i).length).toBe(2);
+    expect(outcomeSignals.getByText(/pre-assessment outcomes guide scheduling and preparation/i)).toBeInTheDocument();
+    expect(outcomeSignals.getByText(/practice activity can support readiness and recommendations/i)).toBeInTheDocument();
+    expect(outcomeSignals.getAllByText("REQ-124:official-result-readiness-distinction").length).toBe(4);
     expect(center.getAllByText("Linux Foundations").length).toBeGreaterThan(0);
     expect(center.getByText(/Pre-assessment completed/)).toBeInTheDocument();
     const scheduling = within(center.getByRole("region", { name: /REQ-089 objective assessment scheduling/i }));
