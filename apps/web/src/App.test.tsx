@@ -191,6 +191,7 @@ import {
   reviseAndResubmitAssessment,
   resetPlatformServerState,
   scoreSubmissionRubric,
+  sensitiveLogRedactionTraceEvidence,
   flagSubmissionIntegrityConcern,
   submitAssessmentArtifacts,
   updateEvaluatorFeedback,
@@ -216,7 +217,7 @@ import {
   vendorToolUnavailableTraceEvidence,
   verifyCoursewarePlatformUpgrade
 } from "./data/learningContentGateway";
-import { canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType } from "./events/canonicalEvents";
+import { canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType } from "./events/canonicalEvents";
 import { createNightOwlQueryClient } from "./queryClient";
 
 describe("App", () => {
@@ -2839,6 +2840,50 @@ describe("App", () => {
     expect(auditLogs.getByText("1 search matches")).toBeInTheDocument();
     expect(auditLogs.getByText("assessment.eligibility_checked")).toBeInTheDocument();
     expect(auditLogs.queryByText(auditEvents[0].event)).not.toBeInTheDocument();
+  });
+
+  it("redacts sensitive data from audit logs for REQ-227", async () => {
+    expect(sensitiveLogRedactionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-227:sensitive-log-redaction"
+    ]);
+
+    const auditLog = canonicalEventToAuditLog(createCanonicalEvent({
+      eventType: "integration.request_failed",
+      actorId: "system",
+      subjectId: "integration:sis",
+      timestamp: "2026-07-03T12:30:00Z",
+      sourceService: "night-owl-api",
+      correlationId: "sensitive-log-redaction-test",
+      previousState: {
+        authorization: "Bearer sis-token-123",
+        retryable: true,
+        statusCode: 401,
+        supportEmail: "learner@example.edu"
+      },
+      newState: {
+        apiKey: "sis-api-key-123",
+        failureReason: "password=hunter2 token=abc123 user learner@example.edu ssn 123-45-6789",
+        syncStatus: "Failed"
+      },
+      reason: "Vendor request failed with Authorization: Bearer secret-token and email learner@example.edu."
+    }));
+
+    expect(auditLog.previousState.authorization).toBe("[REDACTED]");
+    expect(auditLog.previousState.supportEmail).toBe("[REDACTED]");
+    expect(auditLog.previousState.retryable).toBe(true);
+    expect(auditLog.previousState.statusCode).toBe(401);
+    expect(auditLog.newState.apiKey).toBe("[REDACTED]");
+    expect(auditLog.newState.failureReason).toBe("password=[REDACTED] token=[REDACTED] user [REDACTED] ssn [REDACTED]");
+    expect(auditLog.newState.syncStatus).toBe("Failed");
+    expect(auditLog.reason).toBe("Vendor request failed with Authorization=[REDACTED] and email [REDACTED].");
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: /audit logs/i }));
+    await waitFor(() => expect(window.location.pathname).toBe("/admin/audit-logs"));
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    expect(auditLogs.getByText("REQ-227:sensitive-log-redaction")).toBeInTheDocument();
+    expect(auditLogs.getByText(/Canonical audit events are projected through shared redaction/i)).toBeInTheDocument();
   });
 
   it("shows audit and compliance controls for REQ-222", async () => {

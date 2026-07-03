@@ -1644,3 +1644,11 @@ export const adminChangeLogTraceEvidence = [
     trace: "REQ-211:admin-change-audit-log"
   }
 ];
+
+export const sensitiveLogRedactionTraceEvidence = [
+  {
+    capability: "Sensitive log redaction",
+    evidence: "Canonical audit events are projected through shared redaction before logs expose state or reason fields, replacing passwords, tokens, API keys, authorization values, contact fields, email addresses, and SSNs.",
+    trace: "REQ-227:sensitive-log-redaction"
+  }
+];

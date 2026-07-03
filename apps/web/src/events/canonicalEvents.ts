@@ -123,6 +123,44 @@ export type AuditLogEvent = {
   reason?: string;
 };
 
+const REDACTED_LOG_VALUE = "[REDACTED]";
+
+const sensitiveLogFieldPattern = /(^|_)(authorization|password|passcode|secret|token|api_?key|access_?key|session_?id|ssn|social_?security|email|phone|birth_?date|date_?of_?birth|address)(_|$)/i;
+const bearerTokenPattern = /\bbearer\s+[a-z0-9._~+/-]+=*/gi;
+const credentialAssignmentPattern = /\b(password|passcode|secret|token|api[_-]?key|authorization|auth[_-]?token|access[_-]?token|refresh[_-]?token|session[_-]?id)\b\s*[:=]\s*(?:bearer\s+)?[^,\s|;]+/gi;
+const emailAddressPattern = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
+const socialSecurityNumberPattern = /\b\d{3}-\d{2}-\d{4}\b/g;
+
+function isSensitiveLogField(fieldName: string) {
+  return sensitiveLogFieldPattern.test(fieldName.replace(/([a-z])([A-Z])/g, "$1_$2"));
+}
+
+export function redactSensitiveLogValue(fieldName: string, value: string | number | boolean | null) {
+  if (value === null || typeof value === "number" || typeof value === "boolean") {
+    return value;
+  }
+
+  if (isSensitiveLogField(fieldName)) {
+    return REDACTED_LOG_VALUE;
+  }
+
+  return value
+    .replace(credentialAssignmentPattern, (_match, key: string) => `${key}=${REDACTED_LOG_VALUE}`)
+    .replace(bearerTokenPattern, `Bearer ${REDACTED_LOG_VALUE}`)
+    .replace(emailAddressPattern, REDACTED_LOG_VALUE)
+    .replace(socialSecurityNumberPattern, REDACTED_LOG_VALUE);
+}
+
+export function redactSensitiveLogRecord(record: Record<string, string | number | boolean | null>) {
+  return Object.fromEntries(
+    Object.entries(record).map(([key, value]) => [key, redactSensitiveLogValue(key, value)])
+  );
+}
+
+function redactSensitiveLogText(value: string) {
+  return redactSensitiveLogValue("text", value) as string;
+}
+
 export function createCanonicalEvent(input: {
   eventType: CanonicalEventType;
   actorId: string;
@@ -163,9 +201,9 @@ export function canonicalEventToAuditLog(event: CanonicalEvent): AuditLogEvent {
     time: event.timestamp,
     sourceSystem: event.source_service,
     correlationId: event.correlation_id,
-    previousState: event.previous_state,
-    newState: event.new_state,
-    ...(event.reason ? { reason: event.reason } : {})
+    previousState: redactSensitiveLogRecord(event.previous_state),
+    newState: redactSensitiveLogRecord(event.new_state),
+    ...(event.reason ? { reason: redactSensitiveLogText(event.reason) } : {})
   };
 }
 
