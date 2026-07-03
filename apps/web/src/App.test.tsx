@@ -119,6 +119,9 @@ import {
   platformEvents,
   platformReliabilityEvidence,
   progressConsistencyTraceEvidence,
+  progressIntelligenceInsights,
+  progressIntelligenceMetrics,
+  progressIntelligenceTraceEvidence,
   progressSummary,
   publicOpenEdxDiscussionEvidence,
   recommendedLearningUnits,
@@ -534,6 +537,38 @@ describe("App", () => {
       "REQ-071:assessment-readiness-recommendations",
       "REQ-071:learning-unit-actions"
     ]);
+  });
+
+  it("renders analytics and progress intelligence for REQ-193", () => {
+    expect(progressIntelligenceMetrics.map((item) => item.trace)).toEqual([
+      "REQ-193:analytics-progress-intelligence",
+      "REQ-193:analytics-progress-intelligence",
+      "REQ-193:analytics-progress-intelligence"
+    ]);
+    expect(progressIntelligenceInsights.map((item) => item.trace)).toEqual([
+      "REQ-193:predictive-progress-signals",
+      "REQ-193:actionable-progress-guidance"
+    ]);
+    expect(progressIntelligenceTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-193:analytics-progress-intelligence",
+      "REQ-193:predictive-progress-signals",
+      "REQ-193:actionable-progress-guidance"
+    ]);
+    expect(progressIntelligenceTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const intelligence = within(screen.getByRole("region", { name: /REQ-193 analytics and progress intelligence/i }));
+    expect(intelligence.getByRole("heading", { name: /progress intelligence/i })).toBeInTheDocument();
+    expect(intelligence.getByText("Completion forecast")).toBeInTheDocument();
+    expect(intelligence.getByText("On pace")).toBeInTheDocument();
+    expect(intelligence.getByText("+7 CUs")).toBeInTheDocument();
+    expect(intelligence.getByText("1 blocker")).toBeInTheDocument();
+    expect(intelligence.getByText(/Prerequisite blocker is the highest progress risk/i)).toBeInTheDocument();
+    expect(intelligence.getByText(/Submitted performance evidence can unlock acceleration/i)).toBeInTheDocument();
+    expect(intelligence.getByText("REQ-193:analytics-progress-intelligence")).toBeInTheDocument();
+    expect(intelligence.getAllByText("REQ-193:predictive-progress-signals").length).toBeGreaterThan(0);
+    expect(intelligence.getAllByText("REQ-193:actionable-progress-guidance").length).toBeGreaterThan(0);
   });
 
   it("supports student search and resource discovery", () => {

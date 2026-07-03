@@ -946,6 +946,90 @@ export const progressConsistencyTraceEvidence = [
   }
 ];
 
+export type ProgressIntelligenceMetric = {
+  label: string;
+  value: string;
+  detail: string;
+  status: "On track" | "Watch" | "Needs intervention";
+  trace: "REQ-193:analytics-progress-intelligence";
+};
+
+export type ProgressIntelligenceInsight = {
+  id: string;
+  title: string;
+  signal: string;
+  decision: string;
+  studentAction: string;
+  staffAction: string;
+  confidence: "High" | "Medium";
+  trace: "REQ-193:predictive-progress-signals" | "REQ-193:actionable-progress-guidance";
+};
+
+export const progressIntelligenceMetrics: ProgressIntelligenceMetric[] = [
+  {
+    label: "Completion forecast",
+    value: "On pace",
+    detail: `${progressSummary.completedCredits}/${progressSummary.totalCredits} CUs complete with ${progressSummary.activeCredits} active CUs in the current term.`,
+    status: "On track",
+    trace: "REQ-193:analytics-progress-intelligence"
+  },
+  {
+    label: "Near-term opportunity",
+    value: "+7 CUs",
+    detail: "Cloud Architecture submission and Linux objective readiness can move seven current-term CUs when evidence is accepted.",
+    status: "On track",
+    trace: "REQ-193:analytics-progress-intelligence"
+  },
+  {
+    label: "Progress risk",
+    value: "1 blocker",
+    detail: "Managing Cloud Security remains blocked until Linux prerequisite evidence is demonstrated.",
+    status: "Needs intervention",
+    trace: "REQ-193:analytics-progress-intelligence"
+  }
+];
+
+export const progressIntelligenceInsights: ProgressIntelligenceInsight[] = [
+  {
+    id: "linux-prerequisite-risk",
+    title: "Prerequisite blocker is the highest progress risk",
+    signal: "Linux Foundations is 58% assessment-ready and blocks Managing Cloud Security.",
+    decision: "Prioritize the service configuration lab before opening new security work.",
+    studentAction: "Continue the Linux unit and complete readiness evidence.",
+    staffAction: "Mentor reviews the blocker during the next progress call.",
+    confidence: "High",
+    trace: "REQ-193:predictive-progress-signals"
+  },
+  {
+    id: "cloud-architecture-momentum",
+    title: "Submitted performance evidence can unlock acceleration",
+    signal: "Cloud Architecture is 91% ready with evaluator review pending for submitted evidence.",
+    decision: "Hold new course acceleration until evaluator feedback confirms demonstrated mastery.",
+    studentAction: "Monitor evaluator feedback and prepare rubric-aligned revisions if requested.",
+    staffAction: "Instructor keeps rubric support available while the assessment is under review.",
+    confidence: "Medium",
+    trace: "REQ-193:actionable-progress-guidance"
+  }
+];
+
+export const progressIntelligenceTraceEvidence = [
+  {
+    capability: "Analytics and progress intelligence",
+    evidence: "Student dashboard combines degree progress, active competency units, assessment readiness, and blockers into a progress intelligence summary.",
+    trace: "REQ-193:analytics-progress-intelligence"
+  },
+  {
+    capability: "Predictive progress signals",
+    evidence: "Progress intelligence highlights prerequisite risk, near-term completion opportunity, and confidence using current course, assessment, and competency evidence.",
+    trace: "REQ-193:predictive-progress-signals"
+  },
+  {
+    capability: "Actionable progress guidance",
+    evidence: "Each intelligence insight translates analytics into student next actions and staff support actions without exposing private notes or sensitive assessment content.",
+    trace: "REQ-193:actionable-progress-guidance"
+  }
+];
+
 export const degreePlanTraceEvidence = [
   {
     capability: "Program requirement status",

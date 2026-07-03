@@ -194,6 +194,9 @@ import {
   platformMaintenanceTeams,
   platformEvents,
   progressConsistencyTraceEvidence,
+  progressIntelligenceInsights,
+  progressIntelligenceMetrics,
+  progressIntelligenceTraceEvidence,
   progressSummary,
   publicOpenEdxDiscussionEvidence,
   recommendedLearningUnits,
@@ -1264,6 +1267,7 @@ function StudentDashboard({
       <SearchResourceDiscoveryPanel onNavigate={onNavigate} />
       <StudentDashboardPersonalizationPanel personalization={getStudentDashboardPersonalization(recommendationsState)} />
       <DashboardCoreStudentStatePanel coreState={getCoreStudentDashboardState()} />
+      <ProgressIntelligencePanel />
 
       <CourseAndPlan
         onNavigate={onNavigate}
@@ -1787,6 +1791,74 @@ function RecommendedLearningUnitsPanel({ onNavigate }: { onNavigate: (path: stri
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-3">
         {recommendedLearningUnitsTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ProgressIntelligencePanel() {
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-193 analytics and progress intelligence">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <Activity className="shrink-0 text-primary" size={20} aria-hidden="true" />
+            <h2 className="text-xl font-bold">Progress intelligence</h2>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Analytics combine progress, assessment readiness, blockers, and competency evidence into prioritized guidance.
+          </p>
+        </div>
+        <Badge tone="info">REQ-193</Badge>
+      </div>
+      <dl className="mt-4 grid gap-3 md:grid-cols-3">
+        {progressIntelligenceMetrics.map((metric) => (
+          <div className="rounded-md border border-border p-3" key={metric.label}>
+            <dt className="text-xs font-semibold text-muted-foreground">{metric.label}</dt>
+            <dd className="mt-1 text-xl font-bold">{metric.value}</dd>
+            <dd className="mt-1 text-sm text-muted-foreground">{metric.detail}</dd>
+            <dd className="mt-3">
+              <Badge tone={statusTone(metric.status)}>{metric.status}</Badge>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-4 grid gap-3">
+        {progressIntelligenceInsights.map((insight) => (
+          <article className="rounded-md border border-border p-4" key={insight.id}>
+            <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+              <div>
+                <h3 className="font-bold">{insight.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{insight.signal}</p>
+              </div>
+              <Badge tone={insight.confidence === "High" ? "success" : "warning"}>{insight.confidence} confidence</Badge>
+            </div>
+            <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+              <div>
+                <p className="font-semibold">Intelligence decision</p>
+                <p className="mt-1 text-muted-foreground">{insight.decision}</p>
+              </div>
+              <div>
+                <p className="font-semibold">Student action</p>
+                <p className="mt-1 text-muted-foreground">{insight.studentAction}</p>
+              </div>
+              <div>
+                <p className="font-semibold">Staff support</p>
+                <p className="mt-1 text-muted-foreground">{insight.staffAction}</p>
+              </div>
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">{insight.trace}</p>
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-3">
+        {progressIntelligenceTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
