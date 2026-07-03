@@ -2508,6 +2508,21 @@ export type InstructorRecommendation = {
   trace: "REQ-143:instructor-study-plan-resource-recommendation";
 };
 
+export type InstructorStudentSupportAction = {
+  id: string;
+  student: string;
+  course: string;
+  competency: string;
+  instructor: string;
+  supportNeed: string;
+  messageSubject: string;
+  messageBody: string;
+  meetingWindow: string;
+  supportChannel: "Secure message" | "Video support session" | "Course messaging";
+  status: "Ready";
+  trace: "REQ-145:instructor-student-support-action";
+};
+
 export const instructorRecommendationOptions: InstructorRecommendation[] = [
   {
     id: "rec-option-cloud-study-plan",
@@ -2574,6 +2589,69 @@ export const instructorRecommendationTraceEvidence = [
     capability: "Recommendation audit trail",
     evidence: "Each instructor recommendation is saved with sent status and emits the instructor.study_plan_recommended canonical event for traceable delivery.",
     trace: "REQ-143:recommendation-audit-trail"
+  }
+];
+
+export const instructorStudentSupportActions: InstructorStudentSupportAction[] = [
+  {
+    id: "support-action-cloud-tradeoffs",
+    student: "Avery Johnson",
+    course: "Cloud Architecture",
+    competency: "Document tradeoffs",
+    instructor: "Dr. Elena Park",
+    supportNeed: "Evaluator feedback shows the tradeoff rationale needs instructor review before resubmission.",
+    messageSubject: "Architecture tradeoff revision support",
+    messageBody: "Send focused guidance on data-tier failure modes, rubric alignment, and the next resubmission checkpoint.",
+    meetingWindow: "Today 4:00 PM ET",
+    supportChannel: "Secure message",
+    status: "Ready",
+    trace: "REQ-145:instructor-student-support-action"
+  },
+  {
+    id: "support-action-linux-retake",
+    student: "Sam Rivera",
+    course: "Linux Foundations",
+    competency: "Troubleshoot shell workflows",
+    instructor: "Prof. Nia Brooks",
+    supportNeed: "Retake readiness depends on reviewing service configuration lab evidence with the course instructor.",
+    messageSubject: "Linux retake readiness check-in",
+    messageBody: "Send next steps for lab review, readiness quiz follow-up, and assessment retake preparation.",
+    meetingWindow: "Tomorrow 11:30 AM ET",
+    supportChannel: "Video support session",
+    status: "Ready",
+    trace: "REQ-145:instructor-student-support-action"
+  },
+  {
+    id: "support-action-security-prereq",
+    student: "Taylor Kim",
+    course: "Managing Cloud Security",
+    competency: "Apply least privilege",
+    instructor: "Dr. Mateo Singh",
+    supportNeed: "Prerequisite evidence is blocked and needs a scheduled instructor support review.",
+    messageSubject: "Least privilege prerequisite support",
+    messageBody: "Send prerequisite evidence guidance and confirm what to prepare before the support session.",
+    meetingWindow: "Friday 2:00 PM ET",
+    supportChannel: "Course messaging",
+    status: "Ready",
+    trace: "REQ-145:instructor-student-support-action"
+  }
+];
+
+export const instructorStudentSupportActionTraceEvidence = [
+  {
+    capability: "Instructor student messaging",
+    evidence: "Instructor workbench lets an assigned instructor send a scoped support message to a student with course, competency, support need, subject, and message detail.",
+    trace: "REQ-145:instructor-message-student"
+  },
+  {
+    capability: "Instructor support scheduling",
+    evidence: "Instructor workbench lets an assigned instructor schedule a support session with a student using the suggested meeting window and support channel.",
+    trace: "REQ-145:instructor-schedule-support"
+  },
+  {
+    capability: "Student support action trace",
+    evidence: "Each instructor support action remains tied to the assigned student, instructor, course, competency, support need, and REQ-145 trace evidence.",
+    trace: "REQ-145:support-action-trace"
   }
 ];
 

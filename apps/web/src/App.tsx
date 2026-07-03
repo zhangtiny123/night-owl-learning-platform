@@ -136,6 +136,8 @@ import {
   instructorRecommendationTraceEvidence,
   instructorRetakeReadinessApprovals,
   instructorRetakeReadinessApprovalTraceEvidence,
+  instructorStudentSupportActions,
+  instructorStudentSupportActionTraceEvidence,
   instructorSupportAssignments,
   instructorWorkbenchTraceEvidence,
   integrationHealth,
@@ -4280,6 +4282,7 @@ function InstructorWorkspace({
         onApprove={onApproveRetakeReadiness}
       />
       <InstructorRecommendationsPanel instructorRecommendations={instructorRecommendations} onRecommend={onRecommend} />
+      <InstructorStudentSupportActionsPanel />
       <AuthorizedCoachingReportsPanel staffRole="instructor" />
       <AssessmentFacultyTeamPanel />
       <FacultyEvidenceDetailPanel />
@@ -4440,6 +4443,95 @@ function InstructorRecommendationsPanel({
       </section>
       <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-143 trace evidence">
         {instructorRecommendationTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="neutral">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+function InstructorStudentSupportActionsPanel() {
+  const [messagedActionIds, setMessagedActionIds] = useState<string[]>([]);
+  const [scheduledActionIds, setScheduledActionIds] = useState<string[]>([]);
+
+  return (
+    <Panel aria-label="REQ-145 instructor student support actions">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">REQ-145</p>
+          <h2 className="text-xl font-bold">Message or schedule student support</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Instructors can message an assigned student or schedule support from the same competency-gap context.
+          </p>
+        </div>
+        <Badge tone="info">{instructorStudentSupportActions.length} support actions</Badge>
+      </div>
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        {instructorStudentSupportActions.map((action) => {
+          const messageSent = messagedActionIds.includes(action.id);
+          const supportScheduled = scheduledActionIds.includes(action.id);
+
+          return (
+            <article className="rounded-md border border-border p-4" key={action.id}>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="text-sm font-semibold text-primary">{action.student}</p>
+                  <h3 className="mt-1 font-bold">{action.course}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{action.competency}</p>
+                </div>
+                <Badge tone="info">{action.supportChannel}</Badge>
+              </div>
+              <dl className="mt-4 grid gap-2 text-sm">
+                <div>
+                  <dt className="font-semibold">Instructor</dt>
+                  <dd className="text-muted-foreground">{action.instructor}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Support need</dt>
+                  <dd className="text-muted-foreground">{action.supportNeed}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Message subject</dt>
+                  <dd className="text-muted-foreground">{action.messageSubject}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Message detail</dt>
+                  <dd className="text-muted-foreground">{action.messageBody}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Suggested support time</dt>
+                  <dd className="text-muted-foreground">{action.meetingWindow}</dd>
+                </div>
+              </dl>
+              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                <Button
+                  disabled={messageSent}
+                  onClick={() => setMessagedActionIds((current) => [...current, action.id])}
+                  variant={messageSent ? "secondary" : "primary"}
+                >
+                  {messageSent ? <CheckCircle2 size={16} aria-hidden="true" /> : <MessageSquare size={16} aria-hidden="true" />}
+                  {messageSent ? "Message sent" : "Message student"}
+                </Button>
+                <Button
+                  disabled={supportScheduled}
+                  onClick={() => setScheduledActionIds((current) => [...current, action.id])}
+                  variant={supportScheduled ? "secondary" : "primary"}
+                >
+                  {supportScheduled ? <CheckCircle2 size={16} aria-hidden="true" /> : <CalendarCheck size={16} aria-hidden="true" />}
+                  {supportScheduled ? "Support scheduled" : "Schedule support"}
+                </Button>
+              </div>
+              <Badge className="mt-3" tone="info">{action.trace}</Badge>
+            </article>
+          );
+        })}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-145 trace evidence">
+        {instructorStudentSupportActionTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>
