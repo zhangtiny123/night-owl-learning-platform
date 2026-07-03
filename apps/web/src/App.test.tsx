@@ -120,6 +120,7 @@ import {
   wguPlatformValueEvidence
 } from "./data/mockPlatform";
 import {
+  completeRequiredAssessmentReview,
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
   finalizeAssessmentResult,
@@ -1225,7 +1226,8 @@ describe("App", () => {
       "REQ-148:evaluator-workbench-screen",
       "REQ-148:evaluation-triage",
       "REQ-148:rubric-decision-controls",
-      "REQ-154:evaluator-result-outcomes"
+      "REQ-154:evaluator-result-outcomes",
+      "REQ-155:required-quality-review"
     ]);
     expect(evaluatorWorkbenchTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
@@ -1244,7 +1246,39 @@ describe("App", () => {
     expect(traceEvidence.getByText("REQ-148:evaluation-triage")).toBeInTheDocument();
     expect(traceEvidence.getByText("REQ-148:rubric-decision-controls")).toBeInTheDocument();
     expect(traceEvidence.getByText("REQ-154:evaluator-result-outcomes")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-155:required-quality-review")).toBeInTheDocument();
     expect(screen.getByText(/finalize only after every rubric criterion/i)).toBeInTheDocument();
+  });
+
+  it("requires double-review or quality review when configured for REQ-155", async () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
+    const requiredReview = within(screen.getByRole("region", { name: /REQ-155 required double or quality review/i }));
+    expect(requiredReview.getByRole("heading", { name: /required double or quality review/i })).toBeInTheDocument();
+    expect(requiredReview.getByText(/quality review is required before this result/i)).toBeInTheDocument();
+    expect(requiredReview.getByText("Nadia Patel")).toBeInTheDocument();
+    expect(requiredReview.getByText(/reviewer must be separate from the assigned evaluator/i)).toBeInTheDocument();
+    expect(requiredReview.getByText("assessment.quality_review_required")).toBeInTheDocument();
+    expect(requiredReview.getByText("REQ-155:required-quality-review")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /complete required review first/i })).toBeDisabled();
+
+    fireEvent.click(requiredReview.getByRole("button", { name: /complete quality review/i }));
+
+    expect(await requiredReview.findByText("Completed")).toBeInTheDocument();
+    expect(requiredReview.getAllByText("assessment.quality_review_completed").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: /finalize result/i })).toBeEnabled();
+
+    await expect(finalizeAssessmentResult("SUB-1042")).resolves.toEqual(
+      expect.objectContaining({
+        submissions: expect.arrayContaining([
+          expect.objectContaining({
+            id: "SUB-1042",
+            studentResultDelivery: expect.objectContaining({ resultState: "Passed" })
+          })
+        ])
+      })
+    );
   });
 
   it("renders the assigned submission queue for REQ-149", async () => {
@@ -1910,6 +1944,8 @@ describe("App", () => {
     fireEvent.change(screen.getByLabelText(/assessment type/i), { target: { value: "Performance" } });
     expect(screen.getByText(/cloud architecture - performance assessment/i)).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("button", { name: /complete quality review/i }));
+    expect((await screen.findAllByText("assessment.quality_review_completed")).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: /finalize result/i }));
     fireEvent.click(screen.getByRole("button", { name: /^student$/i }));
     fireEvent.click(await screen.findByRole("button", { name: /open cloud architecture/i }));
@@ -1930,6 +1966,7 @@ describe("App", () => {
       "REQ-115:evaluation-result-returned"
     ]);
 
+    await completeRequiredAssessmentReview({ decision: "Concur", submissionId: "SUB-1042" });
     const state = await finalizeAssessmentResult("SUB-1042");
     const submission = state.submissions.find((record) => record.id === "SUB-1042");
 

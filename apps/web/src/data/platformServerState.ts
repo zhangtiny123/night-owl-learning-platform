@@ -98,6 +98,11 @@ export type StructuredRubricScoreInput = {
   submissionId: string;
 };
 
+export type CompleteRequiredReviewInput = {
+  decision: "Concur" | "Return for revision" | "Escalate";
+  submissionId: string;
+};
+
 export type EvaluatorFeedbackInput = {
   field: EvaluatorFeedback["structured"][number]["id"] | "narrative";
   submissionId: string;
@@ -240,6 +245,13 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
       evaluatorQueueAssignment: submission.evaluatorQueueAssignment ? { ...submission.evaluatorQueueAssignment } : undefined,
       auditTrail: [...submission.auditTrail],
       competencyEvidence: submission.competencyEvidence.map((evidence) => ({ ...evidence })),
+      requiredReview: submission.requiredReview
+        ? {
+            ...submission.requiredReview,
+            evidence: [...submission.requiredReview.evidence],
+            auditEvents: [...submission.requiredReview.auditEvents]
+          }
+        : undefined,
       coachingReport: submission.coachingReport
         ? {
             ...submission.coachingReport,
@@ -1065,7 +1077,64 @@ export async function flagSubmissionIntegrityConcern(input: SubmissionIntegrityC
   return clonePlatformServerState(serverState);
 }
 
+export async function completeRequiredAssessmentReview(input: CompleteRequiredReviewInput) {
+  const submission = serverState.submissions.find((record) => record.id === input.submissionId);
+
+  if (!submission) {
+    throw new Error("Submission was not found.");
+  }
+
+  if (!submission.requiredReview?.required) {
+    throw new Error("Submission does not require double-review or quality review.");
+  }
+
+  serverState = recordAuditEvents(
+    {
+      ...serverState,
+      submissions: serverState.submissions.map((record) =>
+        record.id === input.submissionId && record.requiredReview
+          ? {
+              ...record,
+              status: "In Review",
+              requiredReview: {
+                ...record.requiredReview,
+                status: "Completed",
+                decision: input.decision,
+                completedAt: "2026-07-03 12:05 PM ET",
+                evidence: [
+                  ...record.requiredReview.evidence,
+                  `${record.requiredReview.assignedReviewer} recorded ${input.decision.toLowerCase()} for ${record.requiredReview.reviewType.toLowerCase()}.`
+                ],
+                auditEvents: Array.from(new Set([...record.requiredReview.auditEvents, "assessment.quality_review_completed"]))
+              },
+              auditTrail: Array.from(new Set([...record.auditTrail, "assessment.quality_review_completed"]))
+            }
+          : record
+      )
+    },
+    [
+      {
+        event: "assessment.result_received",
+        actor: `reviewer:${submission.requiredReview.assignedReviewer}`,
+        subject: input.submissionId
+      }
+    ]
+  );
+
+  return clonePlatformServerState(serverState);
+}
+
 export async function finalizeAssessmentResult(submissionId: string) {
+  const submission = serverState.submissions.find((record) => record.id === submissionId);
+
+  if (!submission) {
+    throw new Error("Submission was not found.");
+  }
+
+  if (submission.requiredReview?.required && submission.requiredReview.status !== "Completed") {
+    throw new Error("Required double-review or quality review must be completed before final result delivery.");
+  }
+
   serverState = recordAuditEvents(
     {
       ...serverState,

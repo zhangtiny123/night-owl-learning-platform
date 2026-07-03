@@ -839,6 +839,12 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(page.getByText("REQ-151:rubric-dimension-scoring")).toBeVisible();
   await expect(page.getByText("REQ-151:dimension-score-persistence")).toBeVisible();
   await expect(page.getByText(/Current structured score: 8\/12 across 3 rubric criteria/i)).toBeVisible();
+  const requiredReview = page.getByRole("region", { name: /REQ-155 required double or quality review/i });
+  await expect(requiredReview).toBeVisible();
+  await expect(requiredReview).toContainText("Quality review");
+  await expect(requiredReview).toContainText("Nadia Patel");
+  await expect(requiredReview).toContainText("assessment.quality_review_required");
+  await expect(page.getByRole("button", { name: /complete required review first/i })).toBeDisabled();
   const evaluatorFeedback = page.getByRole("region", { exact: true, name: "REQ-152 evaluator feedback" });
   await expect(evaluatorFeedback).toBeVisible();
   await expect(evaluatorFeedback.getByRole("heading", { name: /evaluator feedback/i })).toBeVisible();
@@ -861,6 +867,9 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await page.getByLabel(/assessment type/i).selectOption("Performance");
   await expect(page.getByText(/cloud architecture - performance assessment/i)).toBeVisible();
   await expect(page.getByLabel(/rubric feedback/i).first()).toHaveValue(/multi-zone redundancy/i);
+  await requiredReview.getByRole("button", { name: /complete quality review/i }).click();
+  await expect(requiredReview).toContainText("Completed");
+  await expect(requiredReview).toContainText("assessment.quality_review_completed");
   await page.getByRole("button", { name: /finalize result/i }).click();
   await page.getByRole("button", { name: /^student$/i }).click();
   await page.getByRole("button", { name: /open cloud architecture/i }).click();

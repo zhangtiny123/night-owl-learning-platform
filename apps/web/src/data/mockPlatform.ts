@@ -260,6 +260,22 @@ export type SubmissionIntegrityConcern = {
   trace: "REQ-153:submission-integrity-concern";
 };
 
+export type RequiredAssessmentReview = {
+  id: string;
+  reviewType: "Double review" | "Quality review";
+  required: boolean;
+  status: "Required" | "In progress" | "Completed";
+  trigger: string;
+  assignedReviewer: string;
+  reviewerRole: "Second evaluator" | "Quality reviewer";
+  independenceRule: string;
+  decision?: "Concur" | "Return for revision" | "Escalate";
+  completedAt?: string;
+  evidence: string[];
+  auditEvents: string[];
+  trace: "REQ-155:required-quality-review";
+};
+
 export type StudentEvaluationResultDelivery = {
   channel: "Student portal";
   deliveredAt: string;
@@ -311,6 +327,7 @@ export type AssessmentSubmission = {
   rubricCriteria: RubricCriterion[];
   evaluatorFeedback?: EvaluatorFeedback;
   integrityConcerns: SubmissionIntegrityConcern[];
+  requiredReview?: RequiredAssessmentReview;
   coachingReport?: {
     summary: string;
     strengths: string[];
@@ -3764,6 +3781,11 @@ export const evaluatorWorkbenchTraceEvidence = [
     capability: "Evaluator result outcomes",
     evidence: "Evaluator result ingestion accepts and records the allowed final outcomes: passed, revision needed, not passed, and escalated.",
     trace: "REQ-154:evaluator-result-outcomes"
+  },
+  {
+    capability: "Required double or quality review",
+    evidence: "Evaluator workflow blocks final result delivery when a submission requires double-review or quality review until the assigned independent reviewer records a completed decision.",
+    trace: "REQ-155:required-quality-review"
   }
 ];
 
@@ -3950,6 +3972,23 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
       trace: "REQ-152:evaluator-feedback"
     },
     integrityConcerns: [],
+    requiredReview: {
+      id: "QR-1042",
+      reviewType: "Quality review",
+      required: true,
+      status: "Required",
+      trigger: "High-impact performance assessment sample selected by quality policy before final result delivery.",
+      assignedReviewer: "Nadia Patel",
+      reviewerRole: "Quality reviewer",
+      independenceRule: "Reviewer must be separate from the assigned evaluator and cannot alter the original rubric scores.",
+      evidence: [
+        "Rubric score total and criterion feedback are complete",
+        "Competency impact is documented",
+        "No open integrity concern blocks quality review"
+      ],
+      auditEvents: ["assessment.quality_review_required"],
+      trace: "REQ-155:required-quality-review"
+    },
     coachingReport: {
       summary: "Evaluator feedback is available for the Cloud Architecture performance task.",
       strengths: ["Resilient architecture pattern is clearly justified", "Managed service selection is appropriate"],

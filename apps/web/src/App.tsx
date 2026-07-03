@@ -198,6 +198,7 @@ import {
   fetchPlatformServerState,
   addMentorFollowUpTask as addMentorFollowUpTaskOnServer,
   addMentorInteractionNote as addMentorInteractionNoteOnServer,
+  completeRequiredAssessmentReview as completeRequiredAssessmentReviewOnServer,
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
   finalizeAssessmentResult as finalizeAssessmentResultOnServer,
@@ -220,6 +221,7 @@ import {
   type AccelerationRequest,
   type AssessmentArtifactUploadFile,
   type AssessmentArtifactUploadRequest,
+  type CompleteRequiredReviewInput,
   type DegreePlanChangeRecord,
   type EvaluatorFeedbackInput,
   type InstructorRecommendationInput,
@@ -525,6 +527,12 @@ function AppWorkspace() {
       queryClient.setQueryData(platformServerStateQueryKey, updatedState);
     }
   });
+  const completeRequiredReviewMutation = useMutation({
+    mutationFn: completeRequiredAssessmentReviewOnServer,
+    onSuccess: (updatedState) => {
+      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
+    }
+  });
   const accelerationDecisionMutation = useMutation({
     mutationFn: decideAccelerationRequest,
     onSuccess: (updatedState) => {
@@ -657,6 +665,10 @@ function AppWorkspace() {
     submissionIntegrityConcernMutation.mutate(input);
   }
 
+  function completeRequiredReview(input: CompleteRequiredReviewInput) {
+    completeRequiredReviewMutation.mutate(input);
+  }
+
   function decideAcceleration(requestId: string, decision: AccelerationDecision) {
     accelerationDecisionMutation.mutate({ decision, requestId });
   }
@@ -736,6 +748,7 @@ function AppWorkspace() {
                 onAddMentorFollowUpTask={addMentorFollowUpTask}
                 onAddMentorInteractionNote={addMentorInteractionNote}
                 onDecideAcceleration={decideAcceleration}
+                onCompleteRequiredReview={completeRequiredReview}
                 onFinalizeAssessment={finalizeAssessmentResult}
                 onRecommendInstructorStudyPlanOrResource={sendInstructorRecommendation}
                 onRequestAssessmentRevision={requestAssessmentRevision}
@@ -901,6 +914,7 @@ function Workspace({
   onAddMentorFollowUpTask,
   onAddMentorInteractionNote,
   onApproveRetakeReadiness,
+  onCompleteRequiredReview,
   onDecideAcceleration,
   onEmitLearningEvent,
   onFinalizeAssessment,
@@ -931,6 +945,7 @@ function Workspace({
   onAddMentorFollowUpTask: (input: MentorFollowUpTaskInput) => void;
   onAddMentorInteractionNote: (input: MentorInteractionNoteInput) => void;
   onApproveRetakeReadiness: (approvalId: string) => void;
+  onCompleteRequiredReview: (input: CompleteRequiredReviewInput) => void;
   onDecideAcceleration: (requestId: string, decision: AccelerationDecision) => void;
   onEmitLearningEvent: (input: LearningActivityEventInput) => void;
   onFinalizeAssessment: (submissionId: string) => void;
@@ -987,6 +1002,7 @@ function Workspace({
         {role === "author" ? <CurriculumAuthorWorkspace /> : null}
         {role === "evaluator" ? (
           <EvaluatorWorkspace
+            onCompleteRequiredReview={onCompleteRequiredReview}
             onFinalizeAssessment={onFinalizeAssessment}
             onFlagSubmissionIntegrityConcern={onFlagSubmissionIntegrityConcern}
             onRequestAssessmentRevision={onRequestAssessmentRevision}
@@ -4919,6 +4935,7 @@ function FilterSelect({
 }
 
 function EvaluatorWorkspace({
+  onCompleteRequiredReview,
   onFinalizeAssessment,
   onFlagSubmissionIntegrityConcern,
   onRequestAssessmentRevision,
@@ -4926,6 +4943,7 @@ function EvaluatorWorkspace({
   onUpdateRubricScore,
   submissions
 }: {
+  onCompleteRequiredReview: (input: CompleteRequiredReviewInput) => void;
   onFinalizeAssessment: (submissionId: string) => void;
   onFlagSubmissionIntegrityConcern: (input: SubmissionIntegrityConcernInput) => void;
   onRequestAssessmentRevision: (submissionId: string) => void;
@@ -4945,7 +4963,9 @@ function EvaluatorWorkspace({
   const rubricMax = activeSubmission?.rubricCriteria.reduce((total, criterion) => total + criterion.maxScore, 0) ?? 0;
   const readyReviews = submissions.filter((submission) => submission.status === "Ready for Evaluation");
   const revisionReviews = submissions.filter((submission) => submission.status === "Revision Needed");
+  const requiredReviews = submissions.filter((submission) => submission.requiredReview?.required && submission.requiredReview.status !== "Completed");
   const rubricCompletion = rubricMax > 0 ? Math.round((rubricTotal / rubricMax) * 100) : 0;
+  const finalizationBlocked = Boolean(activeSubmission?.requiredReview?.required && activeSubmission.requiredReview.status !== "Completed");
 
   return (
     <>
@@ -4976,6 +4996,7 @@ function EvaluatorWorkspace({
           <DashboardMetric label="Performance tasks" value={`${submissions.filter((submission) => submission.type === "Performance").length}`} detail="Rubric-based reviews" />
           <DashboardMetric label="Ready queue" value={`${readyReviews.length}`} detail="Awaiting decision" />
           <DashboardMetric label="Revision queue" value={`${revisionReviews.length}`} detail="Needs student revision" />
+          <DashboardMetric label="Required reviews" value={`${requiredReviews.length}`} detail="Double or quality review gates" />
           <DashboardMetric label="Rubric completion" value={`${rubricCompletion}%`} detail={activeSubmission ? `${activeSubmission.id} active review` : "No active review"} />
           <DashboardMetric label="Oldest assigned" value={evaluatorQueue[0]?.age ?? "0h"} detail="Queue age checkpoint" />
         </div>
@@ -5218,6 +5239,73 @@ function EvaluatorWorkspace({
               </p>
             </section>
           ) : null}
+          {activeSubmission.requiredReview ? (
+            <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-155 required double or quality review">
+              <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+                <div>
+                  <h3 className="font-semibold">Required double or quality review</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {activeSubmission.requiredReview.reviewType} is required before this result can be delivered to the student.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Badge tone={statusTone(activeSubmission.requiredReview.status)}>{activeSubmission.requiredReview.status}</Badge>
+                  <Badge tone="info">{activeSubmission.requiredReview.trace}</Badge>
+                </div>
+              </div>
+              <dl className="mt-4 grid gap-3 text-sm md:grid-cols-3">
+                <div className="rounded-md border border-border p-3">
+                  <dt className="font-semibold">Reviewer</dt>
+                  <dd className="mt-1 text-muted-foreground">{activeSubmission.requiredReview.assignedReviewer}</dd>
+                  <dd className="mt-1 text-xs text-muted-foreground">{activeSubmission.requiredReview.reviewerRole}</dd>
+                </div>
+                <div className="rounded-md border border-border p-3">
+                  <dt className="font-semibold">Trigger</dt>
+                  <dd className="mt-1 text-muted-foreground">{activeSubmission.requiredReview.trigger}</dd>
+                </div>
+                <div className="rounded-md border border-border p-3">
+                  <dt className="font-semibold">Independence</dt>
+                  <dd className="mt-1 text-muted-foreground">{activeSubmission.requiredReview.independenceRule}</dd>
+                </div>
+              </dl>
+              <div className="mt-4 grid gap-3 lg:grid-cols-2">
+                <div>
+                  <p className="text-sm font-semibold">Review evidence</p>
+                  <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+                    {activeSubmission.requiredReview.evidence.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">Review audit</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {activeSubmission.requiredReview.auditEvents.map((event) => (
+                      <Badge key={event} tone="neutral">{event}</Badge>
+                    ))}
+                  </div>
+                  {activeSubmission.requiredReview.decision ? (
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      Decision: {activeSubmission.requiredReview.decision} at {activeSubmission.requiredReview.completedAt}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+              <Button
+                className="mt-4"
+                disabled={activeSubmission.requiredReview.status === "Completed"}
+                onClick={() =>
+                  onCompleteRequiredReview({
+                    decision: "Concur",
+                    submissionId: activeSubmission.id
+                  })
+                }
+                variant="secondary"
+              >
+                <ShieldCheck size={16} aria-hidden="true" />Complete quality review
+              </Button>
+            </section>
+          ) : null}
           <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-153 submission integrity concerns">
             <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
               <div>
@@ -5322,8 +5410,8 @@ function EvaluatorWorkspace({
             <Button onClick={() => onRequestAssessmentRevision(activeSubmission.id)} variant="secondary">
               <MessageSquare size={16} aria-hidden="true" />Request revision
             </Button>
-            <Button onClick={() => onFinalizeAssessment(activeSubmission.id)}>
-              <CheckCircle2 size={16} aria-hidden="true" />Finalize result
+            <Button disabled={finalizationBlocked} onClick={() => onFinalizeAssessment(activeSubmission.id)}>
+              <CheckCircle2 size={16} aria-hidden="true" />{finalizationBlocked ? "Complete required review first" : "Finalize result"}
             </Button>
           </div>
         </Panel>
