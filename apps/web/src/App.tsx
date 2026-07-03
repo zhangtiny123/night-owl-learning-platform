@@ -195,6 +195,7 @@ import {
   learningUnitCompetencyMaps,
   learningUnitCompetencyMapTraceEvidence,
   type LearningUnitCompetencyMap,
+  manualAccessibilityTestingRequirements,
   mentorGuidance,
   mentorActionAuditLogTraceEvidence,
   mentorFollowUpTaskPolicy,
@@ -1654,6 +1655,39 @@ function AccessibilityInclusiveDesignPanel() {
               </div>
               <p className="mt-2 text-sm text-muted-foreground">{item.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{item.validation}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+      <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-221 high-risk manual accessibility testing evidence">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h3 className="font-bold">High-risk manual accessibility testing</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Assessment scheduling, submission, results, appeals, and mentor communication require documented manual accessibility testing before release readiness.
+            </p>
+          </div>
+          <Badge tone="warning">Manual testing required</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          {manualAccessibilityTestingRequirements.map((item) => (
+            <article className="rounded-md border border-border p-3" key={item.trace}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <h4 className="font-semibold">{item.flow}</h4>
+                <Badge tone="warning">{item.requiredTesting}</Badge>
+              </div>
+              <dl className="mt-3 grid gap-2 text-sm">
+                <div>
+                  <dt className="font-semibold">Tester</dt>
+                  <dd className="text-muted-foreground">{item.tester}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Checklist</dt>
+                  <dd className="text-muted-foreground">{item.checklist}</dd>
+                </div>
+              </dl>
+              <p className="mt-3 text-sm text-muted-foreground">{item.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
             </article>
           ))}

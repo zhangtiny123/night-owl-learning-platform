@@ -34,6 +34,24 @@ test("student dashboard exposes REQ-213 WCAG 2.2 AA trace evidence", async ({ pa
   await expect(targetEvidence).toContainText("wcag22aa");
 });
 
+test("student dashboard exposes REQ-221 required manual accessibility testing evidence", async ({ page }) => {
+  await page.goto("/");
+
+  const manualTesting = page.getByRole("region", { name: /REQ-221 high-risk manual accessibility testing evidence/i });
+  await expect(manualTesting).toBeVisible();
+  await expect(manualTesting).toContainText("Manual testing required");
+  await expect(manualTesting).toContainText("Assessment scheduling");
+  await expect(manualTesting).toContainText("Assessment submission");
+  await expect(manualTesting).toContainText("Assessment results");
+  await expect(manualTesting).toContainText("Assessment appeals");
+  await expect(manualTesting).toContainText("Mentor communication");
+  await expect(manualTesting).toContainText("REQ-221:manual-a11y-assessment-scheduling");
+  await expect(manualTesting).toContainText("REQ-221:manual-a11y-assessment-submission");
+  await expect(manualTesting).toContainText("REQ-221:manual-a11y-assessment-results");
+  await expect(manualTesting).toContainText("REQ-221:manual-a11y-assessment-appeals");
+  await expect(manualTesting).toContainText("REQ-221:manual-a11y-mentor-communication");
+});
+
 test("student dashboard exposes inclusive navigation and reduced-motion controls", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

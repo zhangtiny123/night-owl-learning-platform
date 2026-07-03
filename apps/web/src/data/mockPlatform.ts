@@ -70,6 +70,22 @@ export type AssessmentAccessibilitySupport = {
   trace: "REQ-219:screen-reader-assessment-flow" | "REQ-219:keyboard-assessment-flow" | "REQ-219:vendor-constraint-accommodations-path";
 };
 
+export type ManualAccessibilityTestingFlow =
+  | "Assessment scheduling"
+  | "Assessment submission"
+  | "Assessment results"
+  | "Assessment appeals"
+  | "Mentor communication";
+
+export type ManualAccessibilityTestingRequirement = {
+  flow: ManualAccessibilityTestingFlow;
+  requiredTesting: "Manual accessibility testing required";
+  tester: string;
+  checklist: string;
+  evidence: string;
+  trace: string;
+};
+
 export type StudentConfirmationNotification = {
   id: string;
   assessmentId: string;
@@ -5309,6 +5325,49 @@ export const coreStudentFlowWcagTraceEvidence = [
     validation: "axe wcag2a, wcag2aa, wcag21a, wcag21aa, and wcag22aa browser scan",
     evidence: "Assessment center, coaching reports, search, and content gateway flows provide accessible form labels, status regions, tab names, result messaging, and restricted-content explanations.",
     trace: "REQ-213:student-assessment-support-wcag-aa"
+  }
+];
+
+export const manualAccessibilityTestingRequirements: ManualAccessibilityTestingRequirement[] = [
+  {
+    flow: "Assessment scheduling",
+    requiredTesting: "Manual accessibility testing required",
+    tester: "Accessibility reviewer plus assessment operations",
+    checklist: "Keyboard-only scheduling, screen-reader appointment selection, focus order, confirmation messaging, and vendor handoff review",
+    evidence: "Scheduling cannot be marked release-ready until a human reviewer completes assistive-technology and keyboard checks for the appointment flow.",
+    trace: "REQ-221:manual-a11y-assessment-scheduling"
+  },
+  {
+    flow: "Assessment submission",
+    requiredTesting: "Manual accessibility testing required",
+    tester: "Accessibility reviewer plus evaluator operations",
+    checklist: "Artifact upload labels, error recovery, live-region announcements, resubmission controls, and completion confirmation review",
+    evidence: "Submission and resubmission changes require manual accessibility sign-off beyond automated axe scans before learners can use the workflow.",
+    trace: "REQ-221:manual-a11y-assessment-submission"
+  },
+  {
+    flow: "Assessment results",
+    requiredTesting: "Manual accessibility testing required",
+    tester: "Accessibility reviewer plus assessment faculty",
+    checklist: "Result state announcement, rubric feedback reading order, non-color outcome cues, coaching report navigation, and next-step clarity review",
+    evidence: "Result delivery is treated as high risk and requires manual verification that assistive-technology users receive outcome, feedback, and next-step context.",
+    trace: "REQ-221:manual-a11y-assessment-results"
+  },
+  {
+    flow: "Assessment appeals",
+    requiredTesting: "Manual accessibility testing required",
+    tester: "Accessibility reviewer plus academic review lead",
+    checklist: "Appeal action availability, policy explanation, independent-review status, decision notification, and escalation messaging review",
+    evidence: "Appeal workflows require a documented manual accessibility pass because the decision path affects academic outcomes and escalation rights.",
+    trace: "REQ-221:manual-a11y-assessment-appeals"
+  },
+  {
+    flow: "Mentor communication",
+    requiredTesting: "Manual accessibility testing required",
+    tester: "Accessibility reviewer plus student success mentor",
+    checklist: "Mentor message discovery, note visibility, follow-up task forms, validation errors, and communication history review",
+    evidence: "Mentor communication releases require manual accessibility testing so learners can find, understand, and respond to mentor guidance without assistive barriers.",
+    trace: "REQ-221:manual-a11y-mentor-communication"
   }
 ];
 

@@ -118,6 +118,7 @@ import {
   assessmentCompetencyMapTraceEvidence,
   learningUnitCompetencyMaps,
   learningUnitCompetencyMapTraceEvidence,
+  manualAccessibilityTestingRequirements,
   mentorActionAuditLog,
   mentorActionAuditLogTraceEvidence,
   mentorInteractionNotePolicy,
@@ -2242,6 +2243,38 @@ describe("App", () => {
     expect(wcagEvidence.getByText("REQ-213:student-course-plan-wcag-aa")).toBeInTheDocument();
     expect(wcagEvidence.getByText("REQ-213:student-assessment-support-wcag-aa")).toBeInTheDocument();
     expect(wcagEvidence.getAllByText("WCAG 2.2 AA").length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("requires manual accessibility testing for REQ-221 high-risk flows", () => {
+    expect(manualAccessibilityTestingRequirements.map((item) => item.flow)).toEqual([
+      "Assessment scheduling",
+      "Assessment submission",
+      "Assessment results",
+      "Assessment appeals",
+      "Mentor communication"
+    ]);
+    expect(manualAccessibilityTestingRequirements.every((item) => (
+      item.requiredTesting === "Manual accessibility testing required" &&
+      item.checklist.length > 0 &&
+      item.evidence.length > 0 &&
+      item.trace.startsWith("REQ-221:")
+    ))).toBe(true);
+
+    render(<App />);
+
+    const manualTesting = within(screen.getByRole("region", { name: /REQ-221 high-risk manual accessibility testing evidence/i }));
+    expect(manualTesting.getByRole("heading", { name: /high-risk manual accessibility testing/i })).toBeInTheDocument();
+    expect(manualTesting.getAllByText("Manual accessibility testing required").length).toBe(manualAccessibilityTestingRequirements.length);
+    expect(manualTesting.getByText("Assessment scheduling")).toBeInTheDocument();
+    expect(manualTesting.getByText("Assessment submission")).toBeInTheDocument();
+    expect(manualTesting.getByText("Assessment results")).toBeInTheDocument();
+    expect(manualTesting.getByText("Assessment appeals")).toBeInTheDocument();
+    expect(manualTesting.getByText("Mentor communication")).toBeInTheDocument();
+    expect(manualTesting.getByText("REQ-221:manual-a11y-assessment-scheduling")).toBeInTheDocument();
+    expect(manualTesting.getByText("REQ-221:manual-a11y-assessment-submission")).toBeInTheDocument();
+    expect(manualTesting.getByText("REQ-221:manual-a11y-assessment-results")).toBeInTheDocument();
+    expect(manualTesting.getByText("REQ-221:manual-a11y-assessment-appeals")).toBeInTheDocument();
+    expect(manualTesting.getByText("REQ-221:manual-a11y-mentor-communication")).toBeInTheDocument();
   });
 
   it("traces accessible primitives for dialogs, dropdowns, menus, tabs, and popovers for REQ-216", () => {
