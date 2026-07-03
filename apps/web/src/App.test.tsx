@@ -10,6 +10,7 @@ import {
   apiFirstBackendApiEvidence,
   assessmentCenterTraceEvidence,
   assessmentEligibilityTraceEvidence,
+  assessmentSchedulingTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
   blockedSelfEnrollmentRequest,
@@ -1602,6 +1603,11 @@ describe("App", () => {
     ]);
     expect(assessmentTypeTraceEvidence.map((item) => item.trace)).toEqual(["REQ-087:assessment-type-catalog"]);
     expect(assessmentTypeTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentSchedulingTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-089:objective-assessment-scheduling",
+      "REQ-089:vendor-proctoring-handoff"
+    ]);
+    expect(assessmentSchedulingTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
     window.history.pushState({}, "", "/student/assessments");
     render(<App />);
@@ -1626,8 +1632,20 @@ describe("App", () => {
     expect(typeCatalog.getByText("Certification")).toBeInTheDocument();
     expect(typeCatalog.getByText("Lab")).toBeInTheDocument();
     expect(typeCatalog.getByText("External vendor assessment")).toBeInTheDocument();
-    expect(center.getByText("Linux Foundations")).toBeInTheDocument();
+    expect(center.getAllByText("Linux Foundations").length).toBeGreaterThan(0);
     expect(center.getByText(/Pre-assessment completed/)).toBeInTheDocument();
+    const scheduling = within(center.getByRole("region", { name: /REQ-089 objective assessment scheduling/i }));
+    expect(scheduling.getByRole("heading", { name: /objective assessment scheduling/i })).toBeInTheDocument();
+    expect(scheduling.getAllByText("SecureExam Assessment Vendor").length).toBeGreaterThan(0);
+    expect(scheduling.getAllByText("Night Owl Proctoring").length).toBeGreaterThan(0);
+    expect(scheduling.getByText(/Tomorrow, 7:00 PM-9:00 PM ET/i)).toBeInTheDocument();
+    expect(scheduling.getByText(/Eligibility token sent to proctoring workflow/i)).toBeInTheDocument();
+    const linuxSchedulingCard = within(scheduling.getByRole("article", { name: /Linux Foundations/i }));
+    fireEvent.click(linuxSchedulingCard.getByRole("button", { name: /schedule through secureexam assessment vendor/i }));
+    const scheduledLinuxCard = within(scheduling.getByRole("article", { name: /Linux Foundations/i }));
+    expect(scheduledLinuxCard.getByRole("button", { name: /appointment scheduled/i })).toBeDisabled();
+    expect(center.getByText("REQ-089:objective-assessment-scheduling")).toBeInTheDocument();
+    expect(center.getByText("REQ-089:vendor-proctoring-handoff")).toBeInTheDocument();
     expect(center.getAllByText("Cloud Architecture").length).toBeGreaterThan(0);
     expect(center.getByText(/architecture-diagram\.pdf, tradeoff-analysis\.docx/i)).toBeInTheDocument();
     expect(center.getByRole("region", { name: /REQ-085 assessment center trace evidence/i })).toBeInTheDocument();

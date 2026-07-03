@@ -30,6 +30,16 @@ export type AssessmentType =
   | "Lab"
   | "External vendor assessment";
 
+export type AssessmentSchedulingWorkflow = {
+  vendor: string;
+  proctoringProvider: string;
+  workflow: "Integrated vendor scheduling";
+  appointmentWindow: string;
+  handoff: string;
+  confirmation: string;
+  launchUrl: string;
+};
+
 export type CoursePrerequisiteStatus = "Satisfied" | "In Progress" | "Blocked";
 
 export type AssessmentSubmissionStatus =
@@ -77,6 +87,19 @@ export type AssessmentSubmission = {
   }[];
   courseState: "Ready for Assessment" | "Assessment in Progress" | "Completed";
   auditTrail: string[];
+};
+
+export type AssessmentRecord = {
+  id: string;
+  courseId: string;
+  course: string;
+  type: AssessmentType;
+  status: AssessmentStatus;
+  eligibilityStatus: AssessmentEligibilityStatus;
+  eligibility: string;
+  missingPrerequisites: string[];
+  action: string;
+  schedulingWorkflow?: AssessmentSchedulingWorkflow;
 };
 
 export type FacultyEvidenceDetail = {
@@ -1200,7 +1223,7 @@ export const analyticsHealth = {
   summary: "Learning activity is current. Readiness predictions are delayed while the analytics adapter retries."
 };
 
-export const assessments = [
+export const assessments: AssessmentRecord[] = [
   {
     id: "oa-linux",
     courseId: "linux-foundations",
@@ -1210,7 +1233,16 @@ export const assessments = [
     eligibilityStatus: "Eligible" as AssessmentEligibilityStatus,
     eligibility: "Pre-assessment completed",
     missingPrerequisites: [] as string[],
-    action: "Schedule"
+    action: "Schedule",
+    schedulingWorkflow: {
+      vendor: "SecureExam Assessment Vendor",
+      proctoringProvider: "Night Owl Proctoring",
+      workflow: "Integrated vendor scheduling" as const,
+      appointmentWindow: "Tomorrow, 7:00 PM-9:00 PM ET",
+      handoff: "Eligibility token sent to proctoring workflow after vendor slot selection.",
+      confirmation: "Vendor appointment and proctoring session are confirmed together.",
+      launchUrl: "https://assessment-vendor.example/schedule/oa-linux"
+    }
   },
   {
     id: "oa-cloud-architecture",
@@ -1221,7 +1253,16 @@ export const assessments = [
     eligibilityStatus: "Conditionally eligible" as AssessmentEligibilityStatus,
     eligibility: "Architecture concepts checkpoint required before final pass",
     missingPrerequisites: ["Complete architecture concepts checkpoint"] as string[],
-    action: "Review appointment"
+    action: "Review appointment",
+    schedulingWorkflow: {
+      vendor: "SecureExam Assessment Vendor",
+      proctoringProvider: "Night Owl Proctoring",
+      workflow: "Integrated vendor scheduling" as const,
+      appointmentWindow: "Scheduled for 2026-07-05, 6:30 PM ET",
+      handoff: "Vendor appointment is linked to an existing proctoring session.",
+      confirmation: "Appointment confirmation OA-CLOUD-4471",
+      launchUrl: "https://assessment-vendor.example/appointments/oa-cloud-architecture"
+    }
   },
   {
     id: "pa-cloud",
@@ -1333,6 +1374,19 @@ export const assessmentEligibilityTraceEvidence = [
     capability: "Missing prerequisite visibility",
     evidence: "Assessment cards list missing prerequisite gates when assessment eligibility is blocked or conditional, and state when no prerequisites are missing.",
     trace: "REQ-088:missing-prerequisites"
+  }
+];
+
+export const assessmentSchedulingTraceEvidence = [
+  {
+    capability: "Eligible objective assessment scheduling",
+    evidence: "Assessment Center exposes eligible objective assessments with vendor, proctoring provider, appointment window, and a scheduling action from the student workflow.",
+    trace: "REQ-089:objective-assessment-scheduling"
+  },
+  {
+    capability: "Vendor and proctoring handoff",
+    evidence: "Scheduling details show the integrated vendor workflow, proctoring handoff, launch URL, and confirmation state for objective assessment appointments.",
+    trace: "REQ-089:vendor-proctoring-handoff"
   }
 ];
 

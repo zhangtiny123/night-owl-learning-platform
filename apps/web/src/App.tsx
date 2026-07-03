@@ -64,6 +64,7 @@ import {
   assessmentFacultyTeams,
   assessmentOperationsTeams,
   assessmentAttempts,
+  assessmentSchedulingTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
   curriculumAuthorAssignments,
@@ -4354,10 +4355,25 @@ function AssessmentCenter({
   submissions: AssessmentSubmission[];
 }) {
   const activeSubmission = submissions[0];
-  const readyAssessments = assessments.filter((assessment) => assessment.status === "Eligible");
-  const submittedAssessments = assessments.filter((assessment) => ["Submitted", "In Review"].includes(assessment.status));
-  const prerequisiteIssueAssessments = assessments.filter((assessment) => assessment.missingPrerequisites.length > 0);
+  const [scheduledAssessmentIds, setScheduledAssessmentIds] = useState<string[]>([]);
+  const visibleAssessments = assessments.map((assessment) =>
+    scheduledAssessmentIds.includes(assessment.id)
+      ? { ...assessment, status: "Scheduled" as const, action: "Review appointment" }
+      : assessment
+  );
+  const readyAssessments = visibleAssessments.filter((assessment) => assessment.status === "Eligible");
+  const submittedAssessments = visibleAssessments.filter((assessment) => ["Submitted", "In Review"].includes(assessment.status));
+  const prerequisiteIssueAssessments = visibleAssessments.filter((assessment) => assessment.missingPrerequisites.length > 0);
+  const schedulableObjectiveAssessments = visibleAssessments.filter(
+    (assessment) => assessment.type === "Objective" && assessment.status === "Eligible" && assessment.eligibilityStatus === "Eligible" && assessment.schedulingWorkflow
+  );
+  const scheduledObjectiveAssessments = visibleAssessments.filter(
+    (assessment) => assessment.type === "Objective" && assessment.status === "Scheduled" && assessment.schedulingWorkflow
+  );
   const issueCount = submissions.filter((submission) => submission.status === "Revision Needed").length + prerequisiteIssueAssessments.length;
+  const handleScheduleAssessment = useCallback((assessmentId: string) => {
+    setScheduledAssessmentIds((currentIds) => currentIds.includes(assessmentId) ? currentIds : [...currentIds, assessmentId]);
+  }, []);
 
   return (
     <Panel aria-label="REQ-085 assessment center" className={fullPage ? "space-y-5" : undefined}>
@@ -4421,6 +4437,33 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-089 objective assessment scheduling">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Objective assessment scheduling</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Eligible objective assessments open an integrated vendor appointment and proctoring session from the student workflow.
+            </p>
+          </div>
+          <Badge tone="info">REQ-089</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {schedulableObjectiveAssessments.map((assessment) => (
+            <ObjectiveAssessmentSchedulingCard
+              assessment={assessment}
+              key={assessment.id}
+              onSchedule={handleScheduleAssessment}
+            />
+          ))}
+          {scheduledObjectiveAssessments.map((assessment) => (
+            <ObjectiveAssessmentSchedulingCard
+              assessment={assessment}
+              key={assessment.id}
+              onSchedule={handleScheduleAssessment}
+            />
+          ))}
+        </div>
+      </section>
       <Tabs className="mt-4" defaultValue="ready">
         <TabsList aria-label="Assessment queues">
           <TabsTrigger value="ready">Ready</TabsTrigger>
@@ -4428,8 +4471,8 @@ function AssessmentCenter({
           <TabsTrigger value="errors">Issues</TabsTrigger>
         </TabsList>
         <TabsContent className="space-y-4" value="ready">
-          {assessments.slice(0, 1).map((assessment) => (
-            <AssessmentItem assessment={assessment} key={assessment.id} />
+          {visibleAssessments.slice(0, 1).map((assessment) => (
+            <AssessmentItem assessment={assessment} key={assessment.id} onSchedule={handleScheduleAssessment} />
           ))}
           {activeSubmission ? (
             <StudentSubmissionCard onSubmitAssessment={onSubmitAssessment} submission={activeSubmission} />
@@ -4452,7 +4495,7 @@ function AssessmentCenter({
       <section className="rounded-md border border-border p-3" aria-label="REQ-085 assessment center trace evidence">
         <h3 className="font-bold">Requirement trace evidence</h3>
         <div className="mt-3 grid gap-3">
-          {[...assessmentCenterTraceEvidence, ...assessmentTypeTraceEvidence, ...assessmentEligibilityTraceEvidence].map((item) => (
+          {[...assessmentCenterTraceEvidence, ...assessmentTypeTraceEvidence, ...assessmentEligibilityTraceEvidence, ...assessmentSchedulingTraceEvidence].map((item) => (
             <div className="rounded-md bg-muted/60 p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
@@ -4462,6 +4505,60 @@ function AssessmentCenter({
         </div>
       </section>
     </Panel>
+  );
+}
+
+function ObjectiveAssessmentSchedulingCard({
+  assessment,
+  onSchedule
+}: {
+  assessment: (typeof assessments)[number];
+  onSchedule: (assessmentId: string) => void;
+}) {
+  const workflow = assessment.schedulingWorkflow;
+
+  if (!workflow) return null;
+
+  const isScheduled = assessment.status === "Scheduled";
+
+  return (
+    <article className="rounded-md bg-muted/60 p-3" aria-labelledby={`${assessment.id}-scheduling-heading`}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h4 className="font-semibold" id={`${assessment.id}-scheduling-heading`}>{assessment.course}</h4>
+          <p className="mt-1 text-sm text-muted-foreground">{assessment.type} - {workflow.workflow}</p>
+        </div>
+        <Badge tone={isScheduled ? "warning" : "success"}>{isScheduled ? "Scheduled" : "Eligible"}</Badge>
+      </div>
+      <dl className="mt-3 grid gap-2 text-sm">
+        <div>
+          <dt className="font-semibold">Assessment vendor</dt>
+          <dd className="text-muted-foreground">{workflow.vendor}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Proctoring workflow</dt>
+          <dd className="text-muted-foreground">{workflow.proctoringProvider}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Appointment window</dt>
+          <dd className="text-muted-foreground">{workflow.appointmentWindow}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Handoff</dt>
+          <dd className="text-muted-foreground">{workflow.handoff}</dd>
+        </div>
+      </dl>
+      <p className="mt-3 text-sm text-muted-foreground">{workflow.confirmation}</p>
+      <Button
+        className="mt-3 w-full"
+        disabled={isScheduled}
+        onClick={() => onSchedule(assessment.id)}
+        variant={isScheduled ? "secondary" : "primary"}
+      >
+        {isScheduled ? <ShieldCheck size={16} aria-hidden="true" /> : <ExternalLink size={16} aria-hidden="true" />}
+        {isScheduled ? "Appointment scheduled" : `Schedule through ${workflow.vendor}`}
+      </Button>
+    </article>
   );
 }
 
@@ -4501,7 +4598,14 @@ function StudentSubmissionCard({
   );
 }
 
-function AssessmentItem({ assessment }: { assessment: (typeof assessments)[number] }) {
+function AssessmentItem({
+  assessment,
+  onSchedule
+}: {
+  assessment: (typeof assessments)[number];
+  onSchedule?: (assessmentId: string) => void;
+}) {
+  const canSchedule = assessment.type === "Objective" && assessment.status === "Eligible" && assessment.eligibilityStatus === "Eligible" && assessment.schedulingWorkflow;
   return (
     <div className="rounded-md border border-border p-3">
       <div className="flex items-center justify-between gap-2">
@@ -4530,7 +4634,9 @@ function AssessmentItem({ assessment }: { assessment: (typeof assessments)[numbe
           )}
         </div>
       </div>
-      <Button className="mt-3 w-full" variant="secondary"><CalendarCheck size={16} aria-hidden="true" />{assessment.action}</Button>
+      <Button className="mt-3 w-full" onClick={canSchedule ? () => onSchedule?.(assessment.id) : undefined} variant="secondary">
+        <CalendarCheck size={16} aria-hidden="true" />{assessment.action}
+      </Button>
     </div>
   );
 }

@@ -483,6 +483,14 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(typeCatalog).toContainText("External vendor assessment");
   await expect(center).toContainText("Linux Foundations");
   await expect(center).toContainText("Pre-assessment completed");
+  const scheduling = center.getByRole("region", { name: /REQ-089 objective assessment scheduling/i });
+  await expect(scheduling).toContainText("SecureExam Assessment Vendor");
+  await expect(scheduling).toContainText("Night Owl Proctoring");
+  await expect(scheduling).toContainText("Tomorrow, 7:00 PM-9:00 PM ET");
+  await expect(scheduling).toContainText("Eligibility token sent to proctoring workflow");
+  const linuxSchedulingCard = scheduling.getByLabel("Linux Foundations");
+  await linuxSchedulingCard.getByRole("button", { name: /schedule through secureexam assessment vendor/i }).click();
+  await expect(linuxSchedulingCard.getByRole("button", { name: /appointment scheduled/i })).toBeDisabled();
   await expect(center).toContainText("Cloud Architecture");
   await expect(center).toContainText("architecture-diagram.pdf, tradeoff-analysis.docx");
   await expect(center).toContainText("REQ-085:assessment-readiness-queue");
@@ -491,6 +499,8 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-087:assessment-type-catalog");
   await expect(center).toContainText("REQ-088:eligibility-status");
   await expect(center).toContainText("REQ-088:missing-prerequisites");
+  await expect(center).toContainText("REQ-089:objective-assessment-scheduling");
+  await expect(center).toContainText("REQ-089:vendor-proctoring-handoff");
 
   await center.getByRole("tab", { name: /issues/i }).click();
   await expect(center).toContainText("Conditionally eligible");
