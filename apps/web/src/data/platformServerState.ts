@@ -215,6 +215,7 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
       artifacts: [...submission.artifacts],
       artifactSecurity: submission.artifactSecurity.map((artifact) => ({
         ...artifact,
+        evaluatorAccess: { ...artifact.evaluatorAccess },
         encryption: { ...artifact.encryption },
         signedAccess: { ...artifact.signedAccess },
         retention: { ...artifact.retention },
@@ -250,6 +251,11 @@ function createArtifactSecurityRecord(submissionId: string, artifactName: string
   return {
     artifactName,
     storageKey: `assessment-artifacts/${submissionId}/${safeName}`,
+    evaluatorAccess: {
+      authorizedRole: "evaluator",
+      action: "Open artifact",
+      auditEvent: "assessment.artifact_opened"
+    },
     encryption: {
       status: "Encrypted",
       algorithm: "AES-256-GCM envelope encryption",

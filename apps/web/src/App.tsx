@@ -120,6 +120,7 @@ import {
   degreePlan,
   degreePlanTraceEvidence,
   evaluatorAssignedSubmissionQueueTraceEvidence,
+  evaluatorArtifactAccessTraceEvidence,
   evaluatorQueue,
   evaluatorWorkbenchTraceEvidence,
   exceptionalCompetencyReviews,
@@ -5007,6 +5008,13 @@ function EvaluatorWorkspace({
                 <Badge tone="info">{item.trace}</Badge>
               </div>
             ))}
+            {evaluatorArtifactAccessTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+                <Badge tone="info">{item.trace}</Badge>
+              </div>
+            ))}
           </div>
         </Panel>
       </section>
@@ -5026,6 +5034,27 @@ function EvaluatorWorkspace({
             <div className="rounded-md border border-border p-3">
               <p className="text-sm font-semibold">Artifacts</p>
               <p className="mt-1 text-sm text-muted-foreground">{activeSubmission.artifacts.join(", ")}</p>
+            </div>
+            <div className="rounded-md border border-border p-3 md:col-span-2">
+              <p className="text-sm font-semibold">Secure artifact access</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {activeSubmission.artifactSecurity.map((artifact) => (
+                  <a
+                    aria-label={`Open ${artifact.artifactName} securely`}
+                    className="inline-flex min-h-10 items-center gap-2 rounded-md border border-input bg-card px-3 py-2 text-sm font-medium text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    href={artifact.signedAccess.url}
+                    key={artifact.storageKey}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    <ExternalLink size={16} aria-hidden="true" />
+                    {artifact.evaluatorAccess.action}: {artifact.artifactName}
+                  </a>
+                ))}
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Evaluator role opens clean scanned artifacts through signed URLs; audit event {activeSubmission.artifactSecurity[0]?.evaluatorAccess.auditEvent ?? "assessment.artifact_opened"} is required. REQ-150:secure-artifact-open
+              </p>
             </div>
             <div className="rounded-md border border-border p-3">
               <p className="text-sm font-semibold">Evaluator</p>

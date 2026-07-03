@@ -167,6 +167,11 @@ export type RubricCriterionStatus = "Exceeds" | "Meets" | "Approaching" | "Not E
 export type ArtifactSecurityRecord = {
   artifactName: string;
   storageKey: string;
+  evaluatorAccess: {
+    authorizedRole: "evaluator";
+    action: "Open artifact";
+    auditEvent: "assessment.artifact_opened";
+  };
   encryption: {
     status: "Encrypted";
     algorithm: "AES-256-GCM envelope encryption";
@@ -3723,12 +3728,25 @@ export const evaluatorAssignedSubmissionQueueTraceEvidence = [
   }
 ];
 
+export const evaluatorArtifactAccessTraceEvidence = [
+  {
+    capability: "Secure evaluator artifact opening",
+    evidence: "Evaluator workbench exposes submitted artifacts only as malware-scanned, encrypted records opened through short-lived signed URLs with evaluator role context and artifact-open audit event metadata.",
+    trace: "REQ-150:secure-artifact-open"
+  }
+];
+
 function artifactSecurityRecord(submissionId: string, artifactName: string): ArtifactSecurityRecord {
   const safeName = artifactName.toLowerCase().replace(/[^a-z0-9.-]+/g, "-");
 
   return {
     artifactName,
     storageKey: `assessment-artifacts/${submissionId}/${safeName}`,
+    evaluatorAccess: {
+      authorizedRole: "evaluator",
+      action: "Open artifact",
+      auditEvent: "assessment.artifact_opened"
+    },
     encryption: {
       status: "Encrypted",
       algorithm: "AES-256-GCM envelope encryption",

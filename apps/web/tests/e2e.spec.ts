@@ -823,6 +823,13 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(page.getByText(/assigned evaluators review performance assessment submissions/i)).toBeVisible();
   await expect(page.getByText(/performance evaluator queue/i).first()).toBeVisible();
   await expect(page.getByText(/queued for evaluator review/i).first()).toBeVisible();
+  await expect(page.getByText("Secure artifact access")).toBeVisible();
+  const artifactLink = page.getByRole("link", { name: /open implementation-evidence\.zip securely/i });
+  await expect(artifactLink).toHaveAttribute("href", "/api/artifacts/SUB-1042/implementation-evidence.zip?access=signed");
+  await expect(artifactLink).toHaveAttribute("target", "_blank");
+  await expect(artifactLink).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(page.getByText(/assessment\.artifact_opened/i)).toBeVisible();
+  await expect(page.getByText("REQ-150:secure-artifact-open").first()).toBeVisible();
   await expect(page.getByText("Rubric decision", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: /evaluator decision evidence/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-113 structured rubric scoring trace evidence/i })).toBeVisible();

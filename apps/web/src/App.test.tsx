@@ -55,6 +55,7 @@ import {
   degreePlan,
   degreePlanTraceEvidence,
   evaluatorAssignedSubmissionQueueTraceEvidence,
+  evaluatorArtifactAccessTraceEvidence,
   evaluatorWorkbenchTraceEvidence,
   exceptionalCompetencyReviews,
   facultyEvidenceDetails,
@@ -1257,6 +1258,30 @@ describe("App", () => {
 
     const traceEvidence = within(screen.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i }));
     expect(traceEvidence.getByText("REQ-149:assigned-submission-queue")).toBeInTheDocument();
+  });
+
+  it("lets evaluators open submission artifacts securely for REQ-150", async () => {
+    expect(evaluatorArtifactAccessTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-150:secure-artifact-open"
+    ]);
+    expect(evaluatorArtifactAccessTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
+    const secureAccess = screen.getByText("Secure artifact access").closest("div");
+    expect(secureAccess).not.toBeNull();
+    expect(within(secureAccess as HTMLElement).getByText(/REQ-150:secure-artifact-open/i)).toBeInTheDocument();
+    expect(within(secureAccess as HTMLElement).getByText(/assessment\.artifact_opened/i)).toBeInTheDocument();
+
+    const artifactLinks = within(secureAccess as HTMLElement).getAllByRole("link", { name: /open .* securely/i });
+    expect(artifactLinks).toHaveLength(2);
+    expect(artifactLinks[0]).toHaveAttribute("href", "/api/artifacts/SUB-1042/architecture-diagram.pdf?access=signed");
+    expect(artifactLinks[0]).toHaveAttribute("target", "_blank");
+    expect(artifactLinks[0]).toHaveAttribute("rel", "noopener noreferrer");
+
+    const traceEvidence = within(screen.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i }));
+    expect(traceEvidence.getByText("REQ-150:secure-artifact-open")).toBeInTheDocument();
   });
 
   it("renders the learning content gateway screen for REQ-076", async () => {
