@@ -147,6 +147,48 @@ STAFF_WORKBENCHES = {
     "mentor": {
         "scope": ["assigned_roster", "degree_plan_summary", "assessment_blockers", "support_case_status"],
         "filters": ["risk", "pace", "term_status", "assessment_blocker", "inactivity", "upcoming_deadline"],
+        "assigned_roster": [
+            {
+                "student": "Avery Johnson",
+                "mentor": "Morgan Lee",
+                "risk": "On track",
+                "pace": "Ahead by 8 days",
+                "term_status": "Current term",
+                "assessment_blocker": "None",
+                "inactivity_days": 0,
+                "upcoming_deadline": "Cloud Architecture PA due Jul 8",
+                "trace": "REQ-129:assigned-student-roster",
+            },
+            {
+                "student": "Sam Rivera",
+                "mentor": "Morgan Lee",
+                "risk": "Needs outreach",
+                "pace": "Behind by 11 days",
+                "term_status": "Current term",
+                "assessment_blocker": "Retake approval",
+                "inactivity_days": 4,
+                "upcoming_deadline": "Linux OA window closes Jul 5",
+                "trace": "REQ-129:assigned-student-roster",
+            },
+            {
+                "student": "Taylor Kim",
+                "mentor": "Morgan Lee",
+                "risk": "Blocked",
+                "pace": "Behind by 19 days",
+                "term_status": "Extension review",
+                "assessment_blocker": "Eligibility review",
+                "inactivity_days": 9,
+                "upcoming_deadline": "Mentor intervention due Jul 3",
+                "trace": "REQ-129:assigned-student-roster",
+            },
+        ],
+        "trace_evidence": [
+            {
+                "capability": "Assigned student roster",
+                "evidence": "Mentor staff workbench response includes only students assigned to the active mentor with risk, pacing, blocker, inactivity, and deadline context.",
+                "trace": "REQ-129:assigned-student-roster",
+            }
+        ],
     },
     "instructor": {
         "scope": [
@@ -404,8 +446,10 @@ class StaffWorkbenchView(views.APIView):
                 "scope": workbench["scope"],
                 "filters": workbench["filters"],
                 "assignments": workbench.get("assignments", []),
+                "assigned_roster": workbench.get("assigned_roster", []),
                 "support_teams": workbench.get("support_teams", []),
                 "teams": workbench.get("teams", []),
+                "trace_evidence": workbench.get("trace_evidence", []),
                 "progress_summary": progress_summary() if role == "mentor" else None,
                 "generated_at": timezone.now().isoformat(),
             }

@@ -132,6 +132,7 @@ import {
   lastActivityResume,
   lastActivityResumeTraceEvidence,
   mentorGuidance,
+  mentorRosterTraceEvidence,
   mentorRoster,
   mentorWorkbenchTraceEvidence,
   messages,
@@ -3502,11 +3503,13 @@ function MentorWorkspace({
           </table>
         </div>
       </Panel>
-      <Panel>
+      <Panel aria-label="REQ-129 assigned student roster">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2 className="text-xl font-bold">Mentor roster</h2>
-            <p className="text-sm text-muted-foreground">Sort and filter by risk, pace, term status, blockers, inactivity, and deadlines.</p>
+            <p className="text-sm text-muted-foreground">
+              Assigned student roster for Morgan Lee. Sort and filter by risk, pace, term status, blockers, inactivity, and deadlines.
+            </p>
           </div>
           <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
             <label className="text-sm font-semibold">
@@ -3551,6 +3554,15 @@ function MentorWorkspace({
               </div>
               <Badge tone={statusTone(row.risk)}>{row.risk}</Badge>
               <Button variant="secondary"><HeartHandshake size={16} aria-hidden="true" />Plan outreach</Button>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {mentorRosterTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
             </div>
           ))}
         </div>

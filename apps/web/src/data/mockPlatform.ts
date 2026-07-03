@@ -2455,6 +2455,19 @@ export const mentorRoster = [
   }
 ];
 
+export const mentorRosterTraceEvidence = [
+  {
+    capability: "Assigned student roster",
+    evidence: "Mentor roster lists only learners assigned to mentor Morgan Lee with risk, pace, term, blocker, inactivity, deadline, and outreach action context.",
+    trace: "REQ-129:assigned-student-roster"
+  },
+  {
+    capability: "Roster review controls",
+    evidence: "Mentors can filter assigned students by risk, isolate inactive learners, and sort the roster by risk, pace, inactivity, or upcoming deadline.",
+    trace: "REQ-129:roster-review-controls"
+  }
+];
+
 export const mentorGuidance = {
   degreeProgress: {
     completedCredits: progressSummary.completedCredits,

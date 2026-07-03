@@ -196,6 +196,9 @@ paths:
         - Staff tools
       x-night-owl-consumers:
         - staff
+      x-requirement-trace:
+        - REQ-128
+        - REQ-129
       parameters:
         - name: role
           in: path

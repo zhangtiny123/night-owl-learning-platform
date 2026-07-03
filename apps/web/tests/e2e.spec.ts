@@ -238,6 +238,16 @@ test("mentor can approve acceleration requests", async ({ page }) => {
   await expect(workbench).toContainText("REQ-128:mentor-action-queue");
   await expect(workbench).toContainText("REQ-128:assigned-learner-context");
 
+  const roster = page.getByRole("region", { name: /REQ-129 assigned student roster/i });
+  await expect(roster).toBeVisible();
+  await expect(roster.getByRole("heading", { name: /mentor roster/i })).toBeVisible();
+  await expect(roster).toContainText("Assigned student roster for Morgan Lee");
+  await expect(roster).toContainText("Avery Johnson");
+  await expect(roster).toContainText("Sam Rivera");
+  await expect(roster).toContainText("Taylor Kim");
+  await expect(roster).toContainText("REQ-129:assigned-student-roster");
+  await expect(roster).toContainText("REQ-129:roster-review-controls");
+
   const review = page.getByRole("region", { name: /REQ-053 mentor acceleration request review/i });
   await expect(review).toBeVisible();
   await expect(review).toContainText("Cloud Deployment and Operations");

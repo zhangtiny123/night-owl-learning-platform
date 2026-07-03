@@ -74,6 +74,12 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["role"], "mentor")
         self.assertIn("risk", response.json()["filters"])
+        self.assertIn("assigned_roster", response.json()["scope"])
+        self.assertEqual([student["student"] for student in response.json()["assigned_roster"]], ["Avery Johnson", "Sam Rivera", "Taylor Kim"])
+        self.assertTrue(
+            all(student["trace"] == "REQ-129:assigned-student-roster" for student in response.json()["assigned_roster"])
+        )
+        self.assertEqual(response.json()["trace_evidence"][0]["trace"], "REQ-129:assigned-student-roster")
 
     def test_instructor_workbench_exposes_course_and_domain_assignments(self):
         response = self.client.get(reverse("staff-workbench", kwargs={"role": "instructor"}), headers={"X-Night-Owl-Role": "instructor"})

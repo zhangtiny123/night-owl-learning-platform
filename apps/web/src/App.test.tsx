@@ -63,6 +63,8 @@ import {
   integrationHealth,
   lastActivityResume,
   lastActivityResumeTraceEvidence,
+  mentorRoster,
+  mentorRosterTraceEvidence,
   mentorWorkbenchTraceEvidence,
   openEdxDocumentedStackEvidence,
   performanceAssessmentWorkflowSteps,
@@ -2468,6 +2470,34 @@ describe("App", () => {
     expect(screen.getByRole("region", { name: /REQ-053 mentor acceleration request review/i })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /REQ-125 mentor authorized coaching reports/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /mentor roster/i })).toBeInTheDocument();
+  });
+
+  it("lets mentors view their assigned student roster and traces REQ-129", async () => {
+    expect(mentorRoster.map((row) => row.name)).toEqual(["Avery Johnson", "Sam Rivera", "Taylor Kim"]);
+    expect(mentorRosterTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-129:assigned-student-roster",
+      "REQ-129:roster-review-controls"
+    ]);
+    expect(mentorRosterTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    const roster = within(await screen.findByRole("region", { name: /REQ-129 assigned student roster/i }));
+    expect(roster.getByRole("heading", { name: /mentor roster/i })).toBeInTheDocument();
+    expect(roster.getByText(/assigned student roster for morgan lee/i)).toBeInTheDocument();
+    expect(roster.getByText("Avery Johnson")).toBeInTheDocument();
+    expect(roster.getByText("Sam Rivera")).toBeInTheDocument();
+    expect(roster.getByText("Taylor Kim")).toBeInTheDocument();
+    expect(roster.getByText(/behind by 11 days - current term - retake approval/i)).toBeInTheDocument();
+    expect(roster.getByText(/9 inactive days - mentor intervention due jul 3/i)).toBeInTheDocument();
+    expect(roster.getByText("REQ-129:assigned-student-roster")).toBeInTheDocument();
+    expect(roster.getByText("REQ-129:roster-review-controls")).toBeInTheDocument();
+
+    fireEvent.change(roster.getByLabelText(/risk/i), { target: { value: "Blocked" } });
+    expect(roster.getByText("Taylor Kim")).toBeInTheDocument();
+    expect(roster.queryByText("Avery Johnson")).not.toBeInTheDocument();
+    expect(roster.queryByText("Sam Rivera")).not.toBeInTheDocument();
   });
 
   it("keeps seeded events canonical and exposes required vendor adapter boundaries", () => {
