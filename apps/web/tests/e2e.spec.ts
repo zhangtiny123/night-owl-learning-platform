@@ -1183,6 +1183,13 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(adminConsole).toContainText("REQ-203:governance-controls");
   await expect(adminConsole).toContainText("REQ-203:operational-observability");
   await expect(page.getByRole("heading", { name: /platform health/i })).toBeVisible();
+  const integrationHealth = page.getByRole("region", { name: /REQ-206 admin integration health/i });
+  await expect(integrationHealth).toBeVisible();
+  await expect(integrationHealth.getByRole("heading", { name: /admin integration health/i })).toBeVisible();
+  await expect(integrationHealth).toContainText("REQ-206:admin-integration-health");
+  await expect(integrationHealth).toContainText("REQ-206:integration-health-triage");
+  await expect(page.getByLabel("Integration health adapters")).toContainText("Open edX adapter - Mock adapter");
+  await expect(page.getByLabel("Integration health adapters")).toContainText(/integration\.request_failed: 503 vendor unavailable/i);
   await expect(page.getByText("instructor.study_plan_recommended", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/instructor:Prof\. Nia Brooks/i).first()).toBeVisible();
   await expect(page.getByText(/student:Sam Rivera/i).first()).toBeVisible();

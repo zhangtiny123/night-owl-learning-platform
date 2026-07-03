@@ -4967,6 +4967,19 @@ export const normalizedAnalyticsModels = [
 
 export const integrationHealth = createMockIntegrationBoundaries(normalizedLearningContentGateway);
 
+export const integrationHealthTraceEvidence = [
+  {
+    capability: "Admin integration health overview",
+    evidence: "Administrators can review every vendor adapter with current health status, latency, error rate, queue depth, event lag, vendor failures, launch failures, and result-ingestion timing.",
+    trace: "REQ-206:admin-integration-health"
+  },
+  {
+    capability: "Operational triage context",
+    evidence: "Integration health includes reliability controls, extraction feeds, upgrade contracts, degraded-state detail, and safe failure references without exposing secrets or student PII.",
+    trace: "REQ-206:integration-health-triage"
+  }
+];
+
 export const platformReliabilityEvidence = {
   baseline: "Tightly coupled LMS-only architecture",
   reliability: "Adapter fallbacks, degraded-state reporting, queue metrics, and failure telemetry isolate vendor outages.",

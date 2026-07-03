@@ -91,6 +91,7 @@ import {
   getCoreStudentDashboardState,
   humanSupportRoleTools,
   integrationHealth,
+  integrationHealthTraceEvidence,
   instructorAssignedStudents,
   instructorAssignedStudentsTraceEvidence,
   instructorCompetencyGapReportTraceEvidence,
@@ -4269,6 +4270,32 @@ describe("App", () => {
       expect.arrayContaining(["course_resource_day", "assessment_attempt", "support_case_event"])
     );
     expect(integrationHealth.every((integration) => integration.lmsOnlyRiskReduction.length > 0)).toBe(true);
+  });
+
+  it("lets admins view integration health for REQ-206", async () => {
+    expect(integrationHealthTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-206:admin-integration-health",
+      "REQ-206:integration-health-triage"
+    ]);
+    expect(integrationHealthTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(integrationHealth.every((integration) => integration.status.length > 0)).toBe(true);
+    expect(integrationHealth.every((integration) => integration.metrics.errorRatePercent >= 0)).toBe(true);
+    expect(integrationHealth.every((integration) => integration.metrics.queueDepth >= 0)).toBe(true);
+    expect(integrationHealth.some((integration) => integration.lastFailure?.safeRequestRef)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    const adminHealth = within(await screen.findByRole("region", { name: /REQ-206 admin integration health/i }));
+    expect(adminHealth.getByRole("heading", { name: /admin integration health/i })).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-206:admin-integration-health")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-206:integration-health-triage")).toBeInTheDocument();
+    const healthAdapters = screen.getByLabelText("Integration health adapters");
+    expect(within(healthAdapters).getByText(/Open edX adapter - Mock adapter/i)).toBeInTheDocument();
+    expect(within(healthAdapters).getByText(/Proctoring vendor adapter - Mock adapter/i)).toBeInTheDocument();
+    expect(within(healthAdapters).getAllByText(/API latency/i).length).toBeGreaterThan(0);
+    expect(within(healthAdapters).getAllByText(/Vendor failures/i).length).toBeGreaterThan(0);
+    expect(within(healthAdapters).getByText(/integration.request_failed: 503 vendor unavailable/i)).toBeInTheDocument();
   });
 
   it("traces WGU public Open edX discussion evidence for REQ-020", async () => {
