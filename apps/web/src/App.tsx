@@ -91,6 +91,9 @@ import {
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
   curriculumAuthorAssignments,
+  curriculumContentAdminChangeQueue,
+  curriculumContentAdminItems,
+  curriculumContentAdminTraceEvidence,
   curriculumDesignReviews,
   currentTermCourseSummaryTraceEvidence,
   dashboardNoncriticalServiceTraceEvidence,
@@ -299,6 +302,7 @@ const roleNavigation: Record<Role, NavItem[]> = {
   ],
   admin: [
     { label: "Role Assignments", path: "/admin", icon: LockKeyhole, description: "Manage user roles and access" },
+    { label: "Curriculum Content", path: "/admin/curriculum-content", icon: Library, description: "Review content inventory and publishing governance" },
     { label: "Feature Flags", path: "/admin/feature-flags", icon: Flag, description: "Target cohorts, programs, roles, and environments" },
     { label: "Platform Health", path: "/admin/platform-health", icon: ShieldCheck, description: "Integrations, events, and audit trail" }
   ]
@@ -5800,6 +5804,131 @@ function AcademicReviewPanel() {
   );
 }
 
+function CurriculumContentAdminPanel() {
+  const [programFilter, setProgramFilter] = useState("All programs");
+  const [statusFilter, setStatusFilter] = useState("All statuses");
+  const filteredContent = curriculumContentAdminItems.filter((item) => {
+    const programMatches = programFilter === "All programs" || item.program === programFilter;
+    const statusMatches = statusFilter === "All statuses" || item.status === statusFilter;
+    return programMatches && statusMatches;
+  });
+  const blockedCount = curriculumContentAdminItems.filter((item) => item.status === "Blocked").length;
+  const reviewCount = curriculumContentAdminItems.filter((item) => item.status === "In Review").length;
+
+  return (
+    <Panel aria-label="REQ-159 curriculum and content admin">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">REQ-159</p>
+          <h2 className="mt-1 text-xl font-bold">Curriculum and content admin</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Administrators review curriculum content inventory, readiness, provider status, and publishing governance before learner delivery.
+          </p>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <FilterSelect
+            label="Admin content program"
+            onChange={setProgramFilter}
+            options={["All programs", ...Array.from(new Set(curriculumContentAdminItems.map((item) => item.program)))]}
+            value={programFilter}
+          />
+          <FilterSelect
+            label="Admin content status"
+            onChange={setStatusFilter}
+            options={["All statuses", ...Array.from(new Set(curriculumContentAdminItems.map((item) => item.status)))]}
+            value={statusFilter}
+          />
+        </div>
+      </div>
+
+      <div className="mt-5 grid gap-4 md:grid-cols-4">
+        <DashboardMetric label="Content records" value={`${curriculumContentAdminItems.length}`} detail="Admin-governed course assets" />
+        <DashboardMetric label="Published" value={`${curriculumContentAdminItems.filter((item) => item.status === "Published").length}`} detail="Ready for learner delivery" />
+        <DashboardMetric label="In review" value={`${reviewCount}`} detail="Needs admin approval" />
+        <DashboardMetric label="Blocked" value={`${blockedCount}`} detail="Publishing gate unresolved" />
+      </div>
+
+      <section className="mt-5 overflow-x-auto" aria-label="REQ-159 curriculum content inventory">
+        <table className="w-full min-w-[960px] text-left text-sm">
+          <thead className="border-b border-border text-muted-foreground">
+            <tr>
+              <th className="py-3 pr-4 font-semibold">Course</th>
+              <th className="py-3 pr-4 font-semibold">Provider</th>
+              <th className="py-3 pr-4 font-semibold">Owner</th>
+              <th className="py-3 pr-4 font-semibold">Version</th>
+              <th className="py-3 pr-4 font-semibold">Readiness</th>
+              <th className="py-3 pr-4 font-semibold">Validation</th>
+              <th className="py-3 font-semibold">Status</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {filteredContent.map((item) => (
+              <tr key={item.id}>
+                <td className="py-3 pr-4">
+                  <p className="font-semibold">{item.course}</p>
+                  <p className="text-muted-foreground">{item.program} - {item.contentType}</p>
+                </td>
+                <td className="py-3 pr-4">{item.provider}</td>
+                <td className="py-3 pr-4 text-muted-foreground">{item.owner}</td>
+                <td className="py-3 pr-4">
+                  <p>{item.version}</p>
+                  <p className="text-muted-foreground">{item.lastUpdated}</p>
+                </td>
+                <td className="py-3 pr-4">
+                  <p>{item.competencyCoverage}% competency</p>
+                  <p className="text-muted-foreground">{item.resourceReadiness}% resources</p>
+                </td>
+                <td className="py-3 pr-4">
+                  <p>{item.validation}</p>
+                  <p className="text-muted-foreground">{item.assessmentAlignment} - {item.accessibilityStatus}</p>
+                  <Badge className="mt-2" tone="neutral">{item.trace}</Badge>
+                </td>
+                <td className="py-3"><Badge tone={statusTone(item.status)}>{item.status}</Badge></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="mt-5" aria-label="REQ-159 curriculum content change queue">
+        <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h3 className="font-semibold">Publishing review queue</h3>
+            <p className="text-sm text-muted-foreground">Curriculum changes stay visible until review gates are cleared.</p>
+          </div>
+          <Button variant="secondary"><ClipboardCheck size={16} aria-hidden="true" />Review selected</Button>
+        </div>
+        <div className="mt-3 divide-y divide-border">
+          {curriculumContentAdminChangeQueue.map((item) => (
+            <article className="grid gap-3 py-4 lg:grid-cols-[1fr_auto_auto]" key={item.id}>
+              <div>
+                <p className="text-sm font-semibold text-primary">{item.id} - {item.course}</p>
+                <h4 className="mt-1 font-semibold">{item.title}</h4>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Requested by {item.requestedBy}; due {item.dueBy}; gate: {item.governanceGate}
+                </p>
+                <Badge className="mt-2" tone="neutral">{item.trace}</Badge>
+              </div>
+              <Badge tone={item.priority === "Urgent" ? "danger" : "warning"}>{item.priority}</Badge>
+              <Badge tone={statusTone(item.status)}>{item.status}</Badge>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-159 trace evidence">
+        {curriculumContentAdminTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
 function AdminWorkspace() {
   return (
     <>
@@ -5835,6 +5964,7 @@ function AdminWorkspace() {
         </div>
       </Panel>
       <AcademicOperationsAdministratorPanel />
+      <CurriculumContentAdminPanel />
       <AcademicReviewPanel />
       <PlatformMaintenanceTeamPanel />
       <StudentSupportTeamPanel />

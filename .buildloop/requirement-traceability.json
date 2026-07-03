@@ -400,6 +400,21 @@
       ]
     },
     {
+      "id": "REQ-159",
+      "category": "screen",
+      "priority": "P1",
+      "statement": "Curriculum and Content Admin",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#curriculumContentAdminItems",
+        "apps/web/src/data/mockPlatform.ts#curriculumContentAdminChangeQueue",
+        "apps/web/src/data/mockPlatform.ts#curriculumContentAdminTraceEvidence",
+        "apps/web/src/App.tsx#CurriculumContentAdminPanel",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-553",
       "category": "validation",
       "priority": "P1",

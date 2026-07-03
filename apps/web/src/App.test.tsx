@@ -47,6 +47,8 @@ import {
   courseWorkspaceTraceEvidence,
   courseProgramCompletionTraceEvidence,
   courseAddRequestTraceEvidence,
+  curriculumContentAdminItems,
+  curriculumContentAdminTraceEvidence,
   currentTermCourseSummaryTraceEvidence,
   dashboardNoncriticalServiceTraceEvidence,
   dashboardCoreStudentStatePerformance,
@@ -1830,6 +1832,12 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /^linux foundations$/i })).toBeInTheDocument();
     expect(screen.getAllByText(/assessment alignment/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/accessibility review/i).length).toBeGreaterThan(0);
+    expect(curriculumContentAdminTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-159:curriculum-content-inventory",
+      "REQ-159:curriculum-content-review",
+      "REQ-159:curriculum-content-governance"
+    ]);
+    expect(curriculumContentAdminItems.some((item) => item.status === "Blocked" && item.trace === "REQ-159:curriculum-content-governance")).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: /^support$/i }));
     expect(await screen.findByRole("heading", { name: /support knowledge search/i })).toBeInTheDocument();
@@ -1848,6 +1856,7 @@ describe("App", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
     expect(await screen.findByRole("heading", { name: /platform health/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /curriculum content/i })).toHaveAttribute("href", "/admin/curriculum-content");
     expect(screen.getByText(/curriculum author, course designer/i)).toBeInTheDocument();
     expect(screen.getByText(/assessment faculty, instructor/i)).toBeInTheDocument();
     expect(screen.getAllByText(/academic operations administrator/i).length).toBeGreaterThan(0);
@@ -1868,6 +1877,22 @@ describe("App", () => {
     expect(screen.getByText("Operate deployment pipelines")).toBeInTheDocument();
     expect(screen.getByText("Monitor event ingestion")).toBeInTheDocument();
     expect(screen.getByText("Maintain integration adapters")).toBeInTheDocument();
+    const curriculumAdmin = within(screen.getByRole("region", { name: /REQ-159 curriculum and content admin/i }));
+    expect(curriculumAdmin.getByRole("heading", { name: /curriculum and content admin/i })).toBeInTheDocument();
+    expect(curriculumAdmin.getByText("Content records")).toBeInTheDocument();
+    expect(curriculumAdmin.getAllByText("Open edX").length).toBeGreaterThan(0);
+    expect(curriculumAdmin.getByText("Third-party labs")).toBeInTheDocument();
+    expect(curriculumAdmin.getAllByText("Ready for learner delivery").length).toBeGreaterThan(0);
+    expect(curriculumAdmin.getByText("Provider metadata mapping required before publishing")).toBeInTheDocument();
+    expect(curriculumAdmin.getByRole("heading", { name: /publishing review queue/i })).toBeInTheDocument();
+    expect(curriculumAdmin.getByText("CCA-291 - Managing Cloud Security")).toBeInTheDocument();
+    expect(curriculumAdmin.getByText("Third-party metadata and competency map reconciliation", { exact: false })).toBeInTheDocument();
+    expect(curriculumAdmin.getAllByText("REQ-159:curriculum-content-inventory").length).toBeGreaterThan(0);
+    expect(curriculumAdmin.getAllByText("REQ-159:curriculum-content-review").length).toBeGreaterThan(0);
+    expect(curriculumAdmin.getAllByText("REQ-159:curriculum-content-governance").length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByLabelText(/^admin content program$/i), { target: { value: "Security programs" } });
+    expect(curriculumAdmin.getAllByText("Managing Cloud Security").length).toBeGreaterThan(0);
+    expect(curriculumAdmin.queryByText("Cloud Architecture")).not.toBeInTheDocument();
     expect(screen.getAllByRole("heading", { name: /student support teams/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("heading", { name: /assessment faculty teams/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("heading", { name: /assessment operations teams/i }).length).toBeGreaterThan(0);

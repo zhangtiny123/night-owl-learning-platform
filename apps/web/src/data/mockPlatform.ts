@@ -3494,6 +3494,109 @@ export const curriculumDesignReviews = [
   }
 ];
 
+export type CurriculumContentAdminStatus =
+  | "Published"
+  | "In Review"
+  | "Draft"
+  | "Blocked";
+
+export const curriculumContentAdminItems = [
+  {
+    id: "content-cloud-architecture",
+    course: "Cloud Architecture",
+    program: "B.S. Cloud Computing",
+    owner: "Riley Chen",
+    provider: "Open edX",
+    contentType: "Course shell",
+    status: "Published" as CurriculumContentAdminStatus,
+    version: "2026.07",
+    lastUpdated: "July 1, 2026",
+    competencyCoverage: 96,
+    resourceReadiness: 88,
+    assessmentAlignment: "Aligned",
+    accessibilityStatus: "Passed",
+    validation: "Ready for learner delivery",
+    trace: "REQ-159:curriculum-content-inventory"
+  },
+  {
+    id: "content-linux-foundations",
+    course: "Linux Foundations",
+    program: "Technology college",
+    owner: "Dr. Hana Okafor",
+    provider: "Open edX",
+    contentType: "Lab sequence",
+    status: "In Review" as CurriculumContentAdminStatus,
+    version: "2026.08-draft",
+    lastUpdated: "July 2, 2026",
+    competencyCoverage: 82,
+    resourceReadiness: 74,
+    assessmentAlignment: "Needs rubric check",
+    accessibilityStatus: "In Review",
+    validation: "Pending accessibility and lab launch review",
+    trace: "REQ-159:curriculum-content-review"
+  },
+  {
+    id: "content-managing-cloud-security",
+    course: "Managing Cloud Security",
+    program: "Security programs",
+    owner: "Miguel Torres",
+    provider: "Third-party labs",
+    contentType: "Scenario update",
+    status: "Blocked" as CurriculumContentAdminStatus,
+    version: "2026.09-draft",
+    lastUpdated: "July 3, 2026",
+    competencyCoverage: 69,
+    resourceReadiness: 61,
+    assessmentAlignment: "Draft",
+    accessibilityStatus: "Needs Review",
+    validation: "Provider metadata mapping required before publishing",
+    trace: "REQ-159:curriculum-content-governance"
+  }
+];
+
+export const curriculumContentAdminChangeQueue = [
+  {
+    id: "CCA-284",
+    title: "Linux lab launch instructions refresh",
+    course: "Linux Foundations",
+    requestedBy: "Dr. Hana Okafor",
+    priority: "High",
+    status: "In Review" as CurriculumContentAdminStatus,
+    dueBy: "July 8, 2026",
+    governanceGate: "Accessibility review and lab deep-link validation",
+    trace: "REQ-159:curriculum-content-review"
+  },
+  {
+    id: "CCA-291",
+    title: "Security scenario competency mapping",
+    course: "Managing Cloud Security",
+    requestedBy: "Miguel Torres",
+    priority: "Urgent",
+    status: "Blocked" as CurriculumContentAdminStatus,
+    dueBy: "July 5, 2026",
+    governanceGate: "Third-party metadata and competency map reconciliation",
+    trace: "REQ-159:curriculum-content-governance"
+  }
+];
+
+export const curriculumContentAdminTraceEvidence = [
+  {
+    capability: "Curriculum inventory",
+    evidence: "Admins can review course content records by program, provider, content type, owner, version, status, and readiness metrics.",
+    trace: "REQ-159:curriculum-content-inventory"
+  },
+  {
+    capability: "Review queue",
+    evidence: "Pending curriculum changes expose requester, priority, due date, governance gate, and review status before publication.",
+    trace: "REQ-159:curriculum-content-review"
+  },
+  {
+    capability: "Publishing governance",
+    evidence: "Blocked content shows the validation issue that must be resolved before administrators publish or clear the update.",
+    trace: "REQ-159:curriculum-content-governance"
+  }
+];
+
 export const supportKnowledgeResults = [
   {
     title: "Cloud Architecture performance assessment guide",
