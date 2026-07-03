@@ -345,6 +345,20 @@
       ]
     },
     {
+      "id": "REQ-192",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "search telemetry can identify failed searches and content gaps.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#searchTelemetryTraceEvidence",
+        "apps/web/src/App.tsx#getSearchTelemetrySummary",
+        "apps/web/src/App.tsx#SearchResourceDiscoveryPanel",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-116",
       "category": "workflow",
       "priority": "P1",

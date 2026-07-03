@@ -204,6 +204,7 @@ import {
   selfPacedAcceleration,
   selfEnrollmentPolicyTraceEvidence,
   searchResourceDiscoveryTraceEvidence,
+  searchTelemetryTraceEvidence,
   submissionVersionTraceEvidence,
   staffAuthorizationScopes,
   student,
@@ -1812,6 +1813,17 @@ type SearchDiscoveryResult = {
   searchText: string;
 };
 
+type SearchTelemetryStatus = "successful" | "failed" | "content_gap";
+
+type SearchTelemetrySummary = {
+  status: SearchTelemetryStatus;
+  resultCount: number;
+  restrictedMatchCount: number;
+  unapprovedMatchCount: number;
+  reason: string;
+  trace: string;
+};
+
 const staffOnlySearchResults: SearchDiscoveryResult[] = [
   {
     id: "staff-runbook:assessment-escalation",
@@ -1864,7 +1876,7 @@ function searchResultIsApproved(result: SearchDiscoveryResult) {
   return result.approvalState === "Approved";
 }
 
-function buildSearchDiscoveryResults(role: Role): SearchDiscoveryResult[] {
+function buildSearchDiscoveryCandidates(): SearchDiscoveryResult[] {
   const authorizedCourseResults = courses.map((course) => ({
     id: `course:${course.id}`,
     title: course.title,
@@ -1970,23 +1982,81 @@ function buildSearchDiscoveryResults(role: Role): SearchDiscoveryResult[] {
     ...helpContentResults,
     ...unapprovedSearchResults,
     ...staffOnlySearchResults
-  ].filter((result) => searchResultIsApproved(result) && searchResultIsAllowedForRole(result, role));
+  ];
+}
+
+function buildSearchDiscoveryResults(role: Role): SearchDiscoveryResult[] {
+  return buildSearchDiscoveryCandidates().filter((result) => searchResultIsApproved(result) && searchResultIsAllowedForRole(result, role));
+}
+
+function getSearchTelemetrySummary(
+  query: string,
+  visibleResults: SearchDiscoveryResult[],
+  candidates: SearchDiscoveryResult[],
+  role: Role
+): SearchTelemetrySummary {
+  const normalizedQuery = query.trim().toLowerCase();
+  const matchingCandidates = normalizedQuery.length > 0
+    ? candidates.filter((result) => result.searchText.includes(normalizedQuery))
+    : candidates;
+  const restrictedMatchCount = matchingCandidates.filter(
+    (result) => searchResultIsApproved(result) && !searchResultIsAllowedForRole(result, role)
+  ).length;
+  const unapprovedMatchCount = matchingCandidates.filter((result) => !searchResultIsApproved(result)).length;
+
+  if (visibleResults.length > 0) {
+    return {
+      status: "successful",
+      resultCount: visibleResults.length,
+      restrictedMatchCount,
+      unapprovedMatchCount,
+      reason: "Student-visible approved results returned.",
+      trace: "REQ-192:failed-search-telemetry"
+    };
+  }
+
+  if (unapprovedMatchCount > 0 || restrictedMatchCount === 0) {
+    return {
+      status: "content_gap",
+      resultCount: 0,
+      restrictedMatchCount,
+      unapprovedMatchCount,
+      reason: unapprovedMatchCount > 0
+        ? "Only draft or review-pending content matched; approved content gap recorded."
+        : "No approved catalog, resource, support article, or help content matched.",
+      trace: "REQ-192:content-gap-detection"
+    };
+  }
+
+  return {
+    status: "failed",
+    resultCount: 0,
+    restrictedMatchCount,
+    unapprovedMatchCount,
+    reason: "Approved matches exist but are not visible to the student role.",
+    trace: "REQ-192:failed-search-telemetry"
+  };
 }
 
 function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: string) => void }) {
   const [query, setQuery] = useState("architecture");
+  const discoveryCandidates = useMemo(() => buildSearchDiscoveryCandidates(), []);
   const discoveryResults = useMemo(() => buildSearchDiscoveryResults("student"), []);
   const normalizedQuery = query.trim().toLowerCase();
   const visibleResults = normalizedQuery.length > 0
     ? discoveryResults.filter((result) => result.searchText.includes(normalizedQuery))
     : discoveryResults;
+  const telemetrySummary = useMemo(
+    () => getSearchTelemetrySummary(query, visibleResults, discoveryCandidates, "student"),
+    [discoveryCandidates, query, visibleResults]
+  );
   const authorizedCourseResultCount = discoveryResults.filter((result) => result.category === "Authorized course").length;
   const courseResultCount = discoveryResults.filter((result) => result.category === "Course resource").length;
   const supportArticleResultCount = discoveryResults.filter((result) => result.category === "Support article").length;
   const helpContentResultCount = discoveryResults.filter((result) => result.category === "Help content").length;
 
   return (
-    <section className="rounded-md border border-border p-4" aria-label="REQ-186 search and resource discovery; REQ-187 authorized content search; REQ-188 role-based search access; REQ-190 approved content indexing">
+    <section className="rounded-md border border-border p-4" aria-label="REQ-186 search and resource discovery; REQ-187 authorized content search; REQ-188 role-based search access; REQ-190 approved content indexing; REQ-192 search telemetry">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -2015,6 +2085,38 @@ function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: strin
         <DashboardMetric label="Course resources" value={`${courseResultCount}`} detail="Readings, labs, videos, rubrics, and practice" />
         <DashboardMetric label="Support articles" value={`${supportArticleResultCount}`} detail="Assessment, technical, accessibility knowledge" />
         <DashboardMetric label="Help content" value={`${helpContentResultCount}`} detail="Mentor, assessment, technical, accessibility, library, services" />
+      </div>
+      <div className="mt-4 rounded-md border border-border bg-muted/30 p-3" role="status" aria-label="Search telemetry status">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase text-muted-foreground">Search telemetry</p>
+            <h3 className="mt-1 font-semibold">
+              {telemetrySummary.status === "successful"
+                ? "Successful search"
+                : telemetrySummary.status === "content_gap"
+                  ? "Content gap detected"
+                  : "Failed search"}
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground">{telemetrySummary.reason}</p>
+          </div>
+          <Badge tone={telemetrySummary.status === "successful" ? "success" : telemetrySummary.status === "content_gap" ? "warning" : "danger"}>
+            {telemetrySummary.resultCount} visible
+          </Badge>
+        </div>
+        <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="font-semibold text-foreground">Restricted matches</dt>
+            <dd className="mt-1 text-muted-foreground">{telemetrySummary.restrictedMatchCount}</dd>
+          </div>
+          <div>
+            <dt className="font-semibold text-foreground">Unapproved matches</dt>
+            <dd className="mt-1 text-muted-foreground">{telemetrySummary.unapprovedMatchCount}</dd>
+          </div>
+          <div>
+            <dt className="font-semibold text-foreground">Trace</dt>
+            <dd className="mt-1 text-muted-foreground">{telemetrySummary.trace}</dd>
+          </div>
+        </dl>
       </div>
       {visibleResults.length > 0 ? (
         <div className="mt-4 grid gap-3 lg:grid-cols-2">
@@ -2062,7 +2164,7 @@ function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: strin
         </Alert>
       )}
       <div className="mt-4 grid gap-3 md:grid-cols-3">
-        {[...searchResourceDiscoveryTraceEvidence, ...authorizedKnowledgeSearchTraceEvidence, ...roleBasedSearchAccessTraceEvidence, ...approvedContentIndexTraceEvidence].map((item) => (
+        {[...searchResourceDiscoveryTraceEvidence, ...authorizedKnowledgeSearchTraceEvidence, ...roleBasedSearchAccessTraceEvidence, ...approvedContentIndexTraceEvidence, ...searchTelemetryTraceEvidence].map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

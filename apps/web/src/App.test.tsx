@@ -126,6 +126,7 @@ import {
   rubricAnalyticsResultTraceEvidence,
   rubricDimensionScoringTraceEvidence,
   searchResourceDiscoveryTraceEvidence,
+  searchTelemetryTraceEvidence,
   objectiveAssessmentSchedulingEligibilityChecks,
   objectiveAssessmentSchedulingEligibilityTraceEvidence,
   objectiveAssessmentWorkflowSteps,
@@ -638,6 +639,35 @@ describe("App", () => {
 
     fireEvent.change(searchBox, { target: { value: "assessment rubric" } });
     expect(searchDiscovery.getByText("Architecture assessment rubric")).toBeInTheDocument();
+  });
+
+  it("classifies failed searches and content gaps in search telemetry for REQ-192", () => {
+    expect(searchTelemetryTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-192:failed-search-telemetry",
+      "REQ-192:content-gap-detection"
+    ]);
+
+    render(<App />);
+
+    const searchDiscovery = within(screen.getByRole("region", { name: /REQ-192 search telemetry/i }));
+    const searchBox = searchDiscovery.getByRole("searchbox", { name: /search resources/i });
+    const telemetry = within(searchDiscovery.getByRole("status", { name: /search telemetry status/i }));
+
+    expect(telemetry.getByText("Successful search")).toBeInTheDocument();
+    expect(telemetry.getByText("REQ-192:failed-search-telemetry")).toBeInTheDocument();
+
+    fireEvent.change(searchBox, { target: { value: "assessment escalation runbook" } });
+    expect(telemetry.getByText("Failed search")).toBeInTheDocument();
+    expect(telemetry.getByText(/not visible to the student role/i)).toBeInTheDocument();
+    expect(telemetry.getByText("1", { selector: "dd" })).toBeInTheDocument();
+
+    fireEvent.change(searchBox, { target: { value: "draft kubernetes hardening guide" } });
+    expect(telemetry.getByText("Content gap detected")).toBeInTheDocument();
+    expect(telemetry.getByText(/draft or review-pending content matched/i)).toBeInTheDocument();
+    expect(telemetry.getByText("REQ-192:content-gap-detection")).toBeInTheDocument();
+
+    expect(searchDiscovery.getByText("Failed search telemetry")).toBeInTheDocument();
+    expect(searchDiscovery.getByText("Content gap detection")).toBeInTheDocument();
   });
 
   it("supports self-paced acceleration requests for students who already know the material", async () => {

@@ -1516,6 +1516,19 @@ export const approvedContentIndexTraceEvidence = [
   }
 ];
 
+export const searchTelemetryTraceEvidence = [
+  {
+    capability: "Failed search telemetry",
+    evidence: "Student search telemetry records query classification, result count, and restricted-match signals so failed student-visible searches can be separated from successful searches.",
+    trace: "REQ-192:failed-search-telemetry"
+  },
+  {
+    capability: "Content gap detection",
+    evidence: "No-result searches are flagged as content gaps when no approved student-visible content matches, or when only unapproved draft or review-pending content matches the query.",
+    trace: "REQ-192:content-gap-detection"
+  }
+];
+
 export const studentSupportTeams = [
   {
     name: "Student success support",

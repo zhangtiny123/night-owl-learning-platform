@@ -93,9 +93,12 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(searchDiscovery.getByText("REQ-188:staff-only-result-shielding", { exact: true })).toBeVisible();
   await expect(searchDiscovery.getByText("REQ-190:approved-content-index", { exact: true })).toBeVisible();
   await expect(searchDiscovery.getByText("REQ-190:draft-content-shielding", { exact: true })).toBeVisible();
+  await expect(searchDiscovery).toContainText("REQ-192:failed-search-telemetry");
+  await expect(searchDiscovery).toContainText("REQ-192:content-gap-detection");
   await searchDiscovery.getByRole("searchbox", { name: /search resources/i }).fill("D281");
   await expect(searchDiscovery).toContainText("Linux Foundations");
   await expect(searchDiscovery).toContainText("Authorized course");
+  await expect(searchDiscovery.getByRole("status", { name: /search telemetry status/i })).toContainText("Successful search");
   await searchDiscovery.getByRole("searchbox", { name: /search resources/i }).fill("technical");
   await expect(searchDiscovery).toContainText("Technical support");
   await expect(searchDiscovery).toContainText("Login, lab, browser, and courseware issues");
@@ -106,12 +109,15 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(searchDiscovery).not.toContainText("Assessment escalation runbook");
   await expect(searchDiscovery).not.toContainText("Internal runbook");
   await expect(searchDiscovery.getByRole("status", { name: /no resource search results/i })).toBeVisible();
+  await expect(searchDiscovery.getByRole("status", { name: /search telemetry status/i })).toContainText("Failed search");
   await searchDiscovery.getByRole("searchbox", { name: /search resources/i }).fill("draft kubernetes hardening guide");
   await expect(searchDiscovery).not.toContainText("Draft Kubernetes hardening guide");
   await expect(searchDiscovery).not.toContainText("Pending review");
   await expect(searchDiscovery.getByRole("status", { name: /no resource search results/i })).toBeVisible();
+  await expect(searchDiscovery.getByRole("status", { name: /search telemetry status/i })).toContainText("Content gap detected");
   await searchDiscovery.getByRole("searchbox", { name: /search resources/i }).fill("unmatched topic");
   await expect(searchDiscovery.getByRole("status", { name: /no resource search results/i })).toBeVisible();
+  await expect(searchDiscovery.getByRole("status", { name: /search telemetry status/i })).toContainText("No approved catalog");
   await expect(searchDiscovery.getByText("REQ-186:no-match-guidance", { exact: true })).toBeVisible();
   const upcomingItems = page.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i });
   await upcomingItems.scrollIntoViewIfNeeded();
