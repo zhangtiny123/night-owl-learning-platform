@@ -3,6 +3,8 @@
 @tailwind utilities;
 
 :root {
+  --focus-ring: hsl(38 92% 51%);
+  --focus-ring-offset: hsl(0 0% 100%);
   color: hsl(215 29% 15%);
   background: hsl(204 33% 97%);
   font-family:
@@ -27,8 +29,26 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid hsl(38 92% 51%);
-  outline-offset: 2px;
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+:where(
+  a[href],
+  button,
+  input,
+  select,
+  textarea,
+  summary,
+  [role="button"],
+  [role="link"],
+  [role="tab"],
+  [tabindex]:not([tabindex="-1"])
+):focus-visible {
+  box-shadow: 0 0 0 6px var(--focus-ring-offset) !important;
+  outline: 3px solid var(--focus-ring) !important;
+  outline-offset: 3px !important;
+  transition-duration: 0s !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

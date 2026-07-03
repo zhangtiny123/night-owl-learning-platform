@@ -5250,6 +5250,27 @@ export const coreStudentFlowWcagTraceEvidence = [
   }
 ];
 
+export const focusStateTraceEvidence = [
+  {
+    focusControl: "Global keyboard focus token",
+    consistencyTarget: "3px amber outline with 3px offset and white separation halo",
+    evidence: "Interactive controls share the same focus-visible outline, offset, and halo through the global stylesheet, even when component-level Tailwind focus utilities are present.",
+    trace: "REQ-215:global-focus-token"
+  },
+  {
+    focusControl: "Navigation, actions, and form controls",
+    consistencyTarget: "Links, buttons, inputs, selects, textareas, tabs, and focusable regions",
+    evidence: "The focus selector covers native controls, ARIA tabs, and explicitly focusable elements so keyboard users receive a visible and consistent focus state across the shell and workflows.",
+    trace: "REQ-215:interactive-focus-coverage"
+  },
+  {
+    focusControl: "Browser focus validation",
+    consistencyTarget: "Computed focus-visible style check",
+    evidence: "The a11y target validates representative dashboard controls for matching outline width, color, offset, and visible focus halo.",
+    trace: "REQ-215:focus-state-validation"
+  }
+];
+
 export const academicActionAuditEvidence = [
   {
     actionGroup: "Assessment submission and results",

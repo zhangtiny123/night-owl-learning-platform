@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const wcagAaTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -60,3 +60,68 @@ test("student dashboard exposes inclusive navigation and reduced-motion controls
   });
   expect(transitionDurationMs).toBeLessThanOrEqual(0.01);
 });
+
+test("student dashboard exposes REQ-215 visible and consistent focus states", async ({ page }) => {
+  await page.goto("/");
+
+  const focusEvidence = page.getByRole("region", { name: /REQ-215 focus state trace evidence/i });
+  await expect(focusEvidence).toBeVisible();
+  await expect(focusEvidence).toContainText("3px amber outline");
+  await expect(focusEvidence).toContainText("Links, buttons, inputs, selects, textareas, tabs, and focusable regions");
+  await expect(focusEvidence).toContainText("REQ-215:global-focus-token");
+  await expect(focusEvidence).toContainText("REQ-215:interactive-focus-coverage");
+  await expect(focusEvidence).toContainText("REQ-215:focus-state-validation");
+
+  await page.keyboard.press("Tab");
+
+  const focusTargets = [
+    page.getByRole("link", { name: /skip to content/i }),
+    page.getByRole("link", { name: "Home", exact: true }).first(),
+    page.getByRole("button", { name: "Student", exact: true }),
+    page.getByPlaceholder("Search courses, people, policies"),
+    page.getByLabel("Switch role"),
+    page.getByRole("button", { name: /notifications/i })
+  ];
+
+  const focusStyles = [];
+  for (const target of focusTargets) {
+    focusStyles.push(await getVisibleFocusStyle(target));
+  }
+
+  for (const style of focusStyles) {
+    expect(style.focusVisible).toBe(true);
+    expect(style.outlineStyle).toBe("solid");
+    expect(style.outlineWidth).toBe("3px");
+    expect(style.outlineOffset).toBe("3px");
+    expect(style.boxShadow).not.toBe("none");
+  }
+
+  const [expectedStyle, ...remainingStyles] = focusStyles;
+  for (const style of remainingStyles) {
+    expect(style).toMatchObject({
+      boxShadow: expectedStyle.boxShadow,
+      outlineColor: expectedStyle.outlineColor,
+      outlineOffset: expectedStyle.outlineOffset,
+      outlineStyle: expectedStyle.outlineStyle,
+      outlineWidth: expectedStyle.outlineWidth
+    });
+  }
+});
+
+async function getVisibleFocusStyle(target: Locator) {
+  await target.focus();
+  await expect(target).toBeFocused();
+
+  return target.evaluate((node) => {
+    const style = window.getComputedStyle(node);
+
+    return {
+      boxShadow: style.boxShadow,
+      focusVisible: node.matches(":focus-visible"),
+      outlineColor: style.outlineColor,
+      outlineOffset: style.outlineOffset,
+      outlineStyle: style.outlineStyle,
+      outlineWidth: style.outlineWidth
+    };
+  });
+}

@@ -166,6 +166,7 @@ import {
   exceptionalCompetencyReviews,
   facultyEvidenceDetails,
   facultyEvidenceTraceEvidence,
+  focusStateTraceEvidence,
   getCourseProgramContribution,
   humanSupportRoleTools,
   getCoreStudentDashboardState,
@@ -1572,6 +1573,29 @@ function AccessibilityInclusiveDesignPanel() {
               </div>
               <p className="mt-2 text-sm text-muted-foreground">{item.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{item.validation}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+      <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-215 focus state trace evidence">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h3 className="font-bold">Focus state consistency</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Keyboard focus uses the same visible treatment across navigation, actions, form controls, tabs, and other focusable UI.
+            </p>
+          </div>
+          <Badge tone="success">Visible focus target</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-3">
+          {focusStateTraceEvidence.map((item) => (
+            <article className="rounded-md border border-border p-3" key={item.trace}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <h4 className="font-semibold">{item.focusControl}</h4>
+                <Badge tone="info">{item.consistencyTarget}</Badge>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">{item.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
             </article>
           ))}
