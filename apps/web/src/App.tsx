@@ -127,6 +127,8 @@ import {
   getCoreStudentDashboardState,
   instructorAssignedStudents,
   instructorAssignedStudentsTraceEvidence,
+  instructorCompetencyGapReportTraceEvidence,
+  instructorCompetencyGapReports,
   instructorCourseMetrics,
   instructorLearners,
   instructorSupportAssignments,
@@ -4196,6 +4198,7 @@ function InstructorWorkspace() {
           ))}
         </div>
       </Panel>
+      <InstructorCompetencyGapReportsPanel />
       <AuthorizedCoachingReportsPanel staffRole="instructor" />
       <AssessmentFacultyTeamPanel />
       <FacultyEvidenceDetailPanel />
@@ -4273,6 +4276,65 @@ function InstructorWorkspace() {
         </div>
       </Panel>
     </>
+  );
+}
+
+function InstructorCompetencyGapReportsPanel() {
+  return (
+    <Panel aria-label="REQ-142 instructor competency gaps and coaching reports">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">REQ-142</p>
+          <h2 className="text-xl font-bold">Competency gaps and coaching reports</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Instructors can review assigned learners' competency gaps alongside the coaching reports and recommended actions that guide targeted support.
+          </p>
+        </div>
+        <Badge tone="warning">{instructorCompetencyGapReports.length} gaps in view</Badge>
+      </div>
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        {instructorCompetencyGapReports.map((report) => (
+          <article className="rounded-md border border-border p-4" key={`${report.student}-${report.competencyGap}`}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-primary">{report.course}</p>
+                <h3 className="mt-1 font-bold">{report.student}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{report.competencyGap}</p>
+              </div>
+              <Badge tone={statusTone(report.gapStatus)}>{report.gapStatus}</Badge>
+            </div>
+            <dl className="mt-4 grid gap-2 text-sm">
+              <div>
+                <dt className="font-semibold">Coaching report</dt>
+                <dd className="text-muted-foreground">{report.coachingReport}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Gap summary</dt>
+                <dd className="text-muted-foreground">{report.reportSummary}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Recommended coaching</dt>
+                <dd className="text-muted-foreground">{report.recommendedCoaching}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Evidence source</dt>
+                <dd className="text-muted-foreground">{report.evidenceSource}</dd>
+              </div>
+            </dl>
+            <Badge className="mt-3" tone="info">{report.trace}</Badge>
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-142 trace evidence">
+        {instructorCompetencyGapReportTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="neutral">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+    </Panel>
   );
 }
 

@@ -2373,6 +2373,60 @@ export const authorizedCoachingReportTraceEvidence = [
   }
 ];
 
+export const instructorCompetencyGapReports = [
+  {
+    student: "Avery Johnson",
+    course: "Cloud Architecture",
+    competencyGap: "Document tradeoffs",
+    gapStatus: "Needs coaching",
+    coachingReport: "Cloud Architecture coaching report",
+    reportSummary: "Evaluator feedback identifies tradeoff documentation as the active competency gap before resubmission.",
+    recommendedCoaching: "Review data-tier failure modes and connect each tradeoff to the architecture rubric.",
+    evidenceSource: "SUB-1042 coaching report",
+    trace: "REQ-142:instructor-competency-gap-report"
+  },
+  {
+    student: "Sam Rivera",
+    course: "Linux Foundations",
+    competencyGap: "Troubleshoot shell workflows",
+    gapStatus: "Needs outreach",
+    coachingReport: "Linux objective readiness coaching report",
+    reportSummary: "Low lab activity and a failed attempt indicate command-line troubleshooting practice is needed before retake scheduling.",
+    recommendedCoaching: "Assign the service configuration lab and schedule a troubleshooting review.",
+    evidenceSource: "Objective readiness signal",
+    trace: "REQ-142:instructor-gap-coaching-action"
+  },
+  {
+    student: "Taylor Kim",
+    course: "Managing Cloud Security",
+    competencyGap: "Apply least privilege",
+    gapStatus: "Blocked",
+    coachingReport: "Cloud security prerequisite coaching report",
+    reportSummary: "Prerequisite evidence is pending for least-privilege competency coaching.",
+    recommendedCoaching: "Validate prerequisite evidence and route unresolved blockers to assessment support.",
+    evidenceSource: "Prerequisite evidence review",
+    trace: "REQ-142:instructor-gap-coaching-action"
+  }
+];
+
+export const instructorCompetencyGapReportTraceEvidence = [
+  {
+    capability: "Instructor competency gaps",
+    evidence: "Instructor workbench shows assigned learners' competency gaps with course context, status, evidence source, and coaching action.",
+    trace: "REQ-142:instructor-competency-gap-report"
+  },
+  {
+    capability: "Instructor coaching reports",
+    evidence: "Each competency gap row names the coaching report or readiness signal instructors use to plan targeted support.",
+    trace: "REQ-142:instructor-coaching-report-view"
+  },
+  {
+    capability: "Gap coaching actions",
+    evidence: "Gap records include recommended coaching actions so instructors can move from gap visibility to student support.",
+    trace: "REQ-142:instructor-gap-coaching-action"
+  }
+];
+
 export const revisionResubmissionTraceEvidence = [
   {
     capability: "Allowed revision resubmission",

@@ -920,6 +920,18 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(assignedStudents.getByText("REQ-140:instructor-assigned-students").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: /assessment faculty teams/i })).toBeVisible();
   await expect(page.getByText(/cloud assessment faculty/i)).toBeVisible();
+  const competencyGapReports = page.getByRole("region", { name: /REQ-142 instructor competency gaps and coaching reports/i });
+  await expect(competencyGapReports).toBeVisible();
+  await expect(competencyGapReports).toContainText("3 gaps in view");
+  await expect(competencyGapReports).toContainText("Document tradeoffs");
+  await expect(competencyGapReports).toContainText("Cloud Architecture coaching report");
+  await expect(competencyGapReports).toContainText("SUB-1042 coaching report");
+  await expect(competencyGapReports).toContainText("Linux objective readiness coaching report");
+  await expect(competencyGapReports).toContainText("Cloud security prerequisite coaching report");
+  await expect(competencyGapReports).toContainText("Review data-tier failure modes");
+  await expect(competencyGapReports.getByText("REQ-142:instructor-competency-gap-report").first()).toBeVisible();
+  await expect(competencyGapReports.getByText("REQ-142:instructor-coaching-report-view", { exact: true })).toBeVisible();
+  await expect(competencyGapReports.getByText("REQ-142:instructor-gap-coaching-action").first()).toBeVisible();
   const instructorReports = page.getByRole("region", { name: /REQ-125 instructor authorized coaching reports/i });
   await expect(instructorReports).toBeVisible();
   await expect(instructorReports).toContainText("Cloud Architecture coaching report");

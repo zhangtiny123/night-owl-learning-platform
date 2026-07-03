@@ -63,6 +63,8 @@ import {
   integrationHealth,
   instructorAssignedStudents,
   instructorAssignedStudentsTraceEvidence,
+  instructorCompetencyGapReportTraceEvidence,
+  instructorCompetencyGapReports,
   instructorWorkbenchTraceEvidence,
   lastActivityResume,
   lastActivityResumeTraceEvidence,
@@ -2551,6 +2553,41 @@ describe("App", () => {
     expect(assignedStudents.getByText(/Basis: Instructional domain coverage/i)).toBeInTheDocument();
     expect(assignedStudents.getAllByText("REQ-140:instructor-assigned-students").length).toBeGreaterThan(0);
     expect(assignedStudents.getByText("REQ-140:course-domain-student-scope")).toBeInTheDocument();
+  });
+
+  it("lets instructors view competency gaps and coaching reports for REQ-142", async () => {
+    expect(instructorCompetencyGapReports.map((report) => report.competencyGap)).toEqual([
+      "Document tradeoffs",
+      "Troubleshoot shell workflows",
+      "Apply least privilege"
+    ]);
+    expect(instructorCompetencyGapReports.every((report) => report.coachingReport.length > 0 && report.recommendedCoaching.length > 0)).toBe(true);
+    expect(instructorCompetencyGapReportTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-142:instructor-competency-gap-report",
+      "REQ-142:instructor-coaching-report-view",
+      "REQ-142:instructor-gap-coaching-action"
+    ]);
+    expect(instructorCompetencyGapReportTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    const gapReports = within(await screen.findByRole("region", { name: /REQ-142 instructor competency gaps and coaching reports/i }));
+    expect(gapReports.getByRole("heading", { name: /competency gaps and coaching reports/i })).toBeInTheDocument();
+    expect(gapReports.getByText("3 gaps in view")).toBeInTheDocument();
+    expect(gapReports.getByText("Avery Johnson")).toBeInTheDocument();
+    expect(gapReports.getByText("Document tradeoffs")).toBeInTheDocument();
+    expect(gapReports.getByText("Cloud Architecture coaching report")).toBeInTheDocument();
+    expect(gapReports.getByText(/Evaluator feedback identifies tradeoff documentation/i)).toBeInTheDocument();
+    expect(gapReports.getByText(/Review data-tier failure modes/i)).toBeInTheDocument();
+    expect(gapReports.getByText("SUB-1042 coaching report")).toBeInTheDocument();
+    expect(gapReports.getByText("Sam Rivera")).toBeInTheDocument();
+    expect(gapReports.getByText("Linux objective readiness coaching report")).toBeInTheDocument();
+    expect(gapReports.getByText("Taylor Kim")).toBeInTheDocument();
+    expect(gapReports.getByText("Cloud security prerequisite coaching report")).toBeInTheDocument();
+    expect(gapReports.getAllByText("REQ-142:instructor-competency-gap-report").length).toBeGreaterThan(0);
+    expect(gapReports.getByText("REQ-142:instructor-coaching-report-view")).toBeInTheDocument();
+    expect(gapReports.getAllByText("REQ-142:instructor-gap-coaching-action").length).toBeGreaterThan(0);
   });
 
   it("lets mentors view their assigned student roster and traces REQ-129", async () => {
