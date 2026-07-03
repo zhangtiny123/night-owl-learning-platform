@@ -261,6 +261,11 @@ export type AssessmentSubmission = {
     strengths: string[];
     improvementAreas: string[];
     nextSteps: string[];
+    recommendations: {
+      type: "learning_unit" | "resource" | "instructor_support" | "study_action";
+      title: string;
+      detail: string;
+    }[];
   };
   studentResultDelivery?: StudentEvaluationResultDelivery;
   revisionResubmission?: RevisionResubmissionPermission;
@@ -2282,6 +2287,11 @@ export const coachingReportTraceEvidence = [
     trace: "REQ-122:competency-improvement-areas"
   },
   {
+    capability: "Recommended actions",
+    evidence: "Each report recommends learning units, resources, instructor support, or study actions that are tied to the reported assessment feedback.",
+    trace: "REQ-123:coaching-report-recommendations"
+  },
+  {
     capability: "Restricted content guard",
     evidence: "The report screen uses student-facing summary, rubric feedback, competency states, audit events, and next actions without secure test items, answer keys, or restricted prompts.",
     trace: "REQ-120:restricted-content-guard"
@@ -3085,7 +3095,29 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
       summary: "Evaluator feedback is available for the Cloud Architecture performance task.",
       strengths: ["Resilient architecture pattern is clearly justified", "Managed service selection is appropriate"],
       improvementAreas: ["Document tradeoffs"],
-      nextSteps: ["Clarify data-tier failure modes", "Link each tradeoff to a rubric requirement"]
+      nextSteps: ["Clarify data-tier failure modes", "Link each tradeoff to a rubric requirement"],
+      recommendations: [
+        {
+          type: "learning_unit",
+          title: "Cost, reliability, and operations tradeoffs",
+          detail: "Revisit the Cloud Architecture unit before revising the data-tier failure-mode evidence."
+        },
+        {
+          type: "resource",
+          title: "Architecture assessment rubric",
+          detail: "Use the rubric resource to link each tradeoff to the required competency evidence."
+        },
+        {
+          type: "instructor_support",
+          title: "Cloud architecture instructor review",
+          detail: "Ask an instructor to review the revised evidence plan before resubmission."
+        },
+        {
+          type: "study_action",
+          title: "Focused revision block",
+          detail: "Schedule a study block to update the diagram and tradeoff analysis before resubmitting."
+        }
+      ]
     },
     competencyEvidence: [
       { competency: "Design resilient workloads", state: "Under Review", source: "SUB-1042" },

@@ -491,6 +491,7 @@ class AssessmentResultIngestionView(views.APIView):
                     "strengths": coaching_report.strengths,
                     "improvement_areas": coaching_report.improvement_areas,
                     "next_steps": coaching_report.next_steps,
+                    "recommendations": coaching_report.recommendations,
                     "trace": coaching_report.trace,
                     "updated_at": coaching_report.updated_at.isoformat(),
                 },

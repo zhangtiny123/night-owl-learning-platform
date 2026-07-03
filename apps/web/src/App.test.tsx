@@ -145,6 +145,7 @@ describe("App", () => {
       "REQ-120:student-coaching-actions",
       "REQ-120:competency-impact",
       "REQ-122:competency-improvement-areas",
+      "REQ-123:coaching-report-recommendations",
       "REQ-120:restricted-content-guard"
     ]);
 
@@ -156,6 +157,8 @@ describe("App", () => {
     const reports = within(screen.getByRole("region", { name: /REQ-120 coaching reports/i }));
     expect(reports.getByText("1 available")).toBeInTheDocument();
     expect(reports.getByText("2")).toBeInTheDocument();
+    expect(reports.getByText("4")).toBeInTheDocument();
+    expect(reports.getByText(/learning, resource, support, and study actions/i)).toBeInTheDocument();
     expect(reports.getByText(/competencies needing work/i)).toBeInTheDocument();
 
     const detail = within(screen.getByRole("article", { name: /cloud architecture coaching report detail/i }));
@@ -164,12 +167,19 @@ describe("App", () => {
     const improvementAreas = within(detail.getByRole("region", { name: /coaching report improvement areas/i }));
     expect(improvementAreas.getByRole("heading", { name: /areas needing improvement/i })).toBeInTheDocument();
     expect(improvementAreas.getByText(/Document tradeoffs/i)).toBeInTheDocument();
+    const recommendations = within(detail.getByRole("region", { name: /coaching report recommendations/i }));
+    expect(recommendations.getByRole("heading", { name: /recommended actions/i })).toBeInTheDocument();
+    expect(recommendations.getByText(/cost, reliability, and operations tradeoffs/i)).toBeInTheDocument();
+    expect(recommendations.getByText(/architecture assessment rubric/i)).toBeInTheDocument();
+    expect(recommendations.getByText(/cloud architecture instructor review/i)).toBeInTheDocument();
+    expect(recommendations.getByText(/focused revision block/i)).toBeInTheDocument();
     expect(detail.getByText(/clarify data-tier failure modes/i)).toBeInTheDocument();
     expect(detail.getByText(/secure test items, answer keys, and restricted prompts are excluded/i)).toBeInTheDocument();
     expect(screen.getByText("REQ-120:coaching-report-screen")).toBeInTheDocument();
     expect(screen.getByText("REQ-120:student-coaching-actions")).toBeInTheDocument();
     expect(screen.getByText("REQ-120:competency-impact")).toBeInTheDocument();
     expect(screen.getByText("REQ-122:competency-improvement-areas")).toBeInTheDocument();
+    expect(screen.getByText("REQ-123:coaching-report-recommendations")).toBeInTheDocument();
     expect(screen.getByText("REQ-120:restricted-content-guard")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /open course workspace/i }));

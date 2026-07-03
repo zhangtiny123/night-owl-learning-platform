@@ -2933,6 +2933,7 @@ function CoachingReportsScreen({
   const reports = getCoachingReportRecords(submissions);
   const selectedReport = reports[0];
   const totalNextSteps = reports.reduce((sum, item) => sum + item.report.nextSteps.length, 0);
+  const totalRecommendations = reports.reduce((sum, item) => sum + item.report.recommendations.length, 0);
   const improvementAreas = Array.from(new Set(reports.flatMap((item) => item.report.improvementAreas)));
   const competencyEvidence = reports.flatMap((item) => item.competencyEvidence);
   const demonstratedCompetencies = competencyEvidence.filter((evidence) => evidence.state === "Demonstrated").length;
@@ -2953,9 +2954,10 @@ function CoachingReportsScreen({
           </div>
           <Badge tone={reports.length > 0 ? "success" : "neutral"}>{reports.length} available</Badge>
         </div>
-        <dl className="mt-5 grid gap-3 md:grid-cols-4">
+        <dl className="mt-5 grid gap-3 md:grid-cols-5">
           <DashboardMetric label="Reports" value={`${reports.length}`} detail="Assessment feedback records" />
           <DashboardMetric label="Next steps" value={`${totalNextSteps}`} detail="Student-facing coaching actions" />
+          <DashboardMetric label="Recommendations" value={`${totalRecommendations}`} detail="Learning, resource, support, and study actions" />
           <DashboardMetric label="Competency impact" value={`${demonstratedCompetencies}/${competencyEvidence.length}`} detail="Demonstrated from report evidence" />
           <DashboardMetric label="Improvement areas" value={`${improvementAreas.length}`} detail="Competencies needing work" />
         </dl>
@@ -3028,6 +3030,20 @@ function CoachingReportsScreen({
                   ))}
                 </ol>
               </section>
+              <section className="rounded-md bg-muted/60 p-4" aria-label="Coaching report recommendations">
+                <h4 className="font-semibold">Recommended actions</h4>
+                <ul className="mt-3 space-y-3 text-sm text-muted-foreground">
+                  {selectedReport.report.recommendations.map((recommendation) => (
+                    <li className="flex gap-2" key={`${recommendation.type}-${recommendation.title}`}>
+                      <Library className="mt-0.5 shrink-0 text-primary" size={16} aria-hidden="true" />
+                      <span>
+                        <span className="block font-semibold text-foreground">{recommendation.title}</span>
+                        <span>{recommendation.detail}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             </div>
             <section className="mt-5 rounded-md border border-border p-4" aria-label="Coaching report competency impact">
               <h4 className="font-semibold">Competency impact</h4>
@@ -3065,7 +3081,7 @@ function CoachingReportsScreen({
           <div>
             <h2 className="text-xl font-bold">Coaching report trace evidence</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              The screen traces report availability, student coaching actions, competency impact, and secure-content controls.
+              The screen traces report availability, student coaching actions, recommendations, competency impact, and secure-content controls.
             </p>
           </div>
           <Badge tone="success">REQ-120</Badge>

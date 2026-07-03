@@ -731,6 +731,13 @@ class EvidenceReviewTests(TestCase):
             strengths=["Document tradeoffs"],
             improvement_areas=["Document tradeoffs"],
             next_steps=["Resubmit updated architecture evidence."],
+            recommendations=[
+                {
+                    "type": "learning_unit",
+                    "title": "Architecture tradeoff revision workshop",
+                    "detail": "Review the tradeoff unit before resubmission.",
+                }
+            ],
             source_system="internal-scoring",
             source_ref="SUB-1042",
             correlation_id="coaching-report-1042",
@@ -747,6 +754,7 @@ class EvidenceReviewTests(TestCase):
         self.assertEqual(coaching_report["strengths"], ["Document tradeoffs"])
         self.assertEqual(coaching_report["improvement_areas"], ["Document tradeoffs"])
         self.assertEqual(coaching_report["next_steps"], ["Resubmit updated architecture evidence."])
+        self.assertEqual(coaching_report["recommendations"][0]["type"], "learning_unit")
         self.assertEqual(coaching_report["trace"], "REQ-105:coaching-report-upsert")
 
     def test_student_cannot_access_evidence_review(self):
@@ -869,7 +877,8 @@ class AssessmentResultIngestionTests(TestCase):
                 "REQ-107:unsuccessful-result-workflow-trigger;"
                 "REQ-117:submission-version-history;"
                 "REQ-119:competency-evidence-final-evaluation-update;"
-                "REQ-122:competency-improvement-areas"
+                "REQ-122:competency-improvement-areas;"
+                "REQ-123:coaching-report-recommendations"
             ),
         )
         self.assertEqual(response.json()["authenticity_method"], "signed_payload")
@@ -926,6 +935,10 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertIn("assessment passed", response.json()["coaching_report"]["summary"])
         self.assertEqual(response.json()["coaching_report"]["strengths"], ["Document tradeoffs"])
         self.assertEqual(response.json()["coaching_report"]["improvement_areas"], [])
+        self.assertEqual(
+            [item["type"] for item in response.json()["coaching_report"]["recommendations"]],
+            ["study_action", "instructor_support"],
+        )
 
         self.attempt.refresh_from_db()
         evidence = Evidence.objects.get(attempt=self.attempt)
@@ -1134,6 +1147,10 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(response.json()["evidence_state"], CompetencyState.REVISION_NEEDED)
         self.assertIn("needs revision", response.json()["coaching_report"]["summary"])
         self.assertEqual(response.json()["coaching_report"]["improvement_areas"], ["Document tradeoffs"])
+        self.assertEqual(
+            [item["type"] for item in response.json()["coaching_report"]["recommendations"]],
+            ["learning_unit", "resource", "instructor_support"],
+        )
         self.assertEqual(response.json()["coaching_report"]["trace"], "REQ-105:coaching-report-upsert")
         self.assertEqual(response.json()["mastery_trail_entries"], 0)
         self.assertFalse(MasteryEvidenceTrailEntry.objects.exists())
@@ -1150,7 +1167,15 @@ class AssessmentResultIngestionTests(TestCase):
             result_state=AssessmentAttemptState.REVISION_NEEDED,
             summary="Previous coaching report.",
             strengths=["Previous strength"],
+            improvement_areas=["Previous gap"],
             next_steps=["Previous next step"],
+            recommendations=[
+                {
+                    "type": "study_action",
+                    "title": "Previous action",
+                    "detail": "Previous recommendation.",
+                }
+            ],
             source_system="internal-scoring",
             source_ref="OLD-RESULT",
             correlation_id="old-result",
@@ -1183,6 +1208,7 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(existing_report.source_ref, "VENDOR-RESULT-UPDATE")
         self.assertEqual(existing_report.correlation_id, "vendor-result-update")
         self.assertIn("normalized score of 91.00", existing_report.summary)
+        self.assertEqual([item["type"] for item in existing_report.recommendations], ["study_action", "instructor_support"])
 
         audit_event = AuditEvent.objects.get(correlation_id="vendor-result-update")
         self.assertEqual(audit_event.previous_state["coaching_report"]["source_ref"], "OLD-RESULT")

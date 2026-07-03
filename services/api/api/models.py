@@ -176,6 +176,7 @@ class CoachingReport(TimestampedModel):
     strengths = models.JSONField(default=list, blank=True)
     improvement_areas = models.JSONField(default=list, blank=True)
     next_steps = models.JSONField(default=list, blank=True)
+    recommendations = models.JSONField(default=list, blank=True)
     source_system = models.CharField(max_length=80)
     source_ref = models.CharField(max_length=160)
     correlation_id = models.CharField(max_length=120)

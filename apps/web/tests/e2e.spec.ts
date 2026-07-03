@@ -139,6 +139,7 @@ test("student can review coaching reports", async ({ page }) => {
   const reports = page.getByRole("region", { name: /REQ-120 coaching reports/i });
   await expect(reports).toBeVisible();
   await expect(reports).toContainText("1 available");
+  await expect(reports).toContainText("Learning, resource, support, and study actions");
   await expect(reports).toContainText("Competencies needing work");
 
   const detail = page.getByRole("article", { name: /cloud architecture coaching report detail/i });
@@ -146,6 +147,10 @@ test("student can review coaching reports", async ({ page }) => {
   await expect(detail).toContainText("Evaluator feedback is available for the Cloud Architecture performance task.");
   await expect(detail).toContainText("Resilient architecture pattern is clearly justified");
   await expect(detail).toContainText("Clarify data-tier failure modes");
+  await expect(detail).toContainText("Cost, reliability, and operations tradeoffs");
+  await expect(detail).toContainText("Architecture assessment rubric");
+  await expect(detail).toContainText("Cloud architecture instructor review");
+  await expect(detail).toContainText("Focused revision block");
   await expect(detail).toContainText("Document tradeoffs");
   await expect(detail).toContainText("Secure test items, answer keys, and restricted prompts are excluded");
 
@@ -155,6 +160,7 @@ test("student can review coaching reports", async ({ page }) => {
   await expect(traceEvidence).toContainText("REQ-120:student-coaching-actions");
   await expect(traceEvidence).toContainText("REQ-120:competency-impact");
   await expect(traceEvidence).toContainText("REQ-122:competency-improvement-areas");
+  await expect(traceEvidence).toContainText("REQ-123:coaching-report-recommendations");
   await expect(traceEvidence).toContainText("REQ-120:restricted-content-guard");
 
   await page.getByRole("button", { name: /open course workspace/i }).click();

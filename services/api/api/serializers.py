@@ -109,6 +109,7 @@ class CoachingReportSerializer(serializers.ModelSerializer):
             "strengths",
             "improvement_areas",
             "next_steps",
+            "recommendations",
             "source_system",
             "source_ref",
             "correlation_id",
@@ -649,7 +650,8 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "REQ-107:unsuccessful-result-workflow-trigger;"
                 "REQ-117:submission-version-history;"
                 "REQ-119:competency-evidence-final-evaluation-update;"
-                "REQ-122:competency-improvement-areas"
+                "REQ-122:competency-improvement-areas;"
+                "REQ-123:coaching-report-recommendations"
             ),
         }
 
@@ -728,6 +730,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "strengths": report_fields["strengths"],
                 "improvement_areas": report_fields["improvement_areas"],
                 "next_steps": report_fields["next_steps"],
+                "recommendations": report_fields["recommendations"],
                 "source_system": validated_data["source_system"],
                 "source_ref": source_ref,
                 "correlation_id": validated_data["correlation_id"],
@@ -763,6 +766,18 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                     "Review the coaching report with your mentor.",
                     "Archive final artifacts for portfolio evidence.",
                 ],
+                "recommendations": [
+                    {
+                        "type": "study_action",
+                        "title": "Archive portfolio evidence",
+                        "detail": "Save final artifacts and rubric evidence for future portfolio review.",
+                    },
+                    {
+                        "type": "instructor_support",
+                        "title": "Instructor completion review",
+                        "detail": "Review completed competencies with an instructor before starting the next course.",
+                    },
+                ],
             }
         if result_state == "revision_needed":
             return {
@@ -776,6 +791,23 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                     "Revise the submission using evaluator coaching.",
                     "Resubmit updated artifacts when each competency gap is addressed.",
                 ],
+                "recommendations": [
+                    {
+                        "type": "learning_unit",
+                        "title": f"{course_title} revision workshop",
+                        "detail": f"Revisit the learning unit for {competency_text} before editing the submission.",
+                    },
+                    {
+                        "type": "resource",
+                        "title": "Assessment rubric review",
+                        "detail": "Use the rubric resource to map each revision to the expected competency evidence.",
+                    },
+                    {
+                        "type": "instructor_support",
+                        "title": "Instructor coaching session",
+                        "detail": "Ask an instructor to review the revised evidence plan before resubmission.",
+                    },
+                ],
             }
         return {
             "summary": (
@@ -787,6 +819,23 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "next_steps": [
                 "Meet with mentor or instructor to review the coaching report.",
                 "Prepare remediation evidence before the next attempt.",
+            ],
+            "recommendations": [
+                {
+                    "type": "learning_unit",
+                    "title": f"{course_title} remediation unit",
+                    "detail": f"Complete the learning unit tied to {competency_text} before another attempt.",
+                },
+                {
+                    "type": "resource",
+                    "title": "Practice evidence checklist",
+                    "detail": "Use the practice checklist to confirm remediation evidence covers each competency gap.",
+                },
+                {
+                    "type": "study_action",
+                    "title": "Schedule focused study block",
+                    "detail": "Set a study block to complete remediation evidence before requesting the next attempt.",
+                },
             ],
         }
 
@@ -800,6 +849,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "source_ref": report.source_ref,
             "correlation_id": report.correlation_id,
             "improvement_areas": report.improvement_areas,
+            "recommendations": report.recommendations,
             "trace": report.trace,
         }
 

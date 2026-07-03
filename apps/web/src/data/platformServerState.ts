@@ -171,7 +171,8 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
             ...submission.coachingReport,
             nextSteps: [...submission.coachingReport.nextSteps],
             strengths: [...submission.coachingReport.strengths],
-            improvementAreas: [...submission.coachingReport.improvementAreas]
+            improvementAreas: [...submission.coachingReport.improvementAreas],
+            recommendations: submission.coachingReport.recommendations.map((recommendation) => ({ ...recommendation }))
           }
         : undefined,
       studentResultDelivery: submission.studentResultDelivery ? { ...submission.studentResultDelivery } : undefined,
@@ -637,7 +638,19 @@ export async function finalizeAssessmentResult(submissionId: string) {
                 summary: "Assessment result finalized. Competency evidence and course completion are now updated.",
                 strengths: ["Architecture requirements are satisfied", "Operational tradeoffs are linked to business constraints"],
                 improvementAreas: [],
-                nextSteps: ["Review the coaching report with your mentor", "Archive final artifacts for portfolio evidence"]
+                nextSteps: ["Review the coaching report with your mentor", "Archive final artifacts for portfolio evidence"],
+                recommendations: [
+                  {
+                    type: "study_action",
+                    title: "Archive portfolio evidence",
+                    detail: "Save final artifacts and rubric evidence for future portfolio review."
+                  },
+                  {
+                    type: "instructor_support",
+                    title: "Instructor completion review",
+                    detail: "Review completed competencies with an instructor before starting the next course."
+                  }
+                ]
               },
               studentResultDelivery: {
                 channel: "Student portal",
@@ -686,7 +699,24 @@ export async function requestAssessmentRevision(submissionId: string) {
                 summary: "Evaluator feedback requires a revised Cloud Architecture artifact package.",
                 strengths: ["Resilient architecture pattern is clearly justified", "Managed service selection is appropriate"],
                 improvementAreas: ["Document tradeoffs"],
-                nextSteps: ["Clarify data-tier failure modes", "Upload revised diagram and tradeoff analysis", "Resubmit after each rubric gap is addressed"]
+                nextSteps: ["Clarify data-tier failure modes", "Upload revised diagram and tradeoff analysis", "Resubmit after each rubric gap is addressed"],
+                recommendations: [
+                  {
+                    type: "learning_unit",
+                    title: "Cost, reliability, and operations tradeoffs",
+                    detail: "Revisit the Cloud Architecture unit before revising the data-tier failure-mode evidence."
+                  },
+                  {
+                    type: "resource",
+                    title: "Architecture assessment rubric",
+                    detail: "Use the rubric resource to link each tradeoff to the required competency evidence."
+                  },
+                  {
+                    type: "instructor_support",
+                    title: "Cloud architecture instructor review",
+                    detail: "Ask an instructor to review the revised evidence plan before resubmission."
+                  }
+                ]
               },
               studentResultDelivery: {
                 channel: "Student portal",
