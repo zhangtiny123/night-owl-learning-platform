@@ -4240,6 +4240,63 @@ export const curriculumContentAdminTraceEvidence = [
   }
 ];
 
+export const adminConsoleTraceEvidence = [
+  {
+    capability: "Admin console shell",
+    evidence: "Administrators have a single console entry point for role assignments, curriculum governance, assessment operations, feature flags, and platform health.",
+    trace: "REQ-203:admin-console-shell"
+  },
+  {
+    capability: "Governance controls",
+    evidence: "The console summarizes access, curriculum, assessment, and support controls with owners, status, and primary admin actions.",
+    trace: "REQ-203:governance-controls"
+  },
+  {
+    capability: "Operational observability",
+    evidence: "The console highlights open review queues, active flags, health signals, audit events, and trace badges before administrators drill into detailed panels.",
+    trace: "REQ-203:operational-observability"
+  }
+];
+
+export const adminConsoleControlGroups = [
+  {
+    area: "Access governance",
+    owner: "Academic operations",
+    status: "Active",
+    summary: "Role assignment review, scoped staff permissions, and administrator portfolio coverage.",
+    metric: "10 role records",
+    action: "Review assignments",
+    trace: "REQ-203:governance-controls"
+  },
+  {
+    area: "Curriculum governance",
+    owner: "Curriculum operations",
+    status: "In Review",
+    summary: "Content inventory, competency maps, assessment alignment, and publishing gates.",
+    metric: "2 open reviews",
+    action: "Open review queue",
+    trace: "REQ-203:governance-controls"
+  },
+  {
+    area: "Assessment operations",
+    owner: "Assessment operations",
+    status: "Watch",
+    summary: "Evaluator queue, rubric quality gates, appeals, integrity concerns, and result delivery.",
+    metric: "3 queue signals",
+    action: "Inspect workflow",
+    trace: "REQ-203:operational-observability"
+  },
+  {
+    area: "Platform controls",
+    owner: "Platform operations",
+    status: "Active",
+    summary: "Feature flags, integration health, canonical events, audit history, and platform maintenance ownership.",
+    metric: "4 active controls",
+    action: "Check health",
+    trace: "REQ-203:operational-observability"
+  }
+];
+
 export type CompetencyDefinitionStatus =
   | "Active"
   | "Draft"

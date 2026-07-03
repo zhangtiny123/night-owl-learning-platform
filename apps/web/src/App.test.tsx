@@ -7,6 +7,8 @@ import {
   academicReviewTraceEvidence,
   auditEvents,
   academicActionAuditEvidence,
+  adminConsoleControlGroups,
+  adminConsoleTraceEvidence,
   aiRecommendationGovernanceTraceEvidence,
   apiFirstBackendApiEvidence,
   assessmentArtifactValidationPolicy,
@@ -2469,6 +2471,35 @@ describe("App", () => {
     expect(assessmentPatterns.getAllByText("REQ-200:assessment-pattern").length).toBeGreaterThan(0);
     expect(dashboard.getByText("REQ-200:curriculum-dashboard")).toBeInTheDocument();
     expect(dashboard.getByText("REQ-200:effectiveness-assessment-alignment")).toBeInTheDocument();
+  });
+
+  it("exposes the admin console screen for REQ-203", async () => {
+    expect(adminConsoleTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-203:admin-console-shell",
+      "REQ-203:governance-controls",
+      "REQ-203:operational-observability"
+    ]);
+    expect(adminConsoleControlGroups.map((group) => group.area)).toEqual([
+      "Access governance",
+      "Curriculum governance",
+      "Assessment operations",
+      "Platform controls"
+    ]);
+    expect(adminConsoleControlGroups.every((group) => group.trace.startsWith("REQ-203:"))).toBe(true);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+
+    const adminConsole = within(await screen.findByRole("region", { name: /REQ-203 admin console/i }));
+    expect(adminConsole.getByRole("heading", { name: /admin console/i })).toBeInTheDocument();
+    expect(adminConsole.getByText("Central workspace for access governance, curriculum controls, assessment operations, feature flags, and platform health.")).toBeInTheDocument();
+    expect(adminConsole.getByText("10 role records")).toBeInTheDocument();
+    expect(adminConsole.getByText("2 open reviews")).toBeInTheDocument();
+    expect(adminConsole.getByText("3 queue signals")).toBeInTheDocument();
+    expect(adminConsole.getByText("4 active controls")).toBeInTheDocument();
+    expect(adminConsole.getByText("REQ-203:admin-console-shell")).toBeInTheDocument();
+    expect(adminConsole.getAllByText("REQ-203:governance-controls").length).toBeGreaterThan(0);
+    expect(adminConsole.getAllByText("REQ-203:operational-observability").length).toBeGreaterThan(0);
   });
 
   it("defines faculty evidence detail traceability for REQ-066", () => {

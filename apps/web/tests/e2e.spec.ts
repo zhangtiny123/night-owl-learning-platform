@@ -1172,6 +1172,16 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/accessibility accommodation request steps/i)).toBeVisible();
 
   await page.getByRole("button", { name: /^admin$/i }).click();
+  const adminConsole = page.getByRole("region", { name: /REQ-203 admin console/i });
+  await expect(adminConsole).toBeVisible();
+  await expect(adminConsole.getByRole("heading", { name: /admin console/i })).toBeVisible();
+  await expect(adminConsole).toContainText("Access governance");
+  await expect(adminConsole).toContainText("Curriculum governance");
+  await expect(adminConsole).toContainText("Assessment operations");
+  await expect(adminConsole).toContainText("Platform controls");
+  await expect(adminConsole).toContainText("REQ-203:admin-console-shell");
+  await expect(adminConsole).toContainText("REQ-203:governance-controls");
+  await expect(adminConsole).toContainText("REQ-203:operational-observability");
   await expect(page.getByRole("heading", { name: /platform health/i })).toBeVisible();
   await expect(page.getByText("instructor.study_plan_recommended", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/instructor:Prof\. Nia Brooks/i).first()).toBeVisible();

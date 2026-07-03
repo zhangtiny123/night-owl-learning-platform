@@ -61,6 +61,8 @@ import {
   academicReviewTraceEvidence,
   academicOperationsAdministrators,
   academicActionAuditEvidence,
+  adminConsoleControlGroups,
+  adminConsoleTraceEvidence,
   aiRecommendationGovernanceTraceEvidence,
   apiFirstBackendApiEvidence,
   assessmentArtifactSubmissionTraceEvidence,
@@ -7691,6 +7693,55 @@ function CurriculumDashboardAssessmentPatternsPanel() {
 function AdminWorkspace() {
   return (
     <>
+      <Panel aria-label="REQ-203 admin console">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">Admin operations</p>
+            <h2 className="mt-1 text-xl font-bold">Admin console</h2>
+            <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+              Central workspace for access governance, curriculum controls, assessment operations, feature flags, and platform health.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Badge tone="success">{roleAssignments.filter((assignment) => assignment.status === "Active").length} active assignments</Badge>
+            <Badge tone="warning">{curriculumContentAdminChangeQueue.length} review queue items</Badge>
+            <Badge tone="info">{featureFlags.length} feature flags</Badge>
+          </div>
+        </div>
+        <div className="mt-5 grid gap-3 md:grid-cols-2">
+          {adminConsoleControlGroups.map((group) => (
+            <div className="rounded-md border border-border p-4" key={group.area}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-muted-foreground">{group.owner}</p>
+                  <h3 className="mt-1 font-bold">{group.area}</h3>
+                </div>
+                <Badge tone={statusTone(group.status)}>{group.status}</Badge>
+              </div>
+              <p className="mt-3 text-sm text-muted-foreground">{group.summary}</p>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground">Console signal</p>
+                  <p className="text-sm font-bold">{group.metric}</p>
+                </div>
+                <Button variant="secondary">
+                  <ArrowRight size={16} aria-hidden="true" />{group.action}
+                </Button>
+              </div>
+              <Badge className="mt-3" tone="info">{group.trace}</Badge>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-203 trace evidence">
+          {adminConsoleTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
+          ))}
+        </div>
+      </Panel>
       <Panel>
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
