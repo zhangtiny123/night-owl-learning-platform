@@ -646,6 +646,9 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-090:performance-artifact-submission");
   await expect(center).toContainText("REQ-109:multi-artifact-upload");
   await expect(center).toContainText("REQ-111:artifact-submission-validation");
+  await expect(center).toContainText("REQ-112:evaluator-queue-assignment");
+  await expect(center).toContainText("Performance evaluator queue");
+  await expect(center).toContainText("assessment.evaluator_queue_assigned");
   await expect(center).toContainText("REQ-090:submission-audit-trail");
 });
 
@@ -667,14 +670,18 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(page.getByText(/implementation-evidence.zip/i)).toBeVisible();
   await expect(page.getByText(/deployment-notes.pdf/i).first()).toBeVisible();
   await expect(page.getByText(/competency.state_changed/i).first()).toBeVisible();
+  await expect(page.getByText(/assessment.evaluator_queue_assigned/i).first()).toBeVisible();
   await expect(page.getByText("REQ-090:performance-artifact-submission").first()).toBeVisible();
   await expect(page.getByText("REQ-109:multi-artifact-upload").first()).toBeVisible();
+  await expect(page.getByText("REQ-112:evaluator-queue-assignment").first()).toBeVisible();
 
   await page.getByRole("button", { name: /^evaluator$/i }).click();
   await expect(page.getByRole("heading", { name: /performance assessment rubric review/i })).toBeVisible();
   await expect(page.getByLabel(/submission status/i)).toHaveValue("All statuses");
   await expect(page.getByLabel(/assessment type/i)).toHaveValue("All assessment types");
   await expect(page.getByText(/assigned evaluators review performance assessment submissions/i)).toBeVisible();
+  await expect(page.getByText(/performance evaluator queue/i).first()).toBeVisible();
+  await expect(page.getByText(/queued for evaluator review/i).first()).toBeVisible();
   await expect(page.getByText(/rubric decision/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /evaluator decision evidence/i })).toBeVisible();
   await page.getByLabel(/assessment type/i).selectOption("Performance");

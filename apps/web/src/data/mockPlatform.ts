@@ -178,6 +178,16 @@ export type ArtifactValidationPolicy = {
   trace: "REQ-111:artifact-submission-validation";
 };
 
+export type EvaluatorQueueAssignment = {
+  queueId: "performance-evaluator-queue";
+  queueName: "Performance evaluator queue";
+  assignedAt: string;
+  assignedEvaluator: string;
+  assignmentReason: string;
+  status: "Queued for evaluator review";
+  trace: "REQ-112:evaluator-queue-assignment";
+};
+
 export type RubricCriterion = {
   id: string;
   label: string;
@@ -198,6 +208,7 @@ export type AssessmentSubmission = {
   status: AssessmentSubmissionStatus;
   eligibility: string;
   assignedEvaluator: string;
+  evaluatorQueueAssignment?: EvaluatorQueueAssignment;
   submittedAt: string;
   artifacts: string[];
   artifactSecurity: ArtifactSecurityRecord[];
@@ -2079,6 +2090,11 @@ export const assessmentArtifactSubmissionTraceEvidence = [
     capability: "Submission audit trail",
     evidence: "Submitting performance assessment artifacts records assessment.submitted and competency.state_changed evidence so the submission is traceable after upload.",
     trace: "REQ-090:submission-audit-trail"
+  },
+  {
+    capability: "Evaluator queue assignment",
+    evidence: "After a complete performance artifact package is accepted, the system assigns the submission to the performance evaluator queue with queue name, evaluator, assignment time, reason, and review-ready status.",
+    trace: "REQ-112:evaluator-queue-assignment"
   }
 ];
 
@@ -2796,6 +2812,15 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
     status: "Ready for Evaluation",
     eligibility: "Eligible: all learning resources complete and artifacts uploaded",
     assignedEvaluator: "Priya Shah",
+    evaluatorQueueAssignment: {
+      queueId: "performance-evaluator-queue",
+      queueName: "Performance evaluator queue",
+      assignedAt: "2026-07-02 10:12 AM ET",
+      assignedEvaluator: "Priya Shah",
+      assignmentReason: "Complete performance artifact package passed validation and is ready for rubric review.",
+      status: "Queued for evaluator review",
+      trace: "REQ-112:evaluator-queue-assignment"
+    },
     submittedAt: "2026-07-02 10:12 AM ET",
     artifacts: ["architecture-diagram.pdf", "tradeoff-analysis.docx"],
     artifactSecurity: [
@@ -2843,7 +2868,7 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
       { competency: "Document tradeoffs", state: "Ready", source: "SUB-1042" }
     ],
     courseState: "Assessment in Progress",
-    auditTrail: ["assessment.submitted", "assessment.eligibility_checked", "competency.state_changed"]
+    auditTrail: ["assessment.submitted", "assessment.evaluator_queue_assigned", "assessment.eligibility_checked", "competency.state_changed"]
   }
 ];
 

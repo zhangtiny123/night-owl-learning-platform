@@ -3484,6 +3484,11 @@ function EvaluatorWorkspace({
               <div>
                 <p className="font-semibold">{item.id}</p>
                 <p className="text-sm text-muted-foreground">{item.course} - {item.type} assessment - {item.rubric} - {item.submittedAt}</p>
+                {item.evaluatorQueueAssignment ? (
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {item.evaluatorQueueAssignment.queueName} - {item.evaluatorQueueAssignment.status} - {item.evaluatorQueueAssignment.trace}
+                  </p>
+                ) : null}
               </div>
               <Badge tone={statusTone(item.status)}>{item.status}</Badge>
               <Button variant="secondary"><ClipboardCheck size={16} aria-hidden="true" />Open review</Button>
@@ -3522,6 +3527,14 @@ function EvaluatorWorkspace({
             <div className="rounded-md border border-border p-3">
               <p className="text-sm font-semibold">Evaluator</p>
               <p className="mt-1 text-sm text-muted-foreground">{activeSubmission.assignedEvaluator}</p>
+            </div>
+            <div className="rounded-md border border-border p-3">
+              <p className="text-sm font-semibold">Queue assignment</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {activeSubmission.evaluatorQueueAssignment
+                  ? `${activeSubmission.evaluatorQueueAssignment.queueName} - ${activeSubmission.evaluatorQueueAssignment.status} at ${activeSubmission.evaluatorQueueAssignment.assignedAt}`
+                  : "No evaluator queue assignment recorded"}
+              </p>
             </div>
             <div className="rounded-md border border-border p-3">
               <p className="text-sm font-semibold">Rubric decision</p>
@@ -4852,6 +4865,14 @@ function PerformanceAssessmentWorkflowStepCard({
           <dt className="font-semibold">Audit trail</dt>
           <dd className="text-muted-foreground">{submission ? submission.auditTrail.join(", ") : "No audit trail found"}</dd>
         </div>
+        <div>
+          <dt className="font-semibold">Evaluator queue</dt>
+          <dd className="text-muted-foreground">
+            {submission?.evaluatorQueueAssignment
+              ? `${submission.evaluatorQueueAssignment.queueName}: ${submission.evaluatorQueueAssignment.status} - ${submission.evaluatorQueueAssignment.trace}`
+              : "Waiting for evaluator queue assignment"}
+          </dd>
+        </div>
       </dl>
       <p className="mt-3 text-sm text-muted-foreground">{step.evidence}</p>
       <Badge className="mt-3" tone="info">{step.trace}</Badge>
@@ -5180,6 +5201,14 @@ function StudentSubmissionCard({
         <div>
           <dt className="font-semibold">Audit trail</dt>
           <dd className="text-muted-foreground">{submission.auditTrail.join(", ")}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Evaluator queue</dt>
+          <dd className="text-muted-foreground">
+            {submission.evaluatorQueueAssignment
+              ? `${submission.evaluatorQueueAssignment.queueName}: ${submission.evaluatorQueueAssignment.status} - ${submission.evaluatorQueueAssignment.trace}`
+              : "Waiting for evaluator queue assignment"}
+          </dd>
         </div>
       </dl>
       <div className="mt-3 grid gap-2">

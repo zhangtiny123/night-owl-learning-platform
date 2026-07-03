@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 import {
@@ -1586,7 +1586,8 @@ describe("App", () => {
       "REQ-109:multi-artifact-upload",
       "REQ-110:secure-artifact-storage",
       "REQ-111:artifact-submission-validation",
-      "REQ-090:submission-audit-trail"
+      "REQ-090:submission-audit-trail",
+      "REQ-112:evaluator-queue-assignment"
     ]);
 
     render(<App />);
@@ -1608,6 +1609,9 @@ describe("App", () => {
     expect(screen.getAllByText(/REQ-109:multi-artifact-upload/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-110:secure-artifact-storage/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-111:artifact-submission-validation/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-112:evaluator-queue-assignment/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/performance evaluator queue/i).length).toBeGreaterThan(0);
+    await waitFor(() => expect(screen.getAllByText(/assessment.evaluator_queue_assigned/i).length).toBeGreaterThan(0));
     expect(screen.getAllByText(/AES-256-GCM envelope encryption/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/signed access URLs issued/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/assessment-artifact-retention-v1 until 2033-07-02/i).length).toBeGreaterThan(0);
@@ -1618,6 +1622,8 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: /performance assessment rubric review/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /evaluator queue/i })).toBeInTheDocument();
     expect(screen.getByText(/assigned evaluators review performance assessment submissions/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/queued for evaluator review/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-112:evaluator-queue-assignment/i).length).toBeGreaterThan(0);
     expect(screen.getByLabelText(/submission status/i)).toHaveValue("All statuses");
     expect(screen.getByLabelText(/assessment type/i)).toHaveValue("All assessment types");
     expect(screen.getByText(/performance tasks/i)).toBeInTheDocument();
@@ -1749,6 +1755,27 @@ describe("App", () => {
         })
       ])
     );
+  });
+
+  it("assigns submitted artifacts to the evaluator queue for REQ-112", async () => {
+    const state = await submitAssessmentArtifacts({
+      artifactNames: ["implementation-evidence.zip", "deployment-notes.pdf"],
+      submissionId: "SUB-1042"
+    });
+    const submission = state.submissions.find((record) => record.id === "SUB-1042");
+
+    expect(submission).toMatchObject({
+      status: "Ready for Evaluation",
+      evaluatorQueueAssignment: {
+        queueId: "performance-evaluator-queue",
+        queueName: "Performance evaluator queue",
+        assignedEvaluator: "Priya Shah",
+        assignmentReason: "Complete performance artifact package passed validation and is ready for rubric review.",
+        status: "Queued for evaluator review",
+        trace: "REQ-112:evaluator-queue-assignment"
+      }
+    });
+    expect(submission?.auditTrail).toEqual(expect.arrayContaining(["assessment.evaluator_queue_assigned"]));
   });
 
   it("renders the dedicated Assessment Center screen and traces REQ-085", async () => {

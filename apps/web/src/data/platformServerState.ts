@@ -156,6 +156,7 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
         retention: { ...artifact.retention },
         malwareScan: { ...artifact.malwareScan }
       })),
+      evaluatorQueueAssignment: submission.evaluatorQueueAssignment ? { ...submission.evaluatorQueueAssignment } : undefined,
       auditTrail: [...submission.auditTrail],
       competencyEvidence: submission.competencyEvidence.map((evidence) => ({ ...evidence })),
       coachingReport: submission.coachingReport
@@ -196,6 +197,18 @@ function createArtifactSecurityRecord(submissionId: string, artifactName: string
       scannedAt: "2026-07-02T15:04:00Z"
     },
     trace: "REQ-110:secure-artifact-storage"
+  };
+}
+
+function assignSubmissionToEvaluatorQueue(record: AssessmentSubmission): AssessmentSubmission["evaluatorQueueAssignment"] {
+  return {
+    queueId: "performance-evaluator-queue",
+    queueName: "Performance evaluator queue",
+    assignedAt: "2026-07-02 11:04 AM ET",
+    assignedEvaluator: record.assignedEvaluator,
+    assignmentReason: "Complete performance artifact package passed validation and is ready for rubric review.",
+    status: "Queued for evaluator review",
+    trace: "REQ-112:evaluator-queue-assignment"
   };
 }
 
@@ -367,6 +380,7 @@ export async function submitAssessmentArtifacts(request: AssessmentArtifactUploa
               courseState: "Assessment in Progress",
               submittedAt: "2026-07-02 11:04 AM ET",
               artifacts: Array.from(new Set([...record.artifacts, ...uploadedArtifactNames])),
+              evaluatorQueueAssignment: assignSubmissionToEvaluatorQueue(record),
               artifactSecurity: [
                 ...record.artifactSecurity.filter(
                   (artifact) => !uploadedArtifactNames.includes(artifact.artifactName)
@@ -376,7 +390,7 @@ export async function submitAssessmentArtifacts(request: AssessmentArtifactUploa
                 )
               ],
               competencyEvidence: record.competencyEvidence.map((evidence) => ({ ...evidence, state: "Under Review" })),
-              auditTrail: Array.from(new Set([...record.auditTrail, "assessment.submitted", "competency.state_changed"]))
+              auditTrail: Array.from(new Set([...record.auditTrail, "assessment.submitted", "assessment.evaluator_queue_assigned", "competency.state_changed"]))
             }
           : record
       )
