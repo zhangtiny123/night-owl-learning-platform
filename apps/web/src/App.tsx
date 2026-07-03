@@ -59,6 +59,7 @@ import {
   academicOperationsAdministrators,
   academicActionAuditEvidence,
   apiFirstBackendApiEvidence,
+  assessmentArtifactSubmissionTraceEvidence,
   assessmentCenterTraceEvidence,
   assessmentEligibilityTraceEvidence,
   assessmentFacultyTeams,
@@ -4495,7 +4496,13 @@ function AssessmentCenter({
       <section className="rounded-md border border-border p-3" aria-label="REQ-085 assessment center trace evidence">
         <h3 className="font-bold">Requirement trace evidence</h3>
         <div className="mt-3 grid gap-3">
-          {[...assessmentCenterTraceEvidence, ...assessmentTypeTraceEvidence, ...assessmentEligibilityTraceEvidence, ...assessmentSchedulingTraceEvidence].map((item) => (
+          {[
+            ...assessmentCenterTraceEvidence,
+            ...assessmentTypeTraceEvidence,
+            ...assessmentEligibilityTraceEvidence,
+            ...assessmentSchedulingTraceEvidence,
+            ...assessmentArtifactSubmissionTraceEvidence
+          ].map((item) => (
             <div className="rounded-md bg-muted/60 p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

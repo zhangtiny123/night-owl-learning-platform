@@ -1390,6 +1390,19 @@ export const assessmentSchedulingTraceEvidence = [
   }
 ];
 
+export const assessmentArtifactSubmissionTraceEvidence = [
+  {
+    capability: "Performance artifact submission",
+    evidence: "Assessment Center lets the student upload a performance assessment artifact package, then updates the submission status, submitted artifact list, and evaluator-ready queue state.",
+    trace: "REQ-090:performance-artifact-submission"
+  },
+  {
+    capability: "Submission audit trail",
+    evidence: "Submitting performance assessment artifacts records assessment.submitted and competency.state_changed evidence so the submission is traceable after upload.",
+    trace: "REQ-090:submission-audit-trail"
+  }
+];
+
 export const assessmentAttempts = [
   { course: "Cloud Architecture", attempt: "Performance assessment", status: "Submitted", submittedAt: "2026-07-02" },
   { course: "Linux Foundations", attempt: "Objective assessment", status: "Eligible", submittedAt: "Not scheduled" },

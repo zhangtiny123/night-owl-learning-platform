@@ -513,6 +513,8 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await center.getByRole("button", { name: /submit artifacts/i }).click();
   await expect(center).toContainText("implementation-evidence.zip");
   await expect(center).toContainText("competency.state_changed");
+  await expect(center).toContainText("REQ-090:performance-artifact-submission");
+  await expect(center).toContainText("REQ-090:submission-audit-trail");
 });
 
 test("assessment submission and evaluator rubric finalization update audit trail", async ({ page }) => {
@@ -520,6 +522,7 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await page.getByRole("button", { name: /submit artifacts/i }).first().click();
   await expect(page.getByText(/implementation-evidence.zip/i)).toBeVisible();
   await expect(page.getByText(/competency.state_changed/i).first()).toBeVisible();
+  await expect(page.getByText("REQ-090:performance-artifact-submission").first()).toBeVisible();
 
   await page.getByRole("button", { name: /^evaluator$/i }).click();
   await expect(page.getByRole("heading", { name: /performance assessment rubric review/i })).toBeVisible();

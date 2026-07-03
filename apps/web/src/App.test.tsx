@@ -8,6 +8,7 @@ import {
   auditEvents,
   academicActionAuditEvidence,
   apiFirstBackendApiEvidence,
+  assessmentArtifactSubmissionTraceEvidence,
   assessmentCenterTraceEvidence,
   assessmentEligibilityTraceEvidence,
   assessmentSchedulingTraceEvidence,
@@ -1558,12 +1559,19 @@ describe("App", () => {
   });
 
   it("supports artifact submission and evaluator finalization audit trails", async () => {
+    expect(assessmentArtifactSubmissionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-090:performance-artifact-submission",
+      "REQ-090:submission-audit-trail"
+    ]);
+
     render(<App />);
 
     expect(screen.getByRole("heading", { name: /assessment center/i })).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: /submit artifacts/i })[0]);
     expect(await screen.findByText(/implementation-evidence.zip/i)).toBeInTheDocument();
     expect(screen.getAllByText(/competency.state_changed/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-090:performance-artifact-submission/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-090:submission-audit-trail/i).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
     expect(await screen.findByRole("heading", { name: /performance assessment rubric review/i })).toBeInTheDocument();
