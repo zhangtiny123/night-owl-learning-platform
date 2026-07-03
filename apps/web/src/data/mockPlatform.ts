@@ -465,6 +465,23 @@ export type AssessmentPolicyRuleDecision = {
   };
 };
 
+export type AssessmentPolicyRuleConfig = {
+  id: string;
+  name: string;
+  assessmentType: AssessmentType;
+  requestType: AssessmentPolicyRequestType;
+  maxAttemptsWithoutApproval: number;
+  waitPeriodDays: number;
+  approvalRequiredAfterAttempt: number;
+  remediationRequired: boolean;
+  activeAppealWindowDays: number;
+  owner: string;
+  status: "Draft" | "Active" | "Retired";
+  lastUpdated: string;
+  changeSummary: string;
+  trace: "REQ-205:assessment-policy-rule-config";
+};
+
 export type AssessmentAppealReview = {
   id: string;
   submissionId: string;
@@ -2938,6 +2955,75 @@ export const assessmentPolicyRuleTraceEvidence = [
     capability: "Required remediation rule application",
     evidence: "Assessment Center requires coaching, instructor remediation, or appeal evidence to be complete before policy actions proceed.",
     trace: "REQ-094:required-remediation"
+  }
+];
+
+export const assessmentPolicyRuleConfigs: AssessmentPolicyRuleConfig[] = [
+  {
+    id: "policy-config-objective-retake",
+    name: "Objective assessment retake",
+    assessmentType: "Objective",
+    requestType: "Retake",
+    maxAttemptsWithoutApproval: 2,
+    waitPeriodDays: 2,
+    approvalRequiredAfterAttempt: 3,
+    remediationRequired: true,
+    activeAppealWindowDays: 14,
+    owner: "Assessment operations",
+    status: "Active",
+    lastUpdated: "July 3, 2026",
+    changeSummary: "Requires coaching remediation and approval after the second unsuccessful attempt.",
+    trace: "REQ-205:assessment-policy-rule-config"
+  },
+  {
+    id: "policy-config-performance-appeal",
+    name: "Performance assessment appeal",
+    assessmentType: "Performance",
+    requestType: "Appeal",
+    maxAttemptsWithoutApproval: 2,
+    waitPeriodDays: 0,
+    approvalRequiredAfterAttempt: 1,
+    remediationRequired: true,
+    activeAppealWindowDays: 10,
+    owner: "Assessment faculty",
+    status: "Active",
+    lastUpdated: "July 3, 2026",
+    changeSummary: "Permits appeal review while the configured appeal window is active and evidence is attached.",
+    trace: "REQ-205:assessment-policy-rule-config"
+  },
+  {
+    id: "policy-config-certification-retake",
+    name: "Certification retake exception",
+    assessmentType: "Certification",
+    requestType: "Retake",
+    maxAttemptsWithoutApproval: 1,
+    waitPeriodDays: 7,
+    approvalRequiredAfterAttempt: 2,
+    remediationRequired: true,
+    activeAppealWindowDays: 7,
+    owner: "External assessment operations",
+    status: "Draft",
+    lastUpdated: "July 3, 2026",
+    changeSummary: "Draft vendor-aligned policy for certification retake wait periods and approval gates.",
+    trace: "REQ-205:assessment-policy-rule-config"
+  }
+];
+
+export const assessmentPolicyConfigurationTraceEvidence = [
+  {
+    capability: "Assessment policy rule configuration",
+    evidence: "Admin console exposes assessment policy rule records with request type, assessment type, attempt, wait-period, approval, remediation, appeal-window, owner, and status fields.",
+    trace: "REQ-205:policy-rule-configuration"
+  },
+  {
+    capability: "Assessment policy rule validation",
+    evidence: "Admin policy rule edits validate required labels, owners, non-negative waits, positive attempt limits, and approval thresholds before saving.",
+    trace: "REQ-205:policy-rule-validation"
+  },
+  {
+    capability: "Assessment policy trace governance",
+    evidence: "Configured assessment policy rules carry REQ-205 trace evidence for auditability from admin configuration through policy decisions.",
+    trace: "REQ-205:policy-rule-trace"
   }
 ];
 

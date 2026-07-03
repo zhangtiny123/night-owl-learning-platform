@@ -24,6 +24,8 @@ import {
   assessmentNotificationSecurityTraceEvidence,
   assessmentPolicyRequestOptions,
   assessmentPolicyRequestTraceEvidence,
+  assessmentPolicyConfigurationTraceEvidence,
+  assessmentPolicyRuleConfigs,
   assessmentPolicyRuleDecisions,
   assessmentPolicyRuleTraceEvidence,
   assessmentOutcomeSignalCatalog,
@@ -2365,6 +2367,49 @@ describe("App", () => {
     expect(assessmentMappingAdmin.getByText("2 of 2 assessments mapped")).toBeInTheDocument();
     expect(assessmentMappingAdmin.queryByText(/Architecture tradeoffs: No competencies mapped/i)).not.toBeInTheDocument();
     expect(assessmentMappingAdmin.getAllByText(/Architecture tradeoffs: CLOUD-RES-001/i).length).toBeGreaterThan(0);
+  });
+
+  it("lets admins configure assessment policy rules for REQ-205", async () => {
+    expect(assessmentPolicyRuleConfigs.map((rule) => rule.trace)).toEqual([
+      "REQ-205:assessment-policy-rule-config",
+      "REQ-205:assessment-policy-rule-config",
+      "REQ-205:assessment-policy-rule-config"
+    ]);
+    expect(assessmentPolicyConfigurationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-205:policy-rule-configuration",
+      "REQ-205:policy-rule-validation",
+      "REQ-205:policy-rule-trace"
+    ]);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    const policyAdmin = within(await screen.findByRole("region", { name: /REQ-205 assessment policy rule configuration admin/i }));
+    expect(policyAdmin.getByRole("heading", { name: /assessment policy rules/i })).toBeInTheDocument();
+    expect(policyAdmin.getAllByText("Objective assessment retake").length).toBeGreaterThan(0);
+    expect(policyAdmin.getAllByText("Certification retake exception").length).toBeGreaterThan(0);
+    expect(policyAdmin.getByText("REQ-205:policy-rule-configuration")).toBeInTheDocument();
+    expect(policyAdmin.getByText("REQ-205:policy-rule-validation")).toBeInTheDocument();
+    expect(policyAdmin.getByText("REQ-205:policy-rule-trace")).toBeInTheDocument();
+
+    fireEvent.click(policyAdmin.getAllByRole("button", { name: /edit/i })[2]);
+    const form = within(policyAdmin.getByRole("region", { name: /REQ-205 assessment policy rule form/i }));
+    fireEvent.change(form.getByLabelText(/rule name/i), { target: { value: "" } });
+    fireEvent.click(form.getByRole("button", { name: /save policy rule/i }));
+    expect(form.getByText(/rule name, owner, and change summary are required/i)).toBeInTheDocument();
+
+    fireEvent.change(form.getByLabelText(/rule name/i), { target: { value: "Certification retake policy" } });
+    fireEvent.change(form.getByLabelText(/max attempts without approval/i), { target: { value: "2" } });
+    fireEvent.change(form.getByLabelText(/wait period days/i), { target: { value: "5" } });
+    fireEvent.change(form.getByLabelText(/policy status/i), { target: { value: "Active" } });
+    fireEvent.change(form.getByLabelText(/policy change summary/i), {
+      target: { value: "Configured certification retake policy after vendor review." }
+    });
+    fireEvent.click(form.getByRole("button", { name: /save policy rule/i }));
+
+    expect(policyAdmin.getAllByText("Certification retake policy").length).toBeGreaterThan(0);
+    expect(policyAdmin.getAllByText("2 without approval").length).toBeGreaterThan(0);
+    expect(policyAdmin.getAllByText("5 day wait").length).toBeGreaterThan(0);
+    expect(policyAdmin.getByText("3 active rules")).toBeInTheDocument();
   });
 
   it("lets admins version course-content mappings for REQ-164", async () => {

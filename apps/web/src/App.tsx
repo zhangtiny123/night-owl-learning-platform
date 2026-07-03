@@ -79,6 +79,8 @@ import {
   assessmentAttempts,
   assessmentPolicyRequestOptions,
   assessmentPolicyRequestTraceEvidence,
+  assessmentPolicyConfigurationTraceEvidence,
+  assessmentPolicyRuleConfigs,
   assessmentSubmissions,
   assessmentPolicyRuleDecisions,
   assessmentPolicyRuleTraceEvidence,
@@ -104,6 +106,7 @@ import {
   authorizedKnowledgeSearchTraceEvidence,
   restrictedAssessmentContentExclusion,
   restrictedAssessmentContentTraceEvidence,
+  type AssessmentPolicyRuleConfig,
   type AssessmentCompetencyMap,
   curriculumAssessmentPatterns,
   curriculumAuthorAssignments,
@@ -7266,6 +7269,327 @@ function AssessmentCompetencyMappingPanel() {
   );
 }
 
+type AssessmentPolicyRuleConfigFormState = Omit<AssessmentPolicyRuleConfig, "id" | "trace">;
+
+function toAssessmentPolicyRuleConfigForm(rule: AssessmentPolicyRuleConfig): AssessmentPolicyRuleConfigFormState {
+  return {
+    activeAppealWindowDays: rule.activeAppealWindowDays,
+    approvalRequiredAfterAttempt: rule.approvalRequiredAfterAttempt,
+    assessmentType: rule.assessmentType,
+    changeSummary: rule.changeSummary,
+    lastUpdated: rule.lastUpdated,
+    maxAttemptsWithoutApproval: rule.maxAttemptsWithoutApproval,
+    name: rule.name,
+    owner: rule.owner,
+    remediationRequired: rule.remediationRequired,
+    requestType: rule.requestType,
+    status: rule.status,
+    waitPeriodDays: rule.waitPeriodDays
+  };
+}
+
+function AssessmentPolicyRuleConfigurationPanel() {
+  const [rules, setRules] = useState<AssessmentPolicyRuleConfig[]>(assessmentPolicyRuleConfigs);
+  const [selectedRuleId, setSelectedRuleId] = useState(assessmentPolicyRuleConfigs[0]?.id ?? "");
+  const selectedRule = rules.find((rule) => rule.id === selectedRuleId) ?? rules[0];
+  const [form, setForm] = useState<AssessmentPolicyRuleConfigFormState>(
+    selectedRule ? toAssessmentPolicyRuleConfigForm(selectedRule) : toAssessmentPolicyRuleConfigForm(assessmentPolicyRuleConfigs[0])
+  );
+  const [formError, setFormError] = useState("");
+  const activeRuleCount = rules.filter((rule) => rule.status === "Active").length;
+
+  function selectRule(ruleId: string) {
+    const nextRule = rules.find((rule) => rule.id === ruleId);
+    if (!nextRule) {
+      return;
+    }
+
+    setSelectedRuleId(nextRule.id);
+    setForm(toAssessmentPolicyRuleConfigForm(nextRule));
+    setFormError("");
+  }
+
+  function updatePolicyRuleForm<Field extends keyof AssessmentPolicyRuleConfigFormState>(
+    field: Field,
+    value: AssessmentPolicyRuleConfigFormState[Field]
+  ) {
+    setForm((currentForm) => ({ ...currentForm, [field]: value }));
+    setFormError("");
+  }
+
+  function savePolicyRule() {
+    if (!selectedRule) {
+      return;
+    }
+
+    if (form.name.trim().length === 0 || form.owner.trim().length === 0 || form.changeSummary.trim().length === 0) {
+      setFormError("Rule name, owner, and change summary are required.");
+      return;
+    }
+
+    if (
+      form.maxAttemptsWithoutApproval < 1
+      || form.approvalRequiredAfterAttempt < 1
+      || form.waitPeriodDays < 0
+      || form.activeAppealWindowDays < 0
+    ) {
+      setFormError("Attempt thresholds must be positive and wait or appeal windows cannot be negative.");
+      return;
+    }
+
+    const savedRule: AssessmentPolicyRuleConfig = {
+      ...selectedRule,
+      ...form,
+      changeSummary: form.changeSummary.trim(),
+      lastUpdated: "July 3, 2026",
+      name: form.name.trim(),
+      owner: form.owner.trim(),
+      trace: "REQ-205:assessment-policy-rule-config"
+    };
+
+    setRules((currentRules) => currentRules.map((rule) => rule.id === savedRule.id ? savedRule : rule));
+    setForm(toAssessmentPolicyRuleConfigForm(savedRule));
+    setFormError("");
+  }
+
+  return (
+    <Panel aria-label="REQ-205 assessment policy rule configuration admin">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">REQ-205</p>
+          <h2 className="mt-1 text-xl font-bold">Assessment policy rules</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Administrators configure governed assessment policy rules for retakes, appeals, attempt thresholds, waits, approvals, and remediation gates.
+          </p>
+        </div>
+        <Badge tone="info">{activeRuleCount} active rules</Badge>
+      </div>
+
+      <div className="mt-5 grid gap-4 md:grid-cols-4">
+        <DashboardMetric label="Policy rules" value={`${rules.length}`} detail="Admin-configured rules" />
+        <DashboardMetric label="Active" value={`${activeRuleCount}`} detail="Enforced by policy checks" />
+        <DashboardMetric label="Retake rules" value={`${rules.filter((rule) => rule.requestType === "Retake").length}`} detail="Attempt governance" />
+        <DashboardMetric label="Appeal rules" value={`${rules.filter((rule) => rule.requestType === "Appeal").length}`} detail="Review-window governance" />
+      </div>
+
+      <div className="mt-5 grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
+        <section className="overflow-x-auto" aria-label="REQ-205 assessment policy rule catalog">
+          <table className="w-full min-w-[980px] text-left text-sm">
+            <thead className="border-b border-border text-muted-foreground">
+              <tr>
+                <th className="py-3 pr-4 font-semibold">Rule</th>
+                <th className="py-3 pr-4 font-semibold">Scope</th>
+                <th className="py-3 pr-4 font-semibold">Attempts</th>
+                <th className="py-3 pr-4 font-semibold">Gates</th>
+                <th className="py-3 pr-4 font-semibold">Status</th>
+                <th className="py-3 font-semibold">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {rules.map((rule) => (
+                <tr key={rule.id}>
+                  <td className="py-3 pr-4">
+                    <p className="font-semibold">{rule.name}</p>
+                    <p className="text-muted-foreground">Owner: {rule.owner} - updated {rule.lastUpdated}</p>
+                    <Badge className="mt-2" tone="neutral">{rule.trace}</Badge>
+                  </td>
+                  <td className="py-3 pr-4">
+                    <p>{rule.assessmentType}</p>
+                    <p className="text-muted-foreground">{rule.requestType}</p>
+                  </td>
+                  <td className="py-3 pr-4">
+                    <p>{rule.maxAttemptsWithoutApproval} without approval</p>
+                    <p className="text-muted-foreground">Approval after attempt {rule.approvalRequiredAfterAttempt}</p>
+                  </td>
+                  <td className="py-3 pr-4">
+                    <p>{rule.waitPeriodDays} day wait</p>
+                    <p className="text-muted-foreground">{rule.remediationRequired ? "Remediation required" : "No remediation required"}</p>
+                    <p className="text-muted-foreground">{rule.activeAppealWindowDays} day appeal window</p>
+                  </td>
+                  <td className="py-3 pr-4"><Badge tone={statusTone(rule.status)}>{rule.status}</Badge></td>
+                  <td className="py-3">
+                    <Button onClick={() => selectRule(rule.id)} type="button" variant="secondary">
+                      <Pencil size={16} aria-hidden="true" />Edit
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="rounded-md border border-border p-4" aria-label="REQ-205 assessment policy rule form">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="font-semibold">Configure policy rule</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{selectedRule?.name ?? "Select a policy rule"}</p>
+            </div>
+            {selectedRule ? <Badge tone={statusTone(form.status)}>{form.status}</Badge> : null}
+          </div>
+
+          {formError ? <Alert className="mt-4" tone="danger">{formError}</Alert> : null}
+
+          <div className="mt-4 grid gap-3">
+            <label className="text-sm font-semibold">
+              Policy rule
+              <select
+                aria-label="Policy rule"
+                className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onChange={(event) => selectRule(event.target.value)}
+                value={selectedRule?.id ?? ""}
+              >
+                {rules.map((rule) => (
+                  <option key={rule.id} value={rule.id}>{rule.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm font-semibold">
+              Rule name
+              <input
+                aria-label="Rule name"
+                className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onChange={(event) => updatePolicyRuleForm("name", event.target.value)}
+                value={form.name}
+              />
+            </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-semibold">
+                Assessment type
+                <select
+                  aria-label="Policy assessment type"
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onChange={(event) => updatePolicyRuleForm("assessmentType", event.target.value as AssessmentPolicyRuleConfig["assessmentType"])}
+                  value={form.assessmentType}
+                >
+                  {assessmentTypeCatalog.map((assessmentType) => (
+                    <option key={assessmentType.type}>{assessmentType.type}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm font-semibold">
+                Request type
+                <select
+                  aria-label="Policy request type"
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onChange={(event) => updatePolicyRuleForm("requestType", event.target.value as AssessmentPolicyRuleConfig["requestType"])}
+                  value={form.requestType}
+                >
+                  <option>Retake</option>
+                  <option>Appeal</option>
+                </select>
+              </label>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-semibold">
+                Max attempts without approval
+                <input
+                  aria-label="Max attempts without approval"
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  min={1}
+                  onChange={(event) => updatePolicyRuleForm("maxAttemptsWithoutApproval", Number(event.target.value))}
+                  type="number"
+                  value={form.maxAttemptsWithoutApproval}
+                />
+              </label>
+              <label className="text-sm font-semibold">
+                Approval required after attempt
+                <input
+                  aria-label="Approval required after attempt"
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  min={1}
+                  onChange={(event) => updatePolicyRuleForm("approvalRequiredAfterAttempt", Number(event.target.value))}
+                  type="number"
+                  value={form.approvalRequiredAfterAttempt}
+                />
+              </label>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-semibold">
+                Wait period days
+                <input
+                  aria-label="Wait period days"
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  min={0}
+                  onChange={(event) => updatePolicyRuleForm("waitPeriodDays", Number(event.target.value))}
+                  type="number"
+                  value={form.waitPeriodDays}
+                />
+              </label>
+              <label className="text-sm font-semibold">
+                Appeal window days
+                <input
+                  aria-label="Appeal window days"
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  min={0}
+                  onChange={(event) => updatePolicyRuleForm("activeAppealWindowDays", Number(event.target.value))}
+                  type="number"
+                  value={form.activeAppealWindowDays}
+                />
+              </label>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-semibold">
+                Owner
+                <input
+                  aria-label="Policy owner"
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onChange={(event) => updatePolicyRuleForm("owner", event.target.value)}
+                  value={form.owner}
+                />
+              </label>
+              <label className="text-sm font-semibold">
+                Status
+                <select
+                  aria-label="Policy status"
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onChange={(event) => updatePolicyRuleForm("status", event.target.value as AssessmentPolicyRuleConfig["status"])}
+                  value={form.status}
+                >
+                  <option>Draft</option>
+                  <option>Active</option>
+                  <option>Retired</option>
+                </select>
+              </label>
+            </div>
+            <label className="flex items-center gap-3 rounded-md border border-border p-3 text-sm font-semibold">
+              <input
+                aria-label="Remediation required"
+                checked={form.remediationRequired}
+                className="size-4 rounded border-input"
+                onChange={(event) => updatePolicyRuleForm("remediationRequired", event.target.checked)}
+                type="checkbox"
+              />
+              Remediation required
+            </label>
+            <label className="text-sm font-semibold">
+              Change summary
+              <textarea
+                aria-label="Policy change summary"
+                className="mt-1 min-h-24 w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onChange={(event) => updatePolicyRuleForm("changeSummary", event.target.value)}
+                value={form.changeSummary}
+              />
+            </label>
+            <Button onClick={savePolicyRule} type="button">
+              <Save size={16} aria-hidden="true" />Save policy rule
+            </Button>
+          </div>
+        </section>
+      </div>
+
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-205 trace evidence">
+        {assessmentPolicyConfigurationTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
 function serializeMappingEntries(version: CourseContentMappingVersion) {
   return version.mappingEntries
     .map((entry) => `${entry.contentItem} | ${entry.contentKey} | ${entry.competencyCodes.join(", ")}`)
@@ -7778,6 +8102,7 @@ function AdminWorkspace() {
       <CompetencyDefinitionAdminPanel />
       <LearningUnitCompetencyMappingPanel />
       <AssessmentCompetencyMappingPanel />
+      <AssessmentPolicyRuleConfigurationPanel />
       <CourseContentMappingVersionPanel />
       <ContentEffectivenessMetricsPanel />
       <CurriculumDashboardAssessmentPatternsPanel />
