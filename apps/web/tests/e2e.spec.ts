@@ -26,6 +26,22 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(coreStatePerformance.getByText(/720 ms p95 \/ 1000 ms budget/i)).toBeVisible();
   await expect(coreStatePerformance.getByText("REQ-046:core-state", { exact: true })).toBeVisible();
   await expect(coreStatePerformance.getByText("REQ-046:performance-budget", { exact: true })).toBeVisible();
+  const currentTermProgress = page.getByRole("region", { name: /REQ-232 current term progress card/i });
+  await expect(currentTermProgress).toBeVisible();
+  await expect(currentTermProgress).toContainText("Current term progress card");
+  await expect(currentTermProgress).toContainText("7 of 10 assigned CUs are positioned for completion this term");
+  await expect(currentTermProgress.getByRole("progressbar", { name: /current term completion progress/i })).toHaveAttribute(
+    "aria-valuetext",
+    "0% not started"
+  );
+  await expect(currentTermProgress).toContainText("Term elapsed");
+  await expect(currentTermProgress).toContainText("54%");
+  await expect(currentTermProgress).toContainText("Assigned CUs");
+  await expect(currentTermProgress).toContainText("Active CUs");
+  await expect(currentTermProgress).toContainText("Blocked CUs");
+  await expect(currentTermProgress).toContainText("Clear Linux prerequisite evidence");
+  await expect(currentTermProgress.getByText("REQ-232:current-term-progress-card", { exact: true })).toBeVisible();
+  await expect(currentTermProgress.getByText("REQ-232:term-progress-focus", { exact: true })).toBeVisible();
   const termSummary = page.getByRole("region", { name: /REQ-040 current term course summary/i });
   await expect(termSummary).toBeVisible();
   await expect(termSummary.getByText("Term start date", { exact: true })).toBeVisible();

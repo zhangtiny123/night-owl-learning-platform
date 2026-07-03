@@ -843,6 +843,55 @@ export const currentTermCourseSummaryTraceEvidence = [
   }
 ];
 
+export type CurrentTermProgress = {
+  termLabel: string;
+  termElapsedPercent: number;
+  completedCredits: number;
+  activeCredits: number;
+  blockedCredits: number;
+  assignedCredits: number;
+  completionPercent: number;
+  projectedCompletionCredits: number;
+  status: "On track" | "Watch" | "At risk";
+  primaryFocus: string;
+};
+
+export function calculateCurrentTermProgress(plan: readonly DegreePlanRequirement[]): CurrentTermProgress {
+  const currentTermRequirements = plan.filter((item) => item.term === "Current term");
+  const creditsForStatus = (status: DegreePlanStatus) =>
+    currentTermRequirements.filter((item) => item.status === status).reduce((sum, item) => sum + item.credits, 0);
+  const assignedCredits = currentTermRequirements.reduce((sum, item) => sum + item.credits, 0);
+  const completedCredits = creditsForStatus("Completed");
+  const activeCredits = creditsForStatus("Active");
+  const blockedCredits = creditsForStatus("Blocked");
+
+  return {
+    termLabel: "Current term",
+    termElapsedPercent: 54,
+    completedCredits,
+    activeCredits,
+    blockedCredits,
+    assignedCredits,
+    completionPercent: assignedCredits === 0 ? 0 : Math.round((completedCredits / assignedCredits) * 100),
+    projectedCompletionCredits: completedCredits + activeCredits,
+    status: blockedCredits > 0 ? "Watch" : "On track",
+    primaryFocus: "Clear Linux prerequisite evidence to unlock Managing Cloud Security."
+  };
+}
+
+export const currentTermProgressTraceEvidence = [
+  {
+    capability: "Current term progress card",
+    evidence: "Student dashboard renders a current term progress card with term elapsed, assigned competency units, active units, blocked units, and completion status.",
+    trace: "REQ-232:current-term-progress-card"
+  },
+  {
+    capability: "Current term progress focus",
+    evidence: "Current term progress card pairs numeric term progress with the next academic focus so students can act on blockers before term completion.",
+    trace: "REQ-232:term-progress-focus"
+  }
+];
+
 export type UpcomingStudentItemType = "Assessment appointment" | "Mentor meeting" | "Support task";
 
 export type UpcomingStudentItem = {
@@ -1146,6 +1195,8 @@ export function calculateProgressSummary(plan: readonly DegreePlanRequirement[])
 }
 
 export const progressSummary = calculateProgressSummary(degreePlan);
+
+export const currentTermProgress = calculateCurrentTermProgress(degreePlan);
 
 export function getCourseProgramContribution(courseId: string) {
   const requirement = degreePlan.find((item) => item.id === courseId);

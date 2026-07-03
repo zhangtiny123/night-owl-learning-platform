@@ -83,6 +83,8 @@ import {
   curriculumContentAdminTraceEvidence,
   curriculumDashboardTraceEvidence,
   currentTermCourseSummaryTraceEvidence,
+  currentTermProgress,
+  currentTermProgressTraceEvidence,
   dashboardNoncriticalServiceTraceEvidence,
   dashboardCoreStudentStatePerformance,
   dashboardCoreStudentStateTraceEvidence,
@@ -381,6 +383,21 @@ describe("App", () => {
     expect(screen.getByText(/remaining requirements for an online competency-based degree program/i)).toBeInTheDocument();
     expect(screen.getAllByText(/contributes 20% of program completion \(4 of 20 CUs\)/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/contributes 15% of program completion \(3 of 20 CUs\)/i).length).toBeGreaterThan(0);
+    const currentTermProgressCard = within(screen.getByRole("region", { name: /REQ-232 current term progress card/i }));
+    expect(currentTermProgressCard.getByRole("heading", { name: /current term progress card/i })).toBeInTheDocument();
+    expect(currentTermProgressCard.getByText(/7 of 10 assigned CUs are positioned for completion this term/i)).toBeInTheDocument();
+    expect(currentTermProgressCard.getByRole("progressbar", { name: /current term completion progress/i })).toHaveAttribute("aria-valuetext", "0% not started");
+    expect(currentTermProgressCard.getByText("Term elapsed")).toBeInTheDocument();
+    expect(currentTermProgressCard.getByText("54%")).toBeInTheDocument();
+    expect(currentTermProgressCard.getByText("Assigned CUs")).toBeInTheDocument();
+    expect(currentTermProgressCard.getByText("10")).toBeInTheDocument();
+    expect(currentTermProgressCard.getByText("Active CUs")).toBeInTheDocument();
+    expect(currentTermProgressCard.getByText("7")).toBeInTheDocument();
+    expect(currentTermProgressCard.getByText("Blocked CUs")).toBeInTheDocument();
+    expect(currentTermProgressCard.getByText("Current focus")).toBeInTheDocument();
+    expect(currentTermProgressCard.getByText(/clear linux prerequisite evidence/i)).toBeInTheDocument();
+    expect(currentTermProgressCard.getByText("REQ-232:current-term-progress-card")).toBeInTheDocument();
+    expect(currentTermProgressCard.getByText("REQ-232:term-progress-focus")).toBeInTheDocument();
     const termSummary = within(screen.getByRole("region", { name: /REQ-040 current term course summary/i }));
     expect(termSummary.getByRole("heading", { name: /current term course summary/i })).toBeInTheDocument();
     expect(termSummary.getByText("Term start date")).toBeInTheDocument();
@@ -2136,6 +2153,32 @@ describe("App", () => {
     expect(screen.getByText(/student dashboard shows completed, active, and remaining course counts/i)).toBeInTheDocument();
     expect(screen.getByText(/REQ-040:term-dates/i)).toBeInTheDocument();
     expect(screen.getByText(/REQ-040:course-status-counts/i)).toBeInTheDocument();
+  });
+
+  it("renders current term progress card trace evidence for REQ-232", () => {
+    expect(currentTermProgress).toMatchObject({
+      termElapsedPercent: 54,
+      completedCredits: 0,
+      activeCredits: 7,
+      blockedCredits: 3,
+      assignedCredits: 10,
+      completionPercent: 0,
+      projectedCompletionCredits: 7,
+      status: "Watch"
+    });
+    expect(currentTermProgressTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-232:current-term-progress-card",
+      "REQ-232:term-progress-focus"
+    ]);
+    expect(currentTermProgressTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const card = within(screen.getByRole("region", { name: /REQ-232 current term progress card/i }));
+    expect(card.getByText(/student dashboard renders a current term progress card/i)).toBeInTheDocument();
+    expect(card.getByText(/current term progress card pairs numeric term progress/i)).toBeInTheDocument();
+    expect(card.getByText("REQ-232:current-term-progress-card")).toBeInTheDocument();
+    expect(card.getByText("REQ-232:term-progress-focus")).toBeInTheDocument();
   });
 
   it("traces upcoming appointments, mentor meetings, and support tasks for REQ-043", () => {

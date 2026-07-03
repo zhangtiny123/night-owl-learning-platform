@@ -125,6 +125,8 @@ import {
   curriculumDashboardTraceEvidence,
   curriculumDesignReviews,
   currentTermCourseSummaryTraceEvidence,
+  currentTermProgress,
+  currentTermProgressTraceEvidence,
   dashboardNoncriticalServiceTraceEvidence,
   dashboardCoreStudentStatePerformance,
   dashboardCoreStudentStateTraceEvidence,
@@ -1426,6 +1428,7 @@ function StudentDashboard({
         onRequestAcceleration={onRequestAcceleration}
         requestedAccelerationCourseIds={requestedAccelerationCourseIds}
       />
+      <CurrentTermProgressCard />
       <CourseVisibilitySummary />
       <CurrentTermCourseSummary />
       <UpcomingStudentItems />
@@ -3159,6 +3162,60 @@ function CurrentTermCourseSummary() {
       </dl>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {currentTermCourseSummaryTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function CurrentTermProgressCard() {
+  const progressItems = [
+    { label: "Term elapsed", value: `${currentTermProgress.termElapsedPercent}%`, detail: `${student.termStart} to ${student.termEnd}` },
+    { label: "Assigned CUs", value: `${currentTermProgress.assignedCredits}`, detail: `${currentTermProgress.termLabel} load` },
+    { label: "Active CUs", value: `${currentTermProgress.activeCredits}`, detail: "In progress now" },
+    { label: "Blocked CUs", value: `${currentTermProgress.blockedCredits}`, detail: "Needs prerequisite evidence" }
+  ];
+
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-232 current term progress card">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="flex items-start gap-3">
+          <Activity className="mt-1 shrink-0 text-primary" size={20} aria-hidden="true" />
+          <div>
+            <p className="text-sm font-semibold text-primary">Current term progress</p>
+            <h2 className="mt-1 text-xl font-bold">Current term progress card</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {currentTermProgress.projectedCompletionCredits} of {currentTermProgress.assignedCredits} assigned CUs are positioned for completion this term.
+            </p>
+          </div>
+        </div>
+        <Badge tone={currentTermProgress.status === "On track" ? "success" : currentTermProgress.status === "Watch" ? "warning" : "danger"}>
+          {currentTermProgress.status}
+        </Badge>
+      </div>
+      <div className="mt-4">
+        <ProgressBar value={currentTermProgress.completionPercent} label="Current term completion progress" />
+      </div>
+      <dl className="mt-4 grid gap-3 md:grid-cols-4">
+        {progressItems.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.label}>
+            <dt className="text-sm text-muted-foreground">{item.label}</dt>
+            <dd className="mt-1 text-lg font-bold">{item.value}</dd>
+            <dd className="text-sm text-muted-foreground">{item.detail}</dd>
+          </div>
+        ))}
+      </dl>
+      <Alert className="mt-4" tone="warning">
+        <p className="font-semibold">Current focus</p>
+        <p className="mt-1 text-sm text-foreground">{currentTermProgress.primaryFocus}</p>
+      </Alert>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {currentTermProgressTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
