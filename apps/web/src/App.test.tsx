@@ -9,6 +9,8 @@ import {
   academicActionAuditEvidence,
   apiFirstBackendApiEvidence,
   assessmentCenterTraceEvidence,
+  assessmentTypeCatalog,
+  assessmentTypeTraceEvidence,
   blockedSelfEnrollmentRequest,
   canonicalEvents,
   competencyGraphNodes,
@@ -1550,6 +1552,16 @@ describe("App", () => {
       "REQ-085:assessment-issue-resolution"
     ]);
     expect(assessmentCenterTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentTypeCatalog.map((item) => item.type)).toEqual([
+      "Objective",
+      "Performance",
+      "Pre-assessment",
+      "Certification",
+      "Lab",
+      "External vendor assessment"
+    ]);
+    expect(assessmentTypeTraceEvidence.map((item) => item.trace)).toEqual(["REQ-087:assessment-type-catalog"]);
+    expect(assessmentTypeTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
     window.history.pushState({}, "", "/student/assessments");
     render(<App />);
@@ -1566,6 +1578,14 @@ describe("App", () => {
     expect(center.getByText("1 ready")).toBeInTheDocument();
     expect(center.getByText("2 submitted")).toBeInTheDocument();
     expect(center.getByText("1 issue")).toBeInTheDocument();
+    const typeCatalog = within(center.getByRole("region", { name: /REQ-087 assessment type catalog/i }));
+    expect(typeCatalog.getByRole("heading", { name: /assessment types/i })).toBeInTheDocument();
+    expect(typeCatalog.getByText("Objective")).toBeInTheDocument();
+    expect(typeCatalog.getByText("Performance")).toBeInTheDocument();
+    expect(typeCatalog.getByText("Pre-assessment")).toBeInTheDocument();
+    expect(typeCatalog.getByText("Certification")).toBeInTheDocument();
+    expect(typeCatalog.getByText("Lab")).toBeInTheDocument();
+    expect(typeCatalog.getByText("External vendor assessment")).toBeInTheDocument();
     expect(center.getByText("Linux Foundations")).toBeInTheDocument();
     expect(center.getByText(/Pre-assessment completed/)).toBeInTheDocument();
     expect(center.getByText("Cloud Architecture")).toBeInTheDocument();
@@ -1574,6 +1594,7 @@ describe("App", () => {
     expect(center.getByText("REQ-085:assessment-readiness-queue")).toBeInTheDocument();
     expect(center.getByText("REQ-085:submission-feedback-tracking")).toBeInTheDocument();
     expect(center.getByText("REQ-085:assessment-issue-resolution")).toBeInTheDocument();
+    expect(center.getByText("REQ-087:assessment-type-catalog")).toBeInTheDocument();
   });
 
   it("traces role-specific tools for human-supported staff workflows", async () => {

@@ -63,6 +63,8 @@ import {
   assessmentFacultyTeams,
   assessmentOperationsTeams,
   assessmentAttempts,
+  assessmentTypeCatalog,
+  assessmentTypeTraceEvidence,
   curriculumAuthorAssignments,
   curriculumDesignReviews,
   currentTermCourseSummaryTraceEvidence,
@@ -4369,6 +4371,26 @@ function AssessmentCenter({
           <p className="text-muted-foreground">Revision or access support</p>
         </div>
       </div>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-087 assessment type catalog">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Assessment types</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Students can identify each assessment by its required type before scheduling, submitting, or resolving issues.
+            </p>
+          </div>
+          <Badge tone="info">REQ-087</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {assessmentTypeCatalog.map((item) => (
+            <div className="rounded-md bg-muted/60 p-3" key={item.type}>
+              <p className="font-semibold">{item.type}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.studentMeaning}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.example}</p>
+            </div>
+          ))}
+        </div>
+      </section>
       <Tabs className="mt-4" defaultValue="ready">
         <TabsList aria-label="Assessment queues">
           <TabsTrigger value="ready">Ready</TabsTrigger>
@@ -4397,7 +4419,7 @@ function AssessmentCenter({
       <section className="rounded-md border border-border p-3" aria-label="REQ-085 assessment center trace evidence">
         <h3 className="font-bold">Requirement trace evidence</h3>
         <div className="mt-3 grid gap-3">
-          {assessmentCenterTraceEvidence.map((item) => (
+          {[...assessmentCenterTraceEvidence, ...assessmentTypeTraceEvidence].map((item) => (
             <div className="rounded-md bg-muted/60 p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

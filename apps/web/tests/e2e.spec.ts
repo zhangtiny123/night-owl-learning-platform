@@ -473,6 +473,13 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("1 ready");
   await expect(center).toContainText("2 submitted");
   await expect(center).toContainText("1 issue");
+  const typeCatalog = center.getByRole("region", { name: /REQ-087 assessment type catalog/i });
+  await expect(typeCatalog).toContainText("Objective");
+  await expect(typeCatalog).toContainText("Performance");
+  await expect(typeCatalog).toContainText("Pre-assessment");
+  await expect(typeCatalog).toContainText("Certification");
+  await expect(typeCatalog).toContainText("Lab");
+  await expect(typeCatalog).toContainText("External vendor assessment");
   await expect(center).toContainText("Linux Foundations");
   await expect(center).toContainText("Pre-assessment completed");
   await expect(center).toContainText("Cloud Architecture");
@@ -480,6 +487,7 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-085:assessment-readiness-queue");
   await expect(center).toContainText("REQ-085:submission-feedback-tracking");
   await expect(center).toContainText("REQ-085:assessment-issue-resolution");
+  await expect(center).toContainText("REQ-087:assessment-type-catalog");
 
   await center.getByRole("button", { name: /submit artifacts/i }).click();
   await expect(center).toContainText("implementation-evidence.zip");

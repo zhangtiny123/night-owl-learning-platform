@@ -20,6 +20,14 @@ export type AssessmentStatus =
   | "Passed"
   | "Revision Needed";
 
+export type AssessmentType =
+  | "Objective"
+  | "Performance"
+  | "Pre-assessment"
+  | "Certification"
+  | "Lab"
+  | "External vendor assessment";
+
 export type CoursePrerequisiteStatus = "Satisfied" | "In Progress" | "Blocked";
 
 export type AssessmentSubmissionStatus =
@@ -47,7 +55,7 @@ export type AssessmentSubmission = {
   studentName: string;
   courseId: string;
   course: string;
-  type: "Objective" | "Performance";
+  type: AssessmentType;
   status: AssessmentSubmissionStatus;
   eligibility: string;
   assignedEvaluator: string;
@@ -1229,6 +1237,43 @@ export const assessments = [
   }
 ];
 
+export const assessmentTypeCatalog: {
+  type: AssessmentType;
+  studentMeaning: string;
+  example: string;
+}[] = [
+  {
+    type: "Objective",
+    studentMeaning: "Scored knowledge check or exam used to demonstrate competency mastery.",
+    example: "Cloud Architecture objective assessment"
+  },
+  {
+    type: "Performance",
+    studentMeaning: "Submitted project, artifact, or rubric-based task reviewed by an evaluator.",
+    example: "Architecture design task"
+  },
+  {
+    type: "Pre-assessment",
+    studentMeaning: "Readiness check that helps confirm preparation before a required assessment.",
+    example: "Linux readiness pre-assessment"
+  },
+  {
+    type: "Certification",
+    studentMeaning: "Industry credential attempt or certification result required by the program.",
+    example: "Cloud practitioner certification"
+  },
+  {
+    type: "Lab",
+    studentMeaning: "Hands-on environment or practical exercise used as assessment evidence.",
+    example: "Resilient workload lab"
+  },
+  {
+    type: "External vendor assessment",
+    studentMeaning: "Assessment launched, scheduled, or scored through an approved vendor workflow.",
+    example: "Secure exam vendor appointment"
+  }
+];
+
 export const assessmentCenterTraceEvidence = [
   {
     capability: "Assessment readiness queue",
@@ -1244,6 +1289,14 @@ export const assessmentCenterTraceEvidence = [
     capability: "Assessment issue resolution",
     evidence: "Assessment Center separates assessment issues and revision needs so students can identify and resolve blocked assessment work.",
     trace: "REQ-085:assessment-issue-resolution"
+  }
+];
+
+export const assessmentTypeTraceEvidence = [
+  {
+    capability: "Assessment type visibility",
+    evidence: "Assessment Center displays the required assessment type catalog: objective, performance, pre-assessment, certification, lab, and external vendor assessment.",
+    trace: "REQ-087:assessment-type-catalog"
   }
 ];
 
