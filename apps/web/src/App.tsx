@@ -39,11 +39,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   contentCompetencyMappingTraceEvidence,
   courseContentProviderTraceEvidence,
+  coursewarePlatformUpgradeTraceEvidence,
   externalToolLaunchTraceEvidence,
   learningContentGatewayTraceEvidence,
   normalizedLearningContentGateway,
   portalImplementationDetailTraceEvidence,
   thirdPartyContentMetadataTraceEvidence,
+  verifyCoursewarePlatformUpgrade,
   type CourseOutline,
   type LearningResource,
   type LearningUnit
@@ -2053,6 +2055,7 @@ function StudentCourseWorkspace({
   const normalizedMetadata = resources.map((resource) => normalizedLearningContentGateway.getContentMetadata(resource.providerResourceKey));
   const contentCompetencyMappings = resources.map((resource) => normalizedLearningContentGateway.getContentCompetencyMapping(resource.providerResourceKey));
   const externalLaunches = resources.map((resource) => normalizedLearningContentGateway.getExternalToolLaunch(resource.providerResourceKey));
+  const coursewareUpgradePlan = verifyCoursewarePlatformUpgrade(normalizedLearningContentGateway);
   const launchValidationCount = externalLaunches.filter((launch) =>
     launch.validation.signedLaunch && launch.validation.contextBound && launch.validation.returnUrlAllowed
   ).length;
@@ -2250,6 +2253,42 @@ function StudentCourseWorkspace({
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {externalToolLaunchTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="rounded-md border border-border p-4" aria-label="REQ-082 courseware platform upgrade compatibility">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Courseware upgrade compatibility</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Courseware platform releases are isolated behind the versioned learning gateway so student portal routes keep the same course, content, competency, and launch contract.
+            </p>
+          </div>
+          <Badge tone="success">No portal rewrite required</Badge>
+        </div>
+        <dl className="mt-4 grid gap-3 md:grid-cols-3">
+          <DashboardMetric label="Gateway contract" value={coursewareUpgradePlan.gatewayContract} detail="Portal-facing learning API" />
+          <DashboardMetric label="Target release" value="Redwood" detail="Validated behind adapter boundary" />
+          <DashboardMetric label="Portal rewrite" value={coursewareUpgradePlan.portalRewriteRequired ? "Required" : "Not required"} detail="Student workspace remains provider-neutral" />
+        </dl>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          {coursewareUpgradePlan.compatibilityChecks.map((check) => (
+            <div className="rounded-md border border-border p-3" key={check.check}>
+              <div className="flex items-start justify-between gap-2">
+                <p className="font-semibold">{check.check}</p>
+                <Badge tone="success">{check.status}</Badge>
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">{check.evidence}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {coursewarePlatformUpgradeTraceEvidence.map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

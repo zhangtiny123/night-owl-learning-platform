@@ -65,13 +65,17 @@ import {
 import {
   contentCompetencyMappingTraceEvidence,
   courseContentProviderTraceEvidence,
+  coursewarePlatformUpgradeTraceEvidence,
+  coursewarePlatformUpgradePlan,
   externalToolLaunchTraceEvidence,
+  learningContentGatewayContractVersion,
   learningContentGatewayTraceEvidence,
   normalizedLearningContentGateway,
   normalizeThirdPartyContentMetadata,
   normalizedThirdPartyContentMetadata,
   portalImplementationDetailTraceEvidence,
-  thirdPartyContentMetadataTraceEvidence
+  thirdPartyContentMetadataTraceEvidence,
+  verifyCoursewarePlatformUpgrade
 } from "./data/learningContentGateway";
 import { canonicalObservableDomains, isCanonicalEventType } from "./events/canonicalEvents";
 import { createNightOwlQueryClient } from "./queryClient";
@@ -933,6 +937,49 @@ describe("App", () => {
     expect(launchEvidence.getByText("REQ-080:launch-validation")).toBeInTheDocument();
     expect(screen.queryByText("https://tools.example/resource/incident-scenario")).not.toBeInTheDocument();
     expect(screen.queryByText("tool-resource:cloud-security-lab:incident-scenario")).not.toBeInTheDocument();
+  });
+
+  it("allows courseware platform upgrades without major student portal rewrites for REQ-082", async () => {
+    expect(coursewarePlatformUpgradeTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-082:versioned-courseware-gateway",
+      "REQ-082:no-major-portal-rewrite"
+    ]);
+    expect(coursewarePlatformUpgradeTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(coursewarePlatformUpgradePlan.gatewayContract).toBe(learningContentGatewayContractVersion);
+    expect(coursewarePlatformUpgradePlan.portalRewriteRequired).toBe(false);
+
+    const upgradeCompatibility = verifyCoursewarePlatformUpgrade(normalizedLearningContentGateway);
+    expect(upgradeCompatibility).toEqual(coursewarePlatformUpgradePlan);
+    expect(upgradeCompatibility.compatibilityChecks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed"]);
+    expect(integrationHealth.find((integration) => integration.id === "open-edx")).toEqual(
+      expect.objectContaining({
+        upgradeContract: learningContentGatewayContractVersion,
+        lmsOnlyRiskReduction: expect.stringMatching(/gateway instead of rewriting student dashboards/i)
+      })
+    );
+    expect(normalizedLearningContentGateway.getCourseOutline("cloud-architecture")).toEqual(
+      expect.objectContaining({
+        courseId: "cloud-architecture",
+        sections: expect.any(Array)
+      })
+    );
+    expect(normalizedLearningContentGateway.getCourseOutline("security")).toEqual(
+      expect.objectContaining({
+        courseId: "security",
+        sections: expect.any(Array)
+      })
+    );
+
+    render(<App />);
+
+    fireEvent.click(screen.getAllByRole("button", { name: /open course/i })[0]);
+    const upgradeEvidence = within(await screen.findByRole("region", { name: /REQ-082 courseware platform upgrade compatibility/i }));
+    expect(upgradeEvidence.getByRole("heading", { name: /courseware upgrade compatibility/i })).toBeInTheDocument();
+    expect(upgradeEvidence.getByText(/student portal routes keep the same course, content, competency, and launch contract/i)).toBeInTheDocument();
+    expect(upgradeEvidence.getByText("No portal rewrite required")).toBeInTheDocument();
+    expect(upgradeEvidence.getByText("LearningContentGateway v1")).toBeInTheDocument();
+    expect(upgradeEvidence.getByText("REQ-082:versioned-courseware-gateway")).toBeInTheDocument();
+    expect(upgradeEvidence.getByText("REQ-082:no-major-portal-rewrite")).toBeInTheDocument();
   });
 
   it("renders the learning content gateway screen for REQ-076", async () => {

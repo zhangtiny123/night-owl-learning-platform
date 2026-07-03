@@ -1,4 +1,4 @@
-import type { CourseOutline } from "../data/learningContentGateway";
+import type { LearningContentGateway } from "../data/learningContentGateway";
 
 export type IntegrationDomain = "learning" | "tooling" | "assessment" | "proctoring" | "crm" | "sis" | "support";
 export type IntegrationStatus = "Healthy" | "Degraded" | "Mock adapter";
@@ -29,8 +29,10 @@ export type PlatformResilienceControl = {
 
 export type LearningLmsAdapter = {
   domain: "learning";
-  getCourseOutline: (courseId: string) => CourseOutline;
-};
+} & Pick<
+  LearningContentGateway,
+  "getCourseOutline" | "getContentMetadata" | "getContentCompetencyMapping" | "getExternalToolLaunch" | "listProviders"
+>;
 
 export type ThirdPartyToolAdapter = {
   domain: "tooling";
