@@ -107,8 +107,21 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             all(student["trace"] == "REQ-140:instructor-assigned-students" for student in response.json()["assigned_students"])
         )
         self.assertEqual(
+            [gap["competency_gap"] for gap in response.json()["competency_gap_readiness"]],
+            ["Document tradeoffs", "Troubleshoot shell workflows", "Apply least privilege"],
+        )
+        self.assertEqual(response.json()["competency_gap_readiness"][0]["assessment_readiness"], 62)
+        self.assertEqual(response.json()["competency_gap_readiness"][1]["readiness_status"], "Needs practice")
+        self.assertTrue(
+            all(gap["trace"] == "REQ-199:instructor-gap-readiness-dashboard" for gap in response.json()["competency_gap_readiness"])
+        )
+        self.assertEqual(
             [item["trace"] for item in response.json()["trace_evidence"]],
-            ["REQ-140:instructor-assigned-students", "REQ-140:course-domain-student-scope"],
+            [
+                "REQ-140:instructor-assigned-students",
+                "REQ-140:course-domain-student-scope",
+                "REQ-199:instructor-gap-readiness-dashboard",
+            ],
         )
 
     def test_support_workbench_exposes_student_support_and_assessment_operations_teams(self):

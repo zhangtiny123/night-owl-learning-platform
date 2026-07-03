@@ -359,6 +359,21 @@
       ]
     },
     {
+      "id": "REQ-199",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "instructor dashboard can show competency gaps and assessment readiness.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#instructorCompetencyGapReports",
+        "apps/web/src/data/mockPlatform.ts#instructorCompetencyGapReportTraceEvidence",
+        "apps/web/src/App.tsx#InstructorCompetencyGapReportsPanel",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "services/api/api/views.py#STAFF_WORKBENCHES.instructor.competency_gap_readiness",
+        "services/api/api/tests.py#StaffWorkbenchAuthorizationTests.test_instructor_workbench_exposes_course_and_domain_assignments"
+      ]
+    },
+    {
       "id": "REQ-116",
       "category": "workflow",
       "priority": "P1",

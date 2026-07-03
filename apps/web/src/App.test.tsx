@@ -3568,32 +3568,40 @@ describe("App", () => {
       "Apply least privilege"
     ]);
     expect(instructorCompetencyGapReports.every((report) => report.coachingReport.length > 0 && report.recommendedCoaching.length > 0)).toBe(true);
+    expect(instructorCompetencyGapReports.map((report) => report.assessmentReadiness)).toEqual([62, 71, 48]);
+    expect(instructorCompetencyGapReports.every((report) => report.readinessStatus.length > 0 && report.readinessSignal.length > 0)).toBe(true);
     expect(instructorCompetencyGapReportTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-142:instructor-competency-gap-report",
       "REQ-142:instructor-coaching-report-view",
-      "REQ-142:instructor-gap-coaching-action"
+      "REQ-142:instructor-gap-coaching-action",
+      "REQ-199:instructor-gap-readiness-dashboard"
     ]);
     expect(instructorCompetencyGapReportTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
     render(<App />);
 
     fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
-    const gapReports = within(await screen.findByRole("region", { name: /REQ-142 instructor competency gaps and coaching reports/i }));
-    expect(gapReports.getByRole("heading", { name: /competency gaps and coaching reports/i })).toBeInTheDocument();
+    const gapReports = within(await screen.findByRole("region", { name: /REQ-199 instructor competency gaps and assessment readiness/i }));
+    expect(gapReports.getByRole("heading", { name: /competency gaps and assessment readiness/i })).toBeInTheDocument();
     expect(gapReports.getByText("3 gaps in view")).toBeInTheDocument();
     expect(gapReports.getByText("Avery Johnson")).toBeInTheDocument();
     expect(gapReports.getByText("Document tradeoffs")).toBeInTheDocument();
     expect(gapReports.getByText("Cloud Architecture coaching report")).toBeInTheDocument();
     expect(gapReports.getByText(/Evaluator feedback identifies tradeoff documentation/i)).toBeInTheDocument();
     expect(gapReports.getByText(/Review data-tier failure modes/i)).toBeInTheDocument();
+    expect(gapReports.getByText("62% - Not ready")).toBeInTheDocument();
+    expect(gapReports.getByText("Revision artifact missing tradeoff rationale")).toBeInTheDocument();
     expect(gapReports.getByText("SUB-1042 coaching report")).toBeInTheDocument();
     expect(gapReports.getByText("Sam Rivera")).toBeInTheDocument();
     expect(gapReports.getByText("Linux objective readiness coaching report")).toBeInTheDocument();
+    expect(gapReports.getByText("71% - Needs practice")).toBeInTheDocument();
     expect(gapReports.getByText("Taylor Kim")).toBeInTheDocument();
     expect(gapReports.getByText("Cloud security prerequisite coaching report")).toBeInTheDocument();
+    expect(gapReports.getByText("48% - Blocked")).toBeInTheDocument();
     expect(gapReports.getAllByText("REQ-142:instructor-competency-gap-report").length).toBeGreaterThan(0);
     expect(gapReports.getByText("REQ-142:instructor-coaching-report-view")).toBeInTheDocument();
     expect(gapReports.getAllByText("REQ-142:instructor-gap-coaching-action").length).toBeGreaterThan(0);
+    expect(gapReports.getByText("REQ-199:instructor-gap-readiness-dashboard")).toBeInTheDocument();
   });
 
   it("lets instructors recommend study plans or resources and traces REQ-143", async () => {

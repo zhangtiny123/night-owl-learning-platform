@@ -3071,6 +3071,9 @@ export const instructorCompetencyGapReports = [
     course: "Cloud Architecture",
     competencyGap: "Document tradeoffs",
     gapStatus: "Needs coaching",
+    assessmentReadiness: 62,
+    readinessStatus: "Not ready",
+    readinessSignal: "Revision artifact missing tradeoff rationale",
     coachingReport: "Cloud Architecture coaching report",
     reportSummary: "Evaluator feedback identifies tradeoff documentation as the active competency gap before resubmission.",
     recommendedCoaching: "Review data-tier failure modes and connect each tradeoff to the architecture rubric.",
@@ -3082,6 +3085,9 @@ export const instructorCompetencyGapReports = [
     course: "Linux Foundations",
     competencyGap: "Troubleshoot shell workflows",
     gapStatus: "Needs outreach",
+    assessmentReadiness: 71,
+    readinessStatus: "Needs practice",
+    readinessSignal: "Failed objective attempt and low command-line lab activity",
     coachingReport: "Linux objective readiness coaching report",
     reportSummary: "Low lab activity and a failed attempt indicate command-line troubleshooting practice is needed before retake scheduling.",
     recommendedCoaching: "Assign the service configuration lab and schedule a troubleshooting review.",
@@ -3093,6 +3099,9 @@ export const instructorCompetencyGapReports = [
     course: "Managing Cloud Security",
     competencyGap: "Apply least privilege",
     gapStatus: "Blocked",
+    assessmentReadiness: 48,
+    readinessStatus: "Blocked",
+    readinessSignal: "Prerequisite evidence is incomplete",
     coachingReport: "Cloud security prerequisite coaching report",
     reportSummary: "Prerequisite evidence is pending for least-privilege competency coaching.",
     recommendedCoaching: "Validate prerequisite evidence and route unresolved blockers to assessment support.",
@@ -3116,6 +3125,11 @@ export const instructorCompetencyGapReportTraceEvidence = [
     capability: "Gap coaching actions",
     evidence: "Gap records include recommended coaching actions so instructors can move from gap visibility to student support.",
     trace: "REQ-142:instructor-gap-coaching-action"
+  },
+  {
+    capability: "Assessment readiness",
+    evidence: "Instructor dashboard combines each competency gap with assessment readiness percentage, readiness status, and the signal driving that readiness assessment.",
+    trace: "REQ-199:instructor-gap-readiness-dashboard"
   }
 ];
 

@@ -5222,13 +5222,13 @@ function InstructorStudentSupportActionsPanel() {
 
 function InstructorCompetencyGapReportsPanel() {
   return (
-    <Panel aria-label="REQ-142 instructor competency gaps and coaching reports">
+    <Panel aria-label="REQ-199 instructor competency gaps and assessment readiness">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="text-sm font-semibold text-primary">REQ-142</p>
-          <h2 className="text-xl font-bold">Competency gaps and coaching reports</h2>
+          <p className="text-sm font-semibold text-primary">REQ-199</p>
+          <h2 className="text-xl font-bold">Competency gaps and assessment readiness</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Instructors can review assigned learners' competency gaps alongside the coaching reports and recommended actions that guide targeted support.
+            Instructors can review assigned learners' competency gaps alongside assessment readiness, coaching reports, and recommended actions that guide targeted support.
           </p>
         </div>
         <Badge tone="warning">{instructorCompetencyGapReports.length} gaps in view</Badge>
@@ -5256,6 +5256,14 @@ function InstructorCompetencyGapReportsPanel() {
               <div>
                 <dt className="font-semibold">Recommended coaching</dt>
                 <dd className="text-muted-foreground">{report.recommendedCoaching}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Assessment readiness</dt>
+                <dd className="text-muted-foreground">{report.assessmentReadiness}% - {report.readinessStatus}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Readiness signal</dt>
+                <dd className="text-muted-foreground">{report.readinessSignal}</dd>
               </div>
               <div>
                 <dt className="font-semibold">Evidence source</dt>
