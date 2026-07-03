@@ -1,10 +1,37 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test("student dashboard has no critical accessibility violations", async ({ page }) => {
+const wcagAaTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+const coreStudentFlowRoutes = [
+  { name: "dashboard", path: "/" },
+  { name: "degree plan", path: "/student/degree-plan" },
+  { name: "course workspace", path: "/student/courses/linux-foundations" },
+  { name: "assessment center", path: "/student/assessments" },
+  { name: "coaching reports", path: "/student/coaching-reports" },
+  { name: "content gateway", path: "/student/content-gateway" }
+];
+
+for (const route of coreStudentFlowRoutes) {
+  test(`core student ${route.name} flow meets WCAG A/AA axe rules`, async ({ page }) => {
+    await page.goto(route.path);
+    const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+    expect(results.violations).toEqual([]);
+  });
+}
+
+test("student dashboard exposes REQ-213 WCAG 2.2 AA trace evidence", async ({ page }) => {
   await page.goto("/");
-  const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.filter((violation) => ["critical", "serious"].includes(violation.impact ?? ""))).toEqual([]);
+
+  const targetEvidence = page.getByRole("region", { name: /REQ-213 core student flow WCAG 2\.2 AA trace evidence/i });
+  await expect(targetEvidence).toBeVisible();
+  await expect(targetEvidence).toContainText("Dashboard and next action");
+  await expect(targetEvidence).toContainText("Degree plan and course workspace");
+  await expect(targetEvidence).toContainText("Assessment, coaching, and content discovery");
+  await expect(targetEvidence).toContainText("REQ-213:student-dashboard-wcag-aa");
+  await expect(targetEvidence).toContainText("REQ-213:student-course-plan-wcag-aa");
+  await expect(targetEvidence).toContainText("REQ-213:student-assessment-support-wcag-aa");
+  await expect(targetEvidence).toContainText("wcag22aa");
 });
 
 test("student dashboard exposes inclusive navigation and reduced-motion controls", async ({ page }) => {
@@ -23,6 +50,7 @@ test("student dashboard exposes inclusive navigation and reduced-motion controls
   await expect(accessibility).toContainText("REQ-212:non-color-status");
   await expect(accessibility).toContainText("REQ-212:reduced-motion");
   await expect(accessibility).toContainText("REQ-212:inclusive-support");
+  await expect(accessibility).toContainText("REQ-213:student-dashboard-wcag-aa");
   await expect(page.getByRole("navigation", { name: /role-aware navigation/i })).toBeVisible();
   await expect(page.getByRole("complementary", { name: /platform context/i })).toBeVisible();
 

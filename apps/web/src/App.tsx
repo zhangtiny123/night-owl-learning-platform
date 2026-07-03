@@ -139,6 +139,7 @@ import {
   competencyFirstProgressPolicy,
   contentEffectivenessMetrics,
   contentEffectivenessTraceEvidence,
+  coreStudentFlowWcagTraceEvidence,
   courseContentMappingVersions,
   courseContentMappingVersionTraceEvidence,
   courseVisibilityTraceEvidence,
@@ -1383,12 +1384,12 @@ function LearningContentGatewayScreen({ onNavigate }: { onNavigate: (path: strin
           </div>
           <Badge tone={supportNeededCourses > 0 ? "warning" : "success"}>{readyCourses} ready / {supportNeededCourses} support status</Badge>
         </div>
-        <dl className="mt-5 grid gap-3 md:grid-cols-3">
+        <div className="mt-5 grid gap-3 md:grid-cols-3">
           <DashboardMetric label="Gateway courses" value={`${gatewayCourses.length}`} detail="Current term content entries" />
           <DashboardMetric label="Learning resources" value={`${totalResources}`} detail="Readings, labs, videos, rubrics, and practice" />
           <DashboardMetric label="Content boundary" value="Provider-neutral" detail="LTI/deep links stay inside the gateway" />
           <DashboardMetric label="Tool support status" value={`${supportNeededCourses}`} detail="Courses with student-facing support guidance" />
-        </dl>
+        </div>
       </section>
 
       <section className="rounded-md border border-border p-4" aria-label="Gateway course materials">
@@ -1552,6 +1553,30 @@ function AccessibilityInclusiveDesignPanel() {
           </article>
         ))}
       </div>
+      <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-213 core student flow WCAG 2.2 AA trace evidence">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h3 className="font-bold">Core student flow WCAG 2.2 AA coverage</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Dashboard, degree-plan, course, assessment, coaching, and content-discovery paths are included in the browser accessibility target validation.
+            </p>
+          </div>
+          <Badge tone="success">WCAG 2.2 AA target</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-3">
+          {coreStudentFlowWcagTraceEvidence.map((item) => (
+            <article className="rounded-md border border-border p-3" key={item.trace}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <h4 className="font-semibold">{item.flow}</h4>
+                <Badge tone="info">{item.wcagTarget}</Badge>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.validation}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </article>
+          ))}
+        </div>
+      </section>
     </section>
   );
 }
@@ -3216,11 +3241,11 @@ function StudentCourseWorkspace({
           </div>
           <Badge tone="success">{normalizedMetadata.length} records normalized</Badge>
         </div>
-        <dl className="mt-4 grid gap-3 md:grid-cols-3">
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
           <DashboardMetric label="Metadata contract" value="Common format" detail="Provider fields mapped before gateway use" />
           <DashboardMetric label="Provider types" value={`${new Set(normalizedMetadata.map((metadata) => metadata.provider.type)).size}`} detail="LMS and learning-tool records share fields" />
           <DashboardMetric label="Tagged resources" value={`${normalizedMetadata.filter((metadata) => metadata.tags.length > 0).length}`} detail="Normalized tag arrays" />
-        </dl>
+        </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {thirdPartyContentMetadataTraceEvidence.map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>
@@ -3241,11 +3266,11 @@ function StudentCourseWorkspace({
           </div>
           <Badge tone="success">{contentCompetencyMappings.length} content items mapped</Badge>
         </div>
-        <dl className="mt-4 grid gap-3 md:grid-cols-3">
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
           <DashboardMetric label="Mapped content items" value={`${contentCompetencyMappings.length}`} detail="Every visible resource resolves competencies" />
           <DashboardMetric label="Competency links" value={`${contentCompetencyMappings.reduce((total, item) => total + item.competencies.length, 0)}`} detail="Many-to-many resource alignment" />
           <DashboardMetric label="Mapped competencies" value={`${new Set(contentCompetencyMappings.flatMap((item) => item.competencies)).size}`} detail="Unique competency labels on this course" />
-        </dl>
+        </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {contentCompetencyMappings.map((item) => (
             <div className="rounded-md border border-border p-3" key={item.contentId}>
@@ -3274,11 +3299,11 @@ function StudentCourseWorkspace({
           </div>
           <Badge tone="success">{launchValidationCount} launches validated</Badge>
         </div>
-        <dl className="mt-4 grid gap-3 md:grid-cols-3">
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
           <DashboardMetric label="Launch contract" value="LTI/deep link" detail="Provider-specific URLs stay behind the gateway" />
           <DashboardMetric label="Context binding" value="Learner course" detail="Course, resource, role, and return path are attached" />
           <DashboardMetric label="Validation controls" value={`${launchValidationCount}/${externalLaunches.length}`} detail="Signed, context-bound, return URL allowed" />
-        </dl>
+        </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {externalLaunches.map((launch) => (
             <div className="rounded-md border border-border p-3" key={launch.launchId}>
@@ -3366,11 +3391,11 @@ function StudentCourseWorkspace({
           </div>
           <Badge tone="success">No portal rewrite required</Badge>
         </div>
-        <dl className="mt-4 grid gap-3 md:grid-cols-3">
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
           <DashboardMetric label="Gateway contract" value={coursewareUpgradePlan.gatewayContract} detail="Portal-facing learning API" />
           <DashboardMetric label="Target release" value="Redwood" detail="Validated behind adapter boundary" />
           <DashboardMetric label="Portal rewrite" value={coursewareUpgradePlan.portalRewriteRequired ? "Required" : "Not required"} detail="Student workspace remains provider-neutral" />
-        </dl>
+        </div>
         <div className="mt-4 grid gap-3 md:grid-cols-3">
           {coursewareUpgradePlan.compatibilityChecks.map((check) => (
             <div className="rounded-md border border-border p-3" key={check.check}>
@@ -3823,13 +3848,13 @@ function CoachingReportsScreen({
           </div>
           <Badge tone={reports.length > 0 ? "success" : "neutral"}>{reports.length} available</Badge>
         </div>
-        <dl className="mt-5 grid gap-3 md:grid-cols-5">
+        <div className="mt-5 grid gap-3 md:grid-cols-5">
           <DashboardMetric label="Reports" value={`${reports.length}`} detail="Assessment feedback records" />
           <DashboardMetric label="Next steps" value={`${totalNextSteps}`} detail="Student-facing coaching actions" />
           <DashboardMetric label="Recommendations" value={`${totalRecommendations}`} detail="Learning, resource, support, and study actions" />
           <DashboardMetric label="Competency impact" value={`${demonstratedCompetencies}/${competencyEvidence.length}`} detail="Demonstrated from report evidence" />
           <DashboardMetric label="Improvement areas" value={`${improvementAreas.length}`} detail="Competencies needing work" />
-        </dl>
+        </div>
       </section>
 
       {selectedReport ? (

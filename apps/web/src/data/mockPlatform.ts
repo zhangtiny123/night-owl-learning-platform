@@ -5226,6 +5226,30 @@ export const accessibilityInclusiveDesignTraceEvidence = [
   }
 ];
 
+export const coreStudentFlowWcagTraceEvidence = [
+  {
+    flow: "Dashboard and next action",
+    wcagTarget: "WCAG 2.2 AA",
+    validation: "axe wcag2a, wcag2aa, wcag21a, wcag21aa, and wcag22aa browser scan",
+    evidence: "The default student dashboard exposes landmarks, headings, skip navigation, text status, visible focus, reduced-motion handling, and non-color progress cues.",
+    trace: "REQ-213:student-dashboard-wcag-aa"
+  },
+  {
+    flow: "Degree plan and course workspace",
+    wcagTarget: "WCAG 2.2 AA",
+    validation: "axe wcag2a, wcag2aa, wcag21a, wcag21aa, and wcag22aa browser scan",
+    evidence: "Degree-plan, blocker, course, learning-unit, and assessment-readiness flows use labeled regions, accessible buttons, semantic progress labels, and plain-language blocker guidance.",
+    trace: "REQ-213:student-course-plan-wcag-aa"
+  },
+  {
+    flow: "Assessment, coaching, and content discovery",
+    wcagTarget: "WCAG 2.2 AA",
+    validation: "axe wcag2a, wcag2aa, wcag21a, wcag21aa, and wcag22aa browser scan",
+    evidence: "Assessment center, coaching reports, search, and content gateway flows provide accessible form labels, status regions, tab names, result messaging, and restricted-content explanations.",
+    trace: "REQ-213:student-assessment-support-wcag-aa"
+  }
+];
+
 export const academicActionAuditEvidence = [
   {
     actionGroup: "Assessment submission and results",

@@ -65,6 +65,7 @@ import {
   competencyFirstProgressPolicy,
   contentEffectivenessMetrics,
   contentEffectivenessTraceEvidence,
+  coreStudentFlowWcagTraceEvidence,
   courseContentMappingVersions,
   courseContentMappingVersionTraceEvidence,
   courseVisibilityTraceEvidence,
@@ -2143,6 +2144,28 @@ describe("App", () => {
     expect(accessibility.getByText("REQ-212:inclusive-support")).toBeInTheDocument();
     expect(screen.getByRole("status", { name: /search telemetry status/i })).toBeInTheDocument();
     expect(screen.getAllByText(/accessibility resources/i).length).toBeGreaterThan(0);
+  });
+
+  it("traces WCAG 2.2 AA target validation for REQ-213 core student flows", () => {
+    expect(coreStudentFlowWcagTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-213:student-dashboard-wcag-aa",
+      "REQ-213:student-course-plan-wcag-aa",
+      "REQ-213:student-assessment-support-wcag-aa"
+    ]);
+    expect(coreStudentFlowWcagTraceEvidence.every((item) => (
+      item.wcagTarget === "WCAG 2.2 AA" &&
+      item.validation.includes("wcag22aa") &&
+      item.evidence.length > 0
+    ))).toBe(true);
+
+    render(<App />);
+
+    const wcagEvidence = within(screen.getByRole("region", { name: /REQ-213 core student flow WCAG 2\.2 AA trace evidence/i }));
+    expect(wcagEvidence.getByRole("heading", { name: /core student flow WCAG 2\.2 AA coverage/i })).toBeInTheDocument();
+    expect(wcagEvidence.getByText("REQ-213:student-dashboard-wcag-aa")).toBeInTheDocument();
+    expect(wcagEvidence.getByText("REQ-213:student-course-plan-wcag-aa")).toBeInTheDocument();
+    expect(wcagEvidence.getByText("REQ-213:student-assessment-support-wcag-aa")).toBeInTheDocument();
+    expect(wcagEvidence.getAllByText("WCAG 2.2 AA").length).toBeGreaterThanOrEqual(3);
   });
 
   it("renders staff filters, scoped context, and admin-only health and audit panels", async () => {
