@@ -58,6 +58,7 @@ import {
   academicOperationsAdministrators,
   academicActionAuditEvidence,
   apiFirstBackendApiEvidence,
+  assessmentCenterTraceEvidence,
   assessmentFacultyTeams,
   assessmentOperationsTeams,
   assessmentAttempts,
@@ -190,6 +191,7 @@ const roleNavigation: Record<Role, NavItem[]> = {
     { label: "Home", path: "/student", icon: Home, description: "Current term, next action, and progress" },
     { label: "Degree Plan", path: "/student/degree-plan", icon: GraduationCap, description: "Program requirements and blockers" },
     { label: "Courses", path: "/student/courses", icon: BookOpen, description: "Active learning and assessments" },
+    { label: "Assessments", path: "/student/assessments", icon: ClipboardCheck, description: "Readiness, submissions, feedback, and issues" },
     { label: "Content Gateway", path: "/student/content-gateway", icon: Library, description: "Learning materials across course sources" }
   ],
   mentor: [
@@ -706,6 +708,7 @@ function Workspace({
             onEmitLearningEvent={onEmitLearningEvent}
             onNavigate={onNavigate}
             onRequestAcceleration={onRequestAcceleration}
+            onSubmitAssessment={onSubmitAssessment}
             submissions={submissions}
           />
         ) : null}
@@ -717,7 +720,7 @@ function Workspace({
         {role === "admin" ? <AdminWorkspace /> : null}
       </section>
       <aside className="space-y-5" aria-label="Platform context">
-        {role === "student" ? <AssessmentCenter onSubmitAssessment={onSubmitAssessment} submissions={submissions} /> : null}
+        {role === "student" && currentPath !== "/student/assessments" ? <AssessmentCenter onSubmitAssessment={onSubmitAssessment} submissions={submissions} /> : null}
         {role === "admin" ? (
           <>
             <PlatformHealth />
@@ -740,6 +743,7 @@ function StudentWorkspace({
   onEmitLearningEvent,
   onNavigate,
   onRequestAcceleration,
+  onSubmitAssessment,
   submissions
 }: {
   accelerationRequests: string[];
@@ -747,6 +751,7 @@ function StudentWorkspace({
   onEmitLearningEvent: (input: LearningActivityEventInput) => void;
   onNavigate: (path: string) => void;
   onRequestAcceleration: (courseId: string) => void;
+  onSubmitAssessment: (submissionId: string) => void;
   submissions: AssessmentSubmission[];
 }) {
   const selectedCourseId = currentPath.match(/^\/student\/courses\/([^/]+)/)?.[1];
@@ -790,6 +795,10 @@ function StudentWorkspace({
         <SupportDirectory />
       </>
     );
+  }
+
+  if (currentPath === "/student/assessments") {
+    return <AssessmentCenter fullPage onSubmitAssessment={onSubmitAssessment} submissions={submissions} />;
   }
 
   if (currentPath === "/student/content-gateway") {
@@ -4286,17 +4295,45 @@ function StatusGrid() {
 }
 
 function AssessmentCenter({
+  fullPage = false,
   onSubmitAssessment,
   submissions
 }: {
+  fullPage?: boolean;
   onSubmitAssessment: (submissionId: string) => void;
   submissions: AssessmentSubmission[];
 }) {
   const activeSubmission = submissions[0];
+  const readyAssessments = assessments.filter((assessment) => assessment.status === "Eligible");
+  const submittedAssessments = assessments.filter((assessment) => ["Submitted", "In Review"].includes(assessment.status));
+  const issueCount = submissions.filter((submission) => submission.status === "Revision Needed").length + 1;
 
   return (
-    <Panel>
-      <h2 className="text-xl font-bold">Assessment center</h2>
+    <Panel aria-label="REQ-085 assessment center" className={fullPage ? "space-y-5" : undefined}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          {fullPage ? <p className="text-sm font-semibold text-primary">REQ-085</p> : null}
+          <h2 className="text-xl font-bold">Assessment center</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Track assessment readiness, submissions, evaluator feedback, and issue resolution from one student workflow.
+          </p>
+        </div>
+        <Badge tone="info">Student assessment route</Badge>
+      </div>
+      <div className="grid gap-3 text-sm sm:grid-cols-3">
+        <div className="rounded-md border border-border p-3">
+          <p className="font-semibold">{readyAssessments.length} ready</p>
+          <p className="text-muted-foreground">Eligible for scheduling</p>
+        </div>
+        <div className="rounded-md border border-border p-3">
+          <p className="font-semibold">{submittedAssessments.length} submitted</p>
+          <p className="text-muted-foreground">Submitted or in review</p>
+        </div>
+        <div className="rounded-md border border-border p-3">
+          <p className="font-semibold">{issueCount} issue</p>
+          <p className="text-muted-foreground">Revision or access support</p>
+        </div>
+      </div>
       <Tabs className="mt-4" defaultValue="ready">
         <TabsList aria-label="Assessment queues">
           <TabsTrigger value="ready">Ready</TabsTrigger>
@@ -4322,6 +4359,18 @@ function AssessmentCenter({
           </StatusState>
         </TabsContent>
       </Tabs>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-085 assessment center trace evidence">
+        <h3 className="font-bold">Requirement trace evidence</h3>
+        <div className="mt-3 grid gap-3">
+          {assessmentCenterTraceEvidence.map((item) => (
+            <div className="rounded-md bg-muted/60 p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
+          ))}
+        </div>
+      </section>
     </Panel>
   );
 }

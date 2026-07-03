@@ -7,6 +7,7 @@ import {
   auditEvents,
   academicActionAuditEvidence,
   apiFirstBackendApiEvidence,
+  assessmentCenterTraceEvidence,
   blockedSelfEnrollmentRequest,
   canonicalEvents,
   competencyGraphNodes,
@@ -1509,6 +1510,39 @@ describe("App", () => {
     expect((await screen.findAllByText(/assessment.result_received/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/assessment.coaching_report_available/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Completed/i).length).toBeGreaterThan(0);
+  });
+
+  it("renders the dedicated Assessment Center screen and traces REQ-085", () => {
+    expect(assessmentCenterTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-085:assessment-readiness-queue",
+      "REQ-085:submission-feedback-tracking",
+      "REQ-085:assessment-issue-resolution"
+    ]);
+    expect(assessmentCenterTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    window.history.pushState({}, "", "/student/assessments");
+    render(<App />);
+
+    expect(screen.getByRole("heading", { name: /^assessments$/i })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: /role-aware navigation/i })).toHaveTextContent(/Assessments/);
+    const centerElement = screen
+      .getAllByRole("region", { name: /REQ-085 assessment center/i })
+      .find((element) => element.getAttribute("aria-label") === "REQ-085 assessment center");
+    expect(centerElement).toBeDefined();
+    const center = within(centerElement as HTMLElement);
+    expect(center.getByRole("heading", { name: /assessment center/i })).toBeInTheDocument();
+    expect(center.getByText(/track assessment readiness, submissions, evaluator feedback, and issue resolution/i)).toBeInTheDocument();
+    expect(center.getByText("1 ready")).toBeInTheDocument();
+    expect(center.getByText("2 submitted")).toBeInTheDocument();
+    expect(center.getByText("1 issue")).toBeInTheDocument();
+    expect(center.getByText("Linux Foundations")).toBeInTheDocument();
+    expect(center.getByText(/Pre-assessment completed/)).toBeInTheDocument();
+    expect(center.getByText("Cloud Architecture")).toBeInTheDocument();
+    expect(center.getByText(/architecture-diagram\.pdf, tradeoff-analysis\.docx/i)).toBeInTheDocument();
+    expect(center.getByRole("region", { name: /REQ-085 assessment center trace evidence/i })).toBeInTheDocument();
+    expect(center.getByText("REQ-085:assessment-readiness-queue")).toBeInTheDocument();
+    expect(center.getByText("REQ-085:submission-feedback-tracking")).toBeInTheDocument();
+    expect(center.getByText("REQ-085:assessment-issue-resolution")).toBeInTheDocument();
   });
 
   it("traces role-specific tools for human-supported staff workflows", async () => {

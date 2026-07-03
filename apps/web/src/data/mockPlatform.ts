@@ -1217,6 +1217,24 @@ export const assessments = [
   }
 ];
 
+export const assessmentCenterTraceEvidence = [
+  {
+    capability: "Assessment readiness queue",
+    evidence: "Assessment Center lists eligible assessments with course, assessment type, eligibility basis, status, and scheduling action.",
+    trace: "REQ-085:assessment-readiness-queue"
+  },
+  {
+    capability: "Submission and feedback tracking",
+    evidence: "Assessment Center shows submitted assessment artifacts, audit trail events, evaluator status, and feedback access from the student workflow.",
+    trace: "REQ-085:submission-feedback-tracking"
+  },
+  {
+    capability: "Assessment issue resolution",
+    evidence: "Assessment Center separates assessment issues and revision needs so students can identify and resolve blocked assessment work.",
+    trace: "REQ-085:assessment-issue-resolution"
+  }
+];
+
 export const assessmentAttempts = [
   { course: "Cloud Architecture", attempt: "Performance assessment", status: "Submitted", submittedAt: "2026-07-02" },
   { course: "Linux Foundations", attempt: "Objective assessment", status: "Eligible", submittedAt: "Not scheduled" },

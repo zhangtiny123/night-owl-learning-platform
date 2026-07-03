@@ -451,6 +451,30 @@ test("student can use the learning content gateway", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeVisible();
 });
 
+test("student can use the dedicated Assessment Center screen", async ({ page }) => {
+  await page.goto("/student/assessments");
+
+  await expect(page.getByRole("heading", { name: /^assessments$/i })).toBeVisible();
+  const center = page.getByRole("region", { exact: true, name: "REQ-085 assessment center" });
+  await expect(center).toBeVisible();
+  await expect(center).toContainText("Assessment center");
+  await expect(center).toContainText("Track assessment readiness, submissions, evaluator feedback, and issue resolution");
+  await expect(center).toContainText("1 ready");
+  await expect(center).toContainText("2 submitted");
+  await expect(center).toContainText("1 issue");
+  await expect(center).toContainText("Linux Foundations");
+  await expect(center).toContainText("Pre-assessment completed");
+  await expect(center).toContainText("Cloud Architecture");
+  await expect(center).toContainText("architecture-diagram.pdf, tradeoff-analysis.docx");
+  await expect(center).toContainText("REQ-085:assessment-readiness-queue");
+  await expect(center).toContainText("REQ-085:submission-feedback-tracking");
+  await expect(center).toContainText("REQ-085:assessment-issue-resolution");
+
+  await center.getByRole("button", { name: /submit artifacts/i }).click();
+  await expect(center).toContainText("implementation-evidence.zip");
+  await expect(center).toContainText("competency.state_changed");
+});
+
 test("assessment submission and evaluator rubric finalization update audit trail", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /submit artifacts/i }).first().click();

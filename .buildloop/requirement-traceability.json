@@ -204,6 +204,19 @@
       ]
     },
     {
+      "id": "REQ-085",
+      "category": "screen",
+      "priority": "P1",
+      "statement": "Assessment Center",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#assessmentCenterTraceEvidence",
+        "apps/web/src/App.tsx#AssessmentCenter",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-553",
       "category": "validation",
       "priority": "P1",
