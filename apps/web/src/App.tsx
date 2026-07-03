@@ -170,6 +170,8 @@ import {
   competencyProgressTraceEvidence,
   competencyStateCatalog,
   competencyStateTraceEvidence,
+  completedCourses,
+  completedCoursesTraceEvidence,
   competencyGraphTraceEvidence,
   degreePlan,
   degreePlanTraceEvidence,
@@ -1449,6 +1451,7 @@ function StudentDashboard({
       <CurrentTermProgressCard />
       <TermTimelinePanel />
       <CourseSequencePanel onNavigate={onNavigate} />
+      <CompletedCoursesPanel onNavigate={onNavigate} />
       <CourseVisibilitySummary />
       <CurrentTermCourseSummary />
       <UpcomingStudentItems />
@@ -3575,6 +3578,72 @@ function CourseSequencePanel({ onNavigate }: { onNavigate: (path: string) => voi
       </ol>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {courseSequenceTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function CompletedCoursesPanel({ onNavigate }: { onNavigate: (path: string) => void }) {
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-242 completed courses">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="flex items-start gap-3">
+          <CheckCircle2 className="mt-1 shrink-0 text-success" size={20} aria-hidden="true" />
+          <div>
+            <p className="text-sm font-semibold text-primary">Completed courses</p>
+            <h2 className="mt-1 text-xl font-bold">Completed courses</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Courses already counted toward {student.program} completion with accepted evidence and competency-unit credit.
+            </p>
+          </div>
+        </div>
+        <Badge tone="success">{completedCourses.length} completed</Badge>
+      </div>
+      <div className="mt-4 grid gap-3 lg:grid-cols-2">
+        {completedCourses.map((course) => (
+          <article className="rounded-md border border-border p-4" key={course.courseId}>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <h3 className="font-bold">{course.course}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">Completed {formatTermDate(course.completedOn)}</p>
+              </div>
+              <Badge className="w-fit" tone="success">Completed</Badge>
+            </div>
+            <dl className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+              <div>
+                <dt className="font-semibold text-foreground">Competency units</dt>
+                <dd className="mt-1 text-muted-foreground">{course.credits} CUs</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Program contribution</dt>
+                <dd className="mt-1 text-muted-foreground">{course.programSharePercent}% of program</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Completion event</dt>
+                <dd className="mt-1 text-muted-foreground">{course.completionRecord}</dd>
+              </div>
+            </dl>
+            <p className="mt-3 text-sm text-foreground">{course.evidence}</p>
+            {courses.some((activeCourse) => activeCourse.id === course.courseId) ? (
+              <Button
+                className="mt-4"
+                onClick={() => onNavigate(`/student/courses/${course.courseId}`)}
+                variant="secondary"
+              >
+                <ArrowRight size={16} aria-hidden="true" />Open course record
+              </Button>
+            ) : null}
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {completedCoursesTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

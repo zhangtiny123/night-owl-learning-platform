@@ -90,6 +90,16 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(courseSequence).toContainText("Cloud Deployment and Operations");
   await expect(courseSequence.getByText("REQ-241:course-sequence", { exact: true })).toBeVisible();
   await expect(courseSequence.getByText("REQ-241:sequence-validation", { exact: true })).toBeVisible();
+  const completedCourses = page.getByRole("region", { name: /REQ-242 completed courses/i });
+  await expect(completedCourses).toBeVisible();
+  await expect(completedCourses).toContainText("Completed courses");
+  await expect(completedCourses).toContainText("Network and Security Foundations");
+  await expect(completedCourses).toContainText("Completed May 24, 2026");
+  await expect(completedCourses).toContainText("3 CUs");
+  await expect(completedCourses).toContainText("15% of program");
+  await expect(completedCourses).toContainText("degree_plan.course_completed");
+  await expect(completedCourses.getByText("REQ-242:completed-courses", { exact: true })).toBeVisible();
+  await expect(completedCourses.getByText("REQ-242:completion-evidence", { exact: true })).toBeVisible();
   const programProgress = page.getByRole("region", { name: /REQ-239 program progress summary/i });
   await expect(programProgress).toBeVisible();
   await expect(programProgress).toContainText("Program progress summary");

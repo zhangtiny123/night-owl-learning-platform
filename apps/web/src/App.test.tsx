@@ -71,6 +71,8 @@ import {
   competencyProgressTraceEvidence,
   competencyStateCatalog,
   competencyStateTraceEvidence,
+  completedCourses,
+  completedCoursesTraceEvidence,
   competencyFirstProgressPolicy,
   contentEffectivenessMetrics,
   contentEffectivenessTraceEvidence,
@@ -2396,6 +2398,33 @@ describe("App", () => {
     expect(sequence.getByText("REQ-241:sequence-validation")).toBeInTheDocument();
   });
 
+  it("renders completed courses trace evidence for REQ-242", () => {
+    expect(completedCourses.map((item) => item.course)).toEqual(["Network and Security Foundations"]);
+    expect(completedCourses[0]).toMatchObject({
+      completionRecord: "degree_plan.course_completed",
+      credits: 3,
+      programSharePercent: 15
+    });
+    expect(completedCoursesTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-242:completed-courses",
+      "REQ-242:completion-evidence"
+    ]);
+    expect(completedCoursesTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const completed = within(screen.getByRole("region", { name: /REQ-242 completed courses/i }));
+    expect(completed.getByRole("heading", { name: /^completed courses$/i })).toBeInTheDocument();
+    expect(completed.getByText("Network and Security Foundations")).toBeInTheDocument();
+    expect(completed.getByText("Completed May 24, 2026")).toBeInTheDocument();
+    expect(completed.getByText("3 CUs")).toBeInTheDocument();
+    expect(completed.getByText("15% of program")).toBeInTheDocument();
+    expect(completed.getByText("degree_plan.course_completed")).toBeInTheDocument();
+    expect(completed.getByText(/assessment result accepted and competency evidence recorded/i)).toBeInTheDocument();
+    expect(completed.getByText("REQ-242:completed-courses")).toBeInTheDocument();
+    expect(completed.getByText("REQ-242:completion-evidence")).toBeInTheDocument();
+  });
+
   it("renders active course cards trace evidence for REQ-234", () => {
     expect(activeCourseCardTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-234:active-course-cards",
@@ -2508,7 +2537,7 @@ describe("App", () => {
     expect(screen.getByRole("tab", { name: /ready/i })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: /submitted/i })).toBeEnabled();
     expect(screen.getByText(/degree_plan.course_added/i)).toBeInTheDocument();
-    expect(screen.getByText(/degree_plan.course_completed/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/degree_plan.course_completed/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/degree_plan.viewed/i)).toBeInTheDocument();
     expect(screen.getByText(/degree_plan.acceleration_requested/i)).toBeInTheDocument();
   });
