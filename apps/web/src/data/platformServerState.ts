@@ -437,6 +437,10 @@ export function validateMentorInteractionNote(input: MentorInteractionNoteInput)
   return { allowed: true, note: normalizedNote, trace: mentorInteractionNotePolicy.trace };
 }
 
+export function getStudentVisibleMentorInteractionNotes(notes: MentorInteractionNote[]): MentorInteractionNote[] {
+  return notes.filter((note) => note.visibility === "student_shared");
+}
+
 export function validateMentorFollowUpTask(input: MentorFollowUpTaskInput): MentorFollowUpTaskValidationResult {
   const errors: string[] = [];
   const normalizedTitle = input.title.trim().replace(/\s+/g, " ");

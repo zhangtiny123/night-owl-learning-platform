@@ -2546,6 +2546,27 @@ export const mentorInteractionNotes: MentorInteractionNote[] = [
     },
     createdAt: "2026-07-03 09:15 AM ET",
     trace: "REQ-134:mentor-interaction-notes"
+  },
+  {
+    id: "mentor-note-avery-002",
+    studentName: "Avery Johnson",
+    mentorName: "Morgan Lee",
+    interactionType: "Check-in",
+    note: "Confirmed the student can see the Cloud Architecture revision checkpoint and next coaching action.",
+    visibility: "student_shared",
+    privacy: {
+      classification: "student_support_record",
+      pii: "minimal",
+      restrictedContentExcluded: true,
+      accessScope: "student_and_assigned_mentor"
+    },
+    retention: {
+      policy: mentorInteractionNotePolicy.retentionPolicy,
+      retainUntil: mentorInteractionNotePolicy.retainUntil,
+      disposition: mentorInteractionNotePolicy.disposition
+    },
+    createdAt: "2026-07-03 10:20 AM ET",
+    trace: "REQ-134:mentor-interaction-notes"
   }
 ];
 
@@ -2564,6 +2585,19 @@ export const mentorInteractionNoteTraceEvidence = [
     capability: "Retention policy",
     evidence: "Saved mentor notes carry the mentor-interaction-note-retention-v1 policy, retain-until date, disposition, classification, and access scope.",
     trace: "REQ-134:retention-policy"
+  }
+];
+
+export const studentVisibleMentorNoteTraceEvidence = [
+  {
+    capability: "Student-visible mentor notes",
+    evidence: "Student dashboard renders only mentor interaction notes explicitly marked with student_shared visibility.",
+    trace: "REQ-137:student-visible-mentor-notes"
+  },
+  {
+    capability: "Mentor-only note shielding",
+    evidence: "Mentor-private and support-shared interaction notes remain available to authorized staff workflows but are excluded from student-facing note projections.",
+    trace: "REQ-137:mentor-only-note-shielding"
   }
 ];
 

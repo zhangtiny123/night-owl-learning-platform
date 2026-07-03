@@ -162,6 +162,7 @@ import {
   studentConfirmationNotificationTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
   studentDashboardTraceEvidence,
+  studentVisibleMentorNoteTraceEvidence,
   studentJourneyObservability,
   studentSupportTeams,
   supportCases,
@@ -180,6 +181,7 @@ import {
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
   finalizeAssessmentResult as finalizeAssessmentResultOnServer,
+  getStudentVisibleMentorInteractionNotes,
   getInitialPlatformServerState,
   optimisticallyRequestCourseAcceleration,
   platformServerStateQueryKey,
@@ -852,6 +854,7 @@ function Workspace({
           <StudentWorkspace
             accelerationRequests={requestedAccelerationCourseIds}
             currentPath={currentPath}
+            mentorInteractionNotes={getStudentVisibleMentorInteractionNotes(mentorInteractionNotes)}
             onEmitLearningEvent={onEmitLearningEvent}
             onNavigate={onNavigate}
             onRequestAcceleration={onRequestAcceleration}
@@ -910,6 +913,7 @@ function Workspace({
 function StudentWorkspace({
   accelerationRequests,
   currentPath,
+  mentorInteractionNotes,
   onEmitLearningEvent,
   onNavigate,
   onRequestAcceleration,
@@ -919,6 +923,7 @@ function StudentWorkspace({
 }: {
   accelerationRequests: string[];
   currentPath: string;
+  mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"];
   onEmitLearningEvent: (input: LearningActivityEventInput) => void;
   onNavigate: (path: string) => void;
   onRequestAcceleration: (courseId: string) => void;
@@ -992,6 +997,7 @@ function StudentWorkspace({
     <StudentDashboard
       onNavigate={onNavigate}
       onRequestAcceleration={onRequestAcceleration}
+      mentorInteractionNotes={mentorInteractionNotes}
       requestedAccelerationCourseIds={accelerationRequests}
       state={getDashboardState()}
     />
@@ -1001,11 +1007,13 @@ function StudentWorkspace({
 function StudentDashboard({
   onNavigate,
   onRequestAcceleration,
+  mentorInteractionNotes,
   requestedAccelerationCourseIds,
   state
 }: {
   onNavigate: (path: string) => void;
   onRequestAcceleration: (courseId: string) => void;
+  mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"];
   requestedAccelerationCourseIds: string[];
   state: DashboardState;
 }) {
@@ -1102,7 +1110,7 @@ function StudentDashboard({
       <StudentDashboardTraceEvidence />
       <SupportDirectory />
       <StudentSupportTeamPanel />
-      <StudentSignals />
+      <StudentSignals mentorInteractionNotes={mentorInteractionNotes} />
     </>
   );
 }
@@ -5249,7 +5257,7 @@ function CourseAndPlan({
   );
 }
 
-function StudentSignals() {
+function StudentSignals({ mentorInteractionNotes }: { mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"] }) {
   return (
     <section className="grid gap-5 lg:grid-cols-2" aria-label="Blockers messages and activity">
       <Panel>
@@ -5266,6 +5274,35 @@ function StudentSignals() {
               </div>
               <p className="mt-1 text-sm text-muted-foreground">{message.from} - {message.preview}</p>
             </article>
+          ))}
+        </div>
+      </Panel>
+      <Panel aria-label="REQ-137 student-visible mentor notes">
+        <div className="flex items-center gap-2">
+          <MessageSquare className="text-primary" size={20} aria-hidden="true" />
+          <h2 className="text-xl font-bold">Shared mentor notes</h2>
+        </div>
+        <div className="mt-4 space-y-3">
+          {mentorInteractionNotes.map((note) => (
+            <article className="rounded-md border border-border p-3" key={note.id}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="font-semibold">{note.interactionType}</p>
+                  <p className="text-sm text-muted-foreground">{note.mentorName} - {note.createdAt}</p>
+                </div>
+                <Badge tone="info">Student visible</Badge>
+              </div>
+              <p className="mt-2 text-sm">{note.note}</p>
+            </article>
+          ))}
+        </div>
+        <div className="mt-4 space-y-3 border-t border-border pt-4">
+          {studentVisibleMentorNoteTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
           ))}
         </div>
       </Panel>

@@ -92,6 +92,7 @@ import {
   studentConfirmationNotifications,
   studentConfirmationNotificationTraceEvidence,
   studentDashboardTraceEvidence,
+  studentVisibleMentorNoteTraceEvidence,
   studentJourneyObservability,
   submissionVersionTraceEvidence,
   urgentBlockerPriorityTraceEvidence,
@@ -103,6 +104,7 @@ import {
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
   finalizeAssessmentResult,
+  getStudentVisibleMentorInteractionNotes,
   getInitialPlatformServerState,
   addMentorFollowUpTask,
   addMentorInteractionNote,
@@ -2580,7 +2582,7 @@ describe("App", () => {
     expect(notes.getByText("REQ-134:mentor-interaction-notes")).toBeInTheDocument();
     expect(notes.getByText("REQ-134:privacy-guardrails")).toBeInTheDocument();
     expect(notes.getByText("REQ-134:retention-policy")).toBeInTheDocument();
-    expect(notes.getByText(/retain until 2033-07-03/i)).toBeInTheDocument();
+    expect(notes.getAllByText(/retain until 2033-07-03/i).length).toBeGreaterThan(0);
 
     fireEvent.change(notes.getByLabelText(/^student$/i), { target: { value: "Taylor Kim" } });
     fireEvent.change(notes.getByRole("combobox", { name: /^interaction$/i }), { target: { value: "Outreach" } });
@@ -2596,6 +2598,40 @@ describe("App", () => {
     fireEvent.click(notes.getByRole("button", { name: /save note/i }));
     expect(within(notes.getByRole("status")).getByText(/privacy validation/i)).toBeInTheDocument();
     expect(notes.getByText(/remove restricted personal/i)).toBeInTheDocument();
+  });
+
+  it("shows only explicitly student-visible mentor notes to students with REQ-137 trace evidence", async () => {
+    expect(studentVisibleMentorNoteTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-137:student-visible-mentor-notes",
+      "REQ-137:mentor-only-note-shielding"
+    ]);
+    expect(studentVisibleMentorNoteTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    const studentVisibleNotes = getStudentVisibleMentorInteractionNotes(mentorInteractionNotes);
+    expect(studentVisibleNotes).toHaveLength(1);
+    expect(studentVisibleNotes.every((note) => note.visibility === "student_shared")).toBe(true);
+    expect(studentVisibleNotes[0].note).toMatch(/Cloud Architecture revision checkpoint/i);
+    expect(studentVisibleNotes.some((note) => /clarifying data-tier failure modes/i.test(note.note))).toBe(false);
+
+    render(<App />);
+
+    const sharedNotes = within(await screen.findByRole("region", { name: /REQ-137 student-visible mentor notes/i }));
+    expect(sharedNotes.getByRole("heading", { name: /shared mentor notes/i })).toBeInTheDocument();
+    expect(sharedNotes.getByText(/Cloud Architecture revision checkpoint/i)).toBeInTheDocument();
+    expect(sharedNotes.getByText("Student visible")).toBeInTheDocument();
+    expect(sharedNotes.getByText("REQ-137:student-visible-mentor-notes")).toBeInTheDocument();
+    expect(sharedNotes.getByText("REQ-137:mentor-only-note-shielding")).toBeInTheDocument();
+    expect(screen.queryByText(/clarifying data-tier failure modes/i)).not.toBeInTheDocument();
+
+    const updatedState = await addMentorInteractionNote({
+      interactionType: "Support coordination",
+      note: "Coordinate with support team before sharing access-case details with the learner.",
+      retentionPolicy: mentorInteractionNotePolicy.retentionPolicy,
+      studentName: "Avery Johnson",
+      visibility: "support_shared"
+    });
+
+    expect(getStudentVisibleMentorInteractionNotes(updatedState.mentorInteractionNotes).map((note) => note.visibility)).toEqual(["student_shared"]);
   });
 
   it("validates and persists mentor follow-up tasks with REQ-135 trace evidence", async () => {

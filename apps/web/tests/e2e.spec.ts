@@ -128,6 +128,13 @@ test("student can reach course and assessment actions from the shell", async ({ 
   }
   await expect(page.getByRole("heading", { name: "Student support", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Student support teams", exact: true })).toBeVisible();
+  const sharedMentorNotes = page.getByRole("region", { name: /REQ-137 student-visible mentor notes/i });
+  await expect(sharedMentorNotes).toBeVisible();
+  await expect(sharedMentorNotes).toContainText("Cloud Architecture revision checkpoint");
+  await expect(sharedMentorNotes).toContainText("Student visible");
+  await expect(sharedMentorNotes.getByText("REQ-137:student-visible-mentor-notes", { exact: true })).toBeVisible();
+  await expect(sharedMentorNotes.getByText("REQ-137:mentor-only-note-shielding", { exact: true })).toBeVisible();
+  await expect(page.getByText(/clarifying data-tier failure modes/i)).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /workflow events/i })).toBeVisible();
 });
 
