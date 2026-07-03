@@ -708,6 +708,35 @@ describe("App", () => {
     expect(workspace.getByText(/dashboard and degree-plan course actions navigate into the selected course workspace/i)).toBeInTheDocument();
   });
 
+  it("emits learning events for course, unit, resource, and practice activity workflows for REQ-073", async () => {
+    expect(canonicalEvents.map((event) => event.event_type)).toEqual(expect.arrayContaining([
+      "course.opened",
+      "learning_unit.started",
+      "learning_unit.completed",
+      "resource.viewed",
+      "practice_activity.attempted"
+    ]));
+
+    render(<App />);
+
+    fireEvent.click(screen.getAllByRole("button", { name: /open course/i })[1]);
+    expect(await screen.findByRole("heading", { name: /course workspace: linux foundations/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /start unit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /complete unit/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: /view resource/i })[0]);
+    fireEvent.click(screen.getByRole("button", { name: /attempt practice/i }));
+
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    const eventStreamPanel = await screen.findByRole("heading", { name: /canonical event stream/i });
+    const eventStream = within(eventStreamPanel.closest("section")!);
+    expect(eventStream.getAllByText("course.opened").length).toBeGreaterThan(0);
+    expect(eventStream.getAllByText("learning_unit.started").length).toBeGreaterThan(0);
+    expect(eventStream.getAllByText("learning_unit.completed").length).toBeGreaterThan(0);
+    expect(eventStream.getAllByText("resource.viewed").length).toBeGreaterThan(0);
+    expect(eventStream.getAllByText("practice_activity.attempted").length).toBeGreaterThan(0);
+  });
+
   it("renders student dashboard loading, empty, error, and degraded analytics states", () => {
     window.history.pushState({}, "", "/?dashboardState=loading");
     const loading = render(<App />);

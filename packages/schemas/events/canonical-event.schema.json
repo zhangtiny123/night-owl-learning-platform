@@ -32,6 +32,7 @@
         "learning_unit.started",
         "learning_unit.completed",
         "resource.viewed",
+        "practice_activity.attempted",
         "assessment.eligibility_checked",
         "assessment.scheduled",
         "assessment.started",

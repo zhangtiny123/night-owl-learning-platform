@@ -35,8 +35,8 @@ import {
   WifiOff,
   X
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { openEdxLearningContentGateway, type CourseOutline } from "./data/learningContentGateway";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { openEdxLearningContentGateway, type CourseOutline, type LearningResource, type LearningUnit } from "./data/learningContentGateway";
 import {
   accelerationDecisionTraceEvidence,
   analyticsHealth,
@@ -137,9 +137,24 @@ import {
 } from "./data/platformServerState";
 import { createNightOwlQueryClient } from "./queryClient";
 import { Alert, Badge, Button, Panel, ProgressBar, Skeleton, StatusState, Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui";
-import { type AuditLogEvent, type CanonicalEvent } from "./events/canonicalEvents";
+import {
+  canonicalEventToAuditLog,
+  createCanonicalEvent,
+  type AuditLogEvent,
+  type CanonicalEvent,
+  type CanonicalEventType
+} from "./events/canonicalEvents";
 
 type Role = "student" | "mentor" | "instructor" | "author" | "evaluator" | "support" | "admin";
+type LearningActivityEventType = Extract<
+  CanonicalEventType,
+  "course.opened" | "learning_unit.started" | "learning_unit.completed" | "resource.viewed" | "practice_activity.attempted"
+>;
+type LearningActivityEventInput = {
+  eventType: LearningActivityEventType;
+  subjectId: string;
+  payload?: CanonicalEvent["payload"];
+};
 type NavItem = {
   label: string;
   path: string;
@@ -378,10 +393,45 @@ function AppWorkspace() {
   }, []);
 
   function navigate(path: string) {
+    const openedCourseId = path.match(/^\/student\/courses\/([^/]+)/)?.[1];
+    if (openedCourseId) {
+      const openedCourse = courses.find((course) => course.id === openedCourseId);
+      emitLearningEvent({
+        eventType: "course.opened",
+        subjectId: `course:${openedCourseId}`,
+        payload: {
+          course_code: openedCourse?.code ?? openedCourseId,
+          progress_percent: openedCourse?.progress ?? 0
+        }
+      });
+    }
     window.history.pushState({}, "", path);
     setCurrentPath(path);
     setMobileNavOpen(false);
   }
+
+  const emitLearningEvent = useCallback((input: LearningActivityEventInput) => {
+    const now = new Date().toISOString();
+    const event = createCanonicalEvent({
+      eventType: input.eventType,
+      actorId: "student:Avery",
+      subjectId: input.subjectId,
+      timestamp: now,
+      sourceService: "night-owl-web",
+      correlationId: `learning-ui-${Date.parse(now)}`,
+      payload: input.payload
+    });
+
+    queryClient.setQueryData<PlatformServerState>(platformServerStateQueryKey, (state) => {
+      const currentState = state ?? getInitialPlatformServerState();
+
+      return {
+        ...currentState,
+        auditEvents: [canonicalEventToAuditLog(event), ...currentState.auditEvents],
+        canonicalEvents: [event, ...currentState.canonicalEvents]
+      };
+    });
+  }, [queryClient]);
 
   function updateRole(role: Role) {
     navigate(defaultPathByRole[role]);
@@ -459,6 +509,7 @@ function AppWorkspace() {
                 onDecideAcceleration={decideAcceleration}
                 onFinalizeAssessment={finalizeAssessmentResult}
                 onNavigate={navigate}
+                onEmitLearningEvent={emitLearningEvent}
                 onRequestAcceleration={requestAcceleration}
                 onSubmitAssessment={submitAssessmentArtifacts}
                 role={activeRole}
@@ -606,6 +657,7 @@ function Workspace({
   currentPath,
   degreePlanChanges,
   onDecideAcceleration,
+  onEmitLearningEvent,
   onFinalizeAssessment,
   onNavigate,
   onRequestAcceleration,
@@ -620,6 +672,7 @@ function Workspace({
   currentPath: string;
   degreePlanChanges: DegreePlanChangeRecord[];
   onDecideAcceleration: (requestId: string, decision: AccelerationDecision) => void;
+  onEmitLearningEvent: (input: LearningActivityEventInput) => void;
   onFinalizeAssessment: (submissionId: string) => void;
   onNavigate: (path: string) => void;
   onRequestAcceleration: (courseId: string) => void;
@@ -635,6 +688,7 @@ function Workspace({
           <StudentWorkspace
             accelerationRequests={requestedAccelerationCourseIds}
             currentPath={currentPath}
+            onEmitLearningEvent={onEmitLearningEvent}
             onNavigate={onNavigate}
             onRequestAcceleration={onRequestAcceleration}
             submissions={submissions}
@@ -668,12 +722,14 @@ function Workspace({
 function StudentWorkspace({
   accelerationRequests,
   currentPath,
+  onEmitLearningEvent,
   onNavigate,
   onRequestAcceleration,
   submissions
 }: {
   accelerationRequests: string[];
   currentPath: string;
+  onEmitLearningEvent: (input: LearningActivityEventInput) => void;
   onNavigate: (path: string) => void;
   onRequestAcceleration: (courseId: string) => void;
   submissions: AssessmentSubmission[];
@@ -686,6 +742,7 @@ function StudentWorkspace({
       <StudentCourseWorkspace
         course={selectedCourse}
         outline={openEdxLearningContentGateway.getCourseOutline(selectedCourse.id)}
+        onEmitLearningEvent={onEmitLearningEvent}
         onNavigate={onNavigate}
         onRequestAcceleration={onRequestAcceleration}
         requestedAccelerationCourseIds={accelerationRequests}
@@ -1833,6 +1890,7 @@ function StudentDashboardTraceEvidence() {
 function StudentCourseWorkspace({
   course,
   outline,
+  onEmitLearningEvent,
   onNavigate,
   onRequestAcceleration,
   requestedAccelerationCourseIds,
@@ -1840,6 +1898,7 @@ function StudentCourseWorkspace({
 }: {
   course: (typeof courses)[number];
   outline: CourseOutline;
+  onEmitLearningEvent: (input: LearningActivityEventInput) => void;
   onNavigate: (path: string) => void;
   onRequestAcceleration: (courseId: string) => void;
   requestedAccelerationCourseIds: string[];
@@ -1849,6 +1908,44 @@ function StudentCourseWorkspace({
   const courseSubmissions = submissions.filter((submission) => submission.courseId === course.id);
   const accelerationRequested = requestedAccelerationCourseIds.includes(selfPacedAcceleration.readyCourseId);
   const programContribution = getCourseProgramContribution(course.id);
+  const emitUnitEvent = (
+    eventType: Extract<LearningActivityEventType, "learning_unit.started" | "learning_unit.completed">,
+    unit: LearningUnit,
+    sectionId: string
+  ) => {
+    onEmitLearningEvent({
+      eventType,
+      subjectId: `unit:${unit.id}`,
+      payload: {
+        course_id: course.id,
+        section_id: sectionId,
+        unit_title: unit.title
+      }
+    });
+  };
+  const emitResourceViewed = (resource: LearningResource, unit: LearningUnit) => {
+    onEmitLearningEvent({
+      eventType: "resource.viewed",
+      subjectId: `resource:${resource.id}`,
+      payload: {
+        course_id: course.id,
+        unit_id: unit.id,
+        resource_type: resource.type
+      }
+    });
+  };
+  const emitPracticeAttempted = (resource: LearningResource, unit: LearningUnit) => {
+    onEmitLearningEvent({
+      eventType: "practice_activity.attempted",
+      subjectId: `resource:${resource.id}`,
+      payload: {
+        course_id: course.id,
+        unit_id: unit.id,
+        resource_type: resource.type,
+        attempt_number: 1
+      }
+    });
+  };
 
   return (
     <>
@@ -2006,15 +2103,35 @@ function StudentCourseWorkspace({
                 <div className="mt-3 space-y-3">
                   {section.units.map((unit) => (
                     <div className="border-t border-border pt-3" key={unit.id}>
-                      <div className="flex items-center justify-between gap-3">
-                        <p className="text-sm font-semibold">{unit.title}</p>
-                        <Badge tone={completionTone(unit.completion)}>{formatCompletion(unit.completion)}</Badge>
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-semibold">{unit.title}</p>
+                          <Badge tone={completionTone(unit.completion)}>{formatCompletion(unit.completion)}</Badge>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <Button className="min-h-8 px-2 py-1 text-xs" onClick={() => emitUnitEvent("learning_unit.started", unit, section.id)} variant="ghost">
+                            <BookOpen size={14} aria-hidden="true" />Start unit
+                          </Button>
+                          <Button className="min-h-8 px-2 py-1 text-xs" onClick={() => emitUnitEvent("learning_unit.completed", unit, section.id)} variant="ghost">
+                            <CheckCircle2 size={14} aria-hidden="true" />Complete unit
+                          </Button>
+                        </div>
                       </div>
                       <ul className="mt-2 space-y-2">
                         {unit.resources.map((resource) => (
-                          <li className="flex items-center justify-between gap-3 text-sm" key={resource.id}>
+                          <li className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between" key={resource.id}>
                             <span className="flex items-center gap-2"><FileText size={16} aria-hidden="true" />{resource.title}</span>
-                            <Badge tone={completionTone(resource.completion)}>{resource.type}</Badge>
+                            <span className="flex flex-wrap items-center gap-2">
+                              <Badge tone={completionTone(resource.completion)}>{resource.type}</Badge>
+                              <Button className="min-h-8 px-2 py-1 text-xs" onClick={() => emitResourceViewed(resource, unit)} variant="ghost">
+                                <ExternalLink size={14} aria-hidden="true" />View resource
+                              </Button>
+                              {resource.type === "Practice" ? (
+                                <Button className="min-h-8 px-2 py-1 text-xs" onClick={() => emitPracticeAttempted(resource, unit)} variant="ghost">
+                                  <ListChecks size={14} aria-hidden="true" />Attempt practice
+                                </Button>
+                              ) : null}
+                            </span>
                           </li>
                         ))}
                       </ul>

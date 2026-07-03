@@ -2063,6 +2063,16 @@ export const canonicalEvents: CanonicalEvent[] = [
     correlationId: "seed-learning-001"
   }),
   createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000020",
+    eventType: "practice_activity.attempted",
+    actorId: "student:Avery",
+    subjectId: "resource:shell-practice",
+    timestamp: "2026-07-02T14:11:15Z",
+    sourceService: "open-edx-adapter",
+    correlationId: "seed-learning-002",
+    payload: { course_id: "linux-foundations", unit_id: "users-services", attempt_number: 1 }
+  }),
+  createCanonicalEvent({
     eventId: "00000000-0000-4000-8000-000000000007",
     eventType: "assessment.scheduled",
     actorId: "student:Avery",

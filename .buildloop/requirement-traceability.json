@@ -164,6 +164,21 @@
       ]
     },
     {
+      "id": "REQ-073",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "system emits learning events when user opens course, starts unit, completes unit, views resource, or attempts practice activity.",
+      "coverage": [
+        "apps/web/src/events/canonicalEvents.ts#canonicalEventTypes",
+        "packages/schemas/events/canonical-event.schema.json#/properties/event_type/enum",
+        "apps/web/src/data/mockPlatform.ts#canonicalEvents",
+        "apps/web/src/App.tsx#StudentCourseWorkspace",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-127",
       "category": "policy",
       "priority": "P1",

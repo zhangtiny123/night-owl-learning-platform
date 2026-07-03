@@ -352,6 +352,17 @@ test("student can open an active course from dashboard and degree plan", async (
   await page.getByRole("button", { name: /open linux foundations/i }).click();
   await expect(page).toHaveURL(/\/student\/courses\/linux-foundations$/);
   await expect(page.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeVisible();
+  await page.getByRole("button", { name: /start unit/i }).click();
+  await page.getByRole("button", { name: /complete unit/i }).click();
+  await page.getByRole("button", { name: /view resource/i }).first().click();
+  await page.getByRole("button", { name: /attempt practice/i }).click();
+  await page.getByRole("button", { name: /^admin$/i }).click();
+  const eventStream = page.getByRole("heading", { name: /canonical event stream/i }).locator("..");
+  await expect(eventStream).toContainText("course.opened");
+  await expect(eventStream).toContainText("learning_unit.started");
+  await expect(eventStream).toContainText("learning_unit.completed");
+  await expect(eventStream).toContainText("resource.viewed");
+  await expect(eventStream).toContainText("practice_activity.attempted");
 });
 
 test("assessment submission and evaluator rubric finalization update audit trail", async ({ page }) => {
