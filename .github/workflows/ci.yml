@@ -21,7 +21,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
-      - run: pnpm test:a11y
+      - name: Run automated accessibility checks (REQ-220)
+        run: pnpm test:a11y
       - run: pnpm test:e2e
       - run: pnpm build
 
