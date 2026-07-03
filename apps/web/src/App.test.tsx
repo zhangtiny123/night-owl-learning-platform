@@ -61,6 +61,8 @@ import {
   getCoreStudentDashboardState,
   humanSupportRoleTools,
   integrationHealth,
+  instructorAssignedStudents,
+  instructorAssignedStudentsTraceEvidence,
   instructorWorkbenchTraceEvidence,
   lastActivityResume,
   lastActivityResumeTraceEvidence,
@@ -1552,7 +1554,7 @@ describe("App", () => {
     expect(screen.getByText(/instructors are assigned to specific courses and instructional domains/i)).toBeInTheDocument();
     expect(screen.getByText(/dr\. elena park/i)).toBeInTheDocument();
     expect(screen.getByText(/cloud architecture, cloud deployment and operations/i)).toBeInTheDocument();
-    expect(screen.getByText(/linux administration/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/linux administration/i).length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: /assessment faculty teams/i })).toBeInTheDocument();
     expect(screen.getByText(/cloud assessment faculty/i)).toBeInTheDocument();
     expect(screen.getAllByText(/rubric calibration/i).length).toBeGreaterThan(0);
@@ -1569,10 +1571,11 @@ describe("App", () => {
     expect(facultyEvidence.getByText("REQ-066:detailed-evidence")).toBeInTheDocument();
     expect(facultyEvidence.getByText("REQ-066:attempts-rubric-results")).toBeInTheDocument();
     expect(facultyEvidence.getByText("REQ-066:historical-state-changes")).toBeInTheDocument();
-    expect(await screen.findByRole("heading", { name: /instructor learner filters/i })).toBeInTheDocument();
+    const learnerFilters = within(await screen.findByRole("region", { name: /instructor learner filters/i }));
+    expect(learnerFilters.getByRole("heading", { name: /instructor learner filters/i })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^assessment$/i), { target: { value: "Failed attempt" } });
-    expect(screen.getByText(/sam rivera/i)).toBeInTheDocument();
-    expect(screen.queryByText(/taylor kim/i)).not.toBeInTheDocument();
+    expect(learnerFilters.getByText(/sam rivera/i)).toBeInTheDocument();
+    expect(learnerFilters.queryByText(/taylor kim/i)).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /course-level metrics/i })).toBeInTheDocument();
     expect(screen.getAllByText(/common competency gap/i).length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: /access scope/i })).toBeInTheDocument();
@@ -2517,6 +2520,37 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /instructor learner filters/i })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /REQ-125 instructor authorized coaching reports/i })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /REQ-066 faculty evidence detail review/i })).toBeInTheDocument();
+  });
+
+  it("lets instructors view students assigned by course or instructional domain and traces REQ-140", async () => {
+    expect(instructorAssignedStudents.map((assignment) => assignment.student)).toEqual([
+      "Avery Johnson",
+      "Sam Rivera",
+      "Taylor Kim"
+    ]);
+    expect(instructorAssignedStudents.map((assignment) => assignment.assignmentBasis)).toEqual(
+      expect.arrayContaining(["Course section enrollment", "Instructional domain coverage"])
+    );
+    expect(instructorAssignedStudents.every((assignment) => assignment.course.length > 0 && assignment.instructionalDomain.length > 0)).toBe(true);
+    expect(instructorAssignedStudentsTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-140:instructor-assigned-students",
+      "REQ-140:course-domain-student-scope"
+    ]);
+    expect(instructorAssignedStudentsTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    const assignedStudents = within(await screen.findByRole("region", { name: /REQ-140 instructor assigned students/i }));
+    expect(assignedStudents.getByRole("heading", { name: /assigned students/i })).toBeInTheDocument();
+    expect(assignedStudents.getByText("Avery Johnson")).toBeInTheDocument();
+    expect(assignedStudents.getByText("Sam Rivera")).toBeInTheDocument();
+    expect(assignedStudents.getByText("Taylor Kim")).toBeInTheDocument();
+    expect(assignedStudents.getByText(/Course: Cloud Architecture/i)).toBeInTheDocument();
+    expect(assignedStudents.getByText(/Domain: Linux Administration/i)).toBeInTheDocument();
+    expect(assignedStudents.getByText(/Basis: Instructional domain coverage/i)).toBeInTheDocument();
+    expect(assignedStudents.getAllByText("REQ-140:instructor-assigned-students").length).toBeGreaterThan(0);
+    expect(assignedStudents.getByText("REQ-140:course-domain-student-scope")).toBeInTheDocument();
   });
 
   it("lets mentors view their assigned student roster and traces REQ-129", async () => {

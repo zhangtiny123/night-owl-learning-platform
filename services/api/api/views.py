@@ -194,6 +194,7 @@ STAFF_WORKBENCHES = {
         "scope": [
             "assigned_courses",
             "instructional_domains",
+            "assigned_students",
             "assessment_faculty_teams",
             "competency_readiness",
             "assessment_status",
@@ -220,6 +221,38 @@ STAFF_WORKBENCHES = {
                 "support_focus": "Security scenarios, prerequisite evidence, and least-privilege competency coaching",
             },
         ],
+        "assigned_students": [
+            {
+                "student": "Avery Johnson",
+                "course": "D338",
+                "course_title": "Cloud Architecture",
+                "instructional_domain": "Cloud Architecture",
+                "instructor": "Dr. Elena Park",
+                "assignment_basis": "course_section_enrollment",
+                "support_need": "Performance assessment artifacts and architecture tradeoffs",
+                "trace": "REQ-140:instructor-assigned-students",
+            },
+            {
+                "student": "Sam Rivera",
+                "course": "D281",
+                "course_title": "Linux Foundations",
+                "instructional_domain": "Linux Administration",
+                "instructor": "Prof. Nia Brooks",
+                "assignment_basis": "instructional_domain_coverage",
+                "support_need": "Objective assessment readiness and lab activity",
+                "trace": "REQ-140:instructor-assigned-students",
+            },
+            {
+                "student": "Taylor Kim",
+                "course": "D320",
+                "course_title": "Managing Cloud Security",
+                "instructional_domain": "Cloud Security",
+                "instructor": "Dr. Mateo Singh",
+                "assignment_basis": "course_section_enrollment",
+                "support_need": "Prerequisite evidence and least-privilege competency coaching",
+                "trace": "REQ-140:instructor-assigned-students",
+            },
+        ],
         "teams": [
             {
                 "name": "Cloud assessment faculty",
@@ -234,6 +267,18 @@ STAFF_WORKBENCHES = {
                 "assessment_types": ["objective"],
                 "responsibilities": ["item_quality_review", "readiness_policy_guidance", "retake_evidence_review"],
                 "coverage": ["D281"],
+            },
+        ],
+        "trace_evidence": [
+            {
+                "capability": "Instructor assigned student visibility",
+                "evidence": "Instructor staff workbench response lists students assigned through course sections or instructional domains with course, domain, instructor, assignment basis, and support need.",
+                "trace": "REQ-140:instructor-assigned-students",
+            },
+            {
+                "capability": "Course and domain assignment context",
+                "evidence": "Each assigned student row includes both course and instructional domain context so instructor visibility remains scoped to authorized instructional responsibility.",
+                "trace": "REQ-140:course-domain-student-scope",
             },
         ],
     },
@@ -447,6 +492,7 @@ class StaffWorkbenchView(views.APIView):
                 "filters": workbench["filters"],
                 "assignments": workbench.get("assignments", []),
                 "assigned_roster": workbench.get("assigned_roster", []),
+                "assigned_students": workbench.get("assigned_students", []),
                 "support_teams": workbench.get("support_teams", []),
                 "teams": workbench.get("teams", []),
                 "trace_evidence": workbench.get("trace_evidence", []),

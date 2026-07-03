@@ -125,6 +125,8 @@ import {
   getCourseProgramContribution,
   humanSupportRoleTools,
   getCoreStudentDashboardState,
+  instructorAssignedStudents,
+  instructorAssignedStudentsTraceEvidence,
   instructorCourseMetrics,
   instructorLearners,
   instructorSupportAssignments,
@@ -4157,6 +4159,43 @@ function InstructorWorkspace() {
         </div>
       </Panel>
       <RoleSpecificToolsPanel roles={["Instructor"]} />
+      <Panel aria-label="REQ-140 instructor assigned students">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">REQ-140</p>
+            <h2 className="text-xl font-bold">Assigned students</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Students appear when they are assigned through an instructor course section or instructional domain.</p>
+          </div>
+          <Badge tone="info">{instructorAssignedStudents.length} assigned students</Badge>
+        </div>
+        <div className="mt-4 divide-y divide-border">
+          {instructorAssignedStudents.map((assignment) => (
+            <div className="grid gap-3 py-4 lg:grid-cols-[1.1fr_1fr_1fr]" key={`${assignment.student}-${assignment.course}`}>
+              <div>
+                <p className="font-semibold">{assignment.student}</p>
+                <p className="text-sm text-muted-foreground">{assignment.supportNeed}</p>
+              </div>
+              <div className="text-sm">
+                <p>Course: {assignment.course}</p>
+                <p>Domain: {assignment.instructionalDomain}</p>
+              </div>
+              <div className="text-sm">
+                <p>Basis: {assignment.assignmentBasis}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{assignment.trace}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {instructorAssignedStudentsTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </Panel>
       <AuthorizedCoachingReportsPanel staffRole="instructor" />
       <AssessmentFacultyTeamPanel />
       <FacultyEvidenceDetailPanel />
@@ -4175,7 +4214,7 @@ function InstructorWorkspace() {
           ))}
         </div>
       </Panel>
-      <Panel>
+      <Panel aria-label="Instructor learner filters">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2 className="text-xl font-bold">Instructor learner filters</h2>

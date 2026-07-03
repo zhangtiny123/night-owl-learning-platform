@@ -92,6 +92,21 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("D338", response.json()["assignments"][0]["assigned_courses"])
         self.assertEqual(response.json()["teams"][0]["team_type"], "assessment_faculty")
         self.assertIn("rubric_calibration", response.json()["teams"][0]["responsibilities"])
+        self.assertIn("assigned_students", response.json()["scope"])
+        self.assertEqual(
+            [student["student"] for student in response.json()["assigned_students"]],
+            ["Avery Johnson", "Sam Rivera", "Taylor Kim"],
+        )
+        self.assertEqual(response.json()["assigned_students"][0]["course"], "D338")
+        self.assertEqual(response.json()["assigned_students"][1]["instructional_domain"], "Linux Administration")
+        self.assertEqual(response.json()["assigned_students"][1]["assignment_basis"], "instructional_domain_coverage")
+        self.assertTrue(
+            all(student["trace"] == "REQ-140:instructor-assigned-students" for student in response.json()["assigned_students"])
+        )
+        self.assertEqual(
+            [item["trace"] for item in response.json()["trace_evidence"]],
+            ["REQ-140:instructor-assigned-students", "REQ-140:course-domain-student-scope"],
+        )
 
     def test_support_workbench_exposes_student_support_and_assessment_operations_teams(self):
         response = self.client.get(reverse("staff-workbench", kwargs={"role": "support"}), headers={"X-Night-Owl-Role": "support"})

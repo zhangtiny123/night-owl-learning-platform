@@ -911,6 +911,13 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/filter learners/i)).toBeVisible();
   await expect(page.getByText(/dr\. elena park/i)).toBeVisible();
   await expect(page.getByText(/cloud architecture, cloud deployment and operations/i)).toBeVisible();
+  const assignedStudents = page.getByRole("region", { name: /REQ-140 instructor assigned students/i });
+  await expect(assignedStudents).toBeVisible();
+  await expect(assignedStudents.getByText(/avery johnson/i)).toBeVisible();
+  await expect(assignedStudents.getByText(/Course: Cloud Architecture/i)).toBeVisible();
+  await expect(assignedStudents.getByText(/Domain: Linux Administration/i)).toBeVisible();
+  await expect(assignedStudents.getByText(/Basis: Instructional domain coverage/i)).toBeVisible();
+  await expect(assignedStudents.getByText("REQ-140:instructor-assigned-students").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: /assessment faculty teams/i })).toBeVisible();
   await expect(page.getByText(/cloud assessment faculty/i)).toBeVisible();
   const instructorReports = page.getByRole("region", { name: /REQ-125 instructor authorized coaching reports/i });
@@ -930,9 +937,10 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(facultyEvidence.getByText("REQ-066:detailed-evidence", { exact: true })).toBeVisible();
   await expect(facultyEvidence.getByText("REQ-066:attempts-rubric-results", { exact: true })).toBeVisible();
   await expect(facultyEvidence.getByText("REQ-066:historical-state-changes", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /instructor learner filters/i })).toBeVisible();
+  const learnerFilters = page.getByRole("region", { name: /instructor learner filters/i });
+  await expect(learnerFilters.getByRole("heading", { name: /instructor learner filters/i })).toBeVisible();
   await page.getByLabel(/^Assessment$/).selectOption("Failed attempt");
-  await expect(page.getByText(/sam rivera/i)).toBeVisible();
+  await expect(learnerFilters.getByText(/sam rivera/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /course-level metrics/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /platform health/i })).toBeHidden();
 

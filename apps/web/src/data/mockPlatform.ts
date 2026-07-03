@@ -2828,6 +2828,49 @@ export const instructorLearners = [
   }
 ];
 
+export const instructorAssignedStudents = [
+  {
+    student: "Avery Johnson",
+    course: "Cloud Architecture",
+    instructionalDomain: "Cloud Architecture",
+    instructor: "Dr. Elena Park",
+    assignmentBasis: "Course section enrollment",
+    supportNeed: "Performance assessment artifacts and architecture tradeoffs",
+    trace: "REQ-140:instructor-assigned-students"
+  },
+  {
+    student: "Sam Rivera",
+    course: "Linux Foundations",
+    instructionalDomain: "Linux Administration",
+    instructor: "Prof. Nia Brooks",
+    assignmentBasis: "Instructional domain coverage",
+    supportNeed: "Objective assessment readiness and lab activity",
+    trace: "REQ-140:instructor-assigned-students"
+  },
+  {
+    student: "Taylor Kim",
+    course: "Managing Cloud Security",
+    instructionalDomain: "Cloud Security",
+    instructor: "Dr. Mateo Singh",
+    assignmentBasis: "Course section enrollment",
+    supportNeed: "Prerequisite evidence and least-privilege competency coaching",
+    trace: "REQ-140:instructor-assigned-students"
+  }
+];
+
+export const instructorAssignedStudentsTraceEvidence = [
+  {
+    capability: "Instructor assigned student visibility",
+    evidence: "Instructor workbench lists students assigned through a course section or instructional domain with the responsible instructor, assignment basis, and instructional support need.",
+    trace: "REQ-140:instructor-assigned-students"
+  },
+  {
+    capability: "Course and domain assignment context",
+    evidence: "Assigned student rows include both course and instructional domain so instructors can confirm why each learner is in their scoped view.",
+    trace: "REQ-140:course-domain-student-scope"
+  }
+];
+
 export const instructorSupportAssignments = [
   {
     instructor: "Dr. Elena Park",
