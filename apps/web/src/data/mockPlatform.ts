@@ -3658,6 +3658,72 @@ export const competencyDefinitionTraceEvidence = [
   }
 ];
 
+export type LearningUnitCompetencyMap = {
+  id: string;
+  course: string;
+  unitKey: string;
+  unitTitle: string;
+  owner: string;
+  status: "Mapped" | "Needs mapping";
+  competencyCodes: string[];
+  lastReviewed: string;
+  trace: "REQ-161:learning-unit-competency-map";
+};
+
+export const learningUnitCompetencyMaps: LearningUnitCompetencyMap[] = [
+  {
+    id: "unit-cloud-resilience",
+    course: "Cloud Architecture",
+    unitKey: "cloud-resilience",
+    unitTitle: "Fault domains and recovery objectives",
+    owner: "Riley Chen",
+    status: "Mapped",
+    competencyCodes: ["CLOUD-RES-001"],
+    lastReviewed: "July 1, 2026",
+    trace: "REQ-161:learning-unit-competency-map"
+  },
+  {
+    id: "unit-service-tradeoffs",
+    course: "Cloud Architecture",
+    unitKey: "service-tradeoffs",
+    unitTitle: "Cost, reliability, and operations tradeoffs",
+    owner: "Riley Chen",
+    status: "Needs mapping",
+    competencyCodes: [],
+    lastReviewed: "July 2, 2026",
+    trace: "REQ-161:learning-unit-competency-map"
+  },
+  {
+    id: "unit-linux-users",
+    course: "Linux Foundations",
+    unitKey: "linux-users",
+    unitTitle: "Users, groups, and permissions",
+    owner: "Dr. Hana Okafor",
+    status: "Mapped",
+    competencyCodes: ["LINUX-IAM-002"],
+    lastReviewed: "July 2, 2026",
+    trace: "REQ-161:learning-unit-competency-map"
+  }
+];
+
+export const learningUnitCompetencyMapTraceEvidence = [
+  {
+    capability: "Learning unit mapping catalog",
+    evidence: "Admin workspace lists learning units with course, owner, current competency codes, review status, and last-reviewed metadata.",
+    trace: "REQ-161:learning-unit-mapping-catalog"
+  },
+  {
+    capability: "Competency mapping controls",
+    evidence: "Admins can select a learning unit, choose one or more governed competency definitions, and save the updated unit-to-competency map.",
+    trace: "REQ-161:learning-unit-competency-map"
+  },
+  {
+    capability: "Mapping validation",
+    evidence: "The admin mapping workflow blocks saving a learning unit without at least one mapped competency.",
+    trace: "REQ-161:learning-unit-mapping-validation"
+  }
+];
+
 export const supportKnowledgeResults = [
   {
     title: "Cloud Architecture performance assessment guide",

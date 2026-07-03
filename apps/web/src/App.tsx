@@ -158,6 +158,9 @@ import {
   integrationHealth,
   lastActivityResume,
   lastActivityResumeTraceEvidence,
+  learningUnitCompetencyMaps,
+  learningUnitCompetencyMapTraceEvidence,
+  type LearningUnitCompetencyMap,
   mentorGuidance,
   mentorActionAuditLogTraceEvidence,
   mentorFollowUpTaskPolicy,
@@ -6206,6 +6209,174 @@ function CompetencyDefinitionAdminPanel() {
   );
 }
 
+function LearningUnitCompetencyMappingPanel() {
+  const [unitMaps, setUnitMaps] = useState<LearningUnitCompetencyMap[]>(learningUnitCompetencyMaps);
+  const [selectedUnitId, setSelectedUnitId] = useState(learningUnitCompetencyMaps[0]?.id ?? "");
+  const selectedUnit = unitMaps.find((unitMap) => unitMap.id === selectedUnitId) ?? unitMaps[0];
+  const [selectedCompetencyCodes, setSelectedCompetencyCodes] = useState<string[]>(selectedUnit?.competencyCodes ?? []);
+  const [mappingError, setMappingError] = useState("");
+  const mappedCount = unitMaps.filter((unitMap) => unitMap.competencyCodes.length > 0).length;
+
+  function selectUnit(unitId: string) {
+    const nextUnit = unitMaps.find((unitMap) => unitMap.id === unitId);
+    setSelectedUnitId(unitId);
+    setSelectedCompetencyCodes(nextUnit?.competencyCodes ?? []);
+    setMappingError("");
+  }
+
+  function toggleCompetency(competencyCode: string) {
+    setSelectedCompetencyCodes((currentCodes) => (
+      currentCodes.includes(competencyCode)
+        ? currentCodes.filter((code) => code !== competencyCode)
+        : [...currentCodes, competencyCode]
+    ));
+    setMappingError("");
+  }
+
+  function saveMapping() {
+    if (!selectedUnit) {
+      return;
+    }
+
+    if (selectedCompetencyCodes.length === 0) {
+      setMappingError("At least one competency must be mapped to the selected learning unit.");
+      return;
+    }
+
+    setUnitMaps((currentMaps) => currentMaps.map((unitMap) => (
+      unitMap.id === selectedUnit.id
+        ? {
+            ...unitMap,
+            competencyCodes: selectedCompetencyCodes,
+            lastReviewed: "July 3, 2026",
+            status: "Mapped"
+          }
+        : unitMap
+    )));
+    setMappingError("");
+  }
+
+  return (
+    <Panel aria-label="REQ-161 learning unit competency mapping admin">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">REQ-161</p>
+          <h2 className="mt-1 text-xl font-bold">Learning unit competency mapping</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Administrators map governed learning units to one or more competency definitions before content is cleared for learner delivery.
+          </p>
+        </div>
+        <Badge tone={mappedCount === unitMaps.length ? "success" : "warning"}>{mappedCount} of {unitMaps.length} units mapped</Badge>
+      </div>
+
+      <div className="mt-5 grid gap-4 md:grid-cols-3">
+        <DashboardMetric label="Learning units" value={`${unitMaps.length}`} detail="Admin-governed unit map" />
+        <DashboardMetric label="Mapped units" value={`${mappedCount}`} detail="Have at least one competency" />
+        <DashboardMetric label="Needs mapping" value={`${unitMaps.length - mappedCount}`} detail="Blocked from publishing" />
+      </div>
+
+      <div className="mt-5 grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
+        <section className="overflow-x-auto" aria-label="REQ-161 learning unit mapping catalog">
+          <table className="w-full min-w-[860px] text-left text-sm">
+            <thead className="border-b border-border text-muted-foreground">
+              <tr>
+                <th className="py-3 pr-4 font-semibold">Learning unit</th>
+                <th className="py-3 pr-4 font-semibold">Course</th>
+                <th className="py-3 pr-4 font-semibold">Mapped competencies</th>
+                <th className="py-3 pr-4 font-semibold">Owner</th>
+                <th className="py-3 pr-4 font-semibold">Status</th>
+                <th className="py-3 font-semibold">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {unitMaps.map((unitMap) => (
+                <tr key={unitMap.id}>
+                  <td className="py-3 pr-4">
+                    <p className="font-semibold">{unitMap.unitTitle}</p>
+                    <p className="text-muted-foreground">{unitMap.unitKey} - reviewed {unitMap.lastReviewed}</p>
+                    <Badge className="mt-2" tone="neutral">{unitMap.trace}</Badge>
+                  </td>
+                  <td className="py-3 pr-4">{unitMap.course}</td>
+                  <td className="py-3 pr-4">{unitMap.competencyCodes.length > 0 ? unitMap.competencyCodes.join(", ") : "No competencies mapped"}</td>
+                  <td className="py-3 pr-4 text-muted-foreground">{unitMap.owner}</td>
+                  <td className="py-3 pr-4"><Badge tone={statusTone(unitMap.status)}>{unitMap.status}</Badge></td>
+                  <td className="py-3">
+                    <Button onClick={() => selectUnit(unitMap.id)} type="button" variant="secondary">
+                      <Pencil size={16} aria-hidden="true" />Map
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="rounded-md border border-border p-4" aria-label="REQ-161 learning unit competency mapping form">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="font-semibold">Map competencies</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{selectedUnit?.unitTitle ?? "Select a learning unit"}</p>
+            </div>
+            {selectedUnit ? <Badge tone={statusTone(selectedUnit.status)}>{selectedUnit.status}</Badge> : null}
+          </div>
+
+          {mappingError ? <Alert className="mt-4" tone="danger">{mappingError}</Alert> : null}
+
+          <label className="mt-4 block text-sm font-semibold">
+            Learning unit
+            <select
+              aria-label="Learning unit"
+              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onChange={(event) => selectUnit(event.target.value)}
+              value={selectedUnit?.id ?? ""}
+            >
+              {unitMaps.map((unitMap) => (
+                <option key={unitMap.id} value={unitMap.id}>{unitMap.unitTitle}</option>
+              ))}
+            </select>
+          </label>
+
+          <fieldset className="mt-4 space-y-3">
+            <legend className="text-sm font-semibold">Competencies</legend>
+            {competencyDefinitions.map((definition) => {
+              const checkboxId = `unit-map-${definition.code}`;
+              return (
+                <div className="flex items-start gap-3 rounded-md border border-border p-3 text-sm" key={definition.code}>
+                  <input
+                    checked={selectedCompetencyCodes.includes(definition.code)}
+                    className="mt-1 size-4 rounded border-input"
+                    id={checkboxId}
+                    onChange={() => toggleCompetency(definition.code)}
+                    type="checkbox"
+                  />
+                  <label className="block" htmlFor={checkboxId}>
+                    <span className="block font-semibold">{definition.code} - {definition.title}</span>
+                    <span className="block text-muted-foreground">{definition.domain}</span>
+                  </label>
+                </div>
+              );
+            })}
+          </fieldset>
+
+          <Button className="mt-4 w-full" onClick={saveMapping} type="button">
+            <Save size={16} aria-hidden="true" />Save mapping
+          </Button>
+        </section>
+      </div>
+
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-161 trace evidence">
+        {learningUnitCompetencyMapTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
 function AdminWorkspace() {
   return (
     <>
@@ -6243,6 +6414,7 @@ function AdminWorkspace() {
       <AcademicOperationsAdministratorPanel />
       <CurriculumContentAdminPanel />
       <CompetencyDefinitionAdminPanel />
+      <LearningUnitCompetencyMappingPanel />
       <AcademicReviewPanel />
       <PlatformMaintenanceTeamPanel />
       <StudentSupportTeamPanel />

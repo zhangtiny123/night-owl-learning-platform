@@ -83,6 +83,8 @@ import {
   instructorWorkbenchTraceEvidence,
   lastActivityResume,
   lastActivityResumeTraceEvidence,
+  learningUnitCompetencyMaps,
+  learningUnitCompetencyMapTraceEvidence,
   mentorActionAuditLog,
   mentorActionAuditLogTraceEvidence,
   mentorInteractionNotePolicy,
@@ -1951,6 +1953,12 @@ describe("App", () => {
     expect(competencyAdmin.getByText("LINUX-IAM-002")).toBeInTheDocument();
     expect(competencyAdmin.getByText("REQ-160:competency-definition-create")).toBeInTheDocument();
     expect(competencyAdmin.getByText("REQ-160:competency-definition-edit")).toBeInTheDocument();
+    const unitMappingAdmin = within(screen.getByRole("region", { name: /REQ-161 learning unit competency mapping admin/i }));
+    expect(unitMappingAdmin.getByRole("heading", { name: /learning unit competency mapping/i })).toBeInTheDocument();
+    expect(unitMappingAdmin.getAllByText("Fault domains and recovery objectives").length).toBeGreaterThan(0);
+    expect(unitMappingAdmin.getAllByText("Cost, reliability, and operations tradeoffs").length).toBeGreaterThan(0);
+    expect(unitMappingAdmin.getAllByText("REQ-161:learning-unit-competency-map").length).toBeGreaterThan(0);
+    expect(unitMappingAdmin.getByText("REQ-161:learning-unit-mapping-validation")).toBeInTheDocument();
 
     fireEvent.click(competencyAdmin.getAllByRole("button", { name: /edit/i })[1]);
     const form = within(competencyAdmin.getByRole("region", { name: /REQ-160 competency definition form/i }));
@@ -1980,6 +1988,33 @@ describe("App", () => {
     fireEvent.click(form.getByRole("button", { name: /create definition/i }));
     expect(competencyAdmin.getByText("SEC-IAM-003")).toBeInTheDocument();
     expect(competencyAdmin.getByText("Apply least privilege policies")).toBeInTheDocument();
+  });
+
+  it("lets admins map learning units to competencies for REQ-161", async () => {
+    expect(learningUnitCompetencyMapTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-161:learning-unit-mapping-catalog",
+      "REQ-161:learning-unit-competency-map",
+      "REQ-161:learning-unit-mapping-validation"
+    ]);
+    expect(learningUnitCompetencyMaps.some((unitMap) => unitMap.status === "Needs mapping" && unitMap.competencyCodes.length === 0)).toBe(true);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    const unitMappingAdmin = within(await screen.findByRole("region", { name: /REQ-161 learning unit competency mapping admin/i }));
+    expect(unitMappingAdmin.queryByText("3 of 3 units mapped")).not.toBeInTheDocument();
+    expect(unitMappingAdmin.getByText("2 of 3 units mapped")).toBeInTheDocument();
+    expect(unitMappingAdmin.getByText("No competencies mapped")).toBeInTheDocument();
+
+    fireEvent.click(unitMappingAdmin.getAllByRole("button", { name: /map/i })[1]);
+    const form = within(unitMappingAdmin.getByRole("region", { name: /REQ-161 learning unit competency mapping form/i }));
+    fireEvent.click(form.getByRole("button", { name: /save mapping/i }));
+    expect(form.getByText(/at least one competency must be mapped/i)).toBeInTheDocument();
+
+    fireEvent.click(form.getByLabelText(/LINUX-IAM-002 - Manage users/i));
+    fireEvent.click(form.getByRole("button", { name: /save mapping/i }));
+    expect(unitMappingAdmin.getAllByText("LINUX-IAM-002").length).toBeGreaterThan(1);
+    expect(unitMappingAdmin.getByText("3 of 3 units mapped")).toBeInTheDocument();
+    expect(unitMappingAdmin.queryByText("No competencies mapped")).not.toBeInTheDocument();
   });
 
   it("defines faculty evidence detail traceability for REQ-066", () => {
