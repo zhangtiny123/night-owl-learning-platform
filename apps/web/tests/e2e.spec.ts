@@ -89,6 +89,8 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(searchDiscovery.getByText("REQ-186:resource-discovery-context", { exact: true })).toBeVisible();
   await expect(searchDiscovery.getByText("REQ-187:authorized-course-search", { exact: true })).toBeVisible();
   await expect(searchDiscovery.getByText("REQ-187:cross-catalog-search", { exact: true })).toBeVisible();
+  await expect(searchDiscovery.getByText("REQ-188:role-scoped-search-results", { exact: true })).toBeVisible();
+  await expect(searchDiscovery.getByText("REQ-188:staff-only-result-shielding", { exact: true })).toBeVisible();
   await searchDiscovery.getByRole("searchbox", { name: /search resources/i }).fill("D281");
   await expect(searchDiscovery).toContainText("Linux Foundations");
   await expect(searchDiscovery).toContainText("Authorized course");
@@ -98,6 +100,10 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await searchDiscovery.getByRole("searchbox", { name: /search resources/i }).fill("connectivity");
   await expect(searchDiscovery).toContainText("Linux lab connectivity checklist");
   await expect(searchDiscovery).toContainText("Support article");
+  await searchDiscovery.getByRole("searchbox", { name: /search resources/i }).fill("assessment escalation runbook");
+  await expect(searchDiscovery).not.toContainText("Assessment escalation runbook");
+  await expect(searchDiscovery).not.toContainText("Internal runbook");
+  await expect(searchDiscovery.getByRole("status", { name: /no resource search results/i })).toBeVisible();
   await searchDiscovery.getByRole("searchbox", { name: /search resources/i }).fill("unmatched topic");
   await expect(searchDiscovery.getByRole("status", { name: /no resource search results/i })).toBeVisible();
   await expect(searchDiscovery.getByText("REQ-186:no-match-guidance", { exact: true })).toBeVisible();

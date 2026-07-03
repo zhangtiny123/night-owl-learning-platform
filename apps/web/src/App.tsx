@@ -196,6 +196,7 @@ import {
   recommendedLearningUnits,
   recommendedLearningUnitsTraceEvidence,
   revisionResubmissionTraceEvidence,
+  roleBasedSearchAccessTraceEvidence,
   rubricDimensionScoringTraceEvidence,
   selfPacedAcceleration,
   selfEnrollmentPolicyTraceEvidence,
@@ -1803,10 +1804,36 @@ type SearchDiscoveryResult = {
   status: string;
   actionLabel: string;
   targetPath?: string;
+  allowedRoles: Role[];
   searchText: string;
 };
 
-function buildSearchDiscoveryResults(): SearchDiscoveryResult[] {
+const staffOnlySearchResults: SearchDiscoveryResult[] = [
+  {
+    id: "staff-runbook:assessment-escalation",
+    title: "Assessment escalation runbook",
+    category: "Support article",
+    type: "Internal runbook",
+    context: "Assessment operations - staff escalation",
+    detail: "Staff-only escalation routing for assessment access incidents",
+    status: "Restricted",
+    actionLabel: "Open staff runbook",
+    allowedRoles: ["support", "admin"],
+    searchText: [
+      "assessment escalation runbook",
+      "assessment operations",
+      "staff escalation",
+      "assessment access incidents",
+      "internal runbook"
+    ].join(" ").toLowerCase()
+  }
+];
+
+function searchResultIsAllowedForRole(result: SearchDiscoveryResult, role: Role) {
+  return result.allowedRoles.includes(role) || role === "admin";
+}
+
+function buildSearchDiscoveryResults(role: Role): SearchDiscoveryResult[] {
   const authorizedCourseResults = courses.map((course) => ({
     id: `course:${course.id}`,
     title: course.title,
@@ -1817,6 +1844,7 @@ function buildSearchDiscoveryResults(): SearchDiscoveryResult[] {
     status: course.status,
     actionLabel: "Open course workspace",
     targetPath: `/student/courses/${course.id}`,
+    allowedRoles: ["student"] as Role[],
     searchText: [
       course.title,
       course.code,
@@ -1850,6 +1878,7 @@ function buildSearchDiscoveryResults(): SearchDiscoveryResult[] {
             status,
             actionLabel: "Open resource course",
             targetPath: `/student/courses/${course.id}`,
+            allowedRoles: ["student"] as Role[],
             searchText: [
               resource.title,
               resource.type,
@@ -1875,6 +1904,7 @@ function buildSearchDiscoveryResults(): SearchDiscoveryResult[] {
     detail: `${result.competency} - ${result.assessmentType}`,
     status: "Available",
     actionLabel: "Open support article",
+    allowedRoles: ["student"] as Role[],
     searchText: [
       result.title,
       result.course,
@@ -1894,15 +1924,22 @@ function buildSearchDiscoveryResults(): SearchDiscoveryResult[] {
     detail: resource.detail,
     status: "Available",
     actionLabel: resource.channel,
+    allowedRoles: ["student"] as Role[],
     searchText: [resource.label, resource.detail, resource.channel, "support"].join(" ").toLowerCase()
   }));
 
-  return [...authorizedCourseResults, ...courseResourceResults, ...supportArticleResults, ...helpContentResults];
+  return [
+    ...authorizedCourseResults,
+    ...courseResourceResults,
+    ...supportArticleResults,
+    ...helpContentResults,
+    ...staffOnlySearchResults
+  ].filter((result) => searchResultIsAllowedForRole(result, role));
 }
 
 function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: string) => void }) {
   const [query, setQuery] = useState("architecture");
-  const discoveryResults = useMemo(() => buildSearchDiscoveryResults(), []);
+  const discoveryResults = useMemo(() => buildSearchDiscoveryResults("student"), []);
   const normalizedQuery = query.trim().toLowerCase();
   const visibleResults = normalizedQuery.length > 0
     ? discoveryResults.filter((result) => result.searchText.includes(normalizedQuery))
@@ -1913,7 +1950,7 @@ function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: strin
   const helpContentResultCount = discoveryResults.filter((result) => result.category === "Help content").length;
 
   return (
-    <section className="rounded-md border border-border p-4" aria-label="REQ-186 search and resource discovery; REQ-187 authorized content search">
+    <section className="rounded-md border border-border p-4" aria-label="REQ-186 search and resource discovery; REQ-187 authorized content search; REQ-188 role-based search access">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -1989,7 +2026,7 @@ function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: strin
         </Alert>
       )}
       <div className="mt-4 grid gap-3 md:grid-cols-3">
-        {[...searchResourceDiscoveryTraceEvidence, ...authorizedKnowledgeSearchTraceEvidence].map((item) => (
+        {[...searchResourceDiscoveryTraceEvidence, ...authorizedKnowledgeSearchTraceEvidence, ...roleBasedSearchAccessTraceEvidence].map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

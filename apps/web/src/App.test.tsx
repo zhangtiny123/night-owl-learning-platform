@@ -33,6 +33,7 @@ import {
   authorizedCoachingReportTraceEvidence,
   notificationDeliveryStatusTraceEvidence,
   revisionResubmissionTraceEvidence,
+  roleBasedSearchAccessTraceEvidence,
   structuredRubricScoringTraceEvidence,
   createStudentConfirmationNotification,
   getStudentNotificationDeliveries,
@@ -589,6 +590,26 @@ describe("App", () => {
     expect(searchDiscovery.getByText("REQ-187:authorized-course-search")).toBeInTheDocument();
     expect(searchDiscovery.getByText("REQ-187:cross-catalog-search")).toBeInTheDocument();
     expect(searchDiscovery.getByText("REQ-187:authorized-result-context")).toBeInTheDocument();
+  });
+
+  it("filters search results by role-based access control", () => {
+    expect(roleBasedSearchAccessTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-188:role-scoped-search-results",
+      "REQ-188:staff-only-result-shielding"
+    ]);
+
+    render(<App />);
+
+    const searchDiscovery = within(screen.getByRole("region", { name: /REQ-188 role-based search access/i }));
+    const searchBox = searchDiscovery.getByRole("searchbox", { name: /search resources/i });
+
+    expect(searchDiscovery.getByText("REQ-188:role-scoped-search-results")).toBeInTheDocument();
+    expect(searchDiscovery.getByText("REQ-188:staff-only-result-shielding")).toBeInTheDocument();
+
+    fireEvent.change(searchBox, { target: { value: "assessment escalation runbook" } });
+    expect(searchDiscovery.queryByText("Assessment escalation runbook")).not.toBeInTheDocument();
+    expect(searchDiscovery.queryByText("Internal runbook")).not.toBeInTheDocument();
+    expect(searchDiscovery.getByRole("status", { name: /no resource search results/i })).toBeInTheDocument();
   });
 
   it("supports self-paced acceleration requests for students who already know the material", async () => {

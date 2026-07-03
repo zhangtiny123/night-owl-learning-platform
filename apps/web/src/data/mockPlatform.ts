@@ -1482,6 +1482,19 @@ export const authorizedKnowledgeSearchTraceEvidence = [
   }
 ];
 
+export const roleBasedSearchAccessTraceEvidence = [
+  {
+    capability: "Role-scoped search results",
+    evidence: "Search candidates carry allowed roles and the student dashboard filters results to student-authorized courses, resources, support articles, and help content before display.",
+    trace: "REQ-188:role-scoped-search-results"
+  },
+  {
+    capability: "Staff-only result shielding",
+    evidence: "Operational knowledge candidates such as escalation runbooks remain searchable only to authorized staff roles and are excluded from student result counts and no-match handling.",
+    trace: "REQ-188:staff-only-result-shielding"
+  }
+];
+
 export const studentSupportTeams = [
   {
     name: "Student success support",
