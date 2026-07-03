@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 import {
   accelerationDecisionTraceEvidence,
+  activeCourseCardTraceEvidence,
   activeCourseAssessmentTraceEvidence,
   accessibilityInclusiveDesignTraceEvidence,
   accessiblePrimitiveTraceEvidence,
@@ -375,7 +376,7 @@ describe("App", () => {
     expect(personalizedDashboard.getByText(/REQ-045:role-program-context/i)).toBeInTheDocument();
     expect(personalizedDashboard.getByText(/REQ-045:term-course-status-targeting/i)).toBeInTheDocument();
     expect(personalizedDashboard.getByText(/REQ-045:assessment-state-targeting/i)).toBeInTheDocument();
-    expect(screen.getByText(/assessment: submitted/i)).toBeInTheDocument();
+    expect(screen.getAllByText("Submitted").length).toBeGreaterThan(0);
     const courseVisibility = within(screen.getByRole("region", { name: /REQ-051 course visibility summary/i }));
     expect(courseVisibility.getByRole("heading", { name: /course visibility summary/i })).toBeInTheDocument();
     expect(courseVisibility.getByText(/prerequisites, term assignments, course status, and assessment status are shown together/i)).toBeInTheDocument();
@@ -407,6 +408,19 @@ describe("App", () => {
     expect(currentTermProgressCard.getByText(/clear linux prerequisite evidence/i)).toBeInTheDocument();
     expect(currentTermProgressCard.getByText("REQ-232:current-term-progress-card")).toBeInTheDocument();
     expect(currentTermProgressCard.getByText("REQ-232:term-progress-focus")).toBeInTheDocument();
+    const activeCourseCards = within(screen.getByRole("region", { name: /REQ-234 active course cards/i }));
+    expect(activeCourseCards.getByRole("heading", { name: /active courses/i })).toBeInTheDocument();
+    expect(activeCourseCards.getByRole("article", { name: /cloud architecture active course card/i })).toBeInTheDocument();
+    expect(activeCourseCards.getByRole("article", { name: /linux foundations active course card/i })).toBeInTheDocument();
+    expect(activeCourseCards.queryByRole("article", { name: /managing cloud security active course card/i })).not.toBeInTheDocument();
+    expect(activeCourseCards.getAllByRole("button", { name: /open course/i })).toHaveLength(2);
+    expect(activeCourseCards.getAllByText("Last activity").length).toBeGreaterThan(0);
+    expect(activeCourseCards.getAllByText("Assessment").length).toBeGreaterThan(0);
+    expect(activeCourseCards.getAllByText("Next action").length).toBeGreaterThan(0);
+    expect(activeCourseCards.getByText("Review evaluator rubric")).toBeInTheDocument();
+    expect(activeCourseCards.getByText("Finish shell workflow lab")).toBeInTheDocument();
+    expect(activeCourseCards.getByText("REQ-234:active-course-cards")).toBeInTheDocument();
+    expect(activeCourseCards.getByText("REQ-234:actionable-active-course-scope")).toBeInTheDocument();
     const termSummary = within(screen.getByRole("region", { name: /REQ-040 current term course summary/i }));
     expect(termSummary.getByRole("heading", { name: /current term course summary/i })).toBeInTheDocument();
     expect(termSummary.getByText("Term start date")).toBeInTheDocument();
@@ -1976,7 +1990,7 @@ describe("App", () => {
 
     render(<App />);
 
-    const activeCourses = within(screen.getByRole("region", { name: /active courses/i }));
+    const activeCourses = within(screen.getByRole("region", { name: /REQ-234 active course cards/i }));
     fireEvent.click(activeCourses.getAllByRole("button", { name: /open course/i })[1]);
     expect(await screen.findByRole("heading", { name: /course workspace: linux foundations/i })).toBeInTheDocument();
 
@@ -2188,6 +2202,22 @@ describe("App", () => {
     expect(card.getByText(/current term progress card pairs numeric term progress/i)).toBeInTheDocument();
     expect(card.getByText("REQ-232:current-term-progress-card")).toBeInTheDocument();
     expect(card.getByText("REQ-232:term-progress-focus")).toBeInTheDocument();
+  });
+
+  it("renders active course cards trace evidence for REQ-234", () => {
+    expect(activeCourseCardTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-234:active-course-cards",
+      "REQ-234:actionable-active-course-scope"
+    ]);
+    expect(activeCourseCardTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const cards = within(screen.getByRole("region", { name: /REQ-234 active course cards/i }));
+    expect(cards.getByText(/student dashboard renders active current-term course cards/i)).toBeInTheDocument();
+    expect(cards.getByText(/active course cards include courses that are active or ready for assessment/i)).toBeInTheDocument();
+    expect(cards.getByText("REQ-234:active-course-cards")).toBeInTheDocument();
+    expect(cards.getByText("REQ-234:actionable-active-course-scope")).toBeInTheDocument();
   });
 
   it("traces upcoming appointments, mentor meetings, and support tasks for REQ-043", () => {

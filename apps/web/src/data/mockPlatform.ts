@@ -630,6 +630,19 @@ export const nextBestActionCardTraceEvidence = [
   }
 ];
 
+export const activeCourseCardTraceEvidence = [
+  {
+    capability: "Active course cards",
+    evidence: "Student dashboard renders active current-term course cards with course identity, status, mastery progress, assessment readiness, last activity, and a direct course-workspace action.",
+    trace: "REQ-234:active-course-cards"
+  },
+  {
+    capability: "Actionable active course scope",
+    evidence: "Active course cards include courses that are active or ready for assessment, while blocked courses remain visible in blocker, course visibility, and degree-plan surfaces.",
+    trace: "REQ-234:actionable-active-course-scope"
+  }
+];
+
 export const dashboardScreenTraceEvidence = [
   {
     capability: "Primary dashboard screen",

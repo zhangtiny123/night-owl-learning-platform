@@ -57,6 +57,7 @@ import {
 } from "./data/learningContentGateway";
 import {
   accelerationDecisionTraceEvidence,
+  activeCourseCardTraceEvidence,
   activeCourseAssessmentTraceEvidence,
   accessibilityInclusiveDesignTraceEvidence,
   accessiblePrimitiveTraceEvidence,
@@ -9067,17 +9068,21 @@ function CourseAndPlan({
 }) {
   const planStatuses = ["Completed", "Active", "Planned", "Blocked", "Remaining"];
   const accelerationRequested = requestedAccelerationCourseIds.includes(selfPacedAcceleration.readyCourseId);
+  const activeCourseCards = courses.filter((course) => ["Active", "Ready for Assessment"].includes(course.status));
 
   return (
     <>
-      <section className="space-y-3" aria-labelledby="active-courses-heading">
+      <section className="space-y-3 rounded-md border border-border p-4" aria-label="REQ-234 active course cards">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold" id="active-courses-heading">Active courses</h2>
-          <Button variant="ghost">View all</Button>
+          <div>
+            <p className="text-sm font-semibold text-primary">Current term</p>
+            <h2 className="text-xl font-bold" id="active-courses-heading">Active courses</h2>
+          </div>
+          <Button onClick={() => onNavigate?.("/student/degree-plan")} variant="ghost">View all</Button>
         </div>
         <div className="grid gap-4 lg:grid-cols-3">
-          {courses.map((course) => (
-            <Panel key={course.id} className="space-y-4">
+          {activeCourseCards.map((course) => (
+            <article key={course.id} className="space-y-4 rounded-md border border-border bg-card p-4 shadow-soft" aria-label={`${course.title} active course card`}>
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-sm font-semibold text-muted-foreground">{course.code}</p>
@@ -9087,19 +9092,37 @@ function CourseAndPlan({
               </div>
               <ProgressBar value={course.progress} label={`${course.title} mastery progress`} />
               <ProgressBar value={course.readiness} label={`${course.title} assessment readiness`} />
-              <div className="space-y-1 text-sm text-muted-foreground">
-                <p>{course.lastActivity}</p>
-                <p>Assessment: {course.assessmentStatus}</p>
-              </div>
+              <dl className="grid gap-2 text-sm">
+                <div className="grid gap-1 rounded-md border border-border p-3 sm:grid-cols-[120px_minmax(0,1fr)]">
+                  <dt className="text-muted-foreground">Last activity</dt>
+                  <dd className="font-semibold">{course.lastActivity}</dd>
+                </div>
+                <div className="grid gap-1 rounded-md border border-border p-3 sm:grid-cols-[120px_minmax(0,1fr)]">
+                  <dt className="text-muted-foreground">Assessment</dt>
+                  <dd><Badge tone={statusTone(course.assessmentStatus)}>{course.assessmentStatus}</Badge></dd>
+                </div>
+                <div className="grid gap-1 rounded-md border border-border p-3 sm:grid-cols-[120px_minmax(0,1fr)]">
+                  <dt className="text-muted-foreground">Next action</dt>
+                  <dd className="font-semibold">{course.nextActions[0]}</dd>
+                </div>
+              </dl>
               <Button
                 className="w-full"
-                disabled={course.status === "Blocked"}
                 onClick={() => onNavigate?.(`/student/courses/${course.id}`)}
                 variant="secondary"
               >
                 <BookOpen size={16} aria-hidden="true" />Open course
               </Button>
-            </Panel>
+            </article>
+          ))}
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          {activeCourseCardTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
           ))}
         </div>
       </section>
