@@ -37,7 +37,10 @@ import {
   roleBasedSearchAccessTraceEvidence,
   structuredRubricScoringTraceEvidence,
   createStudentConfirmationNotification,
+  excludeRestrictedAssessmentContent,
   getStudentNotificationDeliveries,
+  restrictedAssessmentContentExclusion,
+  restrictedAssessmentContentTraceEvidence,
   sensitiveAssessmentNotificationFields,
   validateAssessmentAccess,
   blockedSelfEnrollmentRequest,
@@ -2899,6 +2902,55 @@ describe("App", () => {
       "REQ-184:sensitive-assessment-notification-guard"
     ]);
     expect(assessmentNotificationSecurityTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(excludeRestrictedAssessmentContent([
+      {
+        id: "visible-unit-test",
+        courseId: "cloud-architecture",
+        course: "Cloud Architecture",
+        type: "Performance",
+        status: "Eligible",
+        eligibilityStatus: "Eligible",
+        eligibility: "Artifacts ready",
+        missingPrerequisites: [],
+        action: "View",
+        contentRestriction: "displayable"
+      },
+      {
+        id: "restricted-unit-test",
+        courseId: "cloud-architecture",
+        course: "Secure item bank answer key",
+        type: "Objective",
+        status: "Eligible",
+        eligibilityStatus: "Eligible",
+        eligibility: "Restricted assessment content",
+        missingPrerequisites: [],
+        action: "Excluded",
+        contentRestriction: "restricted_assessment_content",
+        restrictedContentLabels: ["answer key"]
+      }
+    ])).toEqual([
+      {
+        id: "visible-unit-test",
+        courseId: "cloud-architecture",
+        course: "Cloud Architecture",
+        type: "Performance",
+        status: "Eligible",
+        eligibilityStatus: "Eligible",
+        eligibility: "Artifacts ready",
+        missingPrerequisites: [],
+        action: "View"
+      }
+    ]);
+    expect(restrictedAssessmentContentExclusion).toMatchObject({
+      sourceRecordCount: 5,
+      visibleRecordCount: 4,
+      excludedRecordCount: 1,
+      trace: "REQ-191:restricted-assessment-content-excluded"
+    });
+    expect(restrictedAssessmentContentTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-191:restricted-assessment-content-excluded"
+    ]);
+    expect(restrictedAssessmentContentTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(notificationDeliveryStatusTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-185:delivery-status-failure-reason"
     ]);
@@ -3109,6 +3161,15 @@ describe("App", () => {
     expect(outcomeSignals.getByText(/pre-assessment outcomes guide scheduling and preparation/i)).toBeInTheDocument();
     expect(outcomeSignals.getByText(/practice activity can support readiness and recommendations/i)).toBeInTheDocument();
     expect(outcomeSignals.getAllByText("REQ-124:official-result-readiness-distinction").length).toBe(4);
+    const restrictedContent = within(center.getByRole("region", { name: /REQ-191 restricted assessment content exclusion/i }));
+    expect(restrictedContent.getByRole("heading", { name: /restricted content exclusion/i })).toBeInTheDocument();
+    expect(restrictedContent.getByText(/excluding restricted assessment content/i)).toBeInTheDocument();
+    expect(restrictedContent.getByText("Source records")).toBeInTheDocument();
+    expect(restrictedContent.getByText("Visible records")).toBeInTheDocument();
+    expect(restrictedContent.getByText("Excluded records")).toBeInTheDocument();
+    expect(restrictedContent.getByText("REQ-191:restricted-assessment-content-excluded")).toBeInTheDocument();
+    expect(center.queryByText(/secure item bank/i)).not.toBeInTheDocument();
+    expect(center.queryByText(/answer key/i)).not.toBeInTheDocument();
     expect(center.getAllByText("Linux Foundations").length).toBeGreaterThan(0);
     expect(center.getByText(/Pre-assessment completed/)).toBeInTheDocument();
     const scheduling = within(center.getByRole("region", { name: /REQ-089 objective assessment scheduling/i }));
@@ -3257,6 +3318,7 @@ describe("App", () => {
     expect(center.getByText("REQ-085:assessment-issue-resolution")).toBeInTheDocument();
     expect(center.getByText("REQ-087:assessment-type-catalog")).toBeInTheDocument();
     expect(center.getByText("REQ-091:assessment-result-states")).toBeInTheDocument();
+    expect(center.getAllByText("REQ-191:restricted-assessment-content-excluded").length).toBeGreaterThan(0);
     expect(center.getByText("REQ-088:eligibility-status")).toBeInTheDocument();
     expect(center.getByText("REQ-088:missing-prerequisites")).toBeInTheDocument();
     expect(center.getAllByText("REQ-098:objective-assessment-scheduling-eligibility-check").length).toBeGreaterThan(0);

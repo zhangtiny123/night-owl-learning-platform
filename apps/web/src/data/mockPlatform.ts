@@ -422,6 +422,14 @@ export type AssessmentRecord = {
   schedulingWorkflow?: AssessmentSchedulingWorkflow;
 };
 
+export type AssessmentContentRestriction = "displayable" | "restricted_assessment_content";
+
+export type AssessmentSourceRecord = AssessmentRecord & {
+  contentRestriction: AssessmentContentRestriction;
+  restrictionReason?: string;
+  restrictedContentLabels?: string[];
+};
+
 export type AssessmentPolicyRequestOption = {
   id: string;
   course: string;
@@ -1666,7 +1674,7 @@ export const analyticsHealth = {
   summary: "Learning activity is current. Readiness predictions are delayed while the analytics adapter retries."
 };
 
-export const assessments: AssessmentRecord[] = [
+const assessmentSourceRecords: AssessmentSourceRecord[] = [
   {
     id: "oa-linux",
     courseId: "linux-foundations",
@@ -1677,6 +1685,7 @@ export const assessments: AssessmentRecord[] = [
     eligibility: "Pre-assessment completed",
     missingPrerequisites: [] as string[],
     action: "Schedule",
+    contentRestriction: "displayable",
     schedulingWorkflow: {
       vendor: "SecureExam Assessment Vendor",
       proctoringProvider: "Night Owl Proctoring",
@@ -1697,6 +1706,7 @@ export const assessments: AssessmentRecord[] = [
     eligibility: "Architecture concepts checkpoint required before final pass",
     missingPrerequisites: ["Complete architecture concepts checkpoint"] as string[],
     action: "Review appointment",
+    contentRestriction: "displayable",
     schedulingWorkflow: {
       vendor: "SecureExam Assessment Vendor",
       proctoringProvider: "Night Owl Proctoring",
@@ -1716,7 +1726,8 @@ export const assessments: AssessmentRecord[] = [
     eligibilityStatus: "Eligible" as AssessmentEligibilityStatus,
     eligibility: "Artifacts uploaded",
     missingPrerequisites: [] as string[],
-    action: "View submission"
+    action: "View submission",
+    contentRestriction: "displayable"
   },
   {
     id: "pa-security",
@@ -1727,9 +1738,40 @@ export const assessments: AssessmentRecord[] = [
     eligibilityStatus: "Not eligible" as AssessmentEligibilityStatus,
     eligibility: "Evaluator assigned",
     missingPrerequisites: ["Linux Foundations prerequisite evidence", "Mentor blocker clearance"] as string[],
-    action: "View timeline"
+    action: "View timeline",
+    contentRestriction: "displayable"
+  },
+  {
+    id: "restricted-cloud-item-bank",
+    courseId: "cloud-architecture",
+    course: "Cloud Architecture secure item bank",
+    type: "Objective",
+    status: "Eligible" as AssessmentStatus,
+    eligibilityStatus: "Eligible" as AssessmentEligibilityStatus,
+    eligibility: "Restricted assessment content",
+    missingPrerequisites: [] as string[],
+    action: "Excluded",
+    contentRestriction: "restricted_assessment_content",
+    restrictionReason: "Secure prompts, answer keys, and item-bank material must not appear in student assessment workflows.",
+    restrictedContentLabels: ["secure test item", "restricted prompt", "answer key"]
   }
 ];
+
+export function excludeRestrictedAssessmentContent(records: AssessmentSourceRecord[]): AssessmentRecord[] {
+  return records
+    .filter((record) => record.contentRestriction === "displayable")
+    .map(({ contentRestriction: _contentRestriction, restrictedContentLabels: _restrictedContentLabels, restrictionReason: _restrictionReason, ...record }) => record);
+}
+
+export const assessments = excludeRestrictedAssessmentContent(assessmentSourceRecords);
+
+export const restrictedAssessmentContentExclusion = {
+  sourceRecordCount: assessmentSourceRecords.length,
+  visibleRecordCount: assessments.length,
+  excludedRecordCount: assessmentSourceRecords.length - assessments.length,
+  excludedContentKinds: ["secure test item", "restricted prompt", "answer key"],
+  trace: "REQ-191:restricted-assessment-content-excluded"
+} as const;
 
 export const assessmentTypeCatalog: {
   type: AssessmentType;
@@ -1901,6 +1943,14 @@ export const assessmentOutcomeSignalTraceEvidence = [
     capability: "Official result and readiness signal distinction",
     evidence: "Assessment Center labels official assessment results separately from practice activity and pre-assessment readiness signals, including whether each signal can complete competency or course state.",
     trace: "REQ-124:official-result-readiness-distinction"
+  }
+];
+
+export const restrictedAssessmentContentTraceEvidence = [
+  {
+    capability: "Restricted assessment content exclusion",
+    evidence: "Assessment Center derives visible assessment records from source records only after excluding restricted assessment material from student workflows.",
+    trace: "REQ-191:restricted-assessment-content-excluded"
   }
 ];
 

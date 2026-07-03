@@ -99,6 +99,8 @@ import {
   assessmentTypeTraceEvidence,
   approvedContentIndexTraceEvidence,
   authorizedKnowledgeSearchTraceEvidence,
+  restrictedAssessmentContentExclusion,
+  restrictedAssessmentContentTraceEvidence,
   type AssessmentCompetencyMap,
   curriculumAuthorAssignments,
   curriculumContentAdminChangeQueue,
@@ -7984,6 +7986,32 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-191 restricted assessment content exclusion">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Restricted content exclusion</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Student assessment workflows show assessment status, readiness, and feedback while excluding restricted assessment content.
+            </p>
+          </div>
+          <Badge tone="info">REQ-191</Badge>
+        </div>
+        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+          <div className="rounded-md bg-muted/60 p-3">
+            <dt className="font-semibold">Source records</dt>
+            <dd className="text-muted-foreground">{restrictedAssessmentContentExclusion.sourceRecordCount}</dd>
+          </div>
+          <div className="rounded-md bg-muted/60 p-3">
+            <dt className="font-semibold">Visible records</dt>
+            <dd className="text-muted-foreground">{restrictedAssessmentContentExclusion.visibleRecordCount}</dd>
+          </div>
+          <div className="rounded-md bg-muted/60 p-3">
+            <dt className="font-semibold">Excluded records</dt>
+            <dd className="text-muted-foreground">{restrictedAssessmentContentExclusion.excludedRecordCount}</dd>
+          </div>
+        </dl>
+        <Badge className="mt-3" tone="info">{restrictedAssessmentContentExclusion.trace}</Badge>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-088 assessment eligibility issues">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -8273,6 +8301,7 @@ function AssessmentCenter({
             ...assessmentTypeTraceEvidence,
             ...assessmentResultStateTraceEvidence,
             ...assessmentOutcomeSignalTraceEvidence,
+            ...restrictedAssessmentContentTraceEvidence,
             ...assessmentEligibilityTraceEvidence,
             ...assessmentSchedulingTraceEvidence,
             ...studentConfirmationNotificationTraceEvidence,
