@@ -259,6 +259,7 @@ export type AssessmentSubmission = {
   coachingReport?: {
     summary: string;
     strengths: string[];
+    improvementAreas: string[];
     nextSteps: string[];
   };
   studentResultDelivery?: StudentEvaluationResultDelivery;
@@ -2276,6 +2277,11 @@ export const coachingReportTraceEvidence = [
     trace: "REQ-120:competency-impact"
   },
   {
+    capability: "Improvement areas",
+    evidence: "Each report identifies competency areas needing improvement so students can connect evaluator feedback to specific competency work.",
+    trace: "REQ-122:competency-improvement-areas"
+  },
+  {
     capability: "Restricted content guard",
     evidence: "The report screen uses student-facing summary, rubric feedback, competency states, audit events, and next actions without secure test items, answer keys, or restricted prompts.",
     trace: "REQ-120:restricted-content-guard"
@@ -3078,6 +3084,7 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
     coachingReport: {
       summary: "Evaluator feedback is available for the Cloud Architecture performance task.",
       strengths: ["Resilient architecture pattern is clearly justified", "Managed service selection is appropriate"],
+      improvementAreas: ["Document tradeoffs"],
       nextSteps: ["Clarify data-tier failure modes", "Link each tradeoff to a rubric requirement"]
     },
     competencyEvidence: [

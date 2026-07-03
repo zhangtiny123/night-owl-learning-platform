@@ -170,7 +170,8 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
         ? {
             ...submission.coachingReport,
             nextSteps: [...submission.coachingReport.nextSteps],
-            strengths: [...submission.coachingReport.strengths]
+            strengths: [...submission.coachingReport.strengths],
+            improvementAreas: [...submission.coachingReport.improvementAreas]
           }
         : undefined,
       studentResultDelivery: submission.studentResultDelivery ? { ...submission.studentResultDelivery } : undefined,
@@ -635,6 +636,7 @@ export async function finalizeAssessmentResult(submissionId: string) {
               coachingReport: {
                 summary: "Assessment result finalized. Competency evidence and course completion are now updated.",
                 strengths: ["Architecture requirements are satisfied", "Operational tradeoffs are linked to business constraints"],
+                improvementAreas: [],
                 nextSteps: ["Review the coaching report with your mentor", "Archive final artifacts for portfolio evidence"]
               },
               studentResultDelivery: {
@@ -683,6 +685,7 @@ export async function requestAssessmentRevision(submissionId: string) {
               coachingReport: {
                 summary: "Evaluator feedback requires a revised Cloud Architecture artifact package.",
                 strengths: ["Resilient architecture pattern is clearly justified", "Managed service selection is appropriate"],
+                improvementAreas: ["Document tradeoffs"],
                 nextSteps: ["Clarify data-tier failure modes", "Upload revised diagram and tradeoff analysis", "Resubmit after each rubric gap is addressed"]
               },
               studentResultDelivery: {

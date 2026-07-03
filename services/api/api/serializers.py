@@ -107,6 +107,7 @@ class CoachingReportSerializer(serializers.ModelSerializer):
             "result_state",
             "summary",
             "strengths",
+            "improvement_areas",
             "next_steps",
             "source_system",
             "source_ref",
@@ -647,7 +648,8 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "REQ-106:competency-and-course-completion-update;"
                 "REQ-107:unsuccessful-result-workflow-trigger;"
                 "REQ-117:submission-version-history;"
-                "REQ-119:competency-evidence-final-evaluation-update"
+                "REQ-119:competency-evidence-final-evaluation-update;"
+                "REQ-122:competency-improvement-areas"
             ),
         }
 
@@ -724,6 +726,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "result_state": self.RESULT_TO_ATTEMPT_STATE[result_state],
                 "summary": report_fields["summary"],
                 "strengths": report_fields["strengths"],
+                "improvement_areas": report_fields["improvement_areas"],
                 "next_steps": report_fields["next_steps"],
                 "source_system": validated_data["source_system"],
                 "source_ref": source_ref,
@@ -755,6 +758,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                     f"{competency_text}.{artifact_text}{rubric_text}"
                 ),
                 "strengths": competencies,
+                "improvement_areas": [],
                 "next_steps": [
                     "Review the coaching report with your mentor.",
                     "Archive final artifacts for portfolio evidence.",
@@ -767,6 +771,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                     f"{competency_text}.{artifact_text}{rubric_text}"
                 ),
                 "strengths": competencies,
+                "improvement_areas": competencies,
                 "next_steps": [
                     "Revise the submission using evaluator coaching.",
                     "Resubmit updated artifacts when each competency gap is addressed.",
@@ -778,6 +783,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 f"{competency_text}.{artifact_text}{rubric_text}"
             ),
             "strengths": competencies,
+            "improvement_areas": competencies,
             "next_steps": [
                 "Meet with mentor or instructor to review the coaching report.",
                 "Prepare remediation evidence before the next attempt.",
@@ -793,6 +799,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "result_state": report.result_state,
             "source_ref": report.source_ref,
             "correlation_id": report.correlation_id,
+            "improvement_areas": report.improvement_areas,
             "trace": report.trace,
         }
 

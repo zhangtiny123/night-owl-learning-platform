@@ -729,6 +729,7 @@ class EvidenceReviewTests(TestCase):
             result_state=AssessmentAttemptState.REVISION_NEEDED,
             summary="Revise the architecture tradeoff evidence.",
             strengths=["Document tradeoffs"],
+            improvement_areas=["Document tradeoffs"],
             next_steps=["Resubmit updated architecture evidence."],
             source_system="internal-scoring",
             source_ref="SUB-1042",
@@ -744,6 +745,7 @@ class EvidenceReviewTests(TestCase):
         coaching_report = response.json()["results"][0]["attempt"]["coaching_report"]
         self.assertEqual(coaching_report["summary"], "Revise the architecture tradeoff evidence.")
         self.assertEqual(coaching_report["strengths"], ["Document tradeoffs"])
+        self.assertEqual(coaching_report["improvement_areas"], ["Document tradeoffs"])
         self.assertEqual(coaching_report["next_steps"], ["Resubmit updated architecture evidence."])
         self.assertEqual(coaching_report["trace"], "REQ-105:coaching-report-upsert")
 
@@ -866,7 +868,8 @@ class AssessmentResultIngestionTests(TestCase):
                 "REQ-106:competency-and-course-completion-update;"
                 "REQ-107:unsuccessful-result-workflow-trigger;"
                 "REQ-117:submission-version-history;"
-                "REQ-119:competency-evidence-final-evaluation-update"
+                "REQ-119:competency-evidence-final-evaluation-update;"
+                "REQ-122:competency-improvement-areas"
             ),
         )
         self.assertEqual(response.json()["authenticity_method"], "signed_payload")
@@ -922,6 +925,7 @@ class AssessmentResultIngestionTests(TestCase):
         )
         self.assertIn("assessment passed", response.json()["coaching_report"]["summary"])
         self.assertEqual(response.json()["coaching_report"]["strengths"], ["Document tradeoffs"])
+        self.assertEqual(response.json()["coaching_report"]["improvement_areas"], [])
 
         self.attempt.refresh_from_db()
         evidence = Evidence.objects.get(attempt=self.attempt)
@@ -1076,6 +1080,7 @@ class AssessmentResultIngestionTests(TestCase):
             "REQ-119:competency-evidence-final-evaluation-update",
             response.json()["trace"],
         )
+        self.assertIn("REQ-122:competency-improvement-areas", response.json()["trace"])
         self.assertEqual(
             response.json()["competency_evidence_update"],
             {
@@ -1128,6 +1133,7 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(response.json()["attempt_state"], AssessmentAttemptState.REVISION_NEEDED)
         self.assertEqual(response.json()["evidence_state"], CompetencyState.REVISION_NEEDED)
         self.assertIn("needs revision", response.json()["coaching_report"]["summary"])
+        self.assertEqual(response.json()["coaching_report"]["improvement_areas"], ["Document tradeoffs"])
         self.assertEqual(response.json()["coaching_report"]["trace"], "REQ-105:coaching-report-upsert")
         self.assertEqual(response.json()["mastery_trail_entries"], 0)
         self.assertFalse(MasteryEvidenceTrailEntry.objects.exists())

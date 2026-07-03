@@ -144,6 +144,7 @@ describe("App", () => {
       "REQ-120:coaching-report-screen",
       "REQ-120:student-coaching-actions",
       "REQ-120:competency-impact",
+      "REQ-122:competency-improvement-areas",
       "REQ-120:restricted-content-guard"
     ]);
 
@@ -155,17 +156,20 @@ describe("App", () => {
     const reports = within(screen.getByRole("region", { name: /REQ-120 coaching reports/i }));
     expect(reports.getByText("1 available")).toBeInTheDocument();
     expect(reports.getByText("2")).toBeInTheDocument();
-    expect(reports.getByText(/no secure test items or answer keys/i)).toBeInTheDocument();
+    expect(reports.getByText(/competencies needing work/i)).toBeInTheDocument();
 
     const detail = within(screen.getByRole("article", { name: /cloud architecture coaching report detail/i }));
     expect(detail.getByText(/evaluator feedback is available/i)).toBeInTheDocument();
     expect(detail.getByText(/resilient architecture pattern is clearly justified/i)).toBeInTheDocument();
+    const improvementAreas = within(detail.getByRole("region", { name: /coaching report improvement areas/i }));
+    expect(improvementAreas.getByRole("heading", { name: /areas needing improvement/i })).toBeInTheDocument();
+    expect(improvementAreas.getByText(/Document tradeoffs/i)).toBeInTheDocument();
     expect(detail.getByText(/clarify data-tier failure modes/i)).toBeInTheDocument();
-    expect(detail.getByText(/Document tradeoffs/i)).toBeInTheDocument();
     expect(detail.getByText(/secure test items, answer keys, and restricted prompts are excluded/i)).toBeInTheDocument();
     expect(screen.getByText("REQ-120:coaching-report-screen")).toBeInTheDocument();
     expect(screen.getByText("REQ-120:student-coaching-actions")).toBeInTheDocument();
     expect(screen.getByText("REQ-120:competency-impact")).toBeInTheDocument();
+    expect(screen.getByText("REQ-122:competency-improvement-areas")).toBeInTheDocument();
     expect(screen.getByText("REQ-120:restricted-content-guard")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /open course workspace/i }));

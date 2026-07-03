@@ -2933,6 +2933,7 @@ function CoachingReportsScreen({
   const reports = getCoachingReportRecords(submissions);
   const selectedReport = reports[0];
   const totalNextSteps = reports.reduce((sum, item) => sum + item.report.nextSteps.length, 0);
+  const improvementAreas = Array.from(new Set(reports.flatMap((item) => item.report.improvementAreas)));
   const competencyEvidence = reports.flatMap((item) => item.competencyEvidence);
   const demonstratedCompetencies = competencyEvidence.filter((evidence) => evidence.state === "Demonstrated").length;
 
@@ -2956,7 +2957,7 @@ function CoachingReportsScreen({
           <DashboardMetric label="Reports" value={`${reports.length}`} detail="Assessment feedback records" />
           <DashboardMetric label="Next steps" value={`${totalNextSteps}`} detail="Student-facing coaching actions" />
           <DashboardMetric label="Competency impact" value={`${demonstratedCompetencies}/${competencyEvidence.length}`} detail="Demonstrated from report evidence" />
-          <DashboardMetric label="Content controls" value="Sanitized" detail="No secure test items or answer keys" />
+          <DashboardMetric label="Improvement areas" value={`${improvementAreas.length}`} detail="Competencies needing work" />
         </dl>
       </section>
 
@@ -2999,6 +3000,21 @@ function CoachingReportsScreen({
                       <span>{strength}</span>
                     </li>
                   ))}
+                </ul>
+              </section>
+              <section className="rounded-md bg-muted/60 p-4" aria-label="Coaching report improvement areas">
+                <h4 className="font-semibold">Areas needing improvement</h4>
+                <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                  {selectedReport.report.improvementAreas.length > 0 ? (
+                    selectedReport.report.improvementAreas.map((area) => (
+                      <li className="flex gap-2" key={area}>
+                        <AlertTriangle className="mt-0.5 shrink-0 text-warning" size={16} aria-hidden="true" />
+                        <span>{area}</span>
+                      </li>
+                    ))
+                  ) : (
+                    <li>No competency improvement areas were identified for this report.</li>
+                  )}
                 </ul>
               </section>
               <section className="rounded-md bg-muted/60 p-4" aria-label="Coaching report next steps">

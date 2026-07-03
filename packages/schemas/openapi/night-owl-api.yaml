@@ -105,6 +105,7 @@ paths:
         - REQ-107
         - REQ-117
         - REQ-119
+        - REQ-122
       requestBody:
         required: true
         content:
@@ -163,7 +164,7 @@ paths:
                       type: object
       responses:
         "201":
-          description: Assessment result authenticity was verified before attempt, competency evidence, course completion state, audit, mastery records, REQ-104 result metadata, REQ-105 coaching report, and REQ-107 unsuccessful-result workflow trigger were updated
+          description: Assessment result authenticity was verified before attempt, competency evidence, course completion state, audit, mastery records, REQ-104 result metadata, REQ-105 coaching report with competency improvement areas for REQ-122, and REQ-107 unsuccessful-result workflow trigger were updated
         "400":
           description: Result payload is invalid or duplicate
         "403":

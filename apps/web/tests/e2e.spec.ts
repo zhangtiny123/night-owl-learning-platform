@@ -139,7 +139,7 @@ test("student can review coaching reports", async ({ page }) => {
   const reports = page.getByRole("region", { name: /REQ-120 coaching reports/i });
   await expect(reports).toBeVisible();
   await expect(reports).toContainText("1 available");
-  await expect(reports).toContainText("No secure test items or answer keys");
+  await expect(reports).toContainText("Competencies needing work");
 
   const detail = page.getByRole("article", { name: /cloud architecture coaching report detail/i });
   await expect(detail).toBeVisible();
@@ -154,6 +154,7 @@ test("student can review coaching reports", async ({ page }) => {
   await expect(traceEvidence).toContainText("REQ-120:coaching-report-screen");
   await expect(traceEvidence).toContainText("REQ-120:student-coaching-actions");
   await expect(traceEvidence).toContainText("REQ-120:competency-impact");
+  await expect(traceEvidence).toContainText("REQ-122:competency-improvement-areas");
   await expect(traceEvidence).toContainText("REQ-120:restricted-content-guard");
 
   await page.getByRole("button", { name: /open course workspace/i }).click();
