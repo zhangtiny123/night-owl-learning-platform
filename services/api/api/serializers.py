@@ -15,6 +15,7 @@ from .models import (
     CompetencyState,
     CoachingReport,
     Course,
+    CourseState,
     DegreePlan,
     DegreePlanItem,
     Evidence,
@@ -497,6 +498,11 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         )
         evidence.save(update_fields=evidence_update_fields)
         evidence.competencies.set(validated_data["competencies"])
+        course_completion = self._update_course_completion_state(
+            attempt=attempt,
+            result_state=result_state,
+            competencies=validated_data["competencies"],
+        )
 
         previous_coaching_report_state = self._coaching_report_state(attempt)
         coaching_report = self._create_or_update_coaching_report(
@@ -524,6 +530,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 ),
                 "authenticity_method": previous_authenticity_method,
                 "coaching_report": previous_coaching_report_state,
+                "course_completion_state": course_completion["previous_state"],
             },
             new_state={
                 "attempt_state": attempt.state,
@@ -537,8 +544,12 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "result_recorded_at": attempt.result_recorded_at.isoformat(),
                 "authenticity_method": evidence.authenticity_method,
                 "coaching_report": self._coaching_report_state(attempt),
+                "course_completion_state": course_completion["new_state"],
             },
-            reason="Assessment result ingested after authenticity verification and coaching report upsert.",
+            reason=(
+                "Assessment result ingested after authenticity verification, coaching report "
+                "upsert, competency update, and course completion evaluation."
+            ),
         )
 
         mastery_entries = []
@@ -556,9 +567,62 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "attempt": attempt,
             "evidence": evidence,
             "coaching_report": coaching_report,
+            "course_completion": course_completion,
             "mastery_entries": mastery_entries,
             "authenticity": authenticity,
-            "trace": "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;REQ-104:result-metadata-storage;REQ-105:coaching-report-upsert",
+            "trace": (
+                "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;"
+                "REQ-104:result-metadata-storage;REQ-105:coaching-report-upsert;"
+                "REQ-106:competency-and-course-completion-update"
+            ),
+        }
+
+    def _update_course_completion_state(
+        self,
+        *,
+        attempt: AssessmentAttempt,
+        result_state: str,
+        competencies: list[Competency],
+    ) -> dict[str, object]:
+        degree_plan_item = (
+            DegreePlanItem.objects.select_related("degree_plan", "course")
+            .filter(
+                degree_plan__student=attempt.student,
+                degree_plan__active=True,
+                course=attempt.assessment.course,
+            )
+            .order_by("-updated_at")
+            .first()
+        )
+        previous_state = degree_plan_item.status if degree_plan_item else None
+        required_competency_keys = set(
+            attempt.assessment.competencies.values_list("key", flat=True)
+        )
+        updated_competency_keys = {competency.key for competency in competencies}
+        covers_assessment = required_competency_keys.issubset(updated_competency_keys)
+
+        if (
+            degree_plan_item
+            and result_state == "passed"
+            and covers_assessment
+            and degree_plan_item.status != CourseState.COMPLETED
+        ):
+            degree_plan_item.status = CourseState.COMPLETED
+            degree_plan_item.blocker_reason = ""
+            degree_plan_item.save(update_fields=["status", "blocker_reason", "updated_at"])
+
+        return {
+            "course_id": attempt.assessment.course_id,
+            "course_code": attempt.assessment.course.code,
+            "previous_state": previous_state,
+            "new_state": degree_plan_item.status if degree_plan_item else None,
+            "updated": bool(degree_plan_item and previous_state != degree_plan_item.status),
+            "completed": bool(
+                degree_plan_item and degree_plan_item.status == CourseState.COMPLETED
+            ),
+            "competency_keys": sorted(updated_competency_keys),
+            "required_competency_keys": sorted(required_competency_keys),
+            "trace": "REQ-106:competency-and-course-completion-update",
         }
 
     def _create_or_update_coaching_report(

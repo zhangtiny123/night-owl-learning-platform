@@ -482,6 +482,7 @@ class AssessmentResultIngestionView(views.APIView):
                 else None,
                 "authenticity_method": result["authenticity"]["method"],
                 "authenticity_source": result["authenticity"]["source"],
+                "course_completion": result["course_completion"],
                 "coaching_report": {
                     "id": coaching_report.pk,
                     "summary": coaching_report.summary,

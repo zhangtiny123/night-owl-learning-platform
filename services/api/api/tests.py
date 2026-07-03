@@ -18,7 +18,9 @@ from .models import (
     CompetencyState,
     CoachingReport,
     Course,
+    CourseState,
     DegreePlan,
+    DegreePlanItem,
     Evidence,
     LearningUnit,
     MasteryEvidenceTrailEntry,
@@ -767,6 +769,17 @@ class AssessmentResultIngestionTests(TestCase):
             assessment_type="Performance",
         )
         self.assessment.competencies.add(self.competency)
+        self.degree_plan = DegreePlan.objects.create(
+            student=self.student,
+            program_name=self.student.program_name,
+            active=True,
+        )
+        self.degree_plan_item = DegreePlanItem.objects.create(
+            degree_plan=self.degree_plan,
+            course=self.course,
+            status=CourseState.ASSESSMENT_IN_PROGRESS,
+            term_label="Current term",
+        )
         self.attempt = AssessmentAttempt.objects.create(
             assessment=self.assessment,
             student=self.student,
@@ -816,7 +829,7 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(
             response.json()["trace"],
-            "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;REQ-104:result-metadata-storage;REQ-105:coaching-report-upsert",
+            "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;REQ-104:result-metadata-storage;REQ-105:coaching-report-upsert;REQ-106:competency-and-course-completion-update",
         )
         self.assertEqual(response.json()["authenticity_method"], "signed_payload")
         self.assertEqual(
@@ -830,6 +843,20 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(response.json()["result_status"], "passed")
         self.assertEqual(response.json()["attempt_number"], 1)
         self.assertIsNotNone(response.json()["result_recorded_at"])
+        self.assertEqual(
+            response.json()["course_completion"],
+            {
+                "course_id": self.course.pk,
+                "course_code": "D338",
+                "previous_state": CourseState.ASSESSMENT_IN_PROGRESS,
+                "new_state": CourseState.COMPLETED,
+                "updated": True,
+                "completed": True,
+                "competency_keys": ["cloud.tradeoffs"],
+                "required_competency_keys": ["cloud.tradeoffs"],
+                "trace": "REQ-106:competency-and-course-completion-update",
+            },
+        )
         self.assertEqual(response.json()["mastery_trail_entries"], 1)
         self.assertEqual(
             response.json()["coaching_report"]["trace"],
@@ -843,6 +870,7 @@ class AssessmentResultIngestionTests(TestCase):
         coaching_report = CoachingReport.objects.get(attempt=self.attempt)
         audit_event = AuditEvent.objects.get(correlation_id="vendor-result-1042")
         mastery_entry = MasteryEvidenceTrailEntry.objects.get(correlation_id="vendor-result-1042")
+        self.degree_plan_item.refresh_from_db()
 
         self.assertEqual(self.attempt.state, AssessmentAttemptState.PASSED)
         self.assertEqual(self.attempt.result_source, "assessment-vendor")
@@ -870,6 +898,14 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(audit_event.new_state["result_status"], "passed")
         self.assertIsNotNone(audit_event.new_state["result_recorded_at"])
         self.assertEqual(audit_event.new_state["authenticity_method"], "signed_payload")
+        self.assertEqual(
+            audit_event.previous_state["course_completion_state"],
+            CourseState.ASSESSMENT_IN_PROGRESS,
+        )
+        self.assertEqual(
+            audit_event.new_state["course_completion_state"],
+            CourseState.COMPLETED,
+        )
         self.assertEqual(audit_event.previous_state["coaching_report"], None)
         self.assertEqual(
             audit_event.new_state["coaching_report"]["trace"],
@@ -878,8 +914,62 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(coaching_report.result_state, AssessmentAttemptState.PASSED)
         self.assertEqual(coaching_report.source_ref, "VENDOR-RESULT-1042")
         self.assertEqual(coaching_report.correlation_id, "vendor-result-1042")
+        self.assertEqual(self.degree_plan_item.status, CourseState.COMPLETED)
+        self.assertEqual(self.degree_plan_item.blocker_reason, "")
         self.assertEqual(mastery_entry.source_system, "assessment-vendor")
         self.assertEqual(mastery_entry.artifact_refs, ["architecture-diagram.pdf"])
+
+    def test_passed_result_updates_relevant_competencies_without_completing_partial_course(self):
+        secondary_competency = Competency.objects.create(
+            key="cloud.resilience",
+            title="Design resilient workloads",
+            plain_language="Design resilient cloud workloads.",
+        )
+        self.assessment.competencies.add(secondary_competency)
+        payload = {
+            "attempt_id": self.attempt.pk,
+            "result_state": "passed",
+            "source_system": "assessment-vendor",
+            "actor_id": "vendor:evaluator-42",
+            "correlation_id": "vendor-result-partial",
+            "source_ref": "VENDOR-RESULT-PARTIAL",
+            "competency_keys": ["cloud.tradeoffs"],
+        }
+        payload["result_authenticity"] = self.signed_payload_authenticity(payload)
+
+        response = self.client.post(
+            reverse("assessment-result-ingestion"),
+            data=payload,
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "integration"},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["evidence_state"], CompetencyState.DEMONSTRATED)
+        self.assertEqual(
+            response.json()["course_completion"]["competency_keys"],
+            ["cloud.tradeoffs"],
+        )
+        self.assertEqual(
+            response.json()["course_completion"]["required_competency_keys"],
+            ["cloud.resilience", "cloud.tradeoffs"],
+        )
+        self.assertFalse(response.json()["course_completion"]["updated"])
+        self.assertEqual(
+            response.json()["course_completion"]["new_state"],
+            CourseState.ASSESSMENT_IN_PROGRESS,
+        )
+
+        self.degree_plan_item.refresh_from_db()
+        evidence = Evidence.objects.get(attempt=self.attempt)
+        audit_event = AuditEvent.objects.get(correlation_id="vendor-result-partial")
+
+        self.assertEqual(self.degree_plan_item.status, CourseState.ASSESSMENT_IN_PROGRESS)
+        self.assertEqual(list(evidence.competencies.all()), [self.competency])
+        self.assertEqual(
+            audit_event.new_state["course_completion_state"],
+            CourseState.ASSESSMENT_IN_PROGRESS,
+        )
 
     def test_ingests_internal_scoring_revision_result_without_mastery_trail(self):
         response = self.client.post(

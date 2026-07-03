@@ -218,6 +218,20 @@
       ]
     },
     {
+      "id": "REQ-106",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "system updates relevant competencies and course completion state.",
+      "coverage": [
+        "services/api/api/serializers.py#AssessmentResultIngestionSerializer._update_course_completion_state",
+        "services/api/api/views.py#AssessmentResultIngestionView",
+        "services/api/api/tests.py#AssessmentResultIngestionTests.test_ingests_vendor_passed_assessment_result",
+        "services/api/api/tests.py#AssessmentResultIngestionTests.test_passed_result_updates_relevant_competencies_without_completing_partial_course",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1integrations~1assessment-results",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-085",
       "category": "screen",
       "priority": "P1",

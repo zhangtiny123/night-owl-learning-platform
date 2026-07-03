@@ -101,6 +101,7 @@ paths:
         - REQ-103
         - REQ-104
         - REQ-105
+        - REQ-106
       requestBody:
         required: true
         content:
@@ -159,7 +160,7 @@ paths:
                       type: object
       responses:
         "201":
-          description: Assessment result authenticity was verified before attempt, evidence, audit, mastery records, REQ-104 result metadata, and REQ-105 coaching report were updated
+          description: Assessment result authenticity was verified before attempt, competency evidence, course completion state, audit, mastery records, REQ-104 result metadata, and REQ-105 coaching report were updated
         "400":
           description: Result payload is invalid or duplicate
         "403":
