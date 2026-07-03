@@ -1048,7 +1048,8 @@ export const lastActivityResume = {
   progressLabel: "46% mastery progress",
   state: "In progress",
   actionLabel: "Continue last activity",
-  detail: "Resume the in-progress command-line practice set from the Linux Foundations course workspace.",
+  detail: "Resume the in-progress command-line practice set from the Linux Foundations course workspace in one click.",
+  oneClickBehavior: "One click opens the exact course workspace for the in-progress learning activity without a chooser or intermediate screen.",
   targetPath: "/student/courses/linux-foundations"
 };
 
@@ -1062,6 +1063,11 @@ export const lastActivityResumeTraceEvidence = [
     capability: "Resume action",
     evidence: "Student dashboard exposes a continue action that routes the learner back to the course workspace for the last in-progress activity.",
     trace: "REQ-070:resume-action"
+  },
+  {
+    capability: "One-click learning resume",
+    evidence: "The resume learning action is a single dashboard button that opens the exact in-progress learning workspace without an intermediate confirmation, chooser, or redirect screen.",
+    trace: "REQ-236:one-click-learning-resume"
   }
 ];
 

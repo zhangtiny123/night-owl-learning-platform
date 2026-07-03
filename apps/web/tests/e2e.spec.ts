@@ -93,8 +93,10 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(resumeActivity).toContainText("Users, permissions, and services");
   await expect(resumeActivity).toContainText("Command-line practice set");
   await expect(resumeActivity).toContainText("July 2, 2026 at 8:42 PM ET");
+  await expect(resumeActivity).toContainText("One click opens the exact course workspace");
   await expect(resumeActivity.getByText("REQ-070:last-activity-context", { exact: true })).toBeVisible();
   await expect(resumeActivity.getByText("REQ-070:resume-action", { exact: true })).toBeVisible();
+  await expect(resumeActivity.getByText("REQ-236:one-click-learning-resume", { exact: true })).toBeVisible();
   await resumeActivity.getByRole("button", { name: /continue last activity/i }).click();
   await expect(page).toHaveURL(/\/student\/courses\/linux-foundations$/);
   await expect(page.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeVisible();

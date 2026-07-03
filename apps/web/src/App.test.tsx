@@ -476,8 +476,10 @@ describe("App", () => {
     expect(resumeActivity.getByText(lastActivityResume.unitTitle)).toBeInTheDocument();
     expect(resumeActivity.getByText(lastActivityResume.resourceTitle)).toBeInTheDocument();
     expect(resumeActivity.getByText(lastActivityResume.lastActivityAt)).toBeInTheDocument();
+    expect(resumeActivity.getByText(lastActivityResume.oneClickBehavior)).toBeInTheDocument();
     expect(resumeActivity.getByText(/REQ-070:last-activity-context/i)).toBeInTheDocument();
     expect(resumeActivity.getByText(/REQ-070:resume-action/i)).toBeInTheDocument();
+    expect(resumeActivity.getByText(/REQ-236:one-click-learning-resume/i)).toBeInTheDocument();
     const paceRecommendations = within(screen.getByRole("region", { name: /REQ-197 pace and next-action recommendations/i }));
     expect(paceRecommendations.getByRole("heading", { name: /pace and next actions/i })).toBeInTheDocument();
     expect(paceRecommendations.getByText("Term pace")).toBeInTheDocument();
@@ -619,11 +621,13 @@ describe("App", () => {
       courseId: "linux-foundations",
       resourceTitle: "Command-line practice set",
       state: "In progress",
+      oneClickBehavior: "One click opens the exact course workspace for the in-progress learning activity without a chooser or intermediate screen.",
       targetPath: "/student/courses/linux-foundations"
     });
     expect(lastActivityResumeTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-070:last-activity-context",
-      "REQ-070:resume-action"
+      "REQ-070:resume-action",
+      "REQ-236:one-click-learning-resume"
     ]);
     expect(lastActivityResumeTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
   });

@@ -2105,6 +2105,7 @@ function LastActivityResumePanel({ onNavigate }: { onNavigate: (path: string) =>
           </div>
           <h2 className="mt-1 text-xl font-bold">Continue from last activity</h2>
           <p className="mt-2 text-sm text-muted-foreground">{lastActivityResume.detail}</p>
+          <p className="mt-2 text-xs font-semibold text-primary">{lastActivityResume.oneClickBehavior}</p>
         </div>
         <Button onClick={() => onNavigate(lastActivityResume.targetPath)}>
           <ArrowRight size={16} aria-hidden="true" />{lastActivityResume.actionLabel}
@@ -2132,7 +2133,7 @@ function LastActivityResumePanel({ onNavigate }: { onNavigate: (path: string) =>
           <dd className="mt-1 text-xs text-muted-foreground">{lastActivityResume.progressLabel}</dd>
         </div>
       </dl>
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
+      <div className="mt-4 grid gap-3 md:grid-cols-3">
         {lastActivityResumeTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
