@@ -1108,6 +1108,37 @@ export const eligibleAssessmentActionTraceEvidence = [
   }
 ];
 
+export type StudentSupportShortcut = {
+  primaryNeed: string;
+  routeLabel: string;
+  actionLabel: string;
+  targetPath: "/support";
+  supportChannels: string[];
+  oneClickBehavior: string;
+};
+
+export const studentSupportShortcut: StudentSupportShortcut = {
+  primaryNeed: "Assessment access case blocks submission",
+  routeLabel: "Student support command center",
+  actionLabel: "Contact support",
+  targetPath: "/support",
+  supportChannels: ["Student success support", "Technical learning support", "Accessibility support"],
+  oneClickBehavior: "One click opens the student support command center with support teams, cases, and contact channels without a chooser or intermediate screen."
+};
+
+export const studentSupportShortcutTraceEvidence = [
+  {
+    capability: "One-click support access",
+    evidence: "Student dashboard exposes a single Contact support action that opens the support workspace directly from the student home view.",
+    trace: "REQ-238:one-click-support-access"
+  },
+  {
+    capability: "Support routing context",
+    evidence: "The one-click support shortcut carries the active student need and available support teams so the learner can reach support without searching navigation.",
+    trace: "REQ-238:support-routing-context"
+  }
+];
+
 export type RecommendedLearningUnit = {
   id: string;
   courseId: string;

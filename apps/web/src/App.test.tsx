@@ -180,6 +180,8 @@ import {
   studentNextActionRecommendations,
   studentPaceRecommendationTraceEvidence,
   studentPaceSummary,
+  studentSupportShortcut,
+  studentSupportShortcutTraceEvidence,
   studentVisibleMentorNoteTraceEvidence,
   studentJourneyObservability,
   submissionVersionTraceEvidence,
@@ -488,6 +490,13 @@ describe("App", () => {
     expect(assessmentActions.getByText(eligibleAssessmentActionShortcut.oneClickBehavior)).toBeInTheDocument();
     expect(assessmentActions.getByText("REQ-237:eligible-assessment-shortcut")).toBeInTheDocument();
     expect(assessmentActions.getByText("REQ-237:one-click-assessment-actions")).toBeInTheDocument();
+    const supportShortcut = within(screen.getByRole("region", { name: /REQ-238 one-click student support/i }));
+    expect(supportShortcut.getByRole("heading", { name: /reach support in one click/i })).toBeInTheDocument();
+    expect(supportShortcut.getByText(studentSupportShortcut.primaryNeed)).toBeInTheDocument();
+    expect(supportShortcut.getByText(studentSupportShortcut.routeLabel)).toBeInTheDocument();
+    expect(supportShortcut.getByText(studentSupportShortcut.oneClickBehavior)).toBeInTheDocument();
+    expect(supportShortcut.getByText("REQ-238:one-click-support-access")).toBeInTheDocument();
+    expect(supportShortcut.getByText("REQ-238:support-routing-context")).toBeInTheDocument();
     const paceRecommendations = within(screen.getByRole("region", { name: /REQ-197 pace and next-action recommendations/i }));
     expect(paceRecommendations.getByRole("heading", { name: /pace and next actions/i })).toBeInTheDocument();
     expect(paceRecommendations.getByText("Term pace")).toBeInTheDocument();
@@ -629,8 +638,29 @@ describe("App", () => {
 
     fireEvent.click(screen.getByRole("link", { name: /^Home$/i }));
     expect(await screen.findByRole("heading", { name: /avery johnson's dashboard/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /contact support/i }));
+    expect(await screen.findByRole("heading", { name: /^support$/i })).toBeInTheDocument();
+    expect(window.location.pathname).toBe(studentSupportShortcut.targetPath);
+    expect(screen.getByRole("heading", { name: /student support teams/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("link", { name: /^Home$/i }));
+    expect(await screen.findByRole("heading", { name: /avery johnson's dashboard/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /open linux foundations/i }));
     expect(await screen.findByRole("heading", { name: /course workspace: linux foundations/i })).toBeInTheDocument();
+  });
+
+  it("defines trace evidence for one-click student support", () => {
+    expect(studentSupportShortcut).toMatchObject({
+      primaryNeed: "Assessment access case blocks submission",
+      routeLabel: "Student support command center",
+      actionLabel: "Contact support",
+      targetPath: "/support"
+    });
+    expect(studentSupportShortcutTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-238:one-click-support-access",
+      "REQ-238:support-routing-context"
+    ]);
+    expect(studentSupportShortcutTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
   });
 
   it("defines trace evidence for one-click eligible assessment actions", () => {
