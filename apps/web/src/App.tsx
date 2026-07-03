@@ -122,6 +122,7 @@ import {
   evaluatorAssignedSubmissionQueueTraceEvidence,
   evaluatorArtifactAccessTraceEvidence,
   evaluatorFeedbackTraceEvidence,
+  evaluatorSubmissionIntegrityTraceEvidence,
   evaluatorQueue,
   evaluatorWorkbenchTraceEvidence,
   exceptionalCompetencyReviews,
@@ -210,6 +211,7 @@ import {
   requestCourseAcceleration,
   reviseAndResubmitAssessment as reviseAndResubmitAssessmentOnServer,
   scoreSubmissionRubric,
+  flagSubmissionIntegrityConcern as flagSubmissionIntegrityConcernOnServer,
   submitAssessmentArtifacts as submitAssessmentArtifactsOnServer,
   updateEvaluatorFeedback as updateEvaluatorFeedbackOnServer,
   validateAssessmentArtifactUpload,
@@ -223,6 +225,7 @@ import {
   type InstructorRecommendationInput,
   type MentorFollowUpTaskInput,
   type MentorInteractionNoteInput,
+  type SubmissionIntegrityConcernInput,
   type PlatformServerState,
   type StructuredRubricScoreInput
 } from "./data/platformServerState";
@@ -516,6 +519,12 @@ function AppWorkspace() {
       queryClient.setQueryData(platformServerStateQueryKey, updatedState);
     }
   });
+  const submissionIntegrityConcernMutation = useMutation({
+    mutationFn: flagSubmissionIntegrityConcernOnServer,
+    onSuccess: (updatedState) => {
+      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
+    }
+  });
   const accelerationDecisionMutation = useMutation({
     mutationFn: decideAccelerationRequest,
     onSuccess: (updatedState) => {
@@ -644,6 +653,10 @@ function AppWorkspace() {
     evaluatorFeedbackMutation.mutate(input);
   }
 
+  function flagSubmissionIntegrityConcern(input: SubmissionIntegrityConcernInput) {
+    submissionIntegrityConcernMutation.mutate(input);
+  }
+
   function decideAcceleration(requestId: string, decision: AccelerationDecision) {
     accelerationDecisionMutation.mutate({ decision, requestId });
   }
@@ -726,6 +739,7 @@ function AppWorkspace() {
                 onFinalizeAssessment={finalizeAssessmentResult}
                 onRecommendInstructorStudyPlanOrResource={sendInstructorRecommendation}
                 onRequestAssessmentRevision={requestAssessmentRevision}
+                onFlagSubmissionIntegrityConcern={flagSubmissionIntegrityConcern}
                 onUpdateEvaluatorFeedback={updateEvaluatorFeedback}
                 onUpdateRubricScore={updateRubricScore}
                 onNavigate={navigate}
@@ -890,6 +904,7 @@ function Workspace({
   onDecideAcceleration,
   onEmitLearningEvent,
   onFinalizeAssessment,
+  onFlagSubmissionIntegrityConcern,
   onRecommendInstructorStudyPlanOrResource,
   onNavigate,
   onRequestAssessmentRevision,
@@ -919,6 +934,7 @@ function Workspace({
   onDecideAcceleration: (requestId: string, decision: AccelerationDecision) => void;
   onEmitLearningEvent: (input: LearningActivityEventInput) => void;
   onFinalizeAssessment: (submissionId: string) => void;
+  onFlagSubmissionIntegrityConcern: (input: SubmissionIntegrityConcernInput) => void;
   onRecommendInstructorStudyPlanOrResource: (input: InstructorRecommendationInput) => void;
   onNavigate: (path: string) => void;
   onRequestAssessmentRevision: (submissionId: string) => void;
@@ -972,6 +988,7 @@ function Workspace({
         {role === "evaluator" ? (
           <EvaluatorWorkspace
             onFinalizeAssessment={onFinalizeAssessment}
+            onFlagSubmissionIntegrityConcern={onFlagSubmissionIntegrityConcern}
             onRequestAssessmentRevision={onRequestAssessmentRevision}
             onUpdateEvaluatorFeedback={onUpdateEvaluatorFeedback}
             onUpdateRubricScore={onUpdateRubricScore}
@@ -4903,12 +4920,14 @@ function FilterSelect({
 
 function EvaluatorWorkspace({
   onFinalizeAssessment,
+  onFlagSubmissionIntegrityConcern,
   onRequestAssessmentRevision,
   onUpdateEvaluatorFeedback,
   onUpdateRubricScore,
   submissions
 }: {
   onFinalizeAssessment: (submissionId: string) => void;
+  onFlagSubmissionIntegrityConcern: (input: SubmissionIntegrityConcernInput) => void;
   onRequestAssessmentRevision: (submissionId: string) => void;
   onUpdateEvaluatorFeedback: (input: EvaluatorFeedbackInput) => void;
   onUpdateRubricScore: (input: StructuredRubricScoreInput) => void;
@@ -5036,6 +5055,13 @@ function EvaluatorWorkspace({
               </div>
             ))}
             {evaluatorFeedbackTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+                <Badge tone="info">{item.trace}</Badge>
+              </div>
+            ))}
+            {evaluatorSubmissionIntegrityTraceEvidence.map((item) => (
               <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
                 <p className="font-semibold">{item.capability}</p>
                 <p className="mt-1 text-muted-foreground">{item.evidence}</p>
@@ -5192,6 +5218,55 @@ function EvaluatorWorkspace({
               </p>
             </section>
           ) : null}
+          <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-153 submission integrity concerns">
+            <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+              <div>
+                <h3 className="font-semibold">Submission integrity concerns</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Evaluators can flag concerns for integrity review without finalizing the assessment result.
+                </p>
+              </div>
+              <Badge tone={activeSubmission.integrityConcerns.length > 0 ? "warning" : "success"}>
+                {activeSubmission.integrityConcerns.length} flagged
+              </Badge>
+            </div>
+            <div className="mt-3 space-y-3">
+              {activeSubmission.integrityConcerns.length > 0 ? (
+                activeSubmission.integrityConcerns.map((concern) => (
+                  <div className="rounded-md bg-muted/60 p-3 text-sm" key={concern.id}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-semibold">{concern.category}</p>
+                      <Badge tone={concern.severity === "High" ? "danger" : "warning"}>{concern.severity}</Badge>
+                      <Badge tone="info">{concern.status}</Badge>
+                    </div>
+                    <p className="mt-2 text-muted-foreground">{concern.reason}</p>
+                    <p className="mt-1 text-muted-foreground">Required action: {concern.requiredAction}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Flagged by {concern.flaggedBy} at {concern.flaggedAt}
+                    </p>
+                    <Badge className="mt-2" tone="info">{concern.trace}</Badge>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">No integrity concerns are flagged for this submission.</p>
+              )}
+            </div>
+            <Button
+              className="mt-4"
+              onClick={() =>
+                onFlagSubmissionIntegrityConcern({
+                  category: "Authorship concern",
+                  reason: "Evaluator noted writing style and metadata inconsistencies requiring integrity review.",
+                  requiredAction: "Route to assessment integrity review before final result delivery.",
+                  severity: "Medium",
+                  submissionId: activeSubmission.id
+                })
+              }
+              variant="secondary"
+            >
+              <Flag size={16} aria-hidden="true" />Flag integrity concern
+            </Button>
+          </section>
           <section className="mt-5 grid gap-4 lg:grid-cols-2" aria-label="Evaluator decision evidence">
             <div className="rounded-md border border-border p-4">
               <h3 className="font-semibold">Competency evidence updates</h3>

@@ -16,6 +16,7 @@ import {
   type AssessmentSubmission,
   type ArtifactSecurityRecord,
   type EvaluatorFeedback,
+  type SubmissionIntegrityConcern,
   type InstructorRecommendation,
   type MentorFollowUpTask,
   type MentorFollowUpTaskPriority,
@@ -101,6 +102,14 @@ export type EvaluatorFeedbackInput = {
   field: EvaluatorFeedback["structured"][number]["id"] | "narrative";
   submissionId: string;
   value: string;
+};
+
+export type SubmissionIntegrityConcernInput = {
+  category: SubmissionIntegrityConcern["category"];
+  reason: string;
+  requiredAction: string;
+  severity: SubmissionIntegrityConcern["severity"];
+  submissionId: string;
 };
 
 export type AssessmentArtifactValidationResult =
@@ -246,6 +255,7 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
             structured: submission.evaluatorFeedback.structured.map((item) => ({ ...item }))
           }
         : undefined,
+      integrityConcerns: submission.integrityConcerns.map((concern) => ({ ...concern })),
       studentResultDelivery: submission.studentResultDelivery ? { ...submission.studentResultDelivery } : undefined,
       revisionResubmission: submission.revisionResubmission
         ? {
@@ -999,6 +1009,58 @@ export async function updateEvaluatorFeedback(input: EvaluatorFeedbackInput) {
       };
     })
   };
+
+  return clonePlatformServerState(serverState);
+}
+
+export async function flagSubmissionIntegrityConcern(input: SubmissionIntegrityConcernInput) {
+  const submission = serverState.submissions.find((record) => record.id === input.submissionId);
+
+  if (!submission) {
+    throw new Error("Submission was not found.");
+  }
+
+  const normalizedReason = input.reason.trim().replace(/\s+/g, " ");
+  const normalizedRequiredAction = input.requiredAction.trim().replace(/\s+/g, " ");
+
+  if (!normalizedReason || !normalizedRequiredAction) {
+    throw new Error("Submission integrity concern requires a reason and required action.");
+  }
+
+  const concern: SubmissionIntegrityConcern = {
+    id: `integrity-${input.submissionId.toLowerCase()}-${submission.integrityConcerns.length + 1}`,
+    category: input.category,
+    severity: input.severity,
+    status: "Flagged",
+    flaggedBy: submission.assignedEvaluator,
+    flaggedAt: "2026-07-03 11:50 AM ET",
+    reason: normalizedReason,
+    requiredAction: normalizedRequiredAction,
+    trace: "REQ-153:submission-integrity-concern"
+  };
+
+  serverState = recordAuditEvents(
+    {
+      ...serverState,
+      submissions: serverState.submissions.map((record) =>
+        record.id === input.submissionId
+          ? {
+              ...record,
+              status: "In Review",
+              integrityConcerns: [concern, ...record.integrityConcerns],
+              auditTrail: Array.from(new Set([...record.auditTrail, "assessment.integrity_concern_flagged"]))
+            }
+          : record
+      )
+    },
+    [
+      {
+        event: "assessment.integrity_concern_flagged",
+        actor: `evaluator:${submission.assignedEvaluator}`,
+        subject: input.submissionId
+      }
+    ]
+  );
 
   return clonePlatformServerState(serverState);
 }

@@ -1,7 +1,7 @@
 from django.db import transaction
 from django.http import JsonResponse
 from django.utils import timezone
-from rest_framework import generics, views
+from rest_framework import generics, status, views
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
@@ -21,6 +21,8 @@ from .serializers import (
     AuditEventSerializer,
     CourseSerializer,
     EvidenceReviewSerializer,
+    SubmissionIntegrityConcernCreateSerializer,
+    SubmissionIntegrityConcernSerializer,
 )
 
 
@@ -524,6 +526,7 @@ class EvidenceReviewListView(generics.ListAPIView):
             )
             .prefetch_related("competencies", "attempt__assessment__competencies")
             .prefetch_related("attempt__submission_versions")
+            .prefetch_related("attempt__integrity_concerns")
             .prefetch_related("mastery_trail", "mastery_trail__competency")
             .order_by("-updated_at")
         )
@@ -541,6 +544,19 @@ class EvidenceReviewListView(generics.ListAPIView):
     def list(self, request, *args, **kwargs):
         _enforce_any_role_scope(request, {"evaluator", "instructor", "mentor"})
         return super().list(request, *args, **kwargs)
+
+
+class SubmissionIntegrityConcernCreateView(views.APIView):
+    def post(self, request, evidence_id):
+        _enforce_role_scope(request, "evaluator")
+        evidence = Evidence.objects.select_related("attempt", "attempt__student").get(pk=evidence_id)
+        serializer = SubmissionIntegrityConcernCreateSerializer(
+            data=request.data,
+            context={"evidence": evidence},
+        )
+        serializer.is_valid(raise_exception=True)
+        concern = serializer.save()
+        return Response(SubmissionIntegrityConcernSerializer(concern).data, status=status.HTTP_201_CREATED)
 
 
 class AssessmentResultIngestionView(views.APIView):

@@ -22,6 +22,7 @@ from .models import (
     LearningUnit,
     MasteryEvidenceTrailEntry,
     Program,
+    SubmissionIntegrityConcern,
     SubmissionVersion,
 )
 
@@ -177,6 +178,24 @@ class SubmissionVersionSerializer(serializers.ModelSerializer):
         ]
 
 
+class SubmissionIntegrityConcernSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SubmissionIntegrityConcern
+        fields = [
+            "id",
+            "source_ref",
+            "category",
+            "severity",
+            "status",
+            "flagged_by",
+            "flagged_at",
+            "reason",
+            "required_action",
+            "trace",
+            "created_at",
+        ]
+
+
 class MasteryEvidenceTrailEntrySerializer(serializers.ModelSerializer):
     competency = serializers.StringRelatedField()
 
@@ -201,6 +220,7 @@ class EvidenceReviewSerializer(serializers.ModelSerializer):
     attempt = AssessmentAttemptSerializer()
     competencies = serializers.StringRelatedField(many=True)
     activity = serializers.SerializerMethodField()
+    integrity_concerns = serializers.SerializerMethodField()
     mastery_trail = MasteryEvidenceTrailEntrySerializer(many=True, read_only=True)
 
     class Meta:
@@ -217,6 +237,7 @@ class EvidenceReviewSerializer(serializers.ModelSerializer):
             "authenticity_verified_at",
             "authenticity_details",
             "activity",
+            "integrity_concerns",
             "mastery_trail",
             "updated_at",
         ]
@@ -236,6 +257,62 @@ class EvidenceReviewSerializer(serializers.ModelSerializer):
             }
             for event in events
         ]
+
+    def get_integrity_concerns(self, evidence: Evidence) -> list[dict[str, object]]:
+        return SubmissionIntegrityConcernSerializer(
+            evidence.attempt.integrity_concerns.all(),
+            many=True,
+        ).data
+
+
+class SubmissionIntegrityConcernCreateSerializer(serializers.Serializer):
+    ALLOWED_CATEGORIES = {"authorship_concern", "artifact_mismatch", "proctoring_anomaly", "policy_exception"}
+    ALLOWED_SEVERITIES = {"low", "medium", "high"}
+
+    category = serializers.CharField(max_length=80)
+    severity = serializers.CharField(max_length=20)
+    flagged_by = serializers.CharField(max_length=120)
+    reason = serializers.CharField(max_length=240)
+    required_action = serializers.CharField(max_length=240)
+
+    def validate_category(self, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized not in self.ALLOWED_CATEGORIES:
+            raise serializers.ValidationError("Unsupported integrity concern category.")
+        return normalized
+
+    def validate_severity(self, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized not in self.ALLOWED_SEVERITIES:
+            raise serializers.ValidationError("Unsupported integrity concern severity.")
+        return normalized
+
+    def validate_flagged_by(self, value: str) -> str:
+        if not value.strip():
+            raise serializers.ValidationError("Evaluator identity is required.")
+        return value.strip()
+
+    def validate_reason(self, value: str) -> str:
+        if not value.strip():
+            raise serializers.ValidationError("Integrity concern reason is required.")
+        return value.strip()
+
+    def validate_required_action(self, value: str) -> str:
+        if not value.strip():
+            raise serializers.ValidationError("Integrity concern required action is required.")
+        return value.strip()
+
+    def save(self, **kwargs):
+        evidence = self.context["evidence"]
+        return SubmissionIntegrityConcern.flag_for_attempt(
+            attempt=evidence.attempt,
+            source_ref=evidence.source_ref,
+            category=self.validated_data["category"],
+            severity=self.validated_data["severity"],
+            flagged_by=self.validated_data["flagged_by"],
+            reason=self.validated_data["reason"],
+            required_action=self.validated_data["required_action"],
+        )
 
 
 class AuditEventSerializer(serializers.ModelSerializer):

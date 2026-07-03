@@ -57,6 +57,7 @@ import {
   evaluatorAssignedSubmissionQueueTraceEvidence,
   evaluatorArtifactAccessTraceEvidence,
   evaluatorFeedbackTraceEvidence,
+  evaluatorSubmissionIntegrityTraceEvidence,
   evaluatorWorkbenchTraceEvidence,
   exceptionalCompetencyReviews,
   facultyEvidenceDetails,
@@ -132,6 +133,7 @@ import {
   reviseAndResubmitAssessment,
   resetPlatformServerState,
   scoreSubmissionRubric,
+  flagSubmissionIntegrityConcern,
   submitAssessmentArtifacts,
   updateEvaluatorFeedback,
   validateMentorFollowUpTask,
@@ -1325,6 +1327,33 @@ describe("App", () => {
     expect(traceEvidence.getByText("REQ-152:evaluator-feedback")).toBeInTheDocument();
   });
 
+  it("lets evaluators flag submission integrity concerns for REQ-153", async () => {
+    expect(evaluatorSubmissionIntegrityTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-153:submission-integrity-concern",
+      "REQ-153:integrity-review-audit"
+    ]);
+    expect(evaluatorSubmissionIntegrityTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
+    const integrityPanel = within(screen.getByRole("region", { name: /^REQ-153 submission integrity concerns$/i }));
+    expect(integrityPanel.getByRole("heading", { name: /submission integrity concerns/i })).toBeInTheDocument();
+    expect(integrityPanel.getByText("0 flagged")).toBeInTheDocument();
+
+    fireEvent.click(integrityPanel.getByRole("button", { name: /flag integrity concern/i }));
+
+    expect(await screen.findByText("Authorship concern")).toBeInTheDocument();
+    expect(screen.getByText(/writing style and metadata inconsistencies/i)).toBeInTheDocument();
+    expect(screen.getByText(/assessment integrity review before final result delivery/i)).toBeInTheDocument();
+    expect(integrityPanel.getByText("REQ-153:submission-integrity-concern")).toBeInTheDocument();
+    expect(screen.getAllByText("assessment.integrity_concern_flagged", { exact: true })).toHaveLength(1);
+
+    const traceEvidence = within(screen.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i }));
+    expect(traceEvidence.getByText("REQ-153:submission-integrity-concern")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-153:integrity-review-audit")).toBeInTheDocument();
+  });
+
   it("renders the learning content gateway screen for REQ-076", async () => {
     expect(learningContentGatewayTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-076:learning-content-gateway-screen",
@@ -2095,6 +2124,39 @@ describe("App", () => {
       trace: "REQ-152:evaluator-feedback"
     });
     expect(submission?.auditTrail).toEqual(expect.arrayContaining(["assessment.feedback_updated"]));
+  });
+
+  it("persists evaluator submission integrity concerns for REQ-153", async () => {
+    expect(evaluatorSubmissionIntegrityTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-153:submission-integrity-concern",
+      "REQ-153:integrity-review-audit"
+    ]);
+
+    const state = await flagSubmissionIntegrityConcern({
+      category: "Artifact mismatch",
+      reason: "Evaluator found artifact metadata that does not match the submitted cover sheet.",
+      requiredAction: "Pause final scoring and route the submission to integrity review.",
+      severity: "High",
+      submissionId: "SUB-1042"
+    });
+    const submission = state.submissions.find((record) => record.id === "SUB-1042");
+
+    expect(submission?.status).toBe("In Review");
+    expect(submission?.integrityConcerns[0]).toMatchObject({
+      category: "Artifact mismatch",
+      severity: "High",
+      status: "Flagged",
+      flaggedBy: "Priya Shah",
+      reason: "Evaluator found artifact metadata that does not match the submitted cover sheet.",
+      requiredAction: "Pause final scoring and route the submission to integrity review.",
+      trace: "REQ-153:submission-integrity-concern"
+    });
+    expect(submission?.auditTrail).toEqual(expect.arrayContaining(["assessment.integrity_concern_flagged"]));
+    expect(state.canonicalEvents[0]).toMatchObject({
+      event_type: "assessment.integrity_concern_flagged",
+      actor_id: "evaluator:Priya Shah",
+      subject_id: "SUB-1042"
+    });
   });
 
   it("validates artifact type, size, required fields, and completeness for REQ-111", async () => {

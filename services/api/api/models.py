@@ -264,6 +264,68 @@ class SubmissionVersion(TimestampedModel):
         )
 
 
+class SubmissionIntegrityConcern(TimestampedModel):
+    attempt = models.ForeignKey(
+        AssessmentAttempt,
+        on_delete=models.PROTECT,
+        related_name="integrity_concerns",
+    )
+    student = models.ForeignKey(
+        StudentProfile,
+        on_delete=models.PROTECT,
+        related_name="submission_integrity_concerns",
+    )
+    source_ref = models.CharField(max_length=160)
+    category = models.CharField(max_length=80)
+    severity = models.CharField(max_length=20)
+    status = models.CharField(max_length=40, default="flagged")
+    flagged_by = models.CharField(max_length=120)
+    flagged_at = models.DateTimeField(default=timezone.now)
+    reason = models.CharField(max_length=240)
+    required_action = models.CharField(max_length=240)
+    trace = models.CharField(max_length=80, default="REQ-153:submission-integrity-concern")
+
+    class Meta:
+        ordering = ["-flagged_at", "-id"]
+
+    @classmethod
+    def flag_for_attempt(
+        cls,
+        *,
+        attempt: AssessmentAttempt,
+        source_ref: str,
+        category: str,
+        severity: str,
+        flagged_by: str,
+        reason: str,
+        required_action: str,
+    ) -> "SubmissionIntegrityConcern":
+        concern = cls.objects.create(
+            attempt=attempt,
+            student=attempt.student,
+            source_ref=source_ref,
+            category=category.strip(),
+            severity=severity.strip(),
+            flagged_by=flagged_by.strip(),
+            reason=reason.strip(),
+            required_action=required_action.strip(),
+        )
+        AuditEvent.objects.create(
+            actor_id=concern.flagged_by,
+            subject_id=concern.source_ref,
+            action="assessment.integrity_concern_flagged",
+            source_system="night-owl-api",
+            correlation_id=f"integrity-concern-{concern.pk}",
+            previous_state={"attempt_state": attempt.state},
+            new_state={
+                "integrity_concern_status": concern.status,
+                "severity": concern.severity,
+            },
+            reason=concern.reason,
+        )
+        return concern
+
+
 class ImmutableEvidenceTrailQuerySet(models.QuerySet):
     def update(self, **kwargs):
         raise ValidationError("Mastery evidence trail entries are immutable after creation.")

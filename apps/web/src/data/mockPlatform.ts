@@ -248,6 +248,18 @@ export type EvaluatorFeedback = {
   trace: "REQ-152:evaluator-feedback";
 };
 
+export type SubmissionIntegrityConcern = {
+  id: string;
+  category: "Authorship concern" | "Artifact mismatch" | "Proctoring anomaly" | "Policy exception";
+  severity: "Low" | "Medium" | "High";
+  status: "Flagged" | "Under review" | "Resolved";
+  flaggedBy: string;
+  flaggedAt: string;
+  reason: string;
+  requiredAction: string;
+  trace: "REQ-153:submission-integrity-concern";
+};
+
 export type StudentEvaluationResultDelivery = {
   channel: "Student portal";
   deliveredAt: string;
@@ -298,6 +310,7 @@ export type AssessmentSubmission = {
   rubric: string;
   rubricCriteria: RubricCriterion[];
   evaluatorFeedback?: EvaluatorFeedback;
+  integrityConcerns: SubmissionIntegrityConcern[];
   coachingReport?: {
     summary: string;
     strengths: string[];
@@ -3783,6 +3796,19 @@ export const evaluatorFeedbackTraceEvidence = [
   }
 ];
 
+export const evaluatorSubmissionIntegrityTraceEvidence = [
+  {
+    capability: "Submission integrity flag",
+    evidence: "Evaluator review includes an action to flag authorship, artifact, proctoring, or policy concerns before a result is finalized.",
+    trace: "REQ-153:submission-integrity-concern"
+  },
+  {
+    capability: "Integrity review audit",
+    evidence: "Flagging a concern stores evaluator, category, severity, reason, required action, status, timestamp, and assessment.integrity_concern_flagged audit evidence.",
+    trace: "REQ-153:integrity-review-audit"
+  }
+];
+
 function artifactSecurityRecord(submissionId: string, artifactName: string): ArtifactSecurityRecord {
   const safeName = artifactName.toLowerCase().replace(/[^a-z0-9.-]+/g, "-");
 
@@ -3918,6 +3944,7 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
       updatedAt: "2026-07-02 11:20 AM ET",
       trace: "REQ-152:evaluator-feedback"
     },
+    integrityConcerns: [],
     coachingReport: {
       summary: "Evaluator feedback is available for the Cloud Architecture performance task.",
       strengths: ["Resilient architecture pattern is clearly justified", "Managed service selection is appropriate"],

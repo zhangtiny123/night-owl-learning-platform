@@ -15,6 +15,11 @@ urlpatterns = [
         name="assessment-result-ingestion",
     ),
     path("evidence/review", views.EvidenceReviewListView.as_view(), name="evidence-review"),
+    path(
+        "evidence/review/<int:evidence_id>/integrity-concerns",
+        views.SubmissionIntegrityConcernCreateView.as_view(),
+        name="submission-integrity-concern",
+    ),
     path("staff/<str:role>/workbench", views.StaffWorkbenchView.as_view(), name="staff-workbench"),
     path("reports/progress", views.ProgressReportView.as_view(), name="progress-report"),
     path("admin/integrations", views.IntegrationCatalogView.as_view(), name="integrations"),

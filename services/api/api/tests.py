@@ -27,6 +27,7 @@ from .models import (
     MasteryEvidenceTrailEntry,
     Program,
     StudentProfile,
+    SubmissionIntegrityConcern,
     SubmissionVersion,
 )
 from .serializers import CompetencySerializer
@@ -655,6 +656,67 @@ class EvidenceReviewTests(TestCase):
             evidence["attempt"]["submission_versions"][1]["trace"],
             "REQ-117:submission-version-history",
         )
+        self.assertEqual(evidence["integrity_concerns"], [])
+
+    def test_evaluator_can_flag_submission_integrity_concern(self):
+        response = self.client.post(
+            reverse("submission-integrity-concern", kwargs={"evidence_id": self.evidence.pk}),
+            data=json.dumps(
+                {
+                    "category": "artifact_mismatch",
+                    "severity": "high",
+                    "flagged_by": "evaluator:Priya",
+                    "reason": "Artifact metadata does not match the submitted cover sheet.",
+                    "required_action": "Route to assessment integrity review before final scoring.",
+                }
+            ),
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "evaluator"},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        payload = response.json()
+        self.assertEqual(payload["source_ref"], "SUB-1042")
+        self.assertEqual(payload["category"], "artifact_mismatch")
+        self.assertEqual(payload["severity"], "high")
+        self.assertEqual(payload["status"], "flagged")
+        self.assertEqual(payload["flagged_by"], "evaluator:Priya")
+        self.assertEqual(payload["trace"], "REQ-153:submission-integrity-concern")
+
+        concern = SubmissionIntegrityConcern.objects.get(source_ref="SUB-1042")
+        self.assertEqual(concern.attempt, self.attempt)
+        self.assertEqual(concern.student, self.student)
+        self.assertEqual(
+            AuditEvent.objects.get(action="assessment.integrity_concern_flagged").reason,
+            "Artifact metadata does not match the submitted cover sheet.",
+        )
+
+        review_response = self.client.get(
+            reverse("evidence-review"),
+            headers={"X-Night-Owl-Role": "evaluator"},
+        )
+        concerns = review_response.json()["results"][0]["integrity_concerns"]
+        self.assertEqual(len(concerns), 1)
+        self.assertEqual(concerns[0]["required_action"], "Route to assessment integrity review before final scoring.")
+        self.assertEqual(concerns[0]["trace"], "REQ-153:submission-integrity-concern")
+
+    def test_only_evaluator_can_flag_submission_integrity_concern(self):
+        response = self.client.post(
+            reverse("submission-integrity-concern", kwargs={"evidence_id": self.evidence.pk}),
+            data=json.dumps(
+                {
+                    "category": "authorship_concern",
+                    "severity": "medium",
+                    "flagged_by": "mentor:Morgan",
+                    "reason": "Concern requires evaluator review.",
+                    "required_action": "Hold final scoring.",
+                }
+            ),
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "mentor"},
+        )
+
+        self.assertEqual(response.status_code, 403)
 
     def test_faculty_can_review_detailed_evidence_attempts_and_state_history(self):
         response = self.client.get(
