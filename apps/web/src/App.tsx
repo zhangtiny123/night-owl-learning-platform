@@ -120,6 +120,7 @@ import {
   degreePlan,
   degreePlanTraceEvidence,
   evaluatorQueue,
+  evaluatorWorkbenchTraceEvidence,
   exceptionalCompetencyReviews,
   facultyEvidenceDetails,
   facultyEvidenceTraceEvidence,
@@ -4901,13 +4902,17 @@ function EvaluatorWorkspace({
   const activeSubmission = reviewQueue[0] ?? submissions[0];
   const rubricTotal = activeSubmission?.rubricCriteria.reduce((total, criterion) => total + criterion.score, 0) ?? 0;
   const rubricMax = activeSubmission?.rubricCriteria.reduce((total, criterion) => total + criterion.maxScore, 0) ?? 0;
+  const readyReviews = submissions.filter((submission) => submission.status === "Ready for Evaluation");
+  const revisionReviews = submissions.filter((submission) => submission.status === "Revision Needed");
+  const rubricCompletion = rubricMax > 0 ? Math.round((rubricTotal / rubricMax) * 100) : 0;
 
   return (
     <>
-      <Panel>
+      <Panel aria-label="REQ-148 evaluator workbench">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h2 className="text-xl font-bold">Evaluator queue</h2>
+            <p className="text-sm font-semibold text-primary">REQ-148</p>
+            <h2 className="mt-1 text-xl font-bold">Evaluator workbench</h2>
             <p className="mt-1 text-sm text-muted-foreground">Assigned evaluators review performance assessment submissions, rubric evidence, and competency state changes.</p>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -4928,8 +4933,26 @@ function EvaluatorWorkspace({
         <div className="mt-5 grid gap-4 md:grid-cols-3">
           <DashboardMetric label="Assigned reviews" value={`${submissions.length}`} detail="Evaluator-scoped submissions" />
           <DashboardMetric label="Performance tasks" value={`${submissions.filter((submission) => submission.type === "Performance").length}`} detail="Rubric-based reviews" />
-          <DashboardMetric label="Ready queue" value={`${submissions.filter((submission) => submission.status === "Ready for Evaluation").length}`} detail="Awaiting decision" />
+          <DashboardMetric label="Ready queue" value={`${readyReviews.length}`} detail="Awaiting decision" />
+          <DashboardMetric label="Revision queue" value={`${revisionReviews.length}`} detail="Needs student revision" />
+          <DashboardMetric label="Rubric completion" value={`${rubricCompletion}%`} detail={activeSubmission ? `${activeSubmission.id} active review` : "No active review"} />
+          <DashboardMetric label="Oldest assigned" value={evaluatorQueue[0]?.age ?? "0h"} detail="Queue age checkpoint" />
         </div>
+        <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-148 evaluator triage summary">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h3 className="font-semibold">Evaluation triage</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Review ready submissions first, keep revision decisions visible, and confirm each rubric decision maps to competency evidence.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Badge tone="info">{readyReviews.length} ready</Badge>
+              <Badge tone={revisionReviews.length > 0 ? "warning" : "success"}>{revisionReviews.length} revision needed</Badge>
+              <Badge tone="neutral">{reviewQueue.length} shown</Badge>
+            </div>
+          </div>
+        </section>
         <div className="mt-4 divide-y divide-border">
           {reviewQueue.map((item) => (
             <div className="grid gap-3 py-4 md:grid-cols-[1fr_auto_auto]" key={item.id}>
@@ -4958,7 +4981,21 @@ function EvaluatorWorkspace({
           ))}
         </div>
       </Panel>
-      <RoleSpecificToolsPanel roles={["Evaluator"]} />
+      <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <RoleSpecificToolsPanel roles={["Evaluator"]} />
+        <Panel aria-label="REQ-148 evaluator workbench trace evidence">
+          <h3 className="font-semibold">Evaluator workbench trace evidence</h3>
+          <div className="mt-3 space-y-3">
+            {evaluatorWorkbenchTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+                <Badge tone="info">{item.trace}</Badge>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      </section>
       {activeSubmission ? (
         <Panel>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
@@ -4991,6 +5028,10 @@ function EvaluatorWorkspace({
             <div className="rounded-md border border-border p-3">
               <p className="text-sm font-semibold">Rubric decision</p>
               <p className="mt-1 text-sm text-muted-foreground">{rubricTotal}/{rubricMax} points across {activeSubmission.rubricCriteria.length} criteria</p>
+            </div>
+            <div className="rounded-md border border-border p-3">
+              <p className="text-sm font-semibold">Decision guardrail</p>
+              <p className="mt-1 text-sm text-muted-foreground">Finalize only after every rubric criterion has a score, feedback, competency mapping, and audit trail entry.</p>
             </div>
           </div>
           <div className="mt-5 space-y-4">

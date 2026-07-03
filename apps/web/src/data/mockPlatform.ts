@@ -3697,6 +3697,24 @@ export const evaluatorQueue = [
   { id: "SUB-1041", course: "Data Management", age: "5h", rubric: "SQL performance task", status: "Quality review" }
 ];
 
+export const evaluatorWorkbenchTraceEvidence = [
+  {
+    capability: "Evaluator workbench screen",
+    evidence: "Evaluator role opens a dedicated workbench with assigned review counts, queue filters, active rubric review, and decision actions.",
+    trace: "REQ-148:evaluator-workbench-screen"
+  },
+  {
+    capability: "Evaluation triage",
+    evidence: "Workbench summarizes ready queue, revision-needed work, rubric completion, and age of assigned performance assessment submissions.",
+    trace: "REQ-148:evaluation-triage"
+  },
+  {
+    capability: "Decision controls",
+    evidence: "Evaluator can update structured rubric scores, inspect competency evidence and audit trails, then request revision or finalize the result.",
+    trace: "REQ-148:rubric-decision-controls"
+  }
+];
+
 function artifactSecurityRecord(submissionId: string, artifactName: string): ArtifactSecurityRecord {
   const safeName = artifactName.toLowerCase().replace(/[^a-z0-9.-]+/g, "-");
 

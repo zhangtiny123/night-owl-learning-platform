@@ -54,6 +54,7 @@ import {
   degreePlanGroupingTraceEvidence,
   degreePlan,
   degreePlanTraceEvidence,
+  evaluatorWorkbenchTraceEvidence,
   exceptionalCompetencyReviews,
   facultyEvidenceDetails,
   facultyEvidenceTraceEvidence,
@@ -1212,6 +1213,31 @@ describe("App", () => {
     expect(upgradeEvidence.getByText("REQ-082:no-major-portal-rewrite")).toBeInTheDocument();
   });
 
+  it("renders the evaluator workbench for REQ-148", async () => {
+    expect(evaluatorWorkbenchTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-148:evaluator-workbench-screen",
+      "REQ-148:evaluation-triage",
+      "REQ-148:rubric-decision-controls"
+    ]);
+    expect(evaluatorWorkbenchTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
+    const workbench = within(screen.getByRole("region", { name: /^REQ-148 evaluator workbench$/i }));
+    expect(workbench.getByRole("heading", { name: /evaluator workbench/i })).toBeInTheDocument();
+    expect(workbench.getByText("Assigned reviews")).toBeInTheDocument();
+    expect(workbench.getByText("Ready queue")).toBeInTheDocument();
+    expect(workbench.getByText("Rubric completion")).toBeInTheDocument();
+    expect(workbench.getByRole("region", { name: /REQ-148 evaluator triage summary/i })).toHaveTextContent(/review ready submissions first/i);
+
+    const traceEvidence = within(screen.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i }));
+    expect(traceEvidence.getByText("REQ-148:evaluator-workbench-screen")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-148:evaluation-triage")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-148:rubric-decision-controls")).toBeInTheDocument();
+    expect(screen.getByText(/finalize only after every rubric criterion/i)).toBeInTheDocument();
+  });
+
   it("renders the learning content gateway screen for REQ-076", async () => {
     expect(learningContentGatewayTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-076:learning-content-gateway-screen",
@@ -1741,14 +1767,14 @@ describe("App", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
     expect(await screen.findByRole("heading", { name: /performance assessment rubric review/i })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /evaluator queue/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^evaluator workbench$/i })).toBeInTheDocument();
     expect(screen.getByText(/assigned evaluators review performance assessment submissions/i)).toBeInTheDocument();
     expect(screen.getAllByText(/queued for evaluator review/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-112:evaluator-queue-assignment/i).length).toBeGreaterThan(0);
     expect(screen.getByLabelText(/submission status/i)).toHaveValue("All statuses");
     expect(screen.getByLabelText(/assessment type/i)).toHaveValue("All assessment types");
     expect(screen.getByText(/performance tasks/i)).toBeInTheDocument();
-    expect(screen.getByText(/rubric decision/i)).toBeInTheDocument();
+    expect(screen.getByText("Rubric decision", { exact: true })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /evaluator decision evidence/i })).toBeInTheDocument();
     expect(screen.getAllByLabelText(/rubric score/i)[0]).toHaveValue(3);
     expect(screen.getAllByLabelText(/rubric feedback/i)[0]).toHaveValue("The design includes multi-zone redundancy and recovery targets.");

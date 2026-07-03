@@ -802,13 +802,21 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(page.getByText("REQ-112:evaluator-queue-assignment").first()).toBeVisible();
 
   await page.getByRole("button", { name: /^evaluator$/i }).click();
+  const workbench = page.getByRole("region", { exact: true, name: "REQ-148 evaluator workbench" });
+  await expect(workbench).toBeVisible();
+  await expect(workbench.getByRole("heading", { name: /evaluator workbench/i })).toBeVisible();
+  await expect(workbench).toContainText("Evaluation triage");
+  await expect(workbench).toContainText("Rubric completion");
+  await expect(page.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i })).toContainText("REQ-148:evaluator-workbench-screen");
+  await expect(page.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i })).toContainText("REQ-148:evaluation-triage");
+  await expect(page.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i })).toContainText("REQ-148:rubric-decision-controls");
   await expect(page.getByRole("heading", { name: /performance assessment rubric review/i })).toBeVisible();
   await expect(page.getByLabel(/submission status/i)).toHaveValue("All statuses");
   await expect(page.getByLabel(/assessment type/i)).toHaveValue("All assessment types");
   await expect(page.getByText(/assigned evaluators review performance assessment submissions/i)).toBeVisible();
   await expect(page.getByText(/performance evaluator queue/i).first()).toBeVisible();
   await expect(page.getByText(/queued for evaluator review/i).first()).toBeVisible();
-  await expect(page.getByText(/rubric decision/i)).toBeVisible();
+  await expect(page.getByText("Rubric decision", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: /evaluator decision evidence/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-113 structured rubric scoring trace evidence/i })).toBeVisible();
   await expect(page.getByText("REQ-113:structured-rubric-score")).toBeVisible();
