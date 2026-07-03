@@ -2587,11 +2587,12 @@ describe("App", () => {
     expect(remaining.getByText("REQ-244:remaining-course-evidence")).toBeInTheDocument();
   });
 
-  it("renders blocked courses trace evidence for REQ-245", () => {
+  it("renders blocked courses trace evidence for REQ-245 and REQ-249", () => {
     expect(blockedCourses.map((item) => item.course)).toEqual(["Managing Cloud Security"]);
     expect(blockedCourses[0]).toMatchObject({
       blockedRecord: "degree_plan.course_blocked",
       blocker: "Complete Linux Foundations",
+      blockedReason: "Managing Cloud Security is blocked because Linux Foundations is blocked. Complete Linux Foundations before continuing assessment work.",
       credits: 3,
       prerequisite: "Linux Foundations",
       prerequisiteStatus: "Blocked",
@@ -2600,7 +2601,8 @@ describe("App", () => {
     });
     expect(blockedCoursesTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-245:blocked-courses",
-      "REQ-245:blocked-course-evidence"
+      "REQ-245:blocked-course-evidence",
+      "REQ-249:blocked-course-reason"
     ]);
     expect(blockedCoursesTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
@@ -2615,11 +2617,14 @@ describe("App", () => {
     expect(blocked.getByText("15% of program")).toBeInTheDocument();
     expect(blocked.getByText("In Review")).toBeInTheDocument();
     expect(blocked.getByText("Complete Linux Foundations")).toBeInTheDocument();
+    expect(blocked.getByText("Why this is blocked")).toBeInTheDocument();
+    expect(blocked.getByText(/Managing Cloud Security is blocked because Linux Foundations is blocked/i)).toBeInTheDocument();
     expect(blocked.getByText("Linux Foundations - Blocked")).toBeInTheDocument();
     expect(blocked.getByText("degree_plan.course_blocked")).toBeInTheDocument();
     expect(blocked.getByRole("button", { name: /review blocker/i })).toBeInTheDocument();
     expect(blocked.getByText("REQ-245:blocked-courses")).toBeInTheDocument();
     expect(blocked.getByText("REQ-245:blocked-course-evidence")).toBeInTheDocument();
+    expect(blocked.getByText("REQ-249:blocked-course-reason")).toBeInTheDocument();
   });
 
   it("renders active course cards trace evidence for REQ-234", () => {

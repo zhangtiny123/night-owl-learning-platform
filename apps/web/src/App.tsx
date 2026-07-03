@@ -3878,7 +3878,7 @@ function ActiveCoursesPanel({ onNavigate }: { onNavigate: (path: string) => void
 
 function BlockedCoursesPanel({ onNavigate }: { onNavigate: (path: string) => void }) {
   return (
-    <section className="rounded-md border border-border p-4" aria-label="REQ-245 blocked courses">
+    <section className="rounded-md border border-border p-4" aria-label="REQ-245 blocked courses and REQ-249 blocked course reasons">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="flex items-start gap-3">
           <LockKeyhole className="mt-1 shrink-0 text-danger" size={20} aria-hidden="true" />
@@ -3923,6 +3923,10 @@ function BlockedCoursesPanel({ onNavigate }: { onNavigate: (path: string) => voi
               <div>
                 <dt className="font-semibold text-foreground">Blocker</dt>
                 <dd className="mt-1 text-muted-foreground">{course.blocker}</dd>
+              </div>
+              <div className="md:col-span-2">
+                <dt className="font-semibold text-foreground">Why this is blocked</dt>
+                <dd className="mt-1 text-muted-foreground">{course.blockedReason}</dd>
               </div>
               <div>
                 <dt className="font-semibold text-foreground">Prerequisite</dt>

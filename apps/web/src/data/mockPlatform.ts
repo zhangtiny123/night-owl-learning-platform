@@ -1680,6 +1680,7 @@ export type BlockedCourseRecord = {
   progress: number;
   readiness: number;
   blocker: string;
+  blockedReason: string;
   prerequisite: string;
   prerequisiteStatus: CoursePrerequisiteStatus;
   nextAction: string;
@@ -1703,6 +1704,7 @@ export const blockedCourses = courses
       progress: course.progress,
       readiness: course.readiness,
       blocker: planItem?.blocker ?? "Prerequisite blocker",
+      blockedReason: `${course.title} is blocked because ${course.prerequisite.label} is ${course.prerequisite.status.toLowerCase()}. ${planItem?.blocker ?? "Clear the prerequisite blocker"} before continuing assessment work.`,
       prerequisite: course.prerequisite.label,
       prerequisiteStatus: course.prerequisite.status,
       nextAction: course.nextActions[0],
@@ -1720,6 +1722,11 @@ export const blockedCoursesTraceEvidence = [
     capability: "Blocked course action evidence",
     evidence: "Each blocked course keeps the learner-facing unblock action, assessment status, program contribution, and course-blocked event evidence visible without mixing it into active or remaining course lists.",
     trace: "REQ-245:blocked-course-evidence"
+  },
+  {
+    capability: "Blocked course reason",
+    evidence: "Each blocked course includes a plain-language reason that explains the blocking prerequisite state and the action needed before the student can continue.",
+    trace: "REQ-249:blocked-course-reason"
   }
 ];
 
