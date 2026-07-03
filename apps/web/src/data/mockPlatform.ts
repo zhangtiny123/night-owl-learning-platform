@@ -1446,6 +1446,24 @@ export const supportResources = [
   { label: "Student services", detail: "General advising, records, and policy support", channel: "Contact services" }
 ];
 
+export const searchResourceDiscoveryTraceEvidence = [
+  {
+    capability: "Unified student search",
+    evidence: "Student dashboard searches course resources and support resources from one discovery panel using title, course, competency, type, and support detail text.",
+    trace: "REQ-186:unified-resource-search"
+  },
+  {
+    capability: "Resource discovery context",
+    evidence: "Each result shows resource category, course or support context, competency or service detail, availability state, and a learner-facing action.",
+    trace: "REQ-186:resource-discovery-context"
+  },
+  {
+    capability: "No-match guidance",
+    evidence: "Empty search results keep the learner oriented with support guidance instead of exposing raw provider identifiers or internal search metadata.",
+    trace: "REQ-186:no-match-guidance"
+  }
+];
+
 export const studentSupportTeams = [
   {
     name: "Student success support",

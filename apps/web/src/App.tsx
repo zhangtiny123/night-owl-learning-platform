@@ -198,6 +198,7 @@ import {
   rubricDimensionScoringTraceEvidence,
   selfPacedAcceleration,
   selfEnrollmentPolicyTraceEvidence,
+  searchResourceDiscoveryTraceEvidence,
   submissionVersionTraceEvidence,
   staffAuthorizationScopes,
   student,
@@ -1254,6 +1255,7 @@ function StudentDashboard({
       <UrgentBlockerPriorityQueue />
       <LastActivityResumePanel onNavigate={onNavigate} />
       <RecommendedLearningUnitsPanel onNavigate={onNavigate} />
+      <SearchResourceDiscoveryPanel onNavigate={onNavigate} />
       <StudentDashboardPersonalizationPanel personalization={getStudentDashboardPersonalization(recommendationsState)} />
       <DashboardCoreStudentStatePanel coreState={getCoreStudentDashboardState()} />
 
@@ -1779,6 +1781,165 @@ function RecommendedLearningUnitsPanel({ onNavigate }: { onNavigate: (path: stri
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-3">
         {recommendedLearningUnitsTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+type SearchDiscoveryResult = {
+  id: string;
+  title: string;
+  category: "Course resource" | "Support resource";
+  type: string;
+  context: string;
+  detail: string;
+  status: string;
+  actionLabel: string;
+  targetPath?: string;
+  searchText: string;
+};
+
+function buildSearchDiscoveryResults(): SearchDiscoveryResult[] {
+  const courseResults = courses.flatMap((course) => {
+    const outline = normalizedLearningContentGateway.getCourseOutline(course.id);
+
+    return outline.sections.flatMap((section) =>
+      section.units.flatMap((unit) =>
+        unit.resources.map((resource) => {
+          const competencyContext = resource.competencies.join(", ");
+          const status = resource.launch.availability.status === "unavailable"
+            ? resource.launch.availability.studentStatus
+            : formatCompletion(resource.completion);
+
+          return {
+            id: `resource:${course.id}:${resource.id}`,
+            title: resource.title,
+            category: "Course resource" as const,
+            type: resource.type,
+            context: `${course.title} - ${unit.title}`,
+            detail: `${competencyContext} - ${section.title}`,
+            status,
+            actionLabel: "Open resource course",
+            targetPath: `/student/courses/${course.id}`,
+            searchText: [
+              resource.title,
+              resource.type,
+              course.title,
+              course.code,
+              unit.title,
+              section.title,
+              competencyContext,
+              status
+            ].join(" ").toLowerCase()
+          };
+        })
+      )
+    );
+  });
+
+  const supportResults = supportResources.map((resource) => ({
+    id: `support:${resource.label}`,
+    title: resource.label,
+    category: "Support resource" as const,
+    type: "Support",
+    context: resource.channel,
+    detail: resource.detail,
+    status: "Available",
+    actionLabel: resource.channel,
+    searchText: [resource.label, resource.detail, resource.channel, "support"].join(" ").toLowerCase()
+  }));
+
+  return [...courseResults, ...supportResults];
+}
+
+function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: string) => void }) {
+  const [query, setQuery] = useState("architecture");
+  const discoveryResults = useMemo(() => buildSearchDiscoveryResults(), []);
+  const normalizedQuery = query.trim().toLowerCase();
+  const visibleResults = normalizedQuery.length > 0
+    ? discoveryResults.filter((result) => result.searchText.includes(normalizedQuery))
+    : discoveryResults;
+  const courseResultCount = discoveryResults.filter((result) => result.category === "Course resource").length;
+  const supportResultCount = discoveryResults.filter((result) => result.category === "Support resource").length;
+
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-186 search and resource discovery">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <Search className="shrink-0 text-primary" size={20} aria-hidden="true" />
+            <h2 className="text-xl font-bold">Search and resource discovery</h2>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Find course resources, competency-aligned activities, and student support resources from one student dashboard search.
+          </p>
+        </div>
+        <Badge tone="info">{visibleResults.length} results</Badge>
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_220px_220px]">
+        <label className="relative">
+          <span className="sr-only">Search resources</span>
+          <Search className="pointer-events-none absolute left-3 top-2.5 text-muted-foreground" size={18} aria-hidden="true" />
+          <input
+            className="h-10 w-full rounded-md border border-input bg-card pl-10 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search by course, competency, resource, or support"
+            type="search"
+            value={query}
+          />
+        </label>
+        <DashboardMetric label="Course resources" value={`${courseResultCount}`} detail="Readings, labs, videos, rubrics, and practice" />
+        <DashboardMetric label="Support resources" value={`${supportResultCount}`} detail="Mentor, assessment, technical, accessibility, library, services" />
+      </div>
+      {visibleResults.length > 0 ? (
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          {visibleResults.slice(0, 6).map((result) => (
+            <article className="rounded-md border border-border p-3" key={result.id}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase text-muted-foreground">{result.category}</p>
+                  <h3 className="mt-1 font-semibold">{result.title}</h3>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Badge tone={result.category === "Course resource" ? "info" : "success"}>{result.type}</Badge>
+                  <Badge tone={result.status === "Available" || result.status === "Completed" ? "success" : "warning"}>{result.status}</Badge>
+                </div>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">{result.context}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{result.detail}</p>
+              {result.targetPath ? (
+                <Button className="mt-3" onClick={() => result.targetPath && onNavigate(result.targetPath)} variant="secondary">
+                  <ArrowRight size={16} aria-hidden="true" />{result.actionLabel}
+                </Button>
+              ) : (
+                <Button className="mt-3" variant="secondary">
+                  <LifeBuoy size={16} aria-hidden="true" />{result.actionLabel}
+                </Button>
+              )}
+            </article>
+          ))}
+        </div>
+      ) : (
+        <Alert aria-label="No resource search results" className="mt-4" tone="warning">
+          <div className="flex gap-3">
+            <HelpCircle className="mt-1 shrink-0 text-warning" aria-hidden="true" />
+            <div>
+              <h3 className="font-semibold">No matching resources</h3>
+              <p className="mt-1 text-sm text-foreground">
+                Try a course, competency, resource type, or support topic. Student services can help route unclear searches.
+              </p>
+            </div>
+          </div>
+        </Alert>
+      )}
+      <div className="mt-4 grid gap-3 md:grid-cols-3">
+        {searchResourceDiscoveryTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

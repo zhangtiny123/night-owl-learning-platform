@@ -119,6 +119,7 @@ import {
   recommendedLearningUnitsTraceEvidence,
   rubricAnalyticsResultTraceEvidence,
   rubricDimensionScoringTraceEvidence,
+  searchResourceDiscoveryTraceEvidence,
   objectiveAssessmentSchedulingEligibilityChecks,
   objectiveAssessmentSchedulingEligibilityTraceEvidence,
   objectiveAssessmentWorkflowSteps,
@@ -384,6 +385,15 @@ describe("App", () => {
     expect(learningRecommendations.getByText(/REQ-071:competency-gap-recommendations/i)).toBeInTheDocument();
     expect(learningRecommendations.getByText(/REQ-071:assessment-readiness-recommendations/i)).toBeInTheDocument();
     expect(learningRecommendations.getByText(/REQ-071:learning-unit-actions/i)).toBeInTheDocument();
+    const searchDiscovery = within(screen.getByRole("region", { name: /REQ-186 search and resource discovery/i }));
+    expect(searchDiscovery.getByRole("heading", { name: /search and resource discovery/i })).toBeInTheDocument();
+    expect(searchDiscovery.getByRole("searchbox", { name: /search resources/i })).toHaveValue("architecture");
+    expect(searchDiscovery.getByText("Architecture resilience guide")).toBeInTheDocument();
+    expect(searchDiscovery.getByText("Architecture assessment rubric")).toBeInTheDocument();
+    expect(searchDiscovery.getAllByText(/Cloud Architecture - Cost, reliability, and operations tradeoffs/i).length).toBeGreaterThan(0);
+    expect(searchDiscovery.getByText("REQ-186:unified-resource-search")).toBeInTheDocument();
+    expect(searchDiscovery.getByText("REQ-186:resource-discovery-context")).toBeInTheDocument();
+    expect(searchDiscovery.getByText("REQ-186:no-match-guidance")).toBeInTheDocument();
     expect(screen.getByText(/data management foundations/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /self-paced acceleration/i })).toBeInTheDocument();
     expect(screen.getByText(/students who already know the material can prove readiness/i)).toBeInTheDocument();
@@ -516,6 +526,33 @@ describe("App", () => {
       "REQ-071:assessment-readiness-recommendations",
       "REQ-071:learning-unit-actions"
     ]);
+  });
+
+  it("supports student search and resource discovery", () => {
+    expect(searchResourceDiscoveryTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-186:unified-resource-search",
+      "REQ-186:resource-discovery-context",
+      "REQ-186:no-match-guidance"
+    ]);
+
+    render(<App />);
+
+    const searchDiscovery = within(screen.getByRole("region", { name: /REQ-186 search and resource discovery/i }));
+    const searchBox = searchDiscovery.getByRole("searchbox", { name: /search resources/i });
+
+    fireEvent.change(searchBox, { target: { value: "technical" } });
+    expect(searchDiscovery.getByText("Technical support")).toBeInTheDocument();
+    expect(searchDiscovery.getByText("Login, lab, browser, and courseware issues")).toBeInTheDocument();
+    expect(searchDiscovery.getByRole("button", { name: /start support case/i })).toBeInTheDocument();
+
+    fireEvent.change(searchBox, { target: { value: "least privilege" } });
+    expect(searchDiscovery.getByText("Identity and access control guide")).toBeInTheDocument();
+    expect(searchDiscovery.getByText(/Apply least privilege/i)).toBeInTheDocument();
+    expect(searchDiscovery.getAllByRole("button", { name: /open resource course/i }).length).toBeGreaterThan(0);
+
+    fireEvent.change(searchBox, { target: { value: "no matching topic" } });
+    expect(searchDiscovery.getByRole("status", { name: /no resource search results/i })).toBeInTheDocument();
+    expect(searchDiscovery.getByText(/student services can help route unclear searches/i)).toBeInTheDocument();
   });
 
   it("supports self-paced acceleration requests for students who already know the material", async () => {
