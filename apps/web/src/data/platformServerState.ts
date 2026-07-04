@@ -1488,7 +1488,8 @@ export async function finalizeAssessmentResult(submissionId: string) {
                 summary: "Your Cloud Architecture evaluation result is available.",
                 competencyImpact: "All mapped competencies are demonstrated and the course state is completed.",
                 nextAction: "Review the coaching report with your mentor and archive final artifacts for portfolio evidence.",
-                trace: "REQ-115:evaluation-result-returned"
+                trace: "REQ-115:evaluation-result-returned",
+                availabilityTrace: "REQ-277:available-result-visibility"
               },
               rubricAnalyticsResults: createRubricAnalyticsResults({ ...record, status: "Passed" }, {
                 resultState: "Passed",
@@ -1567,7 +1568,8 @@ export async function requestAssessmentRevision(submissionId: string) {
                 summary: "Your Cloud Architecture evaluation needs revision before it can be completed.",
                 competencyImpact: "Mapped competencies remain open until the revised artifacts are accepted by an evaluator.",
                 nextAction: "Revise the artifact package using evaluator feedback, then resubmit through the student portal.",
-                trace: "REQ-115:evaluation-result-returned"
+                trace: "REQ-115:evaluation-result-returned",
+                availabilityTrace: "REQ-277:available-result-visibility"
               },
               rubricAnalyticsResults: createRubricAnalyticsResults({ ...record, status: "Revision Needed" }, {
                 resultState: "Revision Needed",

@@ -221,6 +221,7 @@ import {
   selfEnrollmentPolicyTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
   studentFeedbackTraceEvidence,
+  studentResultsFeedbackAvailabilityTraceEvidence,
   studentConfirmationNotifications,
   studentConfirmationNotificationTraceEvidence,
   studentCompetencyMappingTraceEvidence,
@@ -4214,6 +4215,7 @@ describe("App", () => {
     expect(returnedResult.getByText("2026-07-02 11:36 AM ET")).toBeInTheDocument();
     expect(returnedResult.getByText(/all mapped competencies are demonstrated/i)).toBeInTheDocument();
     expect(returnedResult.getByText("REQ-115:evaluation-result-returned")).toBeInTheDocument();
+    expect(returnedResult.getByText("REQ-277:available-result-visibility")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
     expect((await screen.findAllByText(/assessment.result_received/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/assessment.coaching_report_available/i).length).toBeGreaterThan(0);
@@ -4224,6 +4226,10 @@ describe("App", () => {
     expect(assessmentResultDeliveryTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-115:evaluation-result-returned"
     ]);
+    expect(studentResultsFeedbackAvailabilityTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-277:available-result-visibility",
+      "REQ-277:available-feedback-visibility"
+    ]);
 
     await completeRequiredAssessmentReview({ decision: "Concur", submissionId: "SUB-1042" });
     const state = await finalizeAssessmentResult("SUB-1042");
@@ -4233,7 +4239,8 @@ describe("App", () => {
       channel: "Student portal",
       deliveredAt: "2026-07-02 11:36 AM ET",
       resultState: "Passed",
-      trace: "REQ-115:evaluation-result-returned"
+      trace: "REQ-115:evaluation-result-returned",
+      availabilityTrace: "REQ-277:available-result-visibility"
     });
     expect(submission?.studentResultDelivery?.summary).toContain("Cloud Architecture evaluation result is available");
     expect(submission?.auditTrail).toEqual(expect.arrayContaining(["assessment.result_returned_to_student"]));
@@ -4689,6 +4696,7 @@ describe("App", () => {
       "REQ-271:feedback-next-action"
     ]);
     expect(studentFeedbackTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(studentResultsFeedbackAvailabilityTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentListTraceEvidence.map((item) => item.trace)).toEqual(["REQ-265:assessment-list"]);
     expect(assessmentListTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentTypeCatalog.map((item) => item.type)).toEqual([
@@ -5391,6 +5399,8 @@ describe("App", () => {
     expect(studentFeedback.getByText(/Acknowledge the evaluator feedback, revise the tradeoff analysis/i)).toBeInTheDocument();
     expect(center.getAllByText("REQ-271:student-feedback").length).toBeGreaterThan(0);
     expect(center.getByText("REQ-271:feedback-next-action")).toBeInTheDocument();
+    expect(center.getAllByText("REQ-277:available-feedback-visibility").length).toBeGreaterThan(0);
+    expect(center.getAllByText("REQ-277:available-result-visibility").length).toBeGreaterThan(0);
     expect(center.getByText("REQ-087:assessment-type-catalog")).toBeInTheDocument();
     expect(center.getByText("REQ-091:assessment-result-states")).toBeInTheDocument();
     expect(center.getAllByText("REQ-269:result-status").length).toBeGreaterThan(0);

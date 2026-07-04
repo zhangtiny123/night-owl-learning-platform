@@ -416,6 +416,7 @@ export type StudentFeedbackSummary = {
   nextAction: string;
   studentSummary: string;
   trace: "REQ-271:student-feedback";
+  availabilityTrace: "REQ-277:available-feedback-visibility";
 };
 
 export type SubmissionIntegrityConcern = {
@@ -454,6 +455,7 @@ export type StudentEvaluationResultDelivery = {
   competencyImpact: string;
   nextAction: string;
   trace: "REQ-115:evaluation-result-returned";
+  availabilityTrace: "REQ-277:available-result-visibility";
 };
 
 export type RevisionResubmissionPermission = {
@@ -3642,6 +3644,19 @@ export const studentFeedbackTraceEvidence = [
     capability: "Feedback next action",
     evidence: "Student-facing feedback includes a concrete next action connected to revision or assessment closure.",
     trace: "REQ-271:feedback-next-action"
+  }
+];
+
+export const studentResultsFeedbackAvailabilityTraceEvidence = [
+  {
+    capability: "Available result visibility",
+    evidence: "When an evaluation result has been delivered, the student portal shows the result state, delivery time, competency impact, and next action.",
+    trace: "REQ-277:available-result-visibility"
+  },
+  {
+    capability: "Available feedback visibility",
+    evidence: "When evaluator feedback is available, the student Assessment Center shows the feedback summary, source, channel, acknowledgement status, and next action.",
+    trace: "REQ-277:available-feedback-visibility"
   }
 ];
 
@@ -7810,7 +7825,8 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
       feedbackSource: "Evaluator review",
       nextAction: "Acknowledge the evaluator feedback, revise the tradeoff analysis, and resubmit the artifact package.",
       studentSummary: "Evaluator feedback is ready with strengths, improvement areas, competency impact, and revision guidance.",
-      trace: "REQ-271:student-feedback"
+      trace: "REQ-271:student-feedback",
+      availabilityTrace: "REQ-277:available-feedback-visibility"
     },
     integrityConcerns: [],
     requiredReview: {

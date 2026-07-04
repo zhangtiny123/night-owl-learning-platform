@@ -301,6 +301,7 @@ import {
   studentEligibleAssessmentActions,
   studentEligibleAssessmentActionTraceEvidence,
   studentFeedbackTraceEvidence,
+  studentResultsFeedbackAvailabilityTraceEvidence,
   studentNotificationDeliveries,
   studentNotificationDeliveryTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
@@ -5318,7 +5319,10 @@ function StudentAssessmentResult({
                 <dd className="text-muted-foreground">{submission.studentResultDelivery.nextAction}</dd>
               </div>
             </dl>
-            <Badge className="mt-3" tone="info">{submission.studentResultDelivery.trace}</Badge>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Badge tone="info">{submission.studentResultDelivery.trace}</Badge>
+              <Badge tone="info">{submission.studentResultDelivery.availabilityTrace}</Badge>
+            </div>
           </section>
         ) : null}
         {submission.revisionResubmission ? (
@@ -11935,6 +11939,7 @@ function AssessmentCenter({
             ...assessmentAccessibilityTraceEvidence,
             ...assessmentResultDeliveryTraceEvidence,
             ...studentFeedbackTraceEvidence,
+            ...studentResultsFeedbackAvailabilityTraceEvidence,
             ...revisionResubmissionTraceEvidence,
             ...submissionVersionTraceEvidence,
             ...assessmentPolicyRequestTraceEvidence,
@@ -12685,7 +12690,10 @@ function StudentSubmissionCard({
               <dd className="text-muted-foreground">{submission.studentFeedback.nextAction}</dd>
             </div>
           </dl>
-          <Badge className="mt-3" tone="info">{submission.studentFeedback.trace}</Badge>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Badge tone="info">{submission.studentFeedback.trace}</Badge>
+            <Badge tone="info">{submission.studentFeedback.availabilityTrace}</Badge>
+          </div>
         </section>
       ) : null}
       <div className="mt-3 grid gap-2">

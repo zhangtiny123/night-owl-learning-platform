@@ -1087,6 +1087,8 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-085:assessment-readiness-queue");
   await expect(center).toContainText("REQ-085:submission-feedback-tracking");
   await expect(center).toContainText("REQ-085:assessment-issue-resolution");
+  await expect(center).toContainText("REQ-277:available-feedback-visibility");
+  await expect(center).toContainText("REQ-277:available-result-visibility");
   await expect(center).toContainText("REQ-087:assessment-type-catalog");
   await expect(center).toContainText("REQ-091:assessment-result-states");
   await expect(center).toContainText("REQ-088:eligibility-status");
@@ -1318,6 +1320,7 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(returnedResult).toContainText("Student portal");
   await expect(returnedResult).toContainText("All mapped competencies are demonstrated");
   await expect(returnedResult).toContainText("REQ-115:evaluation-result-returned");
+  await expect(returnedResult).toContainText("REQ-277:available-result-visibility");
   await page.getByRole("button", { name: /^admin$/i }).click();
   await expect(page.getByText("assessment.result_received", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("assessment.coaching_report_available", { exact: true }).first()).toBeVisible();
