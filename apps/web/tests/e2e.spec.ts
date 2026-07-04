@@ -956,6 +956,16 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(outcomeSignals).toContainText("REQ-124:official-result-readiness-distinction");
   await expect(center).toContainText("Linux Foundations");
   await expect(center).toContainText("Pre-assessment completed");
+  const eligibilityStatus = center.getByRole("region", { name: /REQ-266 eligibility status/i });
+  await expect(eligibilityStatus).toContainText("Eligibility status");
+  await expect(eligibilityStatus).toContainText("one eligibility status set before scheduling, submission, or issue resolution");
+  await expect(eligibilityStatus).toContainText("Eligible");
+  await expect(eligibilityStatus).toContainText("Conditionally eligible");
+  await expect(eligibilityStatus).toContainText("Not eligible");
+  await expect(eligibilityStatus).toContainText("Linux Foundations - Objective");
+  await expect(eligibilityStatus).toContainText("Cloud Architecture - Objective");
+  await expect(eligibilityStatus).toContainText("Managing Cloud Security - Performance");
+  await expect(eligibilityStatus.getByText("REQ-266:eligibility-status", { exact: true }).first()).toBeVisible();
   const readiness = center.getByRole("region", { name: /REQ-258 assessment readiness/i });
   await expect(readiness).toContainText("Assessment readiness");
   await expect(readiness).toContainText("See whether each assessment is ready, pending evidence, or blocked");
@@ -1062,6 +1072,7 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-091:assessment-result-states");
   await expect(center).toContainText("REQ-088:eligibility-status");
   await expect(center).toContainText("REQ-088:missing-prerequisites");
+  await expect(center).toContainText("REQ-266:eligibility-status");
   await expect(center).toContainText("REQ-258:assessment-readiness");
   await expect(center).toContainText("REQ-089:objective-assessment-scheduling");
   await expect(center).toContainText("REQ-089:vendor-proctoring-handoff");

@@ -86,6 +86,7 @@ import {
   assessmentAccessibilitySupport,
   assessmentAccessibilityTraceEvidence,
   assessmentCenterTraceEvidence,
+  assessmentEligibilityStatusCatalog,
   assessmentCompetencyMaps,
   assessmentCompetencyMapTraceEvidence,
   assessmentEligibilityTraceEvidence,
@@ -207,6 +208,7 @@ import {
   evaluatorQueue,
   evaluatorWorkbenchTraceEvidence,
   exceptionalCompetencyReviews,
+  eligibilityStatusTraceEvidence,
   facultyEvidenceDetails,
   facultyEvidenceTraceEvidence,
   focusStateTraceEvidence,
@@ -11173,6 +11175,47 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-266 eligibility status">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Eligibility status</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              The assessment workflow uses one eligibility status set before scheduling, submission, or issue resolution proceeds.
+            </p>
+          </div>
+          <Badge tone="info">REQ-266</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-3">
+          {assessmentEligibilityStatusCatalog.map((item) => {
+            const exampleAssessment = visibleAssessments.find((assessment) => assessment.id === item.exampleAssessmentId);
+
+            return (
+              <article className="rounded-md bg-muted/60 p-3" key={item.status}>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <h4 className="font-semibold">{item.status}</h4>
+                    <p className="mt-1 text-sm text-muted-foreground">{item.studentMeaning}</p>
+                  </div>
+                  <Badge tone={statusTone(item.status)}>{item.status}</Badge>
+                </div>
+                <dl className="mt-3 grid gap-2 text-sm">
+                  <div>
+                    <dt className="font-semibold">Workflow effect</dt>
+                    <dd className="text-muted-foreground">{item.workflowEffect}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Example assessment</dt>
+                    <dd className="text-muted-foreground">
+                      {exampleAssessment ? `${exampleAssessment.course} - ${exampleAssessment.type}` : "No visible example"}
+                    </dd>
+                  </div>
+                </dl>
+                <Badge className="mt-3" tone="info">{item.trace}</Badge>
+              </article>
+            );
+          })}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-258 assessment readiness">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -11562,6 +11605,7 @@ function AssessmentCenter({
             ...assessmentOutcomeSignalTraceEvidence,
             ...restrictedAssessmentContentTraceEvidence,
             ...assessmentEligibilityTraceEvidence,
+            ...eligibilityStatusTraceEvidence,
             ...assessmentReadinessTraceEvidence,
             ...assessmentSchedulingTraceEvidence,
             ...studentConfirmationNotificationTraceEvidence,

@@ -3120,6 +3120,36 @@ export const assessmentListTraceEvidence = [
   }
 ];
 
+export const assessmentEligibilityStatusCatalog: {
+  status: AssessmentEligibilityStatus;
+  studentMeaning: string;
+  workflowEffect: string;
+  exampleAssessmentId: string;
+  trace: "REQ-266:eligibility-status";
+}[] = [
+  {
+    status: "Eligible",
+    studentMeaning: "The assessment has passed eligibility gates and can proceed to its next action.",
+    workflowEffect: "Scheduling, submission, or review actions can continue when the assessment action allows it.",
+    exampleAssessmentId: "oa-linux",
+    trace: "REQ-266:eligibility-status"
+  },
+  {
+    status: "Conditionally eligible",
+    studentMeaning: "The assessment is visible, but at least one prerequisite gate still needs follow-up before final progression.",
+    workflowEffect: "The workflow remains visible with prerequisite context while blocked actions stay unavailable.",
+    exampleAssessmentId: "oa-cloud-architecture",
+    trace: "REQ-266:eligibility-status"
+  },
+  {
+    status: "Not eligible",
+    studentMeaning: "The assessment cannot proceed until blocked prerequisite or policy gates are cleared.",
+    workflowEffect: "Student actions route to issue resolution instead of scheduling or submission.",
+    exampleAssessmentId: "pa-security",
+    trace: "REQ-266:eligibility-status"
+  }
+];
+
 export const assessmentReadinessRecords: AssessmentReadinessRecord[] = [
   {
     id: "readiness-linux-objective",
@@ -3423,6 +3453,14 @@ export const assessmentEligibilityTraceEvidence = [
     capability: "Missing prerequisite visibility",
     evidence: "Assessment cards list missing prerequisite gates when assessment eligibility is blocked or conditional, and state when no prerequisites are missing.",
     trace: "REQ-088:missing-prerequisites"
+  }
+];
+
+export const eligibilityStatusTraceEvidence = [
+  {
+    capability: "Eligibility status workflow",
+    evidence: "Assessment Center exposes the canonical eligibility statuses Eligible, Conditionally eligible, and Not eligible with learner-facing meaning and workflow impact.",
+    trace: "REQ-266:eligibility-status"
   }
 ];
 

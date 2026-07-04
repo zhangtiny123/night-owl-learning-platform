@@ -34,6 +34,7 @@ import {
   assessmentAccessibilitySupport,
   assessmentAccessibilityTraceEvidence,
   assessmentCenterTraceEvidence,
+  assessmentEligibilityStatusCatalog,
   assessmentEligibilityTraceEvidence,
   assessmentListTraceEvidence,
   eligibleAssessmentActionShortcut,
@@ -132,6 +133,7 @@ import {
   evaluatorSubmissionIntegrityTraceEvidence,
   evaluatorWorkbenchTraceEvidence,
   exceptionalCompetencyReviews,
+  eligibilityStatusTraceEvidence,
   facultyEvidenceDetails,
   facultyEvidenceTraceEvidence,
   calculateProgressSummary,
@@ -1707,9 +1709,40 @@ describe("App", () => {
     fireEvent.pointerDown(issuesTab, { button: 0, ctrlKey: false });
     fireEvent.pointerUp(issuesTab);
     fireEvent.click(issuesTab);
-    expect(assessmentCenter.getByText("Not eligible")).toBeInTheDocument();
+    expect(assessmentCenter.getAllByText("Not eligible").length).toBeGreaterThan(0);
     expect(assessmentCenter.getByText("Linux Foundations prerequisite evidence")).toBeInTheDocument();
     expect(assessmentCenter.getByText("Mentor blocker clearance")).toBeInTheDocument();
+  });
+
+  it("shows the eligibility status workflow catalog for REQ-266", async () => {
+    expect(assessmentEligibilityStatusCatalog.map((item) => item.status)).toEqual([
+      "Eligible",
+      "Conditionally eligible",
+      "Not eligible"
+    ]);
+    expect(assessmentEligibilityStatusCatalog.every((item) => item.trace === "REQ-266:eligibility-status")).toBe(true);
+    expect(eligibilityStatusTraceEvidence.map((item) => item.trace)).toEqual(["REQ-266:eligibility-status"]);
+    expect(eligibilityStatusTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("link", { name: /assessments/i }));
+    const assessmentCenterElement = (await screen.findAllByRole("region", { name: /REQ-085 assessment center/i }))
+      .find((element) => element.getAttribute("aria-label") === "REQ-085 assessment center");
+    expect(assessmentCenterElement).toBeDefined();
+    if (!assessmentCenterElement) throw new Error("Assessment Center region was not found");
+    const assessmentCenter = within(assessmentCenterElement);
+    const eligibilityStatus = within(assessmentCenter.getByRole("region", { name: /REQ-266 eligibility status/i }));
+
+    expect(eligibilityStatus.getByRole("heading", { name: /^eligibility status$/i })).toBeInTheDocument();
+    expect(eligibilityStatus.getByText(/one eligibility status set before scheduling, submission, or issue resolution/i)).toBeInTheDocument();
+    expect(eligibilityStatus.getByText(/Scheduling, submission, or review actions can continue/i)).toBeInTheDocument();
+    expect(eligibilityStatus.getByText(/workflow remains visible with prerequisite context/i)).toBeInTheDocument();
+    expect(eligibilityStatus.getByText(/route to issue resolution instead of scheduling or submission/i)).toBeInTheDocument();
+    expect(eligibilityStatus.getByText(/Linux Foundations - Objective/i)).toBeInTheDocument();
+    expect(eligibilityStatus.getByText(/Cloud Architecture - Objective/i)).toBeInTheDocument();
+    expect(eligibilityStatus.getByText(/Managing Cloud Security - Performance/i)).toBeInTheDocument();
+    expect(assessmentCenter.getAllByText("REQ-266:eligibility-status").length).toBeGreaterThan(0);
   });
 
   it("traces accessible assessment flows and vendor accommodation exceptions for REQ-219", async () => {
@@ -5056,6 +5089,7 @@ describe("App", () => {
     expect(center.getAllByText("REQ-191:restricted-assessment-content-excluded").length).toBeGreaterThan(0);
     expect(center.getByText("REQ-088:eligibility-status")).toBeInTheDocument();
     expect(center.getByText("REQ-088:missing-prerequisites")).toBeInTheDocument();
+    expect(center.getAllByText("REQ-266:eligibility-status").length).toBeGreaterThan(0);
     expect(center.getAllByText("REQ-098:objective-assessment-scheduling-eligibility-check").length).toBeGreaterThan(0);
     expect(center.getAllByText("REQ-117:submission-version-history").length).toBeGreaterThan(0);
   });
