@@ -440,6 +440,30 @@ describe("App", () => {
     expect(screen.queryByRole("heading", { name: /recent audit events/i })).not.toBeInTheDocument();
   });
 
+  it("renders a known student course detail route as the selected course workspace", async () => {
+    window.history.pushState({}, "", "/student/courses/linux-foundations");
+
+    render(<App />);
+
+    expect(await screen.findByRole("heading", { name: /course workspace: linux foundations/i })).toBeInTheDocument();
+    expect(screen.getByText("D281")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /Learning content and assessment requirements/i })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /avery johnson's dashboard/i })).not.toBeInTheDocument();
+  });
+
+  it("renders a focused not-found state for unknown student course detail routes", async () => {
+    window.history.pushState({}, "", "/student/courses/not-a-current-course");
+
+    render(<App />);
+
+    const notFoundState = within(await screen.findByRole("status", { name: /course not found/i }));
+    expect(notFoundState.getByText("Course not found")).toBeInTheDocument();
+    expect(notFoundState.getByText(/No current course route matches "not-a-current-course"/i)).toBeInTheDocument();
+    expect(notFoundState.getByRole("button", { name: /back to courses/i })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /avery johnson's dashboard/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /course workspace:/i })).not.toBeInTheDocument();
+  });
+
   it("lets students view read-only competency mappings for REQ-262", async () => {
     expect(studentCompetencyMappingTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-262:student-competency-mapping-view",

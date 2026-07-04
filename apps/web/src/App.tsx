@@ -1393,6 +1393,10 @@ function StudentWorkspace({
     );
   }
 
+  if (selectedCourseId) {
+    return <StudentCourseNotFound courseId={selectedCourseId} onNavigate={onNavigate} />;
+  }
+
   if (currentPath === "/student/degree-plan") {
     return (
       <DegreePlanWorkspace
@@ -1450,6 +1454,24 @@ function StudentWorkspace({
       onNavigate={onNavigate}
       state={getDashboardState()}
     />
+  );
+}
+
+function StudentCourseNotFound({
+  courseId,
+  onNavigate
+}: {
+  courseId: string;
+  onNavigate: (path: string) => void;
+}) {
+  return (
+    <StatusState
+      action={<Button onClick={() => onNavigate("/student/courses")} variant="secondary">Back to courses</Button>}
+      state="empty"
+      title="Course not found"
+    >
+      No current course route matches "{courseId}". Return to courses to choose an available workspace.
+    </StatusState>
   );
 }
 
