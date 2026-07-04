@@ -50,7 +50,32 @@ class StudentContextTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["student"]["display_name"], "Avery Johnson")
         self.assertEqual(response.json()["next_best_action"]["type"], "assessment.submit")
+        self.assertEqual(response.json()["authorization"]["scope"], "own_student_context")
+        self.assertEqual(response.json()["authorization"]["trace"], "REQ-291:current-user-authorized-data")
         self.assertEqual(response.json()["progress_summary"]["trace"], "REQ-056:shared-progress-calculation")
+
+    def test_student_context_me_endpoint_returns_only_current_student_data(self):
+        response = self.client.get(
+            reverse("student-context-me"),
+            headers={"X-Night-Owl-Actor-Id": "student:Sam"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["student"]["display_name"], "Sam Rivera")
+        self.assertEqual(response.json()["next_best_action"]["course_code"], "D281")
+        self.assertNotEqual(response.json()["student"]["display_name"], "Avery Johnson")
+        self.assertEqual(
+            response.json()["trace_evidence"][0]["trace"],
+            "REQ-291:current-user-authorized-data",
+        )
+
+    def test_student_context_me_endpoint_rejects_unauthorized_student_actor(self):
+        response = self.client.get(
+            reverse("student-context-me"),
+            headers={"X-Night-Owl-Actor-Id": "student:Taylor"},
+        )
+
+        self.assertEqual(response.status_code, 403)
 
     def test_student_context_endpoint_returns_next_action(self):
         response = self.client.get(reverse("student-context"))
@@ -98,6 +123,28 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             all(student["trace"] == "REQ-129:assigned-student-roster" for student in response.json()["assigned_roster"])
         )
         self.assertEqual(response.json()["trace_evidence"][0]["trace"], "REQ-129:assigned-student-roster")
+
+    def test_mentor_workbench_returns_only_roster_authorized_for_current_mentor(self):
+        response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "mentor"}),
+            headers={
+                "X-Night-Owl-Role": "mentor",
+                "X-Night-Owl-Actor-Id": "mentor:Morgan",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [student["student"] for student in response.json()["assigned_roster"]],
+            ["Avery Johnson", "Sam Rivera", "Taylor Kim"],
+        )
+        self.assertTrue(
+            all(student["mentor"] == "Morgan Lee" for student in response.json()["assigned_roster"])
+        )
+        self.assertIn(
+            "REQ-291:current-user-authorized-data",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
 
     def test_instructor_workbench_exposes_course_and_domain_assignments(self):
         response = self.client.get(reverse("staff-workbench", kwargs={"role": "instructor"}), headers={"X-Night-Owl-Role": "instructor"})
@@ -148,8 +195,53 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-199:instructor-gap-readiness-dashboard",
                 "REQ-257:instructor-support",
                 "REQ-257:support-coordination",
+                "REQ-291:current-user-authorized-data",
             ],
         )
+
+    def test_instructor_workbench_returns_only_data_authorized_for_current_instructor(self):
+        response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "instructor"}),
+            headers={
+                "X-Night-Owl-Role": "instructor",
+                "X-Night-Owl-Actor-Id": "instructor:Nia",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [assignment["instructor"] for assignment in response.json()["assignments"]],
+            ["Prof. Nia Brooks"],
+        )
+        self.assertEqual(
+            [student["student"] for student in response.json()["assigned_students"]],
+            ["Sam Rivera"],
+        )
+        self.assertEqual(
+            [gap["student"] for gap in response.json()["competency_gap_readiness"]],
+            ["Sam Rivera"],
+        )
+        self.assertEqual(
+            [plan["student"] for plan in response.json()["instructor_support_plans"]],
+            ["Sam Rivera"],
+        )
+        self.assertEqual(response.json()["teams"][0]["coverage"], ["D281"])
+        self.assertNotIn("Avery Johnson", str(response.json()))
+        self.assertIn(
+            "REQ-291:current-user-authorized-data",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+
+    def test_staff_workbench_rejects_unassigned_actor_identity(self):
+        response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "instructor"}),
+            headers={
+                "X-Night-Owl-Role": "instructor",
+                "X-Night-Owl-Actor-Id": "instructor:Unassigned",
+            },
+        )
+
+        self.assertEqual(response.status_code, 403)
 
     def test_support_workbench_exposes_student_support_and_assessment_operations_teams(self):
         response = self.client.get(reverse("staff-workbench", kwargs={"role": "support"}), headers={"X-Night-Owl-Role": "support"})

@@ -16,9 +16,12 @@ paths:
         - mobile
       x-requirement-trace:
         - REQ-290
+        - REQ-291
       responses:
         "200":
-          description: Current student context with next best action and progress summary
+          description: Current student context with next best action, progress summary, and current-user authorization trace evidence
+        "403":
+          description: Current user cannot access another student's context
   /me/student-context:
     get:
       summary: Get authorized student context for the current user
@@ -224,6 +227,7 @@ paths:
         - REQ-128
         - REQ-129
         - REQ-257
+        - REQ-291
       parameters:
         - name: role
           in: path

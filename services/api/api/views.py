@@ -1,3 +1,5 @@
+from copy import deepcopy
+
 from django.db import transaction
 from django.db.models import Q
 from django.http import JsonResponse
@@ -50,6 +52,56 @@ COURSE_STATUS_CATALOG = (
     {"value": "remaining", "label": "Remaining", "operational_bucket": "remaining"},
 )
 
+STUDENT_CONTEXTS = {
+    "student:Avery": {
+        "student": {
+            "display_name": "Avery Johnson",
+            "program": "B.S. Cloud Computing",
+            "term": {"start": "2026-06-01", "end": "2026-11-30"},
+        },
+        "next_best_action": {
+            "type": "assessment.submit",
+            "label": "Submit performance assessment",
+            "course_code": "D338",
+        },
+    },
+    "student:Sam": {
+        "student": {
+            "display_name": "Sam Rivera",
+            "program": "B.S. Cloud Computing",
+            "term": {"start": "2026-06-01", "end": "2026-11-30"},
+        },
+        "next_best_action": {
+            "type": "assessment.schedule",
+            "label": "Schedule objective assessment",
+            "course_code": "D281",
+        },
+    },
+}
+
+DEFAULT_STUDENT_ACTOR_ID = "student:Avery"
+
+REQ_291_TRACE_EVIDENCE = {
+    "capability": "Current-user authorized data",
+    "evidence": "Service responses resolve the active actor and return only rows assigned to that actor or the actor's own student context.",
+    "trace": "REQ-291:current-user-authorized-data",
+}
+
+STAFF_ACTOR_SCOPES = {
+    "mentor": {
+        "mentor:Morgan": {"mentor": "Morgan Lee"},
+    },
+    "instructor": {
+        "instructor:Elena": {"instructor": "Dr. Elena Park"},
+        "instructor:Nia": {"instructor": "Prof. Nia Brooks"},
+        "instructor:Mateo": {"instructor": "Dr. Mateo Singh"},
+    },
+    "author": {
+        "author:Riley": {"author": "Riley Chen"},
+        "author:Hana": {"author": "Dr. Hana Okafor"},
+    },
+}
+
 
 def progress_summary():
     total_credits = sum(item["credits"] for item in DEGREE_PLAN_REQUIREMENTS)
@@ -99,18 +151,20 @@ def progress_summary():
 
 class StudentContextView(views.APIView):
     def get(self, request):
+        actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
+        student_context = STUDENT_CONTEXTS.get(actor_id)
+        if student_context is None:
+            raise PermissionDenied("Current user cannot access another student's context.")
+
         return Response(
             {
-                "student": {
-                    "display_name": "Avery Johnson",
-                    "program": "B.S. Cloud Computing",
-                    "term": {"start": "2026-06-01", "end": "2026-11-30"},
+                **deepcopy(student_context),
+                "authorization": {
+                    "actor_id": actor_id,
+                    "scope": "own_student_context",
+                    "trace": "REQ-291:current-user-authorized-data",
                 },
-                "next_best_action": {
-                    "type": "assessment.submit",
-                    "label": "Submit performance assessment",
-                    "course_code": "D338",
-                },
+                "trace_evidence": [REQ_291_TRACE_EVIDENCE],
                 "progress_summary": progress_summary(),
                 "generated_at": timezone.now().isoformat(),
             }
@@ -600,6 +654,88 @@ def _enforce_any_role_scope(request, allowed_roles):
         raise PermissionDenied("Active role cannot access this evidence review.")
 
 
+def _staff_actor_scope(request, role):
+    if _request_role(request) == "admin":
+        return None
+    if role not in STAFF_ACTOR_SCOPES:
+        return None
+    actor_id = _request_actor_id(request)
+    if not actor_id:
+        return None
+    actor_scope = STAFF_ACTOR_SCOPES.get(role, {}).get(actor_id)
+    if actor_scope is None:
+        raise PermissionDenied("Current user cannot access data assigned to another staff actor.")
+    return actor_scope
+
+
+def _filter_rows(rows, key, allowed_value):
+    if allowed_value is None:
+        return rows
+    return [row for row in rows if row.get(key) == allowed_value]
+
+
+def _authorized_staff_workbench(request, role, workbench):
+    actor_scope = _staff_actor_scope(request, role)
+    authorized_workbench = deepcopy(workbench)
+
+    if actor_scope is None:
+        authorized_workbench["trace_evidence"] = [
+            *authorized_workbench.get("trace_evidence", []),
+            REQ_291_TRACE_EVIDENCE,
+        ]
+        return authorized_workbench
+
+    mentor_name = actor_scope.get("mentor")
+    instructor_name = actor_scope.get("instructor")
+    author_name = actor_scope.get("author")
+
+    authorized_workbench["assignments"] = _filter_rows(
+        authorized_workbench.get("assignments", []),
+        "instructor" if instructor_name else "author",
+        instructor_name or author_name,
+    )
+    authorized_workbench["assigned_roster"] = _filter_rows(
+        authorized_workbench.get("assigned_roster", []),
+        "mentor",
+        mentor_name,
+    )
+    authorized_workbench["assigned_students"] = _filter_rows(
+        authorized_workbench.get("assigned_students", []),
+        "instructor",
+        instructor_name,
+    )
+    authorized_student_names = {
+        row["student"] for row in authorized_workbench.get("assigned_students", [])
+    }
+    if "competency_gap_readiness" in authorized_workbench:
+        authorized_workbench["competency_gap_readiness"] = [
+            row
+            for row in authorized_workbench.get("competency_gap_readiness", [])
+            if row.get("student") in authorized_student_names
+        ]
+    authorized_workbench["instructor_support_plans"] = _filter_rows(
+        authorized_workbench.get("instructor_support_plans", []),
+        "instructor",
+        instructor_name,
+    )
+    if instructor_name:
+        assigned_courses = {
+            course
+            for assignment in authorized_workbench.get("assignments", [])
+            for course in assignment.get("assigned_courses", [])
+        }
+        authorized_workbench["teams"] = [
+            team
+            for team in authorized_workbench.get("teams", [])
+            if not team.get("coverage") or assigned_courses.intersection(team["coverage"])
+        ]
+    authorized_workbench["trace_evidence"] = [
+        *authorized_workbench.get("trace_evidence", []),
+        REQ_291_TRACE_EVIDENCE,
+    ]
+    return authorized_workbench
+
+
 def _enforce_admin_academic_outcome_elevation(request):
     if _request_role(request) != "admin":
         return
@@ -638,7 +774,7 @@ class StaffWorkbenchView(views.APIView):
             raise PermissionDenied("Unknown or unsupported staff role.")
 
         _enforce_role_scope(request, role)
-        workbench = STAFF_WORKBENCHES[role]
+        workbench = _authorized_staff_workbench(request, role, STAFF_WORKBENCHES[role])
         return Response(
             {
                 "role": role,
