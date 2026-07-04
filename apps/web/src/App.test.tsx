@@ -4042,6 +4042,7 @@ describe("App", () => {
 
   it("supports artifact submission and evaluator finalization audit trails", async () => {
     expect(assessmentArtifactSubmissionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-268:submission-upload",
       "REQ-090:performance-artifact-submission",
       "REQ-109:multi-artifact-upload",
       "REQ-110:secure-artifact-storage",
@@ -4065,6 +4066,7 @@ describe("App", () => {
     expect(await screen.findByText(/implementation-evidence.zip/i)).toBeInTheDocument();
     expect(await screen.findByText(/deployment-notes.pdf/i)).toBeInTheDocument();
     expect(screen.getAllByText(/competency.state_changed/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-268:submission-upload/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-090:performance-artifact-submission/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-109:multi-artifact-upload/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-110:secure-artifact-storage/i).length).toBeGreaterThan(0);
@@ -4473,6 +4475,42 @@ describe("App", () => {
         submissionId: "SUB-1042"
       })
     ).rejects.toThrow(/assessment artifact validation failed/i);
+  });
+
+  it("uploads submission artifacts with validation and trace evidence for REQ-268", async () => {
+    expect(assessmentArtifactSubmissionTraceEvidence).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          capability: "Submission upload",
+          trace: "REQ-268:submission-upload"
+        })
+      ])
+    );
+
+    const state = await submitAssessmentArtifacts({
+      artifactFiles: [
+        { name: "implementation-evidence.zip", size: 2048, type: "application/zip" },
+        { name: "deployment-notes.pdf", size: 4096, type: "application/pdf" }
+      ],
+      artifactNames: ["implementation-evidence.zip", "deployment-notes.pdf"],
+      submissionId: "SUB-1042"
+    });
+    const submission = state.submissions.find((record) => record.id === "SUB-1042");
+
+    expect(submission).toMatchObject({
+      status: "Ready for Evaluation",
+      courseState: "Assessment in Progress",
+      submittedAt: "2026-07-02 11:04 AM ET"
+    });
+    expect(submission?.artifacts).toEqual(expect.arrayContaining(["implementation-evidence.zip", "deployment-notes.pdf"]));
+    const latestVersion = submission?.submissionVersions[submission.submissionVersions.length - 1];
+    expect(latestVersion).toMatchObject({
+      artifactRefs: ["implementation-evidence.zip", "deployment-notes.pdf"],
+      trace: "REQ-117:submission-version-history"
+    });
+    expect(submission?.auditTrail).toEqual(
+      expect.arrayContaining(["assessment.submitted", "assessment.evaluator_queue_assigned", "competency.state_changed"])
+    );
   });
 
   it("blocks invalid artifact selections in the Assessment Center UI", () => {

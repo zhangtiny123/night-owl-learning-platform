@@ -1082,6 +1082,7 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-097:objective-assessment-audit-linkage");
   await expect(center).toContainText("REQ-108:performance-assessment-workflow");
   await expect(center).toContainText("REQ-108:performance-assessment-audit-linkage");
+  await expect(center).toContainText("REQ-268:submission-upload");
   await expect(center).toContainText("REQ-109:multi-artifact-upload");
   await expect(center).toContainText("REQ-093:policy-permitted-retake");
   await expect(center).toContainText("REQ-093:policy-permitted-appeal");
@@ -1156,6 +1157,7 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("implementation-evidence.zip");
   await expect(center).toContainText("deployment-notes.pdf");
   await expect(center).toContainText("competency.state_changed");
+  await expect(center).toContainText("REQ-268:submission-upload");
   await expect(center).toContainText("REQ-090:performance-artifact-submission");
   await expect(center).toContainText("REQ-109:multi-artifact-upload");
   await expect(center).toContainText("REQ-111:artifact-submission-validation");
@@ -1184,6 +1186,7 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(page.getByText(/deployment-notes.pdf/i).first()).toBeVisible();
   await expect(page.getByText(/competency.state_changed/i).first()).toBeVisible();
   await expect(page.getByText(/assessment.evaluator_queue_assigned/i).first()).toBeVisible();
+  await expect(page.getByText("REQ-268:submission-upload").first()).toBeVisible();
   await expect(page.getByText("REQ-090:performance-artifact-submission").first()).toBeVisible();
   await expect(page.getByText("REQ-109:multi-artifact-upload").first()).toBeVisible();
   await expect(page.getByText("REQ-112:evaluator-queue-assignment").first()).toBeVisible();

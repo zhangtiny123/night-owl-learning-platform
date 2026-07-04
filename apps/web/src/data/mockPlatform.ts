@@ -4416,6 +4416,11 @@ export const assessmentAppealReviewTraceEvidence = [
 
 export const assessmentArtifactSubmissionTraceEvidence = [
   {
+    capability: "Submission upload",
+    evidence: "Assessment Center submission upload accepts validated artifact files, persists the uploaded artifact names on the submission, and routes accepted submissions into evaluator review.",
+    trace: "REQ-268:submission-upload"
+  },
+  {
     capability: "Performance artifact submission",
     evidence: "Assessment Center lets the student upload one or more performance assessment artifacts, then updates the submission status, submitted artifact list, and evaluator-ready queue state.",
     trace: "REQ-090:performance-artifact-submission"
