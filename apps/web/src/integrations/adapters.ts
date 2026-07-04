@@ -66,6 +66,38 @@ export type AdapterLogRedactionEvidence = {
   trace: "REQ-334:adapter-log-redaction" | "REQ-334:target-validation" | "REQ-334:adapter-trace-evidence";
 };
 
+export type AdapterReplaceabilityEvidence = {
+  capability: string;
+  evidence: string;
+  trace:
+    | "REQ-335:replaceable-adapter-contracts"
+    | "REQ-335:core-domain-isolation"
+    | "REQ-335:adapter-trace-evidence";
+};
+
+export type ReplaceableAdapterValidation = {
+  targetValidation: "Passed";
+  checkedAt: string;
+  checks: {
+    adapterId: string;
+    contractVersion: string;
+    domain: IntegrationDomain;
+    operations: readonly string[];
+    status: "Passed";
+    evidence: string;
+  }[];
+};
+
+export type ReplaceableAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & {
+  domain: IntegrationDomain;
+  adapterId: string;
+  providerId: string;
+  vendor: string;
+  contractVersion: string;
+  operations: readonly string[];
+  validateTarget: () => { targetValidation: "Passed" };
+};
+
 export type LearningLmsAdapter = {
   domain: "learning";
 } & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & Pick<
@@ -535,7 +567,13 @@ export type SupportAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitt
   providerId: "contact-center-support";
   vendor: "Salesforce/contact-center";
   contractVersion: "SupportCaseAdapter v1";
+  operations: ["createCase", "validateTarget"];
   createCase: (studentRef: string, topic: string) => { caseId: string; status: "open" };
+  validateTarget: () => {
+    adapterId: "support-case-adapter";
+    providerId: "contact-center-support";
+    targetValidation: "Passed";
+  };
 };
 
 export type VendorAdapter =
@@ -640,6 +678,64 @@ export const adapterLogRedactionTraceEvidence: AdapterLogRedactionEvidence[] = [
     trace: "REQ-334:adapter-trace-evidence"
   }
 ];
+
+export const adapterReplaceabilityTraceEvidence: AdapterReplaceabilityEvidence[] = [
+  {
+    capability: "Replaceable adapter contracts",
+    evidence: "Every integration is cataloged through a domain-scoped adapter contract with adapter identity, provider identity, operations, target validation, resilience, health events, log redaction, and an upgrade contract.",
+    trace: "REQ-335:replaceable-adapter-contracts"
+  },
+  {
+    capability: "Core domain isolation",
+    evidence: "Core student, assessment, support, identity, notification, analytics, and courseware workflows consume provider-neutral adapter operations and normalized outputs rather than concrete vendor implementation details.",
+    trace: "REQ-335:core-domain-isolation"
+  },
+  {
+    capability: "Adapter replaceability trace evidence",
+    evidence: "Requirement evidence links REQ-335 to replaceable adapter contracts, integration catalog validation, injected learning adapter replacement tests, target validation results, and the BuildLoop traceability record.",
+    trace: "REQ-335:adapter-trace-evidence"
+  }
+];
+
+function hasCallableAdapterOperations(adapter: ReplaceableAdapter): boolean {
+  const dynamicAdapter = adapter as unknown as Record<string, unknown>;
+
+  return adapter.operations.length > 0 && adapter.operations.every((operation) => typeof dynamicAdapter[operation] === "function");
+}
+
+export function validateReplaceableAdapterBoundaries(boundaries: IntegrationBoundary[]): ReplaceableAdapterValidation {
+  const checks = boundaries.map((boundary) => {
+    const adapter = boundary.adapter;
+    const targetValidation = adapter.validateTarget();
+    const passed =
+      adapter.domain === boundary.domain &&
+      adapter.contractVersion === boundary.upgradeContract &&
+      targetValidation.targetValidation === "Passed" &&
+      hasCallableAdapterOperations(adapter) &&
+      hasRequiredAdapterHealthEventEmitter(adapter) &&
+      hasRequiredAdapterLogRedactionBehavior(adapter) &&
+      hasRequiredAdapterResilienceBehavior(adapter);
+
+    if (!passed) {
+      throw new Error(`Replaceable adapter boundary validation failed for ${boundary.id}.`);
+    }
+
+    return {
+      adapterId: adapter.adapterId,
+      contractVersion: adapter.contractVersion,
+      domain: boundary.domain,
+      operations: [...adapter.operations],
+      status: "Passed" as const,
+      evidence: `${boundary.name} can be replaced through ${adapter.contractVersion} without changing core ${boundary.domain} workflow code.`
+    };
+  });
+
+  return {
+    targetValidation: "Passed",
+    checkedAt: "2026-07-04T00:00:00Z",
+    checks
+  };
+}
 
 export const ltiToolAdapterTraceEvidence: LtiToolAdapterEvidence[] = [
   {
@@ -1661,7 +1757,21 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
     providerId: "contact-center-support",
     vendor: "Salesforce/contact-center",
     contractVersion: "SupportCaseAdapter v1",
-    createCase: () => ({ caseId: "CASE-312", status: "open" })
+    operations: ["createCase", "validateTarget"],
+    createCase: () => ({ caseId: "CASE-312", status: "open" }),
+    validateTarget() {
+      const supportCase = this.createCase("student:demo", "Courseware access");
+
+      if (!supportCase.caseId.startsWith("CASE-") || supportCase.status !== "open") {
+        throw new Error("Support case adapter target validation failed.");
+      }
+
+      return {
+        adapterId: "support-case-adapter",
+        providerId: "contact-center-support",
+        targetValidation: "Passed"
+      };
+    }
   };
 
   return [

@@ -7989,6 +7989,12 @@ export const integrationRequirementTraceEvidence = [
     trace: "REQ-231:operational-evidence"
   },
   {
+    capability: "Replaceable adapter contracts",
+    integrationCoverage: ["replaceable adapters", "core domain isolation", "target validation", "versioned contracts"],
+    evidence: "Every cataloged adapter exposes provider-neutral operations, target validation, and a versioned upgrade contract so vendors can be replaced without rewriting core domain workflows.",
+    trace: "REQ-335:replaceable-adapter-contracts"
+  },
+  {
     capability: "Student information system adapter",
     integrationCoverage: ["SIS", "enrollment", "program facts", "academic standing", "effective term"],
     evidence: "The SIS integration uses a validated StudentInformationSystemAdapter v1 contract with read-only enrollment lookup, normalized program facts, target validation, and REQ-327 trace evidence.",

@@ -302,7 +302,9 @@ import {
   assessmentAdapterTraceEvidence,
   adapterHealthEventTraceEvidence,
   adapterLogRedactionTraceEvidence,
+  adapterReplaceabilityTraceEvidence,
   adapterResilienceTraceEvidence,
+  createMockIntegrationBoundaries,
   dataWarehouseAdapter,
   dataWarehouseAdapterTraceEvidence,
   emailProviderAdapter,
@@ -321,10 +323,12 @@ import {
   type DataWarehouseAdapter,
   type EmailProviderAdapter,
   type IdentityProviderAdapter,
+  type LearningLmsAdapter,
   type LtiToolAdapter,
   type ProctoringAdapter,
   type SalesforceAdapter,
-  type SisAdapter
+  type SisAdapter,
+  validateReplaceableAdapterBoundaries
 } from "./integrations/adapters";
 import {
   hasRequiredAdapterHealthEventEmitter,
@@ -2739,6 +2743,57 @@ describe("App", () => {
         integration.reliabilityControls.some((control) => /adapter log redaction/i.test(control.label))
       )
     ).toBe(true);
+  });
+
+  it("validates replaceable adapter boundaries for REQ-335", () => {
+    expect(adapterReplaceabilityTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-335:replaceable-adapter-contracts",
+      "REQ-335:core-domain-isolation",
+      "REQ-335:adapter-trace-evidence"
+    ]);
+    expect(adapterReplaceabilityTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    const validation = validateReplaceableAdapterBoundaries(integrationHealth);
+
+    expect(validation.targetValidation).toBe("Passed");
+    expect(validation.checks).toHaveLength(integrationHealth.length);
+    expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
+    expect(validation.checks.map((check) => check.domain)).toEqual(integrationHealth.map((integration) => integration.domain));
+    expect(validation.checks.map((check) => check.contractVersion)).toEqual(
+      integrationHealth.map((integration) => integration.upgradeContract)
+    );
+    expect(validation.checks.every((check) => check.operations.length > 0)).toBe(true);
+    expect(validation.checks.every((check) => /without changing core/i.test(check.evidence))).toBe(true);
+
+    const replacementLearningAdapter: LearningLmsAdapter = {
+      ...openEdxLmsAdapter,
+      getCourseOutline(courseId) {
+        return {
+          ...openEdxLmsAdapter.getCourseOutline(courseId),
+          providerName: "Replacement LMS",
+          providerCourseKey: `replacement:${courseId}`
+        };
+      },
+      listProviders() {
+        return [{ providerId: "open-edx", providerName: "Replacement LMS", providerType: "LMS" }];
+      }
+    };
+    const replacementCatalog = createMockIntegrationBoundaries(replacementLearningAdapter);
+    const replacementLearningBoundary = replacementCatalog.find((integration) => integration.id === "open-edx");
+
+    expect(validateReplaceableAdapterBoundaries(replacementCatalog).targetValidation).toBe("Passed");
+    expect(replacementLearningBoundary?.adapter).toBe(replacementLearningAdapter);
+    expect(replacementLearningBoundary?.upgradeContract).toBe(learningContentGatewayContractVersion);
+    expect(replacementLearningAdapter.getCourseOutline("cloud-architecture").providerName).toBe("Replacement LMS");
+    expect(
+      replacementCatalog
+        .filter((integration) => integration.domain !== "learning")
+        .map((integration) => [integration.id, integration.domain, integration.upgradeContract])
+    ).toEqual(
+      integrationHealth
+        .filter((integration) => integration.domain !== "learning")
+        .map((integration) => [integration.id, integration.domain, integration.upgradeContract])
+    );
   });
 
   it("does not expose internal LMS implementation details in the student portal for REQ-075", async () => {
@@ -7569,6 +7624,7 @@ describe("App", () => {
       "REQ-231:integration-catalog",
       "REQ-231:adapter-boundaries",
       "REQ-231:operational-evidence",
+      "REQ-335:replaceable-adapter-contracts",
       "REQ-327:student-information-system-adapter",
       "REQ-328:salesforce-contact-center-adapter",
       "REQ-329:email-provider-adapter",
@@ -7598,6 +7654,7 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-231:integration-catalog/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-231:adapter-boundaries/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-231:operational-evidence/)).toBeInTheDocument();
+    expect(integrations.getByText(/REQ-335:replaceable-adapter-contracts/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-327:student-information-system-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-328:salesforce-contact-center-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-329:email-provider-adapter/)).toBeInTheDocument();
