@@ -1039,6 +1039,18 @@
       ]
     },
     {
+      "id": "REQ-338",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "OpenAPI documentation for all public internal APIs.",
+      "coverage": [
+        "services/api/api/urls.py",
+        "packages/schemas/openapi/night-owl-api.yaml",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-338"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

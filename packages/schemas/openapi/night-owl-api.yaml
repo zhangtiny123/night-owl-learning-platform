@@ -3,9 +3,30 @@ info:
   title: Night Owl Learning Platform API
   version: 0.1.0
   description: API-first backend contract shared by web, mobile, staff tools, and integrations.
+x-requirement-trace:
+  - REQ-338
+x-night-owl-api-surface:
+  description: Public internal APIs exposed under the Django /api route prefix.
+  source: services/api/api/urls.py
+  trace: REQ-338:openapi-public-internal-api-documentation
 servers:
   - url: http://localhost:8000/api
 paths:
+  /health:
+    get:
+      summary: Check API service health
+      tags:
+        - Operations
+      x-night-owl-consumers:
+        - web
+        - mobile
+        - staff
+        - integrations
+      x-requirement-trace:
+        - REQ-338
+      responses:
+        "200":
+          description: Night Owl API health status and service identifier
   /core:
     get:
       summary: Get core REST capability and target-validation evidence
@@ -168,6 +189,55 @@ paths:
       responses:
         "201":
           description: Competency created through the core REST CRUD API
+  /core/competencies/{competencyId}:
+    get:
+      summary: Get a competency
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+        - REQ-338
+      parameters:
+        - name: competencyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Competency record with REQ-336 core CRUD trace metadata
+    patch:
+      summary: Update a competency
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+        - REQ-338
+      parameters:
+        - name: competencyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Competency updated through the core REST CRUD API
+    delete:
+      summary: Delete a competency
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+        - REQ-338
+      parameters:
+        - name: competencyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Competency deleted through the core REST CRUD API
   /core/learning-units:
     get:
       summary: List learning units
@@ -187,6 +257,55 @@ paths:
       responses:
         "201":
           description: Learning unit created through the core REST CRUD API
+  /core/learning-units/{learningUnitId}:
+    get:
+      summary: Get a learning unit
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+        - REQ-338
+      parameters:
+        - name: learningUnitId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Learning-unit record with REQ-336 core CRUD trace metadata
+    patch:
+      summary: Update a learning unit
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+        - REQ-338
+      parameters:
+        - name: learningUnitId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Learning unit updated through the core REST CRUD API
+    delete:
+      summary: Delete a learning unit
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+        - REQ-338
+      parameters:
+        - name: learningUnitId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Learning unit deleted through the core REST CRUD API
   /core/assessments:
     get:
       summary: List assessments
@@ -206,6 +325,55 @@ paths:
       responses:
         "201":
           description: Assessment created through the core REST CRUD API
+  /core/assessments/{assessmentId}:
+    get:
+      summary: Get an assessment
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+        - REQ-338
+      parameters:
+        - name: assessmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Assessment record with REQ-336 core CRUD trace metadata
+    patch:
+      summary: Update an assessment
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+        - REQ-338
+      parameters:
+        - name: assessmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Assessment updated through the core REST CRUD API
+    delete:
+      summary: Delete an assessment
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+        - REQ-338
+      parameters:
+        - name: assessmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Assessment deleted through the core REST CRUD API
   /core/assessment-attempts:
     get:
       summary: List assessment attempts
@@ -225,6 +393,55 @@ paths:
       responses:
         "201":
           description: Assessment attempt created through the core REST CRUD API
+  /core/assessment-attempts/{attemptId}:
+    get:
+      summary: Get an assessment attempt
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+        - REQ-338
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Assessment-attempt record with REQ-336 core CRUD trace metadata
+    patch:
+      summary: Update an assessment attempt
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+        - REQ-338
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Assessment attempt updated through the core REST CRUD API
+    delete:
+      summary: Delete an assessment attempt
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+        - REQ-338
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Assessment attempt deleted through the core REST CRUD API
   /core/assessment-attempts/{attemptId}/submission-versions:
     post:
       summary: Create a submission version for an assessment attempt
@@ -292,6 +509,55 @@ paths:
       responses:
         "201":
           description: Degree plan created through the core REST CRUD API
+  /core/degree-plans/{degreePlanId}:
+    get:
+      summary: Get a degree plan
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+        - REQ-338
+      parameters:
+        - name: degreePlanId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Degree-plan record with REQ-336 core CRUD trace metadata
+    patch:
+      summary: Update a degree plan
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+        - REQ-338
+      parameters:
+        - name: degreePlanId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Degree plan updated through the core REST CRUD API
+    delete:
+      summary: Delete a degree plan
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+        - REQ-338
+      parameters:
+        - name: degreePlanId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Degree plan deleted through the core REST CRUD API
   /core/degree-plan-items:
     get:
       summary: List degree plan items
@@ -311,6 +577,55 @@ paths:
       responses:
         "201":
           description: Degree-plan item created through the core REST CRUD API
+  /core/degree-plan-items/{degreePlanItemId}:
+    get:
+      summary: Get a degree plan item
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+        - REQ-338
+      parameters:
+        - name: degreePlanItemId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Degree-plan item record with REQ-336 core CRUD trace metadata
+    patch:
+      summary: Update a degree plan item
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+        - REQ-338
+      parameters:
+        - name: degreePlanItemId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Degree-plan item updated through the core REST CRUD API
+    delete:
+      summary: Delete a degree plan item
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+        - REQ-338
+      parameters:
+        - name: degreePlanItemId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Degree-plan item deleted through the core REST CRUD API
   /student-context/me:
     get:
       summary: Get current student context
@@ -451,6 +766,22 @@ paths:
           description: Learning content competency mapping answer listing governed competencies with REQ-310 trace evidence
         "404":
           description: Learning content competency mapping was not found
+  /courses:
+    get:
+      summary: List course workspace metadata
+      tags:
+        - Student workspace
+        - Staff tools
+      x-night-owl-consumers:
+        - web
+        - mobile
+        - staff
+      x-requirement-trace:
+        - REQ-307
+        - REQ-338
+      responses:
+        "200":
+          description: Course workspace metadata list with normalized course, program, competency, learning-unit, assessment, rubric-dimension, count, and REQ-307 trace structure
   /courses/{courseId}:
     get:
       summary: Get course workspace metadata
@@ -523,6 +854,24 @@ paths:
           description: Authorized current-student assessment eligibility decisions using degree-plan enrollment outcomes, course readiness, supported assessment type checks, active-attempt blockers, explainable reason codes, and REQ-318/REQ-322 trace evidence
         "403":
           description: Current user cannot access another student's assessment eligibility
+  /me/assessments/retake-appeal-rules:
+    get:
+      summary: Evaluate current-student retake and appeal rules
+      tags:
+        - Student workspace
+      x-night-owl-consumers:
+        - web
+        - mobile
+      x-requirement-trace:
+        - REQ-291
+        - REQ-320
+        - REQ-322
+        - REQ-338
+      responses:
+        "200":
+          description: Authorized current-student retake and appeal decisions with attempt limits, wait periods, readiness evidence, appeal windows, active appeal blockers, explainable reason codes, and REQ-320/REQ-322 trace evidence
+        "403":
+          description: Current user cannot access another student's retake and appeal rules
   /integrations/assessment-results:
     post:
       summary: Ingest assessment result from a vendor or internal scoring system
@@ -618,6 +967,95 @@ paths:
           description: Result payload is invalid, duplicate, or an elevated admin academic outcome change is missing a supported reason code
         "403":
           description: Role cannot ingest assessment results, or admin academic outcome change is missing elevated academic outcome permission
+  /integrations/activity-events:
+    get:
+      summary: Poll completion and learning activity events
+      tags:
+        - Integrations
+      x-night-owl-consumers:
+        - integrations
+        - staff
+      x-requirement-trace:
+        - REQ-309
+        - REQ-338
+      parameters:
+        - name: event_type
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: subject_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: source_service
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: correlation_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: occurred_after
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: Filtered completion/activity events from the append-only learning event store with polling trace evidence
+        "403":
+          description: Role cannot poll completion/activity events
+    post:
+      summary: Receive a completion or learning activity event
+      tags:
+        - Integrations
+      x-night-owl-consumers:
+        - integrations
+      x-requirement-trace:
+        - REQ-309
+        - REQ-338
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - event_type
+                - actor_id
+                - subject_id
+                - source_service
+                - correlation_id
+              properties:
+                event_id:
+                  type: string
+                  format: uuid
+                event_type:
+                  type: string
+                actor_id:
+                  type: string
+                subject_id:
+                  type: string
+                source_service:
+                  type: string
+                correlation_id:
+                  type: string
+                schema_version:
+                  type: string
+                payload:
+                  type: object
+      responses:
+        "201":
+          description: Completion/activity event received and stored in the append-only learning event store
+        "400":
+          description: Event payload is invalid or duplicate
+        "403":
+          description: Role cannot receive completion/activity events
   /evidence/review:
     get:
       summary: Review competency evidence with related assessment and student activity
@@ -636,6 +1074,53 @@ paths:
           description: Competency evidence review list with attempts, activity state changes, coaching reports for authorized instructors and mentors, and immutable demonstrated-mastery trail snapshots
         "403":
           description: Role cannot access evidence review
+  /evidence/review/{evidenceId}/integrity-concerns:
+    post:
+      summary: Flag a submission integrity concern for reviewed evidence
+      tags:
+        - Staff tools
+      x-night-owl-consumers:
+        - staff
+      x-requirement-trace:
+        - REQ-338
+      parameters:
+        - name: evidenceId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - category
+                - severity
+                - flagged_by
+                - reason
+                - required_action
+              properties:
+                category:
+                  type: string
+                  enum: [authorship_concern, artifact_mismatch, proctoring_anomaly, policy_exception]
+                severity:
+                  type: string
+                  enum: [low, medium, high]
+                flagged_by:
+                  type: string
+                reason:
+                  type: string
+                required_action:
+                  type: string
+      responses:
+        "201":
+          description: Submission integrity concern recorded for the reviewed evidence
+        "400":
+          description: Integrity concern payload is invalid
+        "403":
+          description: Evaluator is not authorized for the assigned evidence queue
   /staff/{role}/workbench:
     get:
       summary: Get role-scoped staff workbench configuration and assignments
