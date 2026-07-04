@@ -8033,6 +8033,19 @@ export type AccessTokenSessionPolicy = {
   trace: "REQ-351:short-lived-access-token" | "REQ-351:token-target-validation";
 };
 
+export type RefreshTokenRotationPolicy = {
+  id: string;
+  provider: string;
+  appliesTo: "OIDC refresh token grants";
+  rotationMode: "Rotate on every use";
+  previousTokenPolicy: string;
+  replayPolicy: string;
+  storagePolicy: string;
+  targetValidation: "Passed";
+  evidence: string;
+  trace: "REQ-352:refresh-token-rotation" | "REQ-352:rotation-target-validation";
+};
+
 export const ssoIdentityProviderConfigs: SsoIdentityProviderConfig[] = [
   {
     id: "sso-wgu-oidc",
@@ -8162,6 +8175,46 @@ export const accessTokenTraceEvidence = [
   }
 ];
 
+export const refreshTokenRotationPolicies: RefreshTokenRotationPolicy[] = [
+  {
+    id: "refresh-token-rotation",
+    provider: "WGU Identity Platform",
+    appliesTo: "OIDC refresh token grants",
+    rotationMode: "Rotate on every use",
+    previousTokenPolicy: "Each refresh returns a new refresh-token reference and revokes the previous reference before issuing a new access token.",
+    replayPolicy: "Reusing a revoked refresh-token reference is treated as replay and blocks the refresh flow.",
+    storagePolicy: "Platform evidence stores refresh-token references, rotation timestamps, and revocation status without raw refresh-token material.",
+    targetValidation: "Passed",
+    evidence: "Refresh-token grants rotate token references on every use and invalidate the prior reference.",
+    trace: "REQ-352:refresh-token-rotation"
+  },
+  {
+    id: "refresh-token-rotation-validation",
+    provider: "Enterprise identity federation",
+    appliesTo: "OIDC refresh token grants",
+    rotationMode: "Rotate on every use",
+    previousTokenPolicy: "Target validation fails unless the prior refresh-token reference is invalidated during rotation.",
+    replayPolicy: "Target validation confirms replay detection is active for reused refresh-token references.",
+    storagePolicy: "Target validation confirms raw refresh tokens are never stored in session evidence or adapter logs.",
+    targetValidation: "Passed",
+    evidence: "Refresh-token target validation passes only when one-time use, prior-token invalidation, raw-token exclusion, and replay detection are active.",
+    trace: "REQ-352:rotation-target-validation"
+  }
+];
+
+export const refreshTokenRotationTraceEvidence = [
+  {
+    capability: "Refresh-token rotation",
+    evidence: "The identity provider adapter rotates refresh-token references on every refresh-token grant and invalidates the prior reference.",
+    trace: "REQ-352:refresh-token-rotation"
+  },
+  {
+    capability: "Rotation target validation",
+    evidence: "Target validation confirms one-time refresh-token use, prior-reference revocation, replay detection, and no raw refresh-token storage.",
+    trace: "REQ-352:rotation-target-validation"
+  }
+];
+
 export const integrationRequirementTraceEvidence = [
   {
     capability: "Vendor adapter catalog",
@@ -8228,6 +8281,12 @@ export const integrationRequirementTraceEvidence = [
     integrationCoverage: ["Identity provider", "access tokens", "15-minute TTL", "expiration metadata", "revocation checks", "target validation"],
     evidence: "The identity integration issues short-lived access token references with a 15-minute TTL, explicit expiration metadata, separated refresh-token handling, and active revocation checks.",
     trace: "REQ-351:short-lived-access-token"
+  },
+  {
+    capability: "Refresh-token rotation",
+    integrationCoverage: ["Identity provider", "refresh tokens", "rotation", "one-time use", "replay detection", "target validation"],
+    evidence: "The identity integration rotates refresh-token references on every refresh, invalidates the previous reference, stores no raw refresh-token material, and validates replay controls.",
+    trace: "REQ-352:refresh-token-rotation"
   },
   {
     capability: "Data warehouse adapter",

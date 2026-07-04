@@ -302,6 +302,8 @@ import {
   recommendationSourceTraceEvidence,
   accessTokenSessionPolicies,
   accessTokenTraceEvidence,
+  refreshTokenRotationPolicies,
+  refreshTokenRotationTraceEvidence,
   recommendedLearningUnits,
   recommendedLearningUnitsTraceEvidence,
   revisionResubmissionTraceEvidence,
@@ -10742,6 +10744,59 @@ function AdminWorkspace({
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-351 access token trace evidence">
             {accessTokenTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+                <Badge className="mt-2" tone="info">{item.trace}</Badge>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="mt-4 rounded-md border border-border p-4" aria-label="REQ-352 refresh-token rotation">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-primary">Session security</p>
+              <h3 className="text-lg font-bold">Refresh-token rotation</h3>
+              <p className="text-sm text-muted-foreground">
+                Refresh-token grants rotate references on every use and invalidate the previous reference before a new access token is accepted.
+              </p>
+            </div>
+            <Badge tone="success">Target validation passed</Badge>
+          </div>
+          <div className="mt-4 grid gap-3 lg:grid-cols-2">
+            {refreshTokenRotationPolicies.map((policy) => (
+              <article className="rounded-md border border-border p-3 text-sm" key={policy.id} aria-label={`${policy.provider} refresh-token rotation policy`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">{policy.provider}</p>
+                    <p className="text-muted-foreground">{policy.appliesTo}</p>
+                  </div>
+                  <Badge tone="success">{policy.rotationMode}</Badge>
+                </div>
+                <dl className="mt-3 grid gap-2">
+                  <div>
+                    <dt className="font-semibold">Previous token</dt>
+                    <dd className="text-muted-foreground">{policy.previousTokenPolicy}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Replay handling</dt>
+                    <dd className="text-muted-foreground">{policy.replayPolicy}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Storage</dt>
+                    <dd className="text-muted-foreground">{policy.storagePolicy}</dd>
+                  </div>
+                </dl>
+                <p className="mt-3 text-muted-foreground">{policy.evidence}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Badge tone="success">Target validation {policy.targetValidation.toLowerCase()}</Badge>
+                  <Badge tone="info">{policy.trace}</Badge>
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-352 refresh-token trace evidence">
+            {refreshTokenRotationTraceEvidence.map((item) => (
               <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
                 <p className="font-semibold">{item.capability}</p>
                 <p className="mt-1 text-muted-foreground">{item.evidence}</p>

@@ -259,6 +259,8 @@ import {
   studentJourneyObservability,
   accessTokenSessionPolicies,
   accessTokenTraceEvidence,
+  refreshTokenRotationPolicies,
+  refreshTokenRotationTraceEvidence,
   identityProviderMfaPolicies,
   identityProviderMfaTraceEvidence,
   ssoIdentityProviderConfigs,
@@ -2503,7 +2505,9 @@ describe("App", () => {
       "REQ-350:idp-mfa-assurance",
       "REQ-350:mfa-target-validation",
       "REQ-351:short-lived-access-token",
-      "REQ-351:token-target-validation"
+      "REQ-351:token-target-validation",
+      "REQ-352:refresh-token-rotation",
+      "REQ-352:rotation-target-validation"
     ]);
     expect(identityProviderAdapter.getTraceEvidence()).toEqual(identityProviderAdapterTraceEvidence);
     expect(identityProviderAdapter).toEqual(
@@ -2515,7 +2519,7 @@ describe("App", () => {
         contractVersion: "IdentityProviderAdapter v1"
       })
     );
-    expect(identityProviderAdapter.operations).toEqual(["resolveUser", "validateMfaAssurance", "issueAccessToken", "validateTarget"]);
+    expect(identityProviderAdapter.operations).toEqual(["resolveUser", "validateMfaAssurance", "issueAccessToken", "rotateRefreshToken", "validateTarget"]);
 
     const user = identityProviderAdapter.resolveUser("student:demo");
     expect(user).toEqual({
@@ -2580,10 +2584,38 @@ describe("App", () => {
     });
     expect((Date.parse(accessToken.expiresAt) - Date.parse(accessToken.issuedAt)) / 1000).toBe(900);
 
+    const refreshTokenRotation = identityProviderAdapter.rotateRefreshToken(
+      "student:demo",
+      "refresh-token-ref:student:demo:previous",
+      "2026-07-04T12:00:00Z"
+    );
+    expect(refreshTokenRotation).toEqual({
+      subjectRef: "student:demo",
+      providerId: "enterprise-identity",
+      previousRefreshTokenRef: "refresh-token-ref:student:demo:previous",
+      refreshTokenRef: "refresh-token-ref:student:demo:2026-07-04T12:00:00.000Z",
+      rotatedAt: "2026-07-04T12:00:00.000Z",
+      rotationBinding: "subject-session",
+      previousTokenRevoked: true,
+      replayReuseDetected: false,
+      rawRefreshTokenStored: false,
+      accessToken,
+      controls: {
+        oneTimeUseRefreshToken: true,
+        rotationOnEveryUse: true,
+        previousRefreshTokenInvalidated: true,
+        rawTokenStored: false,
+        replayDetectionEnabled: true
+      },
+      trace: "REQ-352:refresh-token-rotation"
+    });
+    expect(refreshTokenRotation.previousRefreshTokenRef).not.toBe(refreshTokenRotation.refreshTokenRef);
+    expect(refreshTokenRotation.accessToken.refreshTokenIncluded).toBe(false);
+
     const validation = identityProviderAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
     expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
-    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction", "Identity-provider MFA assurance", "Short-lived access token policy"]));
+    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction", "Identity-provider MFA assurance", "Short-lived access token policy", "Refresh-token rotation policy"]));
 
     const identityIntegration = integrationHealth.find((integration) => integration.id === "identity-provider");
     expect(identityIntegration).toEqual(
@@ -5035,6 +5067,38 @@ describe("App", () => {
     expect(tokens.getByText(/revocation checks are active/i)).toBeInTheDocument();
     expect(tokens.getAllByText("REQ-351:short-lived-access-token").length).toBeGreaterThanOrEqual(1);
     expect(tokens.getAllByText("REQ-351:token-target-validation").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("uses refresh-token rotation for REQ-352", async () => {
+    expect(refreshTokenRotationPolicies.map((policy) => policy.trace)).toEqual([
+      "REQ-352:refresh-token-rotation",
+      "REQ-352:rotation-target-validation"
+    ]);
+    expect(refreshTokenRotationPolicies.every((policy) =>
+      policy.appliesTo === "OIDC refresh token grants" &&
+      policy.rotationMode === "Rotate on every use" &&
+      policy.targetValidation === "Passed" &&
+      policy.previousTokenPolicy.length > 0 &&
+      policy.replayPolicy.length > 0 &&
+      policy.storagePolicy.length > 0
+    )).toBe(true);
+    expect(refreshTokenRotationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-352:refresh-token-rotation",
+      "REQ-352:rotation-target-validation"
+    ]);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+
+    const rotation = within(await screen.findByRole("region", { name: /REQ-352 refresh-token rotation/i }));
+    expect(rotation.getByRole("heading", { name: /refresh-token rotation/i })).toBeInTheDocument();
+    expect(rotation.getAllByText("Target validation passed").length).toBeGreaterThanOrEqual(1);
+    expect(rotation.getByRole("article", { name: /WGU Identity Platform refresh-token rotation policy/i })).toHaveTextContent("Rotate on every use");
+    expect(rotation.getByText(/revokes the previous reference/i)).toBeInTheDocument();
+    expect(rotation.getByText(/treated as replay/i)).toBeInTheDocument();
+    expect(rotation.getByText(/without raw refresh-token material/i)).toBeInTheDocument();
+    expect(rotation.getAllByText("REQ-352:refresh-token-rotation").length).toBeGreaterThanOrEqual(1);
+    expect(rotation.getAllByText("REQ-352:rotation-target-validation").length).toBeGreaterThanOrEqual(1);
   });
 
   it("allows admins to view audit logs for REQ-208", async () => {
@@ -7838,11 +7902,12 @@ describe("App", () => {
       "REQ-349:oidc-saml-sso",
       "REQ-350:idp-mfa-assurance",
       "REQ-351:short-lived-access-token",
+      "REQ-352:refresh-token-rotation",
       "REQ-331:data-warehouse-adapter"
     ]);
     expect(integrationRequirementTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(integrationRequirementTraceEvidence.flatMap((item) => item.integrationCoverage)).toEqual(
-      expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "Email provider", "Identity provider", "OIDC", "SAML", "MFA", "access tokens", "Data warehouse", "support", "safe failure references"])
+      expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "Email provider", "Identity provider", "OIDC", "SAML", "MFA", "access tokens", "refresh tokens", "Data warehouse", "support", "safe failure references"])
     );
     expect(integrationHealth.map((integration) => integration.upgradeContract)).toEqual(
       expect.arrayContaining([
@@ -7871,6 +7936,7 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-349:oidc-saml-sso/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-350:idp-mfa-assurance/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-351:short-lived-access-token/)).toBeInTheDocument();
+    expect(integrations.getByText(/REQ-352:refresh-token-rotation/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-331:data-warehouse-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/vendor-neutral integration catalog/i)).toBeInTheDocument();
   });

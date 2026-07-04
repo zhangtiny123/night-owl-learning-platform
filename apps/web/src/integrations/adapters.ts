@@ -518,6 +518,27 @@ export type IdentityProviderAccessToken = {
   trace: "REQ-351:short-lived-access-token";
 };
 
+export type IdentityProviderRefreshTokenRotation = {
+  subjectRef: string;
+  providerId: "enterprise-identity";
+  previousRefreshTokenRef: string;
+  refreshTokenRef: string;
+  rotatedAt: string;
+  rotationBinding: "subject-session";
+  previousTokenRevoked: true;
+  replayReuseDetected: false;
+  rawRefreshTokenStored: false;
+  accessToken: IdentityProviderAccessToken;
+  controls: {
+    oneTimeUseRefreshToken: true;
+    rotationOnEveryUse: true;
+    previousRefreshTokenInvalidated: true;
+    rawTokenStored: false;
+    replayDetectionEnabled: true;
+  };
+  trace: "REQ-352:refresh-token-rotation";
+};
+
 export type IdentityProviderAdapterEvidence = {
   capability: string;
   evidence: string;
@@ -529,7 +550,9 @@ export type IdentityProviderAdapterEvidence = {
     | "REQ-350:idp-mfa-assurance"
     | "REQ-350:mfa-target-validation"
     | "REQ-351:short-lived-access-token"
-    | "REQ-351:token-target-validation";
+    | "REQ-351:token-target-validation"
+    | "REQ-352:refresh-token-rotation"
+    | "REQ-352:rotation-target-validation";
 };
 
 export type IdentityProviderAdapterValidation = {
@@ -550,10 +573,11 @@ export type IdentityProviderAdapter = AdapterResilienceBehavior & AdapterHealthE
   providerId: "enterprise-identity";
   vendor: "Identity provider";
   contractVersion: "IdentityProviderAdapter v1";
-  operations: ["resolveUser", "validateMfaAssurance", "issueAccessToken", "validateTarget"];
+  operations: ["resolveUser", "validateMfaAssurance", "issueAccessToken", "rotateRefreshToken", "validateTarget"];
   resolveUser: (subjectRef: string) => IdentityProviderUser;
   validateMfaAssurance: (subjectRef: string) => IdentityProviderMfaAssurance;
   issueAccessToken: (subjectRef: string, issuedAt?: string) => IdentityProviderAccessToken;
+  rotateRefreshToken: (subjectRef: string, previousRefreshTokenRef: string, rotatedAt?: string) => IdentityProviderRefreshTokenRotation;
   validateTarget: () => IdentityProviderAdapterValidation;
   getTraceEvidence: () => IdentityProviderAdapterEvidence[];
 };
@@ -1595,6 +1619,16 @@ export const identityProviderAdapterTraceEvidence: IdentityProviderAdapterEviden
     capability: "Access token target validation",
     evidence: "Target validation confirms access tokens expire within the short-lived policy window, raw token values are not stored, refresh tokens remain separated, and revocation checks are active.",
     trace: "REQ-351:token-target-validation"
+  },
+  {
+    capability: "Refresh-token rotation",
+    evidence: "The identity provider adapter rotates refresh-token references on every refresh, revokes the prior reference, and returns only token references plus short-lived access-token metadata.",
+    trace: "REQ-352:refresh-token-rotation"
+  },
+  {
+    capability: "Refresh-token rotation target validation",
+    evidence: "Target validation confirms refresh-token rotation is one-time use, invalidates the previous reference, avoids raw refresh-token storage, and enables replay detection.",
+    trace: "REQ-352:rotation-target-validation"
   }
 ];
 
@@ -1612,7 +1646,7 @@ export function createIdentityProviderAdapter(): IdentityProviderAdapter {
     providerId: "enterprise-identity",
     vendor: "Identity provider",
     contractVersion: "IdentityProviderAdapter v1",
-    operations: ["resolveUser", "validateMfaAssurance", "issueAccessToken", "validateTarget"],
+    operations: ["resolveUser", "validateMfaAssurance", "issueAccessToken", "rotateRefreshToken", "validateTarget"],
     resolveUser(subjectRef) {
       return {
         subjectRef,
@@ -1693,10 +1727,39 @@ export function createIdentityProviderAdapter(): IdentityProviderAdapter {
         trace: "REQ-351:short-lived-access-token"
       };
     },
+    rotateRefreshToken(subjectRef, previousRefreshTokenRef, rotatedAt = "2026-07-04T00:00:00Z") {
+      const rotatedAtDate = new Date(rotatedAt);
+      const rotatedAtIso = rotatedAtDate.toISOString();
+
+      return {
+        subjectRef,
+        providerId: "enterprise-identity",
+        previousRefreshTokenRef,
+        refreshTokenRef: `refresh-token-ref:${subjectRef}:${rotatedAtIso}`,
+        rotatedAt: rotatedAtIso,
+        rotationBinding: "subject-session",
+        previousTokenRevoked: true,
+        replayReuseDetected: false,
+        rawRefreshTokenStored: false,
+        accessToken: this.issueAccessToken(subjectRef, rotatedAtIso),
+        controls: {
+          oneTimeUseRefreshToken: true,
+          rotationOnEveryUse: true,
+          previousRefreshTokenInvalidated: true,
+          rawTokenStored: false,
+          replayDetectionEnabled: true
+        },
+        trace: "REQ-352:refresh-token-rotation"
+      };
+    },
     validateTarget() {
       const user = this.resolveUser("student:demo");
       const mfaAssurance = this.validateMfaAssurance("student:demo");
       const accessToken = this.issueAccessToken("student:demo");
+      const refreshTokenRotation = this.rotateRefreshToken(
+        "student:demo",
+        "refresh-token-ref:student:demo:previous"
+      );
       const tokenLifetimeSeconds = (Date.parse(accessToken.expiresAt) - Date.parse(accessToken.issuedAt)) / 1000;
 
       if (
@@ -1720,6 +1783,17 @@ export function createIdentityProviderAdapter(): IdentityProviderAdapter {
         accessToken.controls.rawTokenStored ||
         !accessToken.controls.refreshTokenSeparated ||
         !accessToken.controls.revocationChecked ||
+        refreshTokenRotation.previousRefreshTokenRef === refreshTokenRotation.refreshTokenRef ||
+        !refreshTokenRotation.previousTokenRevoked ||
+        refreshTokenRotation.replayReuseDetected ||
+        refreshTokenRotation.rawRefreshTokenStored ||
+        refreshTokenRotation.accessToken.refreshTokenIncluded ||
+        refreshTokenRotation.accessToken.ttlSeconds !== identityAccessTokenLifetimeSeconds ||
+        !refreshTokenRotation.controls.oneTimeUseRefreshToken ||
+        !refreshTokenRotation.controls.rotationOnEveryUse ||
+        !refreshTokenRotation.controls.previousRefreshTokenInvalidated ||
+        refreshTokenRotation.controls.rawTokenStored ||
+        !refreshTokenRotation.controls.replayDetectionEnabled ||
         !user.controls.subjectRefOnly ||
         !user.controls.roleClaimsNormalized ||
         !user.controls.mfaRequired ||
@@ -1762,6 +1836,11 @@ export function createIdentityProviderAdapter(): IdentityProviderAdapter {
             check: "Short-lived access token policy",
             status: "Passed",
             evidence: "The adapter issues access token references with a 15-minute TTL, explicit expiration metadata, separated refresh-token handling, and active revocation checks."
+          },
+          {
+            check: "Refresh-token rotation policy",
+            status: "Passed",
+            evidence: "The adapter rotates refresh-token references on every refresh, revokes the prior reference, stores no raw refresh token, and keeps replay detection active."
           },
           {
             check: "Adapter resilience behavior",

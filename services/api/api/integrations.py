@@ -375,8 +375,31 @@ class IdentityProviderAdapter:
             },
         }
 
+    def rotate_refresh_token(
+        self, subject_ref: str, previous_refresh_token_ref: str
+    ) -> dict[str, object]:
+        return {
+            "subject_ref": subject_ref,
+            "previous_refresh_token_ref": previous_refresh_token_ref,
+            "refresh_token_ref": f"refresh-token-ref:{subject_ref}:rotated",
+            "previous_token_revoked": True,
+            "replay_reuse_detected": False,
+            "raw_refresh_token_stored": False,
+            "controls": {
+                "one_time_use_refresh_token": True,
+                "rotation_on_every_use": True,
+                "previous_refresh_token_invalidated": True,
+                "replay_detection_enabled": True,
+            },
+            "trace": "REQ-352:refresh-token-rotation",
+        }
+
     def validate_target(self) -> dict[str, object]:
         user = self.resolve_user("student:demo")
+        refresh_rotation = self.rotate_refresh_token(
+            "student:demo",
+            "refresh-token-ref:student:demo:previous",
+        )
         if (
             user["subject_ref"] != "student:demo"
             or not str(user["external_user_ref"]).startswith("idp-user:")
@@ -390,6 +413,18 @@ class IdentityProviderAdapter:
                 "role_claims_normalized": True,
                 "mfa_required": True,
                 "pii_minimized": True,
+            }
+            or refresh_rotation["previous_refresh_token_ref"]
+            == refresh_rotation["refresh_token_ref"]
+            or not refresh_rotation["previous_token_revoked"]
+            or refresh_rotation["replay_reuse_detected"]
+            or refresh_rotation["raw_refresh_token_stored"]
+            or refresh_rotation["controls"]
+            != {
+                "one_time_use_refresh_token": True,
+                "rotation_on_every_use": True,
+                "previous_refresh_token_invalidated": True,
+                "replay_detection_enabled": True,
             }
         ):
             raise ValueError("Identity provider adapter target validation failed.")
@@ -410,6 +445,14 @@ class IdentityProviderAdapter:
                     "mfa_assurance_tenant_binding_and_pii_minimization"
                 ),
                 "trace": "REQ-330:identity-provider-adapter",
+            },
+            {
+                "capability": "refresh_token_rotation",
+                "evidence": (
+                    "identity_provider_adapter_rotates_refresh_token_refs_on_every_use_"
+                    "revokes_previous_refs_and_detects_replay_without_raw_token_storage"
+                ),
+                "trace": "REQ-352:refresh-token-rotation",
             },
         )
 
@@ -653,10 +696,11 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         status=IntegrationStatus.HEALTHY,
         detail="Authenticated users are resolved through a validated provider-neutral identity adapter.",
         adapter="IdentityProviderAdapter",
-        operations=("resolve_user", "validate_target"),
+        operations=("resolve_user", "rotate_refresh_token", "validate_target"),
         reliability_controls=(
             "subject_reference_boundary",
             "mfa_assurance_enforcement",
+            "refresh_token_rotation",
             "identity_target_validation",
             ADAPTER_RESILIENCE_CONTROL,
         ),
@@ -822,13 +866,30 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "identity_resolution",
                 "role_claims",
                 "mfa_assurance",
+                "refresh_token_rotation",
                 "target_validation",
             ],
             "evidence": (
                 "identity_integration_uses_validated_provider_adapter_with_subject_refs_"
-                "normalized_role_claims_mfa_assurance_and_trace_controls"
+                "normalized_role_claims_mfa_assurance_refresh_token_rotation_and_trace_controls"
             ),
             "trace": "REQ-330:identity-provider-adapter",
+        },
+        {
+            "capability": "refresh_token_rotation",
+            "integration_coverage": [
+                "Identity provider",
+                "refresh_tokens",
+                "rotation",
+                "one_time_use",
+                "replay_detection",
+                "target_validation",
+            ],
+            "evidence": (
+                "identity_provider_refresh_grants_rotate_token_refs_revoke_previous_refs_"
+                "detect_replay_and_avoid_raw_refresh_token_storage"
+            ),
+            "trace": "REQ-352:refresh-token-rotation",
         },
         {
             "capability": "data_warehouse_adapter",

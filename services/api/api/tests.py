@@ -1142,6 +1142,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "enrollment",
                 "send_transactional_email",
                 "resolve_user",
+                "rotate_refresh_token",
                 "publish_analytics_batch",
                 "validate_target",
             },
@@ -1202,6 +1203,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-328:salesforce-contact-center-adapter",
                 "REQ-329:email-provider-adapter",
                 "REQ-330:identity-provider-adapter",
+                "REQ-352:refresh-token-rotation",
                 "REQ-331:data-warehouse-adapter",
                 "REQ-332:adapter-resilience-behavior",
             ],
@@ -1215,8 +1217,10 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("Salesforce/contact-center", trace_evidence[4]["integration_coverage"])
         self.assertIn("Email provider", trace_evidence[5]["integration_coverage"])
         self.assertIn("Identity provider", trace_evidence[6]["integration_coverage"])
-        self.assertIn("Data warehouse", trace_evidence[7]["integration_coverage"])
-        self.assertIn("circuit_breaker", trace_evidence[8]["integration_coverage"])
+        self.assertIn("refresh_token_rotation", trace_evidence[6]["integration_coverage"])
+        self.assertIn("refresh_tokens", trace_evidence[7]["integration_coverage"])
+        self.assertIn("Data warehouse", trace_evidence[8]["integration_coverage"])
+        self.assertIn("circuit_breaker", trace_evidence[9]["integration_coverage"])
 
     def test_admin_integration_catalog_exposes_wgu_open_edx_public_discussion_evidence(self):
         response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
