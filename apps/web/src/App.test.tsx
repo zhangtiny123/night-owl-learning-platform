@@ -7239,7 +7239,8 @@ describe("App", () => {
     expect(instructorAssignedStudents.every((assignment) => assignment.course.length > 0 && assignment.instructionalDomain.length > 0)).toBe(true);
     expect(instructorAssignedStudentsTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-140:instructor-assigned-students",
-      "REQ-140:course-domain-student-scope"
+      "REQ-140:course-domain-student-scope",
+      "REQ-358:instructor-course-domain-student-access"
     ]);
     expect(instructorAssignedStudentsTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
@@ -7256,6 +7257,7 @@ describe("App", () => {
     expect(assignedStudents.getByText(/Basis: Instructional domain coverage/i)).toBeInTheDocument();
     expect(assignedStudents.getAllByText("REQ-140:instructor-assigned-students").length).toBeGreaterThan(0);
     expect(assignedStudents.getByText("REQ-140:course-domain-student-scope")).toBeInTheDocument();
+    expect(assignedStudents.getByText("REQ-358:instructor-course-domain-student-access")).toBeInTheDocument();
   });
 
   it("lets instructors view competency gaps and coaching reports for REQ-142", async () => {

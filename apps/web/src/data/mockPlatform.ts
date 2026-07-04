@@ -6670,6 +6670,11 @@ export const instructorAssignedStudentsTraceEvidence = [
     capability: "Course and domain assignment context",
     evidence: "Assigned student rows include both course and instructional domain so instructors can confirm why each learner is in their scoped view.",
     trace: "REQ-140:course-domain-student-scope"
+  },
+  {
+    capability: "Instructor course or domain student access",
+    evidence: "Instructor student lists, gap readiness, and support plans are scoped to learners authorized through the instructor's assigned course or instructional domain.",
+    trace: "REQ-358:instructor-course-domain-student-access"
   }
 ];
 

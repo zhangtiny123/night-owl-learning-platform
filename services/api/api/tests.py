@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+from copy import deepcopy
 from datetime import datetime, timedelta
 
 from django.conf import settings
@@ -10,6 +11,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from . import views
 from .models import (
     Assessment,
     AssessmentAttempt,
@@ -1107,6 +1109,9 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-257:instructor-support",
                 "REQ-257:support-coordination",
                 "REQ-291:current-user-authorized-data",
+                "REQ-354:rbac-broad-role-permissions",
+                "REQ-355:abac-contextual-access-decisions",
+                "REQ-358:instructor-course-domain-student-access",
             ],
         )
 
@@ -1141,6 +1146,84 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn(
             "REQ-291:current-user-authorized-data",
             [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-358:instructor-course-domain-student-access",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        self.assertEqual(
+            response.json()["access_decisions"][1]["policy"],
+            "instructor_course_domain_student_access_scope",
+        )
+        self.assertEqual(
+            response.json()["access_decisions"][1]["reason_code"],
+            "instructor_course_or_domain_student_authorized",
+        )
+
+    def test_instructor_workbench_excludes_students_outside_course_and_domain_scope(self):
+        original_workbench = deepcopy(views.STAFF_WORKBENCHES["instructor"])
+        try:
+            views.STAFF_WORKBENCHES["instructor"]["assigned_students"].append(
+                {
+                    "student": "Jordan Patel",
+                    "course": "D338",
+                    "course_title": "Cloud Architecture",
+                    "instructional_domain": "Cloud Architecture",
+                    "instructor": "Prof. Nia Brooks",
+                    "assignment_basis": "manual_override",
+                    "support_need": "Out-of-scope seeded row should not be visible.",
+                    "trace": "REQ-140:instructor-assigned-students",
+                }
+            )
+            views.STAFF_WORKBENCHES["instructor"]["competency_gap_readiness"].append(
+                {
+                    "student": "Jordan Patel",
+                    "course": "D338",
+                    "competency_gap": "Document tradeoffs",
+                    "gap_status": "Needs coaching",
+                    "assessment_readiness": 42,
+                    "readiness_status": "Not ready",
+                    "readiness_signal": "Out-of-scope row",
+                    "evidence_source": "Out-of-scope evidence",
+                    "trace": "REQ-199:instructor-gap-readiness-dashboard",
+                }
+            )
+            views.STAFF_WORKBENCHES["instructor"]["instructor_support_plans"].append(
+                {
+                    "student": "Jordan Patel",
+                    "course": "D338",
+                    "instructor": "Prof. Nia Brooks",
+                    "support_trigger": "Out-of-scope support trigger",
+                    "support_route": "Course messaging",
+                    "next_action": "Should not be returned.",
+                    "coordination_note": "Should not be returned.",
+                    "trace": "REQ-257:instructor-support",
+                }
+            )
+
+            response = self.client.get(
+                reverse("staff-workbench", kwargs={"role": "instructor"}),
+                headers={
+                    "X-Night-Owl-Role": "instructor",
+                    "X-Night-Owl-Actor-Id": "instructor:Nia",
+                },
+            )
+        finally:
+            views.STAFF_WORKBENCHES["instructor"] = original_workbench
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [student["student"] for student in response.json()["assigned_students"]],
+            ["Sam Rivera"],
+        )
+        self.assertNotIn("Jordan Patel", str(response.json()))
+        self.assertEqual(
+            [
+                decision["reason_code"]
+                for decision in response.json()["access_decisions"]
+                if decision["policy"] == "instructor_course_domain_student_access_scope"
+            ],
+            ["instructor_course_or_domain_student_authorized"],
         )
 
     def test_staff_workbench_rejects_unassigned_actor_identity(self):

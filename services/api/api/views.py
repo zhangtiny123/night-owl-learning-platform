@@ -308,6 +308,16 @@ REQ_357_TRACE_EVIDENCE = {
     "trace": "REQ-357:mentor-assigned-authorized-student-access",
 }
 
+REQ_358_TRACE_EVIDENCE = {
+    "capability": "Instructor course or domain student access",
+    "evidence": (
+        "Instructor-role workbench requests evaluate each student row against the "
+        "active instructor's assigned course codes or instructional domains before "
+        "returning student, competency-gap, or support-plan data."
+    ),
+    "trace": "REQ-358:instructor-course-domain-student-access",
+}
+
 TRUSTED_SERVICE_TRANSPORTS = {"mtls", "service-mesh", "private-link"}
 INTERNAL_API_AUDIENCE = "night-owl-api"
 
@@ -2915,6 +2925,35 @@ def _abac_mentor_student_access_decision(
     )
 
 
+def _abac_instructor_student_access_decision(
+    request,
+    student_row,
+    assigned_courses,
+    assigned_domains,
+):
+    course_match = student_row.get("course") in assigned_courses
+    domain_match = student_row.get("instructional_domain") in assigned_domains
+    admin_bypass = _request_has_permission(request, "staff_workbench:admin")
+    allowed = course_match or domain_match or admin_bypass
+    return _abac_decision(
+        "instructor_course_domain_student_access_scope",
+        allowed,
+        (
+            "instructor_course_or_domain_student_authorized"
+            if allowed
+            else "instructor_course_or_domain_student_mismatch"
+        ),
+        actor_role=_request_role(request),
+        actor_id=_request_actor_id(request) or "role-default",
+        student_name=student_row.get("student", ""),
+        course=student_row.get("course", ""),
+        instructional_domain=student_row.get("instructional_domain", ""),
+        assigned_course_match=course_match,
+        assigned_domain_match=domain_match,
+        admin_bypass=admin_bypass,
+    )
+
+
 def _abac_admin_elevation_decision(request, elevated_permission):
     required_permission = AssessmentResultIngestionSerializer.ADMIN_OUTCOME_ELEVATED_PERMISSION
     return _abac_decision(
@@ -3245,6 +3284,7 @@ def _authorized_staff_workbench(request, role, workbench):
             REQ_354_TRACE_EVIDENCE,
             REQ_355_TRACE_EVIDENCE,
             *([REQ_357_TRACE_EVIDENCE] if role == "mentor" else []),
+            *([REQ_358_TRACE_EVIDENCE] if role == "instructor" else []),
         ]
         authorized_workbench["access_decisions"] = [abac_decision.as_dict()]
         return authorized_workbench
@@ -3263,11 +3303,36 @@ def _authorized_staff_workbench(request, role, workbench):
         "mentor",
         mentor_name,
     )
-    authorized_workbench["assigned_students"] = _filter_rows(
-        authorized_workbench.get("assigned_students", []),
-        "instructor",
-        instructor_name,
-    )
+    instructor_student_access_decisions = []
+    if instructor_name:
+        assigned_courses = {
+            course
+            for assignment in authorized_workbench.get("assignments", [])
+            for course in assignment.get("assigned_courses", [])
+        }
+        assigned_domains = {
+            assignment.get("domain")
+            for assignment in authorized_workbench.get("assignments", [])
+            if assignment.get("domain")
+        }
+        authorized_students = []
+        for row in authorized_workbench.get("assigned_students", []):
+            decision = _abac_instructor_student_access_decision(
+                request,
+                row,
+                assigned_courses,
+                assigned_domains,
+            )
+            if decision.allowed:
+                authorized_students.append(row)
+                instructor_student_access_decisions.append(decision.as_dict())
+        authorized_workbench["assigned_students"] = authorized_students
+    else:
+        authorized_workbench["assigned_students"] = _filter_rows(
+            authorized_workbench.get("assigned_students", []),
+            "instructor",
+            None,
+        )
     authorized_student_names = {
         row["student"] for row in authorized_workbench.get("assigned_students", [])
     }
@@ -3277,17 +3342,16 @@ def _authorized_staff_workbench(request, role, workbench):
             for row in authorized_workbench.get("competency_gap_readiness", [])
             if row.get("student") in authorized_student_names
         ]
-    authorized_workbench["instructor_support_plans"] = _filter_rows(
-        authorized_workbench.get("instructor_support_plans", []),
-        "instructor",
-        instructor_name,
-    )
+    if "instructor_support_plans" in authorized_workbench:
+        authorized_workbench["instructor_support_plans"] = [
+            row
+            for row in authorized_workbench.get("instructor_support_plans", [])
+            if (
+                (not instructor_name or row.get("instructor") == instructor_name)
+                and row.get("student") in authorized_student_names
+            )
+        ]
     if instructor_name:
-        assigned_courses = {
-            course
-            for assignment in authorized_workbench.get("assignments", [])
-            for course in assignment.get("assigned_courses", [])
-        }
         authorized_workbench["teams"] = [
             team
             for team in authorized_workbench.get("teams", [])
@@ -3299,8 +3363,12 @@ def _authorized_staff_workbench(request, role, workbench):
         REQ_354_TRACE_EVIDENCE,
         REQ_355_TRACE_EVIDENCE,
         *([REQ_357_TRACE_EVIDENCE] if role == "mentor" else []),
+        *([REQ_358_TRACE_EVIDENCE] if role == "instructor" else []),
     ]
-    authorized_workbench["access_decisions"] = [abac_decision.as_dict()]
+    authorized_workbench["access_decisions"] = [
+        abac_decision.as_dict(),
+        *instructor_student_access_decisions,
+    ]
     return authorized_workbench
 
 
