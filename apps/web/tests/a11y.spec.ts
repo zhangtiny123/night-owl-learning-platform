@@ -82,6 +82,23 @@ test("support workspace exposes REQ-284 library resources evidence", async ({ pa
   await expect(libraryResources).toContainText("REQ-284:library-resource-target-validation");
 });
 
+test("support workspace exposes REQ-285 open cases evidence", async ({ page }) => {
+  await page.goto("/support");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const openCases = page.getByRole("region", { name: /REQ-285 open cases/i });
+  await expect(openCases).toBeVisible();
+  await expect(openCases).toContainText("Open case queue");
+  await expect(openCases).toContainText("Open case target validation");
+  await expect(openCases).toContainText("Target validation passed");
+  await expect(openCases).toContainText("1 active open case");
+  await expect(openCases).toContainText("CASE-312: Assessment access");
+  await expect(openCases).toContainText("REQ-285:open-case-queue");
+  await expect(openCases).toContainText("REQ-285:open-case-target-validation");
+});
+
 test("student dashboard exposes inclusive navigation and reduced-motion controls", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

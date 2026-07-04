@@ -198,6 +198,8 @@ import {
   mentorWorkbenchTraceEvidence,
   nextBestActionCardTraceEvidence,
   openEdxDocumentedStackEvidence,
+  openCaseTraceEvidence,
+  openCaseWorkflows,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
   platformEvents,
@@ -3447,6 +3449,26 @@ describe("App", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^support$/i }));
     expect(await screen.findByRole("heading", { name: /support knowledge search/i })).toBeInTheDocument();
+    expect(openCaseWorkflows.map((workflow) => workflow.trace)).toEqual([
+      "REQ-285:open-case-queue",
+      "REQ-285:open-case-target-validation"
+    ]);
+    expect(openCaseWorkflows.every((workflow) => workflow.targetValidation === "Passed" && workflow.caseStatus === "Open")).toBe(true);
+    expect(openCaseTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-285:open-case-queue",
+      "REQ-285:open-case-target-validation"
+    ]);
+    const openCases = within(screen.getByRole("region", { name: /REQ-285 open cases/i }));
+    expect(openCases.getByRole("heading", { name: /^open cases$/i })).toBeInTheDocument();
+    expect(openCases.getAllByText(/open case queue/i)).toHaveLength(2);
+    expect(openCases.getAllByText(/open case target validation/i)).toHaveLength(2);
+    expect(openCases.getAllByText(/target validation passed/i)).toHaveLength(2);
+    expect(openCases.getByText(/1 active open case/i)).toBeInTheDocument();
+    expect(openCases.getByText(/CASE-312: Assessment access/i)).toBeInTheDocument();
+    expect(openCases.queryByText(/CASE-287: Linux lab connection/i)).not.toBeInTheDocument();
+    expect(openCases.getByText(/open cases remain visible in the support workspace/i)).toBeInTheDocument();
+    expect(openCases.getAllByText("REQ-285:open-case-queue")).toHaveLength(2);
+    expect(openCases.getAllByText("REQ-285:open-case-target-validation")).toHaveLength(2);
     const technicalSupport = within(screen.getByRole("region", { name: /REQ-282 technical support/i }));
     expect(technicalSupport.getByRole("heading", { name: /^technical support$/i })).toBeInTheDocument();
     expect(technicalSupport.getByText(/courseware and login support/i)).toBeInTheDocument();
@@ -4826,6 +4848,40 @@ describe("App", () => {
       "REQ-284:library-resource-target-validation"
     ]);
     expect(libraryResourceTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+  });
+
+  it("defines open case routes with target validation for REQ-285", () => {
+    expect(openCaseWorkflows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          label: "Open case queue",
+          caseStatus: "Open",
+          targetValidation: "Passed",
+          requiredContext: expect.arrayContaining(["Case ID", "Topic", "Assigned team", "Owner", "Current status"]),
+          trace: "REQ-285:open-case-queue"
+        }),
+        expect.objectContaining({
+          label: "Open case target validation",
+          caseStatus: "Open",
+          targetValidation: "Passed",
+          requiredContext: expect.arrayContaining(["Status is Open", "Owner assigned", "Team assigned", "Learner impact", "Next action"]),
+          trace: "REQ-285:open-case-target-validation"
+        })
+      ])
+    );
+    expect(openCaseWorkflows.every((workflow) =>
+      workflow.supportScope.length > 0 &&
+      workflow.routingRule.length > 0 &&
+      workflow.serviceLevel.length > 0 &&
+      workflow.staffAction.length > 0 &&
+      workflow.targetValidation === "Passed" &&
+      workflow.caseStatus === "Open"
+    )).toBe(true);
+    expect(openCaseTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-285:open-case-queue",
+      "REQ-285:open-case-target-validation"
+    ]);
+    expect(openCaseTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
   });
 
   it("renders the dedicated Assessment Center screen and traces REQ-085", async () => {

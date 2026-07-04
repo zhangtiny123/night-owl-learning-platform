@@ -273,6 +273,8 @@ import {
   messages,
   normalizedAnalyticsModels,
   openEdxDocumentedStackEvidence,
+  openCaseTraceEvidence,
+  openCaseWorkflows,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
   platformReliabilityEvidence,
@@ -7979,6 +7981,7 @@ function SupportWorkspace() {
     return courseMatches && competencyMatches && resourceMatches && topicMatches && assessmentMatches;
   });
   const filteredSupportCases = supportCases.filter((supportCase) => teamFilter === "All teams" || supportCase.team === teamFilter);
+  const openSupportCases = filteredSupportCases.filter((supportCase) => supportCase.status === "Open");
 
   return (
     <>
@@ -8005,6 +8008,73 @@ function SupportWorkspace() {
             >
               {supportCase.team} - {supportCase.owner}
             </StatusState>
+          ))}
+        </div>
+      </Panel>
+      <Panel aria-label="REQ-285 open cases">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Open cases</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Review active support cases with owner, team, status, and target-validation context before routing or escalation.
+            </p>
+          </div>
+          <Badge tone="info">REQ-285</Badge>
+        </div>
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          {openCaseWorkflows.map((workflow) => (
+            <article className="rounded-md border border-border p-4" key={workflow.id}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h3 className="font-bold">{workflow.label}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{workflow.supportScope}</p>
+                </div>
+                <Badge tone="success">Target validation {workflow.targetValidation.toLowerCase()}</Badge>
+              </div>
+              <dl className="mt-3 grid gap-2 text-sm">
+                <div>
+                  <dt className="font-semibold">Open status</dt>
+                  <dd className="text-muted-foreground">{workflow.caseStatus}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Required context</dt>
+                  <dd className="text-muted-foreground">{workflow.requiredContext.join(", ")}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Routing rule</dt>
+                  <dd className="text-muted-foreground">{workflow.routingRule}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Service level</dt>
+                  <dd className="text-muted-foreground">{workflow.serviceLevel}</dd>
+                </div>
+              </dl>
+              <Button className="mt-3" variant="secondary">
+                <FileText size={16} aria-hidden="true" />{workflow.staffAction}
+              </Button>
+              <Badge className="mt-3" tone="info">{workflow.trace}</Badge>
+            </article>
+          ))}
+        </div>
+        <div className="mt-4 rounded-md border border-border p-4" aria-label="REQ-285 active open case records">
+          <p className="font-semibold">{openSupportCases.length} active open case{openSupportCases.length === 1 ? "" : "s"}</p>
+          <div className="mt-3 grid gap-3 md:grid-cols-2">
+            {openSupportCases.map((supportCase) => (
+              <div className="rounded-md bg-muted/60 p-3 text-sm" key={supportCase.id}>
+                <p className="font-semibold">{supportCase.id}: {supportCase.topic}</p>
+                <p className="mt-1 text-muted-foreground">{supportCase.team} - {supportCase.owner}</p>
+                <Badge className="mt-2" tone="warning">{supportCase.status}</Badge>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-285 open case trace evidence">
+          {openCaseTraceEvidence.map((item) => (
+            <div className="rounded-md bg-muted/60 p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
           ))}
         </div>
       </Panel>

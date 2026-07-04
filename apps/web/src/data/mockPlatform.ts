@@ -3907,6 +3907,59 @@ export const libraryResourceTraceEvidence = [
   }
 ];
 
+export type OpenCaseWorkflow = {
+  id: string;
+  label: string;
+  supportScope: string;
+  caseStatus: SupportCase["status"];
+  targetValidation: "Passed";
+  requiredContext: string[];
+  routingRule: string;
+  serviceLevel: string;
+  staffAction: string;
+  trace: "REQ-285:open-case-queue" | "REQ-285:open-case-target-validation";
+};
+
+export const openCaseWorkflows: OpenCaseWorkflow[] = [
+  {
+    id: "open-case-active-queue",
+    label: "Open case queue",
+    supportScope: "Active student support cases that require owner review, team coordination, or learner-facing status updates.",
+    caseStatus: "Open",
+    targetValidation: "Passed",
+    requiredContext: ["Case ID", "Topic", "Assigned team", "Owner", "Current status"],
+    routingRule: "Open cases remain visible in the support workspace and mentor coordination summary until the assigned owner resolves them.",
+    serviceLevel: "Same business day triage for open academic or access-blocking cases.",
+    staffAction: "Review open case",
+    trace: "REQ-285:open-case-queue"
+  },
+  {
+    id: "open-case-validation",
+    label: "Open case target validation",
+    supportScope: "Open-case handoff validation that confirms status, owner, team, learner impact, and next support action before routing.",
+    caseStatus: "Open",
+    targetValidation: "Passed",
+    requiredContext: ["Status is Open", "Owner assigned", "Team assigned", "Learner impact", "Next action"],
+    routingRule: "Support staff can route only validated open cases so closed or incomplete records do not enter active-case coordination.",
+    serviceLevel: "Immediate validation before team handoff or escalation.",
+    staffAction: "Route validated case",
+    trace: "REQ-285:open-case-target-validation"
+  }
+];
+
+export const openCaseTraceEvidence = [
+  {
+    capability: "Open case queue",
+    evidence: "Support workspace exposes a dedicated open-case queue that filters active cases by open status while preserving case ID, topic, assigned team, and owner context.",
+    trace: "REQ-285:open-case-queue"
+  },
+  {
+    capability: "Open case target validation",
+    evidence: "Each open-case workflow carries target validation evidence before routing so support staff act only on active cases with owner, team, impact, and next-action context.",
+    trace: "REQ-285:open-case-target-validation"
+  }
+];
+
 export const studentFeedbackTraceEvidence = [
   {
     capability: "Student feedback availability",
@@ -5649,7 +5702,15 @@ export const assessmentAttempts = [
   { course: "Managing Cloud Security", attempt: "Performance assessment", status: "Blocked", submittedAt: "Waiting on prerequisite" }
 ];
 
-export const supportCases = [
+export type SupportCase = {
+  id: string;
+  topic: string;
+  status: "Open" | "Resolved";
+  owner: string;
+  team: string;
+};
+
+export const supportCases: SupportCase[] = [
   { id: "CASE-312", topic: "Assessment access", status: "Open", owner: "Assessment support", team: "Student success support" },
   { id: "CASE-287", topic: "Linux lab connection", status: "Resolved", owner: "Technical support", team: "Technical learning support" }
 ];

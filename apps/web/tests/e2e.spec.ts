@@ -1573,6 +1573,17 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(libraryResources).toContainText("Citation support request carries assignment context, citation style");
   await expect(libraryResources).toContainText("REQ-284:library-resource-routing");
   await expect(libraryResources).toContainText("REQ-284:library-resource-target-validation");
+  const openCases = page.getByRole("region", { name: /REQ-285 open cases/i });
+  await expect(openCases).toBeVisible();
+  await expect(openCases).toContainText("Open cases");
+  await expect(openCases).toContainText("Open case queue");
+  await expect(openCases).toContainText("Open case target validation");
+  await expect(openCases).toContainText("Target validation passed");
+  await expect(openCases).toContainText("1 active open case");
+  await expect(openCases).toContainText("CASE-312: Assessment access");
+  await expect(openCases).toContainText("Open cases remain visible in the support workspace");
+  await expect(openCases).toContainText("REQ-285:open-case-queue");
+  await expect(openCases).toContainText("REQ-285:open-case-target-validation");
   await expect(page.getByRole("heading", { name: "Student support teams", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Student success support", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Technical learning support", exact: true })).toBeVisible();
