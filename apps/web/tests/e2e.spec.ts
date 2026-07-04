@@ -1675,6 +1675,9 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(dataResync).toContainText("REQ-209:selected-record-resync");
   await expect(dataResync).toContainText("REQ-209:target-validation");
   await expect(dataResync).toContainText("REQ-209:safe-resync-audit");
+  await expect(dataResync).toContainText("REQ-361:admin-action-elevated-permission");
+  await expect(dataResync).toContainText("REQ-361:elevated-admin-action-audit");
+  await expect(dataResync).toContainText("admin_action_elevated");
   await expect(dataResync).toContainText("REQ-337:event-driven-async-workflow");
   await expect(dataResync).toContainText("REQ-339:workflow-idempotency-key");
   await expect(dataResync).toContainText("REQ-337:long-running-operation-lifecycle");

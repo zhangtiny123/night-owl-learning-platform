@@ -1,4 +1,5 @@
 import {
+  ADMIN_ACTION_ELEVATED_PERMISSION,
   assessmentArtifactValidationPolicy,
   assessmentSubmissions,
   auditEvents,
@@ -120,6 +121,7 @@ export type PlatformServerState = {
 };
 
 export type DataResyncRequestInput = {
+  elevatedPermission: string;
   idempotencyKey: string;
   targetId: string;
   targetType: DataResyncTargetType;
@@ -138,6 +140,8 @@ export type DataResyncRequestRecord = DataResyncTarget & {
   actor: "admin:Jordan Smith";
   correlationId: string;
   correlationTrace: CorrelationTraceContext;
+  elevatedPermission: typeof ADMIN_ACTION_ELEVATED_PERMISSION;
+  elevationTrace: "REQ-361:admin-action-elevated-permission";
   expectedDuration: string;
   idempotencyKey: string;
   idempotencyTrace: "REQ-339:workflow-idempotency-key";
@@ -240,7 +244,7 @@ export type InstructorRecommendationInput = {
 
 export const platformServerStateQueryKey = ["platform-server-state"] as const;
 
-export function createDataResyncIdempotencyKey(input: Omit<DataResyncRequestInput, "idempotencyKey">) {
+export function createDataResyncIdempotencyKey(input: Pick<DataResyncRequestInput, "targetId" | "targetType">) {
   const timestamp = Date.now().toString(36);
   const randomSuffix =
     typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -727,7 +731,7 @@ export function validateMentorTermPlanModification(input: MentorTermPlanModifica
   };
 }
 
-export function validateDataResyncTarget(input: Omit<DataResyncRequestInput, "idempotencyKey">): DataResyncTargetValidationResult {
+export function validateDataResyncTarget(input: Pick<DataResyncRequestInput, "targetId" | "targetType">): DataResyncTargetValidationResult {
   const errors: string[] = [];
 
   if (!["student", "course", "assessment"].includes(input.targetType)) {
@@ -747,6 +751,10 @@ export function validateDataResyncTarget(input: Omit<DataResyncRequestInput, "id
 }
 
 export async function requestDataResync(input: DataResyncRequestInput) {
+  if (input.elevatedPermission.trim() !== ADMIN_ACTION_ELEVATED_PERMISSION) {
+    throw new Error("Admin data re-sync requires elevated admin action permission.");
+  }
+
   const idempotencyKey = input.idempotencyKey.trim();
   if (!idempotencyKey) {
     throw new Error("Data re-sync workflow requests require an idempotency key.");
@@ -778,6 +786,8 @@ export async function requestDataResync(input: DataResyncRequestInput) {
     actor: "admin:Jordan Smith",
     correlationId,
     correlationTrace,
+    elevatedPermission: ADMIN_ACTION_ELEVATED_PERMISSION,
+    elevationTrace: "REQ-361:admin-action-elevated-permission",
     expectedDuration: "Long-running async operation; worker progress is reported by lifecycle events.",
     idempotencyKey,
     idempotencyTrace: "REQ-339:workflow-idempotency-key",
@@ -850,11 +860,13 @@ export async function requestDataResync(input: DataResyncRequestInput) {
     reason,
     subject,
     previousState: {
+      elevatedPermission: "Missing",
       sourceSystem: request.sourceSystem,
       syncStatus: "No queued admin re-sync",
       targetType: request.targetType
     },
     newState: {
+      elevatedPermission: request.elevatedPermission,
       sourceSystem: request.sourceSystem,
       syncStatus: request.status,
       targetType: request.targetType,

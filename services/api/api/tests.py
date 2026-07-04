@@ -5226,6 +5226,10 @@ class AssessmentResultIngestionTests(TestCase):
             "REQ-355:abac-contextual-access-decisions",
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
+        self.assertIn(
+            "REQ-361:admin-action-elevated-permission",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
 
         audit_event = AuditEvent.objects.get(correlation_id="admin-result-authorized")
         self.assertEqual(

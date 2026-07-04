@@ -1129,6 +1129,24 @@
       ]
     },
     {
+      "id": "REQ-361",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "admin actions require elevated permission.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#ADMIN_ACTION_ELEVATED_PERMISSION",
+        "apps/web/src/data/mockPlatform.ts#adminActionElevationTraceEvidence",
+        "apps/web/src/data/platformServerState.ts#requestDataResync",
+        "apps/web/src/App.tsx#AdminDataResyncPanel",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "services/api/api/views.py#REQ_361_TRACE_EVIDENCE",
+        "services/api/api/views.py#_enforce_admin_academic_outcome_elevation",
+        "services/api/api/tests.py#AssessmentResultIngestionTests.test_admin_can_modify_academic_outcome_with_elevated_permission_and_reason_code",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

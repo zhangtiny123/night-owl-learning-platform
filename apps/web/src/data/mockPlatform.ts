@@ -7313,7 +7313,7 @@ export const dataResyncTargets: DataResyncTarget[] = [
 export const adminDataResyncTraceEvidence = [
   {
     capability: "Selected record re-sync",
-    evidence: "Administrators can select governed student, course, or assessment records and trigger a scoped data re-sync request.",
+    evidence: "Administrators can select governed student, course, or assessment records and trigger a scoped data re-sync request after elevated permission is present.",
     trace: "REQ-209:selected-record-resync"
   },
   {
@@ -7325,6 +7325,21 @@ export const adminDataResyncTraceEvidence = [
     capability: "Safe audit trail",
     evidence: "Approved re-sync requests write a canonical integration audit event with safe record references and source-system context.",
     trace: "REQ-209:safe-resync-audit"
+  }
+];
+
+export const ADMIN_ACTION_ELEVATED_PERMISSION = "admin_action_elevated";
+
+export const adminActionElevationTraceEvidence = [
+  {
+    capability: "Elevated admin action permission",
+    evidence: "Admin mutations require the active administrator to present the elevated admin action permission before a governed action is accepted.",
+    trace: "REQ-361:admin-action-elevated-permission"
+  },
+  {
+    capability: "Elevated action audit evidence",
+    evidence: "Accepted admin actions retain the elevated permission identifier in the queued action and admin change record so reviewers can confirm step-up authorization.",
+    trace: "REQ-361:elevated-admin-action-audit"
   }
 ];
 

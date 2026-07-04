@@ -75,6 +75,8 @@ import {
   accessibilitySupportWorkflows,
   auditComplianceControls,
   auditComplianceTraceEvidence,
+  ADMIN_ACTION_ELEVATED_PERMISSION,
+  adminActionElevationTraceEvidence,
   adminAuditLogTraceEvidence,
   adminAsyncWorkflowTraceEvidence,
   adminConsoleControlGroups,
@@ -10968,6 +10970,7 @@ function AdminDataResyncPanel({
           onClick={() =>
             selectedTarget &&
             onRequestDataResync({
+              elevatedPermission: ADMIN_ACTION_ELEVATED_PERMISSION,
               idempotencyKey: createDataResyncIdempotencyKey({ targetId: selectedTarget.id, targetType }),
               targetId: selectedTarget.id,
               targetType
@@ -10982,6 +10985,18 @@ function AdminDataResyncPanel({
           Validated target: {selectedTarget.targetType}:{selectedTarget.id} from {selectedTarget.sourceSystem}.
         </p>
       ) : null}
+      <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-361 admin action elevated permission">
+        {adminActionElevationTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Badge tone="success">{ADMIN_ACTION_ELEVATED_PERMISSION}</Badge>
+              <Badge tone="info">{item.trace}</Badge>
+            </div>
+          </div>
+        ))}
+      </div>
       <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-209 trace evidence">
         {adminDataResyncTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
@@ -11008,6 +11023,7 @@ function AdminDataResyncPanel({
                 <th className="py-3 pr-4 font-semibold">Target</th>
                 <th className="py-3 pr-4 font-semibold">Source system</th>
                 <th className="py-3 pr-4 font-semibold">Actor</th>
+                <th className="py-3 pr-4 font-semibold">Elevation</th>
                 <th className="py-3 pr-4 font-semibold">Requested</th>
                 <th className="py-3 pr-4 font-semibold">Idempotency key</th>
                 <th className="py-3 pr-4 font-semibold">Workflow</th>
@@ -11021,6 +11037,11 @@ function AdminDataResyncPanel({
                   <td className="py-3 pr-4 font-semibold">{request.targetType}:{request.id}</td>
                   <td className="py-3 pr-4 text-muted-foreground">{request.sourceSystem}</td>
                   <td className="py-3 pr-4 text-muted-foreground">{request.actor}</td>
+                  <td className="py-3 pr-4 text-muted-foreground">
+                    <span className="font-semibold text-foreground">{request.elevatedPermission}</span>
+                    <br />
+                    <span className="text-xs">{request.elevationTrace}</span>
+                  </td>
                   <td className="py-3 pr-4 text-muted-foreground">{request.requestedAt}</td>
                   <td className="py-3 pr-4 text-muted-foreground">
                     <span className="font-mono text-xs">{request.idempotencyKey}</span>

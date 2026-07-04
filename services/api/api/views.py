@@ -338,6 +338,16 @@ REQ_360_TRACE_EVIDENCE = {
     "trace": "REQ-360:support-agent-case-role-access",
 }
 
+REQ_361_TRACE_EVIDENCE = {
+    "capability": "Elevated admin action permission",
+    "evidence": (
+        "Administrator-originated academic outcome actions require the admin role "
+        "plus the elevated academic outcome permission header before the protected "
+        "workflow mutation is accepted."
+    ),
+    "trace": "REQ-361:admin-action-elevated-permission",
+}
+
 TRUSTED_SERVICE_TRANSPORTS = {"mtls", "service-mesh", "private-link"}
 INTERNAL_API_AUDIENCE = "night-owl-api"
 
@@ -4166,6 +4176,7 @@ class AssessmentResultIngestionView(views.APIView):
                     REQ_353_TRACE_EVIDENCE,
                     REQ_354_TRACE_EVIDENCE,
                     REQ_355_TRACE_EVIDENCE,
+                    *([REQ_361_TRACE_EVIDENCE] if admin_elevation_decision else []),
                 ],
                 "trace": result["trace"],
             },
