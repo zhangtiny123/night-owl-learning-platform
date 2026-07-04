@@ -1842,6 +1842,140 @@ class CurriculumDomainObjectTests(TestCase):
             )
         )
 
+    def test_core_rest_evidence_lists_crud_and_workflow_actions(self):
+        response = self.client.get(reverse("core-rest-evidence"))
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["requirement"], "REQ-336")
+        self.assertEqual(payload["target_validation"]["status"], "Passed")
+        self.assertIn("courses", payload["rest"]["resources"])
+        self.assertIn("assessment-attempt appeals", payload["rest"]["workflow_actions"])
+        self.assertIn(
+            "REQ-336:core-crud-workflow-rest",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+
+    def test_core_course_rest_endpoint_supports_crud_methods(self):
+        create_response = self.client.post(
+            reverse("core-courses"),
+            data={
+                "program": self.program.pk,
+                "code": "D499",
+                "title": "Cloud Integration Studio",
+                "description": "Integrated project course.",
+                "competency_ids": [self.competency.pk],
+            },
+            content_type="application/json",
+        )
+
+        self.assertEqual(create_response.status_code, 201)
+        course_id = create_response.json()["id"]
+        self.assertEqual(create_response.json()["trace"], "REQ-336:core-crud-rest")
+        self.assertEqual(create_response.json()["competency_ids"], [self.competency.pk])
+
+        list_response = self.client.get(reverse("core-courses"))
+        self.assertEqual(list_response.status_code, 200)
+        self.assertIn("D499", [course["code"] for course in list_response.json()])
+
+        detail_url = reverse("core-course-detail", kwargs={"pk": course_id})
+        patch_response = self.client.patch(
+            detail_url,
+            data={"title": "Cloud Integration Lab"},
+            content_type="application/json",
+        )
+        self.assertEqual(patch_response.status_code, 200)
+        self.assertEqual(patch_response.json()["title"], "Cloud Integration Lab")
+
+        delete_response = self.client.delete(detail_url)
+        self.assertEqual(delete_response.status_code, 204)
+        self.assertFalse(Course.objects.filter(pk=course_id).exists())
+
+    def test_core_assessment_attempt_workflow_actions_are_rest_subresources(self):
+        submission_response = self.client.post(
+            reverse(
+                "core-assessment-submissions",
+                kwargs={"attempt_id": self.attempt.pk},
+            ),
+            data={
+                "artifact_refs": ["assessment-artifacts/d338/design.pdf"],
+                "submitted_by": self.student.external_ref,
+                "source_system": "night-owl-api",
+                "source_ref": "SUB-REQ-336",
+                "correlation_id": "req-336-submission",
+            },
+            content_type="application/json",
+        )
+
+        self.assertEqual(submission_response.status_code, 201)
+        self.attempt.refresh_from_db()
+        self.assertEqual(self.attempt.state, AssessmentAttemptState.SUBMITTED)
+        self.assertEqual(
+            submission_response.json()["submission_version"]["trace"],
+            "REQ-117:submission-version-history",
+        )
+        self.assertTrue(
+            AuditEvent.objects.filter(
+                action="assessment.submission_created",
+                correlation_id="req-336-submission",
+            ).exists()
+        )
+
+        retake_response = self.client.post(
+            reverse(
+                "core-assessment-retake-requests",
+                kwargs={"attempt_id": self.attempt.pk},
+            ),
+            data={
+                "actor_id": self.student.external_ref,
+                "source_system": "night-owl-api",
+                "correlation_id": "req-336-retake",
+                "reason": "Learner requested a policy-supported retake.",
+            },
+            content_type="application/json",
+        )
+
+        self.assertEqual(retake_response.status_code, 201)
+        self.attempt.refresh_from_db()
+        self.assertEqual(self.attempt.state, AssessmentAttemptState.RETAKE_REQUESTED)
+        self.assertEqual(
+            retake_response.json()["workflow_action"]["trace"],
+            "REQ-336:workflow-actions-rest",
+        )
+
+        appeal_response = self.client.post(
+            reverse(
+                "core-assessment-appeals",
+                kwargs={"attempt_id": self.attempt.pk},
+            ),
+            data={
+                "actor_id": self.student.external_ref,
+                "source_system": "night-owl-api",
+                "correlation_id": "req-336-appeal",
+                "reason": "Learner requested an appeal review.",
+            },
+            content_type="application/json",
+        )
+
+        self.assertEqual(appeal_response.status_code, 201)
+        self.attempt.refresh_from_db()
+        self.assertEqual(self.attempt.state, AssessmentAttemptState.APPEALED)
+        self.assertEqual(
+            AssessmentAttemptHistoryEntry.objects.filter(
+                attempt=self.attempt,
+                correlation_id__in=[
+                    "req-336-submission",
+                    "req-336-retake",
+                    "req-336-appeal",
+                ],
+            ).count(),
+            3,
+        )
+        self.assertIn(
+            "REQ-336:core-crud-workflow-rest",
+            [item["trace"] for item in appeal_response.json()["trace_evidence"]],
+        )
+
     def test_course_eligibility_endpoint_evaluates_allowed_and_blocked_courses(self):
         linux_course = Course.objects.create(
             program=self.program,

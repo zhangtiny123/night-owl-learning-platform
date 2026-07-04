@@ -6,6 +6,311 @@ info:
 servers:
   - url: http://localhost:8000/api
 paths:
+  /core:
+    get:
+      summary: Get core REST capability and target-validation evidence
+      tags:
+        - Core REST
+      x-night-owl-consumers:
+        - staff
+        - integrations
+      x-requirement-trace:
+        - REQ-336
+      responses:
+        "200":
+          description: REQ-336 evidence listing core CRUD resources, workflow action subresources, target-validation status, and trace evidence
+  /core/programs:
+    get:
+      summary: List programs
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      responses:
+        "200":
+          description: Program records with REQ-336 core CRUD trace metadata
+    post:
+      summary: Create a program
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      responses:
+        "201":
+          description: Program created through the core REST CRUD API
+  /core/programs/{programId}:
+    get:
+      summary: Get a program
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      parameters:
+        - name: programId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Program record with REQ-336 core CRUD trace metadata
+    patch:
+      summary: Update a program
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      parameters:
+        - name: programId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Program updated through the core REST CRUD API
+    delete:
+      summary: Delete a program
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      parameters:
+        - name: programId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Program deleted through the core REST CRUD API
+  /core/courses:
+    get:
+      summary: List courses
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      responses:
+        "200":
+          description: Course records with REQ-336 core CRUD trace metadata
+    post:
+      summary: Create a course
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      responses:
+        "201":
+          description: Course created through the core REST CRUD API
+  /core/courses/{courseId}:
+    get:
+      summary: Get a course
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Course record with REQ-336 core CRUD trace metadata
+    patch:
+      summary: Update a course
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Course updated through the core REST CRUD API
+    delete:
+      summary: Delete a course
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Course deleted through the core REST CRUD API
+  /core/competencies:
+    get:
+      summary: List competencies
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      responses:
+        "200":
+          description: Competency records with REQ-336 core CRUD trace metadata
+    post:
+      summary: Create a competency
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      responses:
+        "201":
+          description: Competency created through the core REST CRUD API
+  /core/learning-units:
+    get:
+      summary: List learning units
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      responses:
+        "200":
+          description: Learning-unit records with REQ-336 core CRUD trace metadata
+    post:
+      summary: Create a learning unit
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      responses:
+        "201":
+          description: Learning unit created through the core REST CRUD API
+  /core/assessments:
+    get:
+      summary: List assessments
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      responses:
+        "200":
+          description: Assessment records with REQ-336 core CRUD trace metadata
+    post:
+      summary: Create an assessment
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      responses:
+        "201":
+          description: Assessment created through the core REST CRUD API
+  /core/assessment-attempts:
+    get:
+      summary: List assessment attempts
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      responses:
+        "200":
+          description: Assessment attempt records with REQ-336 core CRUD trace metadata
+    post:
+      summary: Create an assessment attempt
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      responses:
+        "201":
+          description: Assessment attempt created through the core REST CRUD API
+  /core/assessment-attempts/{attemptId}/submission-versions:
+    post:
+      summary: Create a submission version for an assessment attempt
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: Submission workflow action recorded with immutable attempt history, audit evidence, and REQ-336 workflow trace metadata
+  /core/assessment-attempts/{attemptId}/retake-requests:
+    post:
+      summary: Request a retake for an assessment attempt
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: Retake workflow action recorded with immutable attempt history, audit evidence, and REQ-336 workflow trace metadata
+  /core/assessment-attempts/{attemptId}/appeals:
+    post:
+      summary: Request an appeal for an assessment attempt
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: Appeal workflow action recorded with immutable attempt history, audit evidence, and REQ-336 workflow trace metadata
+  /core/degree-plans:
+    get:
+      summary: List degree plans
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      responses:
+        "200":
+          description: Degree plan records with REQ-336 core CRUD trace metadata
+    post:
+      summary: Create a degree plan
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      responses:
+        "201":
+          description: Degree plan created through the core REST CRUD API
+  /core/degree-plan-items:
+    get:
+      summary: List degree plan items
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      responses:
+        "200":
+          description: Degree-plan item records with REQ-336 core CRUD trace metadata
+    post:
+      summary: Create a degree plan item
+      tags:
+        - Core REST
+      x-requirement-trace:
+        - REQ-336
+      responses:
+        "201":
+          description: Degree-plan item created through the core REST CRUD API
   /student-context/me:
     get:
       summary: Get current student context

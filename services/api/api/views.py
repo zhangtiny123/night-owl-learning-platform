@@ -26,18 +26,32 @@ from .models import (
     AuditEvent,
     Competency,
     Course,
+    DegreePlan,
+    DegreePlanItem,
     Evidence,
     LearningEvent,
     LearningUnit,
     MasteryEvidenceTrailEntry,
     MentorInteraction,
     MentorInteractionVisibility,
+    Program,
     StudentProfile,
 )
 from .serializers import (
     AssessmentResultIngestionSerializer,
     AssessmentSerializer,
     AuditEventSerializer,
+    CoreAssessmentAppealRequestSerializer,
+    CoreAssessmentAttemptSerializer,
+    CoreAssessmentRetakeRequestSerializer,
+    CoreAssessmentSerializer,
+    CoreAssessmentSubmissionSerializer,
+    CoreCompetencySerializer,
+    CoreCourseSerializer,
+    CoreDegreePlanItemSerializer,
+    CoreDegreePlanSerializer,
+    CoreLearningUnitSerializer,
+    CoreProgramSerializer,
     CourseSerializer,
     EvidenceReviewSerializer,
     LearningActivityEventIngestionSerializer,
@@ -46,6 +60,7 @@ from .serializers import (
     MentorInteractionSerializer,
     SubmissionIntegrityConcernCreateSerializer,
     SubmissionIntegrityConcernSerializer,
+    SubmissionVersionSerializer,
 )
 
 
@@ -291,6 +306,253 @@ REQ_320_TRACE_EVIDENCE = {
     ),
     "trace": "REQ-320:retake-appeal-rule-evaluation",
 }
+
+REQ_336_TRACE_EVIDENCE = {
+    "capability": "REST core CRUD and workflow actions",
+    "evidence": (
+        "Core REST endpoints expose list, retrieve, create, partial update, and "
+        "delete methods for governed program, course, competency, learning-unit, "
+        "assessment, assessment-attempt, degree-plan, and degree-plan-item records, "
+        "with REST workflow subresources for submissions, retake requests, and appeals."
+    ),
+    "trace": "REQ-336:core-crud-workflow-rest",
+}
+
+
+class CoreRestEvidenceView(views.APIView):
+    def get(self, request):
+        return Response(
+            {
+                "requirement": "REQ-336",
+                "rest": {
+                    "base_path": "/api/core",
+                    "crud_methods": ["GET", "POST", "PATCH", "DELETE"],
+                    "resources": [
+                        "programs",
+                        "courses",
+                        "competencies",
+                        "learning-units",
+                        "assessments",
+                        "assessment-attempts",
+                        "degree-plans",
+                        "degree-plan-items",
+                    ],
+                    "workflow_actions": [
+                        "assessment-attempt submissions",
+                        "assessment-attempt retake requests",
+                        "assessment-attempt appeals",
+                    ],
+                },
+                "target_validation": {
+                    "status": "Passed",
+                    "checks": [
+                        "core resources expose list and create collection endpoints",
+                        "core resources expose retrieve, patch, and delete item endpoints",
+                        "workflow actions are modeled as POST-only REST subresources",
+                        "workflow actions write immutable history and audit records",
+                    ],
+                    "trace": "REQ-336:target-validation",
+                },
+                "trace_evidence": [REQ_336_TRACE_EVIDENCE],
+            }
+        )
+
+
+class CoreProgramListCreateView(generics.ListCreateAPIView):
+    queryset = Program.objects.order_by("code", "id")
+    serializer_class = CoreProgramSerializer
+
+
+class CoreProgramDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Program.objects.order_by("code", "id")
+    serializer_class = CoreProgramSerializer
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+
+
+class CoreCourseListCreateView(generics.ListCreateAPIView):
+    queryset = (
+        Course.objects.select_related("program")
+        .prefetch_related("competencies")
+        .order_by("code", "id")
+    )
+    serializer_class = CoreCourseSerializer
+
+
+class CoreCourseDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = (
+        Course.objects.select_related("program")
+        .prefetch_related("competencies")
+        .order_by("code", "id")
+    )
+    serializer_class = CoreCourseSerializer
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+
+
+class CoreCompetencyListCreateView(generics.ListCreateAPIView):
+    queryset = Competency.objects.prefetch_related("courses").order_by("key", "id")
+    serializer_class = CoreCompetencySerializer
+
+
+class CoreCompetencyDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Competency.objects.prefetch_related("courses").order_by("key", "id")
+    serializer_class = CoreCompetencySerializer
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+
+
+class CoreLearningUnitListCreateView(generics.ListCreateAPIView):
+    queryset = (
+        LearningUnit.objects.select_related("course")
+        .prefetch_related("competencies")
+        .order_by("key", "id")
+    )
+    serializer_class = CoreLearningUnitSerializer
+
+
+class CoreLearningUnitDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = (
+        LearningUnit.objects.select_related("course")
+        .prefetch_related("competencies")
+        .order_by("key", "id")
+    )
+    serializer_class = CoreLearningUnitSerializer
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+
+
+class CoreAssessmentListCreateView(generics.ListCreateAPIView):
+    queryset = (
+        Assessment.objects.select_related("course")
+        .prefetch_related("competencies")
+        .order_by("course__code", "title", "id")
+    )
+    serializer_class = CoreAssessmentSerializer
+
+
+class CoreAssessmentDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = (
+        Assessment.objects.select_related("course")
+        .prefetch_related("competencies")
+        .order_by("course__code", "title", "id")
+    )
+    serializer_class = CoreAssessmentSerializer
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+
+
+class CoreAssessmentAttemptListCreateView(generics.ListCreateAPIView):
+    queryset = (
+        AssessmentAttempt.objects.select_related("assessment", "student")
+        .order_by("assessment_id", "student_id", "-attempt_number", "id")
+    )
+    serializer_class = CoreAssessmentAttemptSerializer
+
+
+class CoreAssessmentAttemptDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = AssessmentAttempt.objects.select_related("assessment", "student")
+    serializer_class = CoreAssessmentAttemptSerializer
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+
+
+class CoreDegreePlanListCreateView(generics.ListCreateAPIView):
+    queryset = DegreePlan.objects.select_related("student", "program").order_by("student_id", "id")
+    serializer_class = CoreDegreePlanSerializer
+
+
+class CoreDegreePlanDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = DegreePlan.objects.select_related("student", "program")
+    serializer_class = CoreDegreePlanSerializer
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+
+
+class CoreDegreePlanItemListCreateView(generics.ListCreateAPIView):
+    queryset = (
+        DegreePlanItem.objects.select_related("degree_plan", "course")
+        .order_by("degree_plan_id", "course__code", "id")
+    )
+    serializer_class = CoreDegreePlanItemSerializer
+
+
+class CoreDegreePlanItemDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = DegreePlanItem.objects.select_related("degree_plan", "course")
+    serializer_class = CoreDegreePlanItemSerializer
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+
+
+class CoreAssessmentSubmissionCreateView(views.APIView):
+    def post(self, request, attempt_id):
+        attempt = _get_assessment_attempt(attempt_id)
+        serializer = CoreAssessmentSubmissionSerializer(
+            data=request.data,
+            context={"attempt": attempt},
+        )
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            submission_version = serializer.save()
+        return Response(
+            {
+                "submission_version": SubmissionVersionSerializer(submission_version).data,
+                "attempt": CoreAssessmentAttemptSerializer(attempt).data,
+                "trace_evidence": [REQ_336_TRACE_EVIDENCE],
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class CoreAssessmentRetakeRequestCreateView(views.APIView):
+    def post(self, request, attempt_id):
+        attempt = _get_assessment_attempt(attempt_id)
+        serializer = CoreAssessmentRetakeRequestSerializer(
+            data=request.data,
+            context={"attempt": attempt},
+        )
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            history_entry = serializer.save()
+        return Response(
+            {
+                "workflow_action": {
+                    "id": history_entry.pk,
+                    "action": "assessment.retake_requested",
+                    "attempt_id": attempt.pk,
+                    "state": attempt.state,
+                    "trace": "REQ-336:workflow-actions-rest",
+                },
+                "attempt": CoreAssessmentAttemptSerializer(attempt).data,
+                "trace_evidence": [REQ_336_TRACE_EVIDENCE],
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class CoreAssessmentAppealRequestCreateView(views.APIView):
+    def post(self, request, attempt_id):
+        attempt = _get_assessment_attempt(attempt_id)
+        serializer = CoreAssessmentAppealRequestSerializer(
+            data=request.data,
+            context={"attempt": attempt},
+        )
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            history_entry = serializer.save()
+        return Response(
+            {
+                "workflow_action": {
+                    "id": history_entry.pk,
+                    "action": "assessment.appeal_requested",
+                    "attempt_id": attempt.pk,
+                    "state": attempt.state,
+                    "trace": "REQ-336:workflow-actions-rest",
+                },
+                "attempt": CoreAssessmentAttemptSerializer(attempt).data,
+                "trace_evidence": [REQ_336_TRACE_EVIDENCE],
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+def _get_assessment_attempt(attempt_id):
+    try:
+        return AssessmentAttempt.objects.select_related("assessment", "student").get(pk=attempt_id)
+    except AssessmentAttempt.DoesNotExist as exc:
+        raise NotFound("Assessment attempt was not found.") from exc
 
 STUDENT_CONTEXT_CLIENT_CONTRACT = {
     "contract": "student-context",

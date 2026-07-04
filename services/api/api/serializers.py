@@ -124,6 +124,206 @@ class ProgramSerializer(serializers.ModelSerializer):
         fields = ["id", "code", "title", "credential", "description"]
 
 
+class CoreProgramSerializer(serializers.ModelSerializer):
+    trace = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Program
+        fields = [
+            "id",
+            "code",
+            "title",
+            "credential",
+            "description",
+            "created_at",
+            "updated_at",
+            "trace",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at", "trace"]
+
+    def get_trace(self, program: Program) -> str:
+        return "REQ-336:core-crud-rest"
+
+
+class CoreCourseSerializer(serializers.ModelSerializer):
+    competency_ids = serializers.PrimaryKeyRelatedField(
+        queryset=Competency.objects.all(),
+        source="competencies",
+        many=True,
+        required=False,
+    )
+    trace = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Course
+        fields = [
+            "id",
+            "program",
+            "code",
+            "title",
+            "description",
+            "competency_ids",
+            "created_at",
+            "updated_at",
+            "trace",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at", "trace"]
+
+    def get_trace(self, course: Course) -> str:
+        return "REQ-336:core-crud-rest"
+
+
+class CoreCompetencySerializer(serializers.ModelSerializer):
+    course_ids = serializers.PrimaryKeyRelatedField(
+        queryset=Course.objects.all(),
+        source="courses",
+        many=True,
+        required=False,
+    )
+    trace = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Competency
+        fields = [
+            "id",
+            "key",
+            "title",
+            "plain_language",
+            "course_ids",
+            "created_at",
+            "updated_at",
+            "trace",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at", "trace"]
+
+    def get_trace(self, competency: Competency) -> str:
+        return "REQ-336:core-crud-rest"
+
+
+class CoreLearningUnitSerializer(serializers.ModelSerializer):
+    competency_ids = serializers.PrimaryKeyRelatedField(
+        queryset=Competency.objects.all(),
+        source="competencies",
+        many=True,
+        required=False,
+    )
+    trace = serializers.SerializerMethodField()
+
+    class Meta:
+        model = LearningUnit
+        fields = [
+            "id",
+            "course",
+            "key",
+            "title",
+            "description",
+            "competency_ids",
+            "created_at",
+            "updated_at",
+            "trace",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at", "trace"]
+
+    def get_trace(self, learning_unit: LearningUnit) -> str:
+        return "REQ-336:core-crud-rest"
+
+
+class CoreAssessmentSerializer(serializers.ModelSerializer):
+    competency_ids = serializers.PrimaryKeyRelatedField(
+        queryset=Competency.objects.all(),
+        source="competencies",
+        many=True,
+        required=False,
+    )
+    trace = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Assessment
+        fields = [
+            "id",
+            "course",
+            "title",
+            "assessment_type",
+            "competency_ids",
+            "created_at",
+            "updated_at",
+            "trace",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at", "trace"]
+
+    def get_trace(self, assessment: Assessment) -> str:
+        return "REQ-336:core-crud-rest"
+
+
+class CoreAssessmentAttemptSerializer(serializers.ModelSerializer):
+    trace = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AssessmentAttempt
+        fields = [
+            "id",
+            "assessment",
+            "student",
+            "state",
+            "attempt_number",
+            "normalized_score",
+            "result_source",
+            "raw_result_ref",
+            "result_status",
+            "result_recorded_at",
+            "created_at",
+            "updated_at",
+            "trace",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at", "trace"]
+
+    def get_trace(self, attempt: AssessmentAttempt) -> str:
+        return "REQ-336:core-crud-rest"
+
+
+class CoreDegreePlanSerializer(serializers.ModelSerializer):
+    trace = serializers.SerializerMethodField()
+
+    class Meta:
+        model = DegreePlan
+        fields = [
+            "id",
+            "student",
+            "program",
+            "program_name",
+            "active",
+            "created_at",
+            "updated_at",
+            "trace",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at", "trace"]
+
+    def get_trace(self, degree_plan: DegreePlan) -> str:
+        return "REQ-336:core-crud-rest"
+
+
+class CoreDegreePlanItemSerializer(serializers.ModelSerializer):
+    trace = serializers.SerializerMethodField()
+
+    class Meta:
+        model = DegreePlanItem
+        fields = [
+            "id",
+            "degree_plan",
+            "course",
+            "status",
+            "term_label",
+            "blocker_reason",
+            "created_at",
+            "updated_at",
+            "trace",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at", "trace"]
+
+    def get_trace(self, item: DegreePlanItem) -> str:
+        return "REQ-336:core-crud-rest"
+
+
 class LearningUnitSerializer(serializers.ModelSerializer):
     competencies = serializers.StringRelatedField(many=True)
 
@@ -391,6 +591,141 @@ class SubmissionVersionSerializer(serializers.ModelSerializer):
             "trace",
             "created_at",
         ]
+
+
+class CoreAssessmentSubmissionSerializer(serializers.Serializer):
+    artifact_refs = serializers.ListField(
+        child=serializers.CharField(max_length=160),
+        allow_empty=False,
+    )
+    submitted_by = serializers.CharField(max_length=120)
+    source_system = serializers.CharField(max_length=80, default="night-owl-api")
+    source_ref = serializers.CharField(max_length=160)
+    correlation_id = serializers.CharField(max_length=120)
+
+    def validate_correlation_id(self, value: str) -> str:
+        correlation_id = value.strip()
+        if not correlation_id:
+            raise serializers.ValidationError("Correlation ID is required.")
+        if SubmissionVersion.objects.filter(correlation_id=correlation_id).exists():
+            raise serializers.ValidationError("Submission correlation was already received.")
+        return correlation_id
+
+    def validate(self, attrs):
+        attrs["submitted_by"] = attrs["submitted_by"].strip()
+        attrs["source_system"] = attrs["source_system"].strip()
+        attrs["source_ref"] = attrs["source_ref"].strip()
+        if not attrs["submitted_by"]:
+            raise serializers.ValidationError({"submitted_by": "Submitting actor is required."})
+        if not attrs["source_system"]:
+            raise serializers.ValidationError({"source_system": "Source system is required."})
+        if not attrs["source_ref"]:
+            raise serializers.ValidationError({"source_ref": "Submission source ref is required."})
+        return attrs
+
+    def create(self, validated_data):
+        attempt = self.context["attempt"]
+        previous_state = {"state": attempt.state}
+        next_version = attempt.submission_versions.count() + 1
+        submission_version = SubmissionVersion.objects.create(
+            attempt=attempt,
+            student=attempt.student,
+            version_number=next_version,
+            state=AssessmentAttemptState.SUBMITTED,
+            source_ref=validated_data["source_ref"],
+            submitted_by=validated_data["submitted_by"],
+            source_system=validated_data["source_system"],
+            correlation_id=validated_data["correlation_id"],
+            artifact_refs=validated_data["artifact_refs"],
+        )
+        attempt.state = AssessmentAttemptState.SUBMITTED
+        attempt.save(update_fields=["state", "updated_at"])
+        new_state = {
+            "state": attempt.state,
+            "submission_version_id": submission_version.pk,
+            "artifact_count": len(validated_data["artifact_refs"]),
+        }
+        AssessmentAttemptHistoryEntry.record_result_change(
+            attempt=attempt,
+            actor_id=validated_data["submitted_by"],
+            source_system=validated_data["source_system"],
+            correlation_id=validated_data["correlation_id"],
+            previous_state=previous_state,
+            new_state=new_state,
+            recorded_at=submission_version.submitted_at,
+        )
+        AuditEvent.objects.create(
+            actor_id=validated_data["submitted_by"],
+            subject_id=f"assessment-attempt:{attempt.pk}",
+            action="assessment.submission_created",
+            source_system=validated_data["source_system"],
+            correlation_id=validated_data["correlation_id"],
+            previous_state=previous_state,
+            new_state={**new_state, "trace": "REQ-336:workflow-actions-rest"},
+            reason="Assessment submission created through the core REST workflow API.",
+        )
+        return submission_version
+
+
+class CoreAssessmentWorkflowRequestSerializer(serializers.Serializer):
+    actor_id = serializers.CharField(max_length=120)
+    source_system = serializers.CharField(max_length=80, default="night-owl-api")
+    correlation_id = serializers.CharField(max_length=120)
+    reason = serializers.CharField(max_length=240)
+
+    target_state: str = ""
+    action: str = ""
+
+    def validate(self, attrs):
+        attrs["actor_id"] = attrs["actor_id"].strip()
+        attrs["source_system"] = attrs["source_system"].strip()
+        attrs["correlation_id"] = attrs["correlation_id"].strip()
+        attrs["reason"] = attrs["reason"].strip()
+        for field_name in ("actor_id", "source_system", "correlation_id", "reason"):
+            if not attrs[field_name]:
+                raise serializers.ValidationError({field_name: f"{field_name} is required."})
+        if AuditEvent.objects.filter(correlation_id=attrs["correlation_id"]).exists():
+            raise serializers.ValidationError(
+                {"correlation_id": "Workflow correlation was already received."}
+            )
+        return attrs
+
+    def create(self, validated_data):
+        attempt = self.context["attempt"]
+        previous_state = {"state": attempt.state}
+        attempt.state = self.target_state
+        attempt.save(update_fields=["state", "updated_at"])
+        new_state = {"state": attempt.state, "trace": "REQ-336:workflow-actions-rest"}
+        history_entry = AssessmentAttemptHistoryEntry.record_result_change(
+            attempt=attempt,
+            actor_id=validated_data["actor_id"],
+            source_system=validated_data["source_system"],
+            correlation_id=validated_data["correlation_id"],
+            previous_state=previous_state,
+            new_state=new_state,
+            recorded_at=timezone.now(),
+        )
+        AuditEvent.objects.create(
+            actor_id=validated_data["actor_id"],
+            subject_id=f"assessment-attempt:{attempt.pk}",
+            action=self.action,
+            source_system=validated_data["source_system"],
+            correlation_id=validated_data["correlation_id"],
+            previous_state=previous_state,
+            new_state=new_state,
+            reason=validated_data["reason"],
+        )
+        return history_entry
+
+
+class CoreAssessmentRetakeRequestSerializer(CoreAssessmentWorkflowRequestSerializer):
+    target_state = AssessmentAttemptState.RETAKE_REQUESTED
+    action = "assessment.retake_requested"
+
+
+class CoreAssessmentAppealRequestSerializer(CoreAssessmentWorkflowRequestSerializer):
+    target_state = AssessmentAttemptState.APPEALED
+    action = "assessment.appeal_requested"
 
 
 class SubmissionIntegrityConcernSerializer(serializers.ModelSerializer):

@@ -4,6 +4,94 @@ from . import views
 
 urlpatterns = [
     path("health/", views.health, name="health"),
+    path("core", views.CoreRestEvidenceView.as_view(), name="core-rest-evidence"),
+    path("core/programs", views.CoreProgramListCreateView.as_view(), name="core-programs"),
+    path(
+        "core/programs/<int:pk>",
+        views.CoreProgramDetailView.as_view(),
+        name="core-program-detail",
+    ),
+    path("core/courses", views.CoreCourseListCreateView.as_view(), name="core-courses"),
+    path(
+        "core/courses/<int:pk>",
+        views.CoreCourseDetailView.as_view(),
+        name="core-course-detail",
+    ),
+    path(
+        "core/competencies",
+        views.CoreCompetencyListCreateView.as_view(),
+        name="core-competencies",
+    ),
+    path(
+        "core/competencies/<int:pk>",
+        views.CoreCompetencyDetailView.as_view(),
+        name="core-competency-detail",
+    ),
+    path(
+        "core/learning-units",
+        views.CoreLearningUnitListCreateView.as_view(),
+        name="core-learning-units",
+    ),
+    path(
+        "core/learning-units/<int:pk>",
+        views.CoreLearningUnitDetailView.as_view(),
+        name="core-learning-unit-detail",
+    ),
+    path(
+        "core/assessments",
+        views.CoreAssessmentListCreateView.as_view(),
+        name="core-assessments",
+    ),
+    path(
+        "core/assessments/<int:pk>",
+        views.CoreAssessmentDetailView.as_view(),
+        name="core-assessment-detail",
+    ),
+    path(
+        "core/assessment-attempts",
+        views.CoreAssessmentAttemptListCreateView.as_view(),
+        name="core-assessment-attempts",
+    ),
+    path(
+        "core/assessment-attempts/<int:pk>",
+        views.CoreAssessmentAttemptDetailView.as_view(),
+        name="core-assessment-attempt-detail",
+    ),
+    path(
+        "core/assessment-attempts/<int:attempt_id>/submission-versions",
+        views.CoreAssessmentSubmissionCreateView.as_view(),
+        name="core-assessment-submissions",
+    ),
+    path(
+        "core/assessment-attempts/<int:attempt_id>/retake-requests",
+        views.CoreAssessmentRetakeRequestCreateView.as_view(),
+        name="core-assessment-retake-requests",
+    ),
+    path(
+        "core/assessment-attempts/<int:attempt_id>/appeals",
+        views.CoreAssessmentAppealRequestCreateView.as_view(),
+        name="core-assessment-appeals",
+    ),
+    path(
+        "core/degree-plans",
+        views.CoreDegreePlanListCreateView.as_view(),
+        name="core-degree-plans",
+    ),
+    path(
+        "core/degree-plans/<int:pk>",
+        views.CoreDegreePlanDetailView.as_view(),
+        name="core-degree-plan-detail",
+    ),
+    path(
+        "core/degree-plan-items",
+        views.CoreDegreePlanItemListCreateView.as_view(),
+        name="core-degree-plan-items",
+    ),
+    path(
+        "core/degree-plan-items/<int:pk>",
+        views.CoreDegreePlanItemDetailView.as_view(),
+        name="core-degree-plan-item-detail",
+    ),
     path("student-context/me", views.StudentContextView.as_view(), name="student-context-me"),
     path("me/student-context", views.StudentContextView.as_view(), name="student-context"),
     path("me/degree-plan", views.DegreePlanView.as_view(), name="degree-plan"),
