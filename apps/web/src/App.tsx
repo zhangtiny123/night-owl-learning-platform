@@ -286,6 +286,7 @@ import {
   studentNotificationDeliveryTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
   studentDashboardTraceEvidence,
+  studentCompetencyMappingTraceEvidence,
   studentNextActionRecommendations,
   studentPaceRecommendationTraceEvidence,
   studentPaceSummary,
@@ -1490,6 +1491,7 @@ function StudentDashboard({
       <ProgramProgressSummaryPanel />
       <ProgressIntelligencePanel />
       <CourseOverviewPanel onNavigate={onNavigate} />
+      <StudentCompetencyMappingPanel />
 
       <CourseAndPlan
         onNavigate={onNavigate}
@@ -1616,6 +1618,126 @@ function CourseOverviewPanel({ onNavigate }: { onNavigate: (path: string) => voi
 
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {courseOverviewTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function getCompetencyDefinitionLabel(competencyCode: string) {
+  const definition = competencyDefinitions.find((item) => item.code === competencyCode);
+  return definition ? `${definition.code} - ${definition.title}` : `${competencyCode} - Competency definition pending`;
+}
+
+function getCompetencyDefinitionDetail(competencyCode: string) {
+  const definition = competencyDefinitions.find((item) => item.code === competencyCode);
+  return definition?.evidenceStandard ?? "Mapping references a competency code that is pending governed definition publication.";
+}
+
+function StudentCompetencyMappingPanel({ courseName }: { courseName?: string }) {
+  const visibleUnitMaps = learningUnitCompetencyMaps.filter((unitMap) => !courseName || unitMap.course === courseName);
+  const visibleAssessmentMaps = assessmentCompetencyMaps.filter((assessmentMap) => !courseName || assessmentMap.course === courseName);
+  const mappedUnitCount = visibleUnitMaps.filter((unitMap) => unitMap.competencyCodes.length > 0).length;
+  const mappedAssessmentCount = visibleAssessmentMaps.filter((assessmentMap) => (
+    assessmentMap.competencyCodes.length > 0
+    && assessmentMap.rubricDimensions.every((dimension) => dimension.competencyCodes.length > 0)
+  )).length;
+  const mappedCompetencyCodes = new Set([
+    ...visibleUnitMaps.flatMap((unitMap) => unitMap.competencyCodes),
+    ...visibleAssessmentMaps.flatMap((assessmentMap) => assessmentMap.competencyCodes),
+    ...visibleAssessmentMaps.flatMap((assessmentMap) => assessmentMap.rubricDimensions.flatMap((dimension) => dimension.competencyCodes))
+  ]);
+
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-262 student competency mappings">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">REQ-262</p>
+          <h2 className="text-xl font-bold">Competency mappings</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {courseName
+              ? `${courseName} learning units, assessments, and rubric dimensions mapped to competencies.`
+              : "Student-visible course competency mappings across current learning units, assessments, and rubric dimensions."}
+          </p>
+        </div>
+        <Badge tone="success">{mappedCompetencyCodes.size} competencies visible</Badge>
+      </div>
+
+      <div className="mt-4 grid gap-4 md:grid-cols-3">
+        <DashboardMetric label="Learning unit maps" value={`${mappedUnitCount}/${visibleUnitMaps.length}`} detail="Mapped units visible to student" />
+        <DashboardMetric label="Assessment maps" value={`${mappedAssessmentCount}/${visibleAssessmentMaps.length}`} detail="Assessment and rubric coverage" />
+        <DashboardMetric label="Mapping mode" value="Read-only" detail="Governed by admin mapping workflows" />
+      </div>
+
+      <div className="mt-5 grid gap-5 xl:grid-cols-2">
+        <section aria-label="REQ-262 learning unit competency mappings">
+          <h3 className="font-semibold">Learning unit mappings</h3>
+          <div className="mt-3 grid gap-3">
+            {visibleUnitMaps.map((unitMap) => (
+              <article className="rounded-md border border-border p-3" key={unitMap.id}>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <p className="font-semibold">{unitMap.unitTitle}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{unitMap.course} - reviewed {unitMap.lastReviewed}</p>
+                  </div>
+                  <Badge tone={statusTone(unitMap.status)}>{unitMap.status}</Badge>
+                </div>
+                <div className="mt-3 space-y-2 text-sm">
+                  {unitMap.competencyCodes.length > 0 ? unitMap.competencyCodes.map((competencyCode) => (
+                    <div className="rounded-md bg-muted/60 p-3" key={`${unitMap.id}-${competencyCode}`}>
+                      <p className="font-semibold">{getCompetencyDefinitionLabel(competencyCode)}</p>
+                      <p className="mt-1 text-muted-foreground">{getCompetencyDefinitionDetail(competencyCode)}</p>
+                    </div>
+                  )) : (
+                    <p className="rounded-md bg-muted/60 p-3 text-sm text-muted-foreground">No competencies mapped yet.</p>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section aria-label="REQ-262 assessment competency mappings">
+          <h3 className="font-semibold">Assessment and rubric mappings</h3>
+          <div className="mt-3 grid gap-3">
+            {visibleAssessmentMaps.map((assessmentMap) => (
+              <article className="rounded-md border border-border p-3" key={assessmentMap.id}>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <p className="font-semibold">{assessmentMap.assessmentTitle}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{assessmentMap.course} - {assessmentMap.assessmentType} - reviewed {assessmentMap.lastReviewed}</p>
+                  </div>
+                  <Badge tone={statusTone(assessmentMap.status)}>{assessmentMap.status}</Badge>
+                </div>
+                <div className="mt-3 rounded-md bg-muted/60 p-3 text-sm">
+                  <p className="font-semibold">Assessment competencies</p>
+                  <p className="mt-1 text-muted-foreground">{assessmentMap.competencyCodes.map(getCompetencyDefinitionLabel).join(", ")}</p>
+                </div>
+                <div className="mt-3 space-y-2 text-sm">
+                  {assessmentMap.rubricDimensions.map((dimension) => (
+                    <div className="rounded-md bg-muted/60 p-3" key={dimension.id}>
+                      <p className="font-semibold">{dimension.label}</p>
+                      <p className="mt-1 text-muted-foreground">
+                        {dimension.competencyCodes.length > 0
+                          ? dimension.competencyCodes.map(getCompetencyDefinitionLabel).join(", ")
+                          : "No competencies mapped yet."}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {studentCompetencyMappingTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
@@ -4610,6 +4732,7 @@ function StudentCourseWorkspace({
           ))}
         </div>
       </section>
+      <StudentCompetencyMappingPanel courseName={course.title} />
       <section className="rounded-md border border-border p-4" aria-label="REQ-080 external tool launch and deep linking">
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div>

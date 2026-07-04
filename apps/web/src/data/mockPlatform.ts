@@ -6069,6 +6069,19 @@ export const assessmentCompetencyMapTraceEvidence = [
   }
 ];
 
+export const studentCompetencyMappingTraceEvidence = [
+  {
+    capability: "Student competency mapping view",
+    evidence: "Student workspace exposes read-only course competency mappings that connect learning units, assessments, rubric dimensions, and governed competency definitions.",
+    trace: "REQ-262:student-competency-mapping-view"
+  },
+  {
+    capability: "Student mapping status context",
+    evidence: "Students can distinguish mapped and pending mapping entries with course, competency code, competency title, evidence standard, and last-reviewed context.",
+    trace: "REQ-262:student-mapping-status-context"
+  }
+];
+
 export type ContentEffectivenessStatus =
   | "Effective"
   | "Watch"

@@ -204,6 +204,7 @@ import {
   studentDashboardPersonalizationTraceEvidence,
   studentConfirmationNotifications,
   studentConfirmationNotificationTraceEvidence,
+  studentCompetencyMappingTraceEvidence,
   studentNotificationDeliveries,
   studentNotificationDeliveryTraceEvidence,
   studentDashboardTraceEvidence,
@@ -326,6 +327,40 @@ describe("App", () => {
     expect(notifications.getByText("REQ-184:sensitive-assessment-notification-guard")).toBeInTheDocument();
     expect(notifications.getByText("REQ-185:delivery-status-failure-reason")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /recent audit events/i })).not.toBeInTheDocument();
+  });
+
+  it("lets students view read-only competency mappings for REQ-262", async () => {
+    expect(studentCompetencyMappingTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-262:student-competency-mapping-view",
+      "REQ-262:student-mapping-status-context"
+    ]);
+    expect(studentCompetencyMappingTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    const { unmount } = render(<App />);
+
+    const dashboardMappings = within(screen.getByRole("region", { name: /REQ-262 student competency mappings/i }));
+    expect(dashboardMappings.getByRole("heading", { name: /competency mappings/i })).toBeInTheDocument();
+    expect(dashboardMappings.getByText("Learning unit maps")).toBeInTheDocument();
+    expect(dashboardMappings.getByText("Assessment maps")).toBeInTheDocument();
+    expect(dashboardMappings.getByText("Read-only")).toBeInTheDocument();
+    expect(dashboardMappings.getByText("Fault domains and recovery objectives")).toBeInTheDocument();
+    expect(dashboardMappings.getAllByText("CLOUD-RES-001 - Design resilient workloads").length).toBeGreaterThan(0);
+    expect(dashboardMappings.getByText("Architecture design task")).toBeInTheDocument();
+    expect(dashboardMappings.getByText("Architecture tradeoffs")).toBeInTheDocument();
+    expect(dashboardMappings.getAllByText("No competencies mapped yet.").length).toBeGreaterThan(0);
+    expect(dashboardMappings.getByText("REQ-262:student-competency-mapping-view")).toBeInTheDocument();
+    expect(dashboardMappings.getByText("REQ-262:student-mapping-status-context")).toBeInTheDocument();
+
+    unmount();
+    window.history.pushState({}, "", "/student/courses/linux-foundations");
+    render(<App />);
+
+    const courseMappings = within(await screen.findByRole("region", { name: /REQ-262 student competency mappings/i }));
+    expect(courseMappings.getByText(/Linux Foundations learning units, assessments, and rubric dimensions mapped to competencies/i)).toBeInTheDocument();
+    expect(courseMappings.getByText("Users, groups, and permissions")).toBeInTheDocument();
+    expect(courseMappings.getAllByText("LINUX-IAM-002 - Manage users").length).toBeGreaterThan(0);
+    expect(courseMappings.getByText("Linux objective check")).toBeInTheDocument();
+    expect(courseMappings.queryByText("Architecture design task")).not.toBeInTheDocument();
   });
 
   it("renders coaching reports for student assessment feedback", async () => {

@@ -60,6 +60,14 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(courseOverview.getByRole("button", { name: /view linux foundations workspace/i })).toBeVisible();
   await expect(courseOverview.getByText("REQ-252:course-overview", { exact: true })).toBeVisible();
   await expect(courseOverview.getByText("REQ-252:overview-workspace-routing", { exact: true })).toBeVisible();
+  const competencyMappings = page.getByRole("region", { name: /REQ-262 student competency mappings/i });
+  await expect(competencyMappings).toBeVisible();
+  await expect(competencyMappings).toContainText("Competency mappings");
+  await expect(competencyMappings).toContainText("Fault domains and recovery objectives");
+  await expect(competencyMappings).toContainText("CLOUD-RES-001 - Design resilient workloads");
+  await expect(competencyMappings).toContainText("Architecture design task");
+  await expect(competencyMappings).toContainText("REQ-262:student-competency-mapping-view");
+  await expect(competencyMappings).toContainText("REQ-262:student-mapping-status-context");
   const announcements = page.getByRole("region", { name: /REQ-259 announcements/i });
   await expect(announcements).toBeVisible();
   await expect(announcements).toContainText("Announcements");
