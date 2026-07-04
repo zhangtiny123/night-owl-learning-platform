@@ -362,7 +362,7 @@ import {
   vendorToolUnavailableTraceEvidence,
   verifyCoursewarePlatformUpgrade
 } from "./data/learningContentGateway";
-import { appendCanonicalEvents, canonicalEventRequiredFields, canonicalEventSecretControls, canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType } from "./events/canonicalEvents";
+import { appendCanonicalEvents, canonicalEventPiiMinimizationControls, canonicalEventRequiredFields, canonicalEventSecretControls, canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType } from "./events/canonicalEvents";
 import { createNightOwlQueryClient } from "./queryClient";
 
 describe("App", () => {
@@ -7952,7 +7952,8 @@ describe("App", () => {
       "REQ-224:audit-event-required-fields",
       "REQ-343:canonical-event-required-fields",
       "REQ-344:append-only-events",
-      "REQ-345:secret-free-events"
+      "REQ-345:secret-free-events",
+      "REQ-346:events-minimize-pii"
     ]);
     expect(academicActionAuditEvidence.every((item) =>
       canonicalEventRequiredFields.every((field) => item.traceFields.includes(field))
@@ -7961,6 +7962,7 @@ describe("App", () => {
     expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-343:canonical-event-required-fields")).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-344:append-only-events")).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === canonicalEventSecretControls.trace)).toBe(true);
+    expect(academicActionAuditEvidence.some((item) => item.trace === canonicalEventPiiMinimizationControls.trace)).toBe(true);
 
     const academicEventTypes = new Set(academicActionAuditEvidence.flatMap((item) => item.eventTypes));
     const academicEvents = canonicalEvents.filter((event) => academicEventTypes.has(event.event_type));
@@ -7985,6 +7987,7 @@ describe("App", () => {
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version - REQ-343:canonical-event-required-fields/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, payload - REQ-344:append-only-events/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason, payload - REQ-345:secret-free-events/i)).toBeInTheDocument();
+    expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason, payload - REQ-346:events-minimize-pii/i)).toBeInTheDocument();
   });
 
   it("redacts secrets from canonical events for REQ-345", () => {
@@ -8027,6 +8030,47 @@ describe("App", () => {
     expect(Object.isFrozen(event.previous_state)).toBe(true);
     expect(Object.isFrozen(event.new_state)).toBe(true);
     expect(Object.isFrozen(event.payload)).toBe(true);
+  });
+
+  it("minimizes PII in canonical events for REQ-346", () => {
+    const event = createCanonicalEvent({
+      eventId: "00000000-0000-4000-8000-000000000346",
+      eventType: "notification.sent",
+      actorId: "student:avery.student@example.edu",
+      subjectId: "notification:+1 206 555 0188",
+      timestamp: "2026-07-04T12:35:00Z",
+      sourceService: "night-owl-web",
+      correlationId: "req-346-events-minimize-pii",
+      previousState: {
+        status: "queued",
+        student_name: "Avery Student",
+        ip_address: "203.0.113.10"
+      },
+      newState: {
+        status: "sent",
+        detail: "Sent fallback notice to avery.student@example.edu at 206-555-0188"
+      },
+      reason: "Delivery failed for +1 206 555 0188 and avery.student@example.edu",
+      payload: {
+        template_ref: "assessment-reminder",
+        email: "avery.student@example.edu",
+        phone: "+1 206 555 0188",
+        user_agent: "Raw browser profile",
+        retry_after_seconds: 60
+      }
+    });
+
+    expect(event.actor_id).toBe(`student:${canonicalEventPiiMinimizationControls.redactedValue}`);
+    expect(event.subject_id).toBe(`notification:${canonicalEventPiiMinimizationControls.redactedValue}`);
+    expect(event.previous_state.student_name).toBe(canonicalEventPiiMinimizationControls.redactedValue);
+    expect(event.previous_state.ip_address).toBe(canonicalEventPiiMinimizationControls.redactedValue);
+    expect(event.new_state.detail).toBe(`Sent fallback notice to ${canonicalEventPiiMinimizationControls.redactedValue} at ${canonicalEventPiiMinimizationControls.redactedValue}`);
+    expect(event.reason).toBe(`Delivery failed for ${canonicalEventPiiMinimizationControls.redactedValue} and ${canonicalEventPiiMinimizationControls.redactedValue}`);
+    expect(event.payload).toEqual({
+      template_ref: "assessment-reminder",
+      retry_after_seconds: 60
+    });
+    expect(JSON.stringify(event)).not.toMatch(/avery\.student@example\.edu|206[-\s]555[-\s]0188|Avery Student|Raw browser profile|203\.0\.113\.10/);
   });
 
   it("appends canonical events without mutating existing records for REQ-344", () => {

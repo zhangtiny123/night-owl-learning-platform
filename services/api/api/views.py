@@ -3084,6 +3084,15 @@ class LearningActivityEventView(views.APIView):
                             "completion/activity events with cursor and source filters."
                         ),
                         "trace": "REQ-309:completion-activity-events",
+                    },
+                    {
+                        "capability": "Event PII minimization",
+                        "evidence": (
+                            "Completion/activity events are stored and returned with direct "
+                            "PII fields omitted from payloads and obvious contact identifiers "
+                            "redacted from event references and text values."
+                        ),
+                        "trace": "REQ-346:events-minimize-pii",
                     }
                 ],
             }
@@ -3112,6 +3121,15 @@ class LearningActivityEventView(views.APIView):
                             "event store."
                         ),
                         "trace": "REQ-309:completion-activity-events",
+                    },
+                    {
+                        "capability": "Event PII minimization",
+                        "evidence": (
+                            "Event ingestion minimizes direct PII before persistence by "
+                            "omitting contact and identity fields from payloads and redacting "
+                            "obvious PII embedded in event references or text values."
+                        ),
+                        "trace": "REQ-346:events-minimize-pii",
                     }
                 ],
             },

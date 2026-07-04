@@ -88,6 +88,7 @@
           { "pattern": "\\b[Bb]earer\\s+[^\\s,|;]+" },
           { "pattern": "\\b(password|passcode|secret|token|api[_-]?key|authorization|auth[_-]?token|access[_-]?token|refresh[_-]?token|session[_-]?id)\\b\\s*[:=]\\s*(?:[Bb]earer\\s+)?[^,\\s|;]+" },
           { "pattern": "\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b" },
+          { "pattern": "(?:\\+?1[-.\\s]?)?(?:\\(?\\d{3}\\)?[-.\\s]?)\\d{3}[-.\\s]?\\d{4}\\b" },
           { "pattern": "\\b\\d{3}-\\d{2}-\\d{4}\\b" }
         ]
       }
@@ -96,7 +97,7 @@
     "payload": { "type": "object", "additionalProperties": true }
   },
   "patternProperties": {
-    "(^|_)(authorization|password|passcode|secret|token|api_?key|access_?key|session_?id|ssn|social_?security)(_|$)": false
+    "(^|_)(authorization|password|passcode|secret|token|api_?key|access_?key|session_?id|ssn|social_?security|email|phone|mobile|address|birth_?date|date_?of_?birth|first_?name|last_?name|full_?name|legal_?name|preferred_?name|display_?name|student_?name|mentor_?name|user_?name|username|ip_?address|user_?agent)(_|$)": false
   },
   "additionalProperties": false
 }

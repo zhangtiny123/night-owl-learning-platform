@@ -3220,6 +3220,57 @@ class LearningActivityEventTests(TestCase):
         self.assertEqual(event.payload["event_domain"], "completion_activity")
         self.assertEqual(event.payload["completion_percent"], 100)
         self.assertEqual(event.payload["trace"], "REQ-309:completion-activity-events")
+        self.assertEqual(event.payload["pii_minimization_trace"], "REQ-346:events-minimize-pii")
+
+    def test_integration_received_event_minimizes_pii(self):
+        payload = {
+            "event_id": "b992092e-a061-49e2-b2ee-6f748a70c346",
+            "event_type": "student.logged_in",
+            "actor_id": "student:avery.student@example.edu",
+            "subject_id": "session:+1 206 555 0188",
+            "occurred_at": "2026-07-04T14:35:00Z",
+            "source_service": "open-edx",
+            "correlation_id": "req-346-events-minimize-pii",
+            "payload": {
+                "student_email": "avery.student@example.edu",
+                "phone": "+1 206 555 0188",
+                "ip_address": "203.0.113.10",
+                "diagnostic": "Login for avery.student@example.edu from 206-555-0188",
+                "nested": {
+                    "legal_name": "Avery Student",
+                    "status": "accepted",
+                },
+                "completion_percent": 100,
+            },
+        }
+
+        response = self.client.post(
+            reverse("learning-activity-events"),
+            data=payload,
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "integration"},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertIn(
+            "REQ-346:events-minimize-pii",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        event = LearningEvent.objects.get(correlation_id="req-346-events-minimize-pii")
+        self.assertEqual(event.actor_id, "student:[REDACTED]")
+        self.assertEqual(event.subject_id, "session:[REDACTED]")
+        self.assertNotIn("student_email", event.payload)
+        self.assertNotIn("phone", event.payload)
+        self.assertNotIn("ip_address", event.payload)
+        self.assertNotIn("legal_name", event.payload["nested"])
+        self.assertEqual(event.payload["nested"]["status"], "accepted")
+        self.assertEqual(event.payload["diagnostic"], "Login for [REDACTED] from [REDACTED]")
+        self.assertEqual(event.payload["completion_percent"], 100)
+        self.assertEqual(event.payload["pii_minimization_trace"], "REQ-346:events-minimize-pii")
+        self.assertNotRegex(
+            str(event.payload),
+            r"avery\.student@example\.edu|206[-\s]555[-\s]0188|Avery Student|203\.0\.113\.10",
+        )
 
     def test_admin_polls_received_completion_activity_events_with_filters(self):
         included = LearningEvent.objects.create(

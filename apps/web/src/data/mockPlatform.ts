@@ -8430,6 +8430,13 @@ export const academicActionAuditEvidence = [
     traceFields: [...canonicalEventRequiredFields, "previous_state", "new_state", "reason", "payload"],
     evidence: "REQ-345 canonical events redact secret-bearing fields, credential assignments, bearer tokens, contact identifiers, and SSNs at the shared event factory before records are frozen or appended.",
     trace: "REQ-345:secret-free-events"
+  },
+  {
+    actionGroup: "PII-minimized canonical events",
+    eventTypes: ["student.logged_in", "mentor.student_contacted", "notification.sent"],
+    traceFields: [...canonicalEventRequiredFields, "previous_state", "new_state", "reason", "payload"],
+    evidence: "REQ-346 canonical events preserve governed actor and subject references while redacting or omitting direct PII such as contact details, names, birth dates, IP addresses, and user agents at the shared event factory.",
+    trace: "REQ-346:events-minimize-pii"
   }
 ];
 

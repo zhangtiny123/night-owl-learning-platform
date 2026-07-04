@@ -148,13 +148,19 @@ export type AuditLogEvent = {
 const REDACTED_LOG_VALUE = "[REDACTED]";
 
 const sensitiveLogFieldPattern = /(^|_)(authorization|password|passcode|secret|token|api_?key|access_?key|session_?id|ssn|social_?security|email|phone|birth_?date|date_?of_?birth|address)(_|$)/i;
+const directPiiFieldPattern = /(^|_)(email|phone|mobile|address|birth_?date|date_?of_?birth|ssn|social_?security|first_?name|last_?name|full_?name|legal_?name|preferred_?name|display_?name|student_?name|mentor_?name|user_?name|username|ip_?address|user_?agent)(_|$)/i;
 const bearerTokenPattern = /\bbearer\s+[a-z0-9._~+/-]+=*/gi;
 const credentialAssignmentPattern = /\b(password|passcode|secret|token|api[_-]?key|authorization|auth[_-]?token|access[_-]?token|refresh[_-]?token|session[_-]?id)\b\s*[:=]\s*(?:bearer\s+)?[^,\s|;]+/gi;
 const emailAddressPattern = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
 const socialSecurityNumberPattern = /\b\d{3}-\d{2}-\d{4}\b/g;
+const phoneNumberPattern = /(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b/g;
 
 function isSensitiveLogField(fieldName: string) {
   return sensitiveLogFieldPattern.test(fieldName.replace(/([a-z])([A-Z])/g, "$1_$2"));
+}
+
+function isDirectPiiField(fieldName: string) {
+  return directPiiFieldPattern.test(fieldName.replace(/([a-z])([A-Z])/g, "$1_$2"));
 }
 
 export function redactSensitiveLogValue(fieldName: string, value: string | number | boolean | null) {
@@ -162,7 +168,7 @@ export function redactSensitiveLogValue(fieldName: string, value: string | numbe
     return value;
   }
 
-  if (isSensitiveLogField(fieldName)) {
+  if (isSensitiveLogField(fieldName) || isDirectPiiField(fieldName)) {
     return REDACTED_LOG_VALUE;
   }
 
@@ -170,7 +176,8 @@ export function redactSensitiveLogValue(fieldName: string, value: string | numbe
     .replace(credentialAssignmentPattern, (_match, key: string) => `${key}=${REDACTED_LOG_VALUE}`)
     .replace(bearerTokenPattern, `Bearer ${REDACTED_LOG_VALUE}`)
     .replace(emailAddressPattern, REDACTED_LOG_VALUE)
-    .replace(socialSecurityNumberPattern, REDACTED_LOG_VALUE);
+    .replace(socialSecurityNumberPattern, REDACTED_LOG_VALUE)
+    .replace(phoneNumberPattern, REDACTED_LOG_VALUE);
 }
 
 export function redactSensitiveLogRecord(record: CanonicalEventState) {
@@ -201,13 +208,49 @@ export const canonicalEventSecretControls = Object.freeze({
   trace: "REQ-345:secret-free-events"
 });
 
+export const canonicalEventPiiMinimizationControls = Object.freeze({
+  redactedValue: REDACTED_LOG_VALUE,
+  minimizedFields: [
+    "email",
+    "phone",
+    "address",
+    "birth_date",
+    "ssn",
+    "first_name",
+    "last_name",
+    "full_name",
+    "legal_name",
+    "student_name",
+    "mentor_name",
+    "username",
+    "ip_address",
+    "user_agent"
+  ],
+  minimizedTextPatterns: [
+    "email address",
+    "phone number",
+    "social security number"
+  ],
+  trace: "REQ-346:events-minimize-pii"
+});
+
 export function redactSensitiveEventRecord(record: CanonicalEventState): CanonicalEventState {
   return redactSensitiveLogRecord(record);
 }
 
+function minimizeEventReference(reference: string) {
+  const minimizedReference = redactSensitiveLogValue("event_reference", reference);
+  if (minimizedReference === reference) {
+    return reference;
+  }
+
+  const [namespace] = reference.split(":", 1);
+  return namespace && namespace !== reference ? `${namespace}:${REDACTED_LOG_VALUE}` : REDACTED_LOG_VALUE;
+}
+
 export function redactSensitiveEventPayload(payload: CanonicalEventPayload): CanonicalEventPayload {
   return Object.fromEntries(
-    Object.entries(payload).map(([key, value]) => {
+    Object.entries(payload).filter(([key]) => !isDirectPiiField(key)).map(([key, value]) => {
       const redactedValue = redactSensitiveLogValue(key, value);
       return [key, redactedValue === null ? REDACTED_LOG_VALUE : redactedValue];
     })
@@ -260,8 +303,8 @@ export function createCanonicalEvent(input: {
     event_id: input.eventId ?? globalThis.crypto?.randomUUID?.() ?? `00000000-0000-4000-8000-${Math.random().toString(16).slice(2, 14).padEnd(12, "0")}`,
     event_type: input.eventType,
     event_domain: canonicalEventTypeDomains[input.eventType],
-    actor_id: input.actorId,
-    subject_id: input.subjectId,
+    actor_id: minimizeEventReference(input.actorId),
+    subject_id: minimizeEventReference(input.subjectId),
     timestamp: input.timestamp,
     source_service: input.sourceService,
     correlation_id: input.correlationId,

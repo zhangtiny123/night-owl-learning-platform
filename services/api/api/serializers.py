@@ -43,6 +43,8 @@ REQ_305_ASSESSMENT_LIFECYCLE_TRACE = "REQ-305:assessment-lifecycle-events"
 REQ_307_COURSE_STRUCTURE_TRACE = "REQ-307:course-structure-normalization"
 REQ_309_COMPLETION_ACTIVITY_TRACE = "REQ-309:completion-activity-events"
 REQ_317_INSECURE_CHANNEL_REDACTION_TRACE = "REQ-317:insecure-channel-sensitive-academic-redaction"
+REQ_346_EVENTS_MINIMIZE_PII_TRACE = "REQ-346:events-minimize-pii"
+REDACTED_EVENT_PII = "[REDACTED]"
 
 INSECURE_MENTOR_INTERACTION_CHANNELS = {
     "email",
@@ -79,6 +81,15 @@ SENSITIVE_ACADEMIC_DETAIL_PATTERNS = (
 )
 
 REDACTED_ACADEMIC_DETAIL = "[REDACTED ACADEMIC DETAIL]"
+DIRECT_EVENT_PII_FIELD_PATTERN = re.compile(
+    r"(^|_)(email|phone|mobile|address|birth_?date|date_?of_?birth|ssn|social_?security|"
+    r"first_?name|last_?name|full_?name|legal_?name|preferred_?name|display_?name|"
+    r"student_?name|mentor_?name|user_?name|username|ip_?address|user_?agent)(_|$)",
+    re.IGNORECASE,
+)
+EVENT_EMAIL_PATTERN = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE)
+EVENT_PHONE_PATTERN = re.compile(r"(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b")
+EVENT_SSN_PATTERN = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
 
 
 def mentor_interaction_channel_is_insecure(channel: str) -> bool:
@@ -104,6 +115,45 @@ def redact_sensitive_academic_details_for_channel(
             redacted_details.append(detail)
 
     return redacted_content, sorted(set(redacted_details))
+
+
+def event_field_is_direct_pii(field_name: str) -> bool:
+    normalized_field = re.sub(r"([a-z])([A-Z])", r"\1_\2", field_name)
+    return bool(DIRECT_EVENT_PII_FIELD_PATTERN.search(normalized_field))
+
+
+def redact_event_pii_text(value: str) -> str:
+    redacted_value = EVENT_EMAIL_PATTERN.sub(REDACTED_EVENT_PII, value)
+    redacted_value = EVENT_PHONE_PATTERN.sub(REDACTED_EVENT_PII, redacted_value)
+    return EVENT_SSN_PATTERN.sub(REDACTED_EVENT_PII, redacted_value)
+
+
+def minimize_event_reference(reference: str) -> str:
+    redacted_reference = redact_event_pii_text(reference)
+    if redacted_reference == reference:
+        return reference.strip()
+
+    namespace, separator, _ = reference.partition(":")
+    return f"{namespace}:{REDACTED_EVENT_PII}" if separator else REDACTED_EVENT_PII
+
+
+def minimize_event_pii_value(value):
+    if isinstance(value, str):
+        return redact_event_pii_text(value)
+    if isinstance(value, list):
+        return [minimize_event_pii_value(item) for item in value]
+    if isinstance(value, dict):
+        return minimize_event_pii_payload(value)
+    return value
+
+
+def minimize_event_pii_payload(payload: dict) -> dict:
+    minimized_payload = {}
+    for key, value in payload.items():
+        if event_field_is_direct_pii(str(key)):
+            continue
+        minimized_payload[key] = minimize_event_pii_value(value)
+    return minimized_payload
 
 
 def supported_assessment_type_catalog() -> list[dict[str, str]]:
@@ -1140,9 +1190,10 @@ class LearningActivityEventIngestionSerializer(serializers.Serializer):
         return attrs
 
     def create(self, validated_data):
-        payload = dict(validated_data.get("payload") or {})
+        payload = minimize_event_pii_payload(dict(validated_data.get("payload") or {}))
         payload.setdefault("trace", REQ_309_COMPLETION_ACTIVITY_TRACE)
         payload.setdefault("event_domain", "completion_activity")
+        payload.setdefault("pii_minimization_trace", REQ_346_EVENTS_MINIMIZE_PII_TRACE)
         payload.setdefault(
             "ingestion_evidence",
             "Service received completion/activity event through the integration API.",
@@ -1151,8 +1202,8 @@ class LearningActivityEventIngestionSerializer(serializers.Serializer):
         return LearningEvent.objects.create(
             event_id=validated_data.get("event_id") or uuid.uuid4(),
             event_type=validated_data["event_type"],
-            actor_id=validated_data["actor_id"].strip(),
-            subject_id=validated_data["subject_id"].strip(),
+            actor_id=minimize_event_reference(validated_data["actor_id"].strip()),
+            subject_id=minimize_event_reference(validated_data["subject_id"].strip()),
             occurred_at=validated_data.get("occurred_at") or timezone.now(),
             source_service=validated_data["source_service"].strip(),
             correlation_id=validated_data["correlation_id"].strip(),
