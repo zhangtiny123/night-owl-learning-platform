@@ -298,10 +298,13 @@ import {
   validateSelfEnrollmentRequest
 } from "./data/platformServerState";
 import {
+  assessmentAdapter,
+  assessmentAdapterTraceEvidence,
   ltiToolAdapter,
   ltiToolAdapterTraceEvidence,
   proctoringAdapter,
   proctoringAdapterTraceEvidence,
+  type AssessmentAdapter,
   type LtiToolAdapter,
   type ProctoringAdapter
 } from "./integrations/adapters";
@@ -2109,6 +2112,84 @@ describe("App", () => {
     );
     expect(toolIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
       expect.arrayContaining(["LTI target validation"])
+    );
+  });
+
+  it("implements the assessment vendor adapter for REQ-326", () => {
+    expect(assessmentAdapterTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-326:assessment-vendor-adapter",
+      "REQ-326:assessment-target-validation",
+      "REQ-326:assessment-result-ingestion",
+      "REQ-326:adapter-trace-evidence"
+    ]);
+    expect(assessmentAdapter.getTraceEvidence()).toEqual(assessmentAdapterTraceEvidence);
+    expect(assessmentAdapter).toEqual(
+      expect.objectContaining({
+        adapterId: "assessment-vendor-adapter",
+        providerId: "night-owl-assessments",
+        vendor: "Assessment vendor",
+        domain: "assessment",
+        contractVersion: "AssessmentAdapter v1"
+      })
+    );
+    expect(assessmentAdapter.operations).toEqual([
+      "scheduleAssessment",
+      "submitAssessment",
+      "ingestResult",
+      "validateTarget"
+    ]);
+
+    const session = assessmentAdapter.scheduleAssessment("OA-LINUX", "student:demo", "attempt-1");
+    expect(session).toEqual(
+      expect.objectContaining({
+        assessmentId: "OA-LINUX",
+        studentRef: "student:demo",
+        sessionId: "assessment-OA-LINUX-attempt-1",
+        idempotencyKey: "attempt-1",
+        launchUrl: "https://assessment-vendor.example/schedule/OA-LINUX",
+        vendorStatusWebhook: "/integrations/assessments/session-events"
+      })
+    );
+    expect(session.controls).toEqual({
+      idempotentScheduling: true,
+      eligibilityChecked: true,
+      piiMinimized: true
+    });
+
+    const submission = assessmentAdapter.submitAssessment(session.sessionId, ["artifact:network-diagram"]);
+    expect(submission).toEqual({
+      sessionId: "assessment-OA-LINUX-attempt-1",
+      submissionId: "submission-assessment-OA-LINUX-attempt-1",
+      artifactRefs: ["artifact:network-diagram"],
+      status: "submitted",
+      vendorReceiptRef: "receipt-assessment-OA-LINUX-attempt-1"
+    });
+
+    const result = assessmentAdapter.ingestResult("vendor-result-1042", session.sessionId, 88);
+    expect(result).toEqual({
+      vendorResultId: "vendor-result-1042",
+      sessionId: "assessment-OA-LINUX-attempt-1",
+      status: "queued",
+      scorePercent: 88,
+      resultSource: "assessment-vendor",
+      trace: "REQ-326:assessment-result-ingestion"
+    });
+
+    const validation = assessmentAdapter.validateTarget();
+    expect(validation.targetValidation).toBe("Passed");
+    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed"]);
+
+    const assessmentIntegration = integrationHealth.find((integration) => integration.id === "assessment-vendor");
+    expect(assessmentIntegration).toEqual(
+      expect.objectContaining({
+        vendor: "Assessment vendor",
+        adapter: assessmentAdapter as AssessmentAdapter,
+        upgradeContract: "AssessmentAdapter v1",
+        extractionFeeds: expect.arrayContaining(["assessment_attempt", "assessment_result_event"])
+      })
+    );
+    expect(assessmentIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
+      expect.arrayContaining(["Assessment target validation"])
     );
   });
 
