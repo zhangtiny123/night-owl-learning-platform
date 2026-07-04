@@ -1,5 +1,6 @@
 import { openEdxLmsAdapter } from "./learningContentGateway";
 import {
+  canonicalEventReplayControls,
   canonicalEventSchemaContract,
   canonicalEventRequiredFields,
   canonicalEventToAuditLog,
@@ -8445,6 +8446,13 @@ export const academicActionAuditEvidence = [
     traceFields: [...canonicalEventRequiredFields, "previous_state", "new_state", "reason", "payload"],
     evidence: "REQ-346 canonical events preserve governed actor and subject references while redacting or omitting direct PII such as contact details, names, birth dates, IP addresses, and user agents at the shared event factory.",
     trace: "REQ-346:events-minimize-pii"
+  },
+  {
+    actionGroup: "Replay-safe canonical event consumers",
+    eventTypes: ["course.opened", "assessment.submitted", "notification.sent"],
+    traceFields: [...canonicalEventRequiredFields, "idempotency_key", "replay_order", "skipped_event_ids"],
+    evidence: "REQ-348 canonical event consumers can plan replays with oldest-to-newest ordering, event_id idempotency, and duplicate skipping so previously processed events are not applied again.",
+    trace: canonicalEventReplayControls.trace
   }
 ];
 

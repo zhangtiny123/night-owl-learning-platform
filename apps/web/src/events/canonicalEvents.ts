@@ -155,6 +155,15 @@ export type AuditLogEvent = {
   reason?: string;
 };
 
+export type CanonicalEventReplayPlan = Readonly<{
+  events: readonly CanonicalEvent[];
+  accepted_event_ids: readonly string[];
+  skipped_event_ids: readonly string[];
+  duplicate_event_ids: readonly string[];
+  processed_event_ids: readonly string[];
+  trace: "REQ-348:consumer-safe-event-replay";
+}>;
+
 const REDACTED_LOG_VALUE = "[REDACTED]";
 
 const sensitiveLogFieldPattern = /(^|_)(authorization|password|passcode|secret|token|api_?key|access_?key|session_?id|ssn|social_?security|email|phone|birth_?date|date_?of_?birth|address)(_|$)/i;
@@ -244,6 +253,13 @@ export const canonicalEventPiiMinimizationControls = Object.freeze({
   trace: "REQ-346:events-minimize-pii"
 });
 
+export const canonicalEventReplayControls = Object.freeze({
+  idempotencyKey: "event_id",
+  ordering: "oldest-to-newest",
+  duplicatePolicy: "Skip event IDs that were already processed or repeated in the replay batch.",
+  trace: "REQ-348:consumer-safe-event-replay"
+});
+
 export function redactSensitiveEventRecord(record: CanonicalEventState): CanonicalEventState {
   return redactSensitiveLogRecord(record);
 }
@@ -294,6 +310,48 @@ export function appendCanonicalEvents(
   eventsToAppend: readonly CanonicalEvent[]
 ): CanonicalEvent[] {
   return [...eventsToAppend.map(freezeCanonicalEvent), ...existingEvents];
+}
+
+function compareCanonicalEventsForReplay(left: CanonicalEvent, right: CanonicalEvent) {
+  const timestampDifference = Date.parse(left.timestamp) - Date.parse(right.timestamp);
+
+  if (timestampDifference !== 0) {
+    return timestampDifference;
+  }
+
+  return left.event_id.localeCompare(right.event_id);
+}
+
+export function planCanonicalEventReplay(
+  events: readonly CanonicalEvent[],
+  processedEventIds: Iterable<string> = []
+): CanonicalEventReplayPlan {
+  const processedEventIdSet = new Set(processedEventIds);
+  const acceptedEvents: CanonicalEvent[] = [];
+  const acceptedEventIds: string[] = [];
+  const skippedEventIds: string[] = [];
+  const duplicateEventIds: string[] = [];
+
+  for (const event of [...events].sort(compareCanonicalEventsForReplay)) {
+    if (processedEventIdSet.has(event.event_id)) {
+      skippedEventIds.push(event.event_id);
+      duplicateEventIds.push(event.event_id);
+      continue;
+    }
+
+    processedEventIdSet.add(event.event_id);
+    acceptedEventIds.push(event.event_id);
+    acceptedEvents.push(freezeCanonicalEvent(event));
+  }
+
+  return Object.freeze({
+    events: Object.freeze(acceptedEvents),
+    accepted_event_ids: Object.freeze(acceptedEventIds),
+    skipped_event_ids: Object.freeze(skippedEventIds),
+    duplicate_event_ids: Object.freeze(duplicateEventIds),
+    processed_event_ids: Object.freeze([...processedEventIdSet]),
+    trace: canonicalEventReplayControls.trace
+  });
 }
 
 export function createCanonicalEvent(input: {

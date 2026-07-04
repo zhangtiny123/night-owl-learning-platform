@@ -362,7 +362,7 @@ import {
   vendorToolUnavailableTraceEvidence,
   verifyCoursewarePlatformUpgrade
 } from "./data/learningContentGateway";
-import { appendCanonicalEvents, canonicalEventPiiMinimizationControls, canonicalEventRequiredFields, canonicalEventSchemaContract, canonicalEventSchemaVersion, canonicalEventSecretControls, canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType } from "./events/canonicalEvents";
+import { appendCanonicalEvents, canonicalEventPiiMinimizationControls, canonicalEventReplayControls, canonicalEventRequiredFields, canonicalEventSchemaContract, canonicalEventSchemaVersion, canonicalEventSecretControls, canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType, planCanonicalEventReplay } from "./events/canonicalEvents";
 import { createNightOwlQueryClient } from "./queryClient";
 
 describe("App", () => {
@@ -7954,7 +7954,8 @@ describe("App", () => {
       "REQ-347:event-schema-versioning",
       "REQ-344:append-only-events",
       "REQ-345:secret-free-events",
-      "REQ-346:events-minimize-pii"
+      "REQ-346:events-minimize-pii",
+      "REQ-348:consumer-safe-event-replay"
     ]);
     expect(academicActionAuditEvidence.every((item) =>
       canonicalEventRequiredFields.every((field) => item.traceFields.includes(field))
@@ -7969,6 +7970,7 @@ describe("App", () => {
     expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-344:append-only-events")).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === canonicalEventSecretControls.trace)).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === canonicalEventPiiMinimizationControls.trace)).toBe(true);
+    expect(academicActionAuditEvidence.some((item) => item.trace === canonicalEventReplayControls.trace)).toBe(true);
 
     const academicEventTypes = new Set(academicActionAuditEvidence.flatMap((item) => item.eventTypes));
     const academicEvents = canonicalEvents.filter((event) => academicEventTypes.has(event.event_type));
@@ -7996,6 +7998,7 @@ describe("App", () => {
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, payload - REQ-344:append-only-events/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason, payload - REQ-345:secret-free-events/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason, payload - REQ-346:events-minimize-pii/i)).toBeInTheDocument();
+    expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, idempotency_key, replay_order, skipped_event_ids - REQ-348:consumer-safe-event-replay/i)).toBeInTheDocument();
   });
 
   it("redacts secrets from canonical events for REQ-345", () => {
@@ -8106,6 +8109,54 @@ describe("App", () => {
     expect(Object.isFrozen(newEvent.previous_state)).toBe(true);
     expect(Object.isFrozen(newEvent.new_state)).toBe(true);
     expect(Object.isFrozen(newEvent.payload)).toBe(true);
+  });
+
+  it("plans idempotent oldest-first canonical event replays for REQ-348", () => {
+    const alreadyProcessedEvent = createCanonicalEvent({
+      eventId: "00000000-0000-4000-8000-000000000348",
+      eventType: "course.opened",
+      actorId: "student:Avery",
+      subjectId: "course:replay-safe",
+      timestamp: "2026-07-04T12:02:00Z",
+      sourceService: "night-owl-web",
+      correlationId: "req-348-consumer-replay",
+      payload: { course_code: "D348" }
+    });
+    const newestEvent = createCanonicalEvent({
+      eventId: "00000000-0000-4000-8000-000000000349",
+      eventType: "assessment.submitted",
+      actorId: "student:Avery",
+      subjectId: "SUB-0348",
+      timestamp: "2026-07-04T12:03:00Z",
+      sourceService: "assessment-vendor-adapter",
+      correlationId: "req-348-consumer-replay",
+      payload: { assessment_id: "pa-replay", attempt_number: 1 }
+    });
+    const oldestEvent = createCanonicalEvent({
+      eventId: "00000000-0000-4000-8000-000000000347",
+      eventType: "notification.sent",
+      actorId: "system",
+      subjectId: "student:Avery",
+      timestamp: "2026-07-04T12:01:00Z",
+      sourceService: "notification-service",
+      correlationId: "req-348-consumer-replay",
+      payload: { notification_kind: "assessment_confirmation", channel: "student_portal" }
+    });
+
+    const replayPlan = planCanonicalEventReplay(
+      [newestEvent, alreadyProcessedEvent, oldestEvent, newestEvent],
+      [alreadyProcessedEvent.event_id]
+    );
+
+    expect(replayPlan.trace).toBe(canonicalEventReplayControls.trace);
+    expect(replayPlan.accepted_event_ids).toEqual([oldestEvent.event_id, newestEvent.event_id]);
+    expect(replayPlan.events.map((event) => event.event_id)).toEqual(replayPlan.accepted_event_ids);
+    expect(replayPlan.skipped_event_ids).toEqual([alreadyProcessedEvent.event_id, newestEvent.event_id]);
+    expect(replayPlan.duplicate_event_ids).toEqual(replayPlan.skipped_event_ids);
+    expect(replayPlan.processed_event_ids).toEqual([alreadyProcessedEvent.event_id, oldestEvent.event_id, newestEvent.event_id]);
+    expect(Object.isFrozen(replayPlan)).toBe(true);
+    expect(Object.isFrozen(replayPlan.events)).toBe(true);
+    expect(replayPlan.events.every((event) => Object.isFrozen(event))).toBe(true);
   });
 
   it("traces student-impacting journey observability for REQ-037", async () => {
