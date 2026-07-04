@@ -7972,14 +7972,14 @@ export const integrationHealthTraceEvidence = [
 export const integrationRequirementTraceEvidence = [
   {
     capability: "Vendor adapter catalog",
-    integrationCoverage: ["Open edX", "Third-party tool", "Assessment vendor", "Proctoring vendor", "Salesforce/contact-center", "SIS"],
+    integrationCoverage: ["Open edX", "Third-party tool", "Assessment vendor", "Proctoring vendor", "Salesforce/contact-center", "SIS", "Email provider"],
     evidence: "The platform exposes a vendor-neutral integration catalog with typed adapter domains, operations, versioned contracts, reliability controls, and extraction feeds.",
     trace: "REQ-231:integration-catalog"
   },
   {
     capability: "Integration isolation",
-    integrationCoverage: ["learning", "tooling", "assessment", "proctoring", "crm", "sis", "support"],
-    evidence: "Learning, tool launch, assessment, proctoring, CRM, SIS, and support workflows remain behind adapter boundaries so vendor changes do not rewrite core student or staff workflows.",
+    integrationCoverage: ["learning", "tooling", "assessment", "proctoring", "crm", "sis", "notification", "support"],
+    evidence: "Learning, tool launch, assessment, proctoring, CRM, SIS, notification, and support workflows remain behind adapter boundaries so vendor changes do not rewrite core student or staff workflows.",
     trace: "REQ-231:adapter-boundaries"
   },
   {
@@ -7999,6 +7999,12 @@ export const integrationRequirementTraceEvidence = [
     integrationCoverage: ["Salesforce/contact-center", "CRM interactions", "contact-center cases", "target validation"],
     evidence: "The Salesforce/contact-center integration uses a validated SalesforceContactCenterAdapter v1 contract with normalized student-service interactions, contact-center case routing, correlation identifiers, and REQ-328 trace evidence.",
     trace: "REQ-328:salesforce-contact-center-adapter"
+  },
+  {
+    capability: "Email provider adapter",
+    integrationCoverage: ["Email provider", "transactional email", "delivery status", "target validation"],
+    evidence: "The email integration uses a validated EmailProviderAdapter v1 contract with template-based transactional delivery, delivery-status routing, recipient-reference-only addressing, and REQ-329 trace evidence.",
+    trace: "REQ-329:email-provider-adapter"
   }
 ];
 

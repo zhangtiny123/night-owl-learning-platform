@@ -300,6 +300,8 @@ import {
 import {
   assessmentAdapter,
   assessmentAdapterTraceEvidence,
+  emailProviderAdapter,
+  emailProviderAdapterTraceEvidence,
   ltiToolAdapter,
   ltiToolAdapterTraceEvidence,
   proctoringAdapter,
@@ -309,6 +311,7 @@ import {
   sisAdapter,
   sisAdapterTraceEvidence,
   type AssessmentAdapter,
+  type EmailProviderAdapter,
   type LtiToolAdapter,
   type ProctoringAdapter,
   type SalesforceAdapter,
@@ -2390,6 +2393,66 @@ describe("App", () => {
     );
     expect(sisIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
       expect.arrayContaining(["SIS target validation"])
+    );
+  });
+
+  it("implements the email provider adapter for REQ-329", () => {
+    expect(emailProviderAdapterTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-329:email-provider-adapter",
+      "REQ-329:email-delivery-normalization",
+      "REQ-329:email-target-validation",
+      "REQ-329:adapter-trace-evidence"
+    ]);
+    expect(emailProviderAdapter.getTraceEvidence()).toEqual(emailProviderAdapterTraceEvidence);
+    expect(emailProviderAdapter).toEqual(
+      expect.objectContaining({
+        adapterId: "email-provider-adapter",
+        providerId: "transactional-email",
+        vendor: "Email provider",
+        domain: "notification",
+        contractVersion: "EmailProviderAdapter v1"
+      })
+    );
+    expect(emailProviderAdapter.operations).toEqual(["sendTransactionalEmail", "validateTarget"]);
+
+    const delivery = emailProviderAdapter.sendTransactionalEmail(
+      "assessment-result-ready",
+      "student:demo",
+      "Assessment result available"
+    );
+    expect(delivery).toEqual({
+      messageId: "email-assessment-result-ready-student-demo",
+      templateId: "assessment-result-ready",
+      recipientRef: "student:demo",
+      deliveryChannel: "email",
+      subject: "Assessment result available",
+      providerMessageRef: "provider-message:assessment-result-ready:student:demo",
+      statusWebhook: "/integrations/email/delivery-events",
+      correlationId: "email:student:demo:assessment-result-ready",
+      controls: {
+        templateResolved: true,
+        recipientRefOnly: true,
+        unsubscribePolicyApplied: true,
+        deliveryStatusWebhookConfigured: true,
+        piiMinimized: true
+      }
+    });
+
+    const validation = emailProviderAdapter.validateTarget();
+    expect(validation.targetValidation).toBe("Passed");
+    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed"]);
+
+    const emailIntegration = integrationHealth.find((integration) => integration.id === "email-provider");
+    expect(emailIntegration).toEqual(
+      expect.objectContaining({
+        vendor: "Email provider",
+        adapter: emailProviderAdapter as EmailProviderAdapter,
+        upgradeContract: "EmailProviderAdapter v1",
+        extractionFeeds: expect.arrayContaining(["notification_delivery_event", "email_bounce_event"])
+      })
+    );
+    expect(emailIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
+      expect.arrayContaining(["Email target validation"])
     );
   });
 
@@ -7160,6 +7223,7 @@ describe("App", () => {
       "Proctoring vendor",
       "Salesforce/contact-center",
       "SIS",
+      "Email provider",
       "Salesforce/contact-center"
     ]);
     expect(integrationHealth.every((integration) => integration.metrics.apiLatencyMs > 0)).toBe(true);
@@ -7170,6 +7234,7 @@ describe("App", () => {
       "proctoring",
       "crm",
       "sis",
+      "notification",
       "support"
     ]);
     expect(platformReliabilityEvidence.baseline).toBe("Tightly coupled LMS-only architecture");
@@ -7216,18 +7281,20 @@ describe("App", () => {
       "REQ-231:adapter-boundaries",
       "REQ-231:operational-evidence",
       "REQ-327:student-information-system-adapter",
-      "REQ-328:salesforce-contact-center-adapter"
+      "REQ-328:salesforce-contact-center-adapter",
+      "REQ-329:email-provider-adapter"
     ]);
     expect(integrationRequirementTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(integrationRequirementTraceEvidence.flatMap((item) => item.integrationCoverage)).toEqual(
-      expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "support", "safe failure references"])
+      expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "Email provider", "support", "safe failure references"])
     );
     expect(integrationHealth.map((integration) => integration.upgradeContract)).toEqual(
       expect.arrayContaining([
         "LearningContentGateway v1",
         "AssessmentAdapter v1",
         "StudentInformationSystemAdapter v1",
-        "SalesforceContactCenterAdapter v1"
+        "SalesforceContactCenterAdapter v1",
+        "EmailProviderAdapter v1"
       ])
     );
 
@@ -7240,6 +7307,7 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-231:operational-evidence/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-327:student-information-system-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-328:salesforce-contact-center-adapter/)).toBeInTheDocument();
+    expect(integrations.getByText(/REQ-329:email-provider-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/vendor-neutral integration catalog/i)).toBeInTheDocument();
   });
 

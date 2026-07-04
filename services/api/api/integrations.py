@@ -245,6 +245,83 @@ class StudentInformationSystemAdapter:
         )
 
 
+class EmailProviderAdapter:
+    domain = "notification"
+
+    def send_transactional_email(
+        self, template_id: str, recipient_ref: str, subject: str
+    ) -> dict[str, object]:
+        safe_recipient_ref = "".join(
+            character if character.isalnum() else "-" for character in recipient_ref
+        )
+        return {
+            "message_id": f"email-{template_id}-{safe_recipient_ref}",
+            "template_id": template_id,
+            "recipient_ref": recipient_ref,
+            "delivery_channel": "email",
+            "subject": subject,
+            "provider_message_ref": f"provider-message:{template_id}:{recipient_ref}",
+            "status_webhook": "/integrations/email/delivery-events",
+            "correlation_id": f"email:{recipient_ref}:{template_id}",
+            "controls": {
+                "template_resolved": True,
+                "recipient_ref_only": True,
+                "unsubscribe_policy_applied": True,
+                "delivery_status_webhook_configured": True,
+                "pii_minimized": True,
+            },
+        }
+
+    def validate_target(self) -> dict[str, object]:
+        delivery = self.send_transactional_email(
+            "assessment-result-ready",
+            "student:demo",
+            "Assessment result available",
+        )
+        if (
+            not str(delivery["message_id"]).startswith("email-")
+            or delivery["delivery_channel"] != "email"
+            or not str(delivery["provider_message_ref"]).startswith("provider-message:")
+            or not str(delivery["status_webhook"]).endswith("/email/delivery-events")
+            or not str(delivery["correlation_id"]).startswith("email:")
+            or delivery["controls"]
+            != {
+                "template_resolved": True,
+                "recipient_ref_only": True,
+                "unsubscribe_policy_applied": True,
+                "delivery_status_webhook_configured": True,
+                "pii_minimized": True,
+            }
+        ):
+            raise ValueError("Email provider adapter target validation failed.")
+
+        return {
+            "adapter_id": "email-provider-adapter",
+            "provider_id": "transactional-email",
+            "target_validation": "passed",
+            "trace": "REQ-329:email-target-validation",
+        }
+
+    def trace_evidence(self) -> tuple[dict[str, str], ...]:
+        return (
+            {
+                "capability": "email_provider_adapter",
+                "evidence": (
+                    "validated_transactional_email_boundary_with_template_delivery_"
+                    "status_webhook_correlation_ids_and_pii_minimization"
+                ),
+                "trace": "REQ-329:email-provider-adapter",
+            },
+        )
+
+    def health(self) -> IntegrationHealth:
+        return IntegrationHealth(
+            name="Email provider",
+            status=IntegrationStatus.HEALTHY,
+            detail="Transactional email notifications are isolated behind a provider-neutral adapter.",
+        )
+
+
 INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
     IntegrationBoundary(
         key="open-edx",
@@ -351,6 +428,24 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         extraction_feeds=("student_program_snapshot", "enrollment_status_event"),
         lms_only_risk_reduction="student_records_stay_authoritative_in_sis",
     ),
+    IntegrationBoundary(
+        key="email-provider",
+        name="Email provider",
+        domain="notification",
+        vendor="Email provider",
+        status=IntegrationStatus.HEALTHY,
+        detail="Transactional email notifications are sent through a validated provider-neutral adapter.",
+        adapter="EmailProviderAdapter",
+        operations=("send_transactional_email", "validate_target"),
+        reliability_controls=(
+            "template_based_delivery_boundary",
+            "delivery_status_webhook",
+            "email_target_validation",
+        ),
+        upgrade_contract="EmailProviderAdapter v1",
+        extraction_feeds=("notification_delivery_event", "email_bounce_event"),
+        lms_only_risk_reduction="notification_delivery_stays_outside_lms_messaging",
+    ),
 )
 
 
@@ -389,6 +484,7 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "Proctoring vendor",
                 "Salesforce/contact-center",
                 "SIS",
+                "Email provider",
             ],
             "evidence": (
                 "integration_catalog_exposes_adapter_domains_operations_versioned_contracts_"
@@ -398,7 +494,15 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
         },
         {
             "capability": "integration_isolation",
-            "integration_coverage": ["learning", "tooling", "assessment", "proctoring", "crm", "sis"],
+            "integration_coverage": [
+                "learning",
+                "tooling",
+                "assessment",
+                "proctoring",
+                "crm",
+                "sis",
+                "notification",
+            ],
             "evidence": (
                 "core_student_staff_and_platform_workflows_depend_on_adapter_boundaries_"
                 "instead_of_vendor_payloads"
@@ -447,6 +551,20 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "with_normalized_interactions_case_routing_and_support_trace_controls"
             ),
             "trace": "REQ-328:salesforce-contact-center-adapter",
+        },
+        {
+            "capability": "email_provider_adapter",
+            "integration_coverage": [
+                "Email provider",
+                "transactional_email",
+                "delivery_status",
+                "target_validation",
+            ],
+            "evidence": (
+                "email_integration_uses_validated_provider_adapter_with_template_delivery_"
+                "status_routing_recipient_refs_and_trace_controls"
+            ),
+            "trace": "REQ-329:email-provider-adapter",
         },
     ]
 

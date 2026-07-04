@@ -1085,7 +1085,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("adapter_fallbacks", evidence["reliability"])
         self.assertIn("versioned_adapter_contracts", evidence["upgradeability"])
         self.assertIn("without_lms_scraping", evidence["data_extraction"])
-        self.assertEqual(evidence["adapter_contracts"], 6)
+        self.assertEqual(evidence["adapter_contracts"], 7)
         self.assertIn("course_resource_day", evidence["extraction_feeds"])
         self.assertIn("assessment_attempt", evidence["extraction_feeds"])
         self.assertIn("cached_course_outline_fallback", evidence["reliability_controls"])
@@ -1109,6 +1109,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-231:operational-evidence",
                 "REQ-327:student-information-system-adapter",
                 "REQ-328:salesforce-contact-center-adapter",
+                "REQ-329:email-provider-adapter",
             ],
         )
         self.assertTrue(all(item["capability"] for item in trace_evidence))
@@ -1118,6 +1119,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("safe_failure_references", trace_evidence[2]["integration_coverage"])
         self.assertIn("SIS", trace_evidence[3]["integration_coverage"])
         self.assertIn("Salesforce/contact-center", trace_evidence[4]["integration_coverage"])
+        self.assertIn("Email provider", trace_evidence[5]["integration_coverage"])
 
     def test_admin_integration_catalog_exposes_wgu_open_edx_public_discussion_evidence(self):
         response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
