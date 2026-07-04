@@ -103,6 +103,43 @@ class StudentContextTests(TestCase):
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
 
+    def test_degree_plan_endpoint_exposes_current_student_degree_plan_api(self):
+        response = self.client.get(reverse("degree-plan"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["degree_plan"]["student_id"], "student:Avery")
+        self.assertEqual(response.json()["degree_plan"]["program"], "B.S. Cloud Computing")
+        self.assertEqual(response.json()["degree_plan"]["source_service"], "degree_plan_service")
+        self.assertEqual(response.json()["degree_plan"]["requirements"][1]["id"], "linux-foundations")
+        self.assertEqual(response.json()["authorization"]["scope"], "own_degree_plan")
+        self.assertEqual(response.json()["authorization"]["trace"], "REQ-291:current-user-authorized-data")
+        self.assertIn(
+            "REQ-294:degree-plan-api",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+
+    def test_degree_plan_endpoint_returns_only_current_student_degree_plan(self):
+        response = self.client.get(
+            reverse("degree-plan"),
+            headers={"X-Night-Owl-Actor-Id": "student:Sam"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["degree_plan"]["student_id"], "student:Sam")
+        self.assertEqual(
+            response.json()["degree_plan"]["program"],
+            "B.S. Cloud Computing",
+        )
+        self.assertNotEqual(response.json()["degree_plan"]["student_id"], "student:Avery")
+
+    def test_degree_plan_endpoint_rejects_unauthorized_student_actor(self):
+        response = self.client.get(
+            reverse("degree-plan"),
+            headers={"X-Night-Owl-Actor-Id": "student:Taylor"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+
     def test_student_context_me_endpoint_returns_only_current_student_data(self):
         response = self.client.get(
             reverse("student-context-me"),

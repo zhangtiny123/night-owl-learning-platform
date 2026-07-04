@@ -71,9 +71,14 @@ paths:
       x-night-owl-consumers:
         - web
         - mobile
+      x-requirement-trace:
+        - REQ-291
+        - REQ-294
       responses:
         "200":
-          description: Degree plan read model
+          description: Authorized current-student degree plan read model with program requirements and REQ-294 trace evidence
+        "403":
+          description: Current user cannot access another student's degree plan
   /courses/{courseId}:
     get:
       summary: Get course workspace metadata

@@ -99,6 +99,12 @@ REQ_293_TRACE_EVIDENCE = {
     "trace": "REQ-293:web-and-mobile-client-contract",
 }
 
+REQ_294_TRACE_EVIDENCE = {
+    "capability": "Degree plan APIs",
+    "evidence": "Service exposes an authorized degree-plan API that returns the current student's program requirements from the degree plan service read model.",
+    "trace": "REQ-294:degree-plan-api",
+}
+
 STUDENT_CONTEXT_CLIENT_CONTRACT = {
     "contract": "student-context",
     "version": "v1",
@@ -353,6 +359,29 @@ class StudentContextView(views.APIView):
 
 class DashboardView(StudentContextView):
     pass
+
+
+class DegreePlanView(views.APIView):
+    def get(self, request):
+        actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
+        if _student_profile_service(actor_id) is None:
+            raise PermissionDenied("Current user cannot access another student's degree plan.")
+
+        return Response(
+            {
+                "degree_plan": _degree_plan_service(actor_id),
+                "authorization": {
+                    "actor_id": actor_id,
+                    "scope": "own_degree_plan",
+                    "trace": "REQ-291:current-user-authorized-data",
+                },
+                "trace_evidence": [
+                    REQ_291_TRACE_EVIDENCE,
+                    REQ_294_TRACE_EVIDENCE,
+                ],
+                "generated_at": timezone.now().isoformat(),
+            }
+        )
 
 
 class ProgressReportView(views.APIView):
