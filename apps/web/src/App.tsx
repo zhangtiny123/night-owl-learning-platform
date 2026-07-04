@@ -298,6 +298,8 @@ import {
   staffAuthorizationScopes,
   student,
   studentConfirmationNotificationTraceEvidence,
+  studentEligibleAssessmentActions,
+  studentEligibleAssessmentActionTraceEvidence,
   studentFeedbackTraceEvidence,
   studentNotificationDeliveries,
   studentNotificationDeliveryTraceEvidence,
@@ -11441,6 +11443,58 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-276 eligible assessment actions">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Eligible assessment actions</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Students can schedule objective assessments or upload performance assessment artifacts when eligibility validation passes.
+            </p>
+          </div>
+          <Badge tone="info">REQ-276</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {studentEligibleAssessmentActions.map((action) => (
+            <article className="rounded-md bg-muted/60 p-3" key={action.id} aria-label={`${action.course} eligible ${action.actionKind.toLowerCase()} action`}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h4 className="font-semibold">{action.course}</h4>
+                  <p className="mt-1 text-sm text-muted-foreground">{action.assessmentType} assessment - {action.actionLabel}</p>
+                </div>
+                <Badge tone="success">{action.actionKind} enabled</Badge>
+              </div>
+              <dl className="mt-3 grid gap-2 text-sm">
+                <div>
+                  <dt className="font-semibold">Eligibility source</dt>
+                  <dd className="text-muted-foreground">{action.eligibilitySource}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Target validation</dt>
+                  <dd className="text-muted-foreground">{action.targetValidation}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Validation basis</dt>
+                  <dd className="text-muted-foreground">{action.validationBasis}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Workflow evidence</dt>
+                  <dd className="text-muted-foreground">{action.workflowEvidence}</dd>
+                </div>
+              </dl>
+              <Badge className="mt-3" tone="info">{action.trace}</Badge>
+            </article>
+          ))}
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2" aria-label="REQ-276 eligible action trace evidence">
+          {studentEligibleAssessmentActionTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-089 objective assessment scheduling">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -11871,6 +11925,7 @@ function AssessmentCenter({
             ...eligibilityStatusTraceEvidence,
             ...assessmentReadinessTraceEvidence,
             ...assessmentPrerequisiteTraceEvidence,
+            ...studentEligibleAssessmentActionTraceEvidence,
             ...assessmentSchedulingTraceEvidence,
             ...assessmentSchedulingActionTraceEvidence,
             ...studentConfirmationNotificationTraceEvidence,

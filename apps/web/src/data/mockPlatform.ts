@@ -227,6 +227,20 @@ export type AssessmentSchedulingActionResult = {
   trace: "REQ-267:scheduling-action";
 };
 
+export type StudentEligibleAssessmentAction = {
+  id: string;
+  assessmentId: string;
+  course: string;
+  assessmentType: "Objective" | "Performance";
+  actionKind: "Schedule" | "Submit";
+  actionLabel: string;
+  eligibilitySource: "Assessment eligibility" | "Submission eligibility";
+  targetValidation: "Passed";
+  validationBasis: string;
+  workflowEvidence: string;
+  trace: "REQ-276:eligible-assessment-action";
+};
+
 export type AssessmentAccessValidationStatus = "Pass" | "Block";
 
 export type AssessmentAccessValidationInput = {
@@ -7851,6 +7865,59 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
     ],
     courseState: "Assessment in Progress",
     auditTrail: ["assessment.submitted", "assessment.evaluator_queue_assigned", "assessment.eligibility_checked", "competency.state_changed"]
+  }
+];
+
+export const studentEligibleAssessmentActions: StudentEligibleAssessmentAction[] = [
+  ...assessments
+    .map((assessment) => ({
+      assessment,
+      schedulingEligibility: checkObjectiveAssessmentSchedulingEligibility(assessment)
+    }))
+    .filter(({ assessment, schedulingEligibility }) =>
+      assessment.type === "Objective" &&
+      schedulingEligibility?.schedulingPermitted === true
+    )
+    .map(({ assessment, schedulingEligibility }) => ({
+      id: `eligible-action-${assessment.id}`,
+      assessmentId: assessment.id,
+      course: assessment.course,
+      assessmentType: "Objective" as const,
+      actionKind: "Schedule" as const,
+      actionLabel: assessment.schedulingWorkflow ? `Schedule through ${assessment.schedulingWorkflow.vendor}` : "Schedule assessment",
+      eligibilitySource: "Assessment eligibility" as const,
+      targetValidation: "Passed" as const,
+      validationBasis: schedulingEligibility?.reason ?? "Objective assessment scheduling is allowed.",
+      workflowEvidence: "The student-facing scheduling button is enabled after objective scheduling eligibility passes.",
+      trace: "REQ-276:eligible-assessment-action" as const
+    })),
+  ...assessmentSubmissions
+    .filter((submission) => submission.type === "Performance" && submission.eligibility.startsWith("Eligible"))
+    .map((submission) => ({
+      id: `eligible-action-${submission.id}`,
+      assessmentId: submission.assessmentId,
+      course: submission.course,
+      assessmentType: "Performance" as const,
+      actionKind: "Submit" as const,
+      actionLabel: "Submit performance artifacts",
+      eligibilitySource: "Submission eligibility" as const,
+      targetValidation: "Passed" as const,
+      validationBasis: submission.eligibility,
+      workflowEvidence: "The student-facing artifact upload enables submission after a complete, validated performance artifact package is selected.",
+      trace: "REQ-276:eligible-assessment-action" as const
+    }))
+];
+
+export const studentEligibleAssessmentActionTraceEvidence = [
+  {
+    capability: "Eligible assessment action",
+    evidence: "Assessment Center exposes schedule or submit actions only for student assessment records whose eligibility source has passed target validation.",
+    trace: "REQ-276:eligible-assessment-action"
+  },
+  {
+    capability: "Eligible schedule or submit workflow",
+    evidence: "Eligible objective assessments route to vendor scheduling, while eligible performance submissions route to artifact validation and evaluator submission.",
+    trace: "REQ-276:schedule-or-submit-when-eligible"
   }
 ];
 

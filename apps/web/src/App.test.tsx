@@ -41,6 +41,8 @@ import {
   assessmentListTraceEvidence,
   eligibleAssessmentActionShortcut,
   eligibleAssessmentActionTraceEvidence,
+  studentEligibleAssessmentActions,
+  studentEligibleAssessmentActionTraceEvidence,
   assessmentResultStateCatalog,
   assessmentResultStatusCatalog,
   assessmentResultStatusTraceEvidence,
@@ -5063,6 +5065,15 @@ describe("App", () => {
       "REQ-098:objective-assessment-scheduling-eligibility-check"
     ]);
     expect(objectiveAssessmentSchedulingEligibilityTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(studentEligibleAssessmentActions.map((item) => [item.course, item.assessmentType, item.actionKind, item.targetValidation])).toEqual([
+      ["Linux Foundations", "Objective", "Schedule", "Passed"],
+      ["Cloud Architecture", "Performance", "Submit", "Passed"]
+    ]);
+    expect(studentEligibleAssessmentActionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-276:eligible-assessment-action",
+      "REQ-276:schedule-or-submit-when-eligible"
+    ]);
+    expect(studentEligibleAssessmentActionTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentAccessValidationDecisions.map((item) => [item.course, item.decision])).toEqual([
       ["Linux Foundations", "Allowed"],
       ["Managing Cloud Security", "Blocked"],
@@ -5196,6 +5207,16 @@ describe("App", () => {
     expect(eligibilityChecks.getByText(/Objective assessment scheduling is allowed because the assessment is eligible/i)).toBeInTheDocument();
     expect(eligibilityChecks.getByText(/Objective assessment scheduling is blocked because Complete architecture concepts checkpoint/i)).toBeInTheDocument();
     expect(eligibilityChecks.getAllByText("REQ-098:objective-assessment-scheduling-eligibility-check").length).toBeGreaterThan(0);
+    const eligibleActions = within(center.getByRole("region", { name: /REQ-276 eligible assessment actions/i }));
+    expect(eligibleActions.getByRole("heading", { name: /eligible assessment actions/i })).toBeInTheDocument();
+    expect(eligibleActions.getByText(/students can schedule objective assessments or upload performance assessment artifacts/i)).toBeInTheDocument();
+    expect(eligibleActions.getByRole("article", { name: /Linux Foundations eligible schedule action/i })).toHaveTextContent(/Schedule enabled/i);
+    expect(eligibleActions.getByRole("article", { name: /Cloud Architecture eligible submit action/i })).toHaveTextContent(/Submit enabled/i);
+    expect(eligibleActions.getByText(/Assessment eligibility/i)).toBeInTheDocument();
+    expect(eligibleActions.getByText(/Submission eligibility/i)).toBeInTheDocument();
+    expect(eligibleActions.getAllByText("Passed").length).toBeGreaterThan(0);
+    expect(eligibleActions.getAllByText("REQ-276:eligible-assessment-action").length).toBeGreaterThan(0);
+    expect(eligibleActions.getByText("REQ-276:schedule-or-submit-when-eligible")).toBeInTheDocument();
     const linuxSchedulingCard = within(scheduling.getByRole("article", { name: /Linux Foundations/i }));
     fireEvent.click(linuxSchedulingCard.getByRole("button", { name: /schedule through secureexam assessment vendor/i }));
     const scheduledLinuxCard = within(scheduling.getByRole("article", { name: /Linux Foundations/i }));
@@ -5378,6 +5399,8 @@ describe("App", () => {
     expect(center.getByText("REQ-088:missing-prerequisites")).toBeInTheDocument();
     expect(center.getAllByText("REQ-266:eligibility-status").length).toBeGreaterThan(0);
     expect(center.getAllByText("REQ-098:objective-assessment-scheduling-eligibility-check").length).toBeGreaterThan(0);
+    expect(center.getAllByText("REQ-276:eligible-assessment-action").length).toBeGreaterThan(0);
+    expect(center.getAllByText("REQ-276:schedule-or-submit-when-eligible").length).toBeGreaterThan(0);
     expect(center.getAllByText("REQ-117:submission-version-history").length).toBeGreaterThan(0);
   });
 
