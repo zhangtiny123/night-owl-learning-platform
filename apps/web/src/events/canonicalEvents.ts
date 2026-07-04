@@ -117,6 +117,17 @@ export type CanonicalEvent = {
   payload?: Record<string, string | number | boolean>;
 };
 
+export const canonicalEventRequiredFields = [
+  "event_id",
+  "event_type",
+  "actor_id",
+  "subject_id",
+  "timestamp",
+  "source_service",
+  "correlation_id",
+  "schema_version"
+] as const satisfies readonly (keyof CanonicalEvent)[];
+
 export type AuditLogEvent = {
   event: CanonicalEventType;
   action: CanonicalEventType;

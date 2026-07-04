@@ -362,7 +362,7 @@ import {
   vendorToolUnavailableTraceEvidence,
   verifyCoursewarePlatformUpgrade
 } from "./data/learningContentGateway";
-import { canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType } from "./events/canonicalEvents";
+import { canonicalEventRequiredFields, canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType } from "./events/canonicalEvents";
 import { createNightOwlQueryClient } from "./queryClient";
 
 describe("App", () => {
@@ -7946,25 +7946,23 @@ describe("App", () => {
       "REQ-036:assessment-actions",
       "REQ-036:progress-actions",
       "REQ-036:learning-support-actions",
-      "REQ-224:audit-event-required-fields"
+      "REQ-224:audit-event-required-fields",
+      "REQ-343:canonical-event-required-fields"
     ]);
     expect(academicActionAuditEvidence.every((item) =>
-      ["actor_id", "subject_id", "event_type", "timestamp", "source_service", "correlation_id", "previous_state", "new_state", "reason"].every((field) =>
-        item.traceFields.includes(field)
-      )
+      canonicalEventRequiredFields.every((field) => item.traceFields.includes(field))
     )).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-224:audit-event-required-fields")).toBe(true);
+    expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-343:canonical-event-required-fields")).toBe(true);
 
     const academicEventTypes = new Set(academicActionAuditEvidence.flatMap((item) => item.eventTypes));
     const academicEvents = canonicalEvents.filter((event) => academicEventTypes.has(event.event_type));
 
     expect(academicEvents.length).toBeGreaterThanOrEqual(academicEventTypes.size);
-    expect(academicEvents.every((event) => event.event_id.length > 0)).toBe(true);
-    expect(academicEvents.every((event) => event.actor_id.length > 0)).toBe(true);
-    expect(academicEvents.every((event) => event.subject_id.length > 0)).toBe(true);
+    expect(academicEvents.every((event) =>
+      canonicalEventRequiredFields.every((field) => typeof event[field] === "string" && event[field].length > 0)
+    )).toBe(true);
     expect(academicEvents.every((event) => Number.isFinite(Date.parse(event.timestamp)))).toBe(true);
-    expect(academicEvents.every((event) => event.source_service.length > 0)).toBe(true);
-    expect(academicEvents.every((event) => event.correlation_id.length > 0)).toBe(true);
     expect(academicEvents.every((event) => event.previous_state && typeof event.previous_state === "object")).toBe(true);
     expect(academicEvents.every((event) => event.new_state && typeof event.new_state === "object")).toBe(true);
 
@@ -7974,7 +7972,9 @@ describe("App", () => {
     expect(screen.getByText("Assessment submission and results")).toBeInTheDocument();
     expect(screen.getByText("Competency and degree-plan changes")).toBeInTheDocument();
     expect(screen.getByText("Learning and mentoring activity")).toBeInTheDocument();
-    expect(screen.getByText(/event_id, actor_id, subject_id, event_type, timestamp, source_service, correlation_id, previous_state, new_state, reason - REQ-036:assessment-actions/i)).toBeInTheDocument();
+    expect(screen.getByText("Canonical event required fields")).toBeInTheDocument();
+    expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason - REQ-036:assessment-actions/i)).toBeInTheDocument();
+    expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version - REQ-343:canonical-event-required-fields/i)).toBeInTheDocument();
   });
 
   it("traces student-impacting journey observability for REQ-037", async () => {
