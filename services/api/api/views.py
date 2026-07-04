@@ -28,6 +28,8 @@ from .models import (
     LearningEvent,
     LearningUnit,
     MasteryEvidenceTrailEntry,
+    MentorInteraction,
+    MentorInteractionVisibility,
     StudentProfile,
 )
 from .serializers import (
@@ -38,6 +40,8 @@ from .serializers import (
     EvidenceReviewSerializer,
     LearningActivityEventIngestionSerializer,
     LearningActivityEventSerializer,
+    MentorInteractionCreateSerializer,
+    MentorInteractionSerializer,
     SubmissionIntegrityConcernCreateSerializer,
     SubmissionIntegrityConcernSerializer,
 )
@@ -184,6 +188,26 @@ REQ_311_TRACE_EVIDENCE = {
         "blocker, inactivity, and deadline signals."
     ),
     "trace": "REQ-311:mentor-roster-student-risk-queue",
+}
+
+REQ_312_TRACE_EVIDENCE = {
+    "capability": "Mentor interaction storage",
+    "evidence": (
+        "Mentor support service stores mentor interactions with student, mentor, "
+        "channel, correlation, retention, visibility, privacy classification, and "
+        "access-scope metadata."
+    ),
+    "trace": "REQ-312:mentor-interaction-storage",
+}
+
+REQ_312_PRIVACY_TRACE_EVIDENCE = {
+    "capability": "Mentor interaction privacy controls",
+    "evidence": (
+        "Mentor interactions derive access scope from visibility, restrict mentor "
+        "reads to assigned roster students, and expose only student-shared summaries "
+        "to students."
+    ),
+    "trace": "REQ-312:mentor-interaction-privacy-controls",
 }
 
 STUDENT_CONTEXT_CLIENT_CONTRACT = {
@@ -1609,6 +1633,63 @@ def _mentor_support_service(request):
     }
 
 
+def _current_mentor_scope(request):
+    _enforce_role_scope(request, "mentor")
+    actor_id = _request_actor_id(request)
+    if not actor_id:
+        raise PermissionDenied("Mentor identity is required for mentor interaction access.")
+    actor_scope = STAFF_ACTOR_SCOPES.get("mentor", {}).get(actor_id)
+    if actor_scope is None:
+        raise PermissionDenied("Current user cannot access data assigned to another mentor.")
+    return actor_id, actor_scope["mentor"]
+
+
+def _authorized_mentor_student_names(request):
+    workbench = _authorized_staff_workbench(request, "mentor", STAFF_WORKBENCHES["mentor"])
+    return {row["student"] for row in workbench.get("assigned_roster", [])}
+
+
+def _mentor_interactions_for_request(request):
+    actor_id, mentor_name = _current_mentor_scope(request)
+    authorized_student_names = _authorized_mentor_student_names(request)
+    queryset = (
+        MentorInteraction.objects.select_related("student", "student__user")
+        .filter(mentor_id=actor_id, mentor_name=mentor_name)
+        .order_by("-occurred_at", "-id")
+    )
+    return [
+        interaction
+        for interaction in queryset
+        if interaction.student.user.get_full_name() in authorized_student_names
+    ]
+
+
+def _enforce_mentor_can_store_interaction(request, student_external_ref):
+    _, mentor_name = _current_mentor_scope(request)
+    authorized_student_names = _authorized_mentor_student_names(request)
+    try:
+        student = StudentProfile.objects.select_related("user").get(
+            external_ref=student_external_ref,
+        )
+    except StudentProfile.DoesNotExist as exc:
+        raise PermissionDenied("Mentor cannot access the requested student.") from exc
+    if student.user.get_full_name() not in authorized_student_names:
+        raise PermissionDenied("Mentor cannot access students outside their assigned roster.")
+    return mentor_name
+
+
+def _student_visible_mentor_interactions(actor_id):
+    try:
+        student = StudentProfile.objects.get(external_ref=actor_id)
+    except StudentProfile.DoesNotExist:
+        return None
+    return MentorInteraction.objects.select_related("student", "student__user").filter(
+        student=student,
+        visibility=MentorInteractionVisibility.STUDENT_SHARED,
+        access_scope="student_visible",
+    )
+
+
 def _authorized_staff_workbench(request, role, workbench):
     actor_scope = _staff_actor_scope(request, role)
     authorized_workbench = deepcopy(workbench)
@@ -1733,6 +1814,86 @@ class MentorRosterRiskQueueView(views.APIView):
         return Response(
             {
                 **service_state,
+                "generated_at": timezone.now().isoformat(),
+            }
+        )
+
+
+class MentorInteractionView(views.APIView):
+    def get(self, request):
+        interactions = _mentor_interactions_for_request(request)
+        return Response(
+            {
+                "service": "mentor_support_service",
+                "contract": "mentor-interactions",
+                "version": "v1",
+                "interactions": MentorInteractionSerializer(
+                    interactions,
+                    many=True,
+                    context={"audience": "mentor"},
+                ).data,
+                "trace_evidence": [
+                    REQ_312_TRACE_EVIDENCE,
+                    REQ_312_PRIVACY_TRACE_EVIDENCE,
+                    REQ_291_TRACE_EVIDENCE,
+                ],
+                "generated_at": timezone.now().isoformat(),
+            }
+        )
+
+    def post(self, request):
+        actor_id, mentor_name = _current_mentor_scope(request)
+        serializer = MentorInteractionCreateSerializer(
+            data=request.data,
+            context={"mentor_id": actor_id, "mentor_name": mentor_name},
+        )
+        serializer.is_valid(raise_exception=True)
+        mentor_name = _enforce_mentor_can_store_interaction(
+            request,
+            serializer.validated_data["student_external_ref"],
+        )
+        interaction = serializer.save(mentor_name=mentor_name)
+        return Response(
+            {
+                "interaction": MentorInteractionSerializer(
+                    interaction,
+                    context={"audience": "mentor"},
+                ).data,
+                "trace_evidence": [
+                    REQ_312_TRACE_EVIDENCE,
+                    REQ_312_PRIVACY_TRACE_EVIDENCE,
+                    REQ_291_TRACE_EVIDENCE,
+                ],
+                "generated_at": timezone.now().isoformat(),
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class StudentVisibleMentorInteractionView(views.APIView):
+    def get(self, request):
+        actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
+        interactions = _student_visible_mentor_interactions(actor_id)
+        if interactions is None:
+            raise PermissionDenied(
+                "Current user cannot access another student's mentor interactions."
+            )
+
+        return Response(
+            {
+                "service": "mentor_support_service",
+                "contract": "student-visible-mentor-interactions",
+                "version": "v1",
+                "interactions": MentorInteractionSerializer(
+                    interactions,
+                    many=True,
+                    context={"audience": "student"},
+                ).data,
+                "trace_evidence": [
+                    REQ_312_TRACE_EVIDENCE,
+                    REQ_312_PRIVACY_TRACE_EVIDENCE,
+                    REQ_291_TRACE_EVIDENCE,
+                ],
                 "generated_at": timezone.now().isoformat(),
             }
         )

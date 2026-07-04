@@ -27,7 +27,10 @@ from .models import (
     LearningEvent,
     LearningUnit,
     MasteryEvidenceTrailEntry,
+    MentorInteraction,
+    MentorInteractionVisibility,
     Program,
+    StudentProfile,
     SubmissionIntegrityConcern,
     SubmissionVersion,
 )
@@ -460,6 +463,129 @@ class SubmissionIntegrityConcernCreateSerializer(serializers.Serializer):
             flagged_by=self.validated_data["flagged_by"],
             reason=self.validated_data["reason"],
             required_action=self.validated_data["required_action"],
+        )
+
+
+class MentorInteractionSerializer(serializers.ModelSerializer):
+    student_external_ref = serializers.CharField(source="student.external_ref", read_only=True)
+    content = serializers.SerializerMethodField()
+    privacy = serializers.SerializerMethodField()
+    retention = serializers.SerializerMethodField()
+
+    class Meta:
+        model = MentorInteraction
+        fields = [
+            "id",
+            "student_external_ref",
+            "mentor_id",
+            "mentor_name",
+            "interaction_type",
+            "channel",
+            "occurred_at",
+            "content",
+            "student_summary",
+            "visibility",
+            "privacy",
+            "retention",
+            "source_system",
+            "correlation_id",
+            "trace",
+            "created_at",
+        ]
+
+    def get_content(self, interaction: MentorInteraction) -> str:
+        if self.context.get("audience") == "student":
+            return interaction.student_summary
+        return interaction.body
+
+    def get_privacy(self, interaction: MentorInteraction) -> dict[str, str]:
+        return {
+            "classification": interaction.privacy_classification,
+            "access_scope": interaction.access_scope,
+            "visibility": interaction.visibility,
+            "trace": "REQ-312:mentor-interaction-privacy-controls",
+        }
+
+    def get_retention(self, interaction: MentorInteraction) -> dict[str, str]:
+        return {
+            "policy": interaction.retention_policy,
+            "trace": "REQ-312:mentor-interaction-retention",
+        }
+
+
+class MentorInteractionCreateSerializer(serializers.Serializer):
+    student_external_ref = serializers.CharField(max_length=80)
+    interaction_type = serializers.CharField(max_length=80)
+    channel = serializers.CharField(max_length=80)
+    body = serializers.CharField()
+    student_summary = serializers.CharField(required=False, allow_blank=True)
+    visibility = serializers.ChoiceField(
+        choices=MentorInteractionVisibility.values,
+        default=MentorInteractionVisibility.MENTOR_PRIVATE,
+    )
+    occurred_at = serializers.DateTimeField(required=False)
+    correlation_id = serializers.CharField(max_length=120)
+    source_system = serializers.CharField(max_length=80, required=False, default="night-owl-api")
+
+    def validate_student_external_ref(self, value: str) -> str:
+        student_external_ref = value.strip()
+        if not StudentProfile.objects.filter(external_ref=student_external_ref).exists():
+            raise serializers.ValidationError("Student profile was not found.")
+        return student_external_ref
+
+    def validate_body(self, value: str) -> str:
+        if not value.strip():
+            raise serializers.ValidationError("Mentor interaction body is required.")
+        return value.strip()
+
+    def validate_correlation_id(self, value: str) -> str:
+        correlation_id = value.strip()
+        if not correlation_id:
+            raise serializers.ValidationError("Mentor interaction correlation ID is required.")
+        if MentorInteraction.objects.filter(correlation_id=correlation_id).exists():
+            raise serializers.ValidationError(
+                "Mentor interaction correlation was already received."
+            )
+        return correlation_id
+
+    def validate(self, attrs):
+        attrs["interaction_type"] = attrs["interaction_type"].strip()
+        attrs["channel"] = attrs["channel"].strip()
+        attrs["student_summary"] = attrs.get("student_summary", "").strip()
+        attrs["source_system"] = attrs.get("source_system", "night-owl-api").strip()
+        if not attrs["interaction_type"]:
+            raise serializers.ValidationError(
+                {"interaction_type": "Mentor interaction type is required."}
+            )
+        if not attrs["channel"]:
+            raise serializers.ValidationError(
+                {"channel": "Mentor interaction channel is required."}
+            )
+        if not attrs["source_system"]:
+            raise serializers.ValidationError({"source_system": "Source system is required."})
+        if (
+            attrs["visibility"] == MentorInteractionVisibility.STUDENT_SHARED
+            and not attrs["student_summary"]
+        ):
+            raise serializers.ValidationError(
+                {"student_summary": "Student-shared mentor interactions require a student summary."}
+            )
+        return attrs
+
+    def create(self, validated_data):
+        student = StudentProfile.objects.get(external_ref=validated_data["student_external_ref"])
+        return MentorInteraction.record_interaction(
+            student=student,
+            mentor_id=self.context["mentor_id"],
+            mentor_name=self.context["mentor_name"],
+            interaction_type=validated_data["interaction_type"],
+            channel=validated_data["channel"],
+            body=validated_data["body"],
+            student_summary=validated_data["student_summary"],
+            visibility=validated_data["visibility"],
+            occurred_at=validated_data.get("occurred_at"),
+            correlation_id=validated_data["correlation_id"],
+            source_system=validated_data["source_system"],
         )
 
 

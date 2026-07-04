@@ -229,6 +229,133 @@ class DegreePlanHistoryEntry(models.Model):
         raise ValidationError("Degree plan history entries cannot be deleted.")
 
 
+class MentorInteractionVisibility(models.TextChoices):
+    MENTOR_PRIVATE = "mentor_private", "Mentor Private"
+    STUDENT_SHARED = "student_shared", "Student Shared"
+
+
+class MentorInteraction(TimestampedModel):
+    student = models.ForeignKey(
+        StudentProfile,
+        on_delete=models.PROTECT,
+        related_name="mentor_interactions",
+    )
+    mentor_id = models.CharField(max_length=120)
+    mentor_name = models.CharField(max_length=160)
+    interaction_type = models.CharField(max_length=80)
+    channel = models.CharField(max_length=80)
+    occurred_at = models.DateTimeField(default=timezone.now)
+    body = models.TextField()
+    student_summary = models.TextField(blank=True)
+    visibility = models.CharField(
+        max_length=40,
+        choices=MentorInteractionVisibility.choices,
+        default=MentorInteractionVisibility.MENTOR_PRIVATE,
+    )
+    privacy_classification = models.CharField(
+        max_length=80,
+        default="student_support_private",
+    )
+    access_scope = models.CharField(
+        max_length=80,
+        default="assigned_mentor_and_authorized_support",
+    )
+    retention_policy = models.CharField(
+        max_length=80,
+        default="mentor-interaction-retention-v1",
+    )
+    source_system = models.CharField(max_length=80, default="night-owl-api")
+    correlation_id = models.CharField(max_length=120, unique=True)
+    trace = models.CharField(max_length=80, default="REQ-312:mentor-interaction-storage")
+
+    class Meta:
+        ordering = ["-occurred_at", "-id"]
+
+    @classmethod
+    def record_interaction(
+        cls,
+        *,
+        student: StudentProfile,
+        mentor_id: str,
+        mentor_name: str,
+        interaction_type: str,
+        channel: str,
+        body: str,
+        correlation_id: str,
+        occurred_at=None,
+        student_summary: str = "",
+        visibility: str = MentorInteractionVisibility.MENTOR_PRIVATE,
+        source_system: str = "night-owl-api",
+    ) -> "MentorInteraction":
+        access_scope = (
+            "student_visible"
+            if visibility == MentorInteractionVisibility.STUDENT_SHARED
+            else "assigned_mentor_and_authorized_support"
+        )
+        interaction = cls(
+            student=student,
+            mentor_id=mentor_id.strip(),
+            mentor_name=mentor_name.strip(),
+            interaction_type=interaction_type.strip(),
+            channel=channel.strip(),
+            occurred_at=occurred_at or timezone.now(),
+            body=body.strip(),
+            student_summary=student_summary.strip(),
+            visibility=visibility,
+            access_scope=access_scope,
+            source_system=source_system.strip(),
+            correlation_id=correlation_id.strip(),
+        )
+        interaction.full_clean()
+        interaction.save()
+        AuditEvent.objects.create(
+            actor_id=interaction.mentor_id,
+            subject_id=interaction.student.external_ref,
+            action="mentor.interaction_recorded",
+            source_system=interaction.source_system,
+            correlation_id=interaction.correlation_id,
+            previous_state={},
+            new_state={
+                "interaction_id": interaction.pk,
+                "interaction_type": interaction.interaction_type,
+                "channel": interaction.channel,
+                "visibility": interaction.visibility,
+                "privacy_classification": interaction.privacy_classification,
+                "access_scope": interaction.access_scope,
+                "retention_policy": interaction.retention_policy,
+                "trace": interaction.trace,
+            },
+            reason="Mentor interaction stored with privacy controls.",
+        )
+        return interaction
+
+    def clean(self):
+        if not self.mentor_id.strip():
+            raise ValidationError("Mentor identity is required.")
+        if not self.mentor_name.strip():
+            raise ValidationError("Mentor display name is required.")
+        if not self.interaction_type.strip():
+            raise ValidationError("Mentor interaction type is required.")
+        if not self.channel.strip():
+            raise ValidationError("Mentor interaction channel is required.")
+        if not self.body.strip():
+            raise ValidationError("Mentor interaction body is required.")
+        if not self.correlation_id.strip():
+            raise ValidationError("Mentor interaction correlation ID is required.")
+        if (
+            self.visibility == MentorInteractionVisibility.STUDENT_SHARED
+            and not self.student_summary.strip()
+        ):
+            raise ValidationError("Student-shared mentor interactions require a student summary.")
+        expected_access_scope = (
+            "student_visible"
+            if self.visibility == MentorInteractionVisibility.STUDENT_SHARED
+            else "assigned_mentor_and_authorized_support"
+        )
+        if self.access_scope != expected_access_scope:
+            raise ValidationError("Mentor interaction access scope must match visibility.")
+
+
 class Assessment(TimestampedModel):
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="assessments")
     title = models.CharField(max_length=180)

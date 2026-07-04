@@ -30,6 +30,8 @@ from .models import (
     LearningEvent,
     LearningUnit,
     MasteryEvidenceTrailEntry,
+    MentorInteraction,
+    MentorInteractionVisibility,
     Program,
     StudentProfile,
     SubmissionIntegrityConcern,
@@ -295,6 +297,30 @@ class StudentContextTests(TestCase):
 
 
 class StaffWorkbenchAuthorizationTests(TestCase):
+    def setUp(self):
+        self.program = Program.objects.create(
+            code="BSCC",
+            title="B.S. Cloud Computing",
+            credential="Bachelor of Science",
+            description="Competency-based cloud degree program.",
+        )
+        self.avery = self._create_student("avery-staff", "Avery", "Johnson", "student:Avery")
+        self.sam = self._create_student("sam-staff", "Sam", "Rivera", "student:Sam")
+        self.taylor = self._create_student("taylor-staff", "Taylor", "Kim", "student:Taylor")
+
+    def _create_student(self, username, first_name, last_name, external_ref):
+        user = get_user_model().objects.create_user(
+            username=username,
+            first_name=first_name,
+            last_name=last_name,
+        )
+        return StudentProfile.objects.create(
+            user=user,
+            program=self.program,
+            program_name=self.program.title,
+            external_ref=external_ref,
+        )
+
     def test_staff_role_can_access_own_workbench(self):
         response = self.client.get(reverse("staff-workbench", kwargs={"role": "mentor"}), headers={"X-Night-Owl-Role": "mentor"})
 
@@ -402,6 +428,107 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 403)
+
+    def test_mentor_interaction_endpoint_stores_interaction_with_privacy_controls(self):
+        response = self.client.post(
+            reverse("mentor-interactions"),
+            data={
+                "student_external_ref": "student:Avery",
+                "interaction_type": "weekly_check_in",
+                "channel": "video",
+                "body": "Reviewed assessment readiness and private pacing concerns.",
+                "student_summary": "Reviewed assessment readiness and next steps.",
+                "visibility": "student_shared",
+                "correlation_id": "mentor-interaction-req-312",
+            },
+            content_type="application/json",
+            headers={
+                "X-Night-Owl-Role": "mentor",
+                "X-Night-Owl-Actor-Id": "mentor:Morgan",
+            },
+        )
+
+        self.assertEqual(response.status_code, 201)
+        interaction = MentorInteraction.objects.get(correlation_id="mentor-interaction-req-312")
+        self.assertEqual(interaction.student, self.avery)
+        self.assertEqual(interaction.mentor_id, "mentor:Morgan")
+        self.assertEqual(interaction.mentor_name, "Morgan Lee")
+        self.assertEqual(interaction.visibility, MentorInteractionVisibility.STUDENT_SHARED)
+        self.assertEqual(interaction.access_scope, "student_visible")
+        self.assertEqual(interaction.privacy_classification, "student_support_private")
+        self.assertEqual(interaction.retention_policy, "mentor-interaction-retention-v1")
+        self.assertEqual(interaction.trace, "REQ-312:mentor-interaction-storage")
+        self.assertEqual(
+            response.json()["interaction"]["privacy"]["access_scope"],
+            "student_visible",
+        )
+        self.assertIn(
+            "REQ-312:mentor-interaction-storage",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        audit_event = AuditEvent.objects.get(correlation_id="mentor-interaction-req-312")
+        self.assertEqual(audit_event.action, "mentor.interaction_recorded")
+        self.assertNotIn("private pacing concerns", str(audit_event.new_state))
+
+    def test_mentor_interaction_endpoint_requires_summary_for_student_shared_notes(self):
+        response = self.client.post(
+            reverse("mentor-interactions"),
+            data={
+                "student_external_ref": "student:Avery",
+                "interaction_type": "weekly_check_in",
+                "channel": "video",
+                "body": "Reviewed assessment readiness.",
+                "visibility": "student_shared",
+                "correlation_id": "mentor-interaction-missing-summary",
+            },
+            content_type="application/json",
+            headers={
+                "X-Night-Owl-Role": "mentor",
+                "X-Night-Owl-Actor-Id": "mentor:Morgan",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(MentorInteraction.objects.count(), 0)
+
+    def test_student_visible_mentor_interactions_hide_mentor_private_body(self):
+        MentorInteraction.record_interaction(
+            student=self.avery,
+            mentor_id="mentor:Morgan",
+            mentor_name="Morgan Lee",
+            interaction_type="weekly_check_in",
+            channel="video",
+            body="Private mentor-only pacing note.",
+            correlation_id="mentor-private-req-312",
+        )
+        MentorInteraction.record_interaction(
+            student=self.avery,
+            mentor_id="mentor:Morgan",
+            mentor_name="Morgan Lee",
+            interaction_type="assessment_readiness",
+            channel="message",
+            body="Private detail with support-only context.",
+            student_summary="Shared readiness plan for the student.",
+            visibility=MentorInteractionVisibility.STUDENT_SHARED,
+            correlation_id="mentor-shared-req-312",
+        )
+
+        response = self.client.get(
+            reverse("student-visible-mentor-interactions"),
+            headers={"X-Night-Owl-Actor-Id": "student:Avery"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()["interactions"]), 1)
+        self.assertEqual(
+            response.json()["interactions"][0]["content"],
+            "Shared readiness plan for the student.",
+        )
+        self.assertNotIn("Private detail", str(response.json()))
+        self.assertIn(
+            "REQ-312:mentor-interaction-privacy-controls",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
 
     def test_instructor_workbench_exposes_course_and_domain_assignments(self):
         response = self.client.get(reverse("staff-workbench", kwargs={"role": "instructor"}), headers={"X-Night-Owl-Role": "instructor"})
@@ -1047,6 +1174,48 @@ class CurriculumDomainObjectTests(TestCase):
             "Degree plan history entries cannot be deleted.",
         ):
             DegreePlanHistoryEntry.objects.filter(pk=history_entry.pk).delete()
+
+    def test_service_stores_mentor_interactions_with_privacy_controls(self):
+        interaction = MentorInteraction.record_interaction(
+            student=self.student,
+            mentor_id="mentor:Lee",
+            mentor_name="Morgan Lee",
+            interaction_type="term_planning",
+            channel="secure_message",
+            body="Private mentor note about course sequencing.",
+            student_summary="Term planning next steps were confirmed.",
+            visibility=MentorInteractionVisibility.STUDENT_SHARED,
+            correlation_id="mentor-interaction-model-req-312",
+        )
+
+        persisted_interaction = self.student.mentor_interactions.get()
+        self.assertEqual(persisted_interaction, interaction)
+        self.assertEqual(persisted_interaction.access_scope, "student_visible")
+        self.assertEqual(persisted_interaction.privacy_classification, "student_support_private")
+        self.assertEqual(persisted_interaction.retention_policy, "mentor-interaction-retention-v1")
+        self.assertEqual(persisted_interaction.trace, "REQ-312:mentor-interaction-storage")
+        audit_event = AuditEvent.objects.get(correlation_id="mentor-interaction-model-req-312")
+        self.assertEqual(audit_event.action, "mentor.interaction_recorded")
+        self.assertEqual(audit_event.new_state["access_scope"], "student_visible")
+
+    def test_mentor_interaction_privacy_controls_reject_invalid_access_scope(self):
+        interaction = MentorInteraction(
+            student=self.student,
+            mentor_id="mentor:Lee",
+            mentor_name="Morgan Lee",
+            interaction_type="term_planning",
+            channel="secure_message",
+            body="Private mentor note.",
+            visibility=MentorInteractionVisibility.MENTOR_PRIVATE,
+            access_scope="student_visible",
+            correlation_id="mentor-interaction-invalid-privacy",
+        )
+
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Mentor interaction access scope must match visibility.",
+        ):
+            interaction.full_clean()
 
     def test_course_api_exposes_program_and_learning_unit_context(self):
         response = self.client.get(reverse("course-detail", kwargs={"pk": self.course.pk}))

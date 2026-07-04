@@ -859,6 +859,28 @@
       ]
     },
     {
+      "id": "REQ-312",
+      "category": "data_model",
+      "priority": "P1",
+      "statement": "service stores mentor interactions with privacy controls.",
+      "coverage": [
+        "services/api/api/models.py#MentorInteraction",
+        "services/api/api/migrations/0017_mentorinteraction.py",
+        "services/api/api/serializers.py#MentorInteractionSerializer",
+        "services/api/api/serializers.py#MentorInteractionCreateSerializer",
+        "services/api/api/views.py#MentorInteractionView",
+        "services/api/api/views.py#StudentVisibleMentorInteractionView",
+        "services/api/api/urls.py#mentor-interactions",
+        "services/api/api/urls.py#student-visible-mentor-interactions",
+        "services/api/api/tests.py#StaffWorkbenchAuthorizationTests.test_mentor_interaction_endpoint_stores_interaction_with_privacy_controls",
+        "services/api/api/tests.py#StaffWorkbenchAuthorizationTests.test_student_visible_mentor_interactions_hide_mentor_private_body",
+        "services/api/api/tests.py#CurriculumDomainObjectTests.test_service_stores_mentor_interactions_with_privacy_controls",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1staff~1mentor~1interactions",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1me~1mentor-interactions",
+        ".buildloop/requirement-traceability.json#REQ-312"
+      ]
+    },
+    {
       "id": "REQ-301",
       "category": "ui_quality",
       "priority": "P1",

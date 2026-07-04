@@ -334,6 +334,88 @@ paths:
           description: Authorized mentor support service state with assigned mentor roster, prioritized student-risk queue, queue policy, and REQ-311 trace evidence
         "403":
           description: Role cannot access mentor roster and student-risk queue
+  /staff/mentor/interactions:
+    get:
+      summary: List stored mentor interactions
+      tags:
+        - Staff tools
+      x-night-owl-consumers:
+        - staff
+      x-requirement-trace:
+        - REQ-291
+        - REQ-312
+      responses:
+        "200":
+          description: Authorized mentor interaction records scoped to the active mentor's roster with privacy classification, visibility, access scope, retention policy, and REQ-312 trace evidence
+        "403":
+          description: Role or mentor identity cannot access mentor interactions
+    post:
+      summary: Store a mentor interaction
+      tags:
+        - Staff tools
+      x-night-owl-consumers:
+        - staff
+      x-requirement-trace:
+        - REQ-291
+        - REQ-312
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - student_external_ref
+                - interaction_type
+                - channel
+                - body
+                - correlation_id
+              properties:
+                student_external_ref:
+                  type: string
+                interaction_type:
+                  type: string
+                channel:
+                  type: string
+                body:
+                  type: string
+                  description: Mentor/staff-visible interaction body.
+                student_summary:
+                  type: string
+                  description: Required when visibility is student_shared; this is the only content returned to students.
+                visibility:
+                  type: string
+                  enum: [mentor_private, student_shared]
+                occurred_at:
+                  type: string
+                  format: date-time
+                correlation_id:
+                  type: string
+                source_system:
+                  type: string
+      responses:
+        "201":
+          description: Mentor interaction stored with derived access scope, privacy classification, retention policy, audit evidence, and REQ-312 trace evidence
+        "400":
+          description: Interaction payload is invalid or duplicate
+        "403":
+          description: Mentor cannot store interactions for students outside their assigned roster
+  /me/mentor-interactions:
+    get:
+      summary: List student-visible mentor interactions
+      tags:
+        - Student workspace
+      x-night-owl-consumers:
+        - web
+        - mobile
+      x-requirement-trace:
+        - REQ-291
+        - REQ-312
+      responses:
+        "200":
+          description: Current-student mentor interactions filtered to student_shared records with only student-safe summaries exposed
+        "403":
+          description: Current user cannot access another student's mentor interactions
   /admin/integrations:
     get:
       summary: Get integration catalog, platform evidence, and API-first trace evidence

@@ -44,6 +44,16 @@ urlpatterns = [
         views.MentorRosterRiskQueueView.as_view(),
         name="mentor-roster-risk-queue",
     ),
+    path(
+        "staff/mentor/interactions",
+        views.MentorInteractionView.as_view(),
+        name="mentor-interactions",
+    ),
+    path(
+        "me/mentor-interactions",
+        views.StudentVisibleMentorInteractionView.as_view(),
+        name="student-visible-mentor-interactions",
+    ),
     path("reports/progress", views.ProgressReportView.as_view(), name="progress-report"),
     path("admin/integrations", views.IntegrationCatalogView.as_view(), name="integrations"),
     path("admin/audit-events", views.AuditEventListView.as_view(), name="audit-events"),
