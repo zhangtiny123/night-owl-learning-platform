@@ -394,7 +394,8 @@ describe("App", () => {
     expect(screen.getByRole("link", { name: /role assignments/i })).toHaveAttribute("href", "/admin");
     expect(screen.getByRole("link", { name: /feature flags/i })).toHaveAttribute("href", "/admin/feature-flags");
     expect(screen.getByRole("link", { name: /audit logs/i })).toHaveAttribute("href", "/admin/audit-logs");
-    expect(screen.getByRole("heading", { name: /assessment center/i })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /^REQ-085 assessment center$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /^student context rail$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /workflow events/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /access scope/i })).toBeInTheDocument();
     const academicStatus = within(screen.getByRole("region", { name: /REQ-235 current academic status within 10 seconds/i }));
@@ -548,6 +549,14 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("link", { name: /coaching reports/i }));
     await waitFor(() => expect(window.location.pathname).toBe("/student/coaching-reports"));
     expect(screen.getAllByRole("heading", { name: /^coaching reports$/i }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("region", { name: /^REQ-085 assessment center$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /REQ-089 objective assessment scheduling/i })).not.toBeInTheDocument();
+    const contextRail = within(screen.getByRole("region", { name: /^student context rail$/i }));
+    expect(contextRail.getByRole("heading", { name: /assessment and support snapshot/i })).toBeInTheDocument();
+    expect(contextRail.getByRole("region", { name: /assessment context summary/i })).toHaveTextContent(/1 ready/i);
+    expect(contextRail.getByRole("region", { name: /support context summary/i })).toHaveTextContent(/routes/i);
+    expect(contextRail.getByRole("button", { name: /open assessments/i })).toBeInTheDocument();
+    expect(contextRail.getByRole("button", { name: /open support/i })).toBeInTheDocument();
     const reports = within(screen.getByRole("region", { name: /REQ-120 REQ-270 coaching reports/i }));
     expect(reports.getByText("1 available")).toBeInTheDocument();
     expect(reports.getByText("2")).toBeInTheDocument();
@@ -3466,6 +3475,12 @@ describe("App", () => {
     render(<App />);
 
     expect(screen.getByRole("heading", { name: /^content gateway$/i })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /^REQ-085 assessment center$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /REQ-089 objective assessment scheduling/i })).not.toBeInTheDocument();
+    const contextRail = within(screen.getByRole("region", { name: /^student context rail$/i }));
+    expect(contextRail.getByRole("heading", { name: /assessment and support snapshot/i })).toBeInTheDocument();
+    expect(contextRail.getByRole("region", { name: /assessment context summary/i })).toHaveTextContent(/submitted or in review/i);
+    expect(contextRail.getByRole("region", { name: /support context summary/i })).toHaveTextContent(/mentor/i);
     const gateway = within(screen.getByRole("region", { name: /REQ-076 learning content gateway$/i }));
     expect(gateway.getByRole("heading", { name: /learning content gateway/i })).toBeInTheDocument();
     expect(gateway.getByText(/provider-neutral gateway/i)).toBeInTheDocument();
@@ -4246,7 +4261,7 @@ describe("App", () => {
     expect(screen.queryByRole("tab", { name: /ready/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^student$/i }));
-    fireEvent.click(screen.getByRole("link", { name: /^Courses$/i }));
+    fireEvent.click(screen.getByRole("link", { name: /^Assessments$/i }));
     expect(screen.getByRole("tab", { name: /ready/i })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: /submitted/i })).toBeEnabled();
     expect(screen.getByText(/degree_plan.course_added/i)).toBeInTheDocument();
@@ -5607,6 +5622,7 @@ describe("App", () => {
       "REQ-112:evaluator-queue-assignment"
     ]);
 
+    window.history.pushState({}, "", "/student/assessments");
     render(<App />);
 
     expect(screen.getByRole("heading", { name: /assessment center/i })).toBeInTheDocument();
@@ -6078,6 +6094,7 @@ describe("App", () => {
   });
 
   it("blocks invalid artifact selections in the Assessment Center UI", () => {
+    window.history.pushState({}, "", "/student/assessments");
     render(<App />);
 
     const artifactInput = screen.getAllByLabelText(/assessment artifacts/i)[0];
@@ -6950,6 +6967,7 @@ describe("App", () => {
 
     expect(screen.getByRole("heading", { name: /^assessments$/i })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: /role-aware navigation/i })).toHaveTextContent(/Assessments/);
+    expect(screen.queryByRole("region", { name: /^student context rail$/i })).not.toBeInTheDocument();
     const centerElement = screen
       .getAllByRole("region", { name: /REQ-085 assessment center/i })
       .find((element) => element.getAttribute("aria-label") === "REQ-085 assessment center");

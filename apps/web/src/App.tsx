@@ -1335,12 +1335,7 @@ function Workspace({
       </section>
       <aside className="space-y-5" aria-label="Platform context">
         {role === "student" && currentPath !== "/student" && currentPath !== "/student/support" && currentPath !== "/student/assessments" ? (
-          <AssessmentCenter
-            assessmentAccessDecisions={assessmentAccessDecisions}
-            onResubmitAssessmentRevision={onResubmitAssessmentRevision}
-            onSubmitAssessment={onSubmitAssessment}
-            submissions={submissions}
-          />
+          <StudentContextRail onNavigate={onNavigate} submissions={submissions} />
         ) : null}
         {role === "admin" ? (
           <>
@@ -12183,6 +12178,90 @@ function StatusGrid() {
         New uploads appear here after an evaluator requests revision.
       </StatusState>
     </section>
+  );
+}
+
+function StudentContextRail({
+  onNavigate,
+  submissions
+}: {
+  onNavigate: (path: string) => void;
+  submissions: AssessmentSubmission[];
+}) {
+  const readyAssessmentCount = assessments.filter((assessment) => assessment.status === "Eligible").length;
+  const submittedAssessmentCount = assessments.filter((assessment) => ["Submitted", "In Review"].includes(assessment.status)).length;
+  const missingPrerequisiteCount = assessments.filter((assessment) => assessment.missingPrerequisites.length > 0).length;
+  const revisionCount = submissions.filter((submission) => submission.status === "Revision Needed").length;
+  const blockedReadinessCount = assessmentReadinessRecords.filter((record) => record.readinessState === "Blocked").length;
+  const supportRouteCount = assessmentSupportChannels.length;
+  const topSupportChannel = assessmentSupportChannels[0];
+
+  return (
+    <Panel aria-label="student context rail" className="space-y-4">
+      <div>
+        <p className="text-sm font-semibold text-primary">Student context</p>
+        <h2 className="text-lg font-bold">Assessment and support snapshot</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Compact status for nearby student work. Full assessment workflows stay on the Assessments route.
+        </p>
+      </div>
+
+      <section className="rounded-md border border-border p-3" aria-label="assessment context summary">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="font-bold">Assessment summary</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Readiness, submitted work, and blockers at a glance.
+            </p>
+          </div>
+          <Badge tone={blockedReadinessCount > 0 || missingPrerequisiteCount > 0 ? "warning" : "success"}>
+            {readyAssessmentCount} ready
+          </Badge>
+        </div>
+        <dl className="mt-3 grid gap-2 text-sm">
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-muted-foreground">Submitted or in review</dt>
+            <dd className="font-semibold">{submittedAssessmentCount}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-muted-foreground">Revision requests</dt>
+            <dd className="font-semibold">{revisionCount}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-muted-foreground">Prerequisite blockers</dt>
+            <dd className="font-semibold">{missingPrerequisiteCount}</dd>
+          </div>
+        </dl>
+        <Button className="mt-3 w-full" onClick={() => onNavigate("/student/assessments")} variant="secondary">
+          <ClipboardCheck size={16} aria-hidden="true" />Open assessments
+        </Button>
+      </section>
+
+      <section className="rounded-md border border-border p-3" aria-label="support context summary">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="font-bold">Support summary</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Assessment help routes and mentor availability remain one click away.
+            </p>
+          </div>
+          <Badge tone="info">{supportRouteCount} routes</Badge>
+        </div>
+        <dl className="mt-3 grid gap-2 text-sm">
+          <div>
+            <dt className="text-muted-foreground">Primary support path</dt>
+            <dd className="font-semibold">{topSupportChannel?.label ?? studentSupportShortcut.routeLabel}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Mentor</dt>
+            <dd className="font-semibold">{assignedMentor.mentorName}</dd>
+          </div>
+        </dl>
+        <Button className="mt-3 w-full" onClick={() => onNavigate("/student/support")}>
+          <LifeBuoy size={16} aria-hidden="true" />Open support
+        </Button>
+      </section>
+    </Panel>
   );
 }
 

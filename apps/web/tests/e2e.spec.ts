@@ -14,7 +14,13 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await openStudentCourses(page);
   await expect(page.getByRole("heading", { name: /active courses/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /upload artifacts/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: "student context rail" })).toContainText("Assessment and support snapshot");
+  await expect(page.getByRole("region", { name: /^REQ-085 assessment center$/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Schedule", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: /open assessments/i }).click();
+  await expect(page).toHaveURL(/\/student\/assessments$/);
   await expect(page.getByRole("button", { name: "Schedule", exact: true })).toBeVisible();
+  await openStudentCourses(page);
   await expect(page.getByText(/online student in a competency-based degree program/i)).toBeVisible();
   await expect(page.getByText("3/20 CUs", { exact: true })).toBeVisible();
   await expect(page.getByText("15% complete", { exact: true }).first()).toBeVisible();
