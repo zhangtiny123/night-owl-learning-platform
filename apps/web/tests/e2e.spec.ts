@@ -818,12 +818,12 @@ test("student can open an active course from dashboard and degree plan", async (
   await expect(page.getByText(/competency evidence/i)).toBeVisible();
   await expect(page.getByRole("button", { name: /view coaching report/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /instructor support/i })).toBeVisible();
-  const instructorContact = page.getByRole("region", { name: /REQ-264 course instructor contact/i });
+  const instructorContact = page.getByRole("region", { name: /REQ-280 course instructor contact/i });
   await expect(instructorContact).toBeVisible();
   await expect(instructorContact).toContainText("Dr. Elena Park");
   await expect(instructorContact).toContainText("Cloud Architecture rubric question");
-  await expect(instructorContact).toContainText("REQ-264:course-context-instructor-contact");
-  await expect(instructorContact).toContainText("REQ-264:contact-action-confirmation");
+  await expect(instructorContact).toContainText("REQ-280:course-context-instructor-contact");
+  await expect(instructorContact).toContainText("REQ-280:contact-action-confirmation");
   await instructorContact.getByRole("button", { name: /contact dr\. elena park/i }).click();
   await expect(instructorContact.getByRole("status")).toContainText("Message started for Dr. Elena Park");
   await expect(instructorContact.getByRole("status")).toContainText("Cloud Architecture context attached through Course message");

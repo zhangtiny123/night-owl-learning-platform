@@ -288,6 +288,20 @@
       ]
     },
     {
+      "id": "REQ-280",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Course instructor contacts",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#courses",
+        "apps/web/src/data/mockPlatform.ts#courseInstructorContactTraceEvidence",
+        "apps/web/src/App.tsx#StudentCourseWorkspace",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-162",
       "category": "data_model",
       "priority": "P1",

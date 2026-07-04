@@ -1711,17 +1711,17 @@ describe("App", () => {
     expect(workspace.getByText(/dashboard and degree-plan course actions navigate into the selected course workspace/i)).toBeInTheDocument();
   });
 
-  it("lets students contact instructors from course context for REQ-264", async () => {
+  it("lets students contact instructors from course context for REQ-280", async () => {
     expect(courseInstructorContactTraceEvidence.map((item) => item.trace)).toEqual([
-      "REQ-264:course-context-instructor-contact",
-      "REQ-264:contact-action-confirmation"
+      "REQ-280:course-context-instructor-contact",
+      "REQ-280:contact-action-confirmation"
     ]);
     expect(courseInstructorContactTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
     render(<App />);
 
     fireEvent.click(screen.getAllByRole("button", { name: /open course/i })[0]);
-    const instructorContact = within(await screen.findByRole("region", { name: /REQ-264 course instructor contact/i }));
+    const instructorContact = within(await screen.findByRole("region", { name: /REQ-280 course instructor contact/i }));
     expect(instructorContact.getByRole("heading", { name: /instructor support/i })).toBeInTheDocument();
     expect(instructorContact.getByText(/contact assigned instructional support from the Cloud Architecture workspace/i)).toBeInTheDocument();
     expect(instructorContact.getByText("Dr. Elena Park")).toBeInTheDocument();
@@ -1732,8 +1732,8 @@ describe("App", () => {
 
     expect(instructorContact.getByRole("status")).toHaveTextContent("Message started for Dr. Elena Park");
     expect(instructorContact.getByRole("status")).toHaveTextContent("Cloud Architecture context attached through Course message");
-    expect(instructorContact.getByText("REQ-264:course-context-instructor-contact")).toBeInTheDocument();
-    expect(instructorContact.getByText("REQ-264:contact-action-confirmation")).toBeInTheDocument();
+    expect(instructorContact.getByText("REQ-280:course-context-instructor-contact")).toBeInTheDocument();
+    expect(instructorContact.getByText("REQ-280:contact-action-confirmation")).toBeInTheDocument();
   });
 
   it("shows all required assessments for an active course for REQ-086", async () => {

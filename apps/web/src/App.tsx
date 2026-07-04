@@ -5239,7 +5239,7 @@ function StudentCourseWorkspace({
       </section>
       <section className="grid gap-5 lg:grid-cols-2" aria-label="Course support">
         <Panel>
-          <section aria-label="REQ-264 course instructor contact">
+          <section aria-label="REQ-280 course instructor contact">
             <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
               <div>
                 <h2 className="text-xl font-bold">Instructor support</h2>
@@ -5247,7 +5247,7 @@ function StudentCourseWorkspace({
                   Contact assigned instructional support from the {course.title} workspace with course context attached.
                 </p>
               </div>
-              <Badge tone="info">REQ-264</Badge>
+              <Badge tone="info">REQ-280</Badge>
             </div>
             <div className="mt-4 space-y-3">
               {course.instructorContacts.map((contact) => (

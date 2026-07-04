@@ -1569,12 +1569,12 @@ export const courseInstructorContactTraceEvidence = [
   {
     capability: "Course-context instructor contact",
     evidence: "Student course workspaces expose assigned instructor and instructional support contacts with course-specific channel, response target, and message subject context.",
-    trace: "REQ-264:course-context-instructor-contact"
+    trace: "REQ-280:course-context-instructor-contact"
   },
   {
     capability: "Contact action confirmation",
     evidence: "Contact actions stay inside the selected course workspace and confirm the instructor, course, channel, subject, and student-facing status after the learner starts the message.",
-    trace: "REQ-264:contact-action-confirmation"
+    trace: "REQ-280:contact-action-confirmation"
   }
 ];
 
