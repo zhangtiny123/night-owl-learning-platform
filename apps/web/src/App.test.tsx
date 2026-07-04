@@ -383,7 +383,7 @@ import { createNightOwlQueryClient } from "./queryClient";
 describe("App", () => {
   beforeEach(() => {
     resetPlatformServerState();
-    window.history.pushState({}, "", "/");
+    window.history.pushState({}, "", "/student/courses");
   });
 
   it("renders the role-aware shell and default student workspace", () => {
@@ -609,14 +609,25 @@ describe("App", () => {
     expect(instructorReports.getByText("REQ-125:role-scoped-coaching-report-api")).toBeInTheDocument();
   });
 
-  it.skip("renders degree plan states and opens course workspaces with gateway content", async () => {
+  it("renders degree plan states and opens course workspaces with gateway content", async () => {
+    window.history.pushState({}, "", "/");
     render(<App />);
 
     expect(screen.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Home$/i })).toHaveAttribute("href", "/student");
     expect(screen.getByText(/online student in a competency-based degree program/i)).toBeInTheDocument();
     expect(screen.getByText(/what should i do next\?/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /next best action/i })).toBeInTheDocument();
     expect(screen.getByText(/submit performance assessment/i)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /REQ-039 and REQ-229 student dashboard trace evidence/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /REQ-238 one-click student support/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /REQ-279 assigned mentor/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /REQ-289 student case status tracker/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^student support teams$/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("link", { name: /^Courses$/i }));
+    expect(await screen.findByRole("heading", { name: /^active courses$/i })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/student/courses");
     expect(screen.getByRole("region", { name: /REQ-039 and REQ-229 student dashboard trace evidence/i })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /REQ-229 dashboard screen trace evidence/i })).toBeInTheDocument();
     expect(screen.getByText(/REQ-039:progress-summary/i)).toBeInTheDocument();
@@ -624,6 +635,7 @@ describe("App", () => {
     expect(screen.getByText(/REQ-039:course-plan-access/i)).toBeInTheDocument();
     expect(screen.getByText(/REQ-039:support-context/i)).toBeInTheDocument();
     expect(screen.getByText(/REQ-229:dashboard-landing-screen/i)).toBeInTheDocument();
+
     const personalizedDashboard = within(screen.getByRole("region", { name: /REQ-045 personalized dashboard content/i }));
     expect(personalizedDashboard.getByRole("heading", { name: /personalized dashboard content/i })).toBeInTheDocument();
     expect(personalizedDashboard.getByText(/dashboard content is tailored from student role, program, term window, course status, and assessment state/i)).toBeInTheDocument();
@@ -731,9 +743,6 @@ describe("App", () => {
     expect(urgentBlockers).toHaveTextContent(/assessment access case blocks submission/i);
     expect(urgentBlockers).toHaveTextContent(/REQ-044:blockers-above-lower-priority/i);
     expect(urgentBlockers).toHaveTextContent(/REQ-044:academic-operational-blockers/i);
-    const activeCourseCardHeading = within(screen.getByRole("region", { name: /REQ-234 active course cards/i })).getByRole("heading", { name: /active courses/i });
-    expect(Boolean(urgentBlockers.compareDocumentPosition(activeCourseCardHeading) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
-    expect(Boolean(urgentBlockers.compareDocumentPosition(screen.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i })) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     const resumeActivity = within(screen.getByRole("region", { name: /REQ-070 continue from last activity/i }));
     expect(resumeActivity.getByRole("heading", { name: /continue from last activity/i })).toBeInTheDocument();
     expect(resumeActivity.getByText(lastActivityResume.courseTitle)).toBeInTheDocument();
@@ -762,24 +771,9 @@ describe("App", () => {
     expect(assessmentActions.getByText(eligibleAssessmentActionShortcut.oneClickBehavior)).toBeInTheDocument();
     expect(assessmentActions.getByText("REQ-237:eligible-assessment-shortcut")).toBeInTheDocument();
     expect(assessmentActions.getByText("REQ-237:one-click-assessment-actions")).toBeInTheDocument();
-    const supportShortcut = within(screen.getByRole("region", { name: /REQ-238 one-click student support/i }));
-    expect(supportShortcut.getByRole("heading", { name: /reach support in one click/i })).toBeInTheDocument();
-    expect(supportShortcut.getByText(studentSupportShortcut.primaryNeed)).toBeInTheDocument();
-    expect(supportShortcut.getByText(studentSupportShortcut.routeLabel)).toBeInTheDocument();
-    expect(supportShortcut.getByText(studentSupportShortcut.oneClickBehavior)).toBeInTheDocument();
-    expect(supportShortcut.getByText("REQ-238:one-click-support-access")).toBeInTheDocument();
-    expect(supportShortcut.getByText("REQ-238:support-routing-context")).toBeInTheDocument();
-    const assignedMentorPanel = within(screen.getByRole("region", { name: /REQ-279 assigned mentor/i }));
-    expect(assignedMentorPanel.getByRole("heading", { name: /^assigned mentor$/i })).toBeInTheDocument();
-    expect(assignedMentorPanel.getAllByText(assignedMentor.mentorName).length).toBeGreaterThan(0);
-    expect(assignedMentorPanel.getByText(assignedMentor.role)).toBeInTheDocument();
-    expect(assignedMentorPanel.getByText(assignedMentor.availability)).toBeInTheDocument();
-    expect(assignedMentorPanel.getByText(assignedMentor.nextCheckIn)).toBeInTheDocument();
-    expect(assignedMentorPanel.getByText("Degree progress")).toBeInTheDocument();
-    expect(assignedMentorPanel.getByText("Term planning")).toBeInTheDocument();
-    expect(assignedMentorPanel.getByText("Assessment blockers")).toBeInTheDocument();
-    expect(assignedMentorPanel.getByRole("button", { name: /schedule mentor call/i })).toBeInTheDocument();
-    expect(assignedMentorPanel.getByText("REQ-279:assigned-mentor")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /REQ-238 one-click student support/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /REQ-279 assigned mentor/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /REQ-289 student case status tracker/i })).not.toBeInTheDocument();
     const paceRecommendations = within(screen.getByRole("region", { name: /REQ-197 pace and next-action recommendations/i }));
     expect(paceRecommendations.getByRole("heading", { name: /pace and next actions/i })).toBeInTheDocument();
     expect(paceRecommendations.getByText("Term pace")).toBeInTheDocument();
@@ -839,8 +833,6 @@ describe("App", () => {
     for (const state of ["not started", "learning", "ready", "attempted", "demonstrated", "not demonstrated", "under review", "appealed", "waived"]) {
       expect(dashboardStateCatalog.getAllByText(state, { exact: true }).length).toBeGreaterThan(0);
     }
-    expect(screen.getByRole("heading", { name: /^student support$/i })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /^student support teams$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /messages/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole("button", { name: /open course/i })[0]);
@@ -924,10 +916,31 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /contact support/i }));
     expect(await screen.findByRole("heading", { level: 1, name: /^support$/i })).toBeInTheDocument();
     expect(window.location.pathname).toBe(studentSupportShortcut.targetPath);
+    const supportShortcut = within(screen.getByRole("region", { name: /REQ-238 one-click student support/i }));
+    expect(supportShortcut.getByRole("heading", { name: /reach support in one click/i })).toBeInTheDocument();
+    expect(supportShortcut.getByText(studentSupportShortcut.primaryNeed)).toBeInTheDocument();
+    expect(supportShortcut.getByText(studentSupportShortcut.routeLabel)).toBeInTheDocument();
+    expect(supportShortcut.getByText(studentSupportShortcut.oneClickBehavior)).toBeInTheDocument();
+    expect(supportShortcut.getByText("REQ-238:one-click-support-access")).toBeInTheDocument();
+    expect(supportShortcut.getByText("REQ-238:support-routing-context")).toBeInTheDocument();
+    const assignedMentorPanel = within(screen.getByRole("region", { name: /REQ-279 assigned mentor/i }));
+    expect(assignedMentorPanel.getByRole("heading", { name: /^assigned mentor$/i })).toBeInTheDocument();
+    expect(assignedMentorPanel.getAllByText(assignedMentor.mentorName).length).toBeGreaterThan(0);
+    expect(assignedMentorPanel.getByText(assignedMentor.role)).toBeInTheDocument();
+    expect(assignedMentorPanel.getByText(assignedMentor.availability)).toBeInTheDocument();
+    expect(assignedMentorPanel.getByText(assignedMentor.nextCheckIn)).toBeInTheDocument();
+    expect(assignedMentorPanel.getByText("Degree progress")).toBeInTheDocument();
+    expect(assignedMentorPanel.getByText("Term planning")).toBeInTheDocument();
+    expect(assignedMentorPanel.getByText("Assessment blockers")).toBeInTheDocument();
+    expect(assignedMentorPanel.getByRole("button", { name: /schedule mentor call/i })).toBeInTheDocument();
+    expect(assignedMentorPanel.getByText("REQ-279:assigned-mentor")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-289 student case status tracker/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^student support$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /student support teams/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("link", { name: /^Home$/i }));
     expect(await screen.findByRole("heading", { name: /avery johnson's dashboard/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: /^Courses$/i }));
     fireEvent.click(screen.getByRole("button", { name: /open linux foundations/i }));
     expect(await screen.findByRole("heading", { name: /course workspace: linux foundations/i })).toBeInTheDocument();
   });
@@ -3597,9 +3610,7 @@ describe("App", () => {
     expect(screen.getByText(/what should i do next\?/i)).toBeInTheDocument();
     expect(screen.getByText(/submit performance assessment/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /upload artifacts/i })).toBeEnabled();
-    expect(screen.getAllByRole("button", { name: /open course/i }).some((button) => !button.hasAttribute("disabled"))).toBe(true);
     expect(screen.getByRole("region", { name: /REQ-044 urgent blocker priority queue/i })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i })).toBeInTheDocument();
     expect(screen.getByRole("status", { name: /analytics recommendations unavailable/i })).toBeInTheDocument();
     expect(screen.getByText(/core dashboard actions remain available from local student state/i)).toBeInTheDocument();
     expect(screen.getByText(/use core dashboard actions/i)).toBeInTheDocument();
@@ -4235,6 +4246,7 @@ describe("App", () => {
     expect(screen.queryByRole("tab", { name: /ready/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^student$/i }));
+    fireEvent.click(screen.getByRole("link", { name: /^Courses$/i }));
     expect(screen.getByRole("tab", { name: /ready/i })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: /submitted/i })).toBeEnabled();
     expect(screen.getByText(/degree_plan.course_added/i)).toBeInTheDocument();
@@ -5655,6 +5667,7 @@ describe("App", () => {
     expect((await screen.findAllByText("assessment.quality_review_completed")).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: /finalize result/i }));
     fireEvent.click(screen.getByRole("button", { name: /^student$/i }));
+    fireEvent.click(screen.getByRole("link", { name: /^Courses$/i }));
     fireEvent.click(await screen.findByRole("button", { name: /open cloud architecture/i }));
     const returnedResult = within(await screen.findByRole("region", { name: /REQ-115 returned evaluation result/i }));
     expect(returnedResult.getByText(/your cloud architecture evaluation result is available/i)).toBeInTheDocument();
@@ -5775,6 +5788,7 @@ describe("App", () => {
     fireEvent.click(await screen.findByRole("button", { name: /request revision/i }));
 
     fireEvent.click(screen.getByRole("button", { name: /^student$/i }));
+    fireEvent.click(screen.getByRole("link", { name: /^Assessments$/i }));
     const revisionPermission = await screen.findByRole("region", { name: /REQ-116 revision resubmission permission/i });
     expect(within(revisionPermission).getByText("Revision window", { exact: true })).toBeInTheDocument();
     expect(within(revisionPermission).getByText("Allowed")).toBeInTheDocument();
@@ -7461,6 +7475,7 @@ describe("App", () => {
     expect(approvals.getByRole("button", { name: /retake readiness approved/i })).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: /^student$/i }));
+    fireEvent.click(screen.getByRole("link", { name: /^Assessments$/i }));
     const center = within(await screen.findByRole("region", { name: "REQ-085 assessment center" }));
     const accessValidations = within(center.getByRole("region", { name: /REQ-099 assessment access validations/i }));
     expect(accessValidations.getAllByText(/Objective assessment retake/).length).toBeGreaterThan(0);
@@ -8272,6 +8287,7 @@ describe("App", () => {
     expect(screen.getByText("Optimistic updates")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^student$/i }));
+    fireEvent.click(screen.getByRole("link", { name: /^Courses$/i }));
     fireEvent.click(screen.getByRole("button", { name: /request course acceleration/i }));
     expect(await screen.findByText(/mentor review requested/i)).toBeInTheDocument();
     expect((await screen.findAllByRole("button", { name: /acceleration requested/i }))[0]).toBeDisabled();

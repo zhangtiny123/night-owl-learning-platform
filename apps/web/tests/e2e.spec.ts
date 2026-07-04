@@ -1,7 +1,17 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function openStudentCourses(page: Page) {
+  await page.goto("/student/courses");
+  await expect(page).toHaveURL(/\/student\/courses$/);
+}
+
+async function openStudentAssessments(page: Page) {
+  await page.goto("/student/assessments");
+  await expect(page).toHaveURL(/\/student\/assessments$/);
+}
 
 test("student can reach course and assessment actions from the shell", async ({ page }) => {
-  await page.goto("/");
+  await openStudentCourses(page);
   await expect(page.getByRole("heading", { name: /active courses/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /upload artifacts/i })).toBeVisible();
   await expect(page.getByRole("button", { name: "Schedule", exact: true })).toBeVisible();
@@ -90,6 +100,8 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(nextBestAction.getByRole("button", { name: /upload artifacts/i })).toBeVisible();
   await expect(nextBestAction).toContainText("REQ-233:next-best-action-card");
   await expect(nextBestAction).toContainText("REQ-233:next-best-action-routing");
+
+  await page.getByRole("link", { name: /^Support$/i }).click();
   const assignedMentor = page.getByRole("region", { name: /REQ-279 assigned mentor/i });
   await expect(assignedMentor).toBeVisible();
   await expect(assignedMentor).toContainText("Assigned mentor");
@@ -102,6 +114,8 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(assignedMentor).toContainText("Assessment blockers");
   await expect(assignedMentor.getByRole("button", { name: /schedule mentor call/i })).toBeVisible();
   await expect(assignedMentor.getByText("REQ-279:assigned-mentor", { exact: true })).toBeVisible();
+
+  await page.getByRole("link", { name: /^Courses$/i }).click();
   const courseVisibility = page.getByRole("region", { name: /REQ-051 course visibility summary/i });
   await expect(courseVisibility).toBeVisible();
   await expect(courseVisibility).toContainText("Cloud Architecture");
@@ -523,7 +537,7 @@ test("student can review coaching reports", async ({ page }) => {
 });
 
 test("student can request self-paced acceleration after proving readiness", async ({ page }) => {
-  await page.goto("/");
+  await openStudentCourses(page);
   await expect(page.getByRole("heading", { name: /self-paced acceleration/i })).toBeVisible();
   await expect(page.getByText(/Prior knowledge check/i)).toBeVisible();
   await expect(page.getByText(/Pre-assessment or performance task can open immediately/i)).toBeVisible();
@@ -544,7 +558,7 @@ test("student can request self-paced acceleration after proving readiness", asyn
 });
 
 test("student can request an eligible course add after planned term work is complete", async ({ page }) => {
-  await page.goto("/");
+  await openStudentCourses(page);
   const addRequest = page.getByRole("region", { name: /REQ-052 eligible course add request/i });
   await expect(addRequest).toBeVisible();
   await expect(addRequest).toContainText("Planned term work complete");
@@ -562,7 +576,7 @@ test("student can request an eligible course add after planned term work is comp
 });
 
 test("student self-enrollment is blocked when policy gates fail", async ({ page }) => {
-  await page.goto("/");
+  await openStudentCourses(page);
   const prevention = page.getByRole("region", { name: /REQ-055 self-enrollment policy prevention/i });
 
   await expect(prevention).toBeVisible();
@@ -577,7 +591,7 @@ test("student self-enrollment is blocked when policy gates fail", async ({ page 
 });
 
 test("mentor can approve acceleration requests", async ({ page }) => {
-  await page.goto("/");
+  await openStudentCourses(page);
   await page.getByRole("button", { name: /request course acceleration/i }).click();
   await page.getByRole("button", { name: /^mentor$/i }).click();
 
@@ -724,7 +738,7 @@ test("student can review the dedicated Degree Plan screen", async ({ page }) => 
 
 test("student dashboard supports desktop and mobile screenshot review", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto("/");
+  await openStudentCourses(page);
   await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeVisible();
   await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /next best action/i })).toBeVisible();
@@ -756,7 +770,7 @@ test("student dashboard supports desktop and mobile screenshot review", async ({
   await page.screenshot({ fullPage: true, path: "test-results/student-dashboard-desktop.png" });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await openStudentCourses(page);
   await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeVisible();
   await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /active courses/i })).toBeVisible();
@@ -769,7 +783,7 @@ test("student dashboard supports desktop and mobile screenshot review", async ({
 });
 
 test("student can open an active course from dashboard and degree plan", async ({ page }) => {
-  await page.goto("/");
+  await openStudentCourses(page);
   await page.getByRole("button", { name: /open course/i }).first().click();
   await expect(page).toHaveURL(/\/student\/courses\/cloud-architecture$/);
   await expect(page.getByRole("heading", { name: /course workspace: cloud architecture/i })).toBeVisible();
@@ -1258,7 +1272,7 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
 });
 
 test("assessment submission and evaluator rubric finalization update audit trail", async ({ page }) => {
-  await page.goto("/");
+  await openStudentAssessments(page);
   await page.locator("input[type='file'][id$='-ready-artifact-upload']").setInputFiles([
     {
       buffer: Buffer.from("diagram"),
@@ -1364,6 +1378,7 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(reviewTracking).toContainText("91 minutes");
   await expect(page.getByText("assessment.evaluator_review_tracked", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /^student$/i }).click();
+  await page.getByRole("link", { name: /^Courses$/i }).click();
   await page.getByRole("article", { name: /cloud architecture active course card/i }).getByRole("button", { name: /open course/i }).click();
   const returnedResult = page.getByRole("region", { name: /REQ-115 returned evaluation result/i });
   await expect(returnedResult).toBeVisible();
@@ -1384,6 +1399,7 @@ test("student can revise and resubmit when evaluator allows revision", async ({ 
   await page.getByRole("button", { name: /request revision/i }).click();
 
   await page.getByRole("button", { name: /^student$/i }).click();
+  await page.getByRole("link", { name: /^Assessments$/i }).click();
   const revisionPermission = page.getByRole("region", { name: /REQ-116 revision resubmission permission/i }).first();
   await expect(revisionPermission).toBeVisible();
   await expect(revisionPermission).toContainText("Allowed");
@@ -2021,7 +2037,7 @@ test("student dashboard exposes loading empty error and degraded analytics state
 });
 
 test("dashboard remains usable when analytics recommendations are unavailable", async ({ page }) => {
-  await page.goto("/?analyticsRecommendations=unavailable");
+  await page.goto("/student/courses?analyticsRecommendations=unavailable");
   await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
   await expect(page.getByText(/submit performance assessment/i)).toBeVisible();
   await expect(page.getByRole("button", { name: /upload artifacts/i })).toBeEnabled();

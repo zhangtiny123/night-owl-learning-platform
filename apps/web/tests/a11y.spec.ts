@@ -100,7 +100,7 @@ test("support workspace exposes REQ-285 open cases evidence", async ({ page }) =
 });
 
 test("support workspace exposes REQ-289 student case status tracking evidence", async ({ page }) => {
-  await page.goto("/support");
+  await page.goto("/student/support");
 
   const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
   expect(results.violations).toEqual([]);

@@ -519,7 +519,6 @@ const roleNavigation: Record<Role, NavItem[]> = {
 const defaultPathByRole = Object.fromEntries(
   Object.entries(roleNavigation).map(([role, items]) => [role, items[0].path])
 ) as Record<Role, string>;
-defaultPathByRole.student = "/student/courses";
 
 const roleSummaries: Record<Role, string> = {
   student: "Personal learning workspace",
@@ -619,7 +618,7 @@ function getInitialPath() {
   if (window.location.pathname === "/" && window.location.search.includes("dashboardState=")) {
     return "/student";
   }
-  return window.location.pathname === "/" ? "/student/courses" : window.location.pathname;
+  return window.location.pathname === "/" ? "/student" : window.location.pathname;
 }
 
 function getDashboardState(): DashboardState {
@@ -1401,14 +1400,11 @@ function StudentWorkspace({
 
   if (currentPath === "/student/degree-plan") {
     return (
-      <>
-        <DegreePlanWorkspace
-          onNavigate={onNavigate}
-          onRequestAcceleration={onRequestAcceleration}
-          requestedAccelerationCourseIds={accelerationRequests}
-        />
-        <SupportDirectory />
-      </>
+      <DegreePlanWorkspace
+        onNavigate={onNavigate}
+        onRequestAcceleration={onRequestAcceleration}
+        requestedAccelerationCourseIds={accelerationRequests}
+      />
     );
   }
 
@@ -1553,6 +1549,7 @@ function StudentDashboard({
       <CurrentTermCourseSummary />
       <StudentAssessmentReadinessSummary onNavigate={onNavigate} />
       <MentorSupportSnapshotPanel onNavigate={onNavigate} />
+      <AccessibilityInclusiveDesignPanel />
     </>
   );
 }
@@ -1576,9 +1573,9 @@ function StudentAssessmentReadinessSummary({ onNavigate }: { onNavigate: (path: 
         </Button>
       </div>
       <dl className="mt-4 grid gap-3 md:grid-cols-3">
-        <DashboardMetric label="Ready assessments" value={`${readyAssessments.length}`} detail="Eligible or submitted" />
-        <DashboardMetric label="Needs action" value={`${blockedAssessments.length}`} detail="Eligibility or revision blockers" />
-        <DashboardMetric label="Next assessment" value={eligibleAssessmentActionShortcut.course} detail={eligibleAssessmentActionShortcut.actionLabel} />
+        <DefinitionMetric label="Ready assessments" value={`${readyAssessments.length}`} detail="Eligible or submitted" />
+        <DefinitionMetric label="Needs action" value={`${blockedAssessments.length}`} detail="Eligibility or revision blockers" />
+        <DefinitionMetric label="Next assessment" value={eligibleAssessmentActionShortcut.course} detail={eligibleAssessmentActionShortcut.actionLabel} />
       </dl>
     </section>
   );
@@ -1602,9 +1599,9 @@ function MentorSupportSnapshotPanel({ onNavigate }: { onNavigate: (path: string)
         </Button>
       </div>
       <dl className="mt-4 grid gap-3 md:grid-cols-3">
-        <DashboardMetric label="Assigned mentor" value={assignedMentor.mentorName} detail={assignedMentor.primaryChannel} />
-        <DashboardMetric label="Open cases" value={`${openSupportCases.length}`} detail={openSupportCases[0]?.topic ?? "No open cases"} />
-        <DashboardMetric label="Support route" value="Student support" detail="Cases, teams, mentor details" />
+        <DefinitionMetric label="Assigned mentor" value={assignedMentor.mentorName} detail={assignedMentor.primaryChannel} />
+        <DefinitionMetric label="Open cases" value={`${openSupportCases.length}`} detail={openSupportCases[0]?.topic ?? "No open cases"} />
+        <DefinitionMetric label="Support route" value="Student support" detail="Cases, teams, mentor details" />
       </dl>
     </section>
   );
@@ -1662,9 +1659,6 @@ function StudentAcademicDetailPanels({
       <LastActivityResumePanel onNavigate={onNavigate} />
       <ActivityHistoryPanel />
       <EligibleAssessmentActionShortcutPanel onNavigate={onNavigate} />
-      <StudentSupportShortcutPanel onNavigate={onNavigate} />
-      <StudentCaseStatusTrackerPanel />
-      <AssignedMentorPanel />
       <StudentPaceRecommendationsPanel onNavigate={onNavigate} />
       <RecommendedLearningUnitsPanel onNavigate={onNavigate} />
       <SearchResourceDiscoveryPanel onNavigate={onNavigate} />
@@ -3822,6 +3816,16 @@ function DashboardMetric({ detail, label, value }: { detail: string; label: stri
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-1 text-2xl font-bold">{value}</p>
       <p className="text-sm text-muted-foreground">{detail}</p>
+    </div>
+  );
+}
+
+function DefinitionMetric({ detail, label, value }: { detail: string; label: string; value: string }) {
+  return (
+    <div className="border-t border-border pt-4">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="mt-1 text-2xl font-bold">{value}</dd>
+      <dd className="text-sm text-muted-foreground">{detail}</dd>
     </div>
   );
 }
