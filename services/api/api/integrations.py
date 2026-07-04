@@ -27,6 +27,7 @@ class IntegrationBoundary:
     adapter: str
     operations: tuple[str, ...]
     reliability_controls: tuple[str, ...]
+    resilience_policy: dict[str, object]
     upgrade_contract: str
     extraction_feeds: tuple[str, ...]
     lms_only_risk_reduction: str
@@ -37,6 +38,39 @@ class IntegrationAdapter(Protocol):
 
     def health(self) -> IntegrationHealth:
         ...
+
+
+ADAPTER_RESILIENCE_POLICY: dict[str, object] = {
+    "retry": {
+        "max_attempts": 3,
+        "retryable_classifications": (
+            "transient",
+            "timeout",
+            "rate_limited",
+            "vendor_unavailable",
+        ),
+    },
+    "timeout": {"request_timeout_ms": 5000},
+    "circuit_breaker": {
+        "failure_threshold": 5,
+        "reset_after_ms": 30000,
+        "half_open_probe_count": 1,
+    },
+    "error_classification": {
+        "classifications": (
+            "transient",
+            "timeout",
+            "rate_limited",
+            "vendor_unavailable",
+            "authentication",
+            "validation",
+            "permanent",
+        ),
+        "safe_failure_mode": "return_safe_failure_reference_without_secrets_or_pii",
+    },
+}
+
+ADAPTER_RESILIENCE_CONTROL = "retry_timeout_circuit_breaker_and_error_classification"
 
 
 class LearningContentGateway:
@@ -474,7 +508,12 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         ),
         adapter="LearningContentGateway",
         operations=("course_outline",),
-        reliability_controls=("cached_course_outline_fallback", "safe_launch_failure_telemetry"),
+        reliability_controls=(
+            "cached_course_outline_fallback",
+            "safe_launch_failure_telemetry",
+            ADAPTER_RESILIENCE_CONTROL,
+        ),
+        resilience_policy=ADAPTER_RESILIENCE_POLICY,
         upgrade_contract="LearningContentGateway v1",
         extraction_feeds=("course_resource_day", "learning_activity_event"),
         lms_only_risk_reduction="courseware_upgrades_stay_behind_the_gateway",
@@ -488,7 +527,12 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         detail="LTI-style third-party tool launches return normalized launch and session references.",
         adapter="ThirdPartyToolAdapter",
         operations=("launch",),
-        reliability_controls=("normalized_launch_session_references", "retryable_launch_error_capture"),
+        reliability_controls=(
+            "normalized_launch_session_references",
+            "retryable_launch_error_capture",
+            ADAPTER_RESILIENCE_CONTROL,
+        ),
+        resilience_policy=ADAPTER_RESILIENCE_POLICY,
         upgrade_contract="ToolLaunchAdapter v1",
         extraction_feeds=("tool_session_event",),
         lms_only_risk_reduction="external_tools_change_independently_from_lms_rendering",
@@ -505,7 +549,12 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         ),
         adapter="AssessmentVendorAdapter",
         operations=("schedule", "ingest_result"),
-        reliability_controls=("idempotent_scheduling_handoff", "result_ingestion_queue"),
+        reliability_controls=(
+            "idempotent_scheduling_handoff",
+            "result_ingestion_queue",
+            ADAPTER_RESILIENCE_CONTROL,
+        ),
+        resilience_policy=ADAPTER_RESILIENCE_POLICY,
         upgrade_contract="AssessmentAdapter v1",
         extraction_feeds=("assessment_attempt", "assessment_result_event"),
         lms_only_risk_reduction=(
@@ -524,7 +573,12 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         ),
         adapter="ProctoringVendorAdapter",
         operations=("create_session",),
-        reliability_controls=("degraded_state_reporting", "vendor_neutral_session_creation"),
+        reliability_controls=(
+            "degraded_state_reporting",
+            "vendor_neutral_session_creation",
+            ADAPTER_RESILIENCE_CONTROL,
+        ),
+        resilience_policy=ADAPTER_RESILIENCE_POLICY,
         upgrade_contract="ProctoringAdapter v1",
         extraction_feeds=("proctoring_session_event",),
         lms_only_risk_reduction="proctoring_outages_are_isolated_from_courseware_access",
@@ -542,7 +596,9 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
             "interaction_write_boundary",
             "correlation_ids_for_support_traces",
             "salesforce_target_validation",
+            ADAPTER_RESILIENCE_CONTROL,
         ),
+        resilience_policy=ADAPTER_RESILIENCE_POLICY,
         upgrade_contract="SalesforceContactCenterAdapter v1",
         extraction_feeds=("mentor_interaction_event", "support_contact_event"),
         lms_only_risk_reduction=(
@@ -562,7 +618,9 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
             "read_only_enrollment_boundary",
             "program_fact_normalization",
             "sis_target_validation",
+            ADAPTER_RESILIENCE_CONTROL,
         ),
+        resilience_policy=ADAPTER_RESILIENCE_POLICY,
         upgrade_contract="StudentInformationSystemAdapter v1",
         extraction_feeds=("student_program_snapshot", "enrollment_status_event"),
         lms_only_risk_reduction="student_records_stay_authoritative_in_sis",
@@ -580,7 +638,9 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
             "template_based_delivery_boundary",
             "delivery_status_webhook",
             "email_target_validation",
+            ADAPTER_RESILIENCE_CONTROL,
         ),
+        resilience_policy=ADAPTER_RESILIENCE_POLICY,
         upgrade_contract="EmailProviderAdapter v1",
         extraction_feeds=("notification_delivery_event", "email_bounce_event"),
         lms_only_risk_reduction="notification_delivery_stays_outside_lms_messaging",
@@ -598,7 +658,9 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
             "subject_reference_boundary",
             "mfa_assurance_enforcement",
             "identity_target_validation",
+            ADAPTER_RESILIENCE_CONTROL,
         ),
+        resilience_policy=ADAPTER_RESILIENCE_POLICY,
         upgrade_contract="IdentityProviderAdapter v1",
         extraction_feeds=("identity_login_event", "identity_role_assignment_event"),
         lms_only_risk_reduction="identity_and_role_claims_stay_outside_lms_accounts",
@@ -616,7 +678,9 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
             "schema_validated_analytics_loads",
             "warehouse_lineage_capture",
             "warehouse_target_validation",
+            ADAPTER_RESILIENCE_CONTROL,
         ),
+        resilience_policy=ADAPTER_RESILIENCE_POLICY,
         upgrade_contract="DataWarehouseAdapter v1",
         extraction_feeds=(
             "learning_activity_event",
@@ -650,6 +714,7 @@ def platform_reliability_evidence() -> dict[str, object]:
                 for control in boundary.reliability_controls
             }
         ),
+        "resilience_policy": ADAPTER_RESILIENCE_POLICY,
     }
 
 
@@ -779,6 +844,21 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "batch_publishing_lineage_idempotency_and_trace_controls"
             ),
             "trace": "REQ-331:data-warehouse-adapter",
+        },
+        {
+            "capability": "adapter_resilience_behavior",
+            "integration_coverage": [
+                "retry",
+                "timeout",
+                "circuit_breaker",
+                "error_classification",
+                "safe_failure_references",
+            ],
+            "evidence": (
+                "each_adapter_exposes_retry_timeout_circuit_breaker_and_error_classification_"
+                "behavior_with_safe_failure_modes"
+            ),
+            "trace": "REQ-332:adapter-resilience-behavior",
         },
     ]
 
@@ -982,6 +1062,7 @@ def integration_catalog() -> list[dict[str, object]]:
             "adapter": boundary.adapter,
             "operations": list(boundary.operations),
             "reliability_controls": list(boundary.reliability_controls),
+            "resilience_policy": boundary.resilience_policy,
             "upgrade_contract": boundary.upgrade_contract,
             "extraction_feeds": list(boundary.extraction_feeds),
             "lms_only_risk_reduction": boundary.lms_only_risk_reduction,

@@ -300,6 +300,7 @@ import {
 import {
   assessmentAdapter,
   assessmentAdapterTraceEvidence,
+  adapterResilienceTraceEvidence,
   dataWarehouseAdapter,
   dataWarehouseAdapterTraceEvidence,
   emailProviderAdapter,
@@ -323,6 +324,7 @@ import {
   type SalesforceAdapter,
   type SisAdapter
 } from "./integrations/adapters";
+import { hasRequiredAdapterResilienceBehavior, type AdapterResilienceBehavior } from "./integrations/resilience";
 import {
   contentCompetencyMappingTraceEvidence,
   courseContentProviderTraceEvidence,
@@ -2024,7 +2026,7 @@ describe("App", () => {
 
     const validation = openEdxLmsAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
-    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed"]);
+    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed", "Passed"]);
 
     const outline = openEdxLmsAdapter.getCourseOutline("cloud-architecture");
     const firstResource = outline.sections[0].units[0].resources[0];
@@ -2114,7 +2116,7 @@ describe("App", () => {
 
     const validation = ltiToolAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
-    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed"]);
+    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed"]);
 
     const toolIntegration = integrationHealth.find((integration) => integration.id === "third-party-tools");
     expect(toolIntegration).toEqual(
@@ -2192,7 +2194,7 @@ describe("App", () => {
 
     const validation = assessmentAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
-    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed"]);
+    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed"]);
 
     const assessmentIntegration = integrationHealth.find((integration) => integration.id === "assessment-vendor");
     expect(assessmentIntegration).toEqual(
@@ -2253,7 +2255,7 @@ describe("App", () => {
 
     const validation = proctoringAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
-    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed"]);
+    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed"]);
 
     const proctoringIntegration = integrationHealth.find((integration) => integration.id === "proctoring");
     expect(proctoringIntegration).toEqual(
@@ -2333,7 +2335,7 @@ describe("App", () => {
 
     const validation = salesforceContactCenterAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
-    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed"]);
+    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed"]);
 
     const salesforceIntegration = integrationHealth.find((integration) => integration.id === "salesforce");
     expect(salesforceIntegration).toEqual(
@@ -2386,7 +2388,7 @@ describe("App", () => {
 
     const validation = sisAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
-    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed"]);
+    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed"]);
 
     const sisIntegration = integrationHealth.find((integration) => integration.id === "sis");
     expect(sisIntegration).toEqual(
@@ -2446,7 +2448,7 @@ describe("App", () => {
 
     const validation = emailProviderAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
-    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed"]);
+    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed"]);
 
     const emailIntegration = integrationHealth.find((integration) => integration.id === "email-provider");
     expect(emailIntegration).toEqual(
@@ -2499,7 +2501,7 @@ describe("App", () => {
 
     const validation = identityProviderAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
-    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed"]);
+    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed"]);
 
     const identityIntegration = integrationHealth.find((integration) => integration.id === "identity-provider");
     expect(identityIntegration).toEqual(
@@ -2559,7 +2561,7 @@ describe("App", () => {
 
     const validation = dataWarehouseAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
-    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed"]);
+    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed"]);
 
     const warehouseIntegration = integrationHealth.find((integration) => integration.id === "data-warehouse");
     expect(warehouseIntegration).toEqual(
@@ -2573,6 +2575,47 @@ describe("App", () => {
     expect(warehouseIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
       expect.arrayContaining(["Warehouse target validation"])
     );
+  });
+
+  it("implements retry, timeout, circuit breaker, and error classification behavior for REQ-332", () => {
+    expect(adapterResilienceTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-332:adapter-resilience-behavior",
+      "REQ-332:target-validation",
+      "REQ-332:adapter-trace-evidence"
+    ]);
+    expect(adapterResilienceTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    const adapters: AdapterResilienceBehavior[] = [
+      openEdxLmsAdapter,
+      ltiToolAdapter,
+      assessmentAdapter,
+      proctoringAdapter,
+      salesforceContactCenterAdapter,
+      sisAdapter,
+      emailProviderAdapter,
+      identityProviderAdapter,
+      dataWarehouseAdapter,
+      ...integrationHealth.map((integration) => integration.adapter)
+    ];
+
+    expect(adapters.every((adapter) => hasRequiredAdapterResilienceBehavior(adapter))).toBe(true);
+    expect(adapters.map((adapter) => adapter.classifyError({ statusCode: 429, reason: "Rate limit" }))).toEqual(
+      adapters.map(() => "rate_limited")
+    );
+    expect(adapters.map((adapter) => adapter.classifyError({ statusCode: 400, reason: "Invalid payload" }))).toEqual(
+      adapters.map(() => "validation")
+    );
+
+    expect(integrationHealth.every((integration) => integration.resiliencePolicy.retry.maxAttempts === 3)).toBe(true);
+    expect(integrationHealth.every((integration) => integration.resiliencePolicy.timeout.requestTimeoutMs > 0)).toBe(true);
+    expect(integrationHealth.every((integration) => integration.resiliencePolicy.circuitBreaker.failureThreshold > 0)).toBe(true);
+    expect(
+      integrationHealth.every((integration) =>
+        integration.reliabilityControls.some((control) =>
+          /retry, timeout, circuit breaker, and error classification/i.test(control.label)
+        )
+      )
+    ).toBe(true);
   });
 
   it("does not expose internal LMS implementation details in the student portal for REQ-075", async () => {

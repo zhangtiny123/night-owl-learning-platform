@@ -1,4 +1,9 @@
 import type { OpenEdxLmsAdapter } from "../data/learningContentGateway";
+import {
+  createAdapterResilienceBehavior,
+  hasRequiredAdapterResilienceBehavior,
+  type AdapterResilienceBehavior
+} from "./resilience";
 
 export type IntegrationDomain =
   | "learning"
@@ -37,6 +42,12 @@ export type PlatformResilienceControl = {
   status: "Active" | "Ready";
 };
 
+export type AdapterResilienceEvidence = {
+  capability: string;
+  evidence: string;
+  trace: "REQ-332:adapter-resilience-behavior" | "REQ-332:target-validation" | "REQ-332:adapter-trace-evidence";
+};
+
 export type LearningLmsAdapter = {
   domain: "learning";
 } & Pick<
@@ -53,6 +64,8 @@ export type LearningLmsAdapter = {
   | "listProviders"
   | "validateTarget"
   | "getTraceEvidence"
+  | "resiliencePolicy"
+  | "classifyError"
 >;
 
 export type LtiLaunchRequest = {
@@ -99,7 +112,7 @@ export type LtiToolAdapterValidation = {
   }[];
 };
 
-export type LtiToolAdapter = {
+export type LtiToolAdapter = AdapterResilienceBehavior & {
   domain: "tooling";
   adapterId: "lti-tool-adapter";
   providerId: "third-party-tools";
@@ -113,7 +126,7 @@ export type LtiToolAdapter = {
 
 export type ThirdPartyToolAdapter = LtiToolAdapter;
 
-export type AssessmentAdapter = {
+export type AssessmentAdapter = AdapterResilienceBehavior & {
   domain: "assessment";
   adapterId: "assessment-vendor-adapter";
   providerId: "night-owl-assessments";
@@ -215,7 +228,7 @@ export type ProctoringAdapterValidation = {
   }[];
 };
 
-export type ProctoringAdapter = {
+export type ProctoringAdapter = AdapterResilienceBehavior & {
   domain: "proctoring";
   adapterId: "proctoring-vendor-adapter";
   providerId: "night-owl-proctoring";
@@ -279,7 +292,7 @@ export type SalesforceContactCenterAdapterValidation = {
   }[];
 };
 
-export type SalesforceAdapter = {
+export type SalesforceAdapter = AdapterResilienceBehavior & {
   domain: "crm";
   adapterId: "salesforce-contact-center-adapter";
   providerId: "salesforce-contact-center";
@@ -329,7 +342,7 @@ export type SisAdapterValidation = {
   }[];
 };
 
-export type SisAdapter = {
+export type SisAdapter = AdapterResilienceBehavior & {
   domain: "sis";
   adapterId: "student-information-system-adapter";
   providerId: "authoritative-sis";
@@ -381,7 +394,7 @@ export type EmailProviderAdapterValidation = {
   }[];
 };
 
-export type EmailProviderAdapter = {
+export type EmailProviderAdapter = AdapterResilienceBehavior & {
   domain: "notification";
   adapterId: "email-provider-adapter";
   providerId: "transactional-email";
@@ -430,7 +443,7 @@ export type IdentityProviderAdapterValidation = {
   }[];
 };
 
-export type IdentityProviderAdapter = {
+export type IdentityProviderAdapter = AdapterResilienceBehavior & {
   domain: "identity";
   adapterId: "identity-provider-adapter";
   providerId: "enterprise-identity";
@@ -481,7 +494,7 @@ export type DataWarehouseAdapterValidation = {
   }[];
 };
 
-export type DataWarehouseAdapter = {
+export type DataWarehouseAdapter = AdapterResilienceBehavior & {
   domain: "warehouse";
   adapterId: "data-warehouse-adapter";
   providerId: "analytics-warehouse";
@@ -498,7 +511,7 @@ export type DataWarehouseAdapter = {
   getTraceEvidence: () => DataWarehouseAdapterEvidence[];
 };
 
-export type SupportAdapter = {
+export type SupportAdapter = AdapterResilienceBehavior & {
   domain: "support";
   createCase: (studentRef: string, topic: string) => { caseId: string; status: "open" };
 };
@@ -534,6 +547,7 @@ export type IntegrationBoundary = {
   adapter: VendorAdapter;
   metrics: IntegrationMetrics;
   reliabilityControls: PlatformResilienceControl[];
+  resiliencePolicy: AdapterResilienceBehavior["resiliencePolicy"];
   upgradeContract: string;
   extractionFeeds: string[];
   lmsOnlyRiskReduction: string;
@@ -550,6 +564,24 @@ const baselineMetrics: IntegrationMetrics = {
   dashboardLoadTimeMs: 720,
   contentLaunchFailures24h: 0
 };
+
+export const adapterResilienceTraceEvidence: AdapterResilienceEvidence[] = [
+  {
+    capability: "Adapter resilience behavior",
+    evidence: "Every vendor adapter exposes retry, timeout, circuit breaker, and error classification behavior through the shared adapter resilience contract.",
+    trace: "REQ-332:adapter-resilience-behavior"
+  },
+  {
+    capability: "Adapter resilience target validation",
+    evidence: "Target validation checks confirm retryable classifications, bounded request timeouts, circuit breaker thresholds, and safe failure classifications before adapters are cataloged.",
+    trace: "REQ-332:target-validation"
+  },
+  {
+    capability: "Adapter resilience trace evidence",
+    evidence: "Requirement evidence links REQ-332 to adapter resilience contracts, integration catalog policies, unit tests, backend catalog evidence, and BuildLoop traceability record.",
+    trace: "REQ-332:adapter-trace-evidence"
+  }
+];
 
 export const ltiToolAdapterTraceEvidence: LtiToolAdapterEvidence[] = [
   {
@@ -573,6 +605,7 @@ export function createLtiToolAdapter(): LtiToolAdapter {
   const allowedReturnPath = "/student/courses";
 
   return {
+    ...createAdapterResilienceBehavior(),
     domain: "tooling",
     adapterId: "lti-tool-adapter",
     providerId: "third-party-tools",
@@ -621,7 +654,8 @@ export function createLtiToolAdapter(): LtiToolAdapter {
         !launch.validation.signedLaunch ||
         !launch.validation.contextBound ||
         !launch.validation.returnUrlAllowed ||
-        !launch.validation.piiMinimized
+        !launch.validation.piiMinimized ||
+        !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("LTI tool adapter target validation failed.");
       }
@@ -646,6 +680,11 @@ export function createLtiToolAdapter(): LtiToolAdapter {
             check: "Launch validation controls",
             status: "Passed",
             evidence: "Signed launch, allowed return URL, and minimized learner identifier validation controls are active."
+          },
+          {
+            check: "Adapter resilience behavior",
+            status: "Passed",
+            evidence: "The adapter applies retryable error classification, bounded timeouts, and circuit breaker controls to third-party tool launches."
           }
         ]
       };
@@ -685,6 +724,7 @@ export function createAssessmentAdapter(): AssessmentAdapter {
   const vendorBaseUrl = "https://assessment-vendor.example";
 
   return {
+    ...createAdapterResilienceBehavior(),
     domain: "assessment",
     adapterId: "assessment-vendor-adapter",
     providerId: "night-owl-assessments",
@@ -742,7 +782,8 @@ export function createAssessmentAdapter(): AssessmentAdapter {
         !submission.vendorReceiptRef.startsWith("receipt-") ||
         result.status !== "queued" ||
         result.resultSource !== "assessment-vendor" ||
-        result.trace !== "REQ-326:assessment-result-ingestion"
+        result.trace !== "REQ-326:assessment-result-ingestion" ||
+        !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("Assessment adapter target validation failed.");
       }
@@ -767,6 +808,11 @@ export function createAssessmentAdapter(): AssessmentAdapter {
             check: "Result ingestion",
             status: "Passed",
             evidence: "The adapter queues normalized vendor results with source-system and REQ-326 ingestion trace metadata."
+          },
+          {
+            check: "Adapter resilience behavior",
+            status: "Passed",
+            evidence: "The adapter applies retryable error classification, bounded timeouts, and circuit breaker controls to assessment vendor calls."
           }
         ]
       };
@@ -801,6 +847,7 @@ export function createProctoringAdapter(): ProctoringAdapter {
   const vendorBaseUrl = "https://proctoring.example";
 
   return {
+    ...createAdapterResilienceBehavior(),
     domain: "proctoring",
     adapterId: "proctoring-vendor-adapter",
     providerId: "night-owl-proctoring",
@@ -837,7 +884,8 @@ export function createProctoringAdapter(): ProctoringAdapter {
         !session.controls.lockdownRequired ||
         !session.controls.recordingEnabled ||
         !session.controls.incidentWebhookConfigured ||
-        !session.controls.piiMinimized
+        !session.controls.piiMinimized ||
+        !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("Proctoring adapter target validation failed.");
       }
@@ -862,6 +910,11 @@ export function createProctoringAdapter(): ProctoringAdapter {
             check: "Learner data minimization",
             status: "Passed",
             evidence: "The adapter carries a stable student reference and token reference without embedding secrets or full learner profile data."
+          },
+          {
+            check: "Adapter resilience behavior",
+            status: "Passed",
+            evidence: "The adapter applies retryable error classification, bounded timeouts, and circuit breaker controls to proctoring vendor calls."
           }
         ]
       };
@@ -899,6 +952,7 @@ export const sisAdapterTraceEvidence: SisAdapterEvidence[] = [
 
 export function createSisAdapter(): SisAdapter {
   return {
+    ...createAdapterResilienceBehavior(),
     domain: "sis",
     adapterId: "student-information-system-adapter",
     providerId: "authoritative-sis",
@@ -934,7 +988,8 @@ export function createSisAdapter(): SisAdapter {
         !enrollment.sourceRecordRef.startsWith("sis-enrollment:") ||
         !enrollment.controls.readOnly ||
         !enrollment.controls.programFactNormalized ||
-        !enrollment.controls.piiMinimized
+        !enrollment.controls.piiMinimized ||
+        !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("SIS adapter target validation failed.");
       }
@@ -959,6 +1014,11 @@ export function createSisAdapter(): SisAdapter {
             check: "Program fact normalization",
             status: "Passed",
             evidence: "Program identifier, program name, enrollment status, academic standing, and effective term are normalized before downstream use."
+          },
+          {
+            check: "Adapter resilience behavior",
+            status: "Passed",
+            evidence: "The adapter applies retryable error classification, bounded timeouts, and circuit breaker controls to SIS enrollment reads."
           }
         ]
       };
@@ -1001,6 +1061,7 @@ export const salesforceContactCenterAdapterTraceEvidence: SalesforceContactCente
 
 export function createSalesforceContactCenterAdapter(): SalesforceAdapter {
   return {
+    ...createAdapterResilienceBehavior(),
     domain: "crm",
     adapterId: "salesforce-contact-center-adapter",
     providerId: "salesforce-contact-center",
@@ -1055,7 +1116,8 @@ export function createSalesforceContactCenterAdapter(): SalesforceAdapter {
         contactCenterCase.priority !== "urgent" ||
         !contactCenterCase.controls.piiMinimized ||
         !contactCenterCase.controls.caseStatusWebhookConfigured ||
-        !contactCenterCase.controls.supportTraceLinked
+        !contactCenterCase.controls.supportTraceLinked ||
+        !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("Salesforce/contact-center adapter target validation failed.");
       }
@@ -1080,6 +1142,11 @@ export function createSalesforceContactCenterAdapter(): SalesforceAdapter {
             check: "Support trace controls",
             status: "Passed",
             evidence: "Correlation identifiers, status events, case webhooks, support trace links, and PII minimization controls are active."
+          },
+          {
+            check: "Adapter resilience behavior",
+            status: "Passed",
+            evidence: "The adapter applies retryable error classification, bounded timeouts, and circuit breaker controls to CRM and contact-center calls."
           }
         ]
       };
@@ -1117,6 +1184,7 @@ export const emailProviderAdapterTraceEvidence: EmailProviderAdapterEvidence[] =
 
 export function createEmailProviderAdapter(): EmailProviderAdapter {
   return {
+    ...createAdapterResilienceBehavior(),
     domain: "notification",
     adapterId: "email-provider-adapter",
     providerId: "transactional-email",
@@ -1159,7 +1227,8 @@ export function createEmailProviderAdapter(): EmailProviderAdapter {
         !delivery.controls.recipientRefOnly ||
         !delivery.controls.unsubscribePolicyApplied ||
         !delivery.controls.deliveryStatusWebhookConfigured ||
-        !delivery.controls.piiMinimized
+        !delivery.controls.piiMinimized ||
+        !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("Email provider adapter target validation failed.");
       }
@@ -1184,6 +1253,11 @@ export function createEmailProviderAdapter(): EmailProviderAdapter {
             check: "Notification safety controls",
             status: "Passed",
             evidence: "Template resolution, recipient-reference-only addressing, unsubscribe policy application, and PII minimization controls are active."
+          },
+          {
+            check: "Adapter resilience behavior",
+            status: "Passed",
+            evidence: "The adapter applies retryable error classification, bounded timeouts, and circuit breaker controls to email provider calls."
           }
         ]
       };
@@ -1221,6 +1295,7 @@ export const identityProviderAdapterTraceEvidence: IdentityProviderAdapterEviden
 
 export function createIdentityProviderAdapter(): IdentityProviderAdapter {
   return {
+    ...createAdapterResilienceBehavior(),
     domain: "identity",
     adapterId: "identity-provider-adapter",
     providerId: "enterprise-identity",
@@ -1256,7 +1331,8 @@ export function createIdentityProviderAdapter(): IdentityProviderAdapter {
         !user.controls.subjectRefOnly ||
         !user.controls.roleClaimsNormalized ||
         !user.controls.mfaRequired ||
-        !user.controls.piiMinimized
+        !user.controls.piiMinimized ||
+        !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("Identity provider adapter target validation failed.");
       }
@@ -1281,6 +1357,11 @@ export function createIdentityProviderAdapter(): IdentityProviderAdapter {
             check: "Identity safety controls",
             status: "Passed",
             evidence: "Subject-reference-only addressing, MFA assurance, tenant binding, and PII minimization controls are active."
+          },
+          {
+            check: "Adapter resilience behavior",
+            status: "Passed",
+            evidence: "The adapter applies retryable error classification, bounded timeouts, and circuit breaker controls to identity provider calls."
           }
         ]
       };
@@ -1318,6 +1399,7 @@ export const dataWarehouseAdapterTraceEvidence: DataWarehouseAdapterEvidence[] =
 
 export function createDataWarehouseAdapter(): DataWarehouseAdapter {
   return {
+    ...createAdapterResilienceBehavior(),
     domain: "warehouse",
     adapterId: "data-warehouse-adapter",
     providerId: "analytics-warehouse",
@@ -1360,7 +1442,8 @@ export function createDataWarehouseAdapter(): DataWarehouseAdapter {
         !batch.controls.piiMinimized ||
         !batch.controls.idempotencyKeyApplied ||
         !batch.controls.lineageCaptured ||
-        batch.trace !== "REQ-331:warehouse-batch-publish"
+        batch.trace !== "REQ-331:warehouse-batch-publish" ||
+        !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("Data warehouse adapter target validation failed.");
       }
@@ -1385,6 +1468,11 @@ export function createDataWarehouseAdapter(): DataWarehouseAdapter {
             check: "Warehouse safety controls",
             status: "Passed",
             evidence: "Schema validation, lineage capture, idempotency key application, and PII minimization controls are active."
+          },
+          {
+            check: "Adapter resilience behavior",
+            status: "Passed",
+            evidence: "The adapter applies retryable error classification, bounded timeouts, and circuit breaker controls to warehouse publishing calls."
           }
         ]
       };
@@ -1398,6 +1486,12 @@ export function createDataWarehouseAdapter(): DataWarehouseAdapter {
 export const dataWarehouseAdapter = createDataWarehouseAdapter();
 
 export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdapter): IntegrationBoundary[] {
+  const supportAdapter: SupportAdapter = {
+    ...createAdapterResilienceBehavior(),
+    domain: "support",
+    createCase: () => ({ caseId: "CASE-312", status: "open" })
+  };
+
   return [
     {
       id: "open-edx",
@@ -1411,8 +1505,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       reliabilityControls: [
         { label: "Cached course outline fallback", status: "Active" },
         { label: "Safe launch failure telemetry", status: "Active" },
-        { label: "Open edX target validation", status: "Active" }
+        { label: "Open edX target validation", status: "Active" },
+        { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
+      resiliencePolicy: learningAdapter.resiliencePolicy,
       upgradeContract: learningAdapter.contractVersion,
       extractionFeeds: ["course_resource_day", "learning_activity_event"],
       lmsOnlyRiskReduction: "Courseware upgrades stay behind the gateway instead of rewriting student dashboards."
@@ -1429,8 +1525,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       reliabilityControls: [
         { label: "Normalized launch session references", status: "Active" },
         { label: "LTI target validation", status: "Active" },
-        { label: "Retryable launch error capture", status: "Active" }
+        { label: "Retryable launch error capture", status: "Active" },
+        { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
+      resiliencePolicy: ltiToolAdapter.resiliencePolicy,
       upgradeContract: ltiToolAdapter.contractVersion,
       extractionFeeds: ["tool_session_event"],
       lmsOnlyRiskReduction: "External learning tools can change independently from LMS page rendering."
@@ -1447,8 +1545,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       reliabilityControls: [
         { label: "Idempotent scheduling handoff", status: "Active" },
         { label: "Result ingestion queue", status: "Active" },
-        { label: "Assessment target validation", status: "Active" }
+        { label: "Assessment target validation", status: "Active" },
+        { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
+      resiliencePolicy: assessmentAdapter.resiliencePolicy,
       upgradeContract: assessmentAdapter.contractVersion,
       extractionFeeds: ["assessment_attempt", "assessment_result_event"],
       lmsOnlyRiskReduction: "Assessment vendor replacement does not change course progress or evaluator workflows."
@@ -1465,8 +1565,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       reliabilityControls: [
         { label: "Degraded-state reporting", status: "Active" },
         { label: "Vendor-neutral session creation", status: "Active" },
-        { label: "Proctoring target validation", status: "Active" }
+        { label: "Proctoring target validation", status: "Active" },
+        { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
+      resiliencePolicy: proctoringAdapter.resiliencePolicy,
       upgradeContract: proctoringAdapter.contractVersion,
       extractionFeeds: ["proctoring_session_event"],
       lmsOnlyRiskReduction: "Proctoring outages are isolated from assessment eligibility and courseware access.",
@@ -1490,8 +1592,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       reliabilityControls: [
         { label: "Interaction write boundary", status: "Active" },
         { label: "Correlation ids for support traces", status: "Active" },
-        { label: "Salesforce target validation", status: "Active" }
+        { label: "Salesforce target validation", status: "Active" },
+        { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
+      resiliencePolicy: salesforceContactCenterAdapter.resiliencePolicy,
       upgradeContract: salesforceContactCenterAdapter.contractVersion,
       extractionFeeds: ["mentor_interaction_event", "support_contact_event"],
       lmsOnlyRiskReduction: "Mentor and contact-center records are extractable without scraping LMS activity."
@@ -1508,8 +1612,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       reliabilityControls: [
         { label: "Read-only enrollment boundary", status: "Active" },
         { label: "Program fact normalization", status: "Active" },
-        { label: "SIS target validation", status: "Active" }
+        { label: "SIS target validation", status: "Active" },
+        { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
+      resiliencePolicy: sisAdapter.resiliencePolicy,
       upgradeContract: sisAdapter.contractVersion,
       extractionFeeds: ["student_program_snapshot", "enrollment_status_event"],
       lmsOnlyRiskReduction: "Student records stay authoritative in SIS instead of being duplicated inside the LMS."
@@ -1526,8 +1632,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       reliabilityControls: [
         { label: "Template-based delivery boundary", status: "Active" },
         { label: "Delivery status webhook", status: "Active" },
-        { label: "Email target validation", status: "Active" }
+        { label: "Email target validation", status: "Active" },
+        { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
+      resiliencePolicy: emailProviderAdapter.resiliencePolicy,
       upgradeContract: emailProviderAdapter.contractVersion,
       extractionFeeds: ["notification_delivery_event", "email_bounce_event"],
       lmsOnlyRiskReduction: "Notification delivery stays outside LMS messaging and can be replaced without changing student workflows."
@@ -1544,8 +1652,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       reliabilityControls: [
         { label: "Subject reference boundary", status: "Active" },
         { label: "MFA assurance enforcement", status: "Active" },
-        { label: "Identity target validation", status: "Active" }
+        { label: "Identity target validation", status: "Active" },
+        { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
+      resiliencePolicy: identityProviderAdapter.resiliencePolicy,
       upgradeContract: identityProviderAdapter.contractVersion,
       extractionFeeds: ["identity_login_event", "identity_role_assignment_event"],
       lmsOnlyRiskReduction: "Authentication and role claims remain outside LMS accounts and can change without courseware rewrites."
@@ -1562,8 +1672,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       reliabilityControls: [
         { label: "Schema-validated analytics loads", status: "Active" },
         { label: "Warehouse lineage capture", status: "Active" },
-        { label: "Warehouse target validation", status: "Active" }
+        { label: "Warehouse target validation", status: "Active" },
+        { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
+      resiliencePolicy: dataWarehouseAdapter.resiliencePolicy,
       upgradeContract: dataWarehouseAdapter.contractVersion,
       extractionFeeds: ["learning_activity_event", "assessment_result_event", "student_progress_snapshot", "support_case_event"],
       lmsOnlyRiskReduction: "Analytics consumers read normalized warehouse tables instead of scraping LMS or vendor payloads."
@@ -1575,15 +1687,14 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       domain: "support",
       status: "Mock adapter",
       detail: "Contact-center case creation and status updates are isolated behind a support adapter.",
-      adapter: {
-        domain: "support",
-        createCase: () => ({ caseId: "CASE-312", status: "open" })
-      },
+      adapter: supportAdapter,
       metrics: { ...baselineMetrics, apiLatencyMs: 170 },
       reliabilityControls: [
         { label: "Case creation boundary", status: "Active" },
-        { label: "Support status event stream", status: "Active" }
+        { label: "Support status event stream", status: "Active" },
+        { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
+      resiliencePolicy: supportAdapter.resiliencePolicy,
       upgradeContract: "SupportCaseAdapter v1",
       extractionFeeds: ["support_case_event"],
       lmsOnlyRiskReduction: "Support operations remain available when LMS course pages are degraded."

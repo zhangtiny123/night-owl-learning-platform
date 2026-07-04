@@ -1098,9 +1098,29 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("course_resource_day", evidence["extraction_feeds"])
         self.assertIn("assessment_attempt", evidence["extraction_feeds"])
         self.assertIn("cached_course_outline_fallback", evidence["reliability_controls"])
+        self.assertIn(
+            "retry_timeout_circuit_breaker_and_error_classification",
+            evidence["reliability_controls"],
+        )
+        self.assertEqual(evidence["resilience_policy"]["retry"]["max_attempts"], 3)
+        self.assertGreater(evidence["resilience_policy"]["timeout"]["request_timeout_ms"], 0)
+        self.assertGreater(evidence["resilience_policy"]["circuit_breaker"]["failure_threshold"], 0)
 
         integrations = response.json()["integrations"]
         self.assertTrue(all(integration["reliability_controls"] for integration in integrations))
+        self.assertTrue(
+            all(
+                integration["resilience_policy"]["retry"]["max_attempts"] == 3
+                for integration in integrations
+            )
+        )
+        self.assertTrue(
+            all(
+                "timeout"
+                in integration["resilience_policy"]["error_classification"]["classifications"]
+                for integration in integrations
+            )
+        )
         self.assertTrue(all(integration["upgrade_contract"].endswith("v1") for integration in integrations))
         self.assertTrue(all(integration["extraction_feeds"] for integration in integrations))
         self.assertTrue(all(integration["lms_only_risk_reduction"] for integration in integrations))
@@ -1121,6 +1141,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-329:email-provider-adapter",
                 "REQ-330:identity-provider-adapter",
                 "REQ-331:data-warehouse-adapter",
+                "REQ-332:adapter-resilience-behavior",
             ],
         )
         self.assertTrue(all(item["capability"] for item in trace_evidence))
@@ -1133,6 +1154,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("Email provider", trace_evidence[5]["integration_coverage"])
         self.assertIn("Identity provider", trace_evidence[6]["integration_coverage"])
         self.assertIn("Data warehouse", trace_evidence[7]["integration_coverage"])
+        self.assertIn("circuit_breaker", trace_evidence[8]["integration_coverage"])
 
     def test_admin_integration_catalog_exposes_wgu_open_edx_public_discussion_evidence(self):
         response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})

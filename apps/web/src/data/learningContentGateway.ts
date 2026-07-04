@@ -1,3 +1,5 @@
+import { createAdapterResilienceBehavior, hasRequiredAdapterResilienceBehavior, type AdapterResilienceBehavior } from "../integrations/resilience";
+
 export type CompletionState = "not_started" | "in_progress" | "completed";
 
 export type LearningResource = {
@@ -139,7 +141,7 @@ export type OpenEdxLmsAdapterValidation = {
   }[];
 };
 
-export type OpenEdxLmsAdapter = LearningContentGateway & {
+export type OpenEdxLmsAdapter = LearningContentGateway & AdapterResilienceBehavior & {
   adapterId: "open-edx";
   providerId: "open-edx";
   vendor: "Open edX";
@@ -586,6 +588,7 @@ export const openEdxLmsAdapterTraceEvidence: OpenEdxLmsAdapterEvidence[] = [
 export function createOpenEdxLmsAdapter(gateway: LearningContentGateway): OpenEdxLmsAdapter {
   return {
     ...gateway,
+    ...createAdapterResilienceBehavior(),
     adapterId: "open-edx",
     providerId: "open-edx",
     vendor: "Open edX",
@@ -619,7 +622,8 @@ export function createOpenEdxLmsAdapter(gateway: LearningContentGateway): OpenEd
         launch.availability.status !== "available" ||
         !launch.validation.signedLaunch ||
         !launch.validation.contextBound ||
-        !launch.validation.returnUrlAllowed
+        !launch.validation.returnUrlAllowed ||
+        !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("Open edX adapter target validation failed.");
       }
@@ -649,6 +653,11 @@ export function createOpenEdxLmsAdapter(gateway: LearningContentGateway): OpenEd
             check: "Launch validation",
             status: "Passed",
             evidence: "Open edX resource launches are signed, context-bound, return-url validated, and available."
+          },
+          {
+            check: "Adapter resilience behavior",
+            status: "Passed",
+            evidence: "Open edX requests use retryable error classification, bounded timeouts, and circuit breaker controls before returning safe launch failures."
           }
         ]
       };

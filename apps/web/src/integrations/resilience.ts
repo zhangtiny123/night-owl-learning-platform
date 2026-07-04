@@ -1,0 +1,119 @@
+export type AdapterErrorClassification =
+  | "transient"
+  | "timeout"
+  | "rate_limited"
+  | "vendor_unavailable"
+  | "authentication"
+  | "validation"
+  | "permanent";
+
+export type AdapterFailureSignal = {
+  statusCode?: number;
+  reason: string;
+  timedOut?: boolean;
+};
+
+export type AdapterResiliencePolicy = {
+  retry: {
+    maxAttempts: number;
+    backoffMs: [number, number, number];
+    retryableClassifications: AdapterErrorClassification[];
+  };
+  timeout: {
+    requestTimeoutMs: number;
+  };
+  circuitBreaker: {
+    failureThreshold: number;
+    resetAfterMs: number;
+    halfOpenProbeCount: number;
+  };
+  errorClassification: {
+    safeFailureMode: string;
+    classifications: AdapterErrorClassification[];
+  };
+};
+
+export type AdapterResilienceBehavior = {
+  resiliencePolicy: AdapterResiliencePolicy;
+  classifyError: (failure: AdapterFailureSignal) => AdapterErrorClassification;
+};
+
+export const adapterResiliencePolicy: AdapterResiliencePolicy = {
+  retry: {
+    maxAttempts: 3,
+    backoffMs: [250, 750, 1500],
+    retryableClassifications: ["transient", "timeout", "rate_limited", "vendor_unavailable"]
+  },
+  timeout: {
+    requestTimeoutMs: 5000
+  },
+  circuitBreaker: {
+    failureThreshold: 5,
+    resetAfterMs: 30000,
+    halfOpenProbeCount: 1
+  },
+  errorClassification: {
+    safeFailureMode: "return_safe_failure_reference_without_secrets_or_pii",
+    classifications: [
+      "transient",
+      "timeout",
+      "rate_limited",
+      "vendor_unavailable",
+      "authentication",
+      "validation",
+      "permanent"
+    ]
+  }
+};
+
+export function classifyAdapterError(failure: AdapterFailureSignal): AdapterErrorClassification {
+  if (failure.timedOut) return "timeout";
+  if (failure.statusCode === 429) return "rate_limited";
+  if (failure.statusCode === 401 || failure.statusCode === 403) return "authentication";
+  if (failure.statusCode === 408 || failure.statusCode === 504) return "timeout";
+  if (failure.statusCode && failure.statusCode >= 500) return "vendor_unavailable";
+  if (failure.statusCode && failure.statusCode >= 400) return "validation";
+  if (/timeout/i.test(failure.reason)) return "timeout";
+  if (/rate limit|throttle/i.test(failure.reason)) return "rate_limited";
+  if (/unavailable|overloaded/i.test(failure.reason)) return "vendor_unavailable";
+  if (/validation|invalid/i.test(failure.reason)) return "validation";
+  return "transient";
+}
+
+export function createAdapterResilienceBehavior(): AdapterResilienceBehavior {
+  return {
+    resiliencePolicy: {
+      ...adapterResiliencePolicy,
+      retry: { ...adapterResiliencePolicy.retry, backoffMs: [...adapterResiliencePolicy.retry.backoffMs] },
+      timeout: { ...adapterResiliencePolicy.timeout },
+      circuitBreaker: { ...adapterResiliencePolicy.circuitBreaker },
+      errorClassification: {
+        ...adapterResiliencePolicy.errorClassification,
+        classifications: [...adapterResiliencePolicy.errorClassification.classifications]
+      }
+    },
+    classifyError: classifyAdapterError
+  };
+}
+
+export function hasRequiredAdapterResilienceBehavior(adapter: AdapterResilienceBehavior): boolean {
+  const policy = adapter.resiliencePolicy;
+  const timeoutClassification = adapter.classifyError({
+    statusCode: 504,
+    reason: "Gateway timeout",
+    timedOut: true
+  });
+  const vendorClassification = adapter.classifyError({ statusCode: 503, reason: "Vendor unavailable" });
+
+  return (
+    policy.retry.maxAttempts > 1 &&
+    policy.retry.retryableClassifications.includes("timeout") &&
+    policy.retry.retryableClassifications.includes("vendor_unavailable") &&
+    policy.timeout.requestTimeoutMs > 0 &&
+    policy.circuitBreaker.failureThreshold > 0 &&
+    policy.circuitBreaker.resetAfterMs > 0 &&
+    policy.errorClassification.classifications.includes("validation") &&
+    timeoutClassification === "timeout" &&
+    vendorClassification === "vendor_unavailable"
+  );
+}
