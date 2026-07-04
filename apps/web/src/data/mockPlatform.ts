@@ -7990,6 +7990,69 @@ export const integrationHealthTraceEvidence = [
   }
 ];
 
+export type SsoProtocol = "OIDC" | "SAML";
+
+export type SsoIdentityProviderConfig = {
+  id: string;
+  provider: string;
+  protocol: SsoProtocol;
+  status: "Active" | "Standby";
+  targetValidation: "Passed";
+  loginBinding: string;
+  subjectMapping: string;
+  roleClaimMapping: string;
+  mfaAssurance: string;
+  logoutMode: string;
+  trace: "REQ-349:oidc-sso" | "REQ-349:saml-sso";
+};
+
+export const ssoIdentityProviderConfigs: SsoIdentityProviderConfig[] = [
+  {
+    id: "sso-wgu-oidc",
+    provider: "WGU Identity Platform",
+    protocol: "OIDC",
+    status: "Active",
+    targetValidation: "Passed",
+    loginBinding: "Authorization code flow with PKCE",
+    subjectMapping: "sub claim mapped to subject reference",
+    roleClaimMapping: "roles claim normalized to platform roles",
+    mfaAssurance: "acr claim requires phishing-resistant MFA",
+    logoutMode: "Front-channel logout callback",
+    trace: "REQ-349:oidc-sso"
+  },
+  {
+    id: "sso-legacy-saml",
+    provider: "Institution SAML Federation",
+    protocol: "SAML",
+    status: "Standby",
+    targetValidation: "Passed",
+    loginBinding: "SP-initiated SAML 2.0 redirect binding",
+    subjectMapping: "NameID mapped to subject reference",
+    roleClaimMapping: "eduPersonEntitlement normalized to platform roles",
+    mfaAssurance: "AuthnContextClassRef requires MFA context",
+    logoutMode: "Single logout service callback",
+    trace: "REQ-349:saml-sso"
+  }
+];
+
+export const ssoTraceEvidence = [
+  {
+    capability: "OIDC single sign-on",
+    evidence: "The active identity provider configuration uses OIDC authorization code flow with PKCE, normalized subject and role claims, MFA assurance, and target validation before login handoff.",
+    trace: "REQ-349:oidc-sso"
+  },
+  {
+    capability: "SAML single sign-on fallback",
+    evidence: "A standby SAML 2.0 federation configuration preserves enterprise SSO compatibility with subject mapping, role claim normalization, MFA context, and target validation.",
+    trace: "REQ-349:saml-sso"
+  },
+  {
+    capability: "SSO target validation",
+    evidence: "Every configured SSO provider must pass protocol, claim, role, MFA, and logout target validation before it is exposed in the admin access workflow.",
+    trace: "REQ-349:target-validation"
+  }
+];
+
 export const integrationRequirementTraceEvidence = [
   {
     capability: "Vendor adapter catalog",
@@ -8038,6 +8101,12 @@ export const integrationRequirementTraceEvidence = [
     integrationCoverage: ["Identity provider", "identity resolution", "role claims", "MFA assurance", "target validation"],
     evidence: "The identity integration uses a validated IdentityProviderAdapter v1 contract with subject-reference-only identity resolution, normalized role claims, MFA assurance, and REQ-330 trace evidence.",
     trace: "REQ-330:identity-provider-adapter"
+  },
+  {
+    capability: "OIDC/SAML SSO",
+    integrationCoverage: ["OIDC", "SAML", "single sign-on", "claim mapping", "MFA assurance", "target validation"],
+    evidence: "The identity integration exposes configured OIDC and SAML SSO providers with validated login bindings, subject mappings, role claims, MFA assurance, and logout callbacks.",
+    trace: "REQ-349:oidc-saml-sso"
   },
   {
     capability: "Data warehouse adapter",

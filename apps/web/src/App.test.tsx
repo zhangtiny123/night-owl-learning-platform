@@ -257,6 +257,8 @@ import {
   studentSupportShortcutTraceEvidence,
   studentVisibleMentorNoteTraceEvidence,
   studentJourneyObservability,
+  ssoIdentityProviderConfigs,
+  ssoTraceEvidence,
   supportCases,
   supportRequestContextTraceEvidence,
   technicalSupportTraceEvidence,
@@ -4883,6 +4885,41 @@ describe("App", () => {
     expect(adminConsole.getAllByText("REQ-203:operational-observability").length).toBeGreaterThan(0);
   });
 
+  it("uses OIDC and SAML SSO for REQ-349", async () => {
+    expect(ssoIdentityProviderConfigs.map((provider) => provider.protocol)).toEqual(["OIDC", "SAML"]);
+    expect(ssoIdentityProviderConfigs.map((provider) => provider.trace)).toEqual([
+      "REQ-349:oidc-sso",
+      "REQ-349:saml-sso"
+    ]);
+    expect(ssoIdentityProviderConfigs.every((provider) => provider.targetValidation === "Passed")).toBe(true);
+    expect(ssoIdentityProviderConfigs.every((provider) =>
+      provider.loginBinding.length > 0 &&
+      provider.subjectMapping.length > 0 &&
+      provider.roleClaimMapping.length > 0 &&
+      provider.mfaAssurance.length > 0 &&
+      provider.logoutMode.length > 0
+    )).toBe(true);
+    expect(ssoTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-349:oidc-sso",
+      "REQ-349:saml-sso",
+      "REQ-349:target-validation"
+    ]);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+
+    const sso = within(await screen.findByRole("region", { name: /REQ-349 OIDC and SAML SSO/i }));
+    expect(sso.getByRole("heading", { name: /OIDC and SAML SSO/i })).toBeInTheDocument();
+    expect(sso.getAllByText("Target validation passed").length).toBeGreaterThanOrEqual(1);
+    expect(sso.getByRole("article", { name: /OIDC SSO provider/i })).toHaveTextContent("Authorization code flow with PKCE");
+    expect(sso.getByRole("article", { name: /SAML SSO provider/i })).toHaveTextContent("SP-initiated SAML 2.0 redirect binding");
+    expect(sso.getByText("roles claim normalized to platform roles")).toBeInTheDocument();
+    expect(sso.getByText("eduPersonEntitlement normalized to platform roles")).toBeInTheDocument();
+    expect(sso.getAllByText("REQ-349:oidc-sso").length).toBeGreaterThanOrEqual(1);
+    expect(sso.getAllByText("REQ-349:saml-sso").length).toBeGreaterThanOrEqual(1);
+    expect(sso.getByText("REQ-349:target-validation")).toBeInTheDocument();
+  });
+
   it("allows admins to view audit logs for REQ-208", async () => {
     expect(adminAuditLogTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-208:admin-audit-log-view",
@@ -7681,11 +7718,12 @@ describe("App", () => {
       "REQ-328:salesforce-contact-center-adapter",
       "REQ-329:email-provider-adapter",
       "REQ-330:identity-provider-adapter",
+      "REQ-349:oidc-saml-sso",
       "REQ-331:data-warehouse-adapter"
     ]);
     expect(integrationRequirementTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(integrationRequirementTraceEvidence.flatMap((item) => item.integrationCoverage)).toEqual(
-      expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "Email provider", "Identity provider", "Data warehouse", "support", "safe failure references"])
+      expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "Email provider", "Identity provider", "OIDC", "SAML", "Data warehouse", "support", "safe failure references"])
     );
     expect(integrationHealth.map((integration) => integration.upgradeContract)).toEqual(
       expect.arrayContaining([
@@ -7711,6 +7749,7 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-328:salesforce-contact-center-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-329:email-provider-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-330:identity-provider-adapter/)).toBeInTheDocument();
+    expect(integrations.getByText(/REQ-349:oidc-saml-sso/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-331:data-warehouse-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/vendor-neutral integration catalog/i)).toBeInTheDocument();
   });

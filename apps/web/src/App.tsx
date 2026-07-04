@@ -338,6 +338,8 @@ import {
   studentVisibleMentorNoteTraceEvidence,
   studentJourneyObservability,
   studentSupportTeams,
+  ssoIdentityProviderConfigs,
+  ssoTraceEvidence,
   supportCases,
   supportKnowledgeResults,
   supportRequestContextTraceEvidence,
@@ -10575,6 +10577,66 @@ function AdminWorkspace({
       <AdminDataResyncPanel dataResyncRequests={dataResyncRequests} onRequestDataResync={onRequestDataResync} />
       <AdminAuditCompliancePanel adminChangeLog={adminChangeLog} events={auditEvents} />
       <AdminAuditLogPanel adminChangeLog={adminChangeLog} events={auditEvents} />
+      <Panel aria-label="REQ-349 OIDC and SAML SSO">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">Identity access</p>
+            <h2 className="text-xl font-bold">OIDC and SAML SSO</h2>
+            <p className="text-sm text-muted-foreground">
+              Staff and learner sessions start from validated enterprise SSO providers before platform roles are applied.
+            </p>
+          </div>
+          <Badge tone="success">Target validation passed</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          {ssoIdentityProviderConfigs.map((provider) => (
+            <article className="rounded-md border border-border p-4" key={provider.id} aria-label={`${provider.protocol} SSO provider`}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{provider.protocol} single sign-on</p>
+                  <h3 className="mt-1 font-bold">{provider.provider}</h3>
+                </div>
+                <Badge tone={statusTone(provider.status)}>{provider.status}</Badge>
+              </div>
+              <dl className="mt-4 grid gap-2 text-sm">
+                <div>
+                  <dt className="font-semibold">Login binding</dt>
+                  <dd className="text-muted-foreground">{provider.loginBinding}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Subject mapping</dt>
+                  <dd className="text-muted-foreground">{provider.subjectMapping}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Role claims</dt>
+                  <dd className="text-muted-foreground">{provider.roleClaimMapping}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">MFA assurance</dt>
+                  <dd className="text-muted-foreground">{provider.mfaAssurance}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Logout</dt>
+                  <dd className="text-muted-foreground">{provider.logoutMode}</dd>
+                </div>
+              </dl>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Badge tone="success">Target validation {provider.targetValidation.toLowerCase()}</Badge>
+                <Badge tone="info">{provider.trace}</Badge>
+              </div>
+            </article>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-349 SSO trace evidence">
+          {ssoTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
+          ))}
+        </div>
+      </Panel>
       <Panel>
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
