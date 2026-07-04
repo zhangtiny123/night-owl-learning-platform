@@ -67,6 +67,21 @@ test("support workspace exposes REQ-283 accessibility support evidence", async (
   await expect(accessibilitySupport).toContainText("REQ-283:accessibility-support-target-validation");
 });
 
+test("support workspace exposes REQ-284 library resources evidence", async ({ page }) => {
+  await page.goto("/support");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const libraryResources = page.getByRole("region", { name: /REQ-284 library resources/i });
+  await expect(libraryResources).toBeVisible();
+  await expect(libraryResources).toContainText("Research help and databases");
+  await expect(libraryResources).toContainText("Citation and writing resources");
+  await expect(libraryResources).toContainText("Target validation passed");
+  await expect(libraryResources).toContainText("REQ-284:library-resource-routing");
+  await expect(libraryResources).toContainText("REQ-284:library-resource-target-validation");
+});
+
 test("student dashboard exposes inclusive navigation and reduced-motion controls", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

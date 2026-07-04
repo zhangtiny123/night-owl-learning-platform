@@ -1563,6 +1563,16 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(accessibilitySupport).toContainText("Accessible materials request carries resource title, provider, barrier type");
   await expect(accessibilitySupport).toContainText("REQ-283:accessibility-support-routing");
   await expect(accessibilitySupport).toContainText("REQ-283:accessibility-support-target-validation");
+  const libraryResources = page.getByRole("region", { name: /REQ-284 library resources/i });
+  await expect(libraryResources).toBeVisible();
+  await expect(libraryResources).toContainText("Library resources");
+  await expect(libraryResources).toContainText("Research help and databases");
+  await expect(libraryResources).toContainText("Citation and writing resources");
+  await expect(libraryResources).toContainText("Target validation passed");
+  await expect(libraryResources).toContainText("Library request includes course, research topic, source type");
+  await expect(libraryResources).toContainText("Citation support request carries assignment context, citation style");
+  await expect(libraryResources).toContainText("REQ-284:library-resource-routing");
+  await expect(libraryResources).toContainText("REQ-284:library-resource-target-validation");
   await expect(page.getByRole("heading", { name: "Student support teams", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Student success support", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Technical learning support", exact: true })).toBeVisible();

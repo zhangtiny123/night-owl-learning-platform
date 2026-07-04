@@ -3854,6 +3854,59 @@ export const accessibilitySupportTraceEvidence = [
   }
 ];
 
+export type LibraryResourceWorkflow = {
+  id: string;
+  label: string;
+  supportScope: string;
+  intakeRoute: string;
+  targetValidation: "Passed";
+  requiredContext: string[];
+  escalationPath: string;
+  serviceLevel: string;
+  studentFacingAction: string;
+  trace: "REQ-284:library-resource-routing" | "REQ-284:library-resource-target-validation";
+};
+
+export const libraryResourceWorkflows: LibraryResourceWorkflow[] = [
+  {
+    id: "library-resource-research",
+    label: "Research help and databases",
+    supportScope: "Library database access, research-topic scoping, scholarly-source discovery, and course-aligned study-resource routing.",
+    intakeRoute: "Library request includes course, research topic, source type, access status, and due-date context.",
+    targetValidation: "Passed",
+    requiredContext: ["Course", "Research topic", "Source type", "Access status"],
+    escalationPath: "Library services coordinates database access issues with technical learning support and routes academic-source questions to research help.",
+    serviceLevel: "One business day; same business day for assessment-linked research blockers.",
+    studentFacingAction: "Open library help",
+    trace: "REQ-284:library-resource-routing"
+  },
+  {
+    id: "library-resource-citation",
+    label: "Citation and writing resources",
+    supportScope: "Citation guidance, source evaluation, academic-integrity-safe writing resources, and library workshop recommendations.",
+    intakeRoute: "Citation support request carries assignment context, citation style, source list status, and requested guidance type.",
+    targetValidation: "Passed",
+    requiredContext: ["Assignment context", "Citation style", "Source list status", "Guidance type"],
+    escalationPath: "Library services routes writing-process questions to student services while keeping assessment content and evaluator feedback outside the request.",
+    serviceLevel: "One business day for standard requests; four business hours when tied to an open revision window.",
+    studentFacingAction: "Get citation support",
+    trace: "REQ-284:library-resource-target-validation"
+  }
+];
+
+export const libraryResourceTraceEvidence = [
+  {
+    capability: "Library resource routing",
+    evidence: "Support workspace exposes library routes for database access, research help, scholarly-source discovery, citation guidance, source evaluation, and study-resource referrals.",
+    trace: "REQ-284:library-resource-routing"
+  },
+  {
+    capability: "Library resource target validation",
+    evidence: "Each library/resource workflow carries target validation evidence before handoff so support receives course, topic, source, access, assignment, citation, and guidance context without assessment-sensitive details.",
+    trace: "REQ-284:library-resource-target-validation"
+  }
+];
+
 export const studentFeedbackTraceEvidence = [
   {
     capability: "Student feedback availability",

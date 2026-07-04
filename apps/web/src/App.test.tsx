@@ -180,6 +180,8 @@ import {
   assessmentCompetencyMapTraceEvidence,
   learningUnitCompetencyMaps,
   learningUnitCompetencyMapTraceEvidence,
+  libraryResourceTraceEvidence,
+  libraryResourceWorkflows,
   manualAccessibilityTestingRequirements,
   mentorActionAuditLog,
   mentorActionAuditLogTraceEvidence,
@@ -3472,6 +3474,24 @@ describe("App", () => {
     expect(accessibilitySupport.getByText(/accessible materials request carries resource title, provider, barrier type/i)).toBeInTheDocument();
     expect(accessibilitySupport.getAllByText("REQ-283:accessibility-support-routing")).toHaveLength(2);
     expect(accessibilitySupport.getAllByText("REQ-283:accessibility-support-target-validation")).toHaveLength(2);
+    expect(libraryResourceWorkflows.map((workflow) => workflow.trace)).toEqual([
+      "REQ-284:library-resource-routing",
+      "REQ-284:library-resource-target-validation"
+    ]);
+    expect(libraryResourceWorkflows.every((workflow) => workflow.targetValidation === "Passed")).toBe(true);
+    expect(libraryResourceTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-284:library-resource-routing",
+      "REQ-284:library-resource-target-validation"
+    ]);
+    const libraryResources = within(screen.getByRole("region", { name: /REQ-284 library resources/i }));
+    expect(libraryResources.getByRole("heading", { name: /^library resources$/i })).toBeInTheDocument();
+    expect(libraryResources.getByText(/research help and databases/i)).toBeInTheDocument();
+    expect(libraryResources.getByText(/citation and writing resources/i)).toBeInTheDocument();
+    expect(libraryResources.getAllByText(/target validation passed/i)).toHaveLength(2);
+    expect(libraryResources.getByText(/library request includes course, research topic, source type/i)).toBeInTheDocument();
+    expect(libraryResources.getByText(/citation support request carries assignment context, citation style/i)).toBeInTheDocument();
+    expect(libraryResources.getAllByText("REQ-284:library-resource-routing")).toHaveLength(2);
+    expect(libraryResources.getAllByText("REQ-284:library-resource-target-validation")).toHaveLength(2);
     expect(screen.getByRole("heading", { name: /assessment operations teams/i })).toBeInTheDocument();
     expect(screen.getByText(/assessment operations scheduling/i)).toBeInTheDocument();
     expect(screen.getByText(/eligibility checks/i)).toBeInTheDocument();
@@ -4775,6 +4795,37 @@ describe("App", () => {
       "REQ-282:technical-support-target-validation"
     ]);
     expect(technicalSupportTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+  });
+
+  it("defines library resource routes with target validation for REQ-284", () => {
+    expect(libraryResourceWorkflows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          label: "Research help and databases",
+          targetValidation: "Passed",
+          requiredContext: expect.arrayContaining(["Course", "Research topic", "Source type", "Access status"]),
+          trace: "REQ-284:library-resource-routing"
+        }),
+        expect.objectContaining({
+          label: "Citation and writing resources",
+          targetValidation: "Passed",
+          requiredContext: expect.arrayContaining(["Assignment context", "Citation style", "Source list status", "Guidance type"]),
+          trace: "REQ-284:library-resource-target-validation"
+        })
+      ])
+    );
+    expect(libraryResourceWorkflows.every((workflow) =>
+      workflow.supportScope.length > 0 &&
+      workflow.intakeRoute.length > 0 &&
+      workflow.escalationPath.length > 0 &&
+      workflow.serviceLevel.length > 0 &&
+      workflow.targetValidation === "Passed"
+    )).toBe(true);
+    expect(libraryResourceTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-284:library-resource-routing",
+      "REQ-284:library-resource-target-validation"
+    ]);
+    expect(libraryResourceTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
   });
 
   it("renders the dedicated Assessment Center screen and traces REQ-085", async () => {
