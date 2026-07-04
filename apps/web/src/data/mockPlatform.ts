@@ -584,6 +584,7 @@ export type AssessmentPolicyRequestOption = {
   permitted: boolean;
   policyBasis: string;
   actionLabel: string;
+  targetRequestId?: string;
   unavailableReason?: string;
 };
 
@@ -652,6 +653,24 @@ export type AssessmentAppealRequestValidationResult = {
   auditEvent: string | null;
   validationErrors: string[];
   trace: "REQ-273:appeal-request";
+};
+
+export type AssessmentPolicyFlowStartValidationResult = {
+  id: string;
+  policyRequestId: string;
+  targetRequestId: string | null;
+  course: string;
+  requestType: AssessmentPolicyRequestType | "Unknown";
+  action: "assessment.policy_flow_started";
+  actor: "student:Avery";
+  targetValidation: "Passed" | "Blocked";
+  status: "Started" | "Blocked";
+  confirmation: string;
+  auditEvent: string | null;
+  validationErrors: string[];
+  downstreamAction: "assessment.retake_requested" | "assessment.appeal_requested" | null;
+  downstreamTrace: "REQ-272:retake-request" | "REQ-273:appeal-request" | null;
+  trace: "REQ-278:policy-flow-start";
 };
 
 export type AssessmentPolicyRuleDecision = {
@@ -4398,7 +4417,8 @@ export const assessmentPolicyRequestOptions: AssessmentPolicyRequestOption[] = [
     resultState: "Not Passed",
     permitted: true,
     policyBasis: "Retake policy permits a new objective assessment attempt after coaching plan acknowledgement.",
-    actionLabel: "Request retake"
+    actionLabel: "Start retake flow",
+    targetRequestId: "retake-request-linux-oa"
   },
   {
     id: "policy-appeal-cloud-pa",
@@ -4408,7 +4428,8 @@ export const assessmentPolicyRequestOptions: AssessmentPolicyRequestOption[] = [
     resultState: "Revision Needed",
     permitted: true,
     policyBasis: "Appeal policy permits review because evaluator feedback was issued within the active appeal window.",
-    actionLabel: "Request appeal"
+    actionLabel: "Start appeal flow",
+    targetRequestId: "appeal-request-cloud-pa"
   },
   {
     id: "policy-appeal-security-pa",
@@ -4419,6 +4440,7 @@ export const assessmentPolicyRequestOptions: AssessmentPolicyRequestOption[] = [
     permitted: false,
     policyBasis: "Appeal requests are unavailable after the policy window closes.",
     actionLabel: "Appeal unavailable",
+    targetRequestId: "appeal-request-security-pa",
     unavailableReason: "Policy window closed"
   }
 ];
@@ -4433,6 +4455,19 @@ export const assessmentPolicyRequestTraceEvidence = [
     capability: "Policy-permitted appeal request",
     evidence: "Assessment Center exposes an appeal request action only when assessment policy permits appeal review for the current result state and appeal window.",
     trace: "REQ-093:policy-permitted-appeal"
+  }
+];
+
+export const assessmentPolicyFlowStartTraceEvidence = [
+  {
+    capability: "Permitted retake flow start",
+    evidence: "Assessment Center starts the validated retake request flow from a policy-permitted student action and records target validation, downstream request action, and audit-event intent before changing request state.",
+    trace: "REQ-278:policy-retake-flow-start"
+  },
+  {
+    capability: "Permitted appeal flow start",
+    evidence: "Assessment Center starts the validated appeal request flow from a policy-permitted student action and blocks unavailable policy options before independent review routing.",
+    trace: "REQ-278:policy-appeal-flow-start"
   }
 ];
 
@@ -4590,6 +4625,61 @@ export function requestAssessmentAppeal(requestId: string): AssessmentAppealRequ
     auditEvent: targetValidation === "Passed" ? "assessment.appeal_requested" : null,
     validationErrors,
     trace: "REQ-273:appeal-request"
+  };
+}
+
+export function startAssessmentPolicyFlow(policyRequestId: string): AssessmentPolicyFlowStartValidationResult {
+  const policyRequest = assessmentPolicyRequestOptions.find((item) => item.id === policyRequestId);
+  const missingPolicyRequest = policyRequest ? null : "Target policy request option was not found.";
+  const unavailablePolicyRequest = policyRequest && !policyRequest.permitted ? "Assessment policy does not permit this flow for the current result state." : null;
+  const missingTargetRequest = policyRequest && !policyRequest.targetRequestId ? "Policy request option is missing a target request flow." : null;
+
+  if (missingPolicyRequest || unavailablePolicyRequest || missingTargetRequest || !policyRequest?.targetRequestId) {
+    const validationErrors = [missingPolicyRequest, unavailablePolicyRequest, missingTargetRequest].filter(
+      (error): error is string => error !== null
+    );
+
+    return {
+      id: `assessment-policy-flow-start-${policyRequestId}`,
+      policyRequestId,
+      targetRequestId: policyRequest?.targetRequestId ?? null,
+      course: policyRequest?.course ?? "Unknown assessment",
+      requestType: policyRequest?.requestType ?? "Unknown",
+      action: "assessment.policy_flow_started",
+      actor: "student:Avery",
+      targetValidation: "Blocked",
+      status: "Blocked",
+      confirmation: "Policy flow was blocked before request state changed.",
+      auditEvent: null,
+      validationErrors,
+      downstreamAction: null,
+      downstreamTrace: null,
+      trace: "REQ-278:policy-flow-start"
+    };
+  }
+
+  const downstreamResult = policyRequest.requestType === "Retake"
+    ? requestAssessmentRetake(policyRequest.targetRequestId)
+    : requestAssessmentAppeal(policyRequest.targetRequestId);
+
+  return {
+    id: `assessment-policy-flow-start-${policyRequestId}`,
+    policyRequestId,
+    targetRequestId: policyRequest.targetRequestId,
+    course: policyRequest.course,
+    requestType: policyRequest.requestType,
+    action: "assessment.policy_flow_started",
+    actor: "student:Avery",
+    targetValidation: downstreamResult.targetValidation,
+    status: downstreamResult.targetValidation === "Passed" ? "Started" : "Blocked",
+    confirmation: downstreamResult.targetValidation === "Passed"
+      ? `${policyRequest.requestType} flow started from policy-permitted action.`
+      : `${policyRequest.requestType} flow blocked by downstream target validation.`,
+    auditEvent: downstreamResult.targetValidation === "Passed" ? "assessment.policy_flow_started" : null,
+    validationErrors: downstreamResult.validationErrors,
+    downstreamAction: downstreamResult.action,
+    downstreamTrace: downstreamResult.trace,
+    trace: "REQ-278:policy-flow-start"
   };
 }
 

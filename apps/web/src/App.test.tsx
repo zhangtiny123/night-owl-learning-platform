@@ -49,6 +49,7 @@ import {
   assessmentResultStateTraceEvidence,
   assessmentNotificationSecurityTraceEvidence,
   assessmentPolicyRequestOptions,
+  assessmentPolicyFlowStartTraceEvidence,
   assessmentPolicyRequestTraceEvidence,
   assessmentPolicyConfigurationTraceEvidence,
   assessmentPolicyRuleConfigs,
@@ -212,6 +213,7 @@ import {
   searchResourceDiscoveryTraceEvidence,
   searchTelemetryTraceEvidence,
   scheduleAssessmentAction,
+  startAssessmentPolicyFlow,
   requestAssessmentRetake,
   objectiveAssessmentSchedulingEligibilityChecks,
   objectiveAssessmentSchedulingEligibilityTraceEvidence,
@@ -4940,11 +4942,52 @@ describe("App", () => {
       ["Appeal", true],
       ["Appeal", false]
     ]);
+    expect(assessmentPolicyRequestOptions.map((item) => [item.id, item.targetRequestId])).toEqual([
+      ["policy-retake-linux-oa", "retake-request-linux-oa"],
+      ["policy-appeal-cloud-pa", "appeal-request-cloud-pa"],
+      ["policy-appeal-security-pa", "appeal-request-security-pa"]
+    ]);
     expect(assessmentPolicyRequestTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-093:policy-permitted-retake",
       "REQ-093:policy-permitted-appeal"
     ]);
     expect(assessmentPolicyRequestTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(startAssessmentPolicyFlow("policy-retake-linux-oa")).toEqual(
+      expect.objectContaining({
+        action: "assessment.policy_flow_started",
+        auditEvent: "assessment.policy_flow_started",
+        downstreamAction: "assessment.retake_requested",
+        downstreamTrace: "REQ-272:retake-request",
+        status: "Started",
+        targetRequestId: "retake-request-linux-oa",
+        targetValidation: "Passed",
+        trace: "REQ-278:policy-flow-start"
+      })
+    );
+    expect(startAssessmentPolicyFlow("policy-appeal-cloud-pa")).toEqual(
+      expect.objectContaining({
+        auditEvent: "assessment.policy_flow_started",
+        downstreamAction: "assessment.appeal_requested",
+        downstreamTrace: "REQ-273:appeal-request",
+        status: "Started",
+        targetRequestId: "appeal-request-cloud-pa",
+        targetValidation: "Passed"
+      })
+    );
+    expect(startAssessmentPolicyFlow("policy-appeal-security-pa")).toEqual(
+      expect.objectContaining({
+        auditEvent: null,
+        downstreamAction: null,
+        status: "Blocked",
+        targetValidation: "Blocked",
+        validationErrors: ["Assessment policy does not permit this flow for the current result state."]
+      })
+    );
+    expect(assessmentPolicyFlowStartTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-278:policy-retake-flow-start",
+      "REQ-278:policy-appeal-flow-start"
+    ]);
+    expect(assessmentPolicyFlowStartTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentRetakeRequests.map((item) => [item.resultState, item.missingEvidence.length])).toEqual([
       ["Not Passed", 0],
       ["Not Passed", 3]
@@ -5292,20 +5335,27 @@ describe("App", () => {
     expect(policyRequests.getByRole("heading", { name: /retake and appeal requests/i })).toBeInTheDocument();
     expect(policyRequests.getByText(/retake policy permits a new objective assessment attempt/i)).toBeInTheDocument();
     expect(policyRequests.getByText(/appeal policy permits review/i)).toBeInTheDocument();
-    fireEvent.click(policyRequests.getByRole("button", { name: /^request retake$/i }));
-    expect(policyRequests.getByRole("button", { name: /retake requested/i })).toBeDisabled();
-    fireEvent.click(policyRequests.getByRole("button", { name: /^request appeal$/i }));
-    expect(policyRequests.getByRole("button", { name: /appeal requested/i })).toBeDisabled();
+    fireEvent.click(policyRequests.getByRole("button", { name: /^start retake flow$/i }));
+    expect(policyRequests.getByText(/start flow target validation passed/i)).toBeInTheDocument();
+    expect(policyRequests.getByText(/Retake flow started from policy-permitted action/i)).toBeInTheDocument();
+    expect(policyRequests.getByText(/assessment\.policy_flow_started; downstream action: assessment\.retake_requested; audit event: assessment\.policy_flow_started/i)).toBeInTheDocument();
+    expect(policyRequests.getByRole("button", { name: /retake flow started/i })).toBeDisabled();
+    fireEvent.click(policyRequests.getByRole("button", { name: /^start appeal flow$/i }));
+    expect(policyRequests.getByText(/Appeal flow started from policy-permitted action/i)).toBeInTheDocument();
+    expect(policyRequests.getByText(/assessment\.policy_flow_started; downstream action: assessment\.appeal_requested; audit event: assessment\.policy_flow_started/i)).toBeInTheDocument();
+    expect(policyRequests.getByRole("button", { name: /appeal flow started/i })).toBeDisabled();
     expect(policyRequests.getByRole("button", { name: /appeal unavailable/i })).toBeDisabled();
     expect(policyRequests.getByText(/policy window closed/i)).toBeInTheDocument();
+    expect(policyRequests.getAllByText("REQ-278:policy-flow-start").length).toBeGreaterThan(0);
     expect(center.getByText("REQ-093:policy-permitted-retake")).toBeInTheDocument();
     expect(center.getByText("REQ-093:policy-permitted-appeal")).toBeInTheDocument();
+    expect(center.getByText("REQ-278:policy-retake-flow-start")).toBeInTheDocument();
+    expect(center.getByText("REQ-278:policy-appeal-flow-start")).toBeInTheDocument();
     const retakeRequest = within(center.getByRole("region", { name: /REQ-272 retake request/i }));
     expect(retakeRequest.getByRole("heading", { name: /^retake request$/i })).toBeInTheDocument();
     expect(retakeRequest.getByText(/result state, attempt limit, and readiness evidence/i)).toBeInTheDocument();
     expect(retakeRequest.getByText(/retake policy allows the student to request the next objective assessment attempt/i)).toBeInTheDocument();
     expect(retakeRequest.getByText(/retake policy blocks the request until remediation/i)).toBeInTheDocument();
-    fireEvent.click(retakeRequest.getAllByRole("button", { name: /^request retake$/i })[0]);
     expect(retakeRequest.getByText(/target validation passed/i)).toBeInTheDocument();
     expect(retakeRequest.getByText(/Retake request submitted for assessment operations review/i)).toBeInTheDocument();
     expect(retakeRequest.getByText(/assessment\.retake_requested; audit event: assessment\.retake_requested/i)).toBeInTheDocument();
@@ -5321,7 +5371,6 @@ describe("App", () => {
     expect(appealRequest.getByText(/appealable result state, active policy window, and required appeal evidence/i)).toBeInTheDocument();
     expect(appealRequest.getByText(/appeal policy allows a request while the active appeal window is open/i)).toBeInTheDocument();
     expect(appealRequest.getByText(/appeal policy blocks the request after the appeal window closes/i)).toBeInTheDocument();
-    fireEvent.click(appealRequest.getAllByRole("button", { name: /^request appeal$/i })[0]);
     expect(appealRequest.getByText(/target validation passed/i)).toBeInTheDocument();
     expect(appealRequest.getByText(/Appeal request submitted for independent review routing/i)).toBeInTheDocument();
     expect(appealRequest.getByText(/assessment\.appeal_requested; audit event: assessment\.appeal_requested/i)).toBeInTheDocument();

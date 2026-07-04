@@ -99,6 +99,7 @@ import {
   assessmentOperationsTeams,
   assessmentAttempts,
   assessmentPolicyRequestOptions,
+  assessmentPolicyFlowStartTraceEvidence,
   assessmentReadinessRecords,
   assessmentReadinessTraceEvidence,
   assessmentPolicyRequestTraceEvidence,
@@ -294,6 +295,7 @@ import {
   scheduleAssessmentAction,
   requestAssessmentAppeal,
   requestAssessmentRetake,
+  startAssessmentPolicyFlow,
   submissionVersionTraceEvidence,
   staffAuthorizationScopes,
   student,
@@ -10990,6 +10992,7 @@ function AssessmentCenter({
   const [schedulingActionResults, setSchedulingActionResults] = useState<ReturnType<typeof scheduleAssessmentAction>[]>([]);
   const [launchedObjectiveAssessmentIds, setLaunchedObjectiveAssessmentIds] = useState<string[]>([]);
   const [requestedPolicyActionIds, setRequestedPolicyActionIds] = useState<string[]>([]);
+  const [policyFlowStartResults, setPolicyFlowStartResults] = useState<ReturnType<typeof startAssessmentPolicyFlow>[]>([]);
   const [requestedRetakeRequestIds, setRequestedRetakeRequestIds] = useState<string[]>([]);
   const [retakeRequestResults, setRetakeRequestResults] = useState<ReturnType<typeof requestAssessmentRetake>[]>([]);
   const [requestedAppealRequestIds, setRequestedAppealRequestIds] = useState<string[]>([]);
@@ -11040,7 +11043,36 @@ function AssessmentCenter({
     }
   }, [visibleAssessments]);
   const handleRequestPolicyAction = useCallback((requestId: string) => {
+    const result = startAssessmentPolicyFlow(requestId);
+    setPolicyFlowStartResults((currentResults) => [
+      result,
+      ...currentResults.filter((item) => item.policyRequestId !== requestId)
+    ]);
+
+    if (result.targetValidation !== "Passed" || !result.targetRequestId) {
+      return;
+    }
+
+    const targetRequestId = result.targetRequestId;
     setRequestedPolicyActionIds((currentIds) => currentIds.includes(requestId) ? currentIds : [...currentIds, requestId]);
+
+    if (result.requestType === "Retake") {
+      const retakeResult = requestAssessmentRetake(targetRequestId);
+      setRetakeRequestResults((currentResults) => [
+        retakeResult,
+        ...currentResults.filter((item) => item.requestId !== targetRequestId)
+      ]);
+      setRequestedRetakeRequestIds((currentIds) => currentIds.includes(targetRequestId) ? currentIds : [...currentIds, targetRequestId]);
+    }
+
+    if (result.requestType === "Appeal") {
+      const appealResult = requestAssessmentAppeal(targetRequestId);
+      setAppealRequestResults((currentResults) => [
+        appealResult,
+        ...currentResults.filter((item) => item.requestId !== targetRequestId)
+      ]);
+      setRequestedAppealRequestIds((currentIds) => currentIds.includes(targetRequestId) ? currentIds : [...currentIds, targetRequestId]);
+    }
   }, []);
   const handleRequestAssessmentRetake = useCallback((requestId: string) => {
     const result = requestAssessmentRetake(requestId);
@@ -11779,6 +11811,7 @@ function AssessmentCenter({
               key={request.id}
               onRequest={handleRequestPolicyAction}
               request={request}
+              result={policyFlowStartResults.find((item) => item.policyRequestId === request.id)}
             />
           ))}
         </div>
@@ -11943,6 +11976,7 @@ function AssessmentCenter({
             ...revisionResubmissionTraceEvidence,
             ...submissionVersionTraceEvidence,
             ...assessmentPolicyRequestTraceEvidence,
+            ...assessmentPolicyFlowStartTraceEvidence,
             ...assessmentRetakeRequestTraceEvidence,
             ...assessmentAppealRequestTraceEvidence,
             ...assessmentPolicyRuleTraceEvidence,
@@ -12139,14 +12173,17 @@ function ObjectiveAssessmentWorkflowStepCard({
 function AssessmentPolicyRequestCard({
   isRequested,
   onRequest,
-  request
+  request,
+  result
 }: {
   isRequested: boolean;
   onRequest: (requestId: string) => void;
   request: (typeof assessmentPolicyRequestOptions)[number];
+  result?: ReturnType<typeof startAssessmentPolicyFlow>;
 }) {
   const disabled = !request.permitted || isRequested;
-  const actionText = isRequested ? `${request.requestType} requested` : request.actionLabel;
+  const hasBlockingResult = result?.targetValidation === "Blocked";
+  const actionText = isRequested ? `${request.requestType} flow started` : hasBlockingResult ? `${request.requestType} flow blocked` : request.actionLabel;
 
   return (
     <article className="rounded-md bg-muted/60 p-3" aria-labelledby={`${request.id}-heading`}>
@@ -12175,6 +12212,22 @@ function AssessmentPolicyRequestCard({
           </div>
         ) : null}
       </dl>
+      {result ? (
+        <div className="mt-3 rounded-md border border-border bg-card p-3 text-sm" aria-label={`${request.id} start flow target validation`}>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+            <p className="font-semibold">Start flow target validation {result.targetValidation.toLowerCase()}</p>
+            <Badge tone={result.targetValidation === "Passed" ? "success" : "warning"}>{result.status}</Badge>
+          </div>
+          <p className="mt-2 text-muted-foreground">{result.confirmation}</p>
+          {result.validationErrors.length > 0 ? (
+            <p className="mt-2 text-muted-foreground">{result.validationErrors.join(" ")}</p>
+          ) : null}
+          <p className="mt-2 text-xs text-muted-foreground">
+            {result.action}; downstream action: {result.downstreamAction ?? "not started"}; audit event: {result.auditEvent ?? "not recorded"}
+          </p>
+          <Badge className="mt-2" tone="info">{result.trace}</Badge>
+        </div>
+      ) : null}
       <Button
         className="mt-3 w-full"
         disabled={disabled}
