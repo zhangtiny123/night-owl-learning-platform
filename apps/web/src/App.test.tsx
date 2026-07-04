@@ -42,6 +42,8 @@ import {
   assessmentPolicyRuleConfigs,
   assessmentPolicyRuleDecisions,
   assessmentPolicyRuleTraceEvidence,
+  assessmentReadinessRecords,
+  assessmentReadinessTraceEvidence,
   assessmentOutcomeSignalCatalog,
   assessmentOutcomeSignalTraceEvidence,
   assessmentResultDeliveryTraceEvidence,
@@ -4456,6 +4458,21 @@ describe("App", () => {
       "REQ-191:restricted-assessment-content-excluded"
     ]);
     expect(restrictedAssessmentContentTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentReadinessRecords.map((item) => [item.course, item.readinessState])).toEqual([
+      ["Linux Foundations", "Ready"],
+      ["Cloud Architecture", "Pending evidence"],
+      ["Managing Cloud Security", "Blocked"]
+    ]);
+    expect(assessmentReadinessRecords.every((item) =>
+      item.requiredEvidence.length > 0 &&
+      item.studentAction.length > 0 &&
+      item.systemDecision.length > 0 &&
+      item.trace === "REQ-258:assessment-readiness"
+    )).toBe(true);
+    expect(assessmentReadinessTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-258:assessment-readiness"
+    ]);
+    expect(assessmentReadinessTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(notificationDeliveryStatusTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-185:delivery-status-failure-reason"
     ]);
@@ -4677,6 +4694,15 @@ describe("App", () => {
     expect(center.queryByText(/answer key/i)).not.toBeInTheDocument();
     expect(center.getAllByText("Linux Foundations").length).toBeGreaterThan(0);
     expect(center.getByText(/Pre-assessment completed/)).toBeInTheDocument();
+    const readiness = within(center.getByRole("region", { name: /REQ-258 assessment readiness/i }));
+    expect(readiness.getByRole("heading", { name: /^assessment readiness$/i })).toBeInTheDocument();
+    expect(readiness.getByText("Linux Foundations")).toBeInTheDocument();
+    expect(readiness.getByText("Assessment readiness passed; scheduling is enabled.")).toBeInTheDocument();
+    expect(readiness.getByText("Cloud Architecture")).toBeInTheDocument();
+    expect(readiness.getAllByText("Rubric criteria coverage confirmation").length).toBeGreaterThan(0);
+    expect(readiness.getByText("Managing Cloud Security")).toBeInTheDocument();
+    expect(readiness.getByText(/Assessment readiness blocked by missing prerequisite evidence/i)).toBeInTheDocument();
+    expect(readiness.getAllByText("REQ-258:assessment-readiness").length).toBeGreaterThan(0);
     const scheduling = within(center.getByRole("region", { name: /REQ-089 objective assessment scheduling/i }));
     expect(scheduling.getByRole("heading", { name: /objective assessment scheduling/i })).toBeInTheDocument();
     expect(scheduling.getAllByText("SecureExam Assessment Vendor").length).toBeGreaterThan(0);

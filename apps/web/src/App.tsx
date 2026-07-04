@@ -90,6 +90,8 @@ import {
   assessmentOperationsTeams,
   assessmentAttempts,
   assessmentPolicyRequestOptions,
+  assessmentReadinessRecords,
+  assessmentReadinessTraceEvidence,
   assessmentPolicyRequestTraceEvidence,
   assessmentPolicyConfigurationTraceEvidence,
   assessmentPolicyRuleConfigs,
@@ -10812,6 +10814,59 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-258 assessment readiness">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Assessment readiness</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Readiness combines validated evidence, missing gates, and the next student action before assessment work proceeds.
+            </p>
+          </div>
+          <Badge tone="info">REQ-258</Badge>
+        </div>
+        <div className="mt-3 grid gap-3">
+          {assessmentReadinessRecords.map((record) => (
+            <article className="rounded-md bg-muted/60 p-3" key={record.id} aria-label={`${record.course} readiness`}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h4 className="font-semibold">{record.course}</h4>
+                  <p className="mt-1 text-sm text-muted-foreground">{record.assessmentType} assessment readiness</p>
+                </div>
+                <Badge tone={record.readinessState === "Ready" ? "success" : record.readinessState === "Blocked" ? "danger" : "warning"}>
+                  {record.readinessState}
+                </Badge>
+              </div>
+              <dl className="mt-3 grid gap-2 text-sm md:grid-cols-2">
+                <div>
+                  <dt className="font-semibold">Required evidence</dt>
+                  <dd className="text-muted-foreground">{record.requiredEvidence.join("; ")}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Validated evidence</dt>
+                  <dd className="text-muted-foreground">
+                    {record.validatedEvidence.length > 0 ? record.validatedEvidence.join("; ") : "None yet"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Missing evidence</dt>
+                  <dd className="text-muted-foreground">
+                    {record.missingEvidence.length > 0 ? record.missingEvidence.join("; ") : "None"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Student action</dt>
+                  <dd className="text-muted-foreground">{record.studentAction}</dd>
+                </div>
+                <div className="md:col-span-2">
+                  <dt className="font-semibold">System decision</dt>
+                  <dd className="text-muted-foreground">{record.systemDecision}</dd>
+                </div>
+              </dl>
+              <Badge className="mt-3" tone="info">{record.trace}</Badge>
+            </article>
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-089 objective assessment scheduling">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -11132,6 +11187,7 @@ function AssessmentCenter({
             ...assessmentOutcomeSignalTraceEvidence,
             ...restrictedAssessmentContentTraceEvidence,
             ...assessmentEligibilityTraceEvidence,
+            ...assessmentReadinessTraceEvidence,
             ...assessmentSchedulingTraceEvidence,
             ...studentConfirmationNotificationTraceEvidence,
             ...objectiveAssessmentSchedulingEligibilityTraceEvidence,

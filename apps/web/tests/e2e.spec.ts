@@ -899,6 +899,18 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(outcomeSignals).toContainText("REQ-124:official-result-readiness-distinction");
   await expect(center).toContainText("Linux Foundations");
   await expect(center).toContainText("Pre-assessment completed");
+  const readiness = center.getByRole("region", { name: /REQ-258 assessment readiness/i });
+  await expect(readiness).toContainText("Assessment readiness");
+  await expect(readiness).toContainText("Linux Foundations");
+  await expect(readiness).toContainText("Ready");
+  await expect(readiness).toContainText("Assessment readiness passed; scheduling is enabled.");
+  await expect(readiness).toContainText("Cloud Architecture");
+  await expect(readiness).toContainText("Pending evidence");
+  await expect(readiness).toContainText("Rubric criteria coverage confirmation");
+  await expect(readiness).toContainText("Managing Cloud Security");
+  await expect(readiness).toContainText("Blocked");
+  await expect(readiness).toContainText("Assessment readiness blocked by missing prerequisite evidence");
+  await expect(readiness.getByText("REQ-258:assessment-readiness", { exact: true }).first()).toBeVisible();
   const scheduling = center.getByRole("region", { name: /REQ-089 objective assessment scheduling/i });
   await expect(scheduling).toContainText("SecureExam Assessment Vendor");
   await expect(scheduling).toContainText("Night Owl Proctoring");
@@ -990,6 +1002,7 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-091:assessment-result-states");
   await expect(center).toContainText("REQ-088:eligibility-status");
   await expect(center).toContainText("REQ-088:missing-prerequisites");
+  await expect(center).toContainText("REQ-258:assessment-readiness");
   await expect(center).toContainText("REQ-089:objective-assessment-scheduling");
   await expect(center).toContainText("REQ-089:vendor-proctoring-handoff");
   await expect(center).toContainText("REQ-101:student-confirmation-notification");

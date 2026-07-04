@@ -487,6 +487,20 @@ export type AssessmentRecord = {
   schedulingWorkflow?: AssessmentSchedulingWorkflow;
 };
 
+export type AssessmentReadinessRecord = {
+  id: string;
+  assessmentId: string;
+  course: string;
+  assessmentType: AssessmentType;
+  readinessState: "Ready" | "Pending evidence" | "Blocked";
+  requiredEvidence: string[];
+  validatedEvidence: string[];
+  missingEvidence: string[];
+  studentAction: string;
+  systemDecision: string;
+  trace: "REQ-258:assessment-readiness";
+};
+
 export type AssessmentContentRestriction = "displayable" | "restricted_assessment_content";
 
 export type AssessmentSourceRecord = AssessmentRecord & {
@@ -2892,6 +2906,56 @@ export function excludeRestrictedAssessmentContent(records: AssessmentSourceReco
 }
 
 export const assessments = excludeRestrictedAssessmentContent(assessmentSourceRecords);
+
+export const assessmentReadinessRecords: AssessmentReadinessRecord[] = [
+  {
+    id: "readiness-linux-objective",
+    assessmentId: "oa-linux",
+    course: "Linux Foundations",
+    assessmentType: "Objective",
+    readinessState: "Ready",
+    requiredEvidence: ["Active enrollment", "Pre-assessment completion", "No missing prerequisites"],
+    validatedEvidence: ["Active enrollment", "Pre-assessment completion", "No missing prerequisites"],
+    missingEvidence: [],
+    studentAction: "Schedule the integrated vendor and proctoring appointment.",
+    systemDecision: "Assessment readiness passed; scheduling is enabled.",
+    trace: "REQ-258:assessment-readiness"
+  },
+  {
+    id: "readiness-cloud-performance",
+    assessmentId: "pa-cloud",
+    course: "Cloud Architecture",
+    assessmentType: "Performance",
+    readinessState: "Pending evidence",
+    requiredEvidence: ["Required artifact package", "Rubric criteria coverage", "Evaluator queue assignment"],
+    validatedEvidence: ["Required artifact package", "Evaluator queue assignment"],
+    missingEvidence: ["Rubric criteria coverage confirmation"],
+    studentAction: "Review evaluator feedback and confirm rubric coverage before final result posting.",
+    systemDecision: "Assessment readiness remains pending until rubric coverage is confirmed.",
+    trace: "REQ-258:assessment-readiness"
+  },
+  {
+    id: "readiness-security-performance",
+    assessmentId: "pa-security",
+    course: "Managing Cloud Security",
+    assessmentType: "Performance",
+    readinessState: "Blocked",
+    requiredEvidence: ["Linux Foundations prerequisite evidence", "Mentor blocker clearance"],
+    validatedEvidence: [],
+    missingEvidence: ["Linux Foundations prerequisite evidence", "Mentor blocker clearance"],
+    studentAction: "Resolve prerequisite evidence and mentor blocker clearance before assessment work proceeds.",
+    systemDecision: "Assessment readiness blocked by missing prerequisite evidence.",
+    trace: "REQ-258:assessment-readiness"
+  }
+];
+
+export const assessmentReadinessTraceEvidence = [
+  {
+    capability: "Assessment readiness",
+    evidence: "Assessment Center consolidates objective, performance, and blocked assessment readiness with required evidence, validated evidence, missing evidence, system decision, and next student action.",
+    trace: "REQ-258:assessment-readiness"
+  }
+];
 
 export type CurrentAcademicStatusSummary = {
   headline: "Watch";
