@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
+from .artifact_storage import build_encrypted_artifact_storage_records
 from .fields import EncryptedJSONField, EncryptedTextField
 
 
@@ -609,6 +610,7 @@ class SubmissionVersion(TimestampedModel):
     source_system = models.CharField(max_length=80)
     correlation_id = models.CharField(max_length=120)
     artifact_refs = EncryptedJSONField(default=list, blank=True)
+    artifact_storage = EncryptedJSONField(default=list, blank=True)
     result_ref = models.CharField(max_length=160, blank=True)
     result_state = models.CharField(max_length=40, blank=True)
     trace = models.CharField(max_length=80, default="REQ-117:submission-version-history")
@@ -653,6 +655,11 @@ class SubmissionVersion(TimestampedModel):
             source_system=source_system,
             correlation_id=correlation_id,
             artifact_refs=artifact_refs or [],
+            artifact_storage=build_encrypted_artifact_storage_records(
+                artifact_refs=artifact_refs or [],
+                source_system=source_system,
+                correlation_id=correlation_id,
+            ),
             result_ref=result_ref,
             result_state=result_state,
         )

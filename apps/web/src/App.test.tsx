@@ -167,6 +167,7 @@ import {
   integrationRequirementTraceEvidence,
   integrationHealthTraceEvidence,
   encryptedDataAtRestTraceEvidence,
+  encryptedObjectStorageTraceEvidence,
   encryptedTransportTraceEvidence,
   instructorAssignedStudents,
   instructorAssignedStudentsTraceEvidence,
@@ -8042,6 +8043,24 @@ describe("App", () => {
     expect(atRestEvidence.getByText("REQ-364:authenticated-field-encryption")).toBeInTheDocument();
     expect(atRestEvidence.getByText("REQ-364:target-validation")).toBeInTheDocument();
     expect(atRestEvidence.getByText(/Sensitive persisted workflow records are encrypted before database writes/i)).toBeInTheDocument();
+  });
+
+  it("traces encrypted object storage controls for REQ-365", async () => {
+    expect(encryptedObjectStorageTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-365:encrypted-object-storage",
+      "REQ-365:target-validation"
+    ]);
+    expect(encryptedObjectStorageTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(encryptedObjectStorageTraceEvidence.map((item) => item.evidence).join(" ")).toMatch(/object-storage records/i);
+    expect(encryptedObjectStorageTraceEvidence.map((item) => item.evidence).join(" ")).toMatch(/KMS key reference/i);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    const objectStorageEvidence = within(await screen.findByRole("region", { name: /REQ-365 encrypted object storage trace evidence/i }));
+    expect(objectStorageEvidence.getByText("REQ-365:encrypted-object-storage")).toBeInTheDocument();
+    expect(objectStorageEvidence.getByText("REQ-365:target-validation")).toBeInTheDocument();
+    expect(objectStorageEvidence.getByText(/Uploaded assessment artifacts are placed in encrypted object storage/i)).toBeInTheDocument();
   });
 
   it("propagates workflow correlation IDs for distributed tracing in REQ-340", async () => {

@@ -232,6 +232,7 @@ import {
   evaluatorWorkbenchTraceEvidence,
   exceptionalCompetencyReviews,
   encryptedDataAtRestTraceEvidence,
+  encryptedObjectStorageTraceEvidence,
   encryptedTransportTraceEvidence,
   eligibilityStatusTraceEvidence,
   facultyEvidenceDetails,
@@ -14288,6 +14289,21 @@ function PlatformHealth() {
         </p>
         <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
           {encryptedDataAtRestTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-365 encrypted object storage trace evidence">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Encrypted object storage trace evidence</h3>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Uploaded assessment artifacts are placed in encrypted object storage and tracked with encrypted storage metadata.
+        </p>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-2">
+          {encryptedObjectStorageTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>

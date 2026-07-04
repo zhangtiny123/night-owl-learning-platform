@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+import uuid
 from copy import deepcopy
 from datetime import datetime, timedelta
 
@@ -2440,6 +2441,33 @@ class CurriculumDomainObjectTests(TestCase):
             submission_response.json()["submission_version"]["trace"],
             "REQ-117:submission-version-history",
         )
+        artifact_storage = submission_response.json()["submission_version"]["artifact_storage"]
+        self.assertEqual(len(artifact_storage), 1)
+        self.assertEqual(artifact_storage[0]["artifact_ref"], "assessment-artifacts/d338/design.pdf")
+        self.assertTrue(
+            artifact_storage[0]["object_uri"].startswith(
+                "s3://night-owl-encrypted-artifacts/assessment-artifacts/night-owl-api/req-336-submission/"
+            )
+        )
+        self.assertEqual(artifact_storage[0]["encryption_mode"], "server_side")
+        self.assertEqual(artifact_storage[0]["encryption_algorithm"], "aws:kms")
+        self.assertEqual(
+            artifact_storage[0]["kms_key_ref"],
+            "alias/night-owl-artifact-storage",
+        )
+        self.assertEqual(artifact_storage[0]["trace"], "REQ-365:encrypted-object-storage")
+        self.assertIn(
+            "REQ-365:encrypted-object-storage",
+            [item["trace"] for item in submission_response.json()["trace_evidence"]],
+        )
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "select artifact_storage from api_submissionversion where correlation_id = %s",
+                ["req-336-submission"],
+            )
+            (raw_artifact_storage,) = cursor.fetchone()
+        self.assertTrue(is_encrypted_value(raw_artifact_storage))
+        self.assertNotIn("assessment-artifacts/d338/design.pdf", raw_artifact_storage)
         self.assertTrue(
             AuditEvent.objects.filter(
                 action="assessment.submission_created",
@@ -4303,6 +4331,13 @@ class AssessmentResultIngestionTests(TestCase):
             response.json()["submission_version"]["artifact_refs"],
             ["architecture-diagram.pdf"],
         )
+        artifact_storage = response.json()["submission_version"]["artifact_storage"]
+        self.assertEqual(len(artifact_storage), 1)
+        self.assertEqual(artifact_storage[0]["artifact_ref"], "architecture-diagram.pdf")
+        self.assertTrue(artifact_storage[0]["object_uri"].startswith("s3://night-owl-encrypted-artifacts/"))
+        self.assertEqual(artifact_storage[0]["encryption_mode"], "server_side")
+        self.assertEqual(artifact_storage[0]["encryption_algorithm"], "aws:kms")
+        self.assertEqual(artifact_storage[0]["trace"], "REQ-365:encrypted-object-storage")
         self.assertEqual(
             response.json()["submission_version"]["trace"],
             "REQ-117:submission-version-history",

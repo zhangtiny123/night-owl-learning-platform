@@ -9,6 +9,7 @@ from django.conf import settings
 from django.utils import timezone
 from rest_framework import serializers
 
+from .artifact_storage import build_encrypted_artifact_storage_records
 from .models import (
     Assessment,
     AssessmentAttempt,
@@ -636,6 +637,7 @@ class SubmissionVersionSerializer(serializers.ModelSerializer):
             "source_system",
             "correlation_id",
             "artifact_refs",
+            "artifact_storage",
             "result_ref",
             "result_state",
             "trace",
@@ -687,6 +689,11 @@ class CoreAssessmentSubmissionSerializer(serializers.Serializer):
             source_system=validated_data["source_system"],
             correlation_id=validated_data["correlation_id"],
             artifact_refs=validated_data["artifact_refs"],
+            artifact_storage=build_encrypted_artifact_storage_records(
+                artifact_refs=validated_data["artifact_refs"],
+                source_system=validated_data["source_system"],
+                correlation_id=validated_data["correlation_id"],
+            ),
         )
         attempt.state = AssessmentAttemptState.SUBMITTED
         attempt.save(update_fields=["state", "updated_at"])

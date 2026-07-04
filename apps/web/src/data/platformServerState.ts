@@ -450,6 +450,12 @@ function createArtifactSecurityRecord(submissionId: string, artifactName: string
       algorithm: "AES-256-GCM envelope encryption",
       keyScope: "per-artifact data key"
     },
+    objectStorage: {
+      bucket: "night-owl-encrypted-artifacts",
+      encryptionMode: "server-side",
+      keyRef: "alias/night-owl-artifact-storage",
+      trace: "REQ-365:encrypted-object-storage"
+    },
     signedAccess: {
       url: `/api/artifacts/${submissionId}/${safeName}?access=signed`,
       expiresAt: "2026-07-02T16:04:00Z"
