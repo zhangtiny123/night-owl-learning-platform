@@ -59,6 +59,14 @@ class AssessmentAttemptState(models.TextChoices):
     EXPIRED = "expired", "Expired"
 
 
+class AssessmentType(models.TextChoices):
+    OBJECTIVE = "Objective", "Objective"
+    PERFORMANCE = "Performance", "Performance"
+    PRE_ASSESSMENT = "Pre-assessment", "Pre-assessment"
+    CERTIFICATION = "Certification", "Certification"
+    EXTERNAL = "External", "External"
+
+
 class StudentProfile(TimestampedModel):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     program = models.ForeignKey(
@@ -224,7 +232,7 @@ class DegreePlanHistoryEntry(models.Model):
 class Assessment(TimestampedModel):
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="assessments")
     title = models.CharField(max_length=180)
-    assessment_type = models.CharField(max_length=60)
+    assessment_type = models.CharField(max_length=60, choices=AssessmentType.choices)
     competencies = models.ManyToManyField(Competency, related_name="assessments", blank=True)
 
 

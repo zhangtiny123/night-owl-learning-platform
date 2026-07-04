@@ -13,6 +13,7 @@ from .models import (
     AssessmentAttempt,
     AssessmentAttemptState,
     AssessmentRubricDimension,
+    AssessmentType,
     AuditEvent,
     Competency,
     CompetencyState,
@@ -29,6 +30,21 @@ from .models import (
     SubmissionIntegrityConcern,
     SubmissionVersion,
 )
+
+
+REQ_302_ASSESSMENT_TYPE_TRACE = "REQ-302:supported-assessment-types"
+
+
+def supported_assessment_type_catalog() -> list[dict[str, str]]:
+    return [
+        {
+            "value": assessment_type.value,
+            "label": assessment_type.label,
+            "slug": assessment_type.value.lower().replace("-", "").replace(" ", "_"),
+            "trace": REQ_302_ASSESSMENT_TYPE_TRACE,
+        }
+        for assessment_type in AssessmentType
+    ]
 
 
 class ProgramSerializer(serializers.ModelSerializer):
@@ -107,16 +123,33 @@ class AssessmentSerializer(serializers.ModelSerializer):
     course = CourseSerializer()
     competencies = serializers.StringRelatedField(many=True)
     rubric_dimensions = serializers.SerializerMethodField()
+    assessment_type_trace = serializers.SerializerMethodField()
+    supported_assessment_types = serializers.SerializerMethodField()
 
     class Meta:
         model = Assessment
-        fields = ["id", "course", "title", "assessment_type", "competencies", "rubric_dimensions"]
+        fields = [
+            "id",
+            "course",
+            "title",
+            "assessment_type",
+            "assessment_type_trace",
+            "supported_assessment_types",
+            "competencies",
+            "rubric_dimensions",
+        ]
 
     def get_rubric_dimensions(self, assessment: Assessment) -> list[dict[str, object]]:
         return AssessmentRubricDimensionSerializer(
             assessment.rubric_dimensions.all(),
             many=True,
         ).data
+
+    def get_assessment_type_trace(self, assessment: Assessment) -> str:
+        return REQ_302_ASSESSMENT_TYPE_TRACE
+
+    def get_supported_assessment_types(self, assessment: Assessment) -> list[dict[str, str]]:
+        return supported_assessment_type_catalog()
 
 
 class AssessmentRubricDimensionSerializer(serializers.ModelSerializer):

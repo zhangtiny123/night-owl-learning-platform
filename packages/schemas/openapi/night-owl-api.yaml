@@ -152,9 +152,11 @@ paths:
         - mobile
         - staff
         - integrations
+      x-requirement-trace:
+        - REQ-302
       responses:
         "200":
-          description: Assessment list
+          description: Assessment list with supported objective, performance, pre-assessment, certification, and external assessment type metadata and REQ-302 trace evidence
   /integrations/assessment-results:
     post:
       summary: Ingest assessment result from a vendor or internal scoring system

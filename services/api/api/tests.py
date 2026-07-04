@@ -15,6 +15,7 @@ from .models import (
     AssessmentAttempt,
     AssessmentAttemptState,
     AssessmentRubricDimension,
+    AssessmentType,
     AuditEvent,
     Competency,
     CompetencyState,
@@ -1007,6 +1008,59 @@ class CurriculumDomainObjectTests(TestCase):
         self.assertEqual(
             sorted(assessment["title"] for assessment in payload["assessments"]),
             ["Architecture design task", "Resilience objective check"],
+        )
+
+    def test_service_supports_required_assessment_types(self):
+        self.assertEqual(
+            {assessment_type.value for assessment_type in AssessmentType},
+            {
+                "Objective",
+                "Performance",
+                "Pre-assessment",
+                "Certification",
+                "External",
+            },
+        )
+
+        for assessment_type in AssessmentType:
+            assessment = Assessment(
+                course=self.course,
+                title=f"{assessment_type.label} assessment",
+                assessment_type=assessment_type,
+            )
+            assessment.full_clean()
+
+    def test_assessment_api_exposes_supported_assessment_type_trace_evidence(self):
+        response = self.client.get(reverse("assessments"))
+
+        self.assertEqual(response.status_code, 200)
+        assessment_payload = next(
+            assessment
+            for assessment in response.json()
+            if assessment["title"] == "Architecture design task"
+        )
+        self.assertEqual(
+            assessment_payload["assessment_type_trace"],
+            "REQ-302:supported-assessment-types",
+        )
+        self.assertEqual(
+            {
+                assessment_type["slug"]: assessment_type["label"]
+                for assessment_type in assessment_payload["supported_assessment_types"]
+            },
+            {
+                "objective": "Objective",
+                "performance": "Performance",
+                "pre_assessment": "Pre-assessment",
+                "certification": "Certification",
+                "external": "External",
+            },
+        )
+        self.assertTrue(
+            all(
+                assessment_type["trace"] == "REQ-302:supported-assessment-types"
+                for assessment_type in assessment_payload["supported_assessment_types"]
+            )
         )
 
     def test_admin_can_map_assessment_and_rubric_dimensions_to_competencies(self):
