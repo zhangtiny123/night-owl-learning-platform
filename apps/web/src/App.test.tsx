@@ -52,6 +52,8 @@ import {
   assessmentPolicyRuleConfigs,
   assessmentPolicyRuleDecisions,
   assessmentPolicyRuleTraceEvidence,
+  assessmentPrerequisiteChecklist,
+  assessmentPrerequisiteTraceEvidence,
   assessmentReadinessRecords,
   assessmentReadinessTraceEvidence,
   assessmentRetakeRequests,
@@ -407,6 +409,34 @@ describe("App", () => {
     expect(readiness.getByLabelText("Managing Cloud Security readiness")).toHaveTextContent("Blocked");
     expect(readiness.getAllByText("REQ-263:student-assessment-readiness-visibility").length).toBeGreaterThanOrEqual(3);
     expect(readiness.getByText("Student assessment readiness visibility")).toBeInTheDocument();
+  });
+
+  it("explains what must happen before assessment for REQ-275", () => {
+    expect(assessmentPrerequisiteChecklist.map((item) => [item.course, item.targetValidation, item.trace])).toEqual([
+      ["Linux Foundations", "Passed", "REQ-275:before-assessment-understanding"],
+      ["Cloud Architecture", "Blocked", "REQ-275:before-assessment-understanding"],
+      ["Managing Cloud Security", "Blocked", "REQ-275:before-assessment-understanding"]
+    ]);
+    expect(assessmentPrerequisiteChecklist.every((item) =>
+      item.beforeAssessment.length > 0 &&
+      item.studentExplanation.length > 0 &&
+      item.nextStep.length > 0
+    )).toBe(true);
+    expect(assessmentPrerequisiteTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-275:before-assessment-understanding"
+    ]);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("link", { name: /assessments/i }));
+    const checklist = within(screen.getByRole("region", { name: /REQ-275 before assessment checklist/i }));
+    expect(checklist.getByRole("heading", { name: "Before assessment checklist" })).toBeInTheDocument();
+    expect(checklist.getByText(/understand what must happen before each assessment/i)).toBeInTheDocument();
+    expect(checklist.getByLabelText("Linux Foundations before assessment checklist")).toHaveTextContent("Nothing else before assessment");
+    expect(checklist.getByLabelText("Cloud Architecture before assessment checklist")).toHaveTextContent("Confirm rubric criteria coverage");
+    expect(checklist.getByLabelText("Managing Cloud Security before assessment checklist")).toHaveTextContent("Provide Linux Foundations prerequisite evidence");
+    expect(checklist.getByText("Before-assessment prerequisite checklist")).toBeInTheDocument();
+    expect(checklist.getAllByText("REQ-275:before-assessment-understanding").length).toBeGreaterThanOrEqual(4);
   });
 
   it("renders coaching reports for student assessment feedback", async () => {
@@ -4840,6 +4870,21 @@ describe("App", () => {
       "REQ-263:student-assessment-readiness-visibility"
     ]);
     expect(assessmentReadinessTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentPrerequisiteChecklist.map((item) => [item.course, item.targetValidation])).toEqual([
+      ["Linux Foundations", "Passed"],
+      ["Cloud Architecture", "Blocked"],
+      ["Managing Cloud Security", "Blocked"]
+    ]);
+    expect(assessmentPrerequisiteChecklist.every((item) =>
+      item.beforeAssessment.length > 0 &&
+      item.completedBeforeAssessment.every((step) => item.beforeAssessment.includes(step)) &&
+      item.remainingBeforeAssessment.every((step) => item.beforeAssessment.includes(step)) &&
+      item.trace === "REQ-275:before-assessment-understanding"
+    )).toBe(true);
+    expect(assessmentPrerequisiteTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-275:before-assessment-understanding"
+    ]);
+    expect(assessmentPrerequisiteTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(notificationDeliveryStatusTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-185:delivery-status-failure-reason"
     ]);

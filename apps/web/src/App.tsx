@@ -111,6 +111,8 @@ import {
   notificationDeliveryStatusTraceEvidence,
   assessmentOutcomeSignalCatalog,
   assessmentOutcomeSignalTraceEvidence,
+  assessmentPrerequisiteChecklist,
+  assessmentPrerequisiteTraceEvidence,
   assessmentRetakeRequests,
   assessmentRetakeRequestTraceEvidence,
   assessmentResultStateCatalog,
@@ -11380,6 +11382,65 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-275 before assessment checklist">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Before assessment checklist</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Understand what must happen before each assessment can be scheduled, submitted, or completed.
+            </p>
+          </div>
+          <Badge tone="info">REQ-275</Badge>
+        </div>
+        <div className="mt-3 grid gap-3">
+          {assessmentPrerequisiteChecklist.map((item) => (
+            <article className="rounded-md bg-muted/60 p-3" key={item.id} aria-label={`${item.course} before assessment checklist`}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h4 className="font-semibold">{item.course}</h4>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.assessmentType} assessment</p>
+                </div>
+                <Badge tone={item.targetValidation === "Passed" ? "success" : "warning"}>
+                  Target validation {item.targetValidation.toLowerCase()}
+                </Badge>
+              </div>
+              <p className="mt-3 text-sm text-muted-foreground">{item.studentExplanation}</p>
+              <dl className="mt-3 grid gap-2 text-sm md:grid-cols-3">
+                <div>
+                  <dt className="font-semibold">Must happen before assessment</dt>
+                  <dd className="text-muted-foreground">{item.beforeAssessment.join("; ")}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Already complete</dt>
+                  <dd className="text-muted-foreground">
+                    {item.completedBeforeAssessment.length > 0 ? item.completedBeforeAssessment.join("; ") : "None yet"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Still needed</dt>
+                  <dd className="text-muted-foreground">
+                    {item.remainingBeforeAssessment.length > 0 ? item.remainingBeforeAssessment.join("; ") : "Nothing else before assessment"}
+                  </dd>
+                </div>
+                <div className="md:col-span-3">
+                  <dt className="font-semibold">Next step</dt>
+                  <dd className="text-muted-foreground">{item.nextStep}</dd>
+                </div>
+              </dl>
+              <Badge className="mt-3" tone="info">{item.trace}</Badge>
+            </article>
+          ))}
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2" aria-label="REQ-275 before assessment trace evidence">
+          {assessmentPrerequisiteTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-089 objective assessment scheduling">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -11809,6 +11870,7 @@ function AssessmentCenter({
             ...assessmentEligibilityTraceEvidence,
             ...eligibilityStatusTraceEvidence,
             ...assessmentReadinessTraceEvidence,
+            ...assessmentPrerequisiteTraceEvidence,
             ...assessmentSchedulingTraceEvidence,
             ...assessmentSchedulingActionTraceEvidence,
             ...studentConfirmationNotificationTraceEvidence,

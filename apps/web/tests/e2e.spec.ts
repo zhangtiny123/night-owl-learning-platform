@@ -982,6 +982,15 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(readiness.getByText("REQ-258:assessment-readiness", { exact: true }).first()).toBeVisible();
   await expect(readiness.getByText("REQ-263:student-assessment-readiness-visibility", { exact: true }).first()).toBeVisible();
   await expect(readiness).toContainText("Student assessment readiness visibility");
+  const beforeAssessmentChecklist = center.getByRole("region", { name: /REQ-275 before assessment checklist/i });
+  await expect(beforeAssessmentChecklist).toContainText("Before assessment checklist");
+  await expect(beforeAssessmentChecklist).toContainText("Understand what must happen before each assessment");
+  await expect(beforeAssessmentChecklist).toContainText("Must happen before assessment");
+  await expect(beforeAssessmentChecklist).toContainText("Complete the pre-assessment");
+  await expect(beforeAssessmentChecklist).toContainText("Nothing else before assessment");
+  await expect(beforeAssessmentChecklist).toContainText("Confirm rubric criteria coverage");
+  await expect(beforeAssessmentChecklist).toContainText("Provide Linux Foundations prerequisite evidence");
+  await expect(beforeAssessmentChecklist.getByText("REQ-275:before-assessment-understanding", { exact: true }).first()).toBeVisible();
   const scheduling = center.getByRole("region", { name: /REQ-089 objective assessment scheduling/i });
   await expect(scheduling).toContainText("SecureExam Assessment Vendor");
   await expect(scheduling).toContainText("Night Owl Proctoring");
@@ -1075,6 +1084,7 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-088:missing-prerequisites");
   await expect(center).toContainText("REQ-266:eligibility-status");
   await expect(center).toContainText("REQ-258:assessment-readiness");
+  await expect(center).toContainText("REQ-275:before-assessment-understanding");
   await expect(center).toContainText("REQ-089:objective-assessment-scheduling");
   await expect(center).toContainText("REQ-089:vendor-proctoring-handoff");
   await expect(center).toContainText("REQ-101:student-confirmation-notification");

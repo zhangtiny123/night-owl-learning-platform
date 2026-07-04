@@ -537,6 +537,20 @@ export type AssessmentReadinessRecord = {
   visibilityTrace: "REQ-263:student-assessment-readiness-visibility";
 };
 
+export type AssessmentPrerequisiteChecklist = {
+  id: string;
+  assessmentId: string;
+  course: string;
+  assessmentType: AssessmentType;
+  beforeAssessment: string[];
+  completedBeforeAssessment: string[];
+  remainingBeforeAssessment: string[];
+  studentExplanation: string;
+  nextStep: string;
+  targetValidation: "Passed" | "Blocked";
+  trace: "REQ-275:before-assessment-understanding";
+};
+
 export type AssessmentContentRestriction = "displayable" | "restricted_assessment_content";
 
 export type AssessmentSourceRecord = AssessmentRecord & {
@@ -3317,6 +3331,56 @@ export const assessmentReadinessTraceEvidence = [
     capability: "Student assessment readiness visibility",
     evidence: "Student-facing readiness cards show whether each assessment is ready, pending evidence, or blocked before the student schedules, submits, or continues assessment work.",
     trace: "REQ-263:student-assessment-readiness-visibility"
+  }
+];
+
+export const assessmentPrerequisiteChecklist: AssessmentPrerequisiteChecklist[] = [
+  {
+    id: "before-assessment-linux-objective",
+    assessmentId: "oa-linux",
+    course: "Linux Foundations",
+    assessmentType: "Objective",
+    beforeAssessment: ["Stay actively enrolled", "Complete the pre-assessment", "Confirm no prerequisite blockers"],
+    completedBeforeAssessment: ["Stay actively enrolled", "Complete the pre-assessment", "Confirm no prerequisite blockers"],
+    remainingBeforeAssessment: [],
+    studentExplanation: "All required steps are complete before the objective assessment.",
+    nextStep: "Schedule the vendor and proctoring appointment.",
+    targetValidation: "Passed",
+    trace: "REQ-275:before-assessment-understanding"
+  },
+  {
+    id: "before-assessment-cloud-performance",
+    assessmentId: "pa-cloud",
+    course: "Cloud Architecture",
+    assessmentType: "Performance",
+    beforeAssessment: ["Upload the required artifact package", "Confirm rubric criteria coverage", "Route work to the evaluator queue"],
+    completedBeforeAssessment: ["Upload the required artifact package", "Route work to the evaluator queue"],
+    remainingBeforeAssessment: ["Confirm rubric criteria coverage"],
+    studentExplanation: "One rubric coverage confirmation must happen before the performance assessment can finish.",
+    nextStep: "Review evaluator feedback and confirm rubric coverage.",
+    targetValidation: "Blocked",
+    trace: "REQ-275:before-assessment-understanding"
+  },
+  {
+    id: "before-assessment-security-performance",
+    assessmentId: "pa-security",
+    course: "Managing Cloud Security",
+    assessmentType: "Performance",
+    beforeAssessment: ["Provide Linux Foundations prerequisite evidence", "Clear the mentor blocker"],
+    completedBeforeAssessment: [],
+    remainingBeforeAssessment: ["Provide Linux Foundations prerequisite evidence", "Clear the mentor blocker"],
+    studentExplanation: "Prerequisite evidence and mentor clearance must happen before assessment work proceeds.",
+    nextStep: "Resolve prerequisite evidence and mentor blocker clearance.",
+    targetValidation: "Blocked",
+    trace: "REQ-275:before-assessment-understanding"
+  }
+];
+
+export const assessmentPrerequisiteTraceEvidence = [
+  {
+    capability: "Before-assessment prerequisite checklist",
+    evidence: "Assessment Center gives students a plain-language checklist of what must happen before each assessment, showing completed and remaining prerequisite work before scheduling, submission, or review continues.",
+    trace: "REQ-275:before-assessment-understanding"
   }
 ];
 
