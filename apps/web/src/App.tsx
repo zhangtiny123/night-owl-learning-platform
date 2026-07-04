@@ -87,6 +87,8 @@ import {
   assessmentAppealReviewTraceEvidence,
   assessmentAccessibilitySupport,
   assessmentAccessibilityTraceEvidence,
+  assignedMentor,
+  assignedMentorTraceEvidence,
   assessmentCenterTraceEvidence,
   assessmentEligibilityStatusCatalog,
   assessmentCompetencyMaps,
@@ -1504,6 +1506,7 @@ function StudentDashboard({
       <ActivityHistoryPanel />
       <EligibleAssessmentActionShortcutPanel onNavigate={onNavigate} />
       <StudentSupportShortcutPanel onNavigate={onNavigate} />
+      <AssignedMentorPanel />
       <StudentPaceRecommendationsPanel onNavigate={onNavigate} />
       <RecommendedLearningUnitsPanel onNavigate={onNavigate} />
       <SearchResourceDiscoveryPanel onNavigate={onNavigate} />
@@ -2566,6 +2569,43 @@ function StudentSupportShortcutPanel({ onNavigate }: { onNavigate: (path: string
         ))}
       </div>
     </section>
+  );
+}
+
+function AssignedMentorPanel() {
+  return (
+    <Panel aria-label="REQ-279 assigned mentor">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">REQ-279</p>
+          <h2 className="mt-1 text-xl font-bold">Assigned mentor</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {assignedMentor.role} for {assignedMentor.studentName}'s degree progress, term planning, and assessment blocker support.
+          </p>
+        </div>
+        <Badge tone="success">{assignedMentor.mentorName}</Badge>
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-3">
+        <DashboardMetric label="Mentor" value={assignedMentor.mentorName} detail={assignedMentor.role} />
+        <DashboardMetric label="Availability" value={assignedMentor.availability} detail="Student support hours" />
+        <DashboardMetric label="Next check-in" value={assignedMentor.nextCheckIn} detail={assignedMentor.primaryChannel} />
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {assignedMentor.supportScope.map((scope) => (
+          <Badge key={scope} tone="info">{scope}</Badge>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
+        <div className="rounded-md border border-border p-3">
+          <p className="font-semibold">{assignedMentorTraceEvidence[0].capability}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{assignedMentorTraceEvidence[0].evidence}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{assignedMentorTraceEvidence[0].trace}</p>
+        </div>
+        <Button variant="secondary">
+          <CalendarCheck size={16} aria-hidden="true" />{assignedMentor.primaryChannel}
+        </Button>
+      </div>
+    </Panel>
   );
 }
 

@@ -35,6 +35,8 @@ import {
   assessmentAppealReviewTraceEvidence,
   assessmentAccessibilitySupport,
   assessmentAccessibilityTraceEvidence,
+  assignedMentor,
+  assignedMentorTraceEvidence,
   assessmentCenterTraceEvidence,
   assessmentEligibilityStatusCatalog,
   assessmentEligibilityTraceEvidence,
@@ -681,6 +683,17 @@ describe("App", () => {
     expect(supportShortcut.getByText(studentSupportShortcut.oneClickBehavior)).toBeInTheDocument();
     expect(supportShortcut.getByText("REQ-238:one-click-support-access")).toBeInTheDocument();
     expect(supportShortcut.getByText("REQ-238:support-routing-context")).toBeInTheDocument();
+    const assignedMentorPanel = within(screen.getByRole("region", { name: /REQ-279 assigned mentor/i }));
+    expect(assignedMentorPanel.getByRole("heading", { name: /^assigned mentor$/i })).toBeInTheDocument();
+    expect(assignedMentorPanel.getAllByText(assignedMentor.mentorName).length).toBeGreaterThan(0);
+    expect(assignedMentorPanel.getByText(assignedMentor.role)).toBeInTheDocument();
+    expect(assignedMentorPanel.getByText(assignedMentor.availability)).toBeInTheDocument();
+    expect(assignedMentorPanel.getByText(assignedMentor.nextCheckIn)).toBeInTheDocument();
+    expect(assignedMentorPanel.getByText("Degree progress")).toBeInTheDocument();
+    expect(assignedMentorPanel.getByText("Term planning")).toBeInTheDocument();
+    expect(assignedMentorPanel.getByText("Assessment blockers")).toBeInTheDocument();
+    expect(assignedMentorPanel.getByRole("button", { name: /schedule mentor call/i })).toBeInTheDocument();
+    expect(assignedMentorPanel.getByText("REQ-279:assigned-mentor")).toBeInTheDocument();
     const paceRecommendations = within(screen.getByRole("region", { name: /REQ-197 pace and next-action recommendations/i }));
     expect(paceRecommendations.getByRole("heading", { name: /pace and next actions/i })).toBeInTheDocument();
     expect(paceRecommendations.getByText("Term pace")).toBeInTheDocument();
@@ -845,6 +858,20 @@ describe("App", () => {
       "REQ-238:support-routing-context"
     ]);
     expect(studentSupportShortcutTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+  });
+
+  it("defines assigned mentor trace evidence for REQ-279", () => {
+    expect(assignedMentor).toMatchObject({
+      studentName: "Avery Johnson",
+      mentorName: "Morgan Lee",
+      role: "Program Mentor",
+      availability: "Tue/Thu 2:00 PM - 5:00 PM ET",
+      primaryChannel: "Schedule mentor call",
+      trace: "REQ-279:assigned-mentor"
+    });
+    expect(assignedMentor.supportScope).toEqual(["Degree progress", "Term planning", "Assessment blockers"]);
+    expect(assignedMentorTraceEvidence.map((item) => item.trace)).toEqual(["REQ-279:assigned-mentor"]);
+    expect(assignedMentorTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
   });
 
   it("defines trace evidence for one-click eligible assessment actions", () => {

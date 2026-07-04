@@ -274,6 +274,20 @@
       ]
     },
     {
+      "id": "REQ-279",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Assigned mentor",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#assignedMentor",
+        "apps/web/src/data/mockPlatform.ts#assignedMentorTraceEvidence",
+        "apps/web/src/App.tsx#AssignedMentorPanel",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-162",
       "category": "data_model",
       "priority": "P1",

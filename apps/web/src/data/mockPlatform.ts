@@ -804,6 +804,36 @@ export const student = {
   }
 };
 
+export type AssignedMentor = {
+  studentName: string;
+  mentorName: string;
+  role: "Program Mentor";
+  availability: string;
+  primaryChannel: "Schedule mentor call";
+  nextCheckIn: string;
+  supportScope: string[];
+  trace: "REQ-279:assigned-mentor";
+};
+
+export const assignedMentor: AssignedMentor = {
+  studentName: student.name,
+  mentorName: student.mentor,
+  role: "Program Mentor",
+  availability: student.mentorAvailability,
+  primaryChannel: "Schedule mentor call",
+  nextCheckIn: "Jul 7, 2:30 PM ET",
+  supportScope: ["Degree progress", "Term planning", "Assessment blockers"],
+  trace: "REQ-279:assigned-mentor"
+};
+
+export const assignedMentorTraceEvidence = [
+  {
+    capability: "Assigned mentor",
+    evidence: "Student dashboard exposes the learner's assigned program mentor with availability, next check-in, support scope, and contact action.",
+    trace: "REQ-279:assigned-mentor"
+  }
+];
+
 export const studentDashboardTraceEvidence = [
   {
     capability: "Personal progress summary",

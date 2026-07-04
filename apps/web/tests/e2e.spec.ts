@@ -90,6 +90,18 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(nextBestAction.getByRole("button", { name: /upload artifacts/i })).toBeVisible();
   await expect(nextBestAction).toContainText("REQ-233:next-best-action-card");
   await expect(nextBestAction).toContainText("REQ-233:next-best-action-routing");
+  const assignedMentor = page.getByRole("region", { name: /REQ-279 assigned mentor/i });
+  await expect(assignedMentor).toBeVisible();
+  await expect(assignedMentor).toContainText("Assigned mentor");
+  await expect(assignedMentor).toContainText("Morgan Lee");
+  await expect(assignedMentor).toContainText("Program Mentor");
+  await expect(assignedMentor).toContainText("Tue/Thu 2:00 PM - 5:00 PM ET");
+  await expect(assignedMentor).toContainText("Jul 7, 2:30 PM ET");
+  await expect(assignedMentor).toContainText("Degree progress");
+  await expect(assignedMentor).toContainText("Term planning");
+  await expect(assignedMentor).toContainText("Assessment blockers");
+  await expect(assignedMentor.getByRole("button", { name: /schedule mentor call/i })).toBeVisible();
+  await expect(assignedMentor.getByText("REQ-279:assigned-mentor", { exact: true })).toBeVisible();
   const courseVisibility = page.getByRole("region", { name: /REQ-051 course visibility summary/i });
   await expect(courseVisibility).toBeVisible();
   await expect(courseVisibility).toContainText("Cloud Architecture");
