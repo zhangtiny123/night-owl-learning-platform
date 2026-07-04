@@ -1074,6 +1074,32 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("knowledge_base", response.json()["scope"])
 
+    def test_staff_workbench_access_uses_rbac_permission_grants(self):
+        support_response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "support"}),
+            headers={"X-Night-Owl-Role": "support"},
+        )
+        denied_response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "admin"}),
+            headers={"X-Night-Owl-Role": "support"},
+        )
+        admin_response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "support"}),
+            headers={"X-Night-Owl-Role": "admin"},
+        )
+
+        self.assertEqual(support_response.status_code, 200)
+        self.assertEqual(denied_response.status_code, 403)
+        self.assertEqual(admin_response.status_code, 200)
+        self.assertIn(
+            "REQ-354:rbac-broad-role-permissions",
+            [item["trace"] for item in support_response.json()["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-354:rbac-broad-role-permissions",
+            [item["trace"] for item in admin_response.json()["trace_evidence"]],
+        )
+
     def test_admin_scope_includes_academic_operations_and_assessment_team_assignments(self):
         response = self.client.get(reverse("staff-workbench", kwargs={"role": "admin"}), headers={"X-Night-Owl-Role": "admin"})
 
@@ -3233,6 +3259,10 @@ class LearningActivityEventTests(TestCase):
             "REQ-353:service-to-service-authentication",
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
+        self.assertIn(
+            "REQ-354:rbac-broad-role-permissions",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
         self.assertEqual(response.json()["event"]["event_type"], "learning_unit.completed")
         self.assertEqual(response.json()["event"]["trace"], "REQ-309:completion-activity-events")
 
@@ -3562,6 +3592,10 @@ class AssessmentResultIngestionTests(TestCase):
         )
         self.assertIn(
             "REQ-353:service-to-service-authentication",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-354:rbac-broad-role-permissions",
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
         self.assertEqual(response.json()["authenticity_method"], "signed_payload")

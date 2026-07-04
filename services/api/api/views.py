@@ -267,6 +267,16 @@ REQ_353_TRACE_EVIDENCE = {
     "trace": "REQ-353:service-to-service-authentication",
 }
 
+REQ_354_TRACE_EVIDENCE = {
+    "capability": "RBAC broad role permissions",
+    "evidence": (
+        "Broad staff, administrator, evaluator, mentor, and integration access checks "
+        "resolve the active role through centralized RBAC permission grants before "
+        "authorizing protected workflows."
+    ),
+    "trace": "REQ-354:rbac-broad-role-permissions",
+}
+
 TRUSTED_SERVICE_TRANSPORTS = {"mtls", "service-mesh", "private-link"}
 INTERNAL_API_AUDIENCE = "night-owl-api"
 
@@ -2533,8 +2543,80 @@ def _request_actor_id(request):
     return request.headers.get("X-Night-Owl-Actor-Id", "").strip()
 
 
+RBAC_ROLE_PERMISSIONS = {
+    "student": frozenset({"role:student"}),
+    "mentor": frozenset(
+        {
+            "role:mentor",
+            "progress_report:view",
+            "staff_workbench:mentor",
+            "mentor_roster:view",
+            "mentor_templates:view",
+            "mentor_interactions:manage",
+            "evidence_review:view",
+            "coaching_report:view",
+        }
+    ),
+    "instructor": frozenset(
+        {
+            "role:instructor",
+            "staff_workbench:instructor",
+            "evidence_review:view",
+            "coaching_report:view",
+        }
+    ),
+    "author": frozenset({"role:author", "staff_workbench:author"}),
+    "evaluator": frozenset(
+        {
+            "role:evaluator",
+            "staff_workbench:evaluator",
+            "evidence_review:view",
+            "evidence_review:assigned_queue_only",
+            "evidence_review:manage_integrity",
+        }
+    ),
+    "support": frozenset({"role:support", "staff_workbench:support"}),
+    "integration": frozenset(
+        {
+            "role:integration",
+            "internal_api:write",
+            "learning_activity_events:poll",
+        }
+    ),
+    "admin": frozenset(
+        {
+            "role:admin",
+            "progress_report:view",
+            "staff_workbench:admin",
+            "staff_workbench:mentor",
+            "staff_workbench:instructor",
+            "staff_workbench:author",
+            "staff_workbench:evaluator",
+            "staff_workbench:support",
+            "integration_catalog:view",
+            "audit_events:view",
+            "learning_activity_events:poll",
+            "internal_api:write",
+            "evidence_review:view",
+            "evidence_review:bypass_assignment",
+            "evidence_review:manage_integrity",
+            "academic_outcome:elevate",
+            "coaching_report:view",
+        }
+    ),
+}
+
+
+def _request_permissions(request):
+    return RBAC_ROLE_PERMISSIONS.get(_request_role(request), frozenset())
+
+
+def _request_has_permission(request, permission):
+    return permission in _request_permissions(request)
+
+
 def _enforce_service_to_service_authentication(request):
-    _enforce_any_role_scope(request, {"integration"})
+    _enforce_permission_scope(request, "internal_api:write")
     service_id = request.headers.get("X-Night-Owl-Service-Id", "").strip()
     audience = request.headers.get("X-Night-Owl-Service-Audience", "").strip()
     transport = request.headers.get("X-Night-Owl-Trusted-Transport", "").strip().lower()
@@ -2554,19 +2636,22 @@ def _enforce_service_to_service_authentication(request):
 
 
 def _enforce_role_scope(request, requested_role):
-    active_role = _request_role(request)
-    if active_role not in {requested_role, "admin"}:
-        raise PermissionDenied("Active role cannot access this staff workbench.")
+    _enforce_permission_scope(request, f"staff_workbench:{requested_role}")
 
 
 def _enforce_any_role_scope(request, allowed_roles):
-    active_role = _request_role(request)
-    if active_role not in {*allowed_roles, "admin"}:
+    allowed_role_permissions = {f"role:{role}" for role in {*allowed_roles, "admin"}}
+    if _request_permissions(request).isdisjoint(allowed_role_permissions):
         raise PermissionDenied("Active role cannot access this evidence review.")
 
 
+def _enforce_permission_scope(request, permission):
+    if not _request_has_permission(request, permission):
+        raise PermissionDenied("Active role cannot access this staff workbench.")
+
+
 def _staff_actor_scope(request, role):
-    if _request_role(request) == "admin":
+    if _request_has_permission(request, "staff_workbench:admin"):
         return None
     if role not in STAFF_ACTOR_SCOPES:
         return None
@@ -2809,6 +2894,7 @@ def _authorized_staff_workbench(request, role, workbench):
         authorized_workbench["trace_evidence"] = [
             *authorized_workbench.get("trace_evidence", []),
             REQ_291_TRACE_EVIDENCE,
+            REQ_354_TRACE_EVIDENCE,
         ]
         return authorized_workbench
 
@@ -2859,12 +2945,13 @@ def _authorized_staff_workbench(request, role, workbench):
     authorized_workbench["trace_evidence"] = [
         *authorized_workbench.get("trace_evidence", []),
         REQ_291_TRACE_EVIDENCE,
+        REQ_354_TRACE_EVIDENCE,
     ]
     return authorized_workbench
 
 
 def _enforce_admin_academic_outcome_elevation(request):
-    if _request_role(request) != "admin":
+    if not _request_has_permission(request, "academic_outcome:elevate"):
         return
     elevated_permission = request.headers.get("X-Night-Owl-Elevated-Permission", "").strip()
     if elevated_permission != AssessmentResultIngestionSerializer.ADMIN_OUTCOME_ELEVATED_PERMISSION:
@@ -2881,8 +2968,7 @@ def _assigned_evaluator_subject_refs(actor_id):
 
 
 def _enforce_evaluator_queue_assignment(request, evidence):
-    active_role = _request_role(request)
-    if active_role == "admin":
+    if _request_has_permission(request, "evidence_review:bypass_assignment"):
         return
     actor_id = _request_actor_id(request)
     if not actor_id:
@@ -3165,6 +3251,7 @@ class LearningActivityEventView(views.APIView):
                         "trace": "REQ-346:events-minimize-pii",
                     },
                     REQ_353_TRACE_EVIDENCE,
+                    REQ_354_TRACE_EVIDENCE,
                 ],
             },
             status=status.HTTP_201_CREATED,
@@ -3189,7 +3276,7 @@ class EvidenceReviewListView(generics.ListAPIView):
             .prefetch_related("mastery_trail", "mastery_trail__competency")
             .order_by("-updated_at")
         )
-        if _request_role(self.request) == "evaluator":
+        if _request_has_permission(self.request, "evidence_review:assigned_queue_only"):
             actor_id = _request_actor_id(self.request)
             if not actor_id:
                 return queryset.none()
@@ -3300,7 +3387,7 @@ class AssessmentResultIngestionView(views.APIView):
                 },
                 "admin_outcome_control": result["admin_outcome_control"],
                 "service_authentication": service_authentication,
-                "trace_evidence": [REQ_353_TRACE_EVIDENCE],
+                "trace_evidence": [REQ_353_TRACE_EVIDENCE, REQ_354_TRACE_EVIDENCE],
                 "trace": result["trace"],
             },
             status=201,
