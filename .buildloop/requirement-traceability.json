@@ -302,6 +302,21 @@
       ]
     },
     {
+      "id": "REQ-287",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "student can identify the correct support path.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#studentSupportPathOptions",
+        "apps/web/src/data/mockPlatform.ts#studentSupportPathTraceEvidence",
+        "apps/web/src/App.tsx#SupportWorkspace",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/a11y.spec.ts",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-162",
       "category": "data_model",
       "priority": "P1",

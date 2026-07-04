@@ -117,6 +117,23 @@ test("support workspace exposes REQ-286 new case form evidence", async ({ page }
   await expect(newCaseForm).toContainText("REQ-286:new-case-target-validation");
 });
 
+test("support workspace exposes REQ-287 support path finder evidence", async ({ page }) => {
+  await page.goto("/support");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const supportPathFinder = page.getByRole("region", { name: /REQ-287 support path finder/i });
+  await expect(supportPathFinder).toBeVisible();
+  await expect(supportPathFinder).toContainText("Assessment support");
+  await expect(supportPathFinder).toContainText("Technical support");
+  await expect(supportPathFinder).toContainText("Accessibility support");
+  await expect(supportPathFinder).toContainText("Library resources");
+  await expect(supportPathFinder).toContainText("Target validation passed");
+  await expect(supportPathFinder).toContainText("REQ-287:support-path-decision");
+  await expect(supportPathFinder).toContainText("REQ-287:support-path-target-validation");
+});
+
 test("student dashboard exposes inclusive navigation and reduced-motion controls", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

@@ -4010,6 +4010,73 @@ export const newCaseFormTraceEvidence = [
   }
 ];
 
+export type StudentSupportPathOption = {
+  id: string;
+  studentNeed: string;
+  correctPath: string;
+  routeTrigger: string;
+  targetValidation: "Passed";
+  decisionCue: string;
+  firstAction: string;
+  trace: "REQ-287:support-path-decision" | "REQ-287:support-path-target-validation";
+};
+
+export const studentSupportPathOptions: StudentSupportPathOption[] = [
+  {
+    id: "support-path-assessment",
+    studentNeed: "Assessment eligibility, scheduling, submission, feedback, revision, or appeal is blocked.",
+    correctPath: "Assessment support",
+    routeTrigger: "Choose assessment support when the issue is tied to an assessment record or result state.",
+    targetValidation: "Passed",
+    decisionCue: "Course, assessment, eligibility, appointment, artifact, or feedback context is available.",
+    firstAction: "Open Assessment Center support",
+    trace: "REQ-287:support-path-decision"
+  },
+  {
+    id: "support-path-technical",
+    studentNeed: "Login, dashboard, courseware launch, lab, vendor tool, upload, or outage issue.",
+    correctPath: "Technical support",
+    routeTrigger: "Choose technical support when a system, device, browser, lab, launch, or tool failure blocks work.",
+    targetValidation: "Passed",
+    decisionCue: "Course, device, browser, launch status, retry result, or incident reference is available.",
+    firstAction: "Open technical support",
+    trace: "REQ-287:support-path-decision"
+  },
+  {
+    id: "support-path-accessibility",
+    studentNeed: "Accommodation, alternate-format material, caption, screen-reader, keyboard, or assistive-technology barrier.",
+    correctPath: "Accessibility support",
+    routeTrigger: "Choose accessibility support when the learner needs an accommodation or accessible access path.",
+    targetValidation: "Passed",
+    decisionCue: "Accommodation need, resource title, provider, barrier type, urgency, or assistive technology is available.",
+    firstAction: "Open accessibility support",
+    trace: "REQ-287:support-path-target-validation"
+  },
+  {
+    id: "support-path-library",
+    studentNeed: "Research databases, source discovery, citation help, source evaluation, or writing-resource referral.",
+    correctPath: "Library resources",
+    routeTrigger: "Choose library resources when the question is about research, sources, citations, or study resources.",
+    targetValidation: "Passed",
+    decisionCue: "Course, research topic, source type, access status, assignment context, or citation style is available.",
+    firstAction: "Open library help",
+    trace: "REQ-287:support-path-target-validation"
+  }
+];
+
+export const studentSupportPathTraceEvidence = [
+  {
+    capability: "Support path decision guide",
+    evidence: "Support workspace shows student needs beside the correct support path so learners can distinguish assessment, technical, accessibility, and library routes before creating a case.",
+    trace: "REQ-287:support-path-decision"
+  },
+  {
+    capability: "Support path target validation",
+    evidence: "Each support path displays target-validation status and decision cues before handoff so the student can identify the path with the right context attached.",
+    trace: "REQ-287:support-path-target-validation"
+  }
+];
+
 export const studentFeedbackTraceEvidence = [
   {
     capability: "Student feedback availability",

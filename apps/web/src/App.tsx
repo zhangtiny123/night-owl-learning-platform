@@ -324,6 +324,8 @@ import {
   studentNextActionRecommendations,
   studentPaceRecommendationTraceEvidence,
   studentPaceSummary,
+  studentSupportPathOptions,
+  studentSupportPathTraceEvidence,
   studentSupportShortcut,
   studentSupportShortcutTraceEvidence,
   studentVisibleMentorNoteTraceEvidence,
@@ -8133,6 +8135,54 @@ function SupportWorkspace() {
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-286 new case trace evidence">
           {newCaseFormTraceEvidence.map((item) => (
+            <div className="rounded-md bg-muted/60 p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
+          ))}
+        </div>
+      </Panel>
+      <Panel aria-label="REQ-287 support path finder">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Support path finder</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Match the student need to the correct support path before opening a case or requesting help.
+            </p>
+          </div>
+          <Badge tone="info">REQ-287</Badge>
+        </div>
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          {studentSupportPathOptions.map((option) => (
+            <article className="rounded-md border border-border p-4" key={option.id}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h3 className="font-bold">{option.correctPath}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{option.studentNeed}</p>
+                </div>
+                <Badge tone="success">Target validation {option.targetValidation.toLowerCase()}</Badge>
+              </div>
+              <dl className="mt-3 grid gap-2 text-sm">
+                <div>
+                  <dt className="font-semibold">When to choose this path</dt>
+                  <dd className="text-muted-foreground">{option.routeTrigger}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Decision cue</dt>
+                  <dd className="text-muted-foreground">{option.decisionCue}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">First action</dt>
+                  <dd className="text-muted-foreground">{option.firstAction}</dd>
+                </div>
+              </dl>
+              <Badge className="mt-3" tone="info">{option.trace}</Badge>
+            </article>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-287 support path trace evidence">
+          {studentSupportPathTraceEvidence.map((item) => (
             <div className="rounded-md bg-muted/60 p-3 text-sm" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>

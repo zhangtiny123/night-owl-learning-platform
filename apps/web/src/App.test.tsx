@@ -245,6 +245,8 @@ import {
   studentNextActionRecommendations,
   studentPaceRecommendationTraceEvidence,
   studentPaceSummary,
+  studentSupportPathOptions,
+  studentSupportPathTraceEvidence,
   studentSupportShortcut,
   studentSupportShortcutTraceEvidence,
   studentVisibleMentorNoteTraceEvidence,
@@ -3473,6 +3475,31 @@ describe("App", () => {
     expect(newCaseForm.getAllByText("REQ-286:new-case-target-validation")).toHaveLength(2);
     fireEvent.click(newCaseForm.getByRole("button", { name: /create support case/i }));
     expect(newCaseForm.getByText(/new support case ready to route/i)).toBeInTheDocument();
+    expect(studentSupportPathOptions.map((option) => option.correctPath)).toEqual([
+      "Assessment support",
+      "Technical support",
+      "Accessibility support",
+      "Library resources"
+    ]);
+    expect(studentSupportPathOptions.every((option) => option.targetValidation === "Passed")).toBe(true);
+    expect(studentSupportPathTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-287:support-path-decision",
+      "REQ-287:support-path-target-validation"
+    ]);
+    const supportPathFinder = within(screen.getByRole("region", { name: /REQ-287 support path finder/i }));
+    expect(supportPathFinder.getByRole("heading", { name: /^support path finder$/i })).toBeInTheDocument();
+    expect(supportPathFinder.getByText(/match the student need to the correct support path/i)).toBeInTheDocument();
+    expect(supportPathFinder.getByText(/assessment eligibility, scheduling, submission, feedback, revision, or appeal is blocked/i)).toBeInTheDocument();
+    expect(supportPathFinder.getByText(/login, dashboard, courseware launch, lab, vendor tool, upload, or outage issue/i)).toBeInTheDocument();
+    expect(supportPathFinder.getByText(/accommodation, alternate-format material, caption, screen-reader, keyboard/i)).toBeInTheDocument();
+    expect(supportPathFinder.getByText(/research databases, source discovery, citation help/i)).toBeInTheDocument();
+    expect(supportPathFinder.getAllByText(/target validation passed/i)).toHaveLength(4);
+    expect(supportPathFinder.getByText(/choose assessment support when the issue is tied to an assessment record/i)).toBeInTheDocument();
+    expect(supportPathFinder.getByText(/choose technical support when a system, device, browser, lab/i)).toBeInTheDocument();
+    expect(supportPathFinder.getByText(/choose accessibility support when the learner needs an accommodation/i)).toBeInTheDocument();
+    expect(supportPathFinder.getByText(/choose library resources when the question is about research/i)).toBeInTheDocument();
+    expect(supportPathFinder.getAllByText("REQ-287:support-path-decision")).toHaveLength(3);
+    expect(supportPathFinder.getAllByText("REQ-287:support-path-target-validation")).toHaveLength(3);
     expect(openCaseWorkflows.map((workflow) => workflow.trace)).toEqual([
       "REQ-285:open-case-queue",
       "REQ-285:open-case-target-validation"
@@ -4939,6 +4966,45 @@ describe("App", () => {
       "REQ-286:new-case-target-validation"
     ]);
     expect(newCaseFormTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+  });
+
+  it("defines student support path identification with target validation for REQ-287", () => {
+    expect(studentSupportPathOptions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          correctPath: "Assessment support",
+          targetValidation: "Passed",
+          trace: "REQ-287:support-path-decision"
+        }),
+        expect.objectContaining({
+          correctPath: "Technical support",
+          targetValidation: "Passed",
+          trace: "REQ-287:support-path-decision"
+        }),
+        expect.objectContaining({
+          correctPath: "Accessibility support",
+          targetValidation: "Passed",
+          trace: "REQ-287:support-path-target-validation"
+        }),
+        expect.objectContaining({
+          correctPath: "Library resources",
+          targetValidation: "Passed",
+          trace: "REQ-287:support-path-target-validation"
+        })
+      ])
+    );
+    expect(studentSupportPathOptions.every((option) =>
+      option.studentNeed.length > 0 &&
+      option.routeTrigger.length > 0 &&
+      option.decisionCue.length > 0 &&
+      option.firstAction.length > 0 &&
+      option.targetValidation === "Passed"
+    )).toBe(true);
+    expect(studentSupportPathTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-287:support-path-decision",
+      "REQ-287:support-path-target-validation"
+    ]);
+    expect(studentSupportPathTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
   });
 
   it("renders the dedicated Assessment Center screen and traces REQ-085", async () => {
