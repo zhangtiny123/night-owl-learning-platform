@@ -241,6 +241,8 @@ import {
   studentSupportShortcutTraceEvidence,
   studentVisibleMentorNoteTraceEvidence,
   studentJourneyObservability,
+  technicalSupportTraceEvidence,
+  technicalSupportWorkflows,
   submissionVersionTraceEvidence,
   termTimelineMilestones,
   termTimelineTraceEvidence,
@@ -3441,6 +3443,15 @@ describe("App", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^support$/i }));
     expect(await screen.findByRole("heading", { name: /support knowledge search/i })).toBeInTheDocument();
+    const technicalSupport = within(screen.getByRole("region", { name: /REQ-282 technical support/i }));
+    expect(technicalSupport.getByRole("heading", { name: /^technical support$/i })).toBeInTheDocument();
+    expect(technicalSupport.getByText(/courseware and login support/i)).toBeInTheDocument();
+    expect(technicalSupport.getByText(/lab and tool support/i)).toBeInTheDocument();
+    expect(technicalSupport.getAllByText(/target validation passed/i)).toHaveLength(2);
+    expect(technicalSupport.getByText(/technical support request includes course, browser, device, launch status/i)).toBeInTheDocument();
+    expect(technicalSupport.getByText(/technical learning support coordinates vendor incidents/i)).toBeInTheDocument();
+    expect(technicalSupport.getAllByText("REQ-282:technical-support-routing")).toHaveLength(2);
+    expect(technicalSupport.getAllByText("REQ-282:technical-support-target-validation")).toHaveLength(2);
     expect(screen.getByRole("heading", { name: /assessment operations teams/i })).toBeInTheDocument();
     expect(screen.getByText(/assessment operations scheduling/i)).toBeInTheDocument();
     expect(screen.getByText(/eligibility checks/i)).toBeInTheDocument();
@@ -4713,6 +4724,37 @@ describe("App", () => {
       }
     });
     expect(submission?.auditTrail).toEqual(expect.arrayContaining(["assessment.evaluator_queue_assigned"]));
+  });
+
+  it("defines technical support routes with target validation for REQ-282", () => {
+    expect(technicalSupportWorkflows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          label: "Courseware and login support",
+          targetValidation: "Passed",
+          requiredContext: expect.arrayContaining(["Course", "Browser or device", "Launch status", "Safe failure reference"]),
+          trace: "REQ-282:technical-support-routing"
+        }),
+        expect.objectContaining({
+          label: "Lab and tool support",
+          targetValidation: "Passed",
+          requiredContext: expect.arrayContaining(["Resource title", "Tool status", "Error category", "Retry result"]),
+          trace: "REQ-282:technical-support-target-validation"
+        })
+      ])
+    );
+    expect(technicalSupportWorkflows.every((workflow) =>
+      workflow.supportScope.length > 0 &&
+      workflow.intakeRoute.length > 0 &&
+      workflow.escalationPath.length > 0 &&
+      workflow.serviceLevel.length > 0 &&
+      workflow.targetValidation === "Passed"
+    )).toBe(true);
+    expect(technicalSupportTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-282:technical-support-routing",
+      "REQ-282:technical-support-target-validation"
+    ]);
+    expect(technicalSupportTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
   });
 
   it("renders the dedicated Assessment Center screen and traces REQ-085", async () => {

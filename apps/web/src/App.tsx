@@ -324,6 +324,8 @@ import {
   supportCases,
   supportKnowledgeResults,
   supportResources,
+  technicalSupportTraceEvidence,
+  technicalSupportWorkflows,
   termTimelineMilestones,
   termTimelineTraceEvidence,
   urgentBlockerPriorityTraceEvidence,
@@ -7999,6 +8001,61 @@ function SupportWorkspace() {
             >
               {supportCase.team} - {supportCase.owner}
             </StatusState>
+          ))}
+        </div>
+      </Panel>
+      <Panel aria-label="REQ-282 technical support">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Technical support</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Route login, courseware, browser, lab, vendor-tool, upload, and outage issues with target validation context attached.
+            </p>
+          </div>
+          <Badge tone="info">REQ-282</Badge>
+        </div>
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          {technicalSupportWorkflows.map((workflow) => (
+            <article className="rounded-md border border-border p-4" key={workflow.id}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h3 className="font-bold">{workflow.label}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{workflow.supportScope}</p>
+                </div>
+                <Badge tone="success">Target validation {workflow.targetValidation.toLowerCase()}</Badge>
+              </div>
+              <dl className="mt-3 grid gap-2 text-sm">
+                <div>
+                  <dt className="font-semibold">Intake route</dt>
+                  <dd className="text-muted-foreground">{workflow.intakeRoute}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Required context</dt>
+                  <dd className="text-muted-foreground">{workflow.requiredContext.join(", ")}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Escalation</dt>
+                  <dd className="text-muted-foreground">{workflow.escalationPath}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Service level</dt>
+                  <dd className="text-muted-foreground">{workflow.serviceLevel}</dd>
+                </div>
+              </dl>
+              <Button className="mt-3" variant="secondary">
+                <Wrench size={16} aria-hidden="true" />{workflow.studentFacingAction}
+              </Button>
+              <Badge className="mt-3" tone="info">{workflow.trace}</Badge>
+            </article>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-282 technical support trace evidence">
+          {technicalSupportTraceEvidence.map((item) => (
+            <div className="rounded-md bg-muted/60 p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
           ))}
         </div>
       </Panel>

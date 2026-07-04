@@ -1545,6 +1545,14 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByRole("heading", { name: /support knowledge search/i })).toBeVisible();
   await expect(page.getByText(/support case command center/i)).toBeVisible();
   await expect(page.getByText("Route case", { exact: true })).toBeVisible();
+  const technicalSupport = page.getByRole("region", { name: /REQ-282 technical support/i });
+  await expect(technicalSupport).toBeVisible();
+  await expect(technicalSupport).toContainText("Technical support");
+  await expect(technicalSupport).toContainText("Courseware and login support");
+  await expect(technicalSupport).toContainText("Lab and tool support");
+  await expect(technicalSupport).toContainText("Target validation passed");
+  await expect(technicalSupport).toContainText("REQ-282:technical-support-routing");
+  await expect(technicalSupport).toContainText("REQ-282:technical-support-target-validation");
   await expect(page.getByRole("heading", { name: "Student support teams", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Student success support", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Technical learning support", exact: true })).toBeVisible();

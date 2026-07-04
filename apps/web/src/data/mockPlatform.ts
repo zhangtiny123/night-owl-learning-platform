@@ -3748,6 +3748,59 @@ export const assessmentSupportTraceEvidence = [
   }
 ];
 
+export type TechnicalSupportWorkflow = {
+  id: string;
+  label: string;
+  supportScope: string;
+  intakeRoute: string;
+  targetValidation: "Passed";
+  requiredContext: string[];
+  escalationPath: string;
+  serviceLevel: string;
+  studentFacingAction: string;
+  trace: "REQ-282:technical-support-routing" | "REQ-282:technical-support-target-validation";
+};
+
+export const technicalSupportWorkflows: TechnicalSupportWorkflow[] = [
+  {
+    id: "technical-support-courseware-access",
+    label: "Courseware and login support",
+    supportScope: "Login, dashboard, courseware launch, browser, and learning-platform access issues.",
+    intakeRoute: "Technical support request includes course, browser, device, launch status, and safe failure reference when available.",
+    targetValidation: "Passed",
+    requiredContext: ["Course", "Browser or device", "Launch status", "Safe failure reference"],
+    escalationPath: "Platform operations receives unresolved authentication, dashboard, or courseware launch incidents.",
+    serviceLevel: "2 business hours for active-course access blockers.",
+    studentFacingAction: "Get technical help",
+    trace: "REQ-282:technical-support-routing"
+  },
+  {
+    id: "technical-support-lab-tools",
+    label: "Lab and tool support",
+    supportScope: "Virtual lab connectivity, third-party learning tools, file upload issues, and vendor outage workarounds.",
+    intakeRoute: "Technical support request carries resource title, tool status, error category, retry result, and learner-safe incident reference.",
+    targetValidation: "Passed",
+    requiredContext: ["Resource title", "Tool status", "Error category", "Retry result"],
+    escalationPath: "Technical learning support coordinates vendor incidents and documents learner-impacting outages.",
+    serviceLevel: "2 business hours for blocked labs; same business day for nonblocking tool issues.",
+    studentFacingAction: "Open lab support",
+    trace: "REQ-282:technical-support-target-validation"
+  }
+];
+
+export const technicalSupportTraceEvidence = [
+  {
+    capability: "Technical support routing",
+    evidence: "Support workspace exposes technical support routes for login, courseware launch, browser, lab, vendor-tool, upload, and outage issues with learner-safe context.",
+    trace: "REQ-282:technical-support-routing"
+  },
+  {
+    capability: "Technical support target validation",
+    evidence: "Each technical support workflow carries target validation evidence before handoff so support receives course, device, launch, tool, retry, and incident-reference context.",
+    trace: "REQ-282:technical-support-target-validation"
+  }
+];
+
 export const studentFeedbackTraceEvidence = [
   {
     capability: "Student feedback availability",
