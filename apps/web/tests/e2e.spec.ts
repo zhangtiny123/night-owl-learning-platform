@@ -1869,6 +1869,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/proctoring vendor adapter/i)).toBeVisible();
   await expect(page.getByText(/salesforce\/contact-center adapter/i).first()).toBeVisible();
   await expect(page.getByText(/sis adapter/i)).toBeVisible();
+  await expect(page.getByText(/data warehouse adapter - mock adapter/i)).toBeVisible();
   await expect(page.getByText(/api latency/i).first()).toBeVisible();
   await expect(page.getByText(/compared with tightly coupled lms-only architecture/i)).toBeVisible();
   await expect(page.getByText(/adapter fallbacks, degraded-state reporting/i)).toBeVisible();

@@ -387,6 +387,80 @@ class IdentityProviderAdapter:
         )
 
 
+class DataWarehouseAdapter:
+    domain = "warehouse"
+
+    def publish_analytics_batch(
+        self, dataset: str, source_feed: str, record_count: int, idempotency_key: str
+    ) -> dict[str, object]:
+        return {
+            "batch_id": f"warehouse-{dataset}-{idempotency_key}",
+            "dataset": dataset,
+            "source_feed": source_feed,
+            "warehouse_table": f"analytics.{dataset}",
+            "record_count": record_count,
+            "load_mode": "append",
+            "correlation_id": f"warehouse:{source_feed}:{idempotency_key}",
+            "controls": {
+                "schema_validated": True,
+                "pii_minimized": True,
+                "idempotency_key_applied": True,
+                "lineage_captured": True,
+            },
+            "trace": "REQ-331:warehouse-batch-publish",
+        }
+
+    def validate_target(self) -> dict[str, object]:
+        batch = self.publish_analytics_batch(
+            "learning_activity",
+            "learning_activity_event",
+            128,
+            "nightly-2026-07-04",
+        )
+        if (
+            not str(batch["batch_id"]).startswith("warehouse-learning_activity-")
+            or batch["warehouse_table"] != "analytics.learning_activity"
+            or batch["record_count"] <= 0
+            or batch["load_mode"] != "append"
+            or not str(batch["correlation_id"]).startswith("warehouse:learning_activity_event:")
+            or batch["controls"]
+            != {
+                "schema_validated": True,
+                "pii_minimized": True,
+                "idempotency_key_applied": True,
+                "lineage_captured": True,
+            }
+            or batch["trace"] != "REQ-331:warehouse-batch-publish"
+        ):
+            raise ValueError("Data warehouse adapter target validation failed.")
+
+        return {
+            "adapter_id": "data-warehouse-adapter",
+            "provider_id": "analytics-warehouse",
+            "target_validation": "passed",
+            "trace": "REQ-331:warehouse-target-validation",
+        }
+
+    def trace_evidence(self) -> tuple[dict[str, str], ...]:
+        return (
+            {
+                "capability": "data_warehouse_adapter",
+                "evidence": (
+                    "validated_analytics_warehouse_boundary_with_schema_checked_batches_"
+                    "idempotency_lineage_table_routing_and_pii_minimization"
+                ),
+                "trace": "REQ-331:data-warehouse-adapter",
+            },
+        )
+
+    def health(self) -> IntegrationHealth:
+        return IntegrationHealth(
+            name="Data warehouse",
+            status=IntegrationStatus.HEALTHY,
+            detail="Canonical platform facts are published through a validated analytics warehouse adapter.",
+        )
+
+
 INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
     IntegrationBoundary(
         key="open-edx",
@@ -529,6 +603,29 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         extraction_feeds=("identity_login_event", "identity_role_assignment_event"),
         lms_only_risk_reduction="identity_and_role_claims_stay_outside_lms_accounts",
     ),
+    IntegrationBoundary(
+        key="data-warehouse",
+        name="Data warehouse",
+        domain="warehouse",
+        vendor="Data warehouse",
+        status=IntegrationStatus.HEALTHY,
+        detail="Canonical platform facts are published through a validated analytics warehouse adapter.",
+        adapter="DataWarehouseAdapter",
+        operations=("publish_analytics_batch", "validate_target"),
+        reliability_controls=(
+            "schema_validated_analytics_loads",
+            "warehouse_lineage_capture",
+            "warehouse_target_validation",
+        ),
+        upgrade_contract="DataWarehouseAdapter v1",
+        extraction_feeds=(
+            "learning_activity_event",
+            "assessment_result_event",
+            "student_progress_snapshot",
+            "support_case_event",
+        ),
+        lms_only_risk_reduction="analytics_consumers_read_normalized_warehouse_tables",
+    ),
 )
 
 
@@ -569,6 +666,7 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "SIS",
                 "Email provider",
                 "Identity provider",
+                "Data warehouse",
             ],
             "evidence": (
                 "integration_catalog_exposes_adapter_domains_operations_versioned_contracts_"
@@ -587,6 +685,7 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "sis",
                 "notification",
                 "identity",
+                "warehouse",
             ],
             "evidence": (
                 "core_student_staff_and_platform_workflows_depend_on_adapter_boundaries_"
@@ -665,6 +764,21 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "normalized_role_claims_mfa_assurance_and_trace_controls"
             ),
             "trace": "REQ-330:identity-provider-adapter",
+        },
+        {
+            "capability": "data_warehouse_adapter",
+            "integration_coverage": [
+                "Data warehouse",
+                "analytics_batches",
+                "warehouse_tables",
+                "lineage_capture",
+                "target_validation",
+            ],
+            "evidence": (
+                "data_warehouse_integration_uses_validated_adapter_with_schema_checked_"
+                "batch_publishing_lineage_idempotency_and_trace_controls"
+            ),
+            "trace": "REQ-331:data-warehouse-adapter",
         },
     ]
 

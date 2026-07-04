@@ -2231,6 +2231,7 @@ STAFF_WORKBENCHES = {
                     "sis_adapter",
                     "email_provider_adapter",
                     "identity_provider_adapter",
+                    "data_warehouse_adapter",
                 ],
                 "escalation_path": "platform_architecture_review",
             },

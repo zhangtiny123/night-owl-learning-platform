@@ -1042,6 +1042,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "sis_adapter",
                 "email_provider_adapter",
                 "identity_provider_adapter",
+                "data_warehouse_adapter",
             ],
         )
 
@@ -1063,6 +1064,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "SIS",
                 "Email provider",
                 "Identity provider",
+                "Data warehouse",
             ],
         )
         self.assertEqual(
@@ -1078,6 +1080,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "enrollment",
                 "send_transactional_email",
                 "resolve_user",
+                "publish_analytics_batch",
                 "validate_target",
             },
         )
@@ -1091,7 +1094,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("adapter_fallbacks", evidence["reliability"])
         self.assertIn("versioned_adapter_contracts", evidence["upgradeability"])
         self.assertIn("without_lms_scraping", evidence["data_extraction"])
-        self.assertEqual(evidence["adapter_contracts"], 8)
+        self.assertEqual(evidence["adapter_contracts"], 9)
         self.assertIn("course_resource_day", evidence["extraction_feeds"])
         self.assertIn("assessment_attempt", evidence["extraction_feeds"])
         self.assertIn("cached_course_outline_fallback", evidence["reliability_controls"])
@@ -1117,6 +1120,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-328:salesforce-contact-center-adapter",
                 "REQ-329:email-provider-adapter",
                 "REQ-330:identity-provider-adapter",
+                "REQ-331:data-warehouse-adapter",
             ],
         )
         self.assertTrue(all(item["capability"] for item in trace_evidence))
@@ -1128,6 +1132,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("Salesforce/contact-center", trace_evidence[4]["integration_coverage"])
         self.assertIn("Email provider", trace_evidence[5]["integration_coverage"])
         self.assertIn("Identity provider", trace_evidence[6]["integration_coverage"])
+        self.assertIn("Data warehouse", trace_evidence[7]["integration_coverage"])
 
     def test_admin_integration_catalog_exposes_wgu_open_edx_public_discussion_evidence(self):
         response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})

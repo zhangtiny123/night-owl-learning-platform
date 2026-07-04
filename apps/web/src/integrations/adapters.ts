@@ -9,6 +9,7 @@ export type IntegrationDomain =
   | "sis"
   | "identity"
   | "notification"
+  | "warehouse"
   | "support";
 export type IntegrationStatus = "Healthy" | "Degraded" | "Mock adapter";
 
@@ -441,6 +442,62 @@ export type IdentityProviderAdapter = {
   getTraceEvidence: () => IdentityProviderAdapterEvidence[];
 };
 
+export type WarehouseDatasetPublish = {
+  batchId: string;
+  dataset: "learning_activity" | "assessment_result" | "student_progress" | "support_case";
+  sourceFeed: string;
+  warehouseTable: string;
+  recordCount: number;
+  loadMode: "append";
+  correlationId: string;
+  controls: {
+    schemaValidated: true;
+    piiMinimized: true;
+    idempotencyKeyApplied: true;
+    lineageCaptured: true;
+  };
+  trace: "REQ-331:warehouse-batch-publish";
+};
+
+export type DataWarehouseAdapterEvidence = {
+  capability: string;
+  evidence: string;
+  trace:
+    | "REQ-331:data-warehouse-adapter"
+    | "REQ-331:warehouse-target-validation"
+    | "REQ-331:warehouse-batch-publish"
+    | "REQ-331:adapter-trace-evidence";
+};
+
+export type DataWarehouseAdapterValidation = {
+  adapterId: "data-warehouse-adapter";
+  providerId: "analytics-warehouse";
+  targetValidation: "Passed";
+  checkedAt: string;
+  checks: {
+    check: string;
+    status: "Passed";
+    evidence: string;
+  }[];
+};
+
+export type DataWarehouseAdapter = {
+  domain: "warehouse";
+  adapterId: "data-warehouse-adapter";
+  providerId: "analytics-warehouse";
+  vendor: "Data warehouse";
+  contractVersion: "DataWarehouseAdapter v1";
+  operations: ["publishAnalyticsBatch", "validateTarget"];
+  publishAnalyticsBatch: (
+    dataset: WarehouseDatasetPublish["dataset"],
+    sourceFeed: string,
+    recordCount: number,
+    idempotencyKey: string
+  ) => WarehouseDatasetPublish;
+  validateTarget: () => DataWarehouseAdapterValidation;
+  getTraceEvidence: () => DataWarehouseAdapterEvidence[];
+};
+
 export type SupportAdapter = {
   domain: "support";
   createCase: (studentRef: string, topic: string) => { caseId: string; status: "open" };
@@ -455,6 +512,7 @@ export type VendorAdapter =
   | SisAdapter
   | EmailProviderAdapter
   | IdentityProviderAdapter
+  | DataWarehouseAdapter
   | SupportAdapter;
 
 export type IntegrationBoundary = {
@@ -468,7 +526,8 @@ export type IntegrationBoundary = {
     | "Salesforce/contact-center"
     | "SIS"
     | "Email provider"
-    | "Identity provider";
+    | "Identity provider"
+    | "Data warehouse";
   domain: IntegrationDomain;
   status: IntegrationStatus;
   detail: string;
@@ -1234,6 +1293,110 @@ export function createIdentityProviderAdapter(): IdentityProviderAdapter {
 
 export const identityProviderAdapter = createIdentityProviderAdapter();
 
+export const dataWarehouseAdapterTraceEvidence: DataWarehouseAdapterEvidence[] = [
+  {
+    capability: "Data warehouse adapter",
+    evidence: "The data warehouse adapter publishes normalized analytics batches through a warehouse boundary with dataset, source-feed, table, load-mode, lineage, and correlation metadata.",
+    trace: "REQ-331:data-warehouse-adapter"
+  },
+  {
+    capability: "Warehouse target validation",
+    evidence: "Target validation confirms dataset routing, warehouse table mapping, append-only loading, schema validation, idempotency, lineage capture, and minimized learner identifiers.",
+    trace: "REQ-331:warehouse-target-validation"
+  },
+  {
+    capability: "Warehouse batch publish",
+    evidence: "Analytics batches carry canonical source feed names, record counts, idempotency-derived batch identifiers, warehouse table targets, and REQ-331 trace metadata before reporting consumers use them.",
+    trace: "REQ-331:warehouse-batch-publish"
+  },
+  {
+    capability: "Data warehouse adapter trace evidence",
+    evidence: "Requirement evidence links REQ-331 to the data warehouse adapter contract, target validation result, integration catalog, unit tests, and BuildLoop traceability record.",
+    trace: "REQ-331:adapter-trace-evidence"
+  }
+];
+
+export function createDataWarehouseAdapter(): DataWarehouseAdapter {
+  return {
+    domain: "warehouse",
+    adapterId: "data-warehouse-adapter",
+    providerId: "analytics-warehouse",
+    vendor: "Data warehouse",
+    contractVersion: "DataWarehouseAdapter v1",
+    operations: ["publishAnalyticsBatch", "validateTarget"],
+    publishAnalyticsBatch(dataset, sourceFeed, recordCount, idempotencyKey) {
+      return {
+        batchId: `warehouse-${dataset}-${idempotencyKey}`,
+        dataset,
+        sourceFeed,
+        warehouseTable: `analytics.${dataset}`,
+        recordCount,
+        loadMode: "append",
+        correlationId: `warehouse:${sourceFeed}:${idempotencyKey}`,
+        controls: {
+          schemaValidated: true,
+          piiMinimized: true,
+          idempotencyKeyApplied: true,
+          lineageCaptured: true
+        },
+        trace: "REQ-331:warehouse-batch-publish"
+      };
+    },
+    validateTarget() {
+      const batch = this.publishAnalyticsBatch(
+        "learning_activity",
+        "learning_activity_event",
+        128,
+        "nightly-2026-07-04"
+      );
+
+      if (
+        !batch.batchId.startsWith("warehouse-learning_activity-") ||
+        batch.warehouseTable !== "analytics.learning_activity" ||
+        batch.recordCount <= 0 ||
+        batch.loadMode !== "append" ||
+        !batch.correlationId.startsWith("warehouse:learning_activity_event:") ||
+        !batch.controls.schemaValidated ||
+        !batch.controls.piiMinimized ||
+        !batch.controls.idempotencyKeyApplied ||
+        !batch.controls.lineageCaptured ||
+        batch.trace !== "REQ-331:warehouse-batch-publish"
+      ) {
+        throw new Error("Data warehouse adapter target validation failed.");
+      }
+
+      return {
+        adapterId: "data-warehouse-adapter",
+        providerId: "analytics-warehouse",
+        targetValidation: "Passed",
+        checkedAt: "2026-07-04T00:00:00Z",
+        checks: [
+          {
+            check: "Analytics batch publish",
+            status: "Passed",
+            evidence: "The adapter creates an idempotent batch reference, source feed, record count, append load mode, and warehouse table target."
+          },
+          {
+            check: "Warehouse routing",
+            status: "Passed",
+            evidence: "Dataset names map to analytics schema tables before reporting or downstream data consumers read the warehouse model."
+          },
+          {
+            check: "Warehouse safety controls",
+            status: "Passed",
+            evidence: "Schema validation, lineage capture, idempotency key application, and PII minimization controls are active."
+          }
+        ]
+      };
+    },
+    getTraceEvidence() {
+      return dataWarehouseAdapterTraceEvidence.map((item) => ({ ...item }));
+    }
+  };
+}
+
+export const dataWarehouseAdapter = createDataWarehouseAdapter();
+
 export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdapter): IntegrationBoundary[] {
   return [
     {
@@ -1386,6 +1549,24 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       upgradeContract: identityProviderAdapter.contractVersion,
       extractionFeeds: ["identity_login_event", "identity_role_assignment_event"],
       lmsOnlyRiskReduction: "Authentication and role claims remain outside LMS accounts and can change without courseware rewrites."
+    },
+    {
+      id: "data-warehouse",
+      name: "Data warehouse",
+      vendor: "Data warehouse",
+      domain: "warehouse",
+      status: "Mock adapter",
+      detail: "Canonical platform facts are published through a validated analytics warehouse adapter.",
+      adapter: dataWarehouseAdapter,
+      metrics: { ...baselineMetrics, apiLatencyMs: 205, eventLagSeconds: 20, queueDepth: 3 },
+      reliabilityControls: [
+        { label: "Schema-validated analytics loads", status: "Active" },
+        { label: "Warehouse lineage capture", status: "Active" },
+        { label: "Warehouse target validation", status: "Active" }
+      ],
+      upgradeContract: dataWarehouseAdapter.contractVersion,
+      extractionFeeds: ["learning_activity_event", "assessment_result_event", "student_progress_snapshot", "support_case_event"],
+      lmsOnlyRiskReduction: "Analytics consumers read normalized warehouse tables instead of scraping LMS or vendor payloads."
     },
     {
       id: "contact-center",

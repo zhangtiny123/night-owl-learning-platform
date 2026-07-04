@@ -300,6 +300,8 @@ import {
 import {
   assessmentAdapter,
   assessmentAdapterTraceEvidence,
+  dataWarehouseAdapter,
+  dataWarehouseAdapterTraceEvidence,
   emailProviderAdapter,
   emailProviderAdapterTraceEvidence,
   identityProviderAdapter,
@@ -313,6 +315,7 @@ import {
   sisAdapter,
   sisAdapterTraceEvidence,
   type AssessmentAdapter,
+  type DataWarehouseAdapter,
   type EmailProviderAdapter,
   type IdentityProviderAdapter,
   type LtiToolAdapter,
@@ -2509,6 +2512,66 @@ describe("App", () => {
     );
     expect(identityIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
       expect.arrayContaining(["Identity target validation"])
+    );
+  });
+
+  it("implements the data warehouse adapter for REQ-331", () => {
+    expect(dataWarehouseAdapterTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-331:data-warehouse-adapter",
+      "REQ-331:warehouse-target-validation",
+      "REQ-331:warehouse-batch-publish",
+      "REQ-331:adapter-trace-evidence"
+    ]);
+    expect(dataWarehouseAdapter.getTraceEvidence()).toEqual(dataWarehouseAdapterTraceEvidence);
+    expect(dataWarehouseAdapter).toEqual(
+      expect.objectContaining({
+        adapterId: "data-warehouse-adapter",
+        providerId: "analytics-warehouse",
+        vendor: "Data warehouse",
+        domain: "warehouse",
+        contractVersion: "DataWarehouseAdapter v1"
+      })
+    );
+    expect(dataWarehouseAdapter.operations).toEqual(["publishAnalyticsBatch", "validateTarget"]);
+
+    const batch = dataWarehouseAdapter.publishAnalyticsBatch(
+      "learning_activity",
+      "learning_activity_event",
+      128,
+      "nightly-2026-07-04"
+    );
+    expect(batch).toEqual({
+      batchId: "warehouse-learning_activity-nightly-2026-07-04",
+      dataset: "learning_activity",
+      sourceFeed: "learning_activity_event",
+      warehouseTable: "analytics.learning_activity",
+      recordCount: 128,
+      loadMode: "append",
+      correlationId: "warehouse:learning_activity_event:nightly-2026-07-04",
+      controls: {
+        schemaValidated: true,
+        piiMinimized: true,
+        idempotencyKeyApplied: true,
+        lineageCaptured: true
+      },
+      trace: "REQ-331:warehouse-batch-publish"
+    });
+
+    const validation = dataWarehouseAdapter.validateTarget();
+    expect(validation.targetValidation).toBe("Passed");
+    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed"]);
+
+    const warehouseIntegration = integrationHealth.find((integration) => integration.id === "data-warehouse");
+    expect(warehouseIntegration).toEqual(
+      expect.objectContaining({
+        vendor: "Data warehouse",
+        adapter: dataWarehouseAdapter as DataWarehouseAdapter,
+        upgradeContract: "DataWarehouseAdapter v1",
+        extractionFeeds: expect.arrayContaining(["learning_activity_event", "student_progress_snapshot"])
+      })
+    );
+    expect(warehouseIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
+      expect.arrayContaining(["Warehouse target validation"])
     );
   });
 
@@ -7281,6 +7344,7 @@ describe("App", () => {
       "SIS",
       "Email provider",
       "Identity provider",
+      "Data warehouse",
       "Salesforce/contact-center"
     ]);
     expect(integrationHealth.every((integration) => integration.metrics.apiLatencyMs > 0)).toBe(true);
@@ -7293,6 +7357,7 @@ describe("App", () => {
       "sis",
       "notification",
       "identity",
+      "warehouse",
       "support"
     ]);
     expect(platformReliabilityEvidence.baseline).toBe("Tightly coupled LMS-only architecture");
@@ -7341,11 +7406,12 @@ describe("App", () => {
       "REQ-327:student-information-system-adapter",
       "REQ-328:salesforce-contact-center-adapter",
       "REQ-329:email-provider-adapter",
-      "REQ-330:identity-provider-adapter"
+      "REQ-330:identity-provider-adapter",
+      "REQ-331:data-warehouse-adapter"
     ]);
     expect(integrationRequirementTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(integrationRequirementTraceEvidence.flatMap((item) => item.integrationCoverage)).toEqual(
-      expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "Email provider", "Identity provider", "support", "safe failure references"])
+      expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "Email provider", "Identity provider", "Data warehouse", "support", "safe failure references"])
     );
     expect(integrationHealth.map((integration) => integration.upgradeContract)).toEqual(
       expect.arrayContaining([
@@ -7354,7 +7420,8 @@ describe("App", () => {
         "StudentInformationSystemAdapter v1",
         "SalesforceContactCenterAdapter v1",
         "EmailProviderAdapter v1",
-        "IdentityProviderAdapter v1"
+        "IdentityProviderAdapter v1",
+        "DataWarehouseAdapter v1"
       ])
     );
 
@@ -7369,6 +7436,7 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-328:salesforce-contact-center-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-329:email-provider-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-330:identity-provider-adapter/)).toBeInTheDocument();
+    expect(integrations.getByText(/REQ-331:data-warehouse-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/vendor-neutral integration catalog/i)).toBeInTheDocument();
   });
 
