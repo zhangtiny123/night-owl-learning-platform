@@ -843,6 +843,21 @@
       ]
     },
     {
+      "id": "REQ-301",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "service emits competency state change events.",
+      "coverage": [
+        "services/api/api/serializers.py#AssessmentResultIngestionSerializer._emit_competency_state_change_events",
+        "services/api/api/views.py#AssessmentResultIngestionView",
+        "services/api/api/tests.py#AssessmentResultIngestionTests.test_ingests_vendor_passed_assessment_result",
+        "services/api/api/tests.py#AssessmentResultIngestionTests.test_final_evaluation_updates_existing_competency_evidence",
+        "services/api/api/tests.py#AssessmentResultIngestionTests.test_unchanged_competency_state_does_not_emit_state_change_event",
+        "packages/schemas/events/canonical-event.schema.json#/properties/event_type/enum",
+        ".buildloop/requirement-traceability.json#REQ-301"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

@@ -2,6 +2,7 @@ import hashlib
 import hmac
 import json
 import uuid
+from datetime import datetime
 
 from django.conf import settings
 from django.utils import timezone
@@ -710,6 +711,19 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "updated": previous_evidence_state != evidence.state,
             "trace": "REQ-119:competency-evidence-final-evaluation-update",
         }
+        competency_state_events = self._emit_competency_state_change_events(
+            evidence=evidence,
+            competencies=validated_data["competencies"],
+            previous_state=previous_evidence_state,
+            new_state=evidence.state,
+            actor_id=validated_data["actor_id"],
+            source_service="night-owl-api",
+            correlation_id=validated_data["correlation_id"],
+            occurred_at=result_recorded_at,
+            result_state=result_state,
+            result_source_system=validated_data["source_system"],
+            source_ref=source_ref,
+        )
         course_completion = self._update_course_completion_state(
             attempt=attempt,
             result_state=result_state,
@@ -783,6 +797,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                     "trace": submission_version.trace,
                 },
                 "competency_evidence_update": competency_evidence_update,
+                "competency_state_events": competency_state_events,
                 "raw_event_store": {
                     "id": raw_event.pk,
                     "event_id": str(raw_event.event_id),
@@ -828,6 +843,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "raw_event": raw_event,
             "authenticity": authenticity,
             "competency_evidence_update": competency_evidence_update,
+            "competency_state_events": competency_state_events,
             "admin_outcome_control": admin_outcome_control,
             "trace": (
                 "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;"
@@ -841,6 +857,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "REQ-126:coaching-report-generation-source;"
                 "REQ-154:evaluator-result-outcomes;"
                 "REQ-195:append-only-raw-event-store"
+                ";REQ-301:competency-state-change-events"
                 + (
                     ";REQ-210:admin-academic-outcome-elevated-reason"
                     if admin_outcome_control
@@ -848,6 +865,65 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 )
             ),
         }
+
+    def _emit_competency_state_change_events(
+        self,
+        *,
+        evidence: Evidence,
+        competencies: list[Competency],
+        previous_state: str | None,
+        new_state: str,
+        actor_id: str,
+        source_service: str,
+        correlation_id: str,
+        occurred_at: datetime,
+        result_state: str,
+        result_source_system: str,
+        source_ref: str,
+    ) -> list[dict[str, object]]:
+        if previous_state == new_state:
+            return []
+
+        events = []
+        for competency in competencies:
+            event = LearningEvent.objects.create(
+                event_id=uuid.uuid4(),
+                event_type="competency.state_changed",
+                actor_id=actor_id,
+                subject_id=competency.key,
+                occurred_at=occurred_at,
+                source_service=source_service,
+                correlation_id=correlation_id,
+                schema_version="1.0.0",
+                payload={
+                    "event_domain": "progress_state",
+                    "student_id": evidence.student_id,
+                    "attempt_id": evidence.attempt_id,
+                    "evidence_id": evidence.pk,
+                    "source_ref": source_ref,
+                    "previous_state": {"competency_state": previous_state},
+                    "new_state": {"competency_state": new_state},
+                    "reason": (
+                        "Assessment result final evaluation changed competency evidence state."
+                    ),
+                    "result_state": result_state,
+                    "result_source_system": result_source_system,
+                    "trace": "REQ-301:competency-state-change-events",
+                },
+            )
+            events.append(
+                {
+                    "id": event.pk,
+                    "event_id": str(event.event_id),
+                    "event_type": event.event_type,
+                    "subject_id": event.subject_id,
+                    "competency_key": competency.key,
+                    "previous_state": previous_state,
+                    "new_state": new_state,
+                    "trace": event.payload["trace"],
+                }
+            )
+        return events
 
     def _update_course_completion_state(
         self,
