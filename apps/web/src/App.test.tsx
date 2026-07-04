@@ -404,6 +404,7 @@ describe("App", () => {
 
   it("renders coaching reports for student assessment feedback", async () => {
     expect(coachingReportTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-270:coaching-reports-workflow",
       "REQ-120:coaching-report-screen",
       "REQ-120:student-coaching-actions",
       "REQ-120:competency-impact",
@@ -417,7 +418,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("link", { name: /coaching reports/i }));
     await waitFor(() => expect(window.location.pathname).toBe("/student/coaching-reports"));
     expect(screen.getAllByRole("heading", { name: /^coaching reports$/i }).length).toBeGreaterThan(0);
-    const reports = within(screen.getByRole("region", { name: /REQ-120 coaching reports/i }));
+    const reports = within(screen.getByRole("region", { name: /REQ-120 REQ-270 coaching reports/i }));
     expect(reports.getByText("1 available")).toBeInTheDocument();
     expect(reports.getByText("2")).toBeInTheDocument();
     expect(reports.getByText("4")).toBeInTheDocument();
@@ -438,6 +439,7 @@ describe("App", () => {
     expect(recommendations.getByText(/focused revision block/i)).toBeInTheDocument();
     expect(detail.getByText(/clarify data-tier failure modes/i)).toBeInTheDocument();
     expect(detail.getByText(/secure test items, answer keys, and restricted prompts are excluded/i)).toBeInTheDocument();
+    expect(screen.getByText("REQ-270:coaching-reports-workflow")).toBeInTheDocument();
     expect(screen.getByText("REQ-120:coaching-report-screen")).toBeInTheDocument();
     expect(screen.getByText("REQ-120:student-coaching-actions")).toBeInTheDocument();
     expect(screen.getByText("REQ-120:competency-impact")).toBeInTheDocument();

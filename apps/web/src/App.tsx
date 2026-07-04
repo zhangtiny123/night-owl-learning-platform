@@ -5380,12 +5380,12 @@ function CoachingReportsScreen({
 
   return (
     <>
-      <section className="rounded-md border border-border p-4" aria-label="REQ-120 coaching reports">
+      <section className="rounded-md border border-border p-4" aria-label="REQ-120 REQ-270 coaching reports">
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div className="flex gap-3">
             <MessageSquare className="mt-1 shrink-0 text-primary" size={22} aria-hidden="true" />
             <div>
-              <p className="text-sm font-semibold text-primary">REQ-120</p>
+              <p className="text-sm font-semibold text-primary">REQ-120 / REQ-270</p>
               <h2 className="text-2xl font-bold">Coaching Reports</h2>
               <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
                 Review evaluator coaching by assessment, then turn strengths and next steps into course work without exposing secure test content.
@@ -5516,7 +5516,7 @@ function CoachingReportsScreen({
         </StatusState>
       )}
 
-      <section className="rounded-md border border-border p-4" aria-label="REQ-120 coaching report trace evidence">
+      <section className="rounded-md border border-border p-4" aria-label="REQ-120 REQ-270 coaching report trace evidence">
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div>
             <h2 className="text-xl font-bold">Coaching report trace evidence</h2>
@@ -5524,7 +5524,7 @@ function CoachingReportsScreen({
               The screen traces report availability, student coaching actions, recommendations, competency impact, and secure-content controls.
             </p>
           </div>
-          <Badge tone="success">REQ-120</Badge>
+          <Badge tone="success">REQ-270</Badge>
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {coachingReportTraceEvidence.map((item) => (

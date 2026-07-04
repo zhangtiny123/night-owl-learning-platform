@@ -4560,6 +4560,11 @@ export const assessmentResultDeliveryTraceEvidence = [
 
 export const coachingReportTraceEvidence = [
   {
+    capability: "Coaching reports workflow",
+    evidence: "The student Coaching Reports workflow summarizes available assessment coaching reports with report counts, next steps, recommendations, competency impact, improvement areas, and restricted-content controls.",
+    trace: "REQ-270:coaching-reports-workflow"
+  },
+  {
     capability: "Coaching report screen",
     evidence: "Student navigation includes a Coaching Reports screen that lists available evaluator coaching reports by assessment submission.",
     trace: "REQ-120:coaching-report-screen"

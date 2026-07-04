@@ -462,7 +462,7 @@ test("student can review coaching reports", async ({ page }) => {
   await page.getByRole("link", { name: /coaching reports/i }).click();
 
   await expect(page).toHaveURL(/\/student\/coaching-reports$/);
-  const reports = page.getByRole("region", { name: /REQ-120 coaching reports/i });
+  const reports = page.getByRole("region", { name: /REQ-120 REQ-270 coaching reports/i });
   await expect(reports).toBeVisible();
   await expect(reports).toContainText("1 available");
   await expect(reports).toContainText("Learning, resource, support, and study actions");
@@ -480,8 +480,9 @@ test("student can review coaching reports", async ({ page }) => {
   await expect(detail).toContainText("Document tradeoffs");
   await expect(detail).toContainText("Secure test items, answer keys, and restricted prompts are excluded");
 
-  const traceEvidence = page.getByRole("region", { name: /REQ-120 coaching report trace evidence/i });
+  const traceEvidence = page.getByRole("region", { name: /REQ-120 REQ-270 coaching report trace evidence/i });
   await expect(traceEvidence).toBeVisible();
+  await expect(traceEvidence).toContainText("REQ-270:coaching-reports-workflow");
   await expect(traceEvidence).toContainText("REQ-120:coaching-report-screen");
   await expect(traceEvidence).toContainText("REQ-120:student-coaching-actions");
   await expect(traceEvidence).toContainText("REQ-120:competency-impact");
