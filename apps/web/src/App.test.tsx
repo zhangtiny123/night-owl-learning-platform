@@ -300,7 +300,10 @@ import {
 import {
   ltiToolAdapter,
   ltiToolAdapterTraceEvidence,
-  type LtiToolAdapter
+  proctoringAdapter,
+  proctoringAdapterTraceEvidence,
+  type LtiToolAdapter,
+  type ProctoringAdapter
 } from "./integrations/adapters";
 import {
   contentCompetencyMappingTraceEvidence,
@@ -2106,6 +2109,67 @@ describe("App", () => {
     );
     expect(toolIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
       expect.arrayContaining(["LTI target validation"])
+    );
+  });
+
+  it("implements the proctoring vendor adapter for REQ-325", () => {
+    expect(proctoringAdapterTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-325:proctoring-vendor-adapter",
+      "REQ-325:proctoring-target-validation",
+      "REQ-325:adapter-trace-evidence"
+    ]);
+    expect(proctoringAdapter.getTraceEvidence()).toEqual(proctoringAdapterTraceEvidence);
+    expect(proctoringAdapter).toEqual(
+      expect.objectContaining({
+        adapterId: "proctoring-vendor-adapter",
+        providerId: "night-owl-proctoring",
+        vendor: "Proctoring vendor",
+        domain: "proctoring",
+        contractVersion: "ProctoringAdapter v1"
+      })
+    );
+    expect(proctoringAdapter.operations).toEqual(["createSession", "validateTarget"]);
+
+    const session = proctoringAdapter.createSession(
+      "OA-CLOUD-SECURITY",
+      "student:demo",
+      "window-2026-07-04"
+    );
+
+    expect(session).toEqual(
+      expect.objectContaining({
+        assessmentId: "OA-CLOUD-SECURITY",
+        studentRef: "student:demo",
+        appointmentWindowId: "window-2026-07-04",
+        sessionId: "proctor-OA-CLOUD-SECURITY-window-2026-07-04",
+        launchUrl: "https://proctoring.example/session/OA-CLOUD-SECURITY/window-2026-07-04",
+        eligibilityTokenRef: "eligibility:OA-CLOUD-SECURITY:window-2026-07-04",
+        vendorStatusWebhook: "/integrations/proctoring/session-events"
+      })
+    );
+    expect(session.controls).toEqual({
+      identityVerification: true,
+      lockdownRequired: true,
+      recordingEnabled: true,
+      incidentWebhookConfigured: true,
+      piiMinimized: true
+    });
+
+    const validation = proctoringAdapter.validateTarget();
+    expect(validation.targetValidation).toBe("Passed");
+    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed"]);
+
+    const proctoringIntegration = integrationHealth.find((integration) => integration.id === "proctoring");
+    expect(proctoringIntegration).toEqual(
+      expect.objectContaining({
+        vendor: "Proctoring vendor",
+        adapter: proctoringAdapter as ProctoringAdapter,
+        upgradeContract: "ProctoringAdapter v1",
+        extractionFeeds: expect.arrayContaining(["proctoring_session_event"])
+      })
+    );
+    expect(proctoringIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
+      expect.arrayContaining(["Proctoring target validation"])
     );
   });
 

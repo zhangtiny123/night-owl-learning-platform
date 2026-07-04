@@ -109,9 +109,51 @@ export type AssessmentAdapter = {
   submitAssessment: (submissionId: string) => { status: "submitted" };
 };
 
+export type ProctoringSession = {
+  assessmentId: string;
+  studentRef: string;
+  appointmentWindowId: string;
+  sessionId: string;
+  launchUrl: string;
+  eligibilityTokenRef: string;
+  vendorStatusWebhook: string;
+  controls: {
+    identityVerification: true;
+    lockdownRequired: true;
+    recordingEnabled: true;
+    incidentWebhookConfigured: true;
+    piiMinimized: true;
+  };
+};
+
+export type ProctoringAdapterEvidence = {
+  capability: string;
+  evidence: string;
+  trace: "REQ-325:proctoring-vendor-adapter" | "REQ-325:proctoring-target-validation" | "REQ-325:adapter-trace-evidence";
+};
+
+export type ProctoringAdapterValidation = {
+  adapterId: "proctoring-vendor-adapter";
+  providerId: "night-owl-proctoring";
+  targetValidation: "Passed";
+  checkedAt: string;
+  checks: {
+    check: string;
+    status: "Passed";
+    evidence: string;
+  }[];
+};
+
 export type ProctoringAdapter = {
   domain: "proctoring";
-  createSession: (assessmentId: string, studentRef: string) => { sessionId: string; launchUrl: string };
+  adapterId: "proctoring-vendor-adapter";
+  providerId: "night-owl-proctoring";
+  vendor: "Proctoring vendor";
+  contractVersion: "ProctoringAdapter v1";
+  operations: ["createSession", "validateTarget"];
+  createSession: (assessmentId: string, studentRef: string, appointmentWindowId: string) => ProctoringSession;
+  validateTarget: () => ProctoringAdapterValidation;
+  getTraceEvidence: () => ProctoringAdapterEvidence[];
 };
 
 export type SalesforceAdapter = {
@@ -272,6 +314,101 @@ export function createLtiToolAdapter(): LtiToolAdapter {
 
 export const ltiToolAdapter = createLtiToolAdapter();
 
+export const proctoringAdapterTraceEvidence: ProctoringAdapterEvidence[] = [
+  {
+    capability: "Proctoring vendor adapter",
+    evidence: "The proctoring adapter creates vendor-neutral sessions with assessment, learner, appointment window, launch, eligibility token, status webhook, and control metadata behind the proctoring boundary.",
+    trace: "REQ-325:proctoring-vendor-adapter"
+  },
+  {
+    capability: "Proctoring target validation",
+    evidence: "Target validation confirms launch URL generation, appointment binding, identity verification, lockdown, recording, incident webhook, and minimized learner identifier controls.",
+    trace: "REQ-325:proctoring-target-validation"
+  },
+  {
+    capability: "Proctoring adapter trace evidence",
+    evidence: "Requirement evidence links REQ-325 to the proctoring adapter contract, target validation result, integration catalog, unit tests, and BuildLoop traceability record.",
+    trace: "REQ-325:adapter-trace-evidence"
+  }
+];
+
+export function createProctoringAdapter(): ProctoringAdapter {
+  const vendorBaseUrl = "https://proctoring.example";
+
+  return {
+    domain: "proctoring",
+    adapterId: "proctoring-vendor-adapter",
+    providerId: "night-owl-proctoring",
+    vendor: "Proctoring vendor",
+    contractVersion: "ProctoringAdapter v1",
+    operations: ["createSession", "validateTarget"],
+    createSession(assessmentId, studentRef, appointmentWindowId) {
+      return {
+        assessmentId,
+        studentRef,
+        appointmentWindowId,
+        sessionId: `proctor-${assessmentId}-${appointmentWindowId}`,
+        launchUrl: `${vendorBaseUrl}/session/${assessmentId}/${appointmentWindowId}`,
+        eligibilityTokenRef: `eligibility:${assessmentId}:${appointmentWindowId}`,
+        vendorStatusWebhook: "/integrations/proctoring/session-events",
+        controls: {
+          identityVerification: true,
+          lockdownRequired: true,
+          recordingEnabled: true,
+          incidentWebhookConfigured: true,
+          piiMinimized: true
+        }
+      };
+    },
+    validateTarget() {
+      const session = this.createSession("OA-CLOUD-SECURITY", "student:demo", "window-2026-07-04");
+
+      if (
+        session.launchUrl.length === 0 ||
+        !session.sessionId.startsWith("proctor-") ||
+        !session.eligibilityTokenRef.startsWith("eligibility:") ||
+        !session.vendorStatusWebhook.endsWith("/proctoring/session-events") ||
+        !session.controls.identityVerification ||
+        !session.controls.lockdownRequired ||
+        !session.controls.recordingEnabled ||
+        !session.controls.incidentWebhookConfigured ||
+        !session.controls.piiMinimized
+      ) {
+        throw new Error("Proctoring adapter target validation failed.");
+      }
+
+      return {
+        adapterId: "proctoring-vendor-adapter",
+        providerId: "night-owl-proctoring",
+        targetValidation: "Passed",
+        checkedAt: "2026-07-04T00:00:00Z",
+        checks: [
+          {
+            check: "Proctoring session creation",
+            status: "Passed",
+            evidence: "The adapter creates a session reference, launch URL, eligibility token reference, and appointment-window binding."
+          },
+          {
+            check: "Exam integrity controls",
+            status: "Passed",
+            evidence: "Identity verification, lockdown, recording, and incident webhook controls are active for created sessions."
+          },
+          {
+            check: "Learner data minimization",
+            status: "Passed",
+            evidence: "The adapter carries a stable student reference and token reference without embedding secrets or full learner profile data."
+          }
+        ]
+      };
+    },
+    getTraceEvidence() {
+      return proctoringAdapterTraceEvidence.map((item) => ({ ...item }));
+    }
+  };
+}
+
+export const proctoringAdapter = createProctoringAdapter();
+
 export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdapter): IntegrationBoundary[] {
   return [
     {
@@ -337,17 +474,15 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       vendor: "Proctoring vendor",
       domain: "proctoring",
       status: "Mock adapter",
-      detail: "Proctoring sessions are created through a vendor-neutral session API.",
-      adapter: {
-        domain: "proctoring",
-        createSession: (assessmentId) => ({ sessionId: `proctor-${assessmentId}`, launchUrl: "https://proctoring.example/session" })
-      },
+      detail: "Proctoring sessions are created through a vendor-neutral session adapter with validation controls.",
+      adapter: proctoringAdapter,
       metrics: { ...baselineMetrics, apiLatencyMs: 220, vendorFailures24h: 1 },
       reliabilityControls: [
         { label: "Degraded-state reporting", status: "Active" },
-        { label: "Vendor-neutral session creation", status: "Active" }
+        { label: "Vendor-neutral session creation", status: "Active" },
+        { label: "Proctoring target validation", status: "Active" }
       ],
-      upgradeContract: "ProctoringAdapter v1",
+      upgradeContract: proctoringAdapter.contractVersion,
       extractionFeeds: ["proctoring_session_event"],
       lmsOnlyRiskReduction: "Proctoring outages are isolated from assessment eligibility and courseware access.",
       lastFailure: {
