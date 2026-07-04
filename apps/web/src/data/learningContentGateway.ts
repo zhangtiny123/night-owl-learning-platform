@@ -622,6 +622,19 @@ export const externalToolLaunchTraceEvidence = [
   }
 ];
 
+export const studentCoursewareLaunchTraceEvidence = [
+  {
+    capability: "Student courseware launch action",
+    evidence: "Available course workspaces render a learner-facing launch control from the normalized course launch descriptor so students can open courseware content directly.",
+    trace: "REQ-261:student-courseware-launch-action"
+  },
+  {
+    capability: "Launch readiness and confirmation",
+    evidence: "The courseware launch surface shows readiness, signed/context-bound validation, and an in-session launch confirmation without exposing provider course keys or raw launch URLs.",
+    trace: "REQ-261:launch-readiness-confirmation"
+  }
+];
+
 export const coursewarePlatformUpgradeTraceEvidence = [
   {
     capability: "Versioned courseware gateway contract",

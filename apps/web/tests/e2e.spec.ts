@@ -835,6 +835,21 @@ test("student can open an active course from dashboard and degree plan", async (
   await page.getByRole("button", { name: /open linux foundations/i }).click();
   await expect(page).toHaveURL(/\/student\/courses\/linux-foundations$/);
   await expect(page.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeVisible();
+  const coursewareLaunch = page.getByRole("region", { name: /REQ-261 student courseware launch/i });
+  await expect(coursewareLaunch).toBeVisible();
+  await expect(coursewareLaunch).toContainText("Courseware launch");
+  await expect(coursewareLaunch).toContainText("Launch ready");
+  await expect(coursewareLaunch).toContainText("Ready to launch");
+  await expect(coursewareLaunch).toContainText("Signed, context-bound, return URL allowed");
+  await expect(coursewareLaunch).toContainText("REQ-261:student-courseware-launch-action");
+  await expect(coursewareLaunch).toContainText("REQ-261:launch-readiness-confirmation");
+  const launchCourseware = coursewareLaunch.getByRole("link", { name: /launch courseware content for linux foundations/i });
+  await expect(launchCourseware).toHaveAttribute("target", "_blank");
+  await launchCourseware.evaluate((node: HTMLAnchorElement) => {
+    node.addEventListener("click", (event) => event.preventDefault(), { capture: true, once: true });
+    node.click();
+  });
+  await expect(coursewareLaunch).toContainText("Courseware launch recorded");
   await page.getByRole("button", { name: /start unit/i }).click();
   await page.getByRole("button", { name: /complete unit/i }).click();
   const firstResourceAction = page.getByRole("button", { name: /view resource/i }).first();

@@ -263,6 +263,7 @@ import {
   normalizeThirdPartyContentMetadata,
   normalizedThirdPartyContentMetadata,
   portalImplementationDetailTraceEvidence,
+  studentCoursewareLaunchTraceEvidence,
   thirdPartyContentMetadataTraceEvidence,
   vendorToolUnavailableTraceEvidence,
   verifyCoursewarePlatformUpgrade
@@ -1891,6 +1892,34 @@ describe("App", () => {
     expect(launchEvidence.getByText("REQ-080:launch-validation")).toBeInTheDocument();
     expect(screen.queryByText("https://tools.example/resource/incident-scenario")).not.toBeInTheDocument();
     expect(screen.queryByText("tool-resource:cloud-security-lab:incident-scenario")).not.toBeInTheDocument();
+  });
+
+  it("lets a student launch courseware content for REQ-261", async () => {
+    expect(studentCoursewareLaunchTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-261:student-courseware-launch-action",
+      "REQ-261:launch-readiness-confirmation"
+    ]);
+    expect(studentCoursewareLaunchTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    window.history.pushState({}, "", "/student/courses/linux-foundations");
+    render(<App />);
+
+    const launchRegion = within(await screen.findByRole("region", { name: /REQ-261 student courseware launch/i }));
+    expect(launchRegion.getByRole("heading", { name: /courseware launch/i })).toBeInTheDocument();
+    expect(launchRegion.getByText("Launch ready")).toBeInTheDocument();
+    expect(launchRegion.getByText("Signed, context-bound, return URL allowed")).toBeInTheDocument();
+    expect(launchRegion.getByText("Ready to launch")).toBeInTheDocument();
+    expect(launchRegion.getByText("REQ-261:student-courseware-launch-action")).toBeInTheDocument();
+    expect(launchRegion.getByText("REQ-261:launch-readiness-confirmation")).toBeInTheDocument();
+
+    const launchLink = launchRegion.getByRole("link", { name: /launch courseware content for linux foundations/i });
+    expect(launchLink).toHaveAttribute("href", "https://openedx.example.edu/courses/course-v1:WGU+D281+2026_T2/course/");
+    expect(launchLink).toHaveAttribute("target", "_blank");
+    expect(launchLink).toHaveAttribute("rel", "noreferrer");
+
+    fireEvent.click(launchLink);
+    expect(launchRegion.getByText("Courseware launch recorded")).toBeInTheDocument();
+    expect(screen.queryByText("course-v1:WGU+D281+2026_T2")).not.toBeInTheDocument();
   });
 
   it("allows courseware platform upgrades without major student portal rewrites for REQ-082", async () => {

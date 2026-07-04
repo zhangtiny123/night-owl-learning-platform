@@ -48,6 +48,7 @@ import {
   learningContentGatewayTraceEvidence,
   normalizedLearningContentGateway,
   portalImplementationDetailTraceEvidence,
+  studentCoursewareLaunchTraceEvidence,
   thirdPartyContentMetadataTraceEvidence,
   vendorToolUnavailableTraceEvidence,
   verifyCoursewarePlatformUpgrade,
@@ -4423,6 +4424,11 @@ function StudentCourseWorkspace({
   ).length;
   const unavailableLaunches = [outline.launch, ...externalLaunches].filter((launch) => launch.availability.status === "unavailable");
   const courseLaunchUnavailable = outline.launch.availability.status === "unavailable";
+  const [launchedCoursewareId, setLaunchedCoursewareId] = useState<string | null>(null);
+  const courseLaunchReady = !courseLaunchUnavailable &&
+    outline.launch.validation.signedLaunch &&
+    outline.launch.validation.contextBound &&
+    outline.launch.validation.returnUrlAllowed;
   const emitUnitEvent = (
     eventType: Extract<LearningActivityEventType, "learning_unit.started" | "learning_unit.completed">,
     unit: LearningUnit,
@@ -4696,6 +4702,60 @@ function StudentCourseWorkspace({
           </div>
         </section>
       ) : null}
+      <section className="rounded-md border border-border p-4" aria-label="REQ-261 student courseware launch">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Courseware launch</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Students can open available courseware content from the course workspace through the normalized launch descriptor.
+            </p>
+          </div>
+          <Badge tone={courseLaunchReady ? "success" : "warning"}>
+            {courseLaunchReady ? "Launch ready" : outline.launch.availability.studentStatus}
+          </Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          <DashboardMetric label="Launch target" value="Courseware content" detail={outline.launch.displayLabel} />
+          <DashboardMetric label="Validation" value={courseLaunchReady ? "Ready" : "Blocked"} detail="Signed, context-bound, return URL allowed" />
+          <DashboardMetric
+            label="Launch status"
+            value={launchedCoursewareId === outline.launch.launchId ? "Courseware launch recorded" : "Ready to launch"}
+            detail="Opens in a new browser tab"
+          />
+        </div>
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground">
+            {courseLaunchReady
+              ? "Use this action to launch the courseware content while staying in the student portal."
+              : outline.launch.availability.studentMessage}
+          </p>
+          {courseLaunchReady ? (
+            <a
+              aria-label={`Launch courseware content for ${course.title}`}
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              href={outline.launch.url}
+              onClick={() => setLaunchedCoursewareId(outline.launch.launchId)}
+              rel="noreferrer"
+              target="_blank"
+            >
+              <ExternalLink size={16} aria-hidden="true" />Launch courseware
+            </a>
+          ) : (
+            <Button disabled variant="secondary">
+              <WifiOff size={16} aria-hidden="true" />Launch unavailable
+            </Button>
+          )}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {studentCoursewareLaunchTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-4" aria-label="REQ-082 courseware platform upgrade compatibility">
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div>
@@ -4857,7 +4917,10 @@ function StudentCourseWorkspace({
             ) : (
               <a
                 className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                href={outline.launchUrl}
+                href={outline.launch.url}
+                onClick={() => setLaunchedCoursewareId(outline.launch.launchId)}
+                rel="noreferrer"
+                target="_blank"
               >
                 <ExternalLink size={16} aria-hidden="true" />Open courseware
               </a>
