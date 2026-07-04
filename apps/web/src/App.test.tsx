@@ -52,6 +52,8 @@ import {
   assessmentPolicyRuleTraceEvidence,
   assessmentReadinessRecords,
   assessmentReadinessTraceEvidence,
+  assessmentRetakeRequests,
+  assessmentRetakeRequestTraceEvidence,
   assessmentOutcomeSignalCatalog,
   assessmentOutcomeSignalTraceEvidence,
   assessmentResultDeliveryTraceEvidence,
@@ -203,6 +205,7 @@ import {
   searchResourceDiscoveryTraceEvidence,
   searchTelemetryTraceEvidence,
   scheduleAssessmentAction,
+  requestAssessmentRetake,
   objectiveAssessmentSchedulingEligibilityChecks,
   objectiveAssessmentSchedulingEligibilityTraceEvidence,
   objectiveAssessmentWorkflowSteps,
@@ -4863,6 +4866,35 @@ describe("App", () => {
       "REQ-093:policy-permitted-appeal"
     ]);
     expect(assessmentPolicyRequestTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentRetakeRequests.map((item) => [item.resultState, item.missingEvidence.length])).toEqual([
+      ["Not Passed", 0],
+      ["Not Passed", 3]
+    ]);
+    expect(requestAssessmentRetake("retake-request-linux-oa")).toEqual(
+      expect.objectContaining({
+        action: "assessment.retake_requested",
+        auditEvent: "assessment.retake_requested",
+        status: "Requested",
+        targetValidation: "Passed",
+        trace: "REQ-272:retake-request"
+      })
+    );
+    expect(requestAssessmentRetake("retake-request-security-oa")).toEqual(
+      expect.objectContaining({
+        auditEvent: null,
+        status: "Blocked",
+        targetValidation: "Blocked",
+        validationErrors: expect.arrayContaining([
+          "Attempt 3 exceeds retake limit 2.",
+          "Missing retake evidence: Instructor remediation plan, Retake wait period elapsed, Mentor retake approval."
+        ])
+      })
+    );
+    expect(assessmentRetakeRequestTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-272:retake-request",
+      "REQ-272:target-validation"
+    ]);
+    expect(assessmentRetakeRequestTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentPolicyRuleDecisions.map((item) => [item.requestType, item.decision])).toEqual([
       ["Retake", "Allowed"],
       ["Retake", "Blocked"],
@@ -5141,6 +5173,22 @@ describe("App", () => {
     expect(policyRequests.getByText(/policy window closed/i)).toBeInTheDocument();
     expect(center.getByText("REQ-093:policy-permitted-retake")).toBeInTheDocument();
     expect(center.getByText("REQ-093:policy-permitted-appeal")).toBeInTheDocument();
+    const retakeRequest = within(center.getByRole("region", { name: /REQ-272 retake request/i }));
+    expect(retakeRequest.getByRole("heading", { name: /^retake request$/i })).toBeInTheDocument();
+    expect(retakeRequest.getByText(/result state, attempt limit, and readiness evidence/i)).toBeInTheDocument();
+    expect(retakeRequest.getByText(/retake policy allows the student to request the next objective assessment attempt/i)).toBeInTheDocument();
+    expect(retakeRequest.getByText(/retake policy blocks the request until remediation/i)).toBeInTheDocument();
+    fireEvent.click(retakeRequest.getAllByRole("button", { name: /^request retake$/i })[0]);
+    expect(retakeRequest.getByText(/target validation passed/i)).toBeInTheDocument();
+    expect(retakeRequest.getByText(/Retake request submitted for assessment operations review/i)).toBeInTheDocument();
+    expect(retakeRequest.getByText(/assessment\.retake_requested; audit event: assessment\.retake_requested/i)).toBeInTheDocument();
+    expect(retakeRequest.getByRole("button", { name: /retake requested/i })).toBeDisabled();
+    fireEvent.click(retakeRequest.getAllByRole("button", { name: /^request retake$/i })[0]);
+    expect(retakeRequest.getByText(/target validation blocked/i)).toBeInTheDocument();
+    expect(retakeRequest.getByText(/Attempt 3 exceeds retake limit 2/i)).toBeInTheDocument();
+    expect(retakeRequest.getByText(/Missing retake evidence: Instructor remediation plan, Retake wait period elapsed, Mentor retake approval/i)).toBeInTheDocument();
+    expect(center.getAllByText("REQ-272:retake-request").length).toBeGreaterThan(0);
+    expect(center.getByText("REQ-272:target-validation")).toBeInTheDocument();
     const policyDecisions = within(center.getByRole("region", { name: /REQ-094 assessment policy rule decisions/i }));
     expect(policyDecisions.getByRole("heading", { name: /policy rule decisions/i })).toBeInTheDocument();
     expect(policyDecisions.getByText(/attempt 1 of 2 retakes allowed without approval/i)).toBeInTheDocument();

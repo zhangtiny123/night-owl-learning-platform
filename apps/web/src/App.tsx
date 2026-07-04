@@ -109,6 +109,8 @@ import {
   notificationDeliveryStatusTraceEvidence,
   assessmentOutcomeSignalCatalog,
   assessmentOutcomeSignalTraceEvidence,
+  assessmentRetakeRequests,
+  assessmentRetakeRequestTraceEvidence,
   assessmentResultStateCatalog,
   assessmentResultDeliveryTraceEvidence,
   assessmentResultStatusCatalog,
@@ -286,6 +288,7 @@ import {
   searchResourceDiscoveryTraceEvidence,
   searchTelemetryTraceEvidence,
   scheduleAssessmentAction,
+  requestAssessmentRetake,
   submissionVersionTraceEvidence,
   staffAuthorizationScopes,
   student,
@@ -10961,6 +10964,8 @@ function AssessmentCenter({
   const [schedulingActionResults, setSchedulingActionResults] = useState<ReturnType<typeof scheduleAssessmentAction>[]>([]);
   const [launchedObjectiveAssessmentIds, setLaunchedObjectiveAssessmentIds] = useState<string[]>([]);
   const [requestedPolicyActionIds, setRequestedPolicyActionIds] = useState<string[]>([]);
+  const [requestedRetakeRequestIds, setRequestedRetakeRequestIds] = useState<string[]>([]);
+  const [retakeRequestResults, setRetakeRequestResults] = useState<ReturnType<typeof requestAssessmentRetake>[]>([]);
   const visibleAssessments = assessments.map((assessment) =>
     scheduledAssessmentIds.includes(assessment.id)
       ? { ...assessment, status: "Scheduled" as const, action: "Review appointment" }
@@ -11008,6 +11013,17 @@ function AssessmentCenter({
   }, [visibleAssessments]);
   const handleRequestPolicyAction = useCallback((requestId: string) => {
     setRequestedPolicyActionIds((currentIds) => currentIds.includes(requestId) ? currentIds : [...currentIds, requestId]);
+  }, []);
+  const handleRequestAssessmentRetake = useCallback((requestId: string) => {
+    const result = requestAssessmentRetake(requestId);
+    setRetakeRequestResults((currentResults) => [
+      result,
+      ...currentResults.filter((item) => item.requestId !== requestId)
+    ]);
+
+    if (result.targetValidation === "Passed") {
+      setRequestedRetakeRequestIds((currentIds) => currentIds.includes(requestId) ? currentIds : [...currentIds, requestId]);
+    }
   }, []);
   const handleLaunchObjectiveAssessment = useCallback((assessmentId: string) => {
     setLaunchedObjectiveAssessmentIds((currentIds) => currentIds.includes(assessmentId) ? currentIds : [...currentIds, assessmentId]);
@@ -11617,6 +11633,28 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-272 retake request">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Retake request</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Students can request an assessment retake only after target validation confirms result state, attempt limit, and readiness evidence.
+            </p>
+          </div>
+          <Badge tone="info">REQ-272</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {assessmentRetakeRequests.map((request) => (
+            <AssessmentRetakeRequestCard
+              isRequested={requestedRetakeRequestIds.includes(request.id)}
+              key={request.id}
+              onRequest={handleRequestAssessmentRetake}
+              request={request}
+              result={retakeRequestResults.find((item) => item.requestId === request.id)}
+            />
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-094 assessment policy rule decisions">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -11730,6 +11768,7 @@ function AssessmentCenter({
             ...revisionResubmissionTraceEvidence,
             ...submissionVersionTraceEvidence,
             ...assessmentPolicyRequestTraceEvidence,
+            ...assessmentRetakeRequestTraceEvidence,
             ...assessmentPolicyRuleTraceEvidence,
             ...assessmentAppealReviewTraceEvidence,
             ...assessmentAccessValidationTraceEvidence,
@@ -11969,6 +12008,85 @@ function AssessmentPolicyRequestCard({
         {request.requestType === "Retake" ? <CalendarCheck size={16} aria-hidden="true" /> : <Flag size={16} aria-hidden="true" />}
         {actionText}
       </Button>
+    </article>
+  );
+}
+
+function AssessmentRetakeRequestCard({
+  isRequested,
+  onRequest,
+  request,
+  result
+}: {
+  isRequested: boolean;
+  onRequest: (requestId: string) => void;
+  request: (typeof assessmentRetakeRequests)[number];
+  result?: ReturnType<typeof requestAssessmentRetake>;
+}) {
+  const hasBlockingResult = result?.targetValidation === "Blocked";
+  const buttonText = isRequested ? "Retake requested" : hasBlockingResult ? "Retake blocked" : request.studentAction;
+
+  return (
+    <article className="rounded-md bg-muted/60 p-3" aria-labelledby={`${request.id}-heading`}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h4 className="font-semibold" id={`${request.id}-heading`}>{request.course}</h4>
+          <p className="mt-1 text-sm text-muted-foreground">{request.assessment}</p>
+        </div>
+        <Badge tone={request.missingEvidence.length === 0 ? "success" : "warning"}>
+          {request.missingEvidence.length === 0 ? "Ready to request" : "Evidence required"}
+        </Badge>
+      </div>
+      <dl className="mt-3 grid gap-2 text-sm">
+        <div>
+          <dt className="font-semibold">Result state</dt>
+          <dd className="text-muted-foreground">{request.resultState}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Attempt window</dt>
+          <dd className="text-muted-foreground">
+            Attempt {request.attemptNumber} of {request.maxAttempts}; next eligible {request.nextEligibleAt}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Validated evidence</dt>
+          <dd className="text-muted-foreground">
+            {request.validatedEvidence.length > 0 ? request.validatedEvidence.join("; ") : "No retake evidence validated yet"}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Missing evidence</dt>
+          <dd className="text-muted-foreground">
+            {request.missingEvidence.length > 0 ? request.missingEvidence.join("; ") : "None"}
+          </dd>
+        </div>
+      </dl>
+      <p className="mt-3 text-sm text-muted-foreground">{request.policyBasis}</p>
+      {result ? (
+        <div className="mt-3 rounded-md border border-border bg-card p-3 text-sm" aria-label={`${request.id} target validation`}>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+            <p className="font-semibold">Target validation {result.targetValidation.toLowerCase()}</p>
+            <Badge tone={result.targetValidation === "Passed" ? "success" : "warning"}>{result.status}</Badge>
+          </div>
+          <p className="mt-2 text-muted-foreground">{result.confirmation}</p>
+          {result.validationErrors.length > 0 ? (
+            <p className="mt-2 text-muted-foreground">{result.validationErrors.join(" ")}</p>
+          ) : null}
+          <p className="mt-2 text-xs text-muted-foreground">
+            {result.action}; audit event: {result.auditEvent ?? "not recorded"}
+          </p>
+        </div>
+      ) : null}
+      <Button
+        className="mt-3 w-full"
+        disabled={isRequested}
+        onClick={() => onRequest(request.id)}
+        variant={isRequested ? "secondary" : "primary"}
+      >
+        <CalendarCheck size={16} aria-hidden="true" />
+        {buttonText}
+      </Button>
+      <Badge className="mt-3" tone="info">{request.trace}</Badge>
     </article>
   );
 }

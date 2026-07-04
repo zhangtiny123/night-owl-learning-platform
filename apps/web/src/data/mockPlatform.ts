@@ -557,6 +557,38 @@ export type AssessmentPolicyRequestOption = {
   unavailableReason?: string;
 };
 
+export type AssessmentRetakeRequest = {
+  id: string;
+  assessmentId: string;
+  course: string;
+  assessment: string;
+  resultState: Extract<AssessmentResultState, "Not Passed">;
+  attemptNumber: number;
+  maxAttempts: number;
+  nextEligibleAt: string;
+  requiredEvidence: string[];
+  validatedEvidence: string[];
+  missingEvidence: string[];
+  policyBasis: string;
+  studentAction: "Request retake";
+  trace: "REQ-272:retake-request";
+};
+
+export type AssessmentRetakeRequestValidationResult = {
+  id: string;
+  requestId: string;
+  assessmentId: string;
+  course: string;
+  action: "assessment.retake_requested";
+  actor: "student:Avery";
+  targetValidation: "Passed" | "Blocked";
+  status: "Requested" | "Blocked";
+  confirmation: string;
+  auditEvent: string | null;
+  validationErrors: string[];
+  trace: "REQ-272:retake-request";
+};
+
 export type AssessmentPolicyRuleDecision = {
   id: string;
   course: string;
@@ -4265,6 +4297,82 @@ export const assessmentPolicyRequestTraceEvidence = [
     trace: "REQ-093:policy-permitted-appeal"
   }
 ];
+
+export const assessmentRetakeRequests: AssessmentRetakeRequest[] = [
+  {
+    id: "retake-request-linux-oa",
+    assessmentId: "oa-linux",
+    course: "Linux Foundations",
+    assessment: "Objective assessment attempt 1",
+    resultState: "Not Passed",
+    attemptNumber: 1,
+    maxAttempts: 2,
+    nextEligibleAt: "2026-07-03",
+    requiredEvidence: ["Official not-passed result", "Coaching plan acknowledgement", "Retake wait period elapsed"],
+    validatedEvidence: ["Official not-passed result", "Coaching plan acknowledgement", "Retake wait period elapsed"],
+    missingEvidence: [],
+    policyBasis: "Retake policy allows the student to request the next objective assessment attempt after required evidence is validated.",
+    studentAction: "Request retake",
+    trace: "REQ-272:retake-request"
+  },
+  {
+    id: "retake-request-security-oa",
+    assessmentId: "oa-security",
+    course: "Managing Cloud Security",
+    assessment: "Objective assessment retake",
+    resultState: "Not Passed",
+    attemptNumber: 3,
+    maxAttempts: 2,
+    nextEligibleAt: "2026-07-09",
+    requiredEvidence: ["Instructor remediation plan", "Retake wait period elapsed", "Mentor retake approval"],
+    validatedEvidence: [],
+    missingEvidence: ["Instructor remediation plan", "Retake wait period elapsed", "Mentor retake approval"],
+    policyBasis: "Retake policy blocks the request until remediation, wait-period, and approval evidence are complete.",
+    studentAction: "Request retake",
+    trace: "REQ-272:retake-request"
+  }
+];
+
+export const assessmentRetakeRequestTraceEvidence = [
+  {
+    capability: "Retake request",
+    evidence: "Assessment Center exposes a dedicated retake request action for not-passed assessment results after required evidence and eligibility gates are validated.",
+    trace: "REQ-272:retake-request"
+  },
+  {
+    capability: "Retake target validation",
+    evidence: "Retake requests return target validation status, validation errors, confirmation text, and audit-event intent before any retake request state changes.",
+    trace: "REQ-272:target-validation"
+  }
+];
+
+export function requestAssessmentRetake(requestId: string): AssessmentRetakeRequestValidationResult {
+  const request = assessmentRetakeRequests.find((item) => item.id === requestId);
+  const validationErrors = [
+    request ? null : "Target retake request was not found.",
+    request && request.resultState !== "Not Passed" ? "Only not-passed assessment results can request a retake." : null,
+    request && request.attemptNumber > request.maxAttempts ? `Attempt ${request.attemptNumber} exceeds retake limit ${request.maxAttempts}.` : null,
+    request && request.missingEvidence.length > 0 ? `Missing retake evidence: ${request.missingEvidence.join(", ")}.` : null
+  ].filter((error): error is string => error !== null);
+  const targetValidation = validationErrors.length === 0 ? "Passed" : "Blocked";
+
+  return {
+    id: `assessment-retake-request-${requestId}`,
+    requestId,
+    assessmentId: request?.assessmentId ?? "unknown-assessment",
+    course: request?.course ?? "Unknown assessment",
+    action: "assessment.retake_requested",
+    actor: "student:Avery",
+    targetValidation,
+    status: targetValidation === "Passed" ? "Requested" : "Blocked",
+    confirmation: targetValidation === "Passed"
+      ? "Retake request submitted for assessment operations review."
+      : "Retake request blocked before request state changed.",
+    auditEvent: targetValidation === "Passed" ? "assessment.retake_requested" : null,
+    validationErrors,
+    trace: "REQ-272:retake-request"
+  };
+}
 
 export const assessmentPolicyRuleDecisions: AssessmentPolicyRuleDecision[] = [
   {
