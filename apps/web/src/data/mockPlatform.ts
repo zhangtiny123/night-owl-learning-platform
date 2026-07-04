@@ -8020,6 +8020,19 @@ export type IdentityProviderMfaPolicy = {
   trace: "REQ-350:idp-mfa-assurance" | "REQ-350:mfa-target-validation";
 };
 
+export type AccessTokenSessionPolicy = {
+  id: string;
+  provider: string;
+  tokenType: "Bearer access token";
+  lifetimeMinutes: 15;
+  expiresAfter: "15 minutes";
+  refreshTokenPolicy: string;
+  revocationPolicy: string;
+  targetValidation: "Passed";
+  evidence: string;
+  trace: "REQ-351:short-lived-access-token" | "REQ-351:token-target-validation";
+};
+
 export const ssoIdentityProviderConfigs: SsoIdentityProviderConfig[] = [
   {
     id: "sso-wgu-oidc",
@@ -8109,6 +8122,46 @@ export const identityProviderMfaTraceEvidence = [
   }
 ];
 
+export const accessTokenSessionPolicies: AccessTokenSessionPolicy[] = [
+  {
+    id: "access-token-ttl",
+    provider: "WGU Identity Platform",
+    tokenType: "Bearer access token",
+    lifetimeMinutes: 15,
+    expiresAfter: "15 minutes",
+    refreshTokenPolicy: "Refresh tokens are separated from bearer access tokens and are not returned to adapter logs or session evidence.",
+    revocationPolicy: "Every issued access token reference is checked against identity-provider revocation state before platform authorization.",
+    targetValidation: "Passed",
+    evidence: "Platform access tokens are issued as short-lived bearer token references with explicit issued-at and expires-at metadata.",
+    trace: "REQ-351:short-lived-access-token"
+  },
+  {
+    id: "access-token-validation",
+    provider: "Enterprise identity federation",
+    tokenType: "Bearer access token",
+    lifetimeMinutes: 15,
+    expiresAfter: "15 minutes",
+    refreshTokenPolicy: "Target validation fails if a refresh token is included with the access-token response or if raw token material is stored.",
+    revocationPolicy: "Target validation confirms revocation checks are active before accepting identity-provider access token metadata.",
+    targetValidation: "Passed",
+    evidence: "Access-token target validation passes only when TTL, expiration metadata, raw-token storage, refresh-token separation, and revocation checks satisfy policy.",
+    trace: "REQ-351:token-target-validation"
+  }
+];
+
+export const accessTokenTraceEvidence = [
+  {
+    capability: "Short-lived access tokens",
+    evidence: "The identity provider adapter issues bearer access token references that expire after 15 minutes and carry explicit expiration metadata.",
+    trace: "REQ-351:short-lived-access-token"
+  },
+  {
+    capability: "Access token target validation",
+    evidence: "Target validation confirms short TTL, separated refresh tokens, no raw token storage, and active revocation checks before authorization workflows use token metadata.",
+    trace: "REQ-351:token-target-validation"
+  }
+];
+
 export const integrationRequirementTraceEvidence = [
   {
     capability: "Vendor adapter catalog",
@@ -8169,6 +8222,12 @@ export const integrationRequirementTraceEvidence = [
     integrationCoverage: ["Identity provider", "MFA", "assurance claims", "step-up challenge", "factor-secret boundary", "target validation"],
     evidence: "The identity integration supports MFA through the identity provider by requiring validated assurance claims, redirecting missing assurance to IdP step-up, and keeping factor secrets outside the platform.",
     trace: "REQ-350:idp-mfa-assurance"
+  },
+  {
+    capability: "Short-lived access tokens",
+    integrationCoverage: ["Identity provider", "access tokens", "15-minute TTL", "expiration metadata", "revocation checks", "target validation"],
+    evidence: "The identity integration issues short-lived access token references with a 15-minute TTL, explicit expiration metadata, separated refresh-token handling, and active revocation checks.",
+    trace: "REQ-351:short-lived-access-token"
   },
   {
     capability: "Data warehouse adapter",

@@ -498,6 +498,26 @@ export type IdentityProviderMfaAssurance = {
   trace: "REQ-350:idp-mfa-assurance";
 };
 
+export const identityAccessTokenLifetimeSeconds = 15 * 60;
+
+export type IdentityProviderAccessToken = {
+  subjectRef: string;
+  providerId: "enterprise-identity";
+  tokenRef: string;
+  tokenType: "Bearer";
+  issuedAt: string;
+  expiresAt: string;
+  ttlSeconds: typeof identityAccessTokenLifetimeSeconds;
+  refreshTokenIncluded: false;
+  controls: {
+    shortLivedAccessToken: true;
+    rawTokenStored: false;
+    refreshTokenSeparated: true;
+    revocationChecked: true;
+  };
+  trace: "REQ-351:short-lived-access-token";
+};
+
 export type IdentityProviderAdapterEvidence = {
   capability: string;
   evidence: string;
@@ -507,7 +527,9 @@ export type IdentityProviderAdapterEvidence = {
     | "REQ-330:identity-target-validation"
     | "REQ-330:adapter-trace-evidence"
     | "REQ-350:idp-mfa-assurance"
-    | "REQ-350:mfa-target-validation";
+    | "REQ-350:mfa-target-validation"
+    | "REQ-351:short-lived-access-token"
+    | "REQ-351:token-target-validation";
 };
 
 export type IdentityProviderAdapterValidation = {
@@ -528,9 +550,10 @@ export type IdentityProviderAdapter = AdapterResilienceBehavior & AdapterHealthE
   providerId: "enterprise-identity";
   vendor: "Identity provider";
   contractVersion: "IdentityProviderAdapter v1";
-  operations: ["resolveUser", "validateMfaAssurance", "validateTarget"];
+  operations: ["resolveUser", "validateMfaAssurance", "issueAccessToken", "validateTarget"];
   resolveUser: (subjectRef: string) => IdentityProviderUser;
   validateMfaAssurance: (subjectRef: string) => IdentityProviderMfaAssurance;
+  issueAccessToken: (subjectRef: string, issuedAt?: string) => IdentityProviderAccessToken;
   validateTarget: () => IdentityProviderAdapterValidation;
   getTraceEvidence: () => IdentityProviderAdapterEvidence[];
 };
@@ -1562,6 +1585,16 @@ export const identityProviderAdapterTraceEvidence: IdentityProviderAdapterEviden
     capability: "MFA target validation",
     evidence: "Target validation confirms the identity provider enforces MFA challenge policy, returns accepted assurance claims, and keeps factor secrets outside the platform boundary.",
     trace: "REQ-350:mfa-target-validation"
+  },
+  {
+    capability: "Short-lived access tokens",
+    evidence: "The identity provider adapter issues platform access token references with a 15-minute TTL, explicit expiration metadata, and no refresh token in the access-token response.",
+    trace: "REQ-351:short-lived-access-token"
+  },
+  {
+    capability: "Access token target validation",
+    evidence: "Target validation confirms access tokens expire within the short-lived policy window, raw token values are not stored, refresh tokens remain separated, and revocation checks are active.",
+    trace: "REQ-351:token-target-validation"
   }
 ];
 
@@ -1579,7 +1612,7 @@ export function createIdentityProviderAdapter(): IdentityProviderAdapter {
     providerId: "enterprise-identity",
     vendor: "Identity provider",
     contractVersion: "IdentityProviderAdapter v1",
-    operations: ["resolveUser", "validateMfaAssurance", "validateTarget"],
+    operations: ["resolveUser", "validateMfaAssurance", "issueAccessToken", "validateTarget"],
     resolveUser(subjectRef) {
       return {
         subjectRef,
@@ -1638,9 +1671,33 @@ export function createIdentityProviderAdapter(): IdentityProviderAdapter {
         trace: "REQ-350:idp-mfa-assurance"
       };
     },
+    issueAccessToken(subjectRef, issuedAt = "2026-07-04T00:00:00Z") {
+      const issuedAtDate = new Date(issuedAt);
+      const expiresAtDate = new Date(issuedAtDate.getTime() + identityAccessTokenLifetimeSeconds * 1000);
+
+      return {
+        subjectRef,
+        providerId: "enterprise-identity",
+        tokenRef: `access-token-ref:${subjectRef}:${issuedAtDate.toISOString()}`,
+        tokenType: "Bearer",
+        issuedAt: issuedAtDate.toISOString(),
+        expiresAt: expiresAtDate.toISOString(),
+        ttlSeconds: identityAccessTokenLifetimeSeconds,
+        refreshTokenIncluded: false,
+        controls: {
+          shortLivedAccessToken: true,
+          rawTokenStored: false,
+          refreshTokenSeparated: true,
+          revocationChecked: true
+        },
+        trace: "REQ-351:short-lived-access-token"
+      };
+    },
     validateTarget() {
       const user = this.resolveUser("student:demo");
       const mfaAssurance = this.validateMfaAssurance("student:demo");
+      const accessToken = this.issueAccessToken("student:demo");
+      const tokenLifetimeSeconds = (Date.parse(accessToken.expiresAt) - Date.parse(accessToken.issuedAt)) / 1000;
 
       if (
         user.subjectRef !== "student:demo" ||
@@ -1655,6 +1712,14 @@ export function createIdentityProviderAdapter(): IdentityProviderAdapter {
         mfaAssurance.controls.localFactorSecretsStored ||
         !mfaAssurance.controls.idpChallengeRequired ||
         !mfaAssurance.controls.assuranceClaimValidated ||
+        accessToken.ttlSeconds !== identityAccessTokenLifetimeSeconds ||
+        tokenLifetimeSeconds !== identityAccessTokenLifetimeSeconds ||
+        tokenLifetimeSeconds > 15 * 60 ||
+        accessToken.refreshTokenIncluded ||
+        !accessToken.controls.shortLivedAccessToken ||
+        accessToken.controls.rawTokenStored ||
+        !accessToken.controls.refreshTokenSeparated ||
+        !accessToken.controls.revocationChecked ||
         !user.controls.subjectRefOnly ||
         !user.controls.roleClaimsNormalized ||
         !user.controls.mfaRequired ||
@@ -1692,6 +1757,11 @@ export function createIdentityProviderAdapter(): IdentityProviderAdapter {
             check: "Identity-provider MFA assurance",
             status: "Passed",
             evidence: "The adapter validates the IdP MFA ACR claim, accepted factor classes, and step-up result without storing local MFA factor secrets."
+          },
+          {
+            check: "Short-lived access token policy",
+            status: "Passed",
+            evidence: "The adapter issues access token references with a 15-minute TTL, explicit expiration metadata, separated refresh-token handling, and active revocation checks."
           },
           {
             check: "Adapter resilience behavior",

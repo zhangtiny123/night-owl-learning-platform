@@ -1080,6 +1080,22 @@
       ]
     },
     {
+      "id": "REQ-351",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Use short-lived access tokens.",
+      "coverage": [
+        "apps/web/src/integrations/adapters.ts#identityAccessTokenLifetimeSeconds",
+        "apps/web/src/integrations/adapters.ts#IdentityProviderAdapter.issueAccessToken",
+        "apps/web/src/integrations/adapters.ts#IdentityProviderAdapter.validateTarget",
+        "apps/web/src/data/mockPlatform.ts#accessTokenSessionPolicies",
+        "apps/web/src/data/mockPlatform.ts#accessTokenTraceEvidence",
+        "apps/web/src/App.tsx#REQ-351 short-lived access tokens",
+        "apps/web/src/App.test.tsx",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

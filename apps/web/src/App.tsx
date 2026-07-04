@@ -300,6 +300,8 @@ import {
   publicOpenEdxDiscussionEvidence,
   nextBestActionCardTraceEvidence,
   recommendationSourceTraceEvidence,
+  accessTokenSessionPolicies,
+  accessTokenTraceEvidence,
   recommendedLearningUnits,
   recommendedLearningUnitsTraceEvidence,
   revisionResubmissionTraceEvidence,
@@ -10687,6 +10689,59 @@ function AdminWorkspace({
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-350 MFA trace evidence">
             {identityProviderMfaTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+                <Badge className="mt-2" tone="info">{item.trace}</Badge>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="mt-4 rounded-md border border-border p-4" aria-label="REQ-351 short-lived access tokens">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-primary">Session security</p>
+              <h3 className="text-lg font-bold">Short-lived access tokens</h3>
+              <p className="text-sm text-muted-foreground">
+                Platform sessions use access token references that expire quickly and keep refresh token handling outside bearer token evidence.
+              </p>
+            </div>
+            <Badge tone="success">Target validation passed</Badge>
+          </div>
+          <div className="mt-4 grid gap-3 lg:grid-cols-2">
+            {accessTokenSessionPolicies.map((policy) => (
+              <article className="rounded-md border border-border p-3 text-sm" key={policy.id} aria-label={`${policy.provider} access token policy`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">{policy.provider}</p>
+                    <p className="text-muted-foreground">{policy.tokenType}</p>
+                  </div>
+                  <Badge tone="success">{policy.expiresAfter}</Badge>
+                </div>
+                <dl className="mt-3 grid gap-2">
+                  <div>
+                    <dt className="font-semibold">Lifetime</dt>
+                    <dd className="text-muted-foreground">{policy.lifetimeMinutes} minutes</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Refresh handling</dt>
+                    <dd className="text-muted-foreground">{policy.refreshTokenPolicy}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Revocation</dt>
+                    <dd className="text-muted-foreground">{policy.revocationPolicy}</dd>
+                  </div>
+                </dl>
+                <p className="mt-3 text-muted-foreground">{policy.evidence}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Badge tone="success">Target validation {policy.targetValidation.toLowerCase()}</Badge>
+                  <Badge tone="info">{policy.trace}</Badge>
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-351 access token trace evidence">
+            {accessTokenTraceEvidence.map((item) => (
               <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
                 <p className="font-semibold">{item.capability}</p>
                 <p className="mt-1 text-muted-foreground">{item.evidence}</p>

@@ -257,6 +257,8 @@ import {
   studentSupportShortcutTraceEvidence,
   studentVisibleMentorNoteTraceEvidence,
   studentJourneyObservability,
+  accessTokenSessionPolicies,
+  accessTokenTraceEvidence,
   identityProviderMfaPolicies,
   identityProviderMfaTraceEvidence,
   ssoIdentityProviderConfigs,
@@ -2499,7 +2501,9 @@ describe("App", () => {
       "REQ-330:identity-target-validation",
       "REQ-330:adapter-trace-evidence",
       "REQ-350:idp-mfa-assurance",
-      "REQ-350:mfa-target-validation"
+      "REQ-350:mfa-target-validation",
+      "REQ-351:short-lived-access-token",
+      "REQ-351:token-target-validation"
     ]);
     expect(identityProviderAdapter.getTraceEvidence()).toEqual(identityProviderAdapterTraceEvidence);
     expect(identityProviderAdapter).toEqual(
@@ -2511,7 +2515,7 @@ describe("App", () => {
         contractVersion: "IdentityProviderAdapter v1"
       })
     );
-    expect(identityProviderAdapter.operations).toEqual(["resolveUser", "validateMfaAssurance", "validateTarget"]);
+    expect(identityProviderAdapter.operations).toEqual(["resolveUser", "validateMfaAssurance", "issueAccessToken", "validateTarget"]);
 
     const user = identityProviderAdapter.resolveUser("student:demo");
     expect(user).toEqual({
@@ -2556,10 +2560,30 @@ describe("App", () => {
       trace: "REQ-350:idp-mfa-assurance"
     });
 
+    const accessToken = identityProviderAdapter.issueAccessToken("student:demo", "2026-07-04T12:00:00Z");
+    expect(accessToken).toEqual({
+      subjectRef: "student:demo",
+      providerId: "enterprise-identity",
+      tokenRef: "access-token-ref:student:demo:2026-07-04T12:00:00.000Z",
+      tokenType: "Bearer",
+      issuedAt: "2026-07-04T12:00:00.000Z",
+      expiresAt: "2026-07-04T12:15:00.000Z",
+      ttlSeconds: 900,
+      refreshTokenIncluded: false,
+      controls: {
+        shortLivedAccessToken: true,
+        rawTokenStored: false,
+        refreshTokenSeparated: true,
+        revocationChecked: true
+      },
+      trace: "REQ-351:short-lived-access-token"
+    });
+    expect((Date.parse(accessToken.expiresAt) - Date.parse(accessToken.issuedAt)) / 1000).toBe(900);
+
     const validation = identityProviderAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
     expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
-    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction", "Identity-provider MFA assurance"]));
+    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction", "Identity-provider MFA assurance", "Short-lived access token policy"]));
 
     const identityIntegration = integrationHealth.find((integration) => integration.id === "identity-provider");
     expect(identityIntegration).toEqual(
@@ -4980,6 +5004,37 @@ describe("App", () => {
     expect(mfa.getByText(/Platform stores no MFA factor secrets/i)).toBeInTheDocument();
     expect(mfa.getAllByText("REQ-350:idp-mfa-assurance").length).toBeGreaterThanOrEqual(1);
     expect(mfa.getAllByText("REQ-350:mfa-target-validation").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("uses short-lived access tokens for REQ-351", async () => {
+    expect(accessTokenSessionPolicies.map((policy) => policy.trace)).toEqual([
+      "REQ-351:short-lived-access-token",
+      "REQ-351:token-target-validation"
+    ]);
+    expect(accessTokenSessionPolicies.every((policy) =>
+      policy.tokenType === "Bearer access token" &&
+      policy.lifetimeMinutes === 15 &&
+      policy.expiresAfter === "15 minutes" &&
+      policy.targetValidation === "Passed" &&
+      policy.refreshTokenPolicy.length > 0 &&
+      policy.revocationPolicy.length > 0
+    )).toBe(true);
+    expect(accessTokenTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-351:short-lived-access-token",
+      "REQ-351:token-target-validation"
+    ]);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+
+    const tokens = within(await screen.findByRole("region", { name: /REQ-351 short-lived access tokens/i }));
+    expect(tokens.getByRole("heading", { name: /short-lived access tokens/i })).toBeInTheDocument();
+    expect(tokens.getAllByText("Target validation passed").length).toBeGreaterThanOrEqual(1);
+    expect(tokens.getByRole("article", { name: /WGU Identity Platform access token policy/i })).toHaveTextContent("15 minutes");
+    expect(tokens.getByText(/Refresh tokens are separated from bearer access tokens/i)).toBeInTheDocument();
+    expect(tokens.getByText(/revocation checks are active/i)).toBeInTheDocument();
+    expect(tokens.getAllByText("REQ-351:short-lived-access-token").length).toBeGreaterThanOrEqual(1);
+    expect(tokens.getAllByText("REQ-351:token-target-validation").length).toBeGreaterThanOrEqual(1);
   });
 
   it("allows admins to view audit logs for REQ-208", async () => {
@@ -7782,11 +7837,12 @@ describe("App", () => {
       "REQ-330:identity-provider-adapter",
       "REQ-349:oidc-saml-sso",
       "REQ-350:idp-mfa-assurance",
+      "REQ-351:short-lived-access-token",
       "REQ-331:data-warehouse-adapter"
     ]);
     expect(integrationRequirementTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(integrationRequirementTraceEvidence.flatMap((item) => item.integrationCoverage)).toEqual(
-      expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "Email provider", "Identity provider", "OIDC", "SAML", "MFA", "Data warehouse", "support", "safe failure references"])
+      expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "Email provider", "Identity provider", "OIDC", "SAML", "MFA", "access tokens", "Data warehouse", "support", "safe failure references"])
     );
     expect(integrationHealth.map((integration) => integration.upgradeContract)).toEqual(
       expect.arrayContaining([
@@ -7814,6 +7870,7 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-330:identity-provider-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-349:oidc-saml-sso/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-350:idp-mfa-assurance/)).toBeInTheDocument();
+    expect(integrations.getByText(/REQ-351:short-lived-access-token/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-331:data-warehouse-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/vendor-neutral integration catalog/i)).toBeInTheDocument();
   });
