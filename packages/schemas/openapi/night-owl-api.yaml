@@ -17,9 +17,10 @@ paths:
       x-requirement-trace:
         - REQ-290
         - REQ-291
+        - REQ-292
       responses:
         "200":
-          description: Current student context with next best action, progress summary, and current-user authorization trace evidence
+          description: Current student context composed from student profile, degree plan, assignments, notifications, and progress services with authorization trace evidence
         "403":
           description: Current user cannot access another student's context
   /me/student-context:

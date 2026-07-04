@@ -802,6 +802,19 @@
       ]
     },
     {
+      "id": "REQ-292",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "service composes data from student profile, degree plan, assignments, notifications, and progress services.",
+      "coverage": [
+        "services/api/api/views.py#_compose_student_context",
+        "services/api/api/views.py#StudentContextView",
+        "services/api/api/tests.py#StudentContextTests.test_student_context_me_endpoint_composes_required_service_sources",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1student-context~1me",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

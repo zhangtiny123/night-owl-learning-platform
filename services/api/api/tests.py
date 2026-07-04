@@ -54,6 +54,35 @@ class StudentContextTests(TestCase):
         self.assertEqual(response.json()["authorization"]["trace"], "REQ-291:current-user-authorized-data")
         self.assertEqual(response.json()["progress_summary"]["trace"], "REQ-056:shared-progress-calculation")
 
+    def test_student_context_me_endpoint_composes_required_service_sources(self):
+        response = self.client.get(reverse("student-context-me"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["composition"]["source_services"],
+            [
+                "student_profile_service",
+                "degree_plan_service",
+                "assignment_service",
+                "notification_service",
+                "progress_service",
+            ],
+        )
+        self.assertEqual(response.json()["composition"]["trace"], "REQ-292:student-context-service-composition")
+        self.assertEqual(response.json()["degree_plan"]["source_service"], "degree_plan_service")
+        self.assertEqual(response.json()["degree_plan"]["requirements"][1]["id"], "linux-foundations")
+        self.assertEqual(response.json()["current_assignments"][0]["course_code"], "D338")
+        self.assertEqual(response.json()["notifications"][0]["kind"], "evaluator_feedback")
+        self.assertEqual(response.json()["progress_summary"]["trace"], "REQ-056:shared-progress-calculation")
+        self.assertIn(
+            "REQ-292:student-context-service-composition",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        self.assertEqual(
+            [item["source"] for item in response.json()["source_evidence"]],
+            response.json()["composition"]["source_services"],
+        )
+
     def test_student_context_me_endpoint_returns_only_current_student_data(self):
         response = self.client.get(
             reverse("student-context-me"),

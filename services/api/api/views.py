@@ -87,6 +87,99 @@ REQ_291_TRACE_EVIDENCE = {
     "trace": "REQ-291:current-user-authorized-data",
 }
 
+REQ_292_TRACE_EVIDENCE = {
+    "capability": "Student context composition",
+    "evidence": "Student context responses compose student profile, degree plan, current assignments, notifications, and progress read models from separate service sources.",
+    "trace": "REQ-292:student-context-service-composition",
+}
+
+STUDENT_CONTEXT_SOURCE_EVIDENCE = (
+    {
+        "source": "student_profile_service",
+        "capability": "Student profile read model",
+        "trace": "REQ-292:student-profile-service",
+    },
+    {
+        "source": "degree_plan_service",
+        "capability": "Degree plan read model",
+        "trace": "REQ-292:degree-plan-service",
+    },
+    {
+        "source": "assignment_service",
+        "capability": "Current assignment read model",
+        "trace": "REQ-292:assignment-service",
+    },
+    {
+        "source": "notification_service",
+        "capability": "Student notification read model",
+        "trace": "REQ-292:notification-service",
+    },
+    {
+        "source": "progress_service",
+        "capability": "Student progress read model",
+        "trace": "REQ-292:progress-service",
+    },
+)
+
+STUDENT_ASSIGNMENTS = {
+    "student:Avery": [
+        {
+            "id": "assignment:assessment-submit",
+            "type": "assessment",
+            "course_code": "D338",
+            "label": "Submit performance assessment",
+            "status": "ready",
+            "due": "2026-07-08",
+        },
+        {
+            "id": "assignment:mentor-checkin",
+            "type": "mentor_check_in",
+            "course_code": "D338",
+            "label": "Review assessment readiness with mentor",
+            "status": "scheduled",
+            "due": "2026-07-07",
+        },
+    ],
+    "student:Sam": [
+        {
+            "id": "assignment:assessment-schedule",
+            "type": "assessment",
+            "course_code": "D281",
+            "label": "Schedule objective assessment",
+            "status": "eligible",
+            "due": "2026-07-10",
+        },
+    ],
+}
+
+STUDENT_NOTIFICATIONS = {
+    "student:Avery": [
+        {
+            "id": "notification:assessment-feedback",
+            "kind": "evaluator_feedback",
+            "channel": "student_portal",
+            "status": "delivered",
+            "message": "Evaluator feedback is ready for your D338 submission package.",
+        },
+        {
+            "id": "notification:approaching-deadline",
+            "kind": "approaching_deadline",
+            "channel": "email",
+            "status": "delivered",
+            "message": "Your D338 assessment submission target is approaching.",
+        },
+    ],
+    "student:Sam": [
+        {
+            "id": "notification:assessment-eligible",
+            "kind": "assessment_confirmation",
+            "channel": "student_portal",
+            "status": "delivered",
+            "message": "You are eligible to schedule the D281 objective assessment.",
+        },
+    ],
+}
+
 STAFF_ACTOR_SCOPES = {
     "mentor": {
         "mentor:Morgan": {"mentor": "Morgan Lee"},
@@ -149,23 +242,93 @@ def progress_summary():
     }
 
 
+def _student_profile_service(actor_id):
+    context = STUDENT_CONTEXTS.get(actor_id)
+    if context is None:
+        return None
+    return deepcopy(context["student"])
+
+
+def _degree_plan_service(actor_id):
+    student_context = STUDENT_CONTEXTS[actor_id]
+    return {
+        "student_id": actor_id,
+        "program": student_context["student"]["program"],
+        "requirements": deepcopy(DEGREE_PLAN_REQUIREMENTS),
+        "source_service": "degree_plan_service",
+    }
+
+
+def _assignment_service(actor_id):
+    return {
+        "student_id": actor_id,
+        "current_assignments": deepcopy(STUDENT_ASSIGNMENTS.get(actor_id, [])),
+        "source_service": "assignment_service",
+    }
+
+
+def _notification_service(actor_id):
+    return {
+        "student_id": actor_id,
+        "notifications": deepcopy(STUDENT_NOTIFICATIONS.get(actor_id, [])),
+        "source_service": "notification_service",
+    }
+
+
+def _progress_service(actor_id):
+    return {
+        "student_id": actor_id,
+        "progress_summary": progress_summary(),
+        "source_service": "progress_service",
+    }
+
+
+def _compose_student_context(actor_id):
+    student_profile = _student_profile_service(actor_id)
+    if student_profile is None:
+        return None
+
+    degree_plan = _degree_plan_service(actor_id)
+    assignments = _assignment_service(actor_id)
+    notifications = _notification_service(actor_id)
+    progress = _progress_service(actor_id)
+    source_evidence = deepcopy(STUDENT_CONTEXT_SOURCE_EVIDENCE)
+
+    return {
+        "student": student_profile,
+        "next_best_action": deepcopy(STUDENT_CONTEXTS[actor_id]["next_best_action"]),
+        "degree_plan": degree_plan,
+        "current_assignments": assignments["current_assignments"],
+        "notifications": notifications["notifications"],
+        "progress_summary": progress["progress_summary"],
+        "composition": {
+            "source_services": [source["source"] for source in source_evidence],
+            "trace": "REQ-292:student-context-service-composition",
+        },
+        "source_evidence": source_evidence,
+    }
+
+
 class StudentContextView(views.APIView):
     def get(self, request):
         actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
-        student_context = STUDENT_CONTEXTS.get(actor_id)
+        student_context = _compose_student_context(actor_id)
         if student_context is None:
             raise PermissionDenied("Current user cannot access another student's context.")
 
         return Response(
             {
-                **deepcopy(student_context),
+                **student_context,
                 "authorization": {
                     "actor_id": actor_id,
                     "scope": "own_student_context",
                     "trace": "REQ-291:current-user-authorized-data",
                 },
-                "trace_evidence": [REQ_291_TRACE_EVIDENCE],
-                "progress_summary": progress_summary(),
+                "trace_evidence": [
+                    REQ_291_TRACE_EVIDENCE,
+                    REQ_292_TRACE_EVIDENCE,
+                    *student_context["source_evidence"],
+                ],
                 "generated_at": timezone.now().isoformat(),
             }
         )
