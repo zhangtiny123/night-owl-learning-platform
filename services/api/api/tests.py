@@ -1763,6 +1763,108 @@ class CurriculumDomainObjectTests(TestCase):
             )
         )
 
+    def test_course_eligibility_endpoint_evaluates_allowed_and_blocked_courses(self):
+        linux_course = Course.objects.create(
+            program=self.program,
+            code="D281",
+            title="Linux Foundations",
+            description="Linux command-line and scripting foundations.",
+        )
+        blocked_course = Course.objects.create(
+            program=self.program,
+            code="D320",
+            title="Managing Cloud Security",
+            description="Security course sequenced after Linux Foundations.",
+        )
+
+        response = self.client.get(reverse("course-eligibility"))
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        eligibility = payload["course_eligibility"]
+        self.assertEqual(eligibility["student_id"], "student:Avery")
+        self.assertEqual(eligibility["source_service"], "course_eligibility_service")
+        self.assertEqual(eligibility["trace"], "REQ-319:course-eligibility-evaluation")
+        self.assertEqual(eligibility["policy_engine"]["engine"], "eligibility_policy_engine")
+        self.assertEqual(
+            eligibility["policy_engine"]["applied_rules"],
+            [
+                "degree_plan_enrollment_allowed",
+                "course_catalog_available",
+                "actionable_course_status",
+            ],
+        )
+
+        evaluations = {
+            evaluation["course"]["code"]: evaluation
+            for evaluation in eligibility["evaluations"]
+        }
+        linux = evaluations[linux_course.code]
+        self.assertTrue(linux["course_eligibility"]["allowed"])
+        self.assertEqual(linux["course_eligibility"]["decision"], "eligible")
+        self.assertEqual(
+            linux["course_eligibility"]["trace"],
+            "REQ-319:course-eligibility-evaluation",
+        )
+        self.assertEqual(linux["course"]["catalog_id"], linux_course.pk)
+
+        cloud_security = evaluations[blocked_course.code]
+        self.assertFalse(cloud_security["course_eligibility"]["allowed"])
+        self.assertEqual(cloud_security["course_eligibility"]["decision"], "blocked")
+        self.assertIn(
+            "Degree plan",
+            [
+                violation["category"]
+                for violation in cloud_security["course_eligibility"]["violations"]
+            ],
+        )
+        self.assertEqual(cloud_security["course"]["catalog_id"], blocked_course.pk)
+
+        completed_network_security = evaluations["D315"]
+        self.assertFalse(completed_network_security["course_eligibility"]["allowed"])
+        self.assertIn(
+            "Course status",
+            [
+                violation["category"]
+                for violation in completed_network_security["course_eligibility"]["violations"]
+            ],
+        )
+
+        self.assertGreaterEqual(eligibility["eligible_count"], 2)
+        self.assertGreaterEqual(eligibility["blocked_count"], 2)
+        self.assertEqual(payload["authorization"]["scope"], "own_course_eligibility")
+        self.assertIn(
+            "REQ-319:course-eligibility-evaluation",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+
+    def test_course_eligibility_endpoint_blocks_missing_catalog_courses(self):
+        response = self.client.get(reverse("course-eligibility"))
+
+        self.assertEqual(response.status_code, 200)
+        evaluations = {
+            evaluation["course"]["code"]: evaluation
+            for evaluation in response.json()["course_eligibility"]["evaluations"]
+        }
+        linux = evaluations["D281"]
+        self.assertFalse(linux["course_eligibility"]["allowed"])
+        self.assertIsNone(linux["course"]["catalog_id"])
+        self.assertIn(
+            "Course catalog",
+            [
+                violation["category"]
+                for violation in linux["course_eligibility"]["violations"]
+            ],
+        )
+
+    def test_course_eligibility_endpoint_rejects_unauthorized_student_actor(self):
+        response = self.client.get(
+            reverse("course-eligibility"),
+            headers={"X-Night-Owl-Actor-Id": "student:Taylor"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+
     def test_assessment_eligibility_endpoint_evaluates_allowed_and_blocked_assessments(self):
         blocked_course = Course.objects.create(
             program=self.program,

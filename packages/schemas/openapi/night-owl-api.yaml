@@ -165,6 +165,22 @@ paths:
       responses:
         "200":
           description: Course workspace metadata with normalized course, program, competency, learning-unit, assessment, rubric-dimension, count, and REQ-307 trace structure
+  /me/courses/eligibility:
+    get:
+      summary: Evaluate current-student course eligibility
+      tags:
+        - Student workspace
+      x-night-owl-consumers:
+        - web
+        - mobile
+      x-requirement-trace:
+        - REQ-291
+        - REQ-319
+      responses:
+        "200":
+          description: Authorized current-student course eligibility decisions using degree-plan enrollment outcomes, course catalog checks, actionable status checks, and REQ-319 trace evidence
+        "403":
+          description: Current user cannot access another student's course eligibility
   /assessments:
     get:
       summary: List authorized assessments

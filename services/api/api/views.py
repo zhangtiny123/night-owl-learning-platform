@@ -260,6 +260,16 @@ REQ_318_TRACE_EVIDENCE = {
     "trace": "REQ-318:assessment-eligibility-evaluation",
 }
 
+REQ_319_TRACE_EVIDENCE = {
+    "capability": "Course eligibility evaluation",
+    "evidence": (
+        "Course service evaluates current-student course eligibility from degree-plan "
+        "program, prerequisite, term-sequence, catalog, and actionable-status checks "
+        "before returning allow/deny decisions."
+    ),
+    "trace": "REQ-319:course-eligibility-evaluation",
+}
+
 STUDENT_CONTEXT_CLIENT_CONTRACT = {
     "contract": "student-context",
     "version": "v1",
@@ -494,6 +504,11 @@ class EligibilityPolicyEngine:
         "supported_assessment_type",
         "active_attempt_blocker",
     ]
+    course_applied_rules = [
+        "degree_plan_enrollment_allowed",
+        "course_catalog_available",
+        "actionable_course_status",
+    ]
 
     def decide_degree_plan_enrollment(self, requirement, completed_requirement_ids):
         rule = DEGREE_PLAN_RULES.get(requirement["id"])
@@ -583,6 +598,64 @@ class EligibilityPolicyEngine:
             "version": self.version,
             "applied_rules": deepcopy(self.assessment_applied_rules),
             "trace": "REQ-318:assessment-eligibility-evaluation",
+        }
+
+    def course_policy_metadata(self):
+        return {
+            "engine": self.name,
+            "version": self.version,
+            "applied_rules": deepcopy(self.course_applied_rules),
+            "trace": "REQ-319:course-eligibility-evaluation",
+        }
+
+    def decide_course_eligibility(self, requirement, course):
+        violations = []
+        enrollment_eligibility = requirement["enrollment_eligibility"]
+
+        if not enrollment_eligibility["allowed"]:
+            violations.append(
+                {
+                    "category": "Degree plan",
+                    "label": "Degree-plan enrollment eligibility is not satisfied",
+                    "detail": (
+                        "Course eligibility requires program, prerequisite, and "
+                        "term-sequence checks to pass."
+                    ),
+                    "source_violations": deepcopy(enrollment_eligibility["violations"]),
+                }
+            )
+
+        if course is None:
+            violations.append(
+                {
+                    "category": "Course catalog",
+                    "label": "Course catalog record is unavailable",
+                    "detail": (
+                        "Course eligibility requires an active course catalog record "
+                        "for the degree-plan requirement."
+                    ),
+                    "course_code": requirement["course_code"],
+                }
+            )
+
+        if requirement["status"] in {"completed", "waived"}:
+            violations.append(
+                {
+                    "category": "Course status",
+                    "label": "Course is already satisfied",
+                    "detail": "Completed or waived courses are not actionable for new course work.",
+                    "course_status": requirement["status"],
+                }
+            )
+
+        policy_metadata = self.course_policy_metadata()
+        return {
+            "allowed": len(violations) == 0,
+            "decision": "eligible" if len(violations) == 0 else "blocked",
+            "violations": violations,
+            "applied_rules": policy_metadata["applied_rules"],
+            "policy_engine": policy_metadata,
+            "trace": "REQ-319:course-eligibility-evaluation",
         }
 
     def decide_assessment_eligibility(self, assessment, requirement, active_attempt_states):
@@ -796,6 +869,60 @@ def _assessment_eligibility_service(actor_id):
         "policy_engine": ELIGIBILITY_POLICY_ENGINE.assessment_policy_metadata(),
         "source_service": "assessment_eligibility_service",
         "trace": "REQ-318:assessment-eligibility-evaluation",
+    }
+
+
+def _course_eligibility_service(actor_id):
+    if _student_profile_service(actor_id) is None:
+        return None
+
+    requirements = _degree_plan_requirements_with_rules()
+    course_codes = [requirement["course_code"] for requirement in requirements]
+    courses_by_code = {
+        course.code: course
+        for course in Course.objects.filter(code__in=course_codes).order_by("code", "id")
+    }
+
+    evaluations = []
+    for requirement in requirements:
+        course = courses_by_code.get(requirement["course_code"])
+        evaluations.append(
+            {
+                "course": {
+                    "code": requirement["course_code"],
+                    "title": course.title if course else requirement["title"],
+                    "catalog_id": course.pk if course else None,
+                },
+                "course_requirement": {
+                    "id": requirement["id"],
+                    "status": requirement["status"],
+                    "program_rule": requirement["program_rule"],
+                    "prerequisite_rule": requirement["prerequisite_rule"],
+                    "enrollment_eligibility": requirement["enrollment_eligibility"],
+                },
+                "course_eligibility": ELIGIBILITY_POLICY_ENGINE.decide_course_eligibility(
+                    requirement,
+                    course,
+                ),
+            }
+        )
+
+    return {
+        "student_id": actor_id,
+        "evaluations": evaluations,
+        "eligible_count": sum(
+            1
+            for evaluation in evaluations
+            if evaluation["course_eligibility"]["allowed"]
+        ),
+        "blocked_count": sum(
+            1
+            for evaluation in evaluations
+            if not evaluation["course_eligibility"]["allowed"]
+        ),
+        "policy_engine": ELIGIBILITY_POLICY_ENGINE.course_policy_metadata(),
+        "source_service": "course_eligibility_service",
+        "trace": "REQ-319:course-eligibility-evaluation",
     }
 
 
@@ -1279,6 +1406,32 @@ class CourseDetailView(generics.RetrieveAPIView):
         ),
     )
     serializer_class = CourseSerializer
+
+
+class CourseEligibilityView(views.APIView):
+    def get(self, request):
+        actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
+        eligibility = _course_eligibility_service(actor_id)
+        if eligibility is None:
+            raise PermissionDenied(
+                "Current user cannot access another student's course eligibility."
+            )
+
+        return Response(
+            {
+                "course_eligibility": eligibility,
+                "authorization": {
+                    "actor_id": actor_id,
+                    "scope": "own_course_eligibility",
+                    "trace": "REQ-291:current-user-authorized-data",
+                },
+                "trace_evidence": [
+                    REQ_291_TRACE_EVIDENCE,
+                    REQ_319_TRACE_EVIDENCE,
+                ],
+                "generated_at": timezone.now().isoformat(),
+            }
+        )
 
 
 class AssessmentListView(generics.ListAPIView):

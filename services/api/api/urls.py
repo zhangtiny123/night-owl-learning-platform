@@ -12,6 +12,11 @@ urlpatterns = [
     path("courses", views.CourseListView.as_view(), name="courses"),
     path("courses/<int:pk>", views.CourseDetailView.as_view(), name="course-detail"),
     path(
+        "me/courses/eligibility",
+        views.CourseEligibilityView.as_view(),
+        name="course-eligibility",
+    ),
+    path(
         "competencies/<str:competency_key>/content",
         views.CompetencyContentMappingView.as_view(),
         name="competency-content",
