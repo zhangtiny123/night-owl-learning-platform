@@ -25,6 +25,7 @@ from .models import (
     Competency,
     Course,
     Evidence,
+    LearningEvent,
     LearningUnit,
     MasteryEvidenceTrailEntry,
     StudentProfile,
@@ -35,6 +36,8 @@ from .serializers import (
     AuditEventSerializer,
     CourseSerializer,
     EvidenceReviewSerializer,
+    LearningActivityEventIngestionSerializer,
+    LearningActivityEventSerializer,
     SubmissionIntegrityConcernCreateSerializer,
     SubmissionIntegrityConcernSerializer,
 )
@@ -1593,6 +1596,90 @@ class AuditEventListView(generics.ListAPIView):
     def list(self, request, *args, **kwargs):
         _enforce_role_scope(request, "admin")
         return super().list(request, *args, **kwargs)
+
+
+class LearningActivityEventView(views.APIView):
+    def get(self, request):
+        _enforce_any_role_scope(request, {"admin", "integration"})
+        queryset = LearningEvent.objects.filter(
+            payload__event_domain="completion_activity",
+        ).order_by("occurred_at", "id")
+
+        event_type = request.query_params.get("event_type", "").strip()
+        if event_type:
+            queryset = queryset.filter(event_type=event_type)
+
+        subject_id = request.query_params.get("subject_id", "").strip()
+        if subject_id:
+            queryset = queryset.filter(subject_id=subject_id)
+
+        source_service = request.query_params.get("source_service", "").strip()
+        if source_service:
+            queryset = queryset.filter(source_service=source_service)
+
+        correlation_id = request.query_params.get("correlation_id", "").strip()
+        if correlation_id:
+            queryset = queryset.filter(correlation_id=correlation_id)
+
+        occurred_after = request.query_params.get("occurred_after", "").strip()
+        if occurred_after:
+            queryset = queryset.filter(occurred_at__gt=occurred_after)
+
+        return Response(
+            {
+                "events": LearningActivityEventSerializer(queryset[:100], many=True).data,
+                "polling": {
+                    "strategy": "poll_append_only_learning_event_store",
+                    "filters": [
+                        "event_type",
+                        "subject_id",
+                        "source_service",
+                        "correlation_id",
+                        "occurred_after",
+                    ],
+                    "limit": 100,
+                    "trace": "REQ-309:completion-activity-events",
+                },
+                "trace_evidence": [
+                    {
+                        "capability": "Completion/activity event polling",
+                        "evidence": (
+                            "Service polls the append-only learning event store for received "
+                            "completion/activity events with cursor and source filters."
+                        ),
+                        "trace": "REQ-309:completion-activity-events",
+                    }
+                ],
+            }
+        )
+
+    def post(self, request):
+        _enforce_any_role_scope(request, {"integration"})
+        serializer = LearningActivityEventIngestionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        event = serializer.save()
+        return Response(
+            {
+                "event": LearningActivityEventSerializer(event).data,
+                "receive": {
+                    "status": "received",
+                    "storage": "append_only_learning_event_store",
+                    "trace": "REQ-309:completion-activity-events",
+                },
+                "trace_evidence": [
+                    {
+                        "capability": "Completion/activity event receiving",
+                        "evidence": (
+                            "Service receives completion/activity events through the "
+                            "integration API and stores them in the append-only learning "
+                            "event store."
+                        ),
+                        "trace": "REQ-309:completion-activity-events",
+                    }
+                ],
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class EvidenceReviewListView(generics.ListAPIView):

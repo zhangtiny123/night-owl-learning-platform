@@ -22,6 +22,11 @@ urlpatterns = [
         views.AssessmentResultIngestionView.as_view(),
         name="assessment-result-ingestion",
     ),
+    path(
+        "integrations/activity-events",
+        views.LearningActivityEventView.as_view(),
+        name="learning-activity-events",
+    ),
     path("evidence/review", views.EvidenceReviewListView.as_view(), name="evidence-review"),
     path(
         "evidence/review/<int:evidence_id>/integrity-concerns",

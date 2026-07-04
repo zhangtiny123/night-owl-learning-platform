@@ -1807,6 +1807,153 @@ class EvidenceReviewTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
 
+class LearningActivityEventTests(TestCase):
+    def test_integration_receives_completion_activity_event(self):
+        payload = {
+            "event_id": "8d264a1b-499e-4d3c-9d08-348f64dd6a7d",
+            "event_type": "learning_unit.completed",
+            "actor_id": "student:Avery",
+            "subject_id": "learning-unit:cloud-architecture-tradeoffs",
+            "occurred_at": "2026-07-04T14:30:00Z",
+            "source_service": "open-edx",
+            "correlation_id": "lms-completion-1042",
+            "payload": {
+                "course_code": "D338",
+                "completion_percent": 100,
+            },
+        }
+
+        response = self.client.post(
+            reverse("learning-activity-events"),
+            data=payload,
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "integration"},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["receive"]["status"], "received")
+        self.assertEqual(response.json()["receive"]["storage"], "append_only_learning_event_store")
+        self.assertEqual(response.json()["receive"]["trace"], "REQ-309:completion-activity-events")
+        self.assertEqual(
+            response.json()["trace_evidence"][0]["trace"],
+            "REQ-309:completion-activity-events",
+        )
+        self.assertEqual(response.json()["event"]["event_type"], "learning_unit.completed")
+        self.assertEqual(response.json()["event"]["trace"], "REQ-309:completion-activity-events")
+
+        event = LearningEvent.objects.get(correlation_id="lms-completion-1042")
+        self.assertEqual(str(event.event_id), "8d264a1b-499e-4d3c-9d08-348f64dd6a7d")
+        self.assertEqual(event.event_type, "learning_unit.completed")
+        self.assertEqual(event.actor_id, "student:Avery")
+        self.assertEqual(event.subject_id, "learning-unit:cloud-architecture-tradeoffs")
+        self.assertEqual(event.source_service, "open-edx")
+        self.assertEqual(event.payload["event_domain"], "completion_activity")
+        self.assertEqual(event.payload["completion_percent"], 100)
+        self.assertEqual(event.payload["trace"], "REQ-309:completion-activity-events")
+
+    def test_admin_polls_received_completion_activity_events_with_filters(self):
+        included = LearningEvent.objects.create(
+            event_id="274772c7-8623-41c0-94bc-b99166d3a5e8",
+            event_type="resource.viewed",
+            actor_id="student:Avery",
+            subject_id="resource:cloud-tradeoffs-guide",
+            occurred_at=timezone.now() - timedelta(minutes=5),
+            source_service="open-edx",
+            correlation_id="lms-activity-1042",
+            payload={
+                "event_domain": "completion_activity",
+                "trace": "REQ-309:completion-activity-events",
+            },
+        )
+        LearningEvent.objects.create(
+            event_id="9b198a37-8715-4e54-b265-142000974771",
+            event_type="assessment.result_received",
+            actor_id="vendor:evaluator-42",
+            subject_id="assessment-attempt:1",
+            occurred_at=timezone.now(),
+            source_service="night-owl-api",
+            correlation_id="vendor-result-not-polled",
+            payload={
+                "event_domain": "assessment_result",
+                "trace": "REQ-305:assessment-lifecycle-events",
+            },
+        )
+
+        response = self.client.get(
+            reverse("learning-activity-events"),
+            data={"event_type": "resource.viewed", "source_service": "open-edx"},
+            headers={"X-Night-Owl-Role": "admin"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["polling"]["strategy"],
+            "poll_append_only_learning_event_store",
+        )
+        self.assertEqual(response.json()["polling"]["trace"], "REQ-309:completion-activity-events")
+        self.assertEqual(
+            response.json()["trace_evidence"][0]["trace"],
+            "REQ-309:completion-activity-events",
+        )
+        self.assertEqual(len(response.json()["events"]), 1)
+        self.assertEqual(response.json()["events"][0]["id"], included.pk)
+        self.assertEqual(response.json()["events"][0]["event_type"], "resource.viewed")
+        self.assertEqual(
+            response.json()["events"][0]["trace"],
+            "REQ-309:completion-activity-events",
+        )
+
+    def test_completion_activity_event_receive_requires_integration_role(self):
+        response = self.client.post(
+            reverse("learning-activity-events"),
+            data={
+                "event_type": "resource.viewed",
+                "actor_id": "student:Avery",
+                "subject_id": "resource:cloud-tradeoffs-guide",
+                "source_service": "open-edx",
+                "correlation_id": "lms-activity-forbidden",
+            },
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "student"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_duplicate_completion_activity_correlation_is_rejected(self):
+        LearningEvent.objects.create(
+            event_id="0b57fd9a-0c67-48f9-878e-5fff072a04c7",
+            event_type="resource.viewed",
+            actor_id="student:Avery",
+            subject_id="resource:cloud-tradeoffs-guide",
+            occurred_at=timezone.now(),
+            source_service="open-edx",
+            correlation_id="lms-activity-duplicate",
+            payload={
+                "event_domain": "completion_activity",
+                "trace": "REQ-309:completion-activity-events",
+            },
+        )
+
+        response = self.client.post(
+            reverse("learning-activity-events"),
+            data={
+                "event_type": "resource.viewed",
+                "actor_id": "student:Avery",
+                "subject_id": "resource:cloud-tradeoffs-guide",
+                "source_service": "open-edx",
+                "correlation_id": "lms-activity-duplicate",
+            },
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "integration"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json()["correlation_id"][0],
+            "Learning event correlation was already received.",
+        )
+
+
 @override_settings(
     ASSESSMENT_RESULT_SIGNING_KEYS={
         "assessment-vendor": {

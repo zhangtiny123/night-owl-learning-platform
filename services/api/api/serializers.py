@@ -36,6 +36,7 @@ from .models import (
 REQ_302_ASSESSMENT_TYPE_TRACE = "REQ-302:supported-assessment-types"
 REQ_305_ASSESSMENT_LIFECYCLE_TRACE = "REQ-305:assessment-lifecycle-events"
 REQ_307_COURSE_STRUCTURE_TRACE = "REQ-307:course-structure-normalization"
+REQ_309_COMPLETION_ACTIVITY_TRACE = "REQ-309:completion-activity-events"
 
 
 def supported_assessment_type_catalog() -> list[dict[str, str]]:
@@ -480,6 +481,90 @@ class AuditEventSerializer(serializers.ModelSerializer):
             "new_state",
             "reason",
         ]
+
+
+class LearningActivityEventSerializer(serializers.ModelSerializer):
+    timestamp = serializers.DateTimeField(source="occurred_at", read_only=True)
+    trace = serializers.SerializerMethodField()
+
+    class Meta:
+        model = LearningEvent
+        fields = [
+            "id",
+            "event_id",
+            "event_type",
+            "actor_id",
+            "subject_id",
+            "timestamp",
+            "occurred_at",
+            "source_service",
+            "correlation_id",
+            "schema_version",
+            "payload",
+            "trace",
+        ]
+
+    def get_trace(self, event: LearningEvent) -> str:
+        return event.payload.get("trace", REQ_309_COMPLETION_ACTIVITY_TRACE)
+
+
+class LearningActivityEventIngestionSerializer(serializers.Serializer):
+    COMPLETION_ACTIVITY_EVENT_TYPES = {
+        "course.completed",
+        "degree_plan.course_completed",
+        "learning_unit.completed",
+        "resource.completed",
+        "activity.completed",
+        "course.opened",
+        "learning_unit.started",
+        "resource.viewed",
+        "practice_activity.attempted",
+        "student.dashboard_viewed",
+        "student.logged_in",
+    }
+
+    event_id = serializers.UUIDField(required=False)
+    event_type = serializers.ChoiceField(choices=sorted(COMPLETION_ACTIVITY_EVENT_TYPES))
+    actor_id = serializers.CharField(max_length=120)
+    subject_id = serializers.CharField(max_length=120)
+    occurred_at = serializers.DateTimeField(required=False)
+    source_service = serializers.CharField(max_length=80)
+    correlation_id = serializers.CharField(max_length=120)
+    schema_version = serializers.CharField(max_length=20, required=False, default="1.0.0")
+    payload = serializers.DictField(required=False, default=dict)
+
+    def validate(self, attrs):
+        event_id = attrs.get("event_id")
+        if event_id and LearningEvent.objects.filter(event_id=event_id).exists():
+            raise serializers.ValidationError({"event_id": "Learning event was already received."})
+
+        if LearningEvent.objects.filter(correlation_id=attrs["correlation_id"]).exists():
+            raise serializers.ValidationError(
+                {"correlation_id": "Learning event correlation was already received."}
+            )
+
+        return attrs
+
+    def create(self, validated_data):
+        payload = dict(validated_data.get("payload") or {})
+        payload.setdefault("trace", REQ_309_COMPLETION_ACTIVITY_TRACE)
+        payload.setdefault("event_domain", "completion_activity")
+        payload.setdefault(
+            "ingestion_evidence",
+            "Service received completion/activity event through the integration API.",
+        )
+
+        return LearningEvent.objects.create(
+            event_id=validated_data.get("event_id") or uuid.uuid4(),
+            event_type=validated_data["event_type"],
+            actor_id=validated_data["actor_id"].strip(),
+            subject_id=validated_data["subject_id"].strip(),
+            occurred_at=validated_data.get("occurred_at") or timezone.now(),
+            source_service=validated_data["source_service"].strip(),
+            correlation_id=validated_data["correlation_id"].strip(),
+            schema_version=validated_data["schema_version"].strip(),
+            payload=payload,
+        )
 
 
 class AssessmentResultIngestionSerializer(serializers.Serializer):
