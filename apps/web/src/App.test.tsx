@@ -304,9 +304,12 @@ import {
   ltiToolAdapterTraceEvidence,
   proctoringAdapter,
   proctoringAdapterTraceEvidence,
+  sisAdapter,
+  sisAdapterTraceEvidence,
   type AssessmentAdapter,
   type LtiToolAdapter,
-  type ProctoringAdapter
+  type ProctoringAdapter,
+  type SisAdapter
 } from "./integrations/adapters";
 import {
   contentCompetencyMappingTraceEvidence,
@@ -2251,6 +2254,59 @@ describe("App", () => {
     );
     expect(proctoringIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
       expect.arrayContaining(["Proctoring target validation"])
+    );
+  });
+
+  it("implements the student information system adapter for REQ-327", () => {
+    expect(sisAdapterTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-327:sis-adapter",
+      "REQ-327:sis-target-validation",
+      "REQ-327:enrollment-normalization",
+      "REQ-327:adapter-trace-evidence"
+    ]);
+    expect(sisAdapter.getTraceEvidence()).toEqual(sisAdapterTraceEvidence);
+    expect(sisAdapter).toEqual(
+      expect.objectContaining({
+        adapterId: "student-information-system-adapter",
+        providerId: "authoritative-sis",
+        vendor: "SIS",
+        domain: "sis",
+        contractVersion: "StudentInformationSystemAdapter v1"
+      })
+    );
+    expect(sisAdapter.operations).toEqual(["getEnrollment", "validateTarget"]);
+
+    const enrollment = sisAdapter.getEnrollment("student:demo");
+    expect(enrollment).toEqual({
+      studentRef: "student:demo",
+      programId: "bs-cloud-computing",
+      programName: "B.S. Cloud Computing",
+      status: "active",
+      academicStanding: "good_standing",
+      effectiveTermId: "term-2026-07",
+      sourceRecordRef: "sis-enrollment:student:demo:bs-cloud-computing",
+      controls: {
+        readOnly: true,
+        programFactNormalized: true,
+        piiMinimized: true
+      }
+    });
+
+    const validation = sisAdapter.validateTarget();
+    expect(validation.targetValidation).toBe("Passed");
+    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed"]);
+
+    const sisIntegration = integrationHealth.find((integration) => integration.id === "sis");
+    expect(sisIntegration).toEqual(
+      expect.objectContaining({
+        vendor: "SIS",
+        adapter: sisAdapter as SisAdapter,
+        upgradeContract: "StudentInformationSystemAdapter v1",
+        extractionFeeds: expect.arrayContaining(["student_program_snapshot", "enrollment_status_event"])
+      })
+    );
+    expect(sisIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
+      expect.arrayContaining(["SIS target validation"])
     );
   });
 
@@ -7075,14 +7131,15 @@ describe("App", () => {
     expect(integrationRequirementTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-231:integration-catalog",
       "REQ-231:adapter-boundaries",
-      "REQ-231:operational-evidence"
+      "REQ-231:operational-evidence",
+      "REQ-327:student-information-system-adapter"
     ]);
     expect(integrationRequirementTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(integrationRequirementTraceEvidence.flatMap((item) => item.integrationCoverage)).toEqual(
       expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "support", "safe failure references"])
     );
     expect(integrationHealth.map((integration) => integration.upgradeContract)).toEqual(
-      expect.arrayContaining(["LearningContentGateway v1", "AssessmentAdapter v1", "EnrollmentReadAdapter v1"])
+      expect.arrayContaining(["LearningContentGateway v1", "AssessmentAdapter v1", "StudentInformationSystemAdapter v1"])
     );
 
     render(<App />);
@@ -7092,6 +7149,7 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-231:integration-catalog/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-231:adapter-boundaries/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-231:operational-evidence/)).toBeInTheDocument();
+    expect(integrations.getByText(/REQ-327:student-information-system-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/vendor-neutral integration catalog/i)).toBeInTheDocument();
   });
 

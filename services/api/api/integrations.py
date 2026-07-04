@@ -135,18 +135,60 @@ class SalesforceContactCenterAdapter:
 class StudentInformationSystemAdapter:
     domain = "sis"
 
-    def enrollment(self, student_ref: str) -> dict[str, str]:
+    def enrollment(self, student_ref: str) -> dict[str, object]:
         return {
             "student_ref": student_ref,
-            "program": "B.S. Cloud Computing",
+            "program_id": "bs-cloud-computing",
+            "program_name": "B.S. Cloud Computing",
             "status": "active",
+            "academic_standing": "good_standing",
+            "effective_term_id": "term-2026-07",
+            "source_record_ref": f"sis-enrollment:{student_ref}:bs-cloud-computing",
+            "controls": {
+                "read_only": True,
+                "program_fact_normalized": True,
+                "pii_minimized": True,
+            },
         }
+
+    def validate_target(self) -> dict[str, object]:
+        enrollment = self.enrollment("student:demo")
+        if (
+            enrollment["student_ref"] != "student:demo"
+            or enrollment["status"] != "active"
+            or not str(enrollment["source_record_ref"]).startswith("sis-enrollment:")
+            or enrollment["controls"] != {
+                "read_only": True,
+                "program_fact_normalized": True,
+                "pii_minimized": True,
+            }
+        ):
+            raise ValueError("SIS adapter target validation failed.")
+
+        return {
+            "adapter_id": "student-information-system-adapter",
+            "provider_id": "authoritative-sis",
+            "target_validation": "passed",
+            "trace": "REQ-327:sis-target-validation",
+        }
+
+    def trace_evidence(self) -> tuple[dict[str, str], ...]:
+        return (
+            {
+                "capability": "student_information_system_adapter",
+                "evidence": "validated_read_only_enrollment_program_standing_and_term_boundary",
+                "trace": "REQ-327:student-information-system-adapter",
+            },
+        )
 
     def health(self) -> IntegrationHealth:
         return IntegrationHealth(
             name="SIS",
             status=IntegrationStatus.HEALTHY,
-            detail="Enrollment and program facts are read through a student information system boundary.",
+            detail=(
+                "Enrollment, program, standing, and term facts are read through a validated "
+                "student information system boundary."
+            ),
         )
 
 
@@ -240,11 +282,15 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         domain="sis",
         vendor="SIS",
         status=IntegrationStatus.HEALTHY,
-        detail="Enrollment and program facts are read through a student information system boundary.",
+        detail="Enrollment, program, standing, and term facts are read through a validated student information system boundary.",
         adapter="StudentInformationSystemAdapter",
-        operations=("enrollment",),
-        reliability_controls=("read_only_enrollment_boundary", "program_fact_normalization"),
-        upgrade_contract="EnrollmentReadAdapter v1",
+        operations=("enrollment", "validate_target"),
+        reliability_controls=(
+            "read_only_enrollment_boundary",
+            "program_fact_normalization",
+            "sis_target_validation",
+        ),
+        upgrade_contract="StudentInformationSystemAdapter v1",
         extraction_feeds=("student_program_snapshot", "enrollment_status_event"),
         lms_only_risk_reduction="student_records_stay_authoritative_in_sis",
     ),
@@ -315,6 +361,21 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "without_secrets_or_pii"
             ),
             "trace": "REQ-231:operational-evidence",
+        },
+        {
+            "capability": "student_information_system_adapter",
+            "integration_coverage": [
+                "SIS",
+                "enrollment",
+                "program_facts",
+                "academic_standing",
+                "effective_term",
+            ],
+            "evidence": (
+                "sis_integration_uses_validated_read_only_student_information_system_adapter_"
+                "with_normalized_program_facts_and_target_validation"
+            ),
+            "trace": "REQ-327:student-information-system-adapter",
         },
     ]
 

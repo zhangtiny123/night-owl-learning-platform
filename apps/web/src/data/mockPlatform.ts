@@ -7987,6 +7987,12 @@ export const integrationRequirementTraceEvidence = [
     integrationCoverage: ["health telemetry", "safe failure references", "upgrade contracts", "normalized extraction feeds"],
     evidence: "Integration evidence includes health telemetry, degraded-state controls, safe request references, upgrade contracts, and normalized feeds without exposing secrets or PII.",
     trace: "REQ-231:operational-evidence"
+  },
+  {
+    capability: "Student information system adapter",
+    integrationCoverage: ["SIS", "enrollment", "program facts", "academic standing", "effective term"],
+    evidence: "The SIS integration uses a validated StudentInformationSystemAdapter v1 contract with read-only enrollment lookup, normalized program facts, target validation, and REQ-327 trace evidence.",
+    trace: "REQ-327:student-information-system-adapter"
   }
 ];
 

@@ -1071,6 +1071,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "create_session",
                 "create_interaction",
                 "enrollment",
+                "validate_target",
             },
         )
 
@@ -1105,6 +1106,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-231:integration-catalog",
                 "REQ-231:adapter-boundaries",
                 "REQ-231:operational-evidence",
+                "REQ-327:student-information-system-adapter",
             ],
         )
         self.assertTrue(all(item["capability"] for item in trace_evidence))
@@ -1112,6 +1114,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("Assessment vendor", trace_evidence[0]["integration_coverage"])
         self.assertIn("sis", trace_evidence[1]["integration_coverage"])
         self.assertIn("safe_failure_references", trace_evidence[2]["integration_coverage"])
+        self.assertIn("SIS", trace_evidence[3]["integration_coverage"])
 
     def test_admin_integration_catalog_exposes_wgu_open_edx_public_discussion_evidence(self):
         response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
