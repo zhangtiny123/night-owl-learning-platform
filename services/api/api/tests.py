@@ -22,6 +22,7 @@ from .models import (
     Course,
     CourseState,
     DegreePlan,
+    DegreePlanHistoryEntry,
     DegreePlanItem,
     Evidence,
     LearningEvent,
@@ -830,6 +831,12 @@ class CurriculumDomainObjectTests(TestCase):
             program=self.program,
             program_name=self.program.title,
         )
+        self.degree_plan_item = DegreePlanItem.objects.create(
+            degree_plan=self.degree_plan,
+            course=self.course,
+            status=CourseState.ELIGIBLE,
+            term_label="Current term",
+        )
 
     def test_stores_required_curriculum_entities_as_distinct_domain_objects(self):
         domain_objects = {
@@ -865,6 +872,73 @@ class CurriculumDomainObjectTests(TestCase):
         self.assertEqual(list(self.assessment.competencies.all()), [self.competency])
         self.assertEqual(list(self.evidence.competencies.all()), [self.competency])
         self.assertEqual(self.degree_plan.program, self.program)
+
+    def test_service_stores_degree_plan_history_entries(self):
+        history_entry = DegreePlanHistoryEntry.record_change(
+            degree_plan=self.degree_plan,
+            degree_plan_item=self.degree_plan_item,
+            actor_id="mentor:Lee",
+            action="degree_plan.item_status_changed",
+            source_system="night-owl-api",
+            correlation_id="plan-history-req-297",
+            previous_state={
+                "course_code": self.course.code,
+                "status": CourseState.ELIGIBLE,
+                "term_label": "Current term",
+            },
+            new_state={
+                "course_code": self.course.code,
+                "status": CourseState.ACTIVE,
+                "term_label": "Current term",
+            },
+            reason="Mentor approved the learner's current-term course activation.",
+        )
+
+        persisted_entry = self.degree_plan.history_entries.get()
+        self.assertEqual(persisted_entry, history_entry)
+        self.assertEqual(persisted_entry.student, self.student)
+        self.assertEqual(persisted_entry.degree_plan_item, self.degree_plan_item)
+        self.assertEqual(persisted_entry.actor_id, "mentor:Lee")
+        self.assertEqual(persisted_entry.action, "degree_plan.item_status_changed")
+        self.assertEqual(persisted_entry.previous_state["status"], CourseState.ELIGIBLE)
+        self.assertEqual(persisted_entry.new_state["status"], CourseState.ACTIVE)
+        self.assertEqual(persisted_entry.trace, "REQ-297:service-plan-history")
+        self.assertIn(persisted_entry, self.student.degree_plan_history.all())
+
+    def test_degree_plan_history_entries_are_immutable(self):
+        history_entry = DegreePlanHistoryEntry.record_change(
+            degree_plan=self.degree_plan,
+            actor_id="mentor:Lee",
+            action="degree_plan.term_plan_saved",
+            source_system="night-owl-api",
+            correlation_id="plan-history-immutable",
+            previous_state={"active": True},
+            new_state={"active": True, "term": "Current term"},
+            reason="Mentor saved the term plan.",
+        )
+
+        history_entry.reason = "changed"
+
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Degree plan history entries are immutable after creation.",
+        ):
+            history_entry.save()
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Degree plan history entries are immutable after creation.",
+        ):
+            DegreePlanHistoryEntry.objects.filter(pk=history_entry.pk).update(reason="changed")
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Degree plan history entries cannot be deleted.",
+        ):
+            history_entry.delete()
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Degree plan history entries cannot be deleted.",
+        ):
+            DegreePlanHistoryEntry.objects.filter(pk=history_entry.pk).delete()
 
     def test_course_api_exposes_program_and_learning_unit_context(self):
         response = self.client.get(reverse("course-detail", kwargs={"pk": self.course.pk}))

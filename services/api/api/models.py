@@ -143,6 +143,84 @@ class DegreePlanItem(TimestampedModel):
     blocker_reason = models.CharField(max_length=240, blank=True)
 
 
+class ImmutableDegreePlanHistoryQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError("Degree plan history entries are immutable after creation.")
+
+    def delete(self):
+        raise ValidationError("Degree plan history entries cannot be deleted.")
+
+
+class DegreePlanHistoryEntry(models.Model):
+    objects = ImmutableDegreePlanHistoryQuerySet.as_manager()
+
+    degree_plan = models.ForeignKey(DegreePlan, on_delete=models.PROTECT, related_name="history_entries")
+    degree_plan_item = models.ForeignKey(
+        DegreePlanItem,
+        on_delete=models.PROTECT,
+        related_name="history_entries",
+        null=True,
+        blank=True,
+    )
+    student = models.ForeignKey(StudentProfile, on_delete=models.PROTECT, related_name="degree_plan_history")
+    actor_id = models.CharField(max_length=120)
+    action = models.CharField(max_length=120)
+    source_system = models.CharField(max_length=80)
+    correlation_id = models.CharField(max_length=120)
+    previous_state = models.JSONField(default=dict, blank=True)
+    new_state = models.JSONField(default=dict, blank=True)
+    reason = models.CharField(max_length=240)
+    recorded_at = models.DateTimeField(default=timezone.now)
+    trace = models.CharField(max_length=80, default="REQ-297:service-plan-history")
+
+    class Meta:
+        ordering = ["-recorded_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["degree_plan", "correlation_id"],
+                name="unique_degree_plan_history_correlation",
+            )
+        ]
+
+    @classmethod
+    def record_change(
+        cls,
+        *,
+        degree_plan: DegreePlan,
+        actor_id: str,
+        action: str,
+        source_system: str,
+        correlation_id: str,
+        previous_state: dict,
+        new_state: dict,
+        reason: str,
+        degree_plan_item: DegreePlanItem | None = None,
+    ) -> "DegreePlanHistoryEntry":
+        if degree_plan_item and degree_plan_item.degree_plan_id != degree_plan.id:
+            raise ValidationError("Degree plan history item must belong to the degree plan.")
+
+        return cls.objects.create(
+            degree_plan=degree_plan,
+            degree_plan_item=degree_plan_item,
+            student=degree_plan.student,
+            actor_id=actor_id.strip(),
+            action=action.strip(),
+            source_system=source_system.strip(),
+            correlation_id=correlation_id.strip(),
+            previous_state=previous_state,
+            new_state=new_state,
+            reason=reason.strip(),
+        )
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError("Degree plan history entries are immutable after creation.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Degree plan history entries cannot be deleted.")
+
+
 class Assessment(TimestampedModel):
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="assessments")
     title = models.CharField(max_length=180)

@@ -802,6 +802,19 @@
       ]
     },
     {
+      "id": "REQ-297",
+      "category": "data_model",
+      "priority": "P1",
+      "statement": "service stores plan history.",
+      "coverage": [
+        "services/api/api/models.py#DegreePlanHistoryEntry",
+        "services/api/api/migrations/0014_degreeplanhistoryentry.py",
+        "services/api/api/tests.py#CurriculumDomainObjectTests.test_service_stores_degree_plan_history_entries",
+        "services/api/api/tests.py#CurriculumDomainObjectTests.test_degree_plan_history_entries_are_immutable",
+        ".buildloop/requirement-traceability.json#REQ-297"
+      ]
+    },
+    {
       "id": "REQ-292",
       "category": "workflow",
       "priority": "P1",
