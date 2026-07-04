@@ -1006,6 +1006,22 @@
       ]
     },
     {
+      "id": "REQ-334",
+      "category": "nonfunctional",
+      "priority": "P1",
+      "statement": "each adapter redacts secrets and sensitive payloads from logs.",
+      "coverage": [
+        "apps/web/src/integrations/resilience.ts#AdapterLogRedactionBehavior",
+        "apps/web/src/integrations/resilience.ts#createAdapterLogRedactionBehavior",
+        "apps/web/src/integrations/resilience.ts#redactSensitiveAdapterLogRecord",
+        "apps/web/src/integrations/adapters.ts#adapterLogRedactionTraceEvidence",
+        "apps/web/src/integrations/adapters.ts#createMockIntegrationBoundaries",
+        "apps/web/src/data/learningContentGateway.ts#createOpenEdxLmsAdapter",
+        "apps/web/src/App.test.tsx#redacts secrets and sensitive payloads from every adapter log for REQ-334",
+        ".buildloop/requirement-traceability.json#REQ-334"
+      ]
+    },
+    {
       "id": "REQ-322",
       "category": "policy",
       "priority": "P1",

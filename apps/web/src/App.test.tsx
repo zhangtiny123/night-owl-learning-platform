@@ -301,6 +301,7 @@ import {
   assessmentAdapter,
   assessmentAdapterTraceEvidence,
   adapterHealthEventTraceEvidence,
+  adapterLogRedactionTraceEvidence,
   adapterResilienceTraceEvidence,
   dataWarehouseAdapter,
   dataWarehouseAdapterTraceEvidence,
@@ -327,8 +328,10 @@ import {
 } from "./integrations/adapters";
 import {
   hasRequiredAdapterHealthEventEmitter,
+  hasRequiredAdapterLogRedactionBehavior,
   hasRequiredAdapterResilienceBehavior,
   type AdapterHealthEventEmitter,
+  type AdapterLogRedactionBehavior,
   type AdapterResilienceBehavior
 } from "./integrations/resilience";
 import {
@@ -2032,7 +2035,8 @@ describe("App", () => {
 
     const validation = openEdxLmsAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
-    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed", "Passed"]);
+    expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
+    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction"]));
 
     const outline = openEdxLmsAdapter.getCourseOutline("cloud-architecture");
     const firstResource = outline.sections[0].units[0].resources[0];
@@ -2122,7 +2126,8 @@ describe("App", () => {
 
     const validation = ltiToolAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
-    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed"]);
+    expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
+    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction"]));
 
     const toolIntegration = integrationHealth.find((integration) => integration.id === "third-party-tools");
     expect(toolIntegration).toEqual(
@@ -2200,7 +2205,8 @@ describe("App", () => {
 
     const validation = assessmentAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
-    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed"]);
+    expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
+    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction"]));
 
     const assessmentIntegration = integrationHealth.find((integration) => integration.id === "assessment-vendor");
     expect(assessmentIntegration).toEqual(
@@ -2261,7 +2267,8 @@ describe("App", () => {
 
     const validation = proctoringAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
-    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed"]);
+    expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
+    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction"]));
 
     const proctoringIntegration = integrationHealth.find((integration) => integration.id === "proctoring");
     expect(proctoringIntegration).toEqual(
@@ -2341,7 +2348,8 @@ describe("App", () => {
 
     const validation = salesforceContactCenterAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
-    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed"]);
+    expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
+    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction"]));
 
     const salesforceIntegration = integrationHealth.find((integration) => integration.id === "salesforce");
     expect(salesforceIntegration).toEqual(
@@ -2394,7 +2402,8 @@ describe("App", () => {
 
     const validation = sisAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
-    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed"]);
+    expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
+    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction"]));
 
     const sisIntegration = integrationHealth.find((integration) => integration.id === "sis");
     expect(sisIntegration).toEqual(
@@ -2454,7 +2463,8 @@ describe("App", () => {
 
     const validation = emailProviderAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
-    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed"]);
+    expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
+    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction"]));
 
     const emailIntegration = integrationHealth.find((integration) => integration.id === "email-provider");
     expect(emailIntegration).toEqual(
@@ -2507,7 +2517,8 @@ describe("App", () => {
 
     const validation = identityProviderAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
-    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed"]);
+    expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
+    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction"]));
 
     const identityIntegration = integrationHealth.find((integration) => integration.id === "identity-provider");
     expect(identityIntegration).toEqual(
@@ -2567,7 +2578,8 @@ describe("App", () => {
 
     const validation = dataWarehouseAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
-    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed"]);
+    expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
+    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction"]));
 
     const warehouseIntegration = integrationHealth.find((integration) => integration.id === "data-warehouse");
     expect(warehouseIntegration).toEqual(
@@ -2672,6 +2684,59 @@ describe("App", () => {
     expect(
       integrationHealth.every((integration) =>
         integration.reliabilityControls.some((control) => /integration health event emission/i.test(control.label))
+      )
+    ).toBe(true);
+  });
+
+  it("redacts secrets and sensitive payloads from every adapter log for REQ-334", () => {
+    expect(adapterLogRedactionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-334:adapter-log-redaction",
+      "REQ-334:target-validation",
+      "REQ-334:adapter-trace-evidence"
+    ]);
+    expect(adapterLogRedactionTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    const adapters: AdapterLogRedactionBehavior[] = [
+      openEdxLmsAdapter,
+      ltiToolAdapter,
+      assessmentAdapter,
+      proctoringAdapter,
+      salesforceContactCenterAdapter,
+      sisAdapter,
+      emailProviderAdapter,
+      identityProviderAdapter,
+      dataWarehouseAdapter,
+      ...integrationHealth.map((integration) => integration.adapter)
+    ];
+
+    expect(adapters.every((adapter) => hasRequiredAdapterLogRedactionBehavior(adapter))).toBe(true);
+
+    const redactedLogs = integrationHealth.map((integration) =>
+      integration.adapter.redactLog({
+        adapterId: integration.adapter.adapterId,
+        apiKey: "vendor-api-key-123",
+        authorization: "Bearer vendor-token-123",
+        requestPayload: {
+          studentEmail: "learner@example.edu",
+          answerKey: "correct-choice-a",
+          score: 88
+        },
+        reason: "password=hunter2 token=abc123 email learner@example.edu ssn 123-45-6789"
+      })
+    );
+
+    expect(redactedLogs.every((log) => log.apiKey === "[REDACTED]")).toBe(true);
+    expect(redactedLogs.every((log) => log.authorization === "[REDACTED]")).toBe(true);
+    expect(redactedLogs.every((log) => log.requestPayload === "[REDACTED]")).toBe(true);
+    expect(redactedLogs.every((log) => log.adapterId && log.adapterId !== "[REDACTED]")).toBe(true);
+    expect(
+      redactedLogs.every((log) =>
+        log.reason === "password=[REDACTED] token=[REDACTED] email [REDACTED] ssn [REDACTED]"
+      )
+    ).toBe(true);
+    expect(
+      integrationHealth.every((integration) =>
+        integration.reliabilityControls.some((control) => /adapter log redaction/i.test(control.label))
       )
     ).toBe(true);
   });

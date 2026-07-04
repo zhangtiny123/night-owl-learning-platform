@@ -1,10 +1,13 @@
 import type { OpenEdxLmsAdapter } from "../data/learningContentGateway";
 import {
   createAdapterHealthEventEmitter,
+  createAdapterLogRedactionBehavior,
   createAdapterResilienceBehavior,
   hasRequiredAdapterHealthEventEmitter,
+  hasRequiredAdapterLogRedactionBehavior,
   hasRequiredAdapterResilienceBehavior,
   type AdapterHealthEventEmitter,
+  type AdapterLogRedactionBehavior,
   type AdapterResilienceBehavior
 } from "./resilience";
 
@@ -57,9 +60,15 @@ export type AdapterHealthEventEvidence = {
   trace: "REQ-333:integration-health-events" | "REQ-333:target-validation" | "REQ-333:adapter-trace-evidence";
 };
 
+export type AdapterLogRedactionEvidence = {
+  capability: string;
+  evidence: string;
+  trace: "REQ-334:adapter-log-redaction" | "REQ-334:target-validation" | "REQ-334:adapter-trace-evidence";
+};
+
 export type LearningLmsAdapter = {
   domain: "learning";
-} & AdapterHealthEventEmitter & Pick<
+} & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & Pick<
   OpenEdxLmsAdapter,
   | "adapterId"
   | "providerId"
@@ -121,7 +130,7 @@ export type LtiToolAdapterValidation = {
   }[];
 };
 
-export type LtiToolAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & {
+export type LtiToolAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & {
   domain: "tooling";
   adapterId: "lti-tool-adapter";
   providerId: "third-party-tools";
@@ -135,7 +144,7 @@ export type LtiToolAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitt
 
 export type ThirdPartyToolAdapter = LtiToolAdapter;
 
-export type AssessmentAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & {
+export type AssessmentAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & {
   domain: "assessment";
   adapterId: "assessment-vendor-adapter";
   providerId: "night-owl-assessments";
@@ -237,7 +246,7 @@ export type ProctoringAdapterValidation = {
   }[];
 };
 
-export type ProctoringAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & {
+export type ProctoringAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & {
   domain: "proctoring";
   adapterId: "proctoring-vendor-adapter";
   providerId: "night-owl-proctoring";
@@ -301,7 +310,7 @@ export type SalesforceContactCenterAdapterValidation = {
   }[];
 };
 
-export type SalesforceAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & {
+export type SalesforceAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & {
   domain: "crm";
   adapterId: "salesforce-contact-center-adapter";
   providerId: "salesforce-contact-center";
@@ -351,7 +360,7 @@ export type SisAdapterValidation = {
   }[];
 };
 
-export type SisAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & {
+export type SisAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & {
   domain: "sis";
   adapterId: "student-information-system-adapter";
   providerId: "authoritative-sis";
@@ -403,7 +412,7 @@ export type EmailProviderAdapterValidation = {
   }[];
 };
 
-export type EmailProviderAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & {
+export type EmailProviderAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & {
   domain: "notification";
   adapterId: "email-provider-adapter";
   providerId: "transactional-email";
@@ -452,7 +461,7 @@ export type IdentityProviderAdapterValidation = {
   }[];
 };
 
-export type IdentityProviderAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & {
+export type IdentityProviderAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & {
   domain: "identity";
   adapterId: "identity-provider-adapter";
   providerId: "enterprise-identity";
@@ -503,7 +512,7 @@ export type DataWarehouseAdapterValidation = {
   }[];
 };
 
-export type DataWarehouseAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & {
+export type DataWarehouseAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & {
   domain: "warehouse";
   adapterId: "data-warehouse-adapter";
   providerId: "analytics-warehouse";
@@ -520,7 +529,7 @@ export type DataWarehouseAdapter = AdapterResilienceBehavior & AdapterHealthEven
   getTraceEvidence: () => DataWarehouseAdapterEvidence[];
 };
 
-export type SupportAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & {
+export type SupportAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & {
   domain: "support";
   adapterId: "support-case-adapter";
   providerId: "contact-center-support";
@@ -614,6 +623,24 @@ export const adapterHealthEventTraceEvidence: AdapterHealthEventEvidence[] = [
   }
 ];
 
+export const adapterLogRedactionTraceEvidence: AdapterLogRedactionEvidence[] = [
+  {
+    capability: "Adapter log redaction",
+    evidence: "Every vendor adapter exposes a shared redactLog contract that removes authorization values, credentials, learner contact data, assessment artifacts, claims, and raw request or response payloads before log exposure.",
+    trace: "REQ-334:adapter-log-redaction"
+  },
+  {
+    capability: "Adapter log redaction target validation",
+    evidence: "Target validation checks confirm each adapter redacts tokens, API keys, contact identifiers, SSNs, nested payloads, and sensitive assessment payload fields before adapters are cataloged.",
+    trace: "REQ-334:target-validation"
+  },
+  {
+    capability: "Adapter log redaction trace evidence",
+    evidence: "Requirement evidence links REQ-334 to the shared adapter redaction contract, integration catalog controls, unit tests, and BuildLoop traceability record.",
+    trace: "REQ-334:adapter-trace-evidence"
+  }
+];
+
 export const ltiToolAdapterTraceEvidence: LtiToolAdapterEvidence[] = [
   {
     capability: "LTI tool adapter",
@@ -637,6 +664,7 @@ export function createLtiToolAdapter(): LtiToolAdapter {
 
   return {
     ...createAdapterResilienceBehavior(),
+    ...createAdapterLogRedactionBehavior(),
     ...createAdapterHealthEventEmitter({
       adapterId: "lti-tool-adapter",
       providerId: "third-party-tools",
@@ -692,6 +720,7 @@ export function createLtiToolAdapter(): LtiToolAdapter {
         !launch.validation.returnUrlAllowed ||
         !launch.validation.piiMinimized ||
         !hasRequiredAdapterHealthEventEmitter(this) ||
+        !hasRequiredAdapterLogRedactionBehavior(this) ||
         !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("LTI tool adapter target validation failed.");
@@ -722,6 +751,11 @@ export function createLtiToolAdapter(): LtiToolAdapter {
             check: "Adapter resilience behavior",
             status: "Passed",
             evidence: "The adapter applies retryable error classification, bounded timeouts, and circuit breaker controls to third-party tool launches."
+          },
+          {
+            check: "Adapter log redaction",
+            status: "Passed",
+            evidence: "The adapter redacts authorization values, launch claims, learner contact data, and raw tool payloads from adapter logs."
           }
         ]
       };
@@ -762,6 +796,7 @@ export function createAssessmentAdapter(): AssessmentAdapter {
 
   return {
     ...createAdapterResilienceBehavior(),
+    ...createAdapterLogRedactionBehavior(),
     ...createAdapterHealthEventEmitter({
       adapterId: "assessment-vendor-adapter",
       providerId: "night-owl-assessments",
@@ -826,6 +861,7 @@ export function createAssessmentAdapter(): AssessmentAdapter {
         result.resultSource !== "assessment-vendor" ||
         result.trace !== "REQ-326:assessment-result-ingestion" ||
         !hasRequiredAdapterHealthEventEmitter(this) ||
+        !hasRequiredAdapterLogRedactionBehavior(this) ||
         !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("Assessment adapter target validation failed.");
@@ -856,6 +892,11 @@ export function createAssessmentAdapter(): AssessmentAdapter {
             check: "Adapter resilience behavior",
             status: "Passed",
             evidence: "The adapter applies retryable error classification, bounded timeouts, and circuit breaker controls to assessment vendor calls."
+          },
+          {
+            check: "Adapter log redaction",
+            status: "Passed",
+            evidence: "The adapter redacts credentials, artifact payloads, learner contact data, and vendor result payloads from assessment adapter logs."
           }
         ]
       };
@@ -891,6 +932,7 @@ export function createProctoringAdapter(): ProctoringAdapter {
 
   return {
     ...createAdapterResilienceBehavior(),
+    ...createAdapterLogRedactionBehavior(),
     ...createAdapterHealthEventEmitter({
       adapterId: "proctoring-vendor-adapter",
       providerId: "night-owl-proctoring",
@@ -934,6 +976,7 @@ export function createProctoringAdapter(): ProctoringAdapter {
         !session.controls.incidentWebhookConfigured ||
         !session.controls.piiMinimized ||
         !hasRequiredAdapterHealthEventEmitter(this) ||
+        !hasRequiredAdapterLogRedactionBehavior(this) ||
         !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("Proctoring adapter target validation failed.");
@@ -964,6 +1007,11 @@ export function createProctoringAdapter(): ProctoringAdapter {
             check: "Adapter resilience behavior",
             status: "Passed",
             evidence: "The adapter applies retryable error classification, bounded timeouts, and circuit breaker controls to proctoring vendor calls."
+          },
+          {
+            check: "Adapter log redaction",
+            status: "Passed",
+            evidence: "The adapter redacts eligibility tokens, recording payloads, learner contact data, and raw proctoring payloads from adapter logs."
           }
         ]
       };
@@ -1002,6 +1050,7 @@ export const sisAdapterTraceEvidence: SisAdapterEvidence[] = [
 export function createSisAdapter(): SisAdapter {
   return {
     ...createAdapterResilienceBehavior(),
+    ...createAdapterLogRedactionBehavior(),
     ...createAdapterHealthEventEmitter({
       adapterId: "student-information-system-adapter",
       providerId: "authoritative-sis",
@@ -1044,6 +1093,7 @@ export function createSisAdapter(): SisAdapter {
         !enrollment.controls.programFactNormalized ||
         !enrollment.controls.piiMinimized ||
         !hasRequiredAdapterHealthEventEmitter(this) ||
+        !hasRequiredAdapterLogRedactionBehavior(this) ||
         !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("SIS adapter target validation failed.");
@@ -1074,6 +1124,11 @@ export function createSisAdapter(): SisAdapter {
             check: "Adapter resilience behavior",
             status: "Passed",
             evidence: "The adapter applies retryable error classification, bounded timeouts, and circuit breaker controls to SIS enrollment reads."
+          },
+          {
+            check: "Adapter log redaction",
+            status: "Passed",
+            evidence: "The adapter redacts credentials, learner contact data, source payloads, and SIS record payloads from adapter logs."
           }
         ]
       };
@@ -1117,6 +1172,7 @@ export const salesforceContactCenterAdapterTraceEvidence: SalesforceContactCente
 export function createSalesforceContactCenterAdapter(): SalesforceAdapter {
   return {
     ...createAdapterResilienceBehavior(),
+    ...createAdapterLogRedactionBehavior(),
     ...createAdapterHealthEventEmitter({
       adapterId: "salesforce-contact-center-adapter",
       providerId: "salesforce-contact-center",
@@ -1178,6 +1234,7 @@ export function createSalesforceContactCenterAdapter(): SalesforceAdapter {
         !contactCenterCase.controls.caseStatusWebhookConfigured ||
         !contactCenterCase.controls.supportTraceLinked ||
         !hasRequiredAdapterHealthEventEmitter(this) ||
+        !hasRequiredAdapterLogRedactionBehavior(this) ||
         !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("Salesforce/contact-center adapter target validation failed.");
@@ -1208,6 +1265,11 @@ export function createSalesforceContactCenterAdapter(): SalesforceAdapter {
             check: "Adapter resilience behavior",
             status: "Passed",
             evidence: "The adapter applies retryable error classification, bounded timeouts, and circuit breaker controls to CRM and contact-center calls."
+          },
+          {
+            check: "Adapter log redaction",
+            status: "Passed",
+            evidence: "The adapter redacts credentials, support contact fields, transcripts, and raw CRM payloads from contact-center adapter logs."
           }
         ]
       };
@@ -1246,6 +1308,7 @@ export const emailProviderAdapterTraceEvidence: EmailProviderAdapterEvidence[] =
 export function createEmailProviderAdapter(): EmailProviderAdapter {
   return {
     ...createAdapterResilienceBehavior(),
+    ...createAdapterLogRedactionBehavior(),
     ...createAdapterHealthEventEmitter({
       adapterId: "email-provider-adapter",
       providerId: "transactional-email",
@@ -1295,6 +1358,7 @@ export function createEmailProviderAdapter(): EmailProviderAdapter {
         !delivery.controls.deliveryStatusWebhookConfigured ||
         !delivery.controls.piiMinimized ||
         !hasRequiredAdapterHealthEventEmitter(this) ||
+        !hasRequiredAdapterLogRedactionBehavior(this) ||
         !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("Email provider adapter target validation failed.");
@@ -1325,6 +1389,11 @@ export function createEmailProviderAdapter(): EmailProviderAdapter {
             check: "Adapter resilience behavior",
             status: "Passed",
             evidence: "The adapter applies retryable error classification, bounded timeouts, and circuit breaker controls to email provider calls."
+          },
+          {
+            check: "Adapter log redaction",
+            status: "Passed",
+            evidence: "The adapter redacts provider credentials, email/contact fields, template payloads, and delivery payloads from adapter logs."
           }
         ]
       };
@@ -1363,6 +1432,7 @@ export const identityProviderAdapterTraceEvidence: IdentityProviderAdapterEviden
 export function createIdentityProviderAdapter(): IdentityProviderAdapter {
   return {
     ...createAdapterResilienceBehavior(),
+    ...createAdapterLogRedactionBehavior(),
     ...createAdapterHealthEventEmitter({
       adapterId: "identity-provider-adapter",
       providerId: "enterprise-identity",
@@ -1405,6 +1475,7 @@ export function createIdentityProviderAdapter(): IdentityProviderAdapter {
         !user.controls.mfaRequired ||
         !user.controls.piiMinimized ||
         !hasRequiredAdapterHealthEventEmitter(this) ||
+        !hasRequiredAdapterLogRedactionBehavior(this) ||
         !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("Identity provider adapter target validation failed.");
@@ -1435,6 +1506,11 @@ export function createIdentityProviderAdapter(): IdentityProviderAdapter {
             check: "Adapter resilience behavior",
             status: "Passed",
             evidence: "The adapter applies retryable error classification, bounded timeouts, and circuit breaker controls to identity provider calls."
+          },
+          {
+            check: "Adapter log redaction",
+            status: "Passed",
+            evidence: "The adapter redacts identity tokens, claims, learner contact data, and raw identity payloads from adapter logs."
           }
         ]
       };
@@ -1473,6 +1549,7 @@ export const dataWarehouseAdapterTraceEvidence: DataWarehouseAdapterEvidence[] =
 export function createDataWarehouseAdapter(): DataWarehouseAdapter {
   return {
     ...createAdapterResilienceBehavior(),
+    ...createAdapterLogRedactionBehavior(),
     ...createAdapterHealthEventEmitter({
       adapterId: "data-warehouse-adapter",
       providerId: "analytics-warehouse",
@@ -1522,6 +1599,7 @@ export function createDataWarehouseAdapter(): DataWarehouseAdapter {
         !batch.controls.lineageCaptured ||
         batch.trace !== "REQ-331:warehouse-batch-publish" ||
         !hasRequiredAdapterHealthEventEmitter(this) ||
+        !hasRequiredAdapterLogRedactionBehavior(this) ||
         !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("Data warehouse adapter target validation failed.");
@@ -1552,6 +1630,11 @@ export function createDataWarehouseAdapter(): DataWarehouseAdapter {
             check: "Adapter resilience behavior",
             status: "Passed",
             evidence: "The adapter applies retryable error classification, bounded timeouts, and circuit breaker controls to warehouse publishing calls."
+          },
+          {
+            check: "Adapter log redaction",
+            status: "Passed",
+            evidence: "The adapter redacts warehouse credentials, source record payloads, learner contact data, and raw batch payloads from adapter logs."
           }
         ]
       };
@@ -1567,6 +1650,7 @@ export const dataWarehouseAdapter = createDataWarehouseAdapter();
 export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdapter): IntegrationBoundary[] {
   const supportAdapter: SupportAdapter = {
     ...createAdapterResilienceBehavior(),
+    ...createAdapterLogRedactionBehavior(),
     ...createAdapterHealthEventEmitter({
       adapterId: "support-case-adapter",
       providerId: "contact-center-support",
@@ -1595,6 +1679,7 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "Safe launch failure telemetry", status: "Active" },
         { label: "Open edX target validation", status: "Active" },
         { label: "Integration health event emission", status: "Active" },
+        { label: "Adapter log redaction", status: "Active" },
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: learningAdapter.resiliencePolicy,
@@ -1616,6 +1701,7 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "LTI target validation", status: "Active" },
         { label: "Retryable launch error capture", status: "Active" },
         { label: "Integration health event emission", status: "Active" },
+        { label: "Adapter log redaction", status: "Active" },
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: ltiToolAdapter.resiliencePolicy,
@@ -1637,6 +1723,7 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "Result ingestion queue", status: "Active" },
         { label: "Assessment target validation", status: "Active" },
         { label: "Integration health event emission", status: "Active" },
+        { label: "Adapter log redaction", status: "Active" },
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: assessmentAdapter.resiliencePolicy,
@@ -1658,6 +1745,7 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "Vendor-neutral session creation", status: "Active" },
         { label: "Proctoring target validation", status: "Active" },
         { label: "Integration health event emission", status: "Active" },
+        { label: "Adapter log redaction", status: "Active" },
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: proctoringAdapter.resiliencePolicy,
@@ -1686,6 +1774,7 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "Correlation ids for support traces", status: "Active" },
         { label: "Salesforce target validation", status: "Active" },
         { label: "Integration health event emission", status: "Active" },
+        { label: "Adapter log redaction", status: "Active" },
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: salesforceContactCenterAdapter.resiliencePolicy,
@@ -1707,6 +1796,7 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "Program fact normalization", status: "Active" },
         { label: "SIS target validation", status: "Active" },
         { label: "Integration health event emission", status: "Active" },
+        { label: "Adapter log redaction", status: "Active" },
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: sisAdapter.resiliencePolicy,
@@ -1728,6 +1818,7 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "Delivery status webhook", status: "Active" },
         { label: "Email target validation", status: "Active" },
         { label: "Integration health event emission", status: "Active" },
+        { label: "Adapter log redaction", status: "Active" },
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: emailProviderAdapter.resiliencePolicy,
@@ -1749,6 +1840,7 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "MFA assurance enforcement", status: "Active" },
         { label: "Identity target validation", status: "Active" },
         { label: "Integration health event emission", status: "Active" },
+        { label: "Adapter log redaction", status: "Active" },
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: identityProviderAdapter.resiliencePolicy,
@@ -1770,6 +1862,7 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "Warehouse lineage capture", status: "Active" },
         { label: "Warehouse target validation", status: "Active" },
         { label: "Integration health event emission", status: "Active" },
+        { label: "Adapter log redaction", status: "Active" },
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: dataWarehouseAdapter.resiliencePolicy,
@@ -1790,6 +1883,7 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "Case creation boundary", status: "Active" },
         { label: "Support status event stream", status: "Active" },
         { label: "Integration health event emission", status: "Active" },
+        { label: "Adapter log redaction", status: "Active" },
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: supportAdapter.resiliencePolicy,

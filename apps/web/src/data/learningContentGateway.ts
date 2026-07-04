@@ -1,9 +1,12 @@
 import {
   createAdapterHealthEventEmitter,
+  createAdapterLogRedactionBehavior,
   createAdapterResilienceBehavior,
   hasRequiredAdapterHealthEventEmitter,
+  hasRequiredAdapterLogRedactionBehavior,
   hasRequiredAdapterResilienceBehavior,
   type AdapterHealthEventEmitter,
+  type AdapterLogRedactionBehavior,
   type AdapterResilienceBehavior
 } from "../integrations/resilience";
 
@@ -148,7 +151,7 @@ export type OpenEdxLmsAdapterValidation = {
   }[];
 };
 
-export type OpenEdxLmsAdapter = LearningContentGateway & AdapterResilienceBehavior & AdapterHealthEventEmitter & {
+export type OpenEdxLmsAdapter = LearningContentGateway & AdapterResilienceBehavior & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & {
   adapterId: "open-edx";
   providerId: "open-edx";
   vendor: "Open edX";
@@ -596,6 +599,7 @@ export function createOpenEdxLmsAdapter(gateway: LearningContentGateway): OpenEd
   return {
     ...gateway,
     ...createAdapterResilienceBehavior(),
+    ...createAdapterLogRedactionBehavior(),
     ...createAdapterHealthEventEmitter({
       adapterId: "open-edx",
       providerId: "open-edx",
@@ -636,6 +640,7 @@ export function createOpenEdxLmsAdapter(gateway: LearningContentGateway): OpenEd
         !launch.validation.contextBound ||
         !launch.validation.returnUrlAllowed ||
         !hasRequiredAdapterHealthEventEmitter(this) ||
+        !hasRequiredAdapterLogRedactionBehavior(this) ||
         !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("Open edX adapter target validation failed.");
@@ -671,6 +676,11 @@ export function createOpenEdxLmsAdapter(gateway: LearningContentGateway): OpenEd
             check: "Adapter resilience behavior",
             status: "Passed",
             evidence: "Open edX requests use retryable error classification, bounded timeouts, and circuit breaker controls before returning safe launch failures."
+          },
+          {
+            check: "Adapter log redaction",
+            status: "Passed",
+            evidence: "Open edX adapter logs redact authorization values, tokens, learner contact data, and raw provider payloads before log exposure."
           }
         ]
       };

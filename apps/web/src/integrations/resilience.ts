@@ -40,6 +40,20 @@ export type AdapterResilienceBehavior = {
   classifyError: (failure: AdapterFailureSignal) => AdapterErrorClassification;
 };
 
+export type AdapterLogValue =
+  | string
+  | number
+  | boolean
+  | null
+  | AdapterLogValue[]
+  | { [key: string]: AdapterLogValue };
+
+export type AdapterLogRecord = Record<string, AdapterLogValue>;
+
+export type AdapterLogRedactionBehavior = {
+  redactLog: (record: AdapterLogRecord) => AdapterLogRecord;
+};
+
 export type AdapterHealthStatus = "healthy" | "degraded" | "unavailable";
 
 export type AdapterHealthEventOptions = {
@@ -93,6 +107,61 @@ export const adapterResiliencePolicy: AdapterResiliencePolicy = {
     ]
   }
 };
+
+const REDACTED_ADAPTER_LOG_VALUE = "[REDACTED]";
+const sensitiveAdapterLogFieldPattern = /(^|_)(authorization|password|passcode|secret|token|api_?key|access_?key|session_?id|ssn|social_?security|email|phone|birth_?date|date_?of_?birth|address|payload|body|claims|artifact|recording|transcript|answer_?key|secure_?test_?item)(_|$)/i;
+const bearerTokenPattern = /\bbearer\s+[a-z0-9._~+/-]+=*/gi;
+const credentialAssignmentPattern = /\b(password|passcode|secret|token|api[_-]?key|authorization|auth[_-]?token|access[_-]?token|refresh[_-]?token|session[_-]?id)\b\s*[:=]\s*(?:bearer\s+)?[^,\s|;]+/gi;
+const emailAddressPattern = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
+const socialSecurityNumberPattern = /\b\d{3}-\d{2}-\d{4}\b/g;
+
+function normalizeLogFieldName(fieldName: string) {
+  return fieldName.replace(/([a-z])([A-Z])/g, "$1_$2");
+}
+
+function isSensitiveAdapterLogField(fieldName: string) {
+  return sensitiveAdapterLogFieldPattern.test(normalizeLogFieldName(fieldName));
+}
+
+function redactAdapterLogText(value: string) {
+  return value
+    .replace(credentialAssignmentPattern, (_match, key: string) => `${key}=${REDACTED_ADAPTER_LOG_VALUE}`)
+    .replace(bearerTokenPattern, `Bearer ${REDACTED_ADAPTER_LOG_VALUE}`)
+    .replace(emailAddressPattern, REDACTED_ADAPTER_LOG_VALUE)
+    .replace(socialSecurityNumberPattern, REDACTED_ADAPTER_LOG_VALUE);
+}
+
+function redactAdapterLogValue(fieldName: string, value: AdapterLogValue): AdapterLogValue {
+  if (isSensitiveAdapterLogField(fieldName)) {
+    return REDACTED_ADAPTER_LOG_VALUE;
+  }
+
+  if (typeof value === "string") {
+    return redactAdapterLogText(value);
+  }
+
+  if (value === null || typeof value === "number" || typeof value === "boolean") {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    return value.map((item) => redactAdapterLogValue(fieldName, item));
+  }
+
+  return redactSensitiveAdapterLogRecord(value);
+}
+
+export function redactSensitiveAdapterLogRecord(record: AdapterLogRecord): AdapterLogRecord {
+  return Object.fromEntries(
+    Object.entries(record).map(([key, value]) => [key, redactAdapterLogValue(key, value)])
+  );
+}
+
+export function createAdapterLogRedactionBehavior(): AdapterLogRedactionBehavior {
+  return {
+    redactLog: redactSensitiveAdapterLogRecord
+  };
+}
 
 export function classifyAdapterError(failure: AdapterFailureSignal): AdapterErrorClassification {
   if (failure.timedOut) return "timeout";
@@ -178,6 +247,25 @@ export function hasRequiredAdapterResilienceBehavior(adapter: AdapterResilienceB
     policy.errorClassification.classifications.includes("validation") &&
     timeoutClassification === "timeout" &&
     vendorClassification === "vendor_unavailable"
+  );
+}
+
+export function hasRequiredAdapterLogRedactionBehavior(adapter: AdapterLogRedactionBehavior): boolean {
+  const redacted = adapter.redactLog({
+    adapterId: "adapter-under-test",
+    authorization: "Bearer vendor-token-123",
+    requestPayload: {
+      studentEmail: "learner@example.edu",
+      score: 88
+    },
+    reason: "password=hunter2 token=abc123 email learner@example.edu ssn 123-45-6789"
+  });
+
+  return (
+    redacted.adapterId === "adapter-under-test" &&
+    redacted.authorization === REDACTED_ADAPTER_LOG_VALUE &&
+    redacted.requestPayload === REDACTED_ADAPTER_LOG_VALUE &&
+    redacted.reason === `password=${REDACTED_ADAPTER_LOG_VALUE} token=${REDACTED_ADAPTER_LOG_VALUE} email ${REDACTED_ADAPTER_LOG_VALUE} ssn ${REDACTED_ADAPTER_LOG_VALUE}`
   );
 }
 
