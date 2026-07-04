@@ -1,4 +1,4 @@
-import type { LearningContentGateway } from "../data/learningContentGateway";
+import type { OpenEdxLmsAdapter } from "../data/learningContentGateway";
 
 export type IntegrationDomain = "learning" | "tooling" | "assessment" | "proctoring" | "crm" | "sis" | "support";
 export type IntegrationStatus = "Healthy" | "Degraded" | "Mock adapter";
@@ -30,8 +30,19 @@ export type PlatformResilienceControl = {
 export type LearningLmsAdapter = {
   domain: "learning";
 } & Pick<
-  LearningContentGateway,
-  "getCourseOutline" | "getContentMetadata" | "getContentCompetencyMapping" | "getExternalToolLaunch" | "listProviders"
+  OpenEdxLmsAdapter,
+  | "adapterId"
+  | "providerId"
+  | "vendor"
+  | "contractVersion"
+  | "operations"
+  | "getCourseOutline"
+  | "getContentMetadata"
+  | "getContentCompetencyMapping"
+  | "getExternalToolLaunch"
+  | "listProviders"
+  | "validateTarget"
+  | "getTraceEvidence"
 >;
 
 export type ThirdPartyToolAdapter = {
@@ -109,14 +120,15 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       vendor: "Open edX",
       domain: "learning",
       status: "Mock adapter",
-      detail: "Course outlines, unit starts, completions, resources, and launch URLs are normalized behind the LMS boundary.",
+      detail: "Open edX course outlines, unit starts, completions, resources, competencies, and launch URLs are normalized behind the LMS adapter boundary.",
       adapter: learningAdapter,
       metrics: { ...baselineMetrics, apiLatencyMs: 145, eventLagSeconds: 8 },
       reliabilityControls: [
         { label: "Cached course outline fallback", status: "Active" },
-        { label: "Safe launch failure telemetry", status: "Active" }
+        { label: "Safe launch failure telemetry", status: "Active" },
+        { label: "Open edX target validation", status: "Active" }
       ],
-      upgradeContract: "LearningContentGateway v1",
+      upgradeContract: learningAdapter.contractVersion,
       extractionFeeds: ["course_resource_day", "learning_activity_event"],
       lmsOnlyRiskReduction: "Courseware upgrades stay behind the gateway instead of rewriting student dashboards."
     },

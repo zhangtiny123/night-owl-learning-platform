@@ -1,4 +1,4 @@
-import { normalizedLearningContentGateway } from "./learningContentGateway";
+import { openEdxLmsAdapter } from "./learningContentGateway";
 import {
   canonicalEventToAuditLog,
   createCanonicalEvent,
@@ -7954,7 +7954,7 @@ export const normalizedAnalyticsModels = [
   { model: "Support activity", grain: "support_case_event", owner: "Support workbench", status: "Current" }
 ];
 
-export const integrationHealth = createMockIntegrationBoundaries(normalizedLearningContentGateway);
+export const integrationHealth = createMockIntegrationBoundaries(openEdxLmsAdapter);
 
 export const integrationHealthTraceEvidence = [
   {

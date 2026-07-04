@@ -308,6 +308,8 @@ import {
   normalizedLearningContentGateway,
   normalizeThirdPartyContentMetadata,
   normalizedThirdPartyContentMetadata,
+  openEdxLmsAdapter,
+  openEdxLmsAdapterTraceEvidence,
   portalImplementationDetailTraceEvidence,
   serviceLaunchExperienceTraceEvidence,
   studentCoursewareLaunchTraceEvidence,
@@ -1968,6 +1970,67 @@ describe("App", () => {
     expect(screen.queryByText("tool-resource:cloud-security-lab:incident-scenario")).not.toBeInTheDocument();
     const toolEvidence = within(screen.getByRole("region", { name: /REQ-074 normalized course-content API/i }));
     expect(toolEvidence.getByText(/course materials render through the same course, section, unit, resource, launch, and completion experience/i)).toBeInTheDocument();
+  });
+
+  it("implements the Open edX LMS adapter for REQ-323", () => {
+    expect(openEdxLmsAdapterTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-323:open-edx-lms-adapter",
+      "REQ-323:lms-target-validation",
+      "REQ-323:adapter-trace-evidence"
+    ]);
+    expect(openEdxLmsAdapter.getTraceEvidence()).toEqual(openEdxLmsAdapterTraceEvidence);
+    expect(openEdxLmsAdapter).toEqual(
+      expect.objectContaining({
+        adapterId: "open-edx",
+        providerId: "open-edx",
+        vendor: "Open edX",
+        domain: "learning",
+        contractVersion: learningContentGatewayContractVersion
+      })
+    );
+    expect(openEdxLmsAdapter.operations).toEqual([
+      "getCourseOutline",
+      "getContentMetadata",
+      "getContentCompetencyMapping",
+      "getExternalToolLaunch",
+      "listProviders"
+    ]);
+
+    const validation = openEdxLmsAdapter.validateTarget();
+    expect(validation.targetValidation).toBe("Passed");
+    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed", "Passed"]);
+
+    const outline = openEdxLmsAdapter.getCourseOutline("cloud-architecture");
+    const firstResource = outline.sections[0].units[0].resources[0];
+    const metadata = openEdxLmsAdapter.getContentMetadata(firstResource.providerResourceKey);
+    const competencyMapping = openEdxLmsAdapter.getContentCompetencyMapping(firstResource.providerResourceKey);
+    const launch = openEdxLmsAdapter.getExternalToolLaunch(firstResource.providerResourceKey);
+
+    expect(outline).toEqual(
+      expect.objectContaining({
+        providerId: "open-edx",
+        providerName: "Open edX",
+        providerType: "LMS",
+        providerCourseKey: expect.stringMatching(/^course-v1:/)
+      })
+    );
+    expect(firstResource.providerResourceKey).toMatch(/^block-v1:/);
+    expect(metadata.provider).toEqual({ id: "open-edx", name: "Open edX", type: "LMS" });
+    expect(competencyMapping.competencies).toEqual(expect.arrayContaining(["Design resilient workloads"]));
+    expect(launch.validation).toEqual({ signedLaunch: true, contextBound: true, returnUrlAllowed: true });
+
+    const openEdxIntegration = integrationHealth.find((integration) => integration.id === "open-edx");
+    expect(openEdxIntegration).toEqual(
+      expect.objectContaining({
+        vendor: "Open edX",
+        adapter: openEdxLmsAdapter,
+        upgradeContract: learningContentGatewayContractVersion,
+        extractionFeeds: expect.arrayContaining(["course_resource_day", "learning_activity_event"])
+      })
+    );
+    expect(openEdxIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
+      expect.arrayContaining(["Open edX target validation"])
+    );
   });
 
   it("does not expose internal LMS implementation details in the student portal for REQ-075", async () => {

@@ -121,6 +121,34 @@ export const learningContentGatewayContractVersion = "LearningContentGateway v1"
 
 export type LearningContentGatewayContractVersion = typeof learningContentGatewayContractVersion;
 
+export type OpenEdxLmsAdapterEvidence = {
+  capability: string;
+  evidence: string;
+  trace: "REQ-323:open-edx-lms-adapter" | "REQ-323:lms-target-validation" | "REQ-323:adapter-trace-evidence";
+};
+
+export type OpenEdxLmsAdapterValidation = {
+  adapterId: "open-edx";
+  providerId: "open-edx";
+  targetValidation: "Passed";
+  checkedAt: string;
+  checks: {
+    check: string;
+    status: "Passed";
+    evidence: string;
+  }[];
+};
+
+export type OpenEdxLmsAdapter = LearningContentGateway & {
+  adapterId: "open-edx";
+  providerId: "open-edx";
+  vendor: "Open edX";
+  contractVersion: LearningContentGatewayContractVersion;
+  operations: Array<keyof Pick<LearningContentGateway, "getCourseOutline" | "getContentMetadata" | "getContentCompetencyMapping" | "getExternalToolLaunch" | "listProviders">>;
+  validateTarget: () => OpenEdxLmsAdapterValidation;
+  getTraceEvidence: () => OpenEdxLmsAdapterEvidence[];
+};
+
 export type CoursewarePlatformUpgradePlan = {
   currentPlatformRelease: string;
   targetPlatformRelease: string;
@@ -536,6 +564,102 @@ export const normalizedLearningContentGateway: LearningContentGateway = {
     return providers.map((provider) => ({ ...provider }));
   }
 };
+
+export const openEdxLmsAdapterTraceEvidence: OpenEdxLmsAdapterEvidence[] = [
+  {
+    capability: "Open edX LMS adapter",
+    evidence: "The Open edX adapter implements the LearningContentGateway v1 operations for course outlines, content metadata, competency mapping, launch descriptors, and provider discovery.",
+    trace: "REQ-323:open-edx-lms-adapter"
+  },
+  {
+    capability: "LMS target validation",
+    evidence: "The adapter validates Open edX provider registration, course outline normalization, block-key content metadata, competency mapping, and signed/context-bound launch descriptors before exposing the LMS boundary.",
+    trace: "REQ-323:lms-target-validation"
+  },
+  {
+    capability: "Adapter trace evidence",
+    evidence: "Requirement evidence links REQ-323 to the Open edX adapter contract, target validation result, integration catalog, unit tests, and BuildLoop traceability record.",
+    trace: "REQ-323:adapter-trace-evidence"
+  }
+];
+
+export function createOpenEdxLmsAdapter(gateway: LearningContentGateway): OpenEdxLmsAdapter {
+  return {
+    ...gateway,
+    adapterId: "open-edx",
+    providerId: "open-edx",
+    vendor: "Open edX",
+    contractVersion: learningContentGatewayContractVersion,
+    operations: [
+      "getCourseOutline",
+      "getContentMetadata",
+      "getContentCompetencyMapping",
+      "getExternalToolLaunch",
+      "listProviders"
+    ],
+    validateTarget() {
+      const provider = gateway.listProviders().find((item) => item.providerId === "open-edx");
+      const outline = gateway.getCourseOutline("cloud-architecture");
+      const firstResource = outline.sections[0]?.units[0]?.resources[0];
+
+      if (!provider || provider.providerType !== "LMS" || !firstResource) {
+        throw new Error("Open edX adapter target validation failed.");
+      }
+
+      const metadata = gateway.getContentMetadata(firstResource.providerResourceKey);
+      const competencyMapping = gateway.getContentCompetencyMapping(firstResource.providerResourceKey);
+      const launch = gateway.getExternalToolLaunch(firstResource.providerResourceKey);
+
+      if (
+        outline.providerId !== "open-edx" ||
+        !outline.providerCourseKey.startsWith("course-v1:") ||
+        !firstResource.providerResourceKey.startsWith("block-v1:") ||
+        metadata.provider.id !== "open-edx" ||
+        competencyMapping.competencies.length === 0 ||
+        launch.availability.status !== "available" ||
+        !launch.validation.signedLaunch ||
+        !launch.validation.contextBound ||
+        !launch.validation.returnUrlAllowed
+      ) {
+        throw new Error("Open edX adapter target validation failed.");
+      }
+
+      return {
+        adapterId: "open-edx",
+        providerId: "open-edx",
+        targetValidation: "Passed",
+        checkedAt: "2026-07-04T00:00:00Z",
+        checks: [
+          {
+            check: "Provider registration",
+            status: "Passed",
+            evidence: "Open edX is registered as the LMS provider behind the learning adapter."
+          },
+          {
+            check: "Course outline normalization",
+            status: "Passed",
+            evidence: "Open edX course-v1 outlines normalize to course, section, unit, resource, completion, and launch fields."
+          },
+          {
+            check: "Content and competency normalization",
+            status: "Passed",
+            evidence: "Open edX block-v1 resources resolve to normalized metadata and competency mappings."
+          },
+          {
+            check: "Launch validation",
+            status: "Passed",
+            evidence: "Open edX resource launches are signed, context-bound, return-url validated, and available."
+          }
+        ]
+      };
+    },
+    getTraceEvidence() {
+      return openEdxLmsAdapterTraceEvidence.map((item) => ({ ...item }));
+    }
+  };
+}
+
+export const openEdxLmsAdapter = createOpenEdxLmsAdapter(normalizedLearningContentGateway);
 
 export const coursewarePlatformUpgradePlan: CoursewarePlatformUpgradePlan = {
   currentPlatformRelease: "Open edX Quince-compatible courseware APIs",

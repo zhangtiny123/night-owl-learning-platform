@@ -923,6 +923,22 @@
       ]
     },
     {
+      "id": "REQ-323",
+      "category": "integration",
+      "priority": "P1",
+      "statement": "Open edX / LMS adapter",
+      "coverage": [
+        "apps/web/src/data/learningContentGateway.ts#OpenEdxLmsAdapter",
+        "apps/web/src/data/learningContentGateway.ts#openEdxLmsAdapter",
+        "apps/web/src/data/learningContentGateway.ts#openEdxLmsAdapterTraceEvidence",
+        "apps/web/src/integrations/adapters.ts#LearningLmsAdapter",
+        "apps/web/src/integrations/adapters.ts#createMockIntegrationBoundaries",
+        "apps/web/src/App.test.tsx#implements the Open edX LMS adapter for REQ-323",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-323"
+      ]
+    },
+    {
       "id": "REQ-322",
       "category": "policy",
       "priority": "P1",
