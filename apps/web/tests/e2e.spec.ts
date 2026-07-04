@@ -1341,6 +1341,15 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(instructorSupportActions.getByRole("button", { name: /message sent/i })).toBeDisabled();
   await instructorSupportActions.getByRole("button", { name: /schedule support/i }).first().click();
   await expect(instructorSupportActions.getByRole("button", { name: /support scheduled/i })).toBeDisabled();
+  const instructorSupportPlans = page.getByRole("region", { name: /REQ-257 instructor support/i });
+  await expect(instructorSupportPlans).toBeVisible();
+  await expect(instructorSupportPlans).toContainText("Instructor support plans");
+  await expect(instructorSupportPlans).toContainText("3 active plans");
+  await expect(instructorSupportPlans).toContainText("Revision artifact missing tradeoff rationale");
+  await expect(instructorSupportPlans).toContainText("Secure message plus video support session");
+  await expect(instructorSupportPlans).toContainText("Service configuration lab review");
+  await expect(instructorSupportPlans.getByText("REQ-257:instructor-support", { exact: true }).first()).toBeVisible();
+  await expect(instructorSupportPlans.getByText("REQ-257:support-coordination", { exact: true })).toBeVisible();
   const instructorReports = page.getByRole("region", { name: /REQ-125 instructor authorized coaching reports/i });
   await expect(instructorReports).toBeVisible();
   await expect(instructorReports).toContainText("Cloud Architecture coaching report");

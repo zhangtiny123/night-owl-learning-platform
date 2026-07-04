@@ -140,6 +140,8 @@ import {
   instructorRecommendationTraceEvidence,
   instructorRetakeReadinessApprovals,
   instructorRetakeReadinessApprovalTraceEvidence,
+  instructorSupportPlans,
+  instructorSupportTraceEvidence,
   instructorStudentSupportActions,
   instructorStudentSupportActionTraceEvidence,
   instructorWorkbenchTraceEvidence,
@@ -5105,6 +5107,44 @@ describe("App", () => {
 
     fireEvent.click(supportActions.getAllByRole("button", { name: /schedule support/i })[0]);
     expect(supportActions.getByRole("button", { name: /support scheduled/i })).toBeDisabled();
+  });
+
+  it("coordinates instructor support plans and traces REQ-257", async () => {
+    expect(instructorSupportPlans.map((plan) => plan.student)).toEqual([
+      "Avery Johnson",
+      "Sam Rivera",
+      "Taylor Kim"
+    ]);
+    expect(instructorSupportPlans.every((plan) =>
+      plan.instructor.length > 0 &&
+      plan.supportTrigger.length > 0 &&
+      plan.supportRoute.length > 0 &&
+      plan.nextAction.length > 0 &&
+      plan.coordinationNote.length > 0
+    )).toBe(true);
+    expect(instructorSupportPlans.every((plan) => plan.trace === "REQ-257:instructor-support")).toBe(true);
+    expect(instructorSupportTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-257:instructor-support",
+      "REQ-257:support-coordination"
+    ]);
+    expect(instructorSupportTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    const supportPlans = within(await screen.findByRole("region", { name: /REQ-257 instructor support/i }));
+    expect(supportPlans.getByRole("heading", { name: /instructor support plans/i })).toBeInTheDocument();
+    expect(supportPlans.getByText("3 active plans")).toBeInTheDocument();
+    expect(supportPlans.getByText("Avery Johnson")).toBeInTheDocument();
+    expect(supportPlans.getByText("Revision artifact missing tradeoff rationale")).toBeInTheDocument();
+    expect(supportPlans.getByText("Secure message plus video support session")).toBeInTheDocument();
+    expect(supportPlans.getByText("Review data-tier failure modes before resubmission.")).toBeInTheDocument();
+    expect(supportPlans.getByText(/Keep mentor informed/i)).toBeInTheDocument();
+    expect(supportPlans.getByText("Sam Rivera")).toBeInTheDocument();
+    expect(supportPlans.getByText("Service configuration lab review")).toBeInTheDocument();
+    expect(supportPlans.getByText("Taylor Kim")).toBeInTheDocument();
+    expect(supportPlans.getAllByText("REQ-257:instructor-support").length).toBeGreaterThan(0);
+    expect(supportPlans.getByText("REQ-257:support-coordination")).toBeInTheDocument();
   });
 
   it("lets mentors view their assigned student roster and traces REQ-129", async () => {

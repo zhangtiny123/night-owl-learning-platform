@@ -234,6 +234,7 @@ STAFF_WORKBENCHES = {
             "competency_readiness",
             "assessment_status",
             "course_metrics",
+            "instructor_support_plans",
         ],
         "filters": ["course", "competency", "assessment_status", "failed_attempt", "low_activity", "support_request"],
         "assignments": [
@@ -323,6 +324,38 @@ STAFF_WORKBENCHES = {
                 "trace": "REQ-199:instructor-gap-readiness-dashboard",
             },
         ],
+        "instructor_support_plans": [
+            {
+                "student": "Avery Johnson",
+                "course": "D338",
+                "instructor": "Dr. Elena Park",
+                "support_trigger": "Revision artifact missing tradeoff rationale",
+                "support_route": "Secure message plus video support session",
+                "next_action": "Review data-tier failure modes before resubmission.",
+                "coordination_note": "Keep mentor informed if the resubmission checkpoint moves past Jul 8.",
+                "trace": "REQ-257:instructor-support",
+            },
+            {
+                "student": "Sam Rivera",
+                "course": "D281",
+                "instructor": "Prof. Nia Brooks",
+                "support_trigger": "Failed objective attempt and low command-line lab activity",
+                "support_route": "Service configuration lab review",
+                "next_action": "Confirm retake readiness evidence before scheduling opens.",
+                "coordination_note": "Share approval state with the assessment access workflow.",
+                "trace": "REQ-257:instructor-support",
+            },
+            {
+                "student": "Taylor Kim",
+                "course": "D320",
+                "instructor": "Dr. Mateo Singh",
+                "support_trigger": "Prerequisite evidence is incomplete",
+                "support_route": "Course messaging and prerequisite evidence review",
+                "next_action": "Validate least-privilege prerequisite artifacts.",
+                "coordination_note": "Route unresolved evidence blockers to assessment support.",
+                "trace": "REQ-257:instructor-support",
+            },
+        ],
         "teams": [
             {
                 "name": "Cloud assessment faculty",
@@ -354,6 +387,16 @@ STAFF_WORKBENCHES = {
                 "capability": "Instructor competency gaps and assessment readiness",
                 "evidence": "Instructor staff workbench response includes assigned learners' competency gaps with readiness percentage, readiness status, readiness signal, and evidence source.",
                 "trace": "REQ-199:instructor-gap-readiness-dashboard",
+            },
+            {
+                "capability": "Instructor support workflow",
+                "evidence": "Instructor staff workbench response includes support plans with assigned learner trigger, responsible instructor, support route, next action, and coordination note.",
+                "trace": "REQ-257:instructor-support",
+            },
+            {
+                "capability": "Support coordination",
+                "evidence": "Instructor support plans connect competency gap signals, recommendation options, retake readiness, and student messaging into one role-scoped workflow.",
+                "trace": "REQ-257:support-coordination",
             },
         ],
     },

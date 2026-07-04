@@ -122,12 +122,24 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertTrue(
             all(gap["trace"] == "REQ-199:instructor-gap-readiness-dashboard" for gap in response.json()["competency_gap_readiness"])
         )
+        self.assertIn("instructor_support_plans", response.json()["scope"])
+        self.assertEqual(
+            [plan["student"] for plan in response.json()["instructor_support_plans"]],
+            ["Avery Johnson", "Sam Rivera", "Taylor Kim"],
+        )
+        self.assertEqual(response.json()["instructor_support_plans"][0]["support_route"], "Secure message plus video support session")
+        self.assertEqual(response.json()["instructor_support_plans"][1]["next_action"], "Confirm retake readiness evidence before scheduling opens.")
+        self.assertTrue(
+            all(plan["trace"] == "REQ-257:instructor-support" for plan in response.json()["instructor_support_plans"])
+        )
         self.assertEqual(
             [item["trace"] for item in response.json()["trace_evidence"]],
             [
                 "REQ-140:instructor-assigned-students",
                 "REQ-140:course-domain-student-scope",
                 "REQ-199:instructor-gap-readiness-dashboard",
+                "REQ-257:instructor-support",
+                "REQ-257:support-coordination",
             ],
         )
 

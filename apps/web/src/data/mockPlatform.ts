@@ -4255,6 +4255,19 @@ export type InstructorStudentSupportAction = {
   trace: "REQ-145:instructor-student-support-action";
 };
 
+export type InstructorSupportPlan = {
+  id: string;
+  student: string;
+  course: string;
+  instructor: string;
+  supportTrigger: string;
+  supportRoute: string;
+  nextAction: string;
+  coordinationNote: string;
+  status: "Ready";
+  trace: "REQ-257:instructor-support";
+};
+
 export const instructorRecommendationOptions: InstructorRecommendation[] = [
   {
     id: "rec-option-cloud-study-plan",
@@ -4384,6 +4397,58 @@ export const instructorStudentSupportActionTraceEvidence = [
     capability: "Student support action trace",
     evidence: "Each instructor support action remains tied to the assigned student, instructor, course, competency, support need, and REQ-145 trace evidence.",
     trace: "REQ-145:support-action-trace"
+  }
+];
+
+export const instructorSupportPlans: InstructorSupportPlan[] = [
+  {
+    id: "instructor-support-plan-cloud",
+    student: "Avery Johnson",
+    course: "Cloud Architecture",
+    instructor: "Dr. Elena Park",
+    supportTrigger: "Revision artifact missing tradeoff rationale",
+    supportRoute: "Secure message plus video support session",
+    nextAction: "Review data-tier failure modes before resubmission.",
+    coordinationNote: "Keep mentor informed if the resubmission checkpoint moves past Jul 8.",
+    status: "Ready",
+    trace: "REQ-257:instructor-support"
+  },
+  {
+    id: "instructor-support-plan-linux",
+    student: "Sam Rivera",
+    course: "Linux Foundations",
+    instructor: "Prof. Nia Brooks",
+    supportTrigger: "Failed objective attempt and low command-line lab activity",
+    supportRoute: "Service configuration lab review",
+    nextAction: "Confirm retake readiness evidence before scheduling opens.",
+    coordinationNote: "Share approval state with the assessment access workflow.",
+    status: "Ready",
+    trace: "REQ-257:instructor-support"
+  },
+  {
+    id: "instructor-support-plan-security",
+    student: "Taylor Kim",
+    course: "Managing Cloud Security",
+    instructor: "Dr. Mateo Singh",
+    supportTrigger: "Prerequisite evidence is incomplete",
+    supportRoute: "Course messaging and prerequisite evidence review",
+    nextAction: "Validate least-privilege prerequisite artifacts.",
+    coordinationNote: "Route unresolved evidence blockers to assessment support.",
+    status: "Ready",
+    trace: "REQ-257:instructor-support"
+  }
+];
+
+export const instructorSupportTraceEvidence = [
+  {
+    capability: "Instructor support workflow",
+    evidence: "Instructor workbench consolidates assigned learner support triggers, the responsible instructor, support route, next action, and coordination note in a dedicated support plan.",
+    trace: "REQ-257:instructor-support"
+  },
+  {
+    capability: "Support coordination",
+    evidence: "Instructor support plans connect competency gap signals, recommendation options, retake readiness, and student messaging into one workflow without exposing unrelated learners.",
+    trace: "REQ-257:support-coordination"
   }
 ];
 
