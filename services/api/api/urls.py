@@ -23,6 +23,11 @@ urlpatterns = [
     ),
     path("assessments", views.AssessmentListView.as_view(), name="assessments"),
     path(
+        "me/assessments/eligibility",
+        views.AssessmentEligibilityView.as_view(),
+        name="assessment-eligibility",
+    ),
+    path(
         "integrations/assessment-results",
         views.AssessmentResultIngestionView.as_view(),
         name="assessment-result-ingestion",

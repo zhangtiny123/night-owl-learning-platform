@@ -250,6 +250,16 @@ REQ_317_TRACE_EVIDENCE = {
     "trace": "REQ-317:insecure-channel-sensitive-academic-redaction",
 }
 
+REQ_318_TRACE_EVIDENCE = {
+    "capability": "Assessment eligibility evaluation",
+    "evidence": (
+        "Assessment service evaluates current-student assessment eligibility from "
+        "degree-plan enrollment outcomes, course readiness, assessment type support, "
+        "and active attempt blockers before returning allow/deny decisions."
+    ),
+    "trace": "REQ-318:assessment-eligibility-evaluation",
+}
+
 STUDENT_CONTEXT_CLIENT_CONTRACT = {
     "contract": "student-context",
     "version": "v1",
@@ -478,6 +488,12 @@ class EligibilityPolicyEngine:
         "term_sequence",
         "blocked_status",
     ]
+    assessment_applied_rules = [
+        "degree_plan_enrollment_allowed",
+        "course_ready_for_assessment",
+        "supported_assessment_type",
+        "active_attempt_blocker",
+    ]
 
     def decide_degree_plan_enrollment(self, requirement, completed_requirement_ids):
         rule = DEGREE_PLAN_RULES.get(requirement["id"])
@@ -561,6 +577,86 @@ class EligibilityPolicyEngine:
             "trace": self.trace,
         }
 
+    def assessment_policy_metadata(self):
+        return {
+            "engine": self.name,
+            "version": self.version,
+            "applied_rules": deepcopy(self.assessment_applied_rules),
+            "trace": "REQ-318:assessment-eligibility-evaluation",
+        }
+
+    def decide_assessment_eligibility(self, assessment, requirement, active_attempt_states):
+        violations = []
+        enrollment_eligibility = requirement["enrollment_eligibility"]
+
+        if not enrollment_eligibility["allowed"]:
+            violations.append(
+                {
+                    "category": "Degree plan",
+                    "label": "Course enrollment eligibility is not satisfied",
+                    "detail": (
+                        "Assessment eligibility requires the course to pass degree-plan "
+                        "program, prerequisite, and term-sequence checks."
+                    ),
+                    "source_violations": deepcopy(enrollment_eligibility["violations"]),
+                }
+            )
+
+        if requirement["status"] not in {"active", "ready_for_assessment"}:
+            violations.append(
+                {
+                    "category": "Course readiness",
+                    "label": "Course is not ready for assessment work",
+                    "detail": (
+                        "Assessments open only for active courses or courses marked "
+                        "ready for assessment."
+                    ),
+                    "course_status": requirement["status"],
+                }
+            )
+
+        supported_types = {
+            value
+            for value, _label in Assessment._meta.get_field("assessment_type").choices
+        }
+        if assessment.assessment_type not in supported_types:
+            violations.append(
+                {
+                    "category": "Assessment catalog",
+                    "label": "Assessment type is not supported",
+                    "detail": "Assessment eligibility requires a supported assessment type.",
+                    "assessment_type": assessment.assessment_type,
+                }
+            )
+
+        blocking_states = sorted(
+            state
+            for state in active_attempt_states
+            if state in {"scheduled", "in_progress", "submitted", "scoring", "appealed"}
+        )
+        if blocking_states:
+            violations.append(
+                {
+                    "category": "Attempt status",
+                    "label": "An active assessment attempt is already in progress",
+                    "detail": (
+                        "A new assessment action cannot open while another active "
+                        "attempt is scheduled, in progress, submitted, scoring, or appealed."
+                    ),
+                    "blocking_states": blocking_states,
+                }
+            )
+
+        policy_metadata = self.assessment_policy_metadata()
+        return {
+            "allowed": len(violations) == 0,
+            "decision": "eligible" if len(violations) == 0 else "blocked",
+            "violations": violations,
+            "applied_rules": policy_metadata["applied_rules"],
+            "policy_engine": policy_metadata,
+            "trace": "REQ-318:assessment-eligibility-evaluation",
+        }
+
     def _decision(self, allowed, violations, trace):
         policy_metadata = self.policy_metadata()
         return {
@@ -623,6 +719,83 @@ def _degree_plan_service(actor_id):
             "trace": "REQ-295:prerequisite-program-rule-enforcement",
         },
         "source_service": "degree_plan_service",
+    }
+
+
+def _assessment_eligibility_service(actor_id):
+    if _student_profile_service(actor_id) is None:
+        return None
+
+    requirements = _degree_plan_requirements_with_rules()
+    requirements_by_course_code = {
+        requirement["course_code"]: requirement
+        for requirement in requirements
+    }
+    assessments = (
+        Assessment.objects.select_related("course")
+        .prefetch_related("competencies")
+        .filter(course__code__in=requirements_by_course_code)
+        .order_by("course__code", "title", "id")
+    )
+
+    evaluations = []
+    for assessment in assessments:
+        requirement = requirements_by_course_code[assessment.course.code]
+        active_attempt_states = list(
+            assessment.attempts.filter(student__external_ref=actor_id).values_list(
+                "state",
+                flat=True,
+            )
+        )
+        evaluations.append(
+            {
+                "assessment": {
+                    "id": assessment.pk,
+                    "title": assessment.title,
+                    "assessment_type": assessment.assessment_type,
+                    "course": {
+                        "code": assessment.course.code,
+                        "title": assessment.course.title,
+                    },
+                    "competencies": [
+                        competency.title
+                        for competency in assessment.competencies.order_by("key", "id")
+                    ],
+                },
+                "course_requirement": {
+                    "id": requirement["id"],
+                    "status": requirement["status"],
+                    "program_rule": requirement["program_rule"],
+                    "prerequisite_rule": requirement["prerequisite_rule"],
+                    "enrollment_eligibility": requirement["enrollment_eligibility"],
+                },
+                "active_attempt_states": active_attempt_states,
+                "assessment_eligibility": (
+                    ELIGIBILITY_POLICY_ENGINE.decide_assessment_eligibility(
+                        assessment,
+                        requirement,
+                        active_attempt_states,
+                    )
+                ),
+            }
+        )
+
+    return {
+        "student_id": actor_id,
+        "evaluations": evaluations,
+        "eligible_count": sum(
+            1
+            for evaluation in evaluations
+            if evaluation["assessment_eligibility"]["allowed"]
+        ),
+        "blocked_count": sum(
+            1
+            for evaluation in evaluations
+            if not evaluation["assessment_eligibility"]["allowed"]
+        ),
+        "policy_engine": ELIGIBILITY_POLICY_ENGINE.assessment_policy_metadata(),
+        "source_service": "assessment_eligibility_service",
+        "trace": "REQ-318:assessment-eligibility-evaluation",
     }
 
 
@@ -1114,6 +1287,32 @@ class AssessmentListView(generics.ListAPIView):
         "rubric_dimensions__competencies",
     ).order_by("title")
     serializer_class = AssessmentSerializer
+
+
+class AssessmentEligibilityView(views.APIView):
+    def get(self, request):
+        actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
+        eligibility = _assessment_eligibility_service(actor_id)
+        if eligibility is None:
+            raise PermissionDenied(
+                "Current user cannot access another student's assessment eligibility."
+            )
+
+        return Response(
+            {
+                "assessment_eligibility": eligibility,
+                "authorization": {
+                    "actor_id": actor_id,
+                    "scope": "own_assessment_eligibility",
+                    "trace": "REQ-291:current-user-authorized-data",
+                },
+                "trace_evidence": [
+                    REQ_291_TRACE_EVIDENCE,
+                    REQ_318_TRACE_EVIDENCE,
+                ],
+                "generated_at": timezone.now().isoformat(),
+            }
+        )
 
 
 class CompetencyContentMappingView(views.APIView):

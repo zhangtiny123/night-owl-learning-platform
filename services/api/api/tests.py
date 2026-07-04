@@ -1763,6 +1763,123 @@ class CurriculumDomainObjectTests(TestCase):
             )
         )
 
+    def test_assessment_eligibility_endpoint_evaluates_allowed_and_blocked_assessments(self):
+        blocked_course = Course.objects.create(
+            program=self.program,
+            code="D320",
+            title="Managing Cloud Security",
+            description="Security course sequenced after Linux Foundations.",
+        )
+        blocked_assessment = Assessment.objects.create(
+            course=blocked_course,
+            title="Cloud security objective assessment",
+            assessment_type="Objective",
+        )
+        blocked_assessment.competencies.add(self.competency)
+
+        response = self.client.get(reverse("assessment-eligibility"))
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        eligibility = payload["assessment_eligibility"]
+        self.assertEqual(eligibility["student_id"], "student:Avery")
+        self.assertEqual(eligibility["source_service"], "assessment_eligibility_service")
+        self.assertEqual(eligibility["trace"], "REQ-318:assessment-eligibility-evaluation")
+        self.assertEqual(eligibility["policy_engine"]["engine"], "eligibility_policy_engine")
+        self.assertEqual(
+            eligibility["policy_engine"]["applied_rules"],
+            [
+                "degree_plan_enrollment_allowed",
+                "course_ready_for_assessment",
+                "supported_assessment_type",
+                "active_attempt_blocker",
+            ],
+        )
+
+        evaluations = {
+            evaluation["assessment"]["course"]["code"]: evaluation
+            for evaluation in eligibility["evaluations"]
+        }
+        cloud_architecture = evaluations["D338"]
+        self.assertTrue(cloud_architecture["assessment_eligibility"]["allowed"])
+        self.assertEqual(
+            cloud_architecture["assessment_eligibility"]["decision"],
+            "eligible",
+        )
+        self.assertEqual(
+            cloud_architecture["assessment_eligibility"]["trace"],
+            "REQ-318:assessment-eligibility-evaluation",
+        )
+
+        cloud_security = evaluations["D320"]
+        self.assertFalse(cloud_security["assessment_eligibility"]["allowed"])
+        self.assertEqual(
+            cloud_security["assessment_eligibility"]["decision"],
+            "blocked",
+        )
+        self.assertIn(
+            "Degree plan",
+            [
+                violation["category"]
+                for violation in cloud_security["assessment_eligibility"]["violations"]
+            ],
+        )
+        self.assertIn(
+            "Course readiness",
+            [
+                violation["category"]
+                for violation in cloud_security["assessment_eligibility"]["violations"]
+            ],
+        )
+        self.assertEqual(eligibility["eligible_count"], 1)
+        self.assertEqual(eligibility["blocked_count"], 1)
+        self.assertEqual(payload["authorization"]["scope"], "own_assessment_eligibility")
+        self.assertIn(
+            "REQ-318:assessment-eligibility-evaluation",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+
+    def test_assessment_eligibility_endpoint_blocks_active_attempts(self):
+        default_user = get_user_model().objects.create_user(
+            username="avery-eligibility",
+            first_name="Avery",
+            last_name="Johnson",
+        )
+        default_student = StudentProfile.objects.create(
+            user=default_user,
+            program=self.program,
+            program_name=self.program.title,
+            external_ref="student:Avery",
+        )
+        AssessmentAttempt.objects.create(
+            assessment=self.assessment,
+            student=default_student,
+            state=AssessmentAttemptState.SCHEDULED,
+            attempt_number=1,
+        )
+
+        response = self.client.get(reverse("assessment-eligibility"))
+
+        self.assertEqual(response.status_code, 200)
+        evaluation = response.json()["assessment_eligibility"]["evaluations"][0]
+        self.assertFalse(evaluation["assessment_eligibility"]["allowed"])
+        self.assertEqual(evaluation["active_attempt_states"], ["scheduled"])
+        self.assertIn(
+            "Attempt status",
+            [
+                violation["category"]
+                for violation in evaluation["assessment_eligibility"]["violations"]
+            ],
+        )
+
+    def test_assessment_eligibility_endpoint_rejects_unauthorized_student_actor(self):
+        response = self.client.get(
+            reverse("assessment-eligibility"),
+            headers={"X-Night-Owl-Actor-Id": "student:Taylor"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+
     def test_admin_can_map_assessment_and_rubric_dimensions_to_competencies(self):
         secondary_competency = Competency.objects.create(
             key="cloud.tradeoffs",

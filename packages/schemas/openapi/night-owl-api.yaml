@@ -182,6 +182,22 @@ paths:
       responses:
         "200":
           description: Assessment list with supported objective, performance, pre-assessment, certification, and external assessment type metadata and REQ-302 trace evidence
+  /me/assessments/eligibility:
+    get:
+      summary: Evaluate current-student assessment eligibility
+      tags:
+        - Student workspace
+      x-night-owl-consumers:
+        - web
+        - mobile
+      x-requirement-trace:
+        - REQ-291
+        - REQ-318
+      responses:
+        "200":
+          description: Authorized current-student assessment eligibility decisions using degree-plan enrollment outcomes, course readiness, supported assessment type checks, active-attempt blockers, and REQ-318 trace evidence
+        "403":
+          description: Current user cannot access another student's assessment eligibility
   /integrations/assessment-results:
     post:
       summary: Ingest assessment result from a vendor or internal scoring system
