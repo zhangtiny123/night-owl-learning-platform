@@ -555,6 +555,10 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             "REQ-291:current-user-authorized-data",
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
+        self.assertIn(
+            "REQ-357:mentor-assigned-authorized-student-access",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
 
     def test_mentor_roster_risk_queue_service_rejects_other_staff_roles(self):
         response = self.client.get(
@@ -613,6 +617,10 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         )
         self.assertIn(
             "REQ-291:current-user-authorized-data",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-357:mentor-assigned-authorized-student-access",
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
 
@@ -693,6 +701,18 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             "REQ-316:service-records-delivery-status",
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
+        self.assertEqual(
+            response.json()["access_decisions"][0]["policy"],
+            "mentor_student_access_scope",
+        )
+        self.assertEqual(
+            response.json()["access_decisions"][0]["reason_code"],
+            "mentor_student_access_authorized",
+        )
+        self.assertIn(
+            "REQ-357:mentor-assigned-authorized-student-access",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
         audit_event = AuditEvent.objects.get(correlation_id="mentor-interaction-req-312")
         self.assertEqual(audit_event.action, "mentor.interaction_recorded")
         self.assertEqual(audit_event.new_state["delivery_status"], "delivered")
@@ -733,6 +753,71 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             "REQ-316:service-records-delivery-status",
         )
         self.assertNotIn("private pacing concerns", str(learning_event.payload))
+
+    def test_mentor_interaction_endpoint_rejects_unassigned_student(self):
+        unassigned = self._create_student("jordan-staff", "Jordan", "Patel", "student:Jordan")
+
+        response = self.client.post(
+            reverse("mentor-interactions"),
+            data={
+                "student_external_ref": unassigned.external_ref,
+                "interaction_type": "weekly_check_in",
+                "channel": "video",
+                "body": "Attempted unauthorized mentor note.",
+                "visibility": "mentor_private",
+                "correlation_id": "mentor-interaction-req-357-denied",
+            },
+            content_type="application/json",
+            headers={
+                "X-Night-Owl-Role": "mentor",
+                "X-Night-Owl-Actor-Id": "mentor:Morgan",
+            },
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(MentorInteraction.objects.count(), 0)
+
+    def test_mentor_interaction_list_hides_unassigned_student_records(self):
+        unassigned = self._create_student("jordan-staff", "Jordan", "Patel", "student:Jordan")
+        MentorInteraction.record_interaction(
+            student=self.avery,
+            mentor_id="mentor:Morgan",
+            mentor_name="Morgan Lee",
+            interaction_type="weekly_check_in",
+            channel="video",
+            body="Assigned student note.",
+            correlation_id="mentor-interaction-req-357-allowed",
+        )
+        MentorInteraction.record_interaction(
+            student=unassigned,
+            mentor_id="mentor:Morgan",
+            mentor_name="Morgan Lee",
+            interaction_type="weekly_check_in",
+            channel="video",
+            body="Unassigned student note.",
+            correlation_id="mentor-interaction-req-357-hidden",
+        )
+
+        response = self.client.get(
+            reverse("mentor-interactions"),
+            headers={
+                "X-Night-Owl-Role": "mentor",
+                "X-Night-Owl-Actor-Id": "mentor:Morgan",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()["interactions"]), 1)
+        self.assertEqual(response.json()["interactions"][0]["student_external_ref"], "student:Avery")
+        self.assertNotIn("Unassigned student note", str(response.json()))
+        self.assertEqual(
+            response.json()["access_decisions"][0]["policy"],
+            "mentor_student_access_scope",
+        )
+        self.assertIn(
+            "REQ-357:mentor-assigned-authorized-student-access",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
 
     def test_mentor_interaction_endpoint_records_failed_delivery_status(self):
         response = self.client.post(

@@ -1227,6 +1227,7 @@ paths:
         - REQ-257
         - REQ-291
         - REQ-355
+        - REQ-357
       parameters:
         - name: role
           in: path
@@ -1250,6 +1251,7 @@ paths:
         - REQ-291
         - REQ-311
         - REQ-355
+        - REQ-357
       responses:
         "200":
           description: Authorized mentor support service state with assigned mentor roster, prioritized student-risk queue, queue policy, and REQ-311 trace evidence
@@ -1266,6 +1268,7 @@ paths:
         - REQ-291
         - REQ-312
         - REQ-314
+        - REQ-357
       responses:
         "200":
           description: Authorized mentor support service template catalog with workflow, channel, visibility, required placeholder, student-summary, privacy, and REQ-314 trace evidence
@@ -1283,6 +1286,7 @@ paths:
         - REQ-312
         - REQ-316
         - REQ-317
+        - REQ-357
       responses:
         "200":
           description: Authorized mentor interaction records scoped to the active mentor's roster with privacy classification, visibility, access scope, retention policy, delivery status, failure reason, insecure-channel redaction metadata, and REQ-312/REQ-316/REQ-317 trace evidence
@@ -1299,6 +1303,7 @@ paths:
         - REQ-312
         - REQ-316
         - REQ-317
+        - REQ-357
       requestBody:
         required: true
         content:

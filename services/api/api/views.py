@@ -298,6 +298,16 @@ REQ_356_TRACE_EVIDENCE = {
     "trace": "REQ-356:student-own-record-access",
 }
 
+REQ_357_TRACE_EVIDENCE = {
+    "capability": "Mentor assigned or authorized student access",
+    "evidence": (
+        "Mentor-role requests for mentor roster, risk queue, templates, and interaction "
+        "workflows are scoped to the active mentor's assigned roster or explicit "
+        "authorized-student access decision before returning or storing student data."
+    ),
+    "trace": "REQ-357:mentor-assigned-authorized-student-access",
+}
+
 TRUSTED_SERVICE_TRANSPORTS = {"mtls", "service-mesh", "private-link"}
 INTERNAL_API_AUDIENCE = "night-owl-api"
 
@@ -2876,6 +2886,35 @@ def _abac_evaluator_queue_decision(request, evidence):
     )
 
 
+def _abac_mentor_student_access_decision(
+    request,
+    student,
+    authorized_student_names,
+    access_basis="assigned_roster",
+):
+    actor_id = _request_actor_id(request)
+    student_name = student.user.get_full_name()
+    assigned = student_name in authorized_student_names
+    admin_bypass = _request_has_permission(request, "staff_workbench:admin")
+    allowed = assigned or admin_bypass
+    return _abac_decision(
+        "mentor_student_access_scope",
+        allowed,
+        (
+            "mentor_student_access_authorized"
+            if allowed
+            else "mentor_student_access_mismatch"
+        ),
+        actor_role=_request_role(request),
+        actor_id=actor_id,
+        student_external_ref=student.external_ref,
+        student_name=student_name,
+        access_basis=access_basis,
+        assigned_roster_match=assigned,
+        admin_bypass=admin_bypass,
+    )
+
+
 def _abac_admin_elevation_decision(request, elevated_permission):
     required_permission = AssessmentResultIngestionSerializer.ADMIN_OUTCOME_ELEVATED_PERMISSION
     return _abac_decision(
@@ -3077,6 +3116,7 @@ def _mentor_support_service(request):
         },
         "trace_evidence": [
             REQ_311_TRACE_EVIDENCE,
+            REQ_357_TRACE_EVIDENCE,
             *workbench.get("trace_evidence", []),
         ],
     }
@@ -3099,6 +3139,7 @@ def _mentor_workflow_template_service(request):
         "trace_evidence": [
             REQ_314_TRACE_EVIDENCE,
             REQ_312_PRIVACY_TRACE_EVIDENCE,
+            REQ_357_TRACE_EVIDENCE,
             *workbench.get("trace_evidence", []),
         ],
     }
@@ -3128,11 +3169,18 @@ def _mentor_interactions_for_request(request):
         .filter(mentor_id=actor_id, mentor_name=mentor_name)
         .order_by("-occurred_at", "-id")
     )
-    return [
-        interaction
-        for interaction in queryset
-        if interaction.student.user.get_full_name() in authorized_student_names
-    ]
+    authorized_interactions = []
+    access_decisions = []
+    for interaction in queryset:
+        decision = _abac_mentor_student_access_decision(
+            request,
+            interaction.student,
+            authorized_student_names,
+        )
+        if decision.allowed:
+            authorized_interactions.append(interaction)
+            access_decisions.append(decision.as_dict())
+    return authorized_interactions, access_decisions
 
 
 def _enforce_mentor_can_store_interaction(request, student_external_ref):
@@ -3144,9 +3192,16 @@ def _enforce_mentor_can_store_interaction(request, student_external_ref):
         )
     except StudentProfile.DoesNotExist as exc:
         raise PermissionDenied("Mentor cannot access the requested student.") from exc
-    if student.user.get_full_name() not in authorized_student_names:
-        raise PermissionDenied("Mentor cannot access students outside their assigned roster.")
-    return mentor_name
+    decision = _abac_mentor_student_access_decision(
+        request,
+        student,
+        authorized_student_names,
+    )
+    _enforce_abac(
+        decision,
+        "Mentor cannot access students outside their assigned or authorized roster.",
+    )
+    return mentor_name, decision.as_dict()
 
 
 def _student_visible_mentor_interactions(actor_id):
@@ -3189,6 +3244,7 @@ def _authorized_staff_workbench(request, role, workbench):
             REQ_291_TRACE_EVIDENCE,
             REQ_354_TRACE_EVIDENCE,
             REQ_355_TRACE_EVIDENCE,
+            *([REQ_357_TRACE_EVIDENCE] if role == "mentor" else []),
         ]
         authorized_workbench["access_decisions"] = [abac_decision.as_dict()]
         return authorized_workbench
@@ -3242,6 +3298,7 @@ def _authorized_staff_workbench(request, role, workbench):
         REQ_291_TRACE_EVIDENCE,
         REQ_354_TRACE_EVIDENCE,
         REQ_355_TRACE_EVIDENCE,
+        *([REQ_357_TRACE_EVIDENCE] if role == "mentor" else []),
     ]
     authorized_workbench["access_decisions"] = [abac_decision.as_dict()]
     return authorized_workbench
@@ -3323,7 +3380,7 @@ class MentorWorkflowTemplateView(views.APIView):
 
 class MentorInteractionView(views.APIView):
     def get(self, request):
-        interactions = _mentor_interactions_for_request(request)
+        interactions, access_decisions = _mentor_interactions_for_request(request)
         return Response(
             {
                 "service": "mentor_support_service",
@@ -3334,6 +3391,7 @@ class MentorInteractionView(views.APIView):
                     many=True,
                     context={"audience": "mentor"},
                 ).data,
+                "access_decisions": access_decisions,
                 "trace_evidence": [
                     REQ_312_TRACE_EVIDENCE,
                     REQ_312_PRIVACY_TRACE_EVIDENCE,
@@ -3341,6 +3399,8 @@ class MentorInteractionView(views.APIView):
                     REQ_316_TRACE_EVIDENCE,
                     REQ_317_TRACE_EVIDENCE,
                     REQ_291_TRACE_EVIDENCE,
+                    REQ_355_TRACE_EVIDENCE,
+                    REQ_357_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
             }
@@ -3353,7 +3413,7 @@ class MentorInteractionView(views.APIView):
             context={"mentor_id": actor_id, "mentor_name": mentor_name},
         )
         serializer.is_valid(raise_exception=True)
-        mentor_name = _enforce_mentor_can_store_interaction(
+        mentor_name, access_decision = _enforce_mentor_can_store_interaction(
             request,
             serializer.validated_data["student_external_ref"],
         )
@@ -3367,6 +3427,7 @@ class MentorInteractionView(views.APIView):
                 "mentor_interaction_event": _mentor_interaction_event_response(
                     interaction.mentor_interaction_event
                 ),
+                "access_decisions": [access_decision],
                 "trace_evidence": [
                     REQ_312_TRACE_EVIDENCE,
                     REQ_312_PRIVACY_TRACE_EVIDENCE,
@@ -3374,6 +3435,8 @@ class MentorInteractionView(views.APIView):
                     REQ_316_TRACE_EVIDENCE,
                     REQ_317_TRACE_EVIDENCE,
                     REQ_291_TRACE_EVIDENCE,
+                    REQ_355_TRACE_EVIDENCE,
+                    REQ_357_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
             },
