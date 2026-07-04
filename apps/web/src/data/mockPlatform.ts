@@ -8423,6 +8423,13 @@ export const academicActionAuditEvidence = [
     traceFields: [...canonicalEventRequiredFields, "previous_state", "new_state", "payload"],
     evidence: "REQ-344 canonical event records are frozen when created, and runtime workflow event writes add new records through the shared append-only helper without updating or deleting existing events.",
     trace: "REQ-344:append-only-events"
+  },
+  {
+    actionGroup: "Secret-free canonical events",
+    eventTypes: ["student.logged_in", "notification.sent", "integration.request_failed"],
+    traceFields: [...canonicalEventRequiredFields, "previous_state", "new_state", "reason", "payload"],
+    evidence: "REQ-345 canonical events redact secret-bearing fields, credential assignments, bearer tokens, contact identifiers, and SSNs at the shared event factory before records are frozen or appended.",
+    trace: "REQ-345:secret-free-events"
   }
 ];
 

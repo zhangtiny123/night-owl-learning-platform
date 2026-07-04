@@ -179,16 +179,51 @@ export function redactSensitiveLogRecord(record: CanonicalEventState) {
   );
 }
 
+export const canonicalEventSecretControls = Object.freeze({
+  redactedValue: REDACTED_LOG_VALUE,
+  protectedFields: [
+    "authorization",
+    "password",
+    "passcode",
+    "secret",
+    "token",
+    "api_key",
+    "access_key",
+    "session_id",
+    "ssn"
+  ],
+  protectedTextPatterns: [
+    "bearer token",
+    "credential assignment",
+    "email address",
+    "social security number"
+  ],
+  trace: "REQ-345:secret-free-events"
+});
+
+export function redactSensitiveEventRecord(record: CanonicalEventState): CanonicalEventState {
+  return redactSensitiveLogRecord(record);
+}
+
+export function redactSensitiveEventPayload(payload: CanonicalEventPayload): CanonicalEventPayload {
+  return Object.fromEntries(
+    Object.entries(payload).map(([key, value]) => {
+      const redactedValue = redactSensitiveLogValue(key, value);
+      return [key, redactedValue === null ? REDACTED_LOG_VALUE : redactedValue];
+    })
+  );
+}
+
 function redactSensitiveLogText(value: string) {
   return redactSensitiveLogValue("text", value) as string;
 }
 
 function freezeCanonicalEventState(record: CanonicalEventState | undefined): CanonicalEventState {
-  return Object.freeze({ ...(record ?? {}) });
+  return Object.freeze(redactSensitiveEventRecord(record ?? {}));
 }
 
 function freezeCanonicalEventPayload(payload: CanonicalEventPayload | undefined): CanonicalEventPayload | undefined {
-  return payload ? Object.freeze({ ...payload }) : undefined;
+  return payload ? Object.freeze(redactSensitiveEventPayload(payload)) : undefined;
 }
 
 export function freezeCanonicalEvent(event: CanonicalEvent): CanonicalEvent {
@@ -196,6 +231,7 @@ export function freezeCanonicalEvent(event: CanonicalEvent): CanonicalEvent {
     ...event,
     previous_state: freezeCanonicalEventState(event.previous_state),
     new_state: freezeCanonicalEventState(event.new_state),
+    ...(event.reason ? { reason: redactSensitiveLogText(event.reason) } : {}),
     ...(event.payload ? { payload: freezeCanonicalEventPayload(event.payload) } : {})
   });
 }

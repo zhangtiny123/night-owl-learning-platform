@@ -80,9 +80,23 @@
     "correlation_id": { "type": "string", "minLength": 1 },
     "previous_state": { "type": "object", "additionalProperties": true },
     "new_state": { "type": "object", "additionalProperties": true },
-    "reason": { "type": "string", "minLength": 1 },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "not": {
+        "anyOf": [
+          { "pattern": "\\b[Bb]earer\\s+[^\\s,|;]+" },
+          { "pattern": "\\b(password|passcode|secret|token|api[_-]?key|authorization|auth[_-]?token|access[_-]?token|refresh[_-]?token|session[_-]?id)\\b\\s*[:=]\\s*(?:[Bb]earer\\s+)?[^,\\s|;]+" },
+          { "pattern": "\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b" },
+          { "pattern": "\\b\\d{3}-\\d{2}-\\d{4}\\b" }
+        ]
+      }
+    },
     "schema_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
     "payload": { "type": "object", "additionalProperties": true }
+  },
+  "patternProperties": {
+    "(^|_)(authorization|password|passcode|secret|token|api_?key|access_?key|session_?id|ssn|social_?security)(_|$)": false
   },
   "additionalProperties": false
 }

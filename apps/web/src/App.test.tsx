@@ -362,7 +362,7 @@ import {
   vendorToolUnavailableTraceEvidence,
   verifyCoursewarePlatformUpgrade
 } from "./data/learningContentGateway";
-import { appendCanonicalEvents, canonicalEventRequiredFields, canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType } from "./events/canonicalEvents";
+import { appendCanonicalEvents, canonicalEventRequiredFields, canonicalEventSecretControls, canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType } from "./events/canonicalEvents";
 import { createNightOwlQueryClient } from "./queryClient";
 
 describe("App", () => {
@@ -7951,7 +7951,8 @@ describe("App", () => {
       "REQ-036:learning-support-actions",
       "REQ-224:audit-event-required-fields",
       "REQ-343:canonical-event-required-fields",
-      "REQ-344:append-only-events"
+      "REQ-344:append-only-events",
+      "REQ-345:secret-free-events"
     ]);
     expect(academicActionAuditEvidence.every((item) =>
       canonicalEventRequiredFields.every((field) => item.traceFields.includes(field))
@@ -7959,6 +7960,7 @@ describe("App", () => {
     expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-224:audit-event-required-fields")).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-343:canonical-event-required-fields")).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-344:append-only-events")).toBe(true);
+    expect(academicActionAuditEvidence.some((item) => item.trace === canonicalEventSecretControls.trace)).toBe(true);
 
     const academicEventTypes = new Set(academicActionAuditEvidence.flatMap((item) => item.eventTypes));
     const academicEvents = canonicalEvents.filter((event) => academicEventTypes.has(event.event_type));
@@ -7982,6 +7984,49 @@ describe("App", () => {
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason - REQ-036:assessment-actions/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version - REQ-343:canonical-event-required-fields/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, payload - REQ-344:append-only-events/i)).toBeInTheDocument();
+    expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason, payload - REQ-345:secret-free-events/i)).toBeInTheDocument();
+  });
+
+  it("redacts secrets from canonical events for REQ-345", () => {
+    const event = createCanonicalEvent({
+      eventId: "00000000-0000-4000-8000-000000000345",
+      eventType: "integration.request_failed",
+      actorId: "admin:ops",
+      subjectId: "integration:identity",
+      timestamp: "2026-07-04T12:34:00Z",
+      sourceService: "night-owl-web",
+      correlationId: "req-345-secret-free-events",
+      previousState: {
+        status: "active",
+        authorization: "Bearer raw-previous-token",
+        student_email: "avery.student@example.edu"
+      },
+      newState: {
+        status: "failed",
+        error_detail: "password=raw-secret-token api_key=raw-api-key 123-45-6789"
+      },
+      reason: "Vendor rejected bearer raw-reason-token for user avery.student@example.edu",
+      payload: {
+        access_token: "raw-payload-token",
+        retry_after_seconds: 30,
+        diagnostic: "authorization=raw-diagnostic-token"
+      }
+    });
+
+    expect(event.previous_state.authorization).toBe(canonicalEventSecretControls.redactedValue);
+    expect(event.previous_state.student_email).toBe(canonicalEventSecretControls.redactedValue);
+    expect(event.new_state.error_detail).toBe(
+      `password=${canonicalEventSecretControls.redactedValue} api_key=${canonicalEventSecretControls.redactedValue} ${canonicalEventSecretControls.redactedValue}`
+    );
+    expect(event.reason).toBe(`Vendor rejected Bearer ${canonicalEventSecretControls.redactedValue} for user ${canonicalEventSecretControls.redactedValue}`);
+    expect(event.payload?.access_token).toBe(canonicalEventSecretControls.redactedValue);
+    expect(event.payload?.retry_after_seconds).toBe(30);
+    expect(event.payload?.diagnostic).toBe(`authorization=${canonicalEventSecretControls.redactedValue}`);
+    expect(JSON.stringify(event)).not.toMatch(/raw-|avery\.student@example\.edu|123-45-6789/);
+    expect(Object.isFrozen(event)).toBe(true);
+    expect(Object.isFrozen(event.previous_state)).toBe(true);
+    expect(Object.isFrozen(event.new_state)).toBe(true);
+    expect(Object.isFrozen(event.payload)).toBe(true);
   });
 
   it("appends canonical events without mutating existing records for REQ-344", () => {
