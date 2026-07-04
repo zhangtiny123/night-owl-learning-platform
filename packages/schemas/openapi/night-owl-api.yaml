@@ -18,9 +18,10 @@ paths:
         - REQ-290
         - REQ-291
         - REQ-292
+        - REQ-293
       responses:
         "200":
-          description: Current student context composed from student profile, degree plan, assignments, notifications, and progress services with authorization trace evidence
+          description: Current student context composed from student profile, degree plan, assignments, notifications, and progress services with authorization trace evidence and a versioned web/mobile client contract
         "403":
           description: Current user cannot access another student's context
   /me/student-context:

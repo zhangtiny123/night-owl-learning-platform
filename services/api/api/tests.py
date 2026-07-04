@@ -83,6 +83,26 @@ class StudentContextTests(TestCase):
             response.json()["composition"]["source_services"],
         )
 
+    def test_student_context_me_endpoint_exposes_web_and_mobile_client_contract(self):
+        response = self.client.get(reverse("student-context-me"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["client_contract"],
+            {
+                "contract": "student-context",
+                "version": "v1",
+                "supported_clients": ["web", "mobile"],
+                "encoding": "application/json",
+                "backward_compatible": True,
+                "trace": "REQ-293:web-and-mobile-client-contract",
+            },
+        )
+        self.assertIn(
+            "REQ-293:web-and-mobile-client-contract",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+
     def test_student_context_me_endpoint_returns_only_current_student_data(self):
         response = self.client.get(
             reverse("student-context-me"),

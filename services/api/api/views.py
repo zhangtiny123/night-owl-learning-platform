@@ -93,6 +93,21 @@ REQ_292_TRACE_EVIDENCE = {
     "trace": "REQ-292:student-context-service-composition",
 }
 
+REQ_293_TRACE_EVIDENCE = {
+    "capability": "Web and mobile client compatibility",
+    "evidence": "Student context responses expose one versioned, platform-neutral JSON contract for web clients and future mobile clients.",
+    "trace": "REQ-293:web-and-mobile-client-contract",
+}
+
+STUDENT_CONTEXT_CLIENT_CONTRACT = {
+    "contract": "student-context",
+    "version": "v1",
+    "supported_clients": ["web", "mobile"],
+    "encoding": "application/json",
+    "backward_compatible": True,
+    "trace": "REQ-293:web-and-mobile-client-contract",
+}
+
 STUDENT_CONTEXT_SOURCE_EVIDENCE = (
     {
         "source": "student_profile_service",
@@ -305,6 +320,7 @@ def _compose_student_context(actor_id):
             "source_services": [source["source"] for source in source_evidence],
             "trace": "REQ-292:student-context-service-composition",
         },
+        "client_contract": deepcopy(STUDENT_CONTEXT_CLIENT_CONTRACT),
         "source_evidence": source_evidence,
     }
 
@@ -327,6 +343,7 @@ class StudentContextView(views.APIView):
                 "trace_evidence": [
                     REQ_291_TRACE_EVIDENCE,
                     REQ_292_TRACE_EVIDENCE,
+                    REQ_293_TRACE_EVIDENCE,
                     *student_context["source_evidence"],
                 ],
                 "generated_at": timezone.now().isoformat(),
