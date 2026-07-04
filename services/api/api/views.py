@@ -167,6 +167,15 @@ REQ_300_TRACE_EVIDENCE = {
     "trace": "REQ-300:competency-content-mapping",
 }
 
+REQ_310_TRACE_EVIDENCE = {
+    "capability": "Learning content competency mapping answer",
+    "evidence": (
+        "Curriculum mapping service answers which governed competencies map to a "
+        "requested learning content unit."
+    ),
+    "trace": "REQ-310:learning-content-competency-mapping",
+}
+
 STUDENT_CONTEXT_CLIENT_CONTRACT = {
     "contract": "student-context",
     "version": "v1",
@@ -815,6 +824,60 @@ def _competency_content_mapping_service(competency_key):
     }
 
 
+def _learning_content_competency_mapping_service(learning_unit_key):
+    try:
+        learning_unit = (
+            LearningUnit.objects.select_related("course", "course__program")
+            .prefetch_related("competencies", "competencies__courses")
+            .get(key=learning_unit_key)
+        )
+    except LearningUnit.DoesNotExist:
+        return None
+
+    competencies = [
+        {
+            "id": competency.pk,
+            "key": competency.key,
+            "title": competency.title,
+            "plain_language": competency.plain_language,
+            "course_codes": [
+                course.code
+                for course in competency.courses.order_by("code", "id")
+            ],
+            "trace": "REQ-310:learning-content-competency-map",
+        }
+        for competency in learning_unit.competencies.order_by("key", "id")
+    ]
+
+    return {
+        "question": "what competencies does this learning content map to?",
+        "learning_content": {
+            "id": learning_unit.pk,
+            "key": learning_unit.key,
+            "title": learning_unit.title,
+            "description": learning_unit.description,
+            "course": {
+                "id": learning_unit.course_id,
+                "code": learning_unit.course.code,
+                "title": learning_unit.course.title,
+            },
+            "program": (
+                {
+                    "id": learning_unit.course.program_id,
+                    "code": learning_unit.course.program.code,
+                    "title": learning_unit.course.program.title,
+                }
+                if learning_unit.course.program
+                else None
+            ),
+        },
+        "competencies": competencies,
+        "competency_count": len(competencies),
+        "source_service": "curriculum_mapping_service",
+        "trace": "REQ-310:learning-content-competency-mapping",
+    }
+
+
 def _compose_student_context(actor_id):
     student_profile = _student_profile_service(actor_id)
     if student_profile is None:
@@ -989,6 +1052,21 @@ class CompetencyContentMappingView(views.APIView):
             {
                 "content_mapping": mapping,
                 "trace_evidence": [REQ_300_TRACE_EVIDENCE],
+                "generated_at": timezone.now().isoformat(),
+            }
+        )
+
+
+class LearningContentCompetencyMappingView(views.APIView):
+    def get(self, request, learning_unit_key):
+        mapping = _learning_content_competency_mapping_service(learning_unit_key)
+        if mapping is None:
+            raise NotFound("Learning content competency mapping was not found.")
+
+        return Response(
+            {
+                "competency_mapping": mapping,
+                "trace_evidence": [REQ_310_TRACE_EVIDENCE],
                 "generated_at": timezone.now().isoformat(),
             }
         )

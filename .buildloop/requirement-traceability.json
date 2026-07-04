@@ -843,6 +843,22 @@
       ]
     },
     {
+      "id": "REQ-310",
+      "category": "data_model",
+      "priority": "P1",
+      "statement": "service maps learning content to competencies.",
+      "coverage": [
+        "services/api/api/views.py#_learning_content_competency_mapping_service",
+        "services/api/api/views.py#LearningContentCompetencyMappingView",
+        "services/api/api/urls.py#learning-content-competencies",
+        "services/api/api/tests.py#CurriculumDomainObjectTests.test_learning_content_endpoint_answers_what_competencies_map_to_content",
+        "services/api/api/tests.py#CurriculumDomainObjectTests.test_learning_content_endpoint_returns_not_found_for_unknown_content",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1learning-units~1{learningUnitKey}~1competencies",
+        ".buildloop/requirement-traceability.json#REQ-310",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-301",
       "category": "ui_quality",
       "priority": "P1",

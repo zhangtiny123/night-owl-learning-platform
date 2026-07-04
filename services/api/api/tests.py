@@ -1283,6 +1283,64 @@ class CurriculumDomainObjectTests(TestCase):
 
         self.assertEqual(response.status_code, 404)
 
+    def test_learning_content_endpoint_answers_what_competencies_map_to_content(self):
+        secondary_competency = Competency.objects.create(
+            key="cloud.tradeoffs",
+            title="Document tradeoffs",
+            plain_language="Document architecture tradeoffs and operational impacts.",
+        )
+        secondary_competency.courses.add(self.course)
+        self.learning_unit.competencies.add(secondary_competency)
+
+        response = self.client.get(
+            reverse(
+                "learning-content-competencies",
+                kwargs={"learning_unit_key": self.learning_unit.key},
+            )
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        mapping = payload["competency_mapping"]
+        self.assertEqual(
+            mapping["question"],
+            "what competencies does this learning content map to?",
+        )
+        self.assertEqual(mapping["learning_content"]["key"], "cloud.resilience.unit")
+        self.assertEqual(mapping["learning_content"]["course"]["code"], "D338")
+        self.assertEqual(mapping["learning_content"]["program"]["code"], "BSCC")
+        self.assertEqual(mapping["source_service"], "curriculum_mapping_service")
+        self.assertEqual(mapping["trace"], "REQ-310:learning-content-competency-mapping")
+        self.assertEqual(mapping["competency_count"], 2)
+        self.assertEqual(
+            [competency["key"] for competency in mapping["competencies"]],
+            ["cloud.resilience", "cloud.tradeoffs"],
+        )
+        self.assertEqual(
+            [competency["course_codes"] for competency in mapping["competencies"]],
+            [["D338"], ["D338"]],
+        )
+        self.assertTrue(
+            all(
+                competency["trace"] == "REQ-310:learning-content-competency-map"
+                for competency in mapping["competencies"]
+            )
+        )
+        self.assertEqual(
+            payload["trace_evidence"][0]["trace"],
+            "REQ-310:learning-content-competency-mapping",
+        )
+
+    def test_learning_content_endpoint_returns_not_found_for_unknown_content(self):
+        response = self.client.get(
+            reverse(
+                "learning-content-competencies",
+                kwargs={"learning_unit_key": "cloud.unknown.unit"},
+            )
+        )
+
+        self.assertEqual(response.status_code, 404)
+
     def test_competency_state_choices_cover_required_display_states(self):
         self.assertEqual(
             {

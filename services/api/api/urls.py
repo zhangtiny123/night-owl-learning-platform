@@ -16,6 +16,11 @@ urlpatterns = [
         views.CompetencyContentMappingView.as_view(),
         name="competency-content",
     ),
+    path(
+        "learning-units/<str:learning_unit_key>/competencies",
+        views.LearningContentCompetencyMappingView.as_view(),
+        name="learning-content-competencies",
+    ),
     path("assessments", views.AssessmentListView.as_view(), name="assessments"),
     path(
         "integrations/assessment-results",

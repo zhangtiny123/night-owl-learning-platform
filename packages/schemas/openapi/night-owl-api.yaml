@@ -121,6 +121,29 @@ paths:
           description: Competency content mapping answer listing mapped courses, learning units, assessments, and rubric dimensions with REQ-300 trace evidence
         "404":
           description: Competency content mapping was not found
+  /learning-units/{learningUnitKey}/competencies:
+    get:
+      summary: Answer what competencies map to learning content
+      tags:
+        - Student workspace
+        - Staff tools
+      x-night-owl-consumers:
+        - web
+        - mobile
+        - staff
+      x-requirement-trace:
+        - REQ-310
+      parameters:
+        - name: learningUnitKey
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Learning content competency mapping answer listing governed competencies with REQ-310 trace evidence
+        "404":
+          description: Learning content competency mapping was not found
   /courses/{courseId}:
     get:
       summary: Get course workspace metadata
