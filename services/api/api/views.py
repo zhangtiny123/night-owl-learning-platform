@@ -328,6 +328,16 @@ REQ_359_TRACE_EVIDENCE = {
     "trace": "REQ-359:evaluator-assigned-submission-authorized-queue-access",
 }
 
+REQ_360_TRACE_EVIDENCE = {
+    "capability": "Support agent case and role access",
+    "evidence": (
+        "Support-role workbench requests evaluate each support case against the "
+        "active support agent's assigned case owner, support teams, and assessment "
+        "operation queues before returning case, team, or routing data."
+    ),
+    "trace": "REQ-360:support-agent-case-role-access",
+}
+
 TRUSTED_SERVICE_TRANSPORTS = {"mtls", "service-mesh", "private-link"}
 INTERNAL_API_AUDIENCE = "night-owl-api"
 
@@ -922,6 +932,18 @@ STAFF_ACTOR_SCOPES = {
         "evaluator:Owen": {
             "evaluator": "Owen Brooks",
             "authorized_queues": ["appeal-review-queue"],
+        },
+    },
+    "support": {
+        "support:Casey": {
+            "support_agent": "Casey Nguyen",
+            "authorized_support_teams": ["Student success support"],
+            "authorized_operation_queues": ["eligibility_and_scheduling"],
+        },
+        "support:Taylor": {
+            "support_agent": "Taylor Gomez",
+            "authorized_support_teams": ["Technical learning support"],
+            "authorized_operation_queues": ["submission_intake_and_vendor_exceptions"],
         },
     },
 }
@@ -2668,6 +2690,53 @@ STAFF_WORKBENCHES = {
             "student_service_contacts",
         ],
         "filters": ["course", "competency", "resource_type", "support_topic", "assessment_type", "support_team"],
+        "support_cases": [
+            {
+                "case_id": "CASE-3101",
+                "student": "Avery Johnson",
+                "topic": "Assessment scheduling access",
+                "status": "Open",
+                "assigned_owner_id": "support:Casey",
+                "owner": "Casey Nguyen",
+                "team": "Student success support",
+                "team_type": "student_success",
+                "operation_queue": "eligibility_and_scheduling",
+                "course": "D338",
+                "assessment_type": "performance",
+                "next_action": "Confirm eligibility gate and coordinate scheduling handoff.",
+                "trace": "REQ-360:support-agent-case-role-access",
+            },
+            {
+                "case_id": "CASE-3102",
+                "student": "Sam Rivera",
+                "topic": "Courseware launch incident",
+                "status": "Open",
+                "assigned_owner_id": "support:Taylor",
+                "owner": "Taylor Gomez",
+                "team": "Technical learning support",
+                "team_type": "technical_support",
+                "operation_queue": "submission_intake_and_vendor_exceptions",
+                "course": "D320",
+                "assessment_type": "objective",
+                "next_action": "Validate incident impact and attach courseware diagnostic context.",
+                "trace": "REQ-360:support-agent-case-role-access",
+            },
+            {
+                "case_id": "CASE-3103",
+                "student": "Jordan Patel",
+                "topic": "Accommodation routing",
+                "status": "Pending",
+                "assigned_owner_id": "support:AccessTeam",
+                "owner": "Accessibility support",
+                "team": "Accessibility support",
+                "team_type": "accessibility_resources",
+                "operation_queue": "accessibility_resources",
+                "course": "D426",
+                "assessment_type": "performance",
+                "next_action": "Route through accessibility services with learner-safe context.",
+                "trace": "REQ-360:support-agent-case-role-access",
+            },
+        ],
         "support_teams": [
             {
                 "name": "Student success support",
@@ -3097,6 +3166,45 @@ def _abac_evaluator_submission_access_decision(
     )
 
 
+def _abac_support_case_access_decision(
+    request,
+    case_row,
+    authorized_support_teams,
+    authorized_operation_queues,
+):
+    actor_id = _request_actor_id(request)
+    assigned_case_match = bool(
+        actor_id and case_row.get("assigned_owner_id") == actor_id
+    )
+    support_team_match = case_row.get("team") in authorized_support_teams
+    operation_queue_match = case_row.get("operation_queue") in authorized_operation_queues
+    admin_bypass = _request_has_permission(request, "staff_workbench:admin")
+    allowed = (
+        assigned_case_match
+        or support_team_match
+        or operation_queue_match
+        or admin_bypass
+    )
+    return _abac_decision(
+        "support_case_role_access_scope",
+        allowed,
+        (
+            "support_case_role_authorized"
+            if allowed
+            else "support_case_role_mismatch"
+        ),
+        actor_role=_request_role(request),
+        actor_id=actor_id or "role-default",
+        case_id=case_row.get("case_id", ""),
+        support_team=case_row.get("team", ""),
+        operation_queue=case_row.get("operation_queue", ""),
+        assigned_case_match=assigned_case_match,
+        authorized_support_team_match=support_team_match,
+        authorized_operation_queue_match=operation_queue_match,
+        admin_bypass=admin_bypass,
+    )
+
+
 def _abac_admin_elevation_decision(request, elevated_permission):
     required_permission = AssessmentResultIngestionSerializer.ADMIN_OUTCOME_ELEVATED_PERMISSION
     return _abac_decision(
@@ -3440,6 +3548,7 @@ def _authorized_staff_workbench(request, role, workbench):
             *([REQ_357_TRACE_EVIDENCE] if role == "mentor" else []),
             *([REQ_358_TRACE_EVIDENCE] if role == "instructor" else []),
             *([REQ_359_TRACE_EVIDENCE] if role == "evaluator" else []),
+            *([REQ_360_TRACE_EVIDENCE] if role == "support" else []),
         ]
         authorized_workbench["access_decisions"] = [abac_decision.as_dict()]
         return authorized_workbench
@@ -3448,6 +3557,7 @@ def _authorized_staff_workbench(request, role, workbench):
     instructor_name = actor_scope.get("instructor")
     author_name = actor_scope.get("author")
     evaluator_name = actor_scope.get("evaluator")
+    support_agent_name = actor_scope.get("support_agent")
 
     authorized_workbench["assignments"] = _filter_rows(
         authorized_workbench.get("assignments", []),
@@ -3461,6 +3571,7 @@ def _authorized_staff_workbench(request, role, workbench):
     )
     instructor_student_access_decisions = []
     evaluator_submission_access_decisions = []
+    support_case_access_decisions = []
     if evaluator_name:
         authorized_queues = set(actor_scope.get("authorized_queues", []))
         authorized_workbench["authorized_queues"] = sorted(authorized_queues)
@@ -3478,6 +3589,35 @@ def _authorized_staff_workbench(request, role, workbench):
     elif role == "evaluator":
         authorized_workbench["authorized_queues"] = []
         authorized_workbench["assigned_submissions"] = []
+    if support_agent_name:
+        authorized_support_teams = set(actor_scope.get("authorized_support_teams", []))
+        authorized_operation_queues = set(actor_scope.get("authorized_operation_queues", []))
+        authorized_cases = []
+        for row in authorized_workbench.get("support_cases", []):
+            decision = _abac_support_case_access_decision(
+                request,
+                row,
+                authorized_support_teams,
+                authorized_operation_queues,
+            )
+            if decision.allowed:
+                authorized_cases.append(row)
+                support_case_access_decisions.append(decision.as_dict())
+        authorized_workbench["support_cases"] = authorized_cases
+        authorized_workbench["support_teams"] = [
+            team
+            for team in authorized_workbench.get("support_teams", [])
+            if team.get("name") in authorized_support_teams
+        ]
+        authorized_workbench["teams"] = [
+            team
+            for team in authorized_workbench.get("teams", [])
+            if team.get("queue") in authorized_operation_queues
+        ]
+    elif role == "support":
+        authorized_workbench["support_cases"] = []
+        authorized_workbench["support_teams"] = []
+        authorized_workbench["teams"] = []
     if instructor_name:
         assigned_courses = {
             course
@@ -3539,11 +3679,13 @@ def _authorized_staff_workbench(request, role, workbench):
         *([REQ_357_TRACE_EVIDENCE] if role == "mentor" else []),
         *([REQ_358_TRACE_EVIDENCE] if role == "instructor" else []),
         *([REQ_359_TRACE_EVIDENCE] if role == "evaluator" else []),
+        *([REQ_360_TRACE_EVIDENCE] if role == "support" else []),
     ]
     authorized_workbench["access_decisions"] = [
         abac_decision.as_dict(),
         *instructor_student_access_decisions,
         *evaluator_submission_access_decisions,
+        *support_case_access_decisions,
     ]
     return authorized_workbench
 
@@ -3608,6 +3750,7 @@ class StaffWorkbenchView(views.APIView):
                 "assigned_students": workbench.get("assigned_students", []),
                 "assigned_submissions": workbench.get("assigned_submissions", []),
                 "authorized_queues": workbench.get("authorized_queues", []),
+                "support_cases": workbench.get("support_cases", []),
                 "support_teams": workbench.get("support_teams", []),
                 "teams": workbench.get("teams", []),
                 "access_decisions": workbench.get("access_decisions", []),

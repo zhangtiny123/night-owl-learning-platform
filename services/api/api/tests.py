@@ -1304,6 +1304,48 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(response.json()["teams"][0]["team_type"], "assessment_operations")
         self.assertIn("eligibility_checks", response.json()["teams"][0]["responsibilities"])
 
+    def test_support_workbench_scopes_cases_by_agent_role_and_case_assignment(self):
+        response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "support"}),
+            headers={
+                "X-Night-Owl-Role": "support",
+                "X-Night-Owl-Actor-Id": "support:Casey",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [support_case["case_id"] for support_case in response.json()["support_cases"]],
+            ["CASE-3101"],
+        )
+        self.assertEqual(
+            [team["name"] for team in response.json()["support_teams"]],
+            ["Student success support"],
+        )
+        self.assertEqual(
+            [team["queue"] for team in response.json()["teams"]],
+            ["eligibility_and_scheduling"],
+        )
+        self.assertIn(
+            "REQ-360:support-agent-case-role-access",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        self.assertIn(
+            "support_case_role_access_scope",
+            [decision["policy"] for decision in response.json()["access_decisions"]],
+        )
+
+    def test_support_workbench_rejects_unassigned_support_agent(self):
+        response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "support"}),
+            headers={
+                "X-Night-Owl-Role": "support",
+                "X-Night-Owl-Actor-Id": "support:Unassigned",
+            },
+        )
+
+        self.assertEqual(response.status_code, 403)
+
     def test_author_workbench_exposes_curriculum_design_scope(self):
         response = self.client.get(reverse("staff-workbench", kwargs={"role": "author"}), headers={"X-Night-Owl-Role": "author"})
 
@@ -1348,6 +1390,10 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         )
         self.assertIn(
             "REQ-355:abac-contextual-access-decisions",
+            [item["trace"] for item in support_response.json()["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-360:support-agent-case-role-access",
             [item["trace"] for item in support_response.json()["trace_evidence"]],
         )
         self.assertIn(
