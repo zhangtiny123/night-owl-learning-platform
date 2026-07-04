@@ -7204,6 +7204,21 @@ function FacultyEvidenceDetailPanel() {
                   </div>
                 ))}
               </section>
+              <section className="mt-4 space-y-2 text-sm" aria-label={`${record.id} attempt history`}>
+                <h4 className="font-semibold">Attempt history</h4>
+                {record.attemptHistory.map((attempt) => (
+                  <div className="rounded-md border border-border p-3" key={`${attempt.evidenceRef}-${attempt.attemptNumber}`}>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="font-semibold">Attempt {attempt.attemptNumber} - {attempt.action}</p>
+                      <Badge tone={statusTone(attempt.outcome)}>{attempt.outcome}</Badge>
+                    </div>
+                    <p className="text-muted-foreground">{attempt.submittedAt} - {attempt.decidedAt}</p>
+                    <p><span className="font-semibold">Evidence:</span> {attempt.evidenceRef}</p>
+                    <p><span className="font-semibold">Reviewer:</span> {attempt.reviewer}</p>
+                    <p className="text-muted-foreground">{attempt.remediation}</p>
+                  </div>
+                ))}
+              </section>
               <section className="mt-4 space-y-2 text-sm" aria-label={`${record.id} rubric results`}>
                 <h4 className="font-semibold">Rubric results</h4>
                 {record.rubricResults.map((result) => (

@@ -707,6 +707,16 @@ export type FacultyEvidenceDetail = {
     submittedAt: string;
     resultSource: string;
   }[];
+  attemptHistory: {
+    attemptNumber: number;
+    outcome: AssessmentSubmissionStatus;
+    submittedAt: string;
+    decidedAt: string;
+    evidenceRef: string;
+    reviewer: string;
+    action: "Initial submission" | "Revision requested" | "Revision submitted" | "Finalized";
+    remediation: string;
+  }[];
   rubricResults: {
     criterion: string;
     competency: string;
@@ -7792,6 +7802,11 @@ export const facultyEvidenceTraceEvidence = [
     trace: "REQ-066:attempts-rubric-results"
   },
   {
+    capability: "Attempt history",
+    evidence: "Faculty review exposes a chronological attempt history with attempt number, outcome, evidence reference, reviewer action, decision timestamp, and remediation context.",
+    trace: "REQ-274:attempt-history"
+  },
+  {
     capability: "Historical state changes",
     evidence: "Faculty review includes the actor, timestamp, action, previous state, new state, and reason for historical evidence state changes.",
     trace: "REQ-066:historical-state-changes"
@@ -7817,6 +7832,42 @@ export const facultyEvidenceDetails: FacultyEvidenceDetail[] = assessmentSubmiss
       resultSource: submission.type === "Performance" ? "assessment-vendor-rubric" : "objective-assessment-vendor"
     }
   ],
+  attemptHistory:
+    submission.id === "SUB-1042"
+      ? [
+          {
+            attemptNumber: 1,
+            outcome: "Revision Needed",
+            submittedAt: "2026-06-24 8:05 PM ET",
+            decidedAt: "2026-06-25 11:40 AM ET",
+            evidenceRef: "SUB-0988",
+            reviewer: "evaluator:Mina Chen",
+            action: "Revision requested",
+            remediation: "Add managed-service tradeoff evidence and diagram recovery targets."
+          },
+          {
+            attemptNumber: 2,
+            outcome: submission.status,
+            submittedAt: submission.submittedAt,
+            decidedAt: "Pending evaluator finalization",
+            evidenceRef: submission.id,
+            reviewer: "assessment-faculty:Cloud team",
+            action: "Revision submitted",
+            remediation: "Updated artifacts attached to the second attempt for rubric review."
+          }
+        ]
+      : [
+          {
+            attemptNumber: 1,
+            outcome: submission.status,
+            submittedAt: submission.submittedAt,
+            decidedAt: "Pending evaluator finalization",
+            evidenceRef: submission.id,
+            reviewer: submission.type === "Performance" ? "assessment-faculty:Security team" : "objective-assessment-vendor",
+            action: "Initial submission",
+            remediation: "No prior remediation recorded for this assessment."
+          }
+        ],
   rubricResults: submission.rubricCriteria.map((criterion) => ({
     criterion: criterion.label,
     competency: criterion.competency,

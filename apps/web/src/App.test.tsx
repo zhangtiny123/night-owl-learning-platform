@@ -3332,11 +3332,18 @@ describe("App", () => {
     expect(facultyEvidence.getByText(/architecture-diagram\.pdf, tradeoff-analysis\.docx/i)).toBeInTheDocument();
     expect(facultyEvidence.getByText(/attempt 1:/i)).toBeInTheDocument();
     expect(facultyEvidence.getByText(/assessment-vendor-rubric/i)).toBeInTheDocument();
+    const attemptHistory = within(facultyEvidence.getByRole("region", { name: /SUB-1042 attempt history/i }));
+    expect(attemptHistory.getByRole("heading", { name: /attempt history/i })).toBeInTheDocument();
+    expect(attemptHistory.getByText(/Attempt 1 - Revision requested/i)).toBeInTheDocument();
+    expect(attemptHistory.getAllByText(/Evidence:/i).length).toBeGreaterThan(0);
+    expect(attemptHistory.getByText(/SUB-0988/i)).toBeInTheDocument();
+    expect(attemptHistory.getByText(/Add managed-service tradeoff evidence/i)).toBeInTheDocument();
     expect(facultyEvidence.getAllByText(/Design resilient workloads/i).length).toBeGreaterThan(0);
     expect(facultyEvidence.getByText(/3\/4 - cloud\.resilience/i)).toBeInTheDocument();
     expect(facultyEvidence.getByText(/Ready for Assessment to Assessment in Progress/i)).toBeInTheDocument();
     expect(facultyEvidence.getByText("REQ-066:detailed-evidence")).toBeInTheDocument();
     expect(facultyEvidence.getByText("REQ-066:attempts-rubric-results")).toBeInTheDocument();
+    expect(facultyEvidence.getByText("REQ-274:attempt-history")).toBeInTheDocument();
     expect(facultyEvidence.getByText("REQ-066:historical-state-changes")).toBeInTheDocument();
     const learnerFilters = within(await screen.findByRole("region", { name: /instructor learner filters/i }));
     expect(learnerFilters.getByRole("heading", { name: /instructor learner filters/i })).toBeInTheDocument();
@@ -4067,10 +4074,24 @@ describe("App", () => {
     expect(facultyEvidenceTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-066:detailed-evidence",
       "REQ-066:attempts-rubric-results",
+      "REQ-274:attempt-history",
       "REQ-066:historical-state-changes"
     ]);
     expect(facultyEvidenceDetails[0].evidence.artifacts).toContain("architecture-diagram.pdf");
     expect(facultyEvidenceDetails[0].attempts[0].resultSource).toBe("assessment-vendor-rubric");
+    expect(facultyEvidenceDetails[0].attemptHistory).toEqual([
+      expect.objectContaining({
+        attemptNumber: 1,
+        outcome: "Revision Needed",
+        evidenceRef: "SUB-0988",
+        action: "Revision requested"
+      }),
+      expect.objectContaining({
+        attemptNumber: 2,
+        evidenceRef: "SUB-1042",
+        action: "Revision submitted"
+      })
+    ]);
     expect(facultyEvidenceDetails[0].rubricResults[0]).toMatchObject({
       criterion: "Design resilient workloads",
       score: 3,
