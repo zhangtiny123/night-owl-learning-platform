@@ -146,6 +146,7 @@ import {
   restrictedAssessmentContentTraceEvidence,
   type AssessmentPolicyRuleConfig,
   type AssessmentCompetencyMap,
+  type PolicyRuleVersion,
   curriculumAssessmentPatterns,
   curriculumAuthorAssignments,
   curriculumContentAdminChangeQueue,
@@ -285,6 +286,8 @@ import {
   platformEvents,
   policyGovernanceCatalog,
   policyGovernanceTraceEvidence,
+  policyRuleVersions,
+  policyRuleVersionTraceEvidence,
   progressConsistencyTraceEvidence,
   progressIntelligenceInsights,
   progressIntelligenceMetrics,
@@ -9687,15 +9690,32 @@ function toAssessmentPolicyRuleConfigForm(rule: AssessmentPolicyRuleConfig): Ass
   };
 }
 
+function nextPolicyRuleVersion(versions: PolicyRuleVersion[]) {
+  const latestVersion = versions
+    .map((version) => version.version.match(/^v(?<major>\d+)\.(?<minor>\d+)$/)?.groups)
+    .filter((version): version is { major: string; minor: string } => Boolean(version))
+    .map((version) => ({ major: Number(version.major), minor: Number(version.minor) }))
+    .sort((left, right) => right.major - left.major || right.minor - left.minor)[0];
+
+  if (!latestVersion) {
+    return "v1.0";
+  }
+
+  return `v${latestVersion.major}.${latestVersion.minor + 1}`;
+}
+
 function AssessmentPolicyRuleConfigurationPanel() {
   const [rules, setRules] = useState<AssessmentPolicyRuleConfig[]>(assessmentPolicyRuleConfigs);
+  const [versions, setVersions] = useState<PolicyRuleVersion[]>(policyRuleVersions);
   const [selectedRuleId, setSelectedRuleId] = useState(assessmentPolicyRuleConfigs[0]?.id ?? "");
   const selectedRule = rules.find((rule) => rule.id === selectedRuleId) ?? rules[0];
+  const selectedRuleVersions = versions.filter((version) => version.ruleId === selectedRule?.id);
   const [form, setForm] = useState<AssessmentPolicyRuleConfigFormState>(
     selectedRule ? toAssessmentPolicyRuleConfigForm(selectedRule) : toAssessmentPolicyRuleConfigForm(assessmentPolicyRuleConfigs[0])
   );
   const [formError, setFormError] = useState("");
   const activeRuleCount = rules.filter((rule) => rule.status === "Active").length;
+  const draftVersionCount = versions.filter((version) => version.status === "Draft").length;
 
   function selectRule(ruleId: string) {
     const nextRule = rules.find((rule) => rule.id === ruleId);
@@ -9751,6 +9771,26 @@ function AssessmentPolicyRuleConfigurationPanel() {
     setFormError("");
   }
 
+  function createPolicyRuleVersion() {
+    if (!selectedRule) {
+      return;
+    }
+
+    const nextVersion = nextPolicyRuleVersion(selectedRuleVersions);
+    const version: PolicyRuleVersion = {
+      id: `${selectedRule.id}-${nextVersion.replace(".", "-")}`,
+      ruleId: selectedRule.id,
+      version: nextVersion,
+      status: "Draft",
+      effectiveDate: "July 5, 2026",
+      createdBy: form.owner.trim() || selectedRule.owner,
+      changeSummary: form.changeSummary.trim() || selectedRule.changeSummary,
+      trace: "REQ-321:policy-rule-version"
+    };
+
+    setVersions((currentVersions) => [version, ...currentVersions]);
+  }
+
   return (
     <Panel aria-label="REQ-205 assessment policy rule configuration admin">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
@@ -9769,6 +9809,7 @@ function AssessmentPolicyRuleConfigurationPanel() {
         <DashboardMetric label="Active" value={`${activeRuleCount}`} detail="Enforced by policy checks" />
         <DashboardMetric label="Retake rules" value={`${rules.filter((rule) => rule.requestType === "Retake").length}`} detail="Attempt governance" />
         <DashboardMetric label="Appeal rules" value={`${rules.filter((rule) => rule.requestType === "Appeal").length}`} detail="Review-window governance" />
+        <DashboardMetric label="Policy rule versions" value={`${versions.length}`} detail={`${draftVersionCount} draft versions`} />
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
@@ -9972,12 +10013,64 @@ function AssessmentPolicyRuleConfigurationPanel() {
             <Button onClick={savePolicyRule} type="button">
               <Save size={16} aria-hidden="true" />Save policy rule
             </Button>
+            <Button onClick={createPolicyRuleVersion} type="button" variant="secondary">
+              <PlusCircle size={16} aria-hidden="true" />Create policy rule version
+            </Button>
           </div>
         </section>
       </div>
 
+      <section className="mt-5 overflow-x-auto" aria-label="REQ-321 policy rule version history">
+        <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-semibold">Policy rule version history</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Version history preserves draft, active, and superseded policy rule changes for administrator review.
+            </p>
+          </div>
+          <Badge tone="info">{selectedRuleVersions.length} versions for selected rule</Badge>
+        </div>
+        <table className="w-full min-w-[920px] text-left text-sm">
+          <thead className="border-b border-border text-muted-foreground">
+            <tr>
+              <th className="py-3 pr-4 font-semibold">Version</th>
+              <th className="py-3 pr-4 font-semibold">Rule</th>
+              <th className="py-3 pr-4 font-semibold">Effective</th>
+              <th className="py-3 pr-4 font-semibold">Created by</th>
+              <th className="py-3 pr-4 font-semibold">Change summary</th>
+              <th className="py-3 font-semibold">Trace</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {selectedRuleVersions.map((version) => (
+              <tr key={version.id}>
+                <td className="py-3 pr-4">
+                  <p className="font-semibold">{version.version}</p>
+                  <Badge className="mt-2" tone={statusTone(version.status)}>{version.status}</Badge>
+                </td>
+                <td className="py-3 pr-4 text-muted-foreground">{selectedRule?.name}</td>
+                <td className="py-3 pr-4 text-muted-foreground">{version.effectiveDate}</td>
+                <td className="py-3 pr-4 text-muted-foreground">{version.createdBy}</td>
+                <td className="py-3 pr-4 text-muted-foreground">{version.changeSummary}</td>
+                <td className="py-3"><Badge tone="info">{version.trace}</Badge></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
       <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-205 trace evidence">
         {assessmentPolicyConfigurationTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-321 trace evidence">
+        {policyRuleVersionTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>

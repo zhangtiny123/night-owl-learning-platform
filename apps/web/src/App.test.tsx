@@ -208,6 +208,8 @@ import {
   platformReliabilityEvidence,
   policyGovernanceCatalog,
   policyGovernanceTraceEvidence,
+  policyRuleVersions,
+  policyRuleVersionTraceEvidence,
   progressConsistencyTraceEvidence,
   progressIntelligenceInsights,
   progressIntelligenceMetrics,
@@ -3864,6 +3866,13 @@ describe("App", () => {
       "REQ-205:policy-rule-validation",
       "REQ-205:policy-rule-trace"
     ]);
+    expect(policyRuleVersions.every((version) => version.trace === "REQ-321:policy-rule-version")).toBe(true);
+    expect(policyRuleVersionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-321:policy-rule-version-catalog",
+      "REQ-321:policy-rule-version-create",
+      "REQ-321:policy-rule-version-trace"
+    ]);
+    expect(policyRuleVersions.some((version) => version.status === "Superseded")).toBe(true);
 
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
@@ -3874,9 +3883,17 @@ describe("App", () => {
     expect(policyAdmin.getByText("REQ-205:policy-rule-configuration")).toBeInTheDocument();
     expect(policyAdmin.getByText("REQ-205:policy-rule-validation")).toBeInTheDocument();
     expect(policyAdmin.getByText("REQ-205:policy-rule-trace")).toBeInTheDocument();
+    expect(policyAdmin.getByText("Policy rule versions")).toBeInTheDocument();
+    expect(policyAdmin.getByText("REQ-321:policy-rule-version-catalog")).toBeInTheDocument();
+    expect(policyAdmin.getByText("REQ-321:policy-rule-version-create")).toBeInTheDocument();
+    expect(policyAdmin.getByText("REQ-321:policy-rule-version-trace")).toBeInTheDocument();
 
     fireEvent.click(policyAdmin.getAllByRole("button", { name: /edit/i })[2]);
     const form = within(policyAdmin.getByRole("region", { name: /REQ-205 assessment policy rule form/i }));
+    const versionHistory = within(policyAdmin.getByRole("region", { name: /REQ-321 policy rule version history/i }));
+    expect(versionHistory.getByText("v0.9")).toBeInTheDocument();
+    expect(versionHistory.getByText("1 versions for selected rule")).toBeInTheDocument();
+
     fireEvent.change(form.getByLabelText(/rule name/i), { target: { value: "" } });
     fireEvent.click(form.getByRole("button", { name: /save policy rule/i }));
     expect(form.getByText(/rule name, owner, and change summary are required/i)).toBeInTheDocument();
@@ -3894,6 +3911,11 @@ describe("App", () => {
     expect(policyAdmin.getAllByText("2 without approval").length).toBeGreaterThan(0);
     expect(policyAdmin.getAllByText("5 day wait").length).toBeGreaterThan(0);
     expect(policyAdmin.getByText("3 active rules")).toBeInTheDocument();
+
+    fireEvent.click(form.getByRole("button", { name: /create policy rule version/i }));
+    expect(versionHistory.getByText("v0.10")).toBeInTheDocument();
+    expect(versionHistory.getByText("2 versions for selected rule")).toBeInTheDocument();
+    expect(versionHistory.getAllByText("REQ-321:policy-rule-version").length).toBeGreaterThan(1);
   });
 
   it("lets admins version course-content mappings for REQ-164", async () => {

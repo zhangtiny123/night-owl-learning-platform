@@ -1659,6 +1659,16 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(adminConsole).toContainText("REQ-203:admin-console-shell");
   await expect(adminConsole).toContainText("REQ-203:governance-controls");
   await expect(adminConsole).toContainText("REQ-203:operational-observability");
+  const policyRules = page.getByRole("region", { name: /REQ-205 assessment policy rule configuration admin/i });
+  await expect(policyRules).toBeVisible();
+  await expect(policyRules).toContainText("Policy rule versions");
+  await expect(policyRules).toContainText("REQ-321:policy-rule-version-catalog");
+  await expect(policyRules).toContainText("REQ-321:policy-rule-version-create");
+  await expect(policyRules).toContainText("REQ-321:policy-rule-version-trace");
+  await policyRules.getByRole("button", { name: /edit/i }).nth(2).click();
+  await expect(policyRules.getByRole("region", { name: /REQ-321 policy rule version history/i })).toContainText("v0.9");
+  await policyRules.getByRole("button", { name: /create policy rule version/i }).click();
+  await expect(policyRules.getByRole("region", { name: /REQ-321 policy rule version history/i })).toContainText("v0.10");
   const dataResync = page.getByRole("region", { name: /REQ-209 admin data re-sync/i });
   await expect(dataResync).toBeVisible();
   await expect(dataResync.getByRole("heading", { name: /safe data re-sync/i })).toBeVisible();

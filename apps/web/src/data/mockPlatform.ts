@@ -727,6 +727,17 @@ export type AssessmentPolicyRuleConfig = {
   trace: "REQ-205:assessment-policy-rule-config";
 };
 
+export type PolicyRuleVersion = {
+  id: string;
+  ruleId: string;
+  version: string;
+  status: "Draft" | "Active" | "Superseded";
+  effectiveDate: string;
+  createdBy: string;
+  changeSummary: string;
+  trace: "REQ-321:policy-rule-version";
+};
+
 export type AssessmentAppealReview = {
   id: string;
   submissionId: string;
@@ -5390,6 +5401,67 @@ export const assessmentPolicyRuleConfigs: AssessmentPolicyRuleConfig[] = [
     lastUpdated: "July 3, 2026",
     changeSummary: "Draft vendor-aligned policy for certification retake wait periods and approval gates.",
     trace: "REQ-205:assessment-policy-rule-config"
+  }
+];
+
+export const policyRuleVersions: PolicyRuleVersion[] = [
+  {
+    id: "policy-version-objective-retake-v2",
+    ruleId: "policy-config-objective-retake",
+    version: "v2.1",
+    status: "Active",
+    effectiveDate: "July 3, 2026",
+    createdBy: "Assessment operations",
+    changeSummary: "Requires coaching remediation and approval after the second unsuccessful attempt.",
+    trace: "REQ-321:policy-rule-version"
+  },
+  {
+    id: "policy-version-objective-retake-v1",
+    ruleId: "policy-config-objective-retake",
+    version: "v2.0",
+    status: "Superseded",
+    effectiveDate: "June 1, 2026",
+    createdBy: "Assessment operations",
+    changeSummary: "Established the objective assessment retake wait-period baseline.",
+    trace: "REQ-321:policy-rule-version"
+  },
+  {
+    id: "policy-version-performance-appeal-v1",
+    ruleId: "policy-config-performance-appeal",
+    version: "v1.4",
+    status: "Active",
+    effectiveDate: "July 3, 2026",
+    createdBy: "Assessment faculty",
+    changeSummary: "Permits appeal review while the configured appeal window is active and evidence is attached.",
+    trace: "REQ-321:policy-rule-version"
+  },
+  {
+    id: "policy-version-certification-retake-v1",
+    ruleId: "policy-config-certification-retake",
+    version: "v0.9",
+    status: "Draft",
+    effectiveDate: "July 5, 2026",
+    createdBy: "External assessment operations",
+    changeSummary: "Draft vendor-aligned policy for certification retake wait periods and approval gates.",
+    trace: "REQ-321:policy-rule-version"
+  }
+];
+
+export const policyRuleVersionTraceEvidence = [
+  {
+    capability: "Policy rule version catalog",
+    evidence: "Admin console shows policy rule version history with version number, status, effective date, author, change summary, and linked rule.",
+    trace: "REQ-321:policy-rule-version-catalog"
+  },
+  {
+    capability: "Policy rule version creation",
+    evidence: "Administrators can create a new draft policy rule version from the selected policy rule while preserving the prior version history.",
+    trace: "REQ-321:policy-rule-version-create"
+  },
+  {
+    capability: "Policy rule version trace",
+    evidence: "Policy rule versions carry REQ-321 trace evidence so admin-created drafts and historical versions remain auditable.",
+    trace: "REQ-321:policy-rule-version-trace"
   }
 ];
 
