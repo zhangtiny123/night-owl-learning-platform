@@ -99,6 +99,24 @@ test("support workspace exposes REQ-285 open cases evidence", async ({ page }) =
   await expect(openCases).toContainText("REQ-285:open-case-target-validation");
 });
 
+test("support workspace exposes REQ-286 new case form evidence", async ({ page }) => {
+  await page.goto("/support");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const newCaseForm = page.getByRole("region", { name: /REQ-286 new case form/i });
+  await expect(newCaseForm).toBeVisible();
+  await expect(newCaseForm.getByRole("combobox", { name: /^Case topic$/ })).toBeVisible();
+  await expect(newCaseForm.getByRole("combobox", { name: /^Affected course$/ })).toBeVisible();
+  await expect(newCaseForm.getByRole("combobox", { name: /^Case support team$/ })).toBeVisible();
+  await expect(newCaseForm.getByRole("combobox", { name: /^Case urgency$/ })).toBeVisible();
+  await expect(newCaseForm.getByRole("textbox", { name: /^Issue summary$/ })).toBeVisible();
+  await expect(newCaseForm).toContainText("Target validation passed");
+  await expect(newCaseForm).toContainText("REQ-286:new-case-form");
+  await expect(newCaseForm).toContainText("REQ-286:new-case-target-validation");
+});
+
 test("student dashboard exposes inclusive navigation and reduced-motion controls", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

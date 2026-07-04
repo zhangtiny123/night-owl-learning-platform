@@ -197,6 +197,8 @@ import {
   mentorTermPlanModificationTraceEvidence,
   mentorWorkbenchTraceEvidence,
   nextBestActionCardTraceEvidence,
+  newCaseFormTraceEvidence,
+  newCaseFormWorkflows,
   openEdxDocumentedStackEvidence,
   openCaseTraceEvidence,
   openCaseWorkflows,
@@ -3449,6 +3451,28 @@ describe("App", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^support$/i }));
     expect(await screen.findByRole("heading", { name: /support knowledge search/i })).toBeInTheDocument();
+    expect(newCaseFormWorkflows.map((workflow) => workflow.trace)).toEqual([
+      "REQ-286:new-case-form",
+      "REQ-286:new-case-target-validation"
+    ]);
+    expect(newCaseFormWorkflows.every((workflow) => workflow.targetValidation === "Passed" && workflow.defaultStatus === "Open")).toBe(true);
+    expect(newCaseFormTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-286:new-case-form",
+      "REQ-286:new-case-target-validation"
+    ]);
+    const newCaseForm = within(screen.getByRole("region", { name: /REQ-286 new case form/i }));
+    expect(newCaseForm.getByRole("heading", { level: 2, name: /^new case form$/i })).toBeInTheDocument();
+    expect(newCaseForm.getByLabelText(/^case topic$/i)).toBeInTheDocument();
+    expect(newCaseForm.getByLabelText(/^affected course$/i)).toBeInTheDocument();
+    expect(newCaseForm.getByLabelText(/^case support team$/i)).toBeInTheDocument();
+    expect(newCaseForm.getByLabelText(/^case urgency$/i)).toBeInTheDocument();
+    expect(newCaseForm.getByLabelText(/^issue summary$/i)).toBeInTheDocument();
+    expect(newCaseForm.getAllByText(/target validation passed/i)).toHaveLength(2);
+    expect(newCaseForm.getByText(/submitted cases start in open status/i)).toBeInTheDocument();
+    expect(newCaseForm.getAllByText("REQ-286:new-case-form")).toHaveLength(2);
+    expect(newCaseForm.getAllByText("REQ-286:new-case-target-validation")).toHaveLength(2);
+    fireEvent.click(newCaseForm.getByRole("button", { name: /create support case/i }));
+    expect(newCaseForm.getByText(/new support case ready to route/i)).toBeInTheDocument();
     expect(openCaseWorkflows.map((workflow) => workflow.trace)).toEqual([
       "REQ-285:open-case-queue",
       "REQ-285:open-case-target-validation"
@@ -4882,6 +4906,39 @@ describe("App", () => {
       "REQ-285:open-case-target-validation"
     ]);
     expect(openCaseTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+  });
+
+  it("defines new case form intake with target validation for REQ-286", () => {
+    expect(newCaseFormWorkflows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          label: "New case form",
+          defaultStatus: "Open",
+          targetValidation: "Passed",
+          requiredFields: expect.arrayContaining(["Topic", "Course", "Support team", "Urgency", "Issue summary"]),
+          trace: "REQ-286:new-case-form"
+        }),
+        expect.objectContaining({
+          label: "New case target validation",
+          defaultStatus: "Open",
+          targetValidation: "Passed",
+          requiredFields: expect.arrayContaining(["Validated topic", "Validated course", "Validated team", "Learner impact", "Safe summary"]),
+          trace: "REQ-286:new-case-target-validation"
+        })
+      ])
+    );
+    expect(newCaseFormWorkflows.every((workflow) =>
+      workflow.supportScope.length > 0 &&
+      workflow.routingRule.length > 0 &&
+      workflow.studentFacingAction.length > 0 &&
+      workflow.targetValidation === "Passed" &&
+      workflow.defaultStatus === "Open"
+    )).toBe(true);
+    expect(newCaseFormTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-286:new-case-form",
+      "REQ-286:new-case-target-validation"
+    ]);
+    expect(newCaseFormTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
   });
 
   it("renders the dedicated Assessment Center screen and traces REQ-085", async () => {

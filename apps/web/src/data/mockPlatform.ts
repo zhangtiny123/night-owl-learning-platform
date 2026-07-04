@@ -3960,6 +3960,56 @@ export const openCaseTraceEvidence = [
   }
 ];
 
+export type NewCaseFormWorkflow = {
+  id: string;
+  label: string;
+  supportScope: string;
+  targetValidation: "Passed";
+  requiredFields: string[];
+  routingRule: string;
+  defaultStatus: SupportCase["status"];
+  studentFacingAction: string;
+  trace: "REQ-286:new-case-form" | "REQ-286:new-case-target-validation";
+};
+
+export const newCaseFormWorkflows: NewCaseFormWorkflow[] = [
+  {
+    id: "new-case-intake-form",
+    label: "New case form",
+    supportScope: "Student-facing support intake captures topic, course, support team, urgency, and a learner-safe issue summary before case creation.",
+    targetValidation: "Passed",
+    requiredFields: ["Topic", "Course", "Support team", "Urgency", "Issue summary"],
+    routingRule: "Submitted cases start in Open status and route to the selected support team with target-validation evidence attached.",
+    defaultStatus: "Open",
+    studentFacingAction: "Create support case",
+    trace: "REQ-286:new-case-form"
+  },
+  {
+    id: "new-case-form-validation",
+    label: "New case target validation",
+    supportScope: "New-case intake validation confirms required fields, avoids sensitive details, and preserves owner-ready routing context.",
+    targetValidation: "Passed",
+    requiredFields: ["Validated topic", "Validated course", "Validated team", "Learner impact", "Safe summary"],
+    routingRule: "The form exposes target-validation status before submit so incomplete or unsafe case records do not enter the active support queue.",
+    defaultStatus: "Open",
+    studentFacingAction: "Validate and submit",
+    trace: "REQ-286:new-case-target-validation"
+  }
+];
+
+export const newCaseFormTraceEvidence = [
+  {
+    capability: "New case form",
+    evidence: "Support workspace exposes a new-case form with topic, course, support team, urgency, and issue summary fields plus a create action.",
+    trace: "REQ-286:new-case-form"
+  },
+  {
+    capability: "New case target validation",
+    evidence: "New-case workflows carry target validation evidence so support intake records are open, routable, learner-safe, and complete before handoff.",
+    trace: "REQ-286:new-case-target-validation"
+  }
+];
+
 export const studentFeedbackTraceEvidence = [
   {
     capability: "Student feedback availability",

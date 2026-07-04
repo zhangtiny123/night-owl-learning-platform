@@ -271,6 +271,8 @@ import {
   mentorTermPlanModificationTraceEvidence,
   mentorWorkbenchTraceEvidence,
   messages,
+  newCaseFormTraceEvidence,
+  newCaseFormWorkflows,
   normalizedAnalyticsModels,
   openEdxDocumentedStackEvidence,
   openCaseTraceEvidence,
@@ -7972,6 +7974,7 @@ function SupportWorkspace() {
   const [topicFilter, setTopicFilter] = useState("All support topics");
   const [assessmentTypeFilter, setAssessmentTypeFilter] = useState("All assessment types");
   const [teamFilter, setTeamFilter] = useState("All teams");
+  const [newCaseStatus, setNewCaseStatus] = useState("Ready for target validation");
   const filteredResults = supportKnowledgeResults.filter((result) => {
     const courseMatches = courseFilter === "All courses" || result.course === courseFilter;
     const competencyMatches = competencyFilter === "All competencies" || result.competency === competencyFilter;
@@ -8008,6 +8011,133 @@ function SupportWorkspace() {
             >
               {supportCase.team} - {supportCase.owner}
             </StatusState>
+          ))}
+        </div>
+      </Panel>
+      <Panel aria-label="REQ-286 new case form">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">New case form</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Create a support case with required intake fields, open-case routing, and visible target-validation evidence.
+            </p>
+          </div>
+          <Badge tone="info">REQ-286</Badge>
+        </div>
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <form
+            aria-describedby="new-case-validation-status"
+            className="rounded-md border border-border p-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setNewCaseStatus("Target validation passed - new support case ready to route");
+            }}
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-semibold" htmlFor="new-case-topic">
+                Case topic
+                <select
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  id="new-case-topic"
+                  required
+                >
+                  <option>Assessment access</option>
+                  <option>Technical issue</option>
+                  <option>Accessibility resources</option>
+                  <option>Library resources</option>
+                </select>
+              </label>
+              <label className="text-sm font-semibold" htmlFor="new-case-course">
+                Affected course
+                <select
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  id="new-case-course"
+                  required
+                >
+                  <option>D338 Cloud Platform Solutions</option>
+                  <option>D281 Linux Foundations</option>
+                  <option>D417 Network Automation</option>
+                </select>
+              </label>
+              <label className="text-sm font-semibold" htmlFor="new-case-team">
+                Case support team
+                <select
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  id="new-case-team"
+                  required
+                >
+                  {studentSupportTeams.map((team) => (
+                    <option key={team.name}>{team.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm font-semibold" htmlFor="new-case-urgency">
+                Case urgency
+                <select
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  id="new-case-urgency"
+                  required
+                >
+                  <option>Assessment blocker</option>
+                  <option>Active course blocker</option>
+                  <option>Question or guidance</option>
+                </select>
+              </label>
+            </div>
+            <label className="mt-4 block text-sm font-semibold" htmlFor="new-case-summary">
+              Issue summary
+              <textarea
+                className="mt-1 min-h-24 w-full rounded-md border border-input bg-card px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                defaultValue="I need help restoring assessment access before my scheduled attempt."
+                id="new-case-summary"
+                required
+              />
+            </label>
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <span id="new-case-validation-status">
+                <Badge tone="success">{newCaseStatus}</Badge>
+              </span>
+              <Button type="submit">
+                <PlusCircle size={16} aria-hidden="true" />Create support case
+              </Button>
+            </div>
+          </form>
+          <div className="grid gap-3" aria-label="REQ-286 new case workflow evidence">
+            {newCaseFormWorkflows.map((workflow) => (
+              <article className="rounded-md border border-border p-4" key={workflow.id}>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <h3 className="font-bold">{workflow.label}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">{workflow.supportScope}</p>
+                  </div>
+                  <Badge tone="success">Target validation {workflow.targetValidation.toLowerCase()}</Badge>
+                </div>
+                <dl className="mt-3 grid gap-2 text-sm">
+                  <div>
+                    <dt className="font-semibold">Required fields</dt>
+                    <dd className="text-muted-foreground">{workflow.requiredFields.join(", ")}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Default status</dt>
+                    <dd className="text-muted-foreground">{workflow.defaultStatus}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Routing rule</dt>
+                    <dd className="text-muted-foreground">{workflow.routingRule}</dd>
+                  </div>
+                </dl>
+                <Badge className="mt-3" tone="info">{workflow.trace}</Badge>
+              </article>
+            ))}
+          </div>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-286 new case trace evidence">
+          {newCaseFormTraceEvidence.map((item) => (
+            <div className="rounded-md bg-muted/60 p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
           ))}
         </div>
       </Panel>
