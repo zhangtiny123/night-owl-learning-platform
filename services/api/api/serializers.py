@@ -11,6 +11,7 @@ from rest_framework import serializers
 from .models import (
     Assessment,
     AssessmentAttempt,
+    AssessmentAttemptHistoryEntry,
     AssessmentAttemptState,
     AssessmentRubricDimension,
     AssessmentType,
@@ -661,6 +662,16 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         previous_raw_result_ref = attempt.raw_result_ref
         previous_result_status = attempt.result_status
         previous_result_recorded_at = attempt.result_recorded_at
+        previous_attempt_snapshot = {
+            "attempt_state": previous_attempt_state,
+            "normalized_score": str(previous_score) if previous_score is not None else None,
+            "result_source": previous_source,
+            "raw_result_ref": previous_raw_result_ref,
+            "result_status": previous_result_status,
+            "result_recorded_at": (
+                previous_result_recorded_at.isoformat() if previous_result_recorded_at else None
+            ),
+        }
         result_state = validated_data["result_state"]
         evidence_state = self.RESULT_TO_COMPETENCY_STATE[result_state]
         source_ref = validated_data.get("source_ref") or f"assessment-result:{attempt.pk}"
@@ -698,6 +709,25 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "normalized_score",
                 "updated_at",
             ]
+        )
+        new_attempt_snapshot = {
+            "attempt_state": attempt.state,
+            "normalized_score": (
+                str(attempt.normalized_score) if attempt.normalized_score is not None else None
+            ),
+            "result_source": attempt.result_source,
+            "raw_result_ref": attempt.raw_result_ref,
+            "result_status": attempt.result_status,
+            "result_recorded_at": attempt.result_recorded_at.isoformat(),
+        }
+        attempt_history_entry = AssessmentAttemptHistoryEntry.record_result_change(
+            attempt=attempt,
+            actor_id=validated_data["actor_id"],
+            source_system=validated_data["source_system"],
+            correlation_id=validated_data["correlation_id"],
+            previous_state=previous_attempt_snapshot,
+            new_state=new_attempt_snapshot,
+            recorded_at=result_recorded_at,
         )
 
         evidence = attempt.evidence.order_by("created_at").first()
@@ -848,6 +878,13 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "competency_evidence_update": competency_evidence_update,
                 "competency_state_events": competency_state_events,
                 "assessment_lifecycle_events": assessment_lifecycle_events,
+                "attempt_history": {
+                    "id": attempt_history_entry.pk,
+                    "attempt_number": attempt_history_entry.attempt_number,
+                    "previous_state": attempt_history_entry.previous_state,
+                    "new_state": attempt_history_entry.new_state,
+                    "trace": attempt_history_entry.trace,
+                },
                 "raw_event_store": {
                     "id": raw_event.pk,
                     "event_id": str(raw_event.event_id),
@@ -861,7 +898,8 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "Assessment result ingested after authenticity verification, coaching report "
                 "upsert, competency evidence update after final evaluation, course completion "
                 "evaluation, and unsuccessful result workflow evaluation while preserving the "
-                "submission version history, assessment lifecycle events, and raw event store."
+                "submission version history, immutable attempt history, assessment lifecycle "
+                "events, and raw event store."
                 + (
                     " Admin academic outcome override was authorized with reason code "
                     f"{admin_outcome_control['reason_code']}."
@@ -895,6 +933,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "competency_evidence_update": competency_evidence_update,
             "competency_state_events": competency_state_events,
             "assessment_lifecycle_events": assessment_lifecycle_events,
+            "attempt_history_entry": attempt_history_entry,
             "admin_outcome_control": admin_outcome_control,
             "trace": (
                 "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;"
@@ -910,6 +949,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "REQ-195:append-only-raw-event-store"
                 ";REQ-301:competency-state-change-events"
                 ";REQ-305:assessment-lifecycle-events"
+                ";REQ-306:immutable-attempt-history"
                 + (
                     ";REQ-210:admin-academic-outcome-elevated-reason"
                     if admin_outcome_control

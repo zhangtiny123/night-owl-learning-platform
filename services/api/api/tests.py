@@ -13,6 +13,7 @@ from django.utils import timezone
 from .models import (
     Assessment,
     AssessmentAttempt,
+    AssessmentAttemptHistoryEntry,
     AssessmentAttemptState,
     AssessmentRubricDimension,
     AssessmentType,
@@ -1843,7 +1844,8 @@ class AssessmentResultIngestionTests(TestCase):
                 "REQ-154:evaluator-result-outcomes;"
                 "REQ-195:append-only-raw-event-store;"
                 "REQ-301:competency-state-change-events;"
-                "REQ-305:assessment-lifecycle-events"
+                "REQ-305:assessment-lifecycle-events;"
+                "REQ-306:immutable-attempt-history"
             ),
         )
         self.assertEqual(
@@ -1941,10 +1943,26 @@ class AssessmentResultIngestionTests(TestCase):
         )
         self.assertEqual(response.json()["mastery_trail_entries"], 1)
         self.assertEqual(response.json()["submission_version"]["version_number"], 1)
-        self.assertEqual(response.json()["submission_version"]["artifact_refs"], ["architecture-diagram.pdf"])
+        self.assertEqual(
+            response.json()["submission_version"]["artifact_refs"],
+            ["architecture-diagram.pdf"],
+        )
         self.assertEqual(
             response.json()["submission_version"]["trace"],
             "REQ-117:submission-version-history",
+        )
+        self.assertEqual(response.json()["attempt_history"]["attempt_number"], 1)
+        self.assertEqual(
+            response.json()["attempt_history"]["previous_state"]["attempt_state"],
+            AssessmentAttemptState.SCORING,
+        )
+        self.assertEqual(
+            response.json()["attempt_history"]["new_state"]["attempt_state"],
+            AssessmentAttemptState.PASSED,
+        )
+        self.assertEqual(
+            response.json()["attempt_history"]["trace"],
+            "REQ-306:immutable-attempt-history",
         )
         self.assertIsNone(response.json()["unsuccessful_result_workflow"])
         self.assertEqual(
@@ -1983,6 +2001,9 @@ class AssessmentResultIngestionTests(TestCase):
         )
         mastery_entry = MasteryEvidenceTrailEntry.objects.get(correlation_id="vendor-result-1042")
         submission_version = SubmissionVersion.objects.get(correlation_id="vendor-result-1042")
+        attempt_history = AssessmentAttemptHistoryEntry.objects.get(
+            correlation_id="vendor-result-1042"
+        )
         self.degree_plan_item.refresh_from_db()
 
         self.assertEqual(response.json()["raw_event_store"]["id"], raw_event.pk)
@@ -2088,6 +2109,14 @@ class AssessmentResultIngestionTests(TestCase):
             "REQ-117:submission-version-history",
         )
         self.assertEqual(
+            audit_event.new_state["attempt_history"]["id"],
+            attempt_history.pk,
+        )
+        self.assertEqual(
+            audit_event.new_state["attempt_history"]["trace"],
+            "REQ-306:immutable-attempt-history",
+        )
+        self.assertEqual(
             audit_event.new_state["raw_event_store"],
             response.json()["raw_event_store"],
         )
@@ -2126,6 +2155,23 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(submission_version.source_ref, "VENDOR-RESULT-1042")
         self.assertEqual(submission_version.result_state, "passed")
         self.assertEqual(submission_version.trace, "REQ-117:submission-version-history")
+        self.assertEqual(response.json()["attempt_history"]["id"], attempt_history.pk)
+        self.assertEqual(attempt_history.attempt, self.attempt)
+        self.assertEqual(attempt_history.assessment, self.assessment)
+        self.assertEqual(attempt_history.student, self.student)
+        self.assertEqual(attempt_history.actor_id, "vendor:evaluator-42")
+        self.assertEqual(attempt_history.source_system, "assessment-vendor")
+        self.assertEqual(attempt_history.attempt_number, 1)
+        self.assertEqual(
+            attempt_history.previous_state["attempt_state"],
+            AssessmentAttemptState.SCORING,
+        )
+        self.assertEqual(
+            attempt_history.new_state["attempt_state"],
+            AssessmentAttemptState.PASSED,
+        )
+        self.assertEqual(attempt_history.new_state["raw_result_ref"], "VENDOR-RESULT-1042")
+        self.assertEqual(attempt_history.trace, "REQ-306:immutable-attempt-history")
 
     def test_raw_learning_events_are_append_only(self):
         raw_event = LearningEvent.objects.create(
@@ -2164,6 +2210,48 @@ class AssessmentResultIngestionTests(TestCase):
             "Raw learning events are append-only and cannot be deleted.",
         ):
             LearningEvent.objects.filter(pk=raw_event.pk).delete()
+
+    def test_assessment_attempt_history_is_immutable(self):
+        history_entry = AssessmentAttemptHistoryEntry.record_result_change(
+            attempt=self.attempt,
+            actor_id="vendor:evaluator-42",
+            source_system="assessment-vendor",
+            correlation_id="vendor-result-history-immutable",
+            previous_state={
+                "attempt_state": AssessmentAttemptState.SCORING,
+                "normalized_score": None,
+            },
+            new_state={
+                "attempt_state": AssessmentAttemptState.PASSED,
+                "normalized_score": "87.50",
+            },
+            recorded_at=timezone.now(),
+        )
+
+        history_entry.result_status = "changed"
+
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Assessment attempt history entries are immutable after creation.",
+        ):
+            history_entry.save()
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Assessment attempt history entries are immutable after creation.",
+        ):
+            AssessmentAttemptHistoryEntry.objects.filter(pk=history_entry.pk).update(
+                result_status="changed"
+            )
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Assessment attempt history entries cannot be deleted.",
+        ):
+            history_entry.delete()
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Assessment attempt history entries cannot be deleted.",
+        ):
+            AssessmentAttemptHistoryEntry.objects.filter(pk=history_entry.pk).delete()
 
     def test_passed_result_updates_relevant_competencies_without_completing_partial_course(self):
         secondary_competency = Competency.objects.create(

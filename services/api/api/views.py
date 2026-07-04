@@ -1645,6 +1645,7 @@ class AssessmentResultIngestionView(views.APIView):
         evidence = result["evidence"]
         coaching_report = result["coaching_report"]
         submission_version = result["submission_version"]
+        attempt_history_entry = result["attempt_history_entry"]
         raw_event = result["raw_event"]
         return Response(
             {
@@ -1689,6 +1690,13 @@ class AssessmentResultIngestionView(views.APIView):
                     "source_ref": submission_version.source_ref,
                     "artifact_refs": submission_version.artifact_refs,
                     "trace": submission_version.trace,
+                },
+                "attempt_history": {
+                    "id": attempt_history_entry.pk,
+                    "attempt_number": attempt_history_entry.attempt_number,
+                    "previous_state": attempt_history_entry.previous_state,
+                    "new_state": attempt_history_entry.new_state,
+                    "trace": attempt_history_entry.trace,
                 },
                 "raw_event_store": {
                     "id": raw_event.pk,

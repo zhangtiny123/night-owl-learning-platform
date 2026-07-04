@@ -276,6 +276,92 @@ class AssessmentAttempt(TimestampedModel):
     result_recorded_at = models.DateTimeField(null=True, blank=True)
 
 
+class ImmutableAssessmentAttemptHistoryQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError("Assessment attempt history entries are immutable after creation.")
+
+    def delete(self):
+        raise ValidationError("Assessment attempt history entries cannot be deleted.")
+
+
+class AssessmentAttemptHistoryEntry(models.Model):
+    objects = ImmutableAssessmentAttemptHistoryQuerySet.as_manager()
+
+    attempt = models.ForeignKey(
+        AssessmentAttempt,
+        on_delete=models.PROTECT,
+        related_name="history_entries",
+    )
+    assessment = models.ForeignKey(
+        Assessment,
+        on_delete=models.PROTECT,
+        related_name="attempt_history_entries",
+    )
+    student = models.ForeignKey(
+        StudentProfile,
+        on_delete=models.PROTECT,
+        related_name="assessment_attempt_history",
+    )
+    actor_id = models.CharField(max_length=120)
+    source_system = models.CharField(max_length=80)
+    correlation_id = models.CharField(max_length=120)
+    attempt_number = models.PositiveIntegerField()
+    previous_state = models.JSONField(default=dict, blank=True)
+    new_state = models.JSONField(default=dict, blank=True)
+    result_source = models.CharField(max_length=120, blank=True)
+    raw_result_ref = models.CharField(max_length=160, blank=True)
+    result_status = models.CharField(max_length=40, blank=True)
+    recorded_at = models.DateTimeField(default=timezone.now)
+    trace = models.CharField(max_length=80, default="REQ-306:immutable-attempt-history")
+
+    class Meta:
+        ordering = ["-recorded_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["attempt", "correlation_id"],
+                name="unique_attempt_history_correlation",
+            )
+        ]
+
+    @classmethod
+    def record_result_change(
+        cls,
+        *,
+        attempt: AssessmentAttempt,
+        actor_id: str,
+        source_system: str,
+        correlation_id: str,
+        previous_state: dict,
+        new_state: dict,
+        recorded_at,
+    ) -> "AssessmentAttemptHistoryEntry":
+        return cls.objects.create(
+            attempt=attempt,
+            assessment=attempt.assessment,
+            student=attempt.student,
+            actor_id=actor_id.strip(),
+            source_system=source_system.strip(),
+            correlation_id=correlation_id.strip(),
+            attempt_number=attempt.attempt_number,
+            previous_state=previous_state,
+            new_state=new_state,
+            result_source=attempt.result_source,
+            raw_result_ref=attempt.raw_result_ref,
+            result_status=attempt.result_status,
+            recorded_at=recorded_at,
+        )
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError(
+                "Assessment attempt history entries are immutable after creation."
+            )
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Assessment attempt history entries cannot be deleted.")
+
+
 class CoachingReport(TimestampedModel):
     attempt = models.OneToOneField(
         AssessmentAttempt,
