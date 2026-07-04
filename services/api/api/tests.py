@@ -1815,8 +1815,14 @@ class CurriculumDomainObjectTests(TestCase):
         self.assertEqual(response.status_code, 200)
         assessment_payload = next(
             assessment
-            for assessment in response.json()
+            for assessment in response.json()["results"]
             if assessment["title"] == "Architecture design task"
+        )
+        self.assertEqual(response.json()["pagination"]["strategy"], "cursor")
+        self.assertEqual(response.json()["pagination"]["trace"], "REQ-341:cursor-based-list-pagination")
+        self.assertIn(
+            "REQ-341:cursor-based-list-pagination",
+            [item["trace"] for item in response.json()["trace_evidence"]],
         )
         self.assertEqual(
             assessment_payload["assessment_type_trace"],
@@ -1876,7 +1882,16 @@ class CurriculumDomainObjectTests(TestCase):
 
         list_response = self.client.get(reverse("core-courses"))
         self.assertEqual(list_response.status_code, 200)
-        self.assertIn("D499", [course["code"] for course in list_response.json()])
+        self.assertIn("D499", [course["code"] for course in list_response.json()["results"]])
+        self.assertEqual(list_response.json()["pagination"]["strategy"], "cursor")
+        self.assertEqual(
+            list_response.json()["pagination"]["trace"],
+            "REQ-341:cursor-based-list-pagination",
+        )
+        self.assertIn(
+            "REQ-341:cursor-based-list-pagination",
+            [item["trace"] for item in list_response.json()["trace_evidence"]],
+        )
 
         detail_url = reverse("core-course-detail", kwargs={"pk": course_id})
         patch_response = self.client.patch(
@@ -3184,11 +3199,18 @@ class LearningActivityEventTests(TestCase):
             "poll_append_only_learning_event_store",
         )
         self.assertEqual(response.json()["polling"]["trace"], "REQ-309:completion-activity-events")
-        self.assertEqual(
-            response.json()["trace_evidence"][0]["trace"],
+        self.assertEqual(response.json()["pagination"]["strategy"], "cursor")
+        self.assertEqual(response.json()["pagination"]["page_size"], 100)
+        self.assertIn(
+            "REQ-341:cursor-based-list-pagination",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        self.assertIn(
             "REQ-309:completion-activity-events",
+            [item["trace"] for item in response.json()["trace_evidence"]],
         )
         self.assertEqual(len(response.json()["events"]), 1)
+        self.assertEqual(response.json()["events"], response.json()["results"])
         self.assertEqual(response.json()["events"][0]["id"], included.pk)
         self.assertEqual(response.json()["events"][0]["event_type"], "resource.viewed")
         self.assertEqual(

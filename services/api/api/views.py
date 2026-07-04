@@ -37,6 +37,7 @@ from .models import (
     Program,
     StudentProfile,
 )
+from .pagination import REQ_341_TRACE_EVIDENCE, NightOwlCursorPagination
 from .serializers import (
     AssessmentResultIngestionSerializer,
     AssessmentSerializer,
@@ -361,6 +362,7 @@ class CoreRestEvidenceView(views.APIView):
 class CoreProgramListCreateView(generics.ListCreateAPIView):
     queryset = Program.objects.order_by("code", "id")
     serializer_class = CoreProgramSerializer
+    cursor_ordering = ("code", "id")
 
 
 class CoreProgramDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -376,6 +378,7 @@ class CoreCourseListCreateView(generics.ListCreateAPIView):
         .order_by("code", "id")
     )
     serializer_class = CoreCourseSerializer
+    cursor_ordering = ("code", "id")
 
 
 class CoreCourseDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -391,6 +394,7 @@ class CoreCourseDetailView(generics.RetrieveUpdateDestroyAPIView):
 class CoreCompetencyListCreateView(generics.ListCreateAPIView):
     queryset = Competency.objects.prefetch_related("courses").order_by("key", "id")
     serializer_class = CoreCompetencySerializer
+    cursor_ordering = ("key", "id")
 
 
 class CoreCompetencyDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -406,6 +410,7 @@ class CoreLearningUnitListCreateView(generics.ListCreateAPIView):
         .order_by("key", "id")
     )
     serializer_class = CoreLearningUnitSerializer
+    cursor_ordering = ("key", "id")
 
 
 class CoreLearningUnitDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -425,6 +430,7 @@ class CoreAssessmentListCreateView(generics.ListCreateAPIView):
         .order_by("course__code", "title", "id")
     )
     serializer_class = CoreAssessmentSerializer
+    cursor_ordering = ("course__code", "title", "id")
 
 
 class CoreAssessmentDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -443,6 +449,7 @@ class CoreAssessmentAttemptListCreateView(generics.ListCreateAPIView):
         .order_by("assessment_id", "student_id", "-attempt_number", "id")
     )
     serializer_class = CoreAssessmentAttemptSerializer
+    cursor_ordering = ("assessment_id", "student_id", "-attempt_number", "id")
 
 
 class CoreAssessmentAttemptDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -454,6 +461,7 @@ class CoreAssessmentAttemptDetailView(generics.RetrieveUpdateDestroyAPIView):
 class CoreDegreePlanListCreateView(generics.ListCreateAPIView):
     queryset = DegreePlan.objects.select_related("student", "program").order_by("student_id", "id")
     serializer_class = CoreDegreePlanSerializer
+    cursor_ordering = ("student_id", "id")
 
 
 class CoreDegreePlanDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -468,6 +476,7 @@ class CoreDegreePlanItemListCreateView(generics.ListCreateAPIView):
         .order_by("degree_plan_id", "course__code", "id")
     )
     serializer_class = CoreDegreePlanItemSerializer
+    cursor_ordering = ("degree_plan_id", "course__code", "id")
 
 
 class CoreDegreePlanItemDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -1941,6 +1950,7 @@ class CourseListView(generics.ListAPIView):
         ),
     ).order_by("code")
     serializer_class = CourseSerializer
+    cursor_ordering = ("code", "id")
 
 
 class CourseDetailView(generics.RetrieveAPIView):
@@ -1993,6 +2003,7 @@ class AssessmentListView(generics.ListAPIView):
         "rubric_dimensions__competencies",
     ).order_by("title")
     serializer_class = AssessmentSerializer
+    cursor_ordering = ("title", "id")
 
 
 class AssessmentEligibilityView(views.APIView):
@@ -2992,6 +3003,7 @@ class StudentVisibleMentorInteractionView(views.APIView):
 class AuditEventListView(generics.ListAPIView):
     queryset = AuditEvent.objects.all().order_by("-occurred_at")
     serializer_class = AuditEventSerializer
+    cursor_ordering = ("-occurred_at", "-id")
 
     def get_queryset(self):
         queryset = super().get_queryset()
@@ -3042,9 +3054,15 @@ class LearningActivityEventView(views.APIView):
         if occurred_after:
             queryset = queryset.filter(occurred_at__gt=occurred_after)
 
-        return Response(
+        paginator = NightOwlCursorPagination()
+        paginator.page_size = 100
+        paginator.ordering = ("occurred_at", "id")
+        page = paginator.paginate_queryset(queryset, request, view=self)
+        event_data = LearningActivityEventSerializer(page, many=True).data
+        response = paginator.get_paginated_response(event_data)
+        response.data["events"] = response.data["results"]
+        response.data.update(
             {
-                "events": LearningActivityEventSerializer(queryset[:100], many=True).data,
                 "polling": {
                     "strategy": "poll_append_only_learning_event_store",
                     "filters": [
@@ -3058,6 +3076,7 @@ class LearningActivityEventView(views.APIView):
                     "trace": "REQ-309:completion-activity-events",
                 },
                 "trace_evidence": [
+                    REQ_341_TRACE_EVIDENCE,
                     {
                         "capability": "Completion/activity event polling",
                         "evidence": (
@@ -3069,6 +3088,7 @@ class LearningActivityEventView(views.APIView):
                 ],
             }
         )
+        return response
 
     def post(self, request):
         _enforce_any_role_scope(request, {"integration"})
@@ -3101,6 +3121,7 @@ class LearningActivityEventView(views.APIView):
 
 class EvidenceReviewListView(generics.ListAPIView):
     serializer_class = EvidenceReviewSerializer
+    cursor_ordering = ("-updated_at", "-id")
 
     def get_queryset(self):
         queryset = (

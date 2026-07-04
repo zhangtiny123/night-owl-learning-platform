@@ -5,10 +5,12 @@ info:
   description: API-first backend contract shared by web, mobile, staff tools, and integrations.
 x-requirement-trace:
   - REQ-338
+  - REQ-341
 x-night-owl-api-surface:
-  description: Public internal APIs exposed under the Django /api route prefix.
+  description: Public internal APIs exposed under the Django /api route prefix, with list endpoints returning cursor-based pagination envelopes.
   source: services/api/api/urls.py
   trace: REQ-338:openapi-public-internal-api-documentation
+  pagination_trace: REQ-341:cursor-based-list-pagination
 servers:
   - url: http://localhost:8000/api
 paths:
@@ -47,9 +49,10 @@ paths:
         - Core REST
       x-requirement-trace:
         - REQ-336
+        - REQ-341
       responses:
         "200":
-          description: Program records with REQ-336 core CRUD trace metadata
+          description: Cursor-paginated program records with REQ-336 core CRUD and REQ-341 pagination trace metadata
     post:
       summary: Create a program
       tags:
@@ -112,9 +115,10 @@ paths:
         - Core REST
       x-requirement-trace:
         - REQ-336
+        - REQ-341
       responses:
         "200":
-          description: Course records with REQ-336 core CRUD trace metadata
+          description: Cursor-paginated course records with REQ-336 core CRUD and REQ-341 pagination trace metadata
     post:
       summary: Create a course
       tags:
@@ -177,9 +181,10 @@ paths:
         - Core REST
       x-requirement-trace:
         - REQ-336
+        - REQ-341
       responses:
         "200":
-          description: Competency records with REQ-336 core CRUD trace metadata
+          description: Cursor-paginated competency records with REQ-336 core CRUD and REQ-341 pagination trace metadata
     post:
       summary: Create a competency
       tags:
@@ -245,9 +250,10 @@ paths:
         - Core REST
       x-requirement-trace:
         - REQ-336
+        - REQ-341
       responses:
         "200":
-          description: Learning-unit records with REQ-336 core CRUD trace metadata
+          description: Cursor-paginated learning-unit records with REQ-336 core CRUD and REQ-341 pagination trace metadata
     post:
       summary: Create a learning unit
       tags:
@@ -313,9 +319,10 @@ paths:
         - Core REST
       x-requirement-trace:
         - REQ-336
+        - REQ-341
       responses:
         "200":
-          description: Assessment records with REQ-336 core CRUD trace metadata
+          description: Cursor-paginated assessment records with REQ-336 core CRUD and REQ-341 pagination trace metadata
     post:
       summary: Create an assessment
       tags:
@@ -381,9 +388,10 @@ paths:
         - Core REST
       x-requirement-trace:
         - REQ-336
+        - REQ-341
       responses:
         "200":
-          description: Assessment attempt records with REQ-336 core CRUD trace metadata
+          description: Cursor-paginated assessment attempt records with REQ-336 core CRUD and REQ-341 pagination trace metadata
     post:
       summary: Create an assessment attempt
       tags:
@@ -497,9 +505,10 @@ paths:
         - Core REST
       x-requirement-trace:
         - REQ-336
+        - REQ-341
       responses:
         "200":
-          description: Degree plan records with REQ-336 core CRUD trace metadata
+          description: Cursor-paginated degree plan records with REQ-336 core CRUD and REQ-341 pagination trace metadata
     post:
       summary: Create a degree plan
       tags:
@@ -565,9 +574,10 @@ paths:
         - Core REST
       x-requirement-trace:
         - REQ-336
+        - REQ-341
       responses:
         "200":
-          description: Degree-plan item records with REQ-336 core CRUD trace metadata
+          description: Cursor-paginated degree-plan item records with REQ-336 core CRUD and REQ-341 pagination trace metadata
     post:
       summary: Create a degree plan item
       tags:
@@ -779,9 +789,10 @@ paths:
       x-requirement-trace:
         - REQ-307
         - REQ-338
+        - REQ-341
       responses:
         "200":
-          description: Course workspace metadata list with normalized course, program, competency, learning-unit, assessment, rubric-dimension, count, and REQ-307 trace structure
+          description: Cursor-paginated course workspace metadata list with normalized course, program, competency, learning-unit, assessment, rubric-dimension, count, REQ-307 trace structure, and REQ-341 pagination trace evidence
   /courses/{courseId}:
     get:
       summary: Get course workspace metadata
@@ -834,9 +845,10 @@ paths:
         - integrations
       x-requirement-trace:
         - REQ-302
+        - REQ-341
       responses:
         "200":
-          description: Assessment list with supported objective, performance, pre-assessment, certification, and external assessment type metadata and REQ-302 trace evidence
+          description: Cursor-paginated assessment list with supported objective, performance, pre-assessment, certification, and external assessment type metadata plus REQ-302 and REQ-341 trace evidence
   /me/assessments/eligibility:
     get:
       summary: Evaluate current-student assessment eligibility
@@ -978,6 +990,7 @@ paths:
       x-requirement-trace:
         - REQ-309
         - REQ-338
+        - REQ-341
       parameters:
         - name: event_type
           in: query
@@ -1007,7 +1020,7 @@ paths:
             format: date-time
       responses:
         "200":
-          description: Filtered completion/activity events from the append-only learning event store with polling trace evidence
+          description: Cursor-paginated filtered completion/activity events from the append-only learning event store with polling and REQ-341 trace evidence
         "403":
           description: Role cannot poll completion/activity events
     post:
@@ -1069,9 +1082,10 @@ paths:
         - REQ-064
         - REQ-066
         - REQ-125
+        - REQ-341
       responses:
         "200":
-          description: Competency evidence review list with attempts, activity state changes, coaching reports for authorized instructors and mentors, and immutable demonstrated-mastery trail snapshots
+          description: Cursor-paginated competency evidence review list with attempts, activity state changes, coaching reports for authorized instructors and mentors, immutable demonstrated-mastery trail snapshots, and REQ-341 trace evidence
         "403":
           description: Role cannot access evidence review
   /evidence/review/{evidenceId}/integrity-concerns:
@@ -1297,8 +1311,10 @@ paths:
         - Admin
       x-night-owl-consumers:
         - staff
+      x-requirement-trace:
+        - REQ-341
       responses:
         "200":
-          description: Audit event list
+          description: Cursor-paginated audit event list with REQ-341 trace evidence
         "403":
           description: Role cannot access audit events
