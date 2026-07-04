@@ -462,13 +462,56 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             response.json()["interaction"]["privacy"]["access_scope"],
             "student_visible",
         )
+        self.assertEqual(
+            response.json()["mentor_interaction_event"]["event_type"],
+            "mentor.student_contacted",
+        )
+        self.assertEqual(
+            response.json()["mentor_interaction_event"]["event_domain"],
+            "mentor_interaction",
+        )
+        self.assertEqual(
+            response.json()["mentor_interaction_event"]["trace"],
+            "REQ-313:mentor-interaction-events",
+        )
         self.assertIn(
             "REQ-312:mentor-interaction-storage",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-313:mentor-interaction-events",
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
         audit_event = AuditEvent.objects.get(correlation_id="mentor-interaction-req-312")
         self.assertEqual(audit_event.action, "mentor.interaction_recorded")
         self.assertNotIn("private pacing concerns", str(audit_event.new_state))
+        learning_event = LearningEvent.objects.get(
+            correlation_id="mentor-interaction-req-312",
+            event_type="mentor.student_contacted",
+        )
+        self.assertEqual(learning_event.actor_id, "mentor:Morgan")
+        self.assertEqual(learning_event.subject_id, "student:Avery")
+        self.assertEqual(learning_event.source_service, "night-owl-api")
+        self.assertEqual(learning_event.schema_version, "1.0.0")
+        self.assertEqual(learning_event.payload["event_domain"], "mentor_interaction")
+        self.assertEqual(learning_event.payload["interaction_id"], interaction.pk)
+        self.assertEqual(learning_event.payload["interaction_type"], "weekly_check_in")
+        self.assertEqual(learning_event.payload["channel"], "video")
+        self.assertEqual(learning_event.payload["visibility"], "student_shared")
+        self.assertEqual(learning_event.payload["previous_state"], {})
+        self.assertEqual(
+            learning_event.payload["new_state"],
+            {
+                "interaction_recorded": True,
+                "visibility": "student_shared",
+                "access_scope": "student_visible",
+            },
+        )
+        self.assertEqual(
+            learning_event.payload["trace"],
+            "REQ-313:mentor-interaction-events",
+        )
+        self.assertNotIn("private pacing concerns", str(learning_event.payload))
 
     def test_mentor_interaction_endpoint_requires_summary_for_student_shared_notes(self):
         response = self.client.post(
@@ -1197,6 +1240,16 @@ class CurriculumDomainObjectTests(TestCase):
         audit_event = AuditEvent.objects.get(correlation_id="mentor-interaction-model-req-312")
         self.assertEqual(audit_event.action, "mentor.interaction_recorded")
         self.assertEqual(audit_event.new_state["access_scope"], "student_visible")
+        learning_event = LearningEvent.objects.get(
+            correlation_id="mentor-interaction-model-req-312",
+            event_type="mentor.student_contacted",
+        )
+        self.assertEqual(learning_event.actor_id, "mentor:Lee")
+        self.assertEqual(learning_event.subject_id, self.student.external_ref)
+        self.assertEqual(learning_event.payload["event_domain"], "mentor_interaction")
+        self.assertEqual(learning_event.payload["interaction_id"], interaction.pk)
+        self.assertEqual(learning_event.payload["trace"], "REQ-313:mentor-interaction-events")
+        self.assertNotIn("course sequencing", str(learning_event.payload))
 
     def test_mentor_interaction_privacy_controls_reject_invalid_access_scope(self):
         interaction = MentorInteraction(

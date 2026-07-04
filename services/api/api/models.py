@@ -1,5 +1,6 @@
 import hashlib
 import json
+import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -326,6 +327,34 @@ class MentorInteraction(TimestampedModel):
                 "trace": interaction.trace,
             },
             reason="Mentor interaction stored with privacy controls.",
+        )
+        interaction.mentor_interaction_event = LearningEvent.objects.create(
+            event_id=uuid.uuid4(),
+            event_type="mentor.student_contacted",
+            actor_id=interaction.mentor_id,
+            subject_id=interaction.student.external_ref,
+            occurred_at=interaction.occurred_at,
+            source_service=interaction.source_system,
+            correlation_id=interaction.correlation_id,
+            schema_version="1.0.0",
+            payload={
+                "event_domain": "mentor_interaction",
+                "interaction_id": interaction.pk,
+                "interaction_type": interaction.interaction_type,
+                "channel": interaction.channel,
+                "visibility": interaction.visibility,
+                "privacy_classification": interaction.privacy_classification,
+                "access_scope": interaction.access_scope,
+                "retention_policy": interaction.retention_policy,
+                "previous_state": {},
+                "new_state": {
+                    "interaction_recorded": True,
+                    "visibility": interaction.visibility,
+                    "access_scope": interaction.access_scope,
+                },
+                "reason": "Mentor interaction was recorded by the mentor support service.",
+                "trace": "REQ-313:mentor-interaction-events",
+            },
         )
         return interaction
 

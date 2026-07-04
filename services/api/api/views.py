@@ -210,6 +210,16 @@ REQ_312_PRIVACY_TRACE_EVIDENCE = {
     "trace": "REQ-312:mentor-interaction-privacy-controls",
 }
 
+REQ_313_TRACE_EVIDENCE = {
+    "capability": "Mentor interaction events",
+    "evidence": (
+        "Mentor support service emits canonical mentor interaction events when "
+        "mentor interactions are recorded, carrying privacy-safe interaction "
+        "metadata and correlation traceability."
+    ),
+    "trace": "REQ-313:mentor-interaction-events",
+}
+
 STUDENT_CONTEXT_CLIENT_CONTRACT = {
     "contract": "student-context",
     "version": "v1",
@@ -1690,6 +1700,23 @@ def _student_visible_mentor_interactions(actor_id):
     )
 
 
+def _mentor_interaction_event_response(event):
+    return {
+        "id": event.pk,
+        "event_id": str(event.event_id),
+        "event_type": event.event_type,
+        "event_domain": event.payload["event_domain"],
+        "actor_id": event.actor_id,
+        "subject_id": event.subject_id,
+        "source_service": event.source_service,
+        "correlation_id": event.correlation_id,
+        "previous_state": event.payload["previous_state"],
+        "new_state": event.payload["new_state"],
+        "reason": event.payload["reason"],
+        "trace": event.payload["trace"],
+    }
+
+
 def _authorized_staff_workbench(request, role, workbench):
     actor_scope = _staff_actor_scope(request, role)
     authorized_workbench = deepcopy(workbench)
@@ -1835,6 +1862,7 @@ class MentorInteractionView(views.APIView):
                 "trace_evidence": [
                     REQ_312_TRACE_EVIDENCE,
                     REQ_312_PRIVACY_TRACE_EVIDENCE,
+                    REQ_313_TRACE_EVIDENCE,
                     REQ_291_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
@@ -1859,9 +1887,13 @@ class MentorInteractionView(views.APIView):
                     interaction,
                     context={"audience": "mentor"},
                 ).data,
+                "mentor_interaction_event": _mentor_interaction_event_response(
+                    interaction.mentor_interaction_event
+                ),
                 "trace_evidence": [
                     REQ_312_TRACE_EVIDENCE,
                     REQ_312_PRIVACY_TRACE_EVIDENCE,
+                    REQ_313_TRACE_EVIDENCE,
                     REQ_291_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
