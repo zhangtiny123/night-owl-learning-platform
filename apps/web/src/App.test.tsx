@@ -94,6 +94,7 @@ import {
   courseOverview,
   courseOverviewTraceEvidence,
   courseSequence,
+  courseInstructorContactTraceEvidence,
   courseSequenceTraceEvidence,
   courseStatusBuckets,
   courseStatusBucketTraceEvidence,
@@ -1622,6 +1623,31 @@ describe("App", () => {
     expect(workspace.getByText(/student course routes open a dedicated workspace/i)).toBeInTheDocument();
     expect(workspace.getByText(/course workspace combines learning resources, competency mastery, next actions, assessment requirements/i)).toBeInTheDocument();
     expect(workspace.getByText(/dashboard and degree-plan course actions navigate into the selected course workspace/i)).toBeInTheDocument();
+  });
+
+  it("lets students contact instructors from course context for REQ-264", async () => {
+    expect(courseInstructorContactTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-264:course-context-instructor-contact",
+      "REQ-264:contact-action-confirmation"
+    ]);
+    expect(courseInstructorContactTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getAllByRole("button", { name: /open course/i })[0]);
+    const instructorContact = within(await screen.findByRole("region", { name: /REQ-264 course instructor contact/i }));
+    expect(instructorContact.getByRole("heading", { name: /instructor support/i })).toBeInTheDocument();
+    expect(instructorContact.getByText(/contact assigned instructional support from the Cloud Architecture workspace/i)).toBeInTheDocument();
+    expect(instructorContact.getByText("Dr. Elena Park")).toBeInTheDocument();
+    expect(instructorContact.getByText(/Course Instructor - Course message - responds within 1 business day/i)).toBeInTheDocument();
+    expect(instructorContact.getByText(/Subject: Cloud Architecture rubric question/i)).toBeInTheDocument();
+
+    fireEvent.click(instructorContact.getByRole("button", { name: /contact dr\. elena park/i }));
+
+    expect(instructorContact.getByRole("status")).toHaveTextContent("Message started for Dr. Elena Park");
+    expect(instructorContact.getByRole("status")).toHaveTextContent("Cloud Architecture context attached through Course message");
+    expect(instructorContact.getByText("REQ-264:course-context-instructor-contact")).toBeInTheDocument();
+    expect(instructorContact.getByText("REQ-264:contact-action-confirmation")).toBeInTheDocument();
   });
 
   it("shows all required assessments for an active course for REQ-086", async () => {

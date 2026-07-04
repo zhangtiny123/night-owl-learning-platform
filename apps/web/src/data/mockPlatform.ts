@@ -1263,6 +1263,15 @@ export const studentAnnouncementsTraceEvidence = [
   }
 ];
 
+export type CourseInstructorContact = {
+  id: string;
+  name: string;
+  role: string;
+  channel: "Course message" | "Group chat" | "Support queue";
+  responseTarget: string;
+  defaultSubject: string;
+};
+
 export const courses = [
   {
     id: "cloud-architecture",
@@ -1277,7 +1286,24 @@ export const courses = [
     lastActivity: "Learning unit completed today",
     overview: "Apply cloud design patterns to build resilient workloads and document architecture tradeoffs.",
     nextActions: ["Review evaluator rubric", "Upload final architecture diagram", "Message instructor with rubric questions"],
-    instructorContacts: ["Dr. Elena Park, Course Instructor", "Cloud faculty group chat"],
+    instructorContacts: [
+      {
+        id: "cloud-instructor-elena",
+        name: "Dr. Elena Park",
+        role: "Course Instructor",
+        channel: "Course message" as const,
+        responseTarget: "1 business day",
+        defaultSubject: "Cloud Architecture rubric question"
+      },
+      {
+        id: "cloud-faculty-chat",
+        name: "Cloud faculty group chat",
+        role: "Instructional faculty",
+        channel: "Group chat" as const,
+        responseTarget: "Same day",
+        defaultSubject: "Cloud Architecture course question"
+      }
+    ],
     competencies: ["Design resilient workloads", "Select managed services", "Document tradeoffs"]
   },
   {
@@ -1293,7 +1319,24 @@ export const courses = [
     lastActivity: "Practice lab started yesterday",
     overview: "Build command-line fluency for Linux administration, services, and troubleshooting workflows.",
     nextActions: ["Finish shell workflow lab", "Take readiness quiz", "Schedule objective assessment"],
-    instructorContacts: ["Prof. Nia Brooks, Course Instructor", "Linux lab support queue"],
+    instructorContacts: [
+      {
+        id: "linux-instructor-nia",
+        name: "Prof. Nia Brooks",
+        role: "Course Instructor",
+        channel: "Course message" as const,
+        responseTarget: "1 business day",
+        defaultSubject: "Linux Foundations lab question"
+      },
+      {
+        id: "linux-lab-support",
+        name: "Linux lab support queue",
+        role: "Lab instructional support",
+        channel: "Support queue" as const,
+        responseTarget: "Same day",
+        defaultSubject: "Linux lab support request"
+      }
+    ],
     competencies: ["Manage users", "Configure services", "Troubleshoot shell workflows"]
   },
   {
@@ -1309,8 +1352,38 @@ export const courses = [
     lastActivity: "Waiting on prerequisite evidence",
     overview: "Use cloud security controls to evaluate risk, apply least privilege, and monitor incidents.",
     nextActions: ["Complete Linux prerequisite evidence", "Review security scenario guide", "Ask mentor to clear blocker"],
-    instructorContacts: ["Dr. Mateo Singh, Course Instructor", "Security assessment support"],
+    instructorContacts: [
+      {
+        id: "security-instructor-mateo",
+        name: "Dr. Mateo Singh",
+        role: "Course Instructor",
+        channel: "Course message" as const,
+        responseTarget: "1 business day",
+        defaultSubject: "Managing Cloud Security prerequisite question"
+      },
+      {
+        id: "security-assessment-support",
+        name: "Security assessment support",
+        role: "Assessment instructional support",
+        channel: "Support queue" as const,
+        responseTarget: "Same day",
+        defaultSubject: "Security assessment support request"
+      }
+    ],
     competencies: ["Apply least privilege", "Assess cloud risk", "Monitor incidents"]
+  }
+];
+
+export const courseInstructorContactTraceEvidence = [
+  {
+    capability: "Course-context instructor contact",
+    evidence: "Student course workspaces expose assigned instructor and instructional support contacts with course-specific channel, response target, and message subject context.",
+    trace: "REQ-264:course-context-instructor-contact"
+  },
+  {
+    capability: "Contact action confirmation",
+    evidence: "Contact actions stay inside the selected course workspace and confirm the instructor, course, channel, subject, and student-facing status after the learner starts the message.",
+    trace: "REQ-264:contact-action-confirmation"
   }
 ];
 

@@ -173,6 +173,7 @@ import {
   courseVisibilityTraceEvidence,
   courseWorkspaceTraceEvidence,
   courseProgramCompletionTraceEvidence,
+  courseInstructorContactTraceEvidence,
   courseSequence,
   courseSequenceTraceEvidence,
   courseStatusBuckets,
@@ -4547,6 +4548,8 @@ function StudentCourseWorkspace({
   const unavailableLaunches = [outline.launch, ...externalLaunches].filter((launch) => launch.availability.status === "unavailable");
   const courseLaunchUnavailable = outline.launch.availability.status === "unavailable";
   const [launchedCoursewareId, setLaunchedCoursewareId] = useState<string | null>(null);
+  const [contactedInstructorId, setContactedInstructorId] = useState<string | null>(null);
+  const contactedInstructor = course.instructorContacts.find((contact) => contact.id === contactedInstructorId);
   const courseLaunchReady = !courseLaunchUnavailable &&
     outline.launch.validation.signedLaunch &&
     outline.launch.validation.contextBound &&
@@ -5175,15 +5178,50 @@ function StudentCourseWorkspace({
       </section>
       <section className="grid gap-5 lg:grid-cols-2" aria-label="Course support">
         <Panel>
-          <h2 className="text-xl font-bold">Instructor support</h2>
-          <div className="mt-4 space-y-3">
-            {course.instructorContacts.map((contact) => (
-              <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3" key={contact}>
-                <span className="font-medium">{contact}</span>
-                <Button variant="secondary"><MessageSquare size={16} aria-hidden="true" />Contact</Button>
+          <section aria-label="REQ-264 course instructor contact">
+            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+              <div>
+                <h2 className="text-xl font-bold">Instructor support</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Contact assigned instructional support from the {course.title} workspace with course context attached.
+                </p>
               </div>
-            ))}
-          </div>
+              <Badge tone="info">REQ-264</Badge>
+            </div>
+            <div className="mt-4 space-y-3">
+              {course.instructorContacts.map((contact) => (
+                <div className="flex flex-col gap-3 rounded-md border border-border p-3 sm:flex-row sm:items-center sm:justify-between" key={contact.id}>
+                  <div>
+                    <p className="font-medium">{contact.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {contact.role} - {contact.channel} - responds within {contact.responseTarget}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">Subject: {contact.defaultSubject}</p>
+                  </div>
+                  <Button onClick={() => setContactedInstructorId(contact.id)} variant="secondary">
+                    <MessageSquare size={16} aria-hidden="true" />Contact {contact.name}
+                  </Button>
+                </div>
+              ))}
+            </div>
+            {contactedInstructor ? (
+              <div className="mt-4 rounded-md border border-primary/40 bg-primary/5 p-3" role="status" aria-live="polite">
+                <p className="font-semibold">Message started for {contactedInstructor.name}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {course.title} context attached through {contactedInstructor.channel}. Subject: {contactedInstructor.defaultSubject}.
+                </p>
+              </div>
+            ) : null}
+            <div className="mt-4 grid gap-3 md:grid-cols-2">
+              {courseInstructorContactTraceEvidence.map((item) => (
+                <div className="rounded-md border border-border p-3" key={item.trace}>
+                  <p className="font-semibold">{item.capability}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+                </div>
+              ))}
+            </div>
+          </section>
         </Panel>
         <SupportDirectory compact />
       </section>
