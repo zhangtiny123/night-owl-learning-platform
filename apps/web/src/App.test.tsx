@@ -362,7 +362,7 @@ import {
   vendorToolUnavailableTraceEvidence,
   verifyCoursewarePlatformUpgrade
 } from "./data/learningContentGateway";
-import { appendCanonicalEvents, canonicalEventPiiMinimizationControls, canonicalEventRequiredFields, canonicalEventSecretControls, canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType } from "./events/canonicalEvents";
+import { appendCanonicalEvents, canonicalEventPiiMinimizationControls, canonicalEventRequiredFields, canonicalEventSchemaContract, canonicalEventSchemaVersion, canonicalEventSecretControls, canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType } from "./events/canonicalEvents";
 import { createNightOwlQueryClient } from "./queryClient";
 
 describe("App", () => {
@@ -7594,7 +7594,7 @@ describe("App", () => {
     const allEvents = [...auditEvents, ...platformEvents];
     expect(allEvents.every((event) => isCanonicalEventType(event.event))).toBe(true);
     expect(canonicalEvents.every((event) => isCanonicalEventType(event.event_type))).toBe(true);
-    expect(canonicalEvents.every((event) => event.schema_version === "1.0.0" && event.event_id.length > 0)).toBe(true);
+    expect(canonicalEvents.every((event) => event.schema_version === canonicalEventSchemaVersion && event.event_id.length > 0)).toBe(true);
     expect(canonicalEvents.every((event) => event.actor_id.length > 0)).toBe(true);
     expect(canonicalEvents.every((event) => event.subject_id.length > 0)).toBe(true);
     expect(canonicalEvents.every((event) => event.event_type.length > 0)).toBe(true);
@@ -7951,6 +7951,7 @@ describe("App", () => {
       "REQ-036:learning-support-actions",
       "REQ-224:audit-event-required-fields",
       "REQ-343:canonical-event-required-fields",
+      "REQ-347:event-schema-versioning",
       "REQ-344:append-only-events",
       "REQ-345:secret-free-events",
       "REQ-346:events-minimize-pii"
@@ -7960,6 +7961,11 @@ describe("App", () => {
     )).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-224:audit-event-required-fields")).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-343:canonical-event-required-fields")).toBe(true);
+    expect(academicActionAuditEvidence.some((item) =>
+      item.trace === canonicalEventSchemaContract.trace &&
+      item.evidence.includes(canonicalEventSchemaContract.schemaId) &&
+      item.evidence.includes(canonicalEventSchemaContract.version)
+    )).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-344:append-only-events")).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === canonicalEventSecretControls.trace)).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === canonicalEventPiiMinimizationControls.trace)).toBe(true);
@@ -7982,9 +7988,11 @@ describe("App", () => {
     expect(screen.getByText("Competency and degree-plan changes")).toBeInTheDocument();
     expect(screen.getByText("Learning and mentoring activity")).toBeInTheDocument();
     expect(screen.getByText("Canonical event required fields")).toBeInTheDocument();
+    expect(screen.getByText("Versioned canonical event schemas")).toBeInTheDocument();
     expect(screen.getByText("Append-only canonical events")).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason - REQ-036:assessment-actions/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version - REQ-343:canonical-event-required-fields/i)).toBeInTheDocument();
+    expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, schema_id, version_pattern, compatibility - REQ-347:event-schema-versioning/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, payload - REQ-344:append-only-events/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason, payload - REQ-345:secret-free-events/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason, payload - REQ-346:events-minimize-pii/i)).toBeInTheDocument();

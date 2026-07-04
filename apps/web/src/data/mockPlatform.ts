@@ -1,5 +1,6 @@
 import { openEdxLmsAdapter } from "./learningContentGateway";
 import {
+  canonicalEventSchemaContract,
   canonicalEventRequiredFields,
   canonicalEventToAuditLog,
   createCanonicalEvent,
@@ -8416,6 +8417,13 @@ export const academicActionAuditEvidence = [
     traceFields: canonicalEventRequiredFields,
     evidence: "REQ-343 canonical events require event ID, event type, actor ID, subject ID, timestamp, source service, correlation ID, and schema version on every event emitted by the shared factory and schema.",
     trace: "REQ-343:canonical-event-required-fields"
+  },
+  {
+    actionGroup: "Versioned canonical event schemas",
+    eventTypes: ["student.dashboard_viewed", "assessment.submitted", "integration.request_failed"],
+    traceFields: [...canonicalEventRequiredFields, "schema_id", "version_pattern", "compatibility"],
+    evidence: `REQ-347 canonical events use ${canonicalEventSchemaContract.schemaId} version ${canonicalEventSchemaContract.version} with semantic major.minor.patch schema versions and documented compatibility rules for future event migrations.`,
+    trace: canonicalEventSchemaContract.trace
   },
   {
     actionGroup: "Append-only canonical events",

@@ -104,6 +104,16 @@ export const canonicalEventTypeDomains: Record<CanonicalEventType, CanonicalEven
 export type CanonicalEventState = Readonly<Record<string, string | number | boolean | null>>;
 export type CanonicalEventPayload = Readonly<Record<string, string | number | boolean>>;
 
+export const canonicalEventSchemaVersion = "1.0.0" as const;
+
+export const canonicalEventSchemaContract = Object.freeze({
+  schemaId: "https://night-owl.example/schemas/canonical-event.schema.json",
+  version: canonicalEventSchemaVersion,
+  versionPattern: "major.minor.patch",
+  compatibility: "Additive changes require a minor version; breaking field or semantic changes require a major version.",
+  trace: "REQ-347:event-schema-versioning"
+});
+
 export type CanonicalEvent = Readonly<{
   event_id: string;
   event_type: CanonicalEventType;
@@ -116,7 +126,7 @@ export type CanonicalEvent = Readonly<{
   previous_state: CanonicalEventState;
   new_state: CanonicalEventState;
   reason?: string;
-  schema_version: "1.0.0";
+  schema_version: typeof canonicalEventSchemaVersion;
   payload?: CanonicalEventPayload;
 }>;
 
@@ -311,7 +321,7 @@ export function createCanonicalEvent(input: {
     previous_state: freezeCanonicalEventState(input.previousState),
     new_state: freezeCanonicalEventState(input.newState),
     ...(input.reason ? { reason: input.reason } : {}),
-    schema_version: "1.0.0",
+    schema_version: canonicalEventSchemaVersion,
     ...(input.payload ? { payload: freezeCanonicalEventPayload(input.payload) } : {})
   });
 }

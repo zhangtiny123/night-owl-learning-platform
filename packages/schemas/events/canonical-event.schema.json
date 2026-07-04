@@ -2,6 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://night-owl.example/schemas/canonical-event.schema.json",
   "title": "CanonicalEvent",
+  "x-schema-version": "1.0.0",
+  "x-requirement-trace": "REQ-347:event-schema-versioning",
   "type": "object",
   "required": [
     "event_id",
@@ -93,7 +95,7 @@
         ]
       }
     },
-    "schema_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "schema_version": { "type": "string", "const": "1.0.0", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
     "payload": { "type": "object", "additionalProperties": true }
   },
   "patternProperties": {
