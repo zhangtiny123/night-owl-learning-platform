@@ -7,11 +7,13 @@ from datetime import datetime, timedelta
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from . import views
+from .encryption import decrypt_text, encrypt_text, is_encrypted_value
 from .models import (
     Assessment,
     AssessmentAttempt,
@@ -93,6 +95,77 @@ class TransportSecurityTests(TestCase):
         )
         self.assertEqual(settings.SESSION_COOKIE_SECURE, True)
         self.assertEqual(settings.CSRF_COOKIE_SECURE, True)
+
+
+class DataAtRestEncryptionTests(TestCase):
+    def test_sensitive_text_and_json_columns_are_encrypted_for_req_364(self):
+        audit_event = AuditEvent.objects.create(
+            actor_id="mentor-42",
+            subject_id="student-100",
+            action="student.support_note_added",
+            source_system="night-owl-api",
+            correlation_id="req-364-audit-event",
+            previous_state={"support_note": "student requested schedule help"},
+            new_state={"support_note": "student shared private schedule details"},
+            reason="Private student support note must be protected at rest.",
+        )
+
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "select previous_state, new_state, reason from api_auditevent where id = %s",
+                [audit_event.pk],
+            )
+            raw_previous_state, raw_new_state, raw_reason = cursor.fetchone()
+
+        self.assertTrue(is_encrypted_value(raw_previous_state))
+        self.assertTrue(is_encrypted_value(raw_new_state))
+        self.assertTrue(is_encrypted_value(raw_reason))
+        self.assertNotIn("private schedule details", raw_new_state)
+        self.assertNotIn("Private student support note", raw_reason)
+
+        persisted_event = AuditEvent.objects.get(pk=audit_event.pk)
+        self.assertEqual(
+            persisted_event.new_state,
+            {"support_note": "student shared private schedule details"},
+        )
+        self.assertEqual(
+            persisted_event.reason,
+            "Private student support note must be protected at rest.",
+        )
+
+    def test_learning_event_payload_is_encrypted_for_req_364(self):
+        event = LearningEvent.objects.create(
+            event_id=uuid.uuid4(),
+            event_type="assessment.submitted",
+            actor_id="student-100",
+            subject_id="attempt-55",
+            occurred_at=timezone.now(),
+            source_service="night-owl-api",
+            correlation_id="req-364-learning-event",
+            payload={
+                "artifact_refs": ["s3://private-bucket/submission.docx"],
+                "trace": "REQ-364:encrypted-data-at-rest",
+            },
+        )
+
+        with connection.cursor() as cursor:
+            cursor.execute("select payload from api_learningevent where id = %s", [event.pk])
+            (raw_payload,) = cursor.fetchone()
+
+        self.assertTrue(is_encrypted_value(raw_payload))
+        self.assertNotIn("private-bucket", raw_payload)
+        self.assertEqual(
+            LearningEvent.objects.get(pk=event.pk).payload["artifact_refs"],
+            ["s3://private-bucket/submission.docx"],
+        )
+
+    def test_encrypted_values_reject_tampering_for_req_364(self):
+        encrypted_value = encrypt_text("student-private-value")
+        replacement = "A" if encrypted_value[-1] != "A" else "B"
+        tampered_value = f"{encrypted_value[:-1]}{replacement}"
+
+        with self.assertRaisesMessage(ValueError, "authentication failed"):
+            decrypt_text(tampered_value)
 
 
 class ConsistentErrorResponseShapeTests(TestCase):

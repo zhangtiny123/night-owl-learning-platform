@@ -7,6 +7,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
+from .fields import EncryptedJSONField, EncryptedTextField
+
 
 class TimestampedModel(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
@@ -176,9 +178,9 @@ class DegreePlanHistoryEntry(models.Model):
     action = models.CharField(max_length=120)
     source_system = models.CharField(max_length=80)
     correlation_id = models.CharField(max_length=120)
-    previous_state = models.JSONField(default=dict, blank=True)
-    new_state = models.JSONField(default=dict, blank=True)
-    reason = models.CharField(max_length=240)
+    previous_state = EncryptedJSONField(default=dict, blank=True)
+    new_state = EncryptedJSONField(default=dict, blank=True)
+    reason = EncryptedTextField()
     recorded_at = models.DateTimeField(default=timezone.now)
     trace = models.CharField(max_length=80, default="REQ-297:service-plan-history")
 
@@ -252,8 +254,8 @@ class MentorInteraction(TimestampedModel):
     interaction_type = models.CharField(max_length=80)
     channel = models.CharField(max_length=80)
     occurred_at = models.DateTimeField(default=timezone.now)
-    body = models.TextField()
-    student_summary = models.TextField(blank=True)
+    body = EncryptedTextField()
+    student_summary = EncryptedTextField(blank=True)
     visibility = models.CharField(
         max_length=40,
         choices=MentorInteractionVisibility.choices,
@@ -276,7 +278,7 @@ class MentorInteraction(TimestampedModel):
         choices=MentorInteractionDeliveryStatus.choices,
         default=MentorInteractionDeliveryStatus.RECORDED,
     )
-    delivery_failure_reason = models.CharField(max_length=240, blank=True)
+    delivery_failure_reason = EncryptedTextField(blank=True)
     source_system = models.CharField(max_length=80, default="night-owl-api")
     correlation_id = models.CharField(max_length=120, unique=True)
     trace = models.CharField(max_length=80, default="REQ-312:mentor-interaction-storage")
@@ -500,8 +502,8 @@ class AssessmentAttemptHistoryEntry(models.Model):
     source_system = models.CharField(max_length=80)
     correlation_id = models.CharField(max_length=120)
     attempt_number = models.PositiveIntegerField()
-    previous_state = models.JSONField(default=dict, blank=True)
-    new_state = models.JSONField(default=dict, blank=True)
+    previous_state = EncryptedJSONField(default=dict, blank=True)
+    new_state = EncryptedJSONField(default=dict, blank=True)
     result_source = models.CharField(max_length=120, blank=True)
     raw_result_ref = models.CharField(max_length=160, blank=True)
     result_status = models.CharField(max_length=40, blank=True)
@@ -564,11 +566,11 @@ class CoachingReport(TimestampedModel):
     )
     student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name="coaching_reports")
     result_state = models.CharField(max_length=40, choices=AssessmentAttemptState.choices)
-    summary = models.TextField()
-    strengths = models.JSONField(default=list, blank=True)
-    improvement_areas = models.JSONField(default=list, blank=True)
-    next_steps = models.JSONField(default=list, blank=True)
-    recommendations = models.JSONField(default=list, blank=True)
+    summary = EncryptedTextField()
+    strengths = EncryptedJSONField(default=list, blank=True)
+    improvement_areas = EncryptedJSONField(default=list, blank=True)
+    next_steps = EncryptedJSONField(default=list, blank=True)
+    recommendations = EncryptedJSONField(default=list, blank=True)
     generated_at = models.DateTimeField(default=timezone.now)
     source_system = models.CharField(max_length=80)
     source_ref = models.CharField(max_length=160)
@@ -585,7 +587,7 @@ class Evidence(TimestampedModel):
     authenticity_method = models.CharField(max_length=40, blank=True)
     authenticity_source = models.CharField(max_length=160, blank=True)
     authenticity_verified_at = models.DateTimeField(null=True, blank=True)
-    authenticity_details = models.JSONField(default=dict, blank=True)
+    authenticity_details = EncryptedJSONField(default=dict, blank=True)
 
 
 class SubmissionVersion(TimestampedModel):
@@ -606,7 +608,7 @@ class SubmissionVersion(TimestampedModel):
     submitted_by = models.CharField(max_length=120)
     source_system = models.CharField(max_length=80)
     correlation_id = models.CharField(max_length=120)
-    artifact_refs = models.JSONField(default=list, blank=True)
+    artifact_refs = EncryptedJSONField(default=list, blank=True)
     result_ref = models.CharField(max_length=160, blank=True)
     result_state = models.CharField(max_length=40, blank=True)
     trace = models.CharField(max_length=80, default="REQ-117:submission-version-history")
@@ -673,8 +675,8 @@ class SubmissionIntegrityConcern(TimestampedModel):
     status = models.CharField(max_length=40, default="flagged")
     flagged_by = models.CharField(max_length=120)
     flagged_at = models.DateTimeField(default=timezone.now)
-    reason = models.CharField(max_length=240)
-    required_action = models.CharField(max_length=240)
+    reason = EncryptedTextField()
+    required_action = EncryptedTextField()
     trace = models.CharField(max_length=80, default="REQ-153:submission-integrity-concern")
 
     class Meta:
@@ -738,8 +740,8 @@ class MasteryEvidenceTrailEntry(models.Model):
     actor_id = models.CharField(max_length=120)
     source_system = models.CharField(max_length=80)
     correlation_id = models.CharField(max_length=120)
-    artifact_refs = models.JSONField(default=list, blank=True)
-    rubric_snapshot = models.JSONField(default=dict, blank=True)
+    artifact_refs = EncryptedJSONField(default=list, blank=True)
+    rubric_snapshot = EncryptedJSONField(default=dict, blank=True)
     evidence_hash = models.CharField(max_length=64, unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -828,7 +830,7 @@ class LearningEvent(models.Model):
     source_service = models.CharField(max_length=80)
     correlation_id = models.CharField(max_length=120)
     schema_version = models.CharField(max_length=20, default="1.0.0")
-    payload = models.JSONField(default=dict, blank=True)
+    payload = EncryptedJSONField(default=dict, blank=True)
 
     def save(self, *args, **kwargs):
         if self.pk:
@@ -856,9 +858,9 @@ class AuditEvent(models.Model):
     occurred_at = models.DateTimeField(auto_now_add=True)
     source_system = models.CharField(max_length=80)
     correlation_id = models.CharField(max_length=120)
-    previous_state = models.JSONField(default=dict, blank=True)
-    new_state = models.JSONField(default=dict, blank=True)
-    reason = models.CharField(max_length=240, blank=True)
+    previous_state = EncryptedJSONField(default=dict, blank=True)
+    new_state = EncryptedJSONField(default=dict, blank=True)
+    reason = EncryptedTextField(blank=True)
 
     def save(self, *args, **kwargs):
         if self.pk:

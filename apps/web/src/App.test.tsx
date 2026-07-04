@@ -166,6 +166,7 @@ import {
   integrationHealth,
   integrationRequirementTraceEvidence,
   integrationHealthTraceEvidence,
+  encryptedDataAtRestTraceEvidence,
   encryptedTransportTraceEvidence,
   instructorAssignedStudents,
   instructorAssignedStudentsTraceEvidence,
@@ -8021,6 +8022,26 @@ describe("App", () => {
     expect(transportEvidence.getByText("REQ-363:secure-client-endpoints")).toBeInTheDocument();
     expect(transportEvidence.getByText("REQ-363:target-validation")).toBeInTheDocument();
     expect(transportEvidence.getByText(/redirects plaintext HTTP to HTTPS/i)).toBeInTheDocument();
+  });
+
+  it("traces encrypted data at rest controls for REQ-364", async () => {
+    expect(encryptedDataAtRestTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-364:encrypted-data-at-rest",
+      "REQ-364:authenticated-field-encryption",
+      "REQ-364:target-validation"
+    ]);
+    expect(encryptedDataAtRestTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(encryptedDataAtRestTraceEvidence.map((item) => item.evidence).join(" ")).toMatch(/raw SQLite rows do not expose sensitive text or JSON payloads/i);
+    expect(encryptedDataAtRestTraceEvidence.map((item) => item.evidence).join(" ")).toMatch(/tamper detection/i);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    const atRestEvidence = within(await screen.findByRole("region", { name: /REQ-364 encrypted data at rest trace evidence/i }));
+    expect(atRestEvidence.getByText("REQ-364:encrypted-data-at-rest")).toBeInTheDocument();
+    expect(atRestEvidence.getByText("REQ-364:authenticated-field-encryption")).toBeInTheDocument();
+    expect(atRestEvidence.getByText("REQ-364:target-validation")).toBeInTheDocument();
+    expect(atRestEvidence.getByText(/Sensitive persisted workflow records are encrypted before database writes/i)).toBeInTheDocument();
   });
 
   it("propagates workflow correlation IDs for distributed tracing in REQ-340", async () => {

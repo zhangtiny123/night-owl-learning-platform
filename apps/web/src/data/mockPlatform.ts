@@ -8367,6 +8367,24 @@ export const encryptedTransportTraceEvidence = [
   }
 ];
 
+export const encryptedDataAtRestTraceEvidence = [
+  {
+    capability: "Encrypted sensitive persistence fields",
+    evidence: "The API persists mentor notes, audit state, learning-event payloads, coaching reports, submission artifacts, evidence details, and immutable history payloads through encrypted Django model fields before database writes.",
+    trace: "REQ-364:encrypted-data-at-rest"
+  },
+  {
+    capability: "Authenticated ciphertext storage",
+    evidence: "Encrypted values are stored with a versioned ciphertext prefix and HMAC authentication so raw SQLite rows do not expose sensitive text or JSON payloads and tampering is rejected before application use.",
+    trace: "REQ-364:authenticated-field-encryption"
+  },
+  {
+    capability: "At-rest target validation",
+    evidence: "Target validation reads raw database columns to confirm ciphertext storage, verifies decrypted model access remains backward compatible, and checks tamper detection for encrypted values.",
+    trace: "REQ-364:target-validation"
+  }
+];
+
 export const platformReliabilityEvidence = {
   baseline: "Tightly coupled LMS-only architecture",
   reliability: "Adapter fallbacks, degraded-state reporting, queue metrics, and failure telemetry isolate vendor outages.",
