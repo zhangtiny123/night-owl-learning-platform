@@ -210,6 +210,7 @@ import {
   accelerationRequestActionTraceEvidence,
   selfEnrollmentPolicyTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
+  studentFeedbackTraceEvidence,
   studentConfirmationNotifications,
   studentConfirmationNotificationTraceEvidence,
   studentCompetencyMappingTraceEvidence,
@@ -4624,6 +4625,11 @@ describe("App", () => {
       "REQ-085:assessment-issue-resolution"
     ]);
     expect(assessmentCenterTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(studentFeedbackTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-271:student-feedback",
+      "REQ-271:feedback-next-action"
+    ]);
+    expect(studentFeedbackTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentListTraceEvidence.map((item) => item.trace)).toEqual(["REQ-265:assessment-list"]);
     expect(assessmentListTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentTypeCatalog.map((item) => item.type)).toEqual([
@@ -5194,6 +5200,14 @@ describe("App", () => {
     expect(center.getByText("REQ-085:assessment-readiness-queue")).toBeInTheDocument();
     expect(center.getByText("REQ-085:submission-feedback-tracking")).toBeInTheDocument();
     expect(center.getByText("REQ-085:assessment-issue-resolution")).toBeInTheDocument();
+    const studentFeedback = within(center.getByRole("region", { name: /REQ-271 student feedback/i }));
+    expect(studentFeedback.getByText("Student feedback")).toBeInTheDocument();
+    expect(studentFeedback.getByText("Needs acknowledgement")).toBeInTheDocument();
+    expect(studentFeedback.getByText(/Evaluator feedback is ready with strengths/i)).toBeInTheDocument();
+    expect(studentFeedback.getByText(/Evaluator review - Student portal/i)).toBeInTheDocument();
+    expect(studentFeedback.getByText(/Acknowledge the evaluator feedback, revise the tradeoff analysis/i)).toBeInTheDocument();
+    expect(center.getAllByText("REQ-271:student-feedback").length).toBeGreaterThan(0);
+    expect(center.getByText("REQ-271:feedback-next-action")).toBeInTheDocument();
     expect(center.getByText("REQ-087:assessment-type-catalog")).toBeInTheDocument();
     expect(center.getByText("REQ-091:assessment-result-states")).toBeInTheDocument();
     expect(center.getAllByText("REQ-269:result-status").length).toBeGreaterThan(0);

@@ -290,6 +290,7 @@ import {
   staffAuthorizationScopes,
   student,
   studentConfirmationNotificationTraceEvidence,
+  studentFeedbackTraceEvidence,
   studentNotificationDeliveries,
   studentNotificationDeliveryTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
@@ -11725,6 +11726,7 @@ function AssessmentCenter({
             ...performanceAssessmentWorkflowTraceEvidence,
             ...assessmentAccessibilityTraceEvidence,
             ...assessmentResultDeliveryTraceEvidence,
+            ...studentFeedbackTraceEvidence,
             ...revisionResubmissionTraceEvidence,
             ...submissionVersionTraceEvidence,
             ...assessmentPolicyRequestTraceEvidence,
@@ -12281,6 +12283,36 @@ function StudentSubmissionCard({
             Required actions: {submission.revisionResubmission.requiredActions.join("; ")}
           </p>
           <Badge className="mt-3" tone="info">{submission.revisionResubmission.trace}</Badge>
+        </section>
+      ) : null}
+      {submission.studentFeedback ? (
+        <section className="mt-3 rounded-md bg-muted p-3" aria-label="REQ-271 student feedback">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <p className="font-semibold">Student feedback</p>
+              <p className="mt-1 text-sm text-muted-foreground">{submission.studentFeedback.studentSummary}</p>
+            </div>
+            <Badge tone={submission.studentFeedback.acknowledgementStatus === "Acknowledged" ? "success" : "warning"}>
+              {submission.studentFeedback.acknowledgementStatus}
+            </Badge>
+          </div>
+          <dl className="mt-3 grid gap-2 text-sm md:grid-cols-2">
+            <div>
+              <dt className="font-semibold">Source and channel</dt>
+              <dd className="text-muted-foreground">
+                {submission.studentFeedback.feedbackSource} - {submission.studentFeedback.deliveryChannel}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold">Available</dt>
+              <dd className="text-muted-foreground">{submission.studentFeedback.availableAt}</dd>
+            </div>
+            <div className="md:col-span-2">
+              <dt className="font-semibold">Next action</dt>
+              <dd className="text-muted-foreground">{submission.studentFeedback.nextAction}</dd>
+            </div>
+          </dl>
+          <Badge className="mt-3" tone="info">{submission.studentFeedback.trace}</Badge>
         </section>
       ) : null}
       <div className="mt-3 grid gap-2">

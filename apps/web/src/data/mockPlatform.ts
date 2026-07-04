@@ -394,6 +394,16 @@ export type EvaluatorFeedback = {
   trace: "REQ-152:evaluator-feedback";
 };
 
+export type StudentFeedbackSummary = {
+  acknowledgementStatus: "Needs acknowledgement" | "Acknowledged";
+  availableAt: string;
+  deliveryChannel: "Student portal";
+  feedbackSource: "Evaluator review";
+  nextAction: string;
+  studentSummary: string;
+  trace: "REQ-271:student-feedback";
+};
+
 export type SubmissionIntegrityConcern = {
   id: string;
   category: "Authorship concern" | "Artifact mismatch" | "Proctoring anomaly" | "Policy exception";
@@ -474,6 +484,7 @@ export type AssessmentSubmission = {
   rubricCriteria: RubricCriterion[];
   rubricAnalyticsResults: RubricAnalyticsResult[];
   evaluatorFeedback?: EvaluatorFeedback;
+  studentFeedback?: StudentFeedbackSummary;
   integrityConcerns: SubmissionIntegrityConcern[];
   requiredReview?: RequiredAssessmentReview;
   coachingReport?: {
@@ -3463,6 +3474,19 @@ export const assessmentCenterTraceEvidence = [
     capability: "Assessment issue resolution",
     evidence: "Assessment Center separates assessment issues and revision needs so students can identify and resolve blocked assessment work.",
     trace: "REQ-085:assessment-issue-resolution"
+  }
+];
+
+export const studentFeedbackTraceEvidence = [
+  {
+    capability: "Student feedback availability",
+    evidence: "Assessment Center shows when evaluator feedback is available to the student with source, channel, and acknowledgement status.",
+    trace: "REQ-271:student-feedback"
+  },
+  {
+    capability: "Feedback next action",
+    evidence: "Student-facing feedback includes a concrete next action connected to revision or assessment closure.",
+    trace: "REQ-271:feedback-next-action"
   }
 ];
 
@@ -7466,6 +7490,15 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
       updatedBy: "Priya Shah",
       updatedAt: "2026-07-02 11:20 AM ET",
       trace: "REQ-152:evaluator-feedback"
+    },
+    studentFeedback: {
+      acknowledgementStatus: "Needs acknowledgement",
+      availableAt: "2026-07-02 11:20 AM ET",
+      deliveryChannel: "Student portal",
+      feedbackSource: "Evaluator review",
+      nextAction: "Acknowledge the evaluator feedback, revise the tradeoff analysis, and resubmit the artifact package.",
+      studentSummary: "Evaluator feedback is ready with strengths, improvement areas, competency impact, and revision guidance.",
+      trace: "REQ-271:student-feedback"
     },
     integrityConcerns: [],
     requiredReview: {
