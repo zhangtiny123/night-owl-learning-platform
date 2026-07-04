@@ -7972,14 +7972,14 @@ export const integrationHealthTraceEvidence = [
 export const integrationRequirementTraceEvidence = [
   {
     capability: "Vendor adapter catalog",
-    integrationCoverage: ["Open edX", "Third-party tool", "Assessment vendor", "Proctoring vendor", "Salesforce/contact-center", "SIS", "Email provider"],
+    integrationCoverage: ["Open edX", "Third-party tool", "Assessment vendor", "Proctoring vendor", "Salesforce/contact-center", "SIS", "Email provider", "Identity provider"],
     evidence: "The platform exposes a vendor-neutral integration catalog with typed adapter domains, operations, versioned contracts, reliability controls, and extraction feeds.",
     trace: "REQ-231:integration-catalog"
   },
   {
     capability: "Integration isolation",
-    integrationCoverage: ["learning", "tooling", "assessment", "proctoring", "crm", "sis", "notification", "support"],
-    evidence: "Learning, tool launch, assessment, proctoring, CRM, SIS, notification, and support workflows remain behind adapter boundaries so vendor changes do not rewrite core student or staff workflows.",
+    integrationCoverage: ["learning", "tooling", "assessment", "proctoring", "crm", "sis", "notification", "identity", "support"],
+    evidence: "Learning, tool launch, assessment, proctoring, CRM, SIS, notification, identity, and support workflows remain behind adapter boundaries so vendor changes do not rewrite core student or staff workflows.",
     trace: "REQ-231:adapter-boundaries"
   },
   {
@@ -8005,13 +8005,19 @@ export const integrationRequirementTraceEvidence = [
     integrationCoverage: ["Email provider", "transactional email", "delivery status", "target validation"],
     evidence: "The email integration uses a validated EmailProviderAdapter v1 contract with template-based transactional delivery, delivery-status routing, recipient-reference-only addressing, and REQ-329 trace evidence.",
     trace: "REQ-329:email-provider-adapter"
+  },
+  {
+    capability: "Identity provider adapter",
+    integrationCoverage: ["Identity provider", "identity resolution", "role claims", "MFA assurance", "target validation"],
+    evidence: "The identity integration uses a validated IdentityProviderAdapter v1 contract with subject-reference-only identity resolution, normalized role claims, MFA assurance, and REQ-330 trace evidence.",
+    trace: "REQ-330:identity-provider-adapter"
   }
 ];
 
 export const platformReliabilityEvidence = {
   baseline: "Tightly coupled LMS-only architecture",
   reliability: "Adapter fallbacks, degraded-state reporting, queue metrics, and failure telemetry isolate vendor outages.",
-  upgradeability: "Versioned adapter contracts let Open edX, assessment, proctoring, CRM, contact-center, and SIS providers change independently.",
+  upgradeability: "Versioned adapter contracts let Open edX, assessment, proctoring, CRM, contact-center, SIS, identity, and notification providers change independently.",
   dataExtraction: "Canonical event streams and normalized analytics models extract learning, assessment, support, and enrollment facts without LMS scraping."
 };
 

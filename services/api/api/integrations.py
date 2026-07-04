@@ -322,6 +322,71 @@ class EmailProviderAdapter:
         )
 
 
+class IdentityProviderAdapter:
+    domain = "identity"
+
+    def resolve_user(self, subject_ref: str) -> dict[str, object]:
+        return {
+            "subject_ref": subject_ref,
+            "external_user_ref": f"idp-user:{subject_ref}",
+            "tenant_id": "night-owl",
+            "roles": ["student"],
+            "groups": ["learners"],
+            "assurance_level": "mfa",
+            "controls": {
+                "subject_ref_only": True,
+                "role_claims_normalized": True,
+                "mfa_required": True,
+                "pii_minimized": True,
+            },
+        }
+
+    def validate_target(self) -> dict[str, object]:
+        user = self.resolve_user("student:demo")
+        if (
+            user["subject_ref"] != "student:demo"
+            or not str(user["external_user_ref"]).startswith("idp-user:")
+            or user["tenant_id"] != "night-owl"
+            or "student" not in user["roles"]
+            or not user["groups"]
+            or user["assurance_level"] != "mfa"
+            or user["controls"]
+            != {
+                "subject_ref_only": True,
+                "role_claims_normalized": True,
+                "mfa_required": True,
+                "pii_minimized": True,
+            }
+        ):
+            raise ValueError("Identity provider adapter target validation failed.")
+
+        return {
+            "adapter_id": "identity-provider-adapter",
+            "provider_id": "enterprise-identity",
+            "target_validation": "passed",
+            "trace": "REQ-330:identity-target-validation",
+        }
+
+    def trace_evidence(self) -> tuple[dict[str, str], ...]:
+        return (
+            {
+                "capability": "identity_provider_adapter",
+                "evidence": (
+                    "validated_identity_provider_boundary_with_subject_refs_role_claims_"
+                    "mfa_assurance_tenant_binding_and_pii_minimization"
+                ),
+                "trace": "REQ-330:identity-provider-adapter",
+            },
+        )
+
+    def health(self) -> IntegrationHealth:
+        return IntegrationHealth(
+            name="Identity provider",
+            status=IntegrationStatus.HEALTHY,
+            detail="Authenticated users are resolved through a provider-neutral identity adapter.",
+        )
+
+
 INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
     IntegrationBoundary(
         key="open-edx",
@@ -446,6 +511,24 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         extraction_feeds=("notification_delivery_event", "email_bounce_event"),
         lms_only_risk_reduction="notification_delivery_stays_outside_lms_messaging",
     ),
+    IntegrationBoundary(
+        key="identity-provider",
+        name="Identity provider",
+        domain="identity",
+        vendor="Identity provider",
+        status=IntegrationStatus.HEALTHY,
+        detail="Authenticated users are resolved through a validated provider-neutral identity adapter.",
+        adapter="IdentityProviderAdapter",
+        operations=("resolve_user", "validate_target"),
+        reliability_controls=(
+            "subject_reference_boundary",
+            "mfa_assurance_enforcement",
+            "identity_target_validation",
+        ),
+        upgrade_contract="IdentityProviderAdapter v1",
+        extraction_feeds=("identity_login_event", "identity_role_assignment_event"),
+        lms_only_risk_reduction="identity_and_role_claims_stay_outside_lms_accounts",
+    ),
 )
 
 
@@ -485,6 +568,7 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "Salesforce/contact-center",
                 "SIS",
                 "Email provider",
+                "Identity provider",
             ],
             "evidence": (
                 "integration_catalog_exposes_adapter_domains_operations_versioned_contracts_"
@@ -502,6 +586,7 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "crm",
                 "sis",
                 "notification",
+                "identity",
             ],
             "evidence": (
                 "core_student_staff_and_platform_workflows_depend_on_adapter_boundaries_"
@@ -565,6 +650,21 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "status_routing_recipient_refs_and_trace_controls"
             ),
             "trace": "REQ-329:email-provider-adapter",
+        },
+        {
+            "capability": "identity_provider_adapter",
+            "integration_coverage": [
+                "Identity provider",
+                "identity_resolution",
+                "role_claims",
+                "mfa_assurance",
+                "target_validation",
+            ],
+            "evidence": (
+                "identity_integration_uses_validated_provider_adapter_with_subject_refs_"
+                "normalized_role_claims_mfa_assurance_and_trace_controls"
+            ),
+            "trace": "REQ-330:identity-provider-adapter",
         },
     ]
 

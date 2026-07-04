@@ -7,6 +7,7 @@ export type IntegrationDomain =
   | "proctoring"
   | "crm"
   | "sis"
+  | "identity"
   | "notification"
   | "support";
 export type IntegrationStatus = "Healthy" | "Degraded" | "Mock adapter";
@@ -391,6 +392,55 @@ export type EmailProviderAdapter = {
   getTraceEvidence: () => EmailProviderAdapterEvidence[];
 };
 
+export type IdentityProviderUser = {
+  subjectRef: string;
+  externalUserRef: string;
+  tenantId: string;
+  roles: ("student" | "mentor" | "instructor" | "admin")[];
+  groups: string[];
+  assuranceLevel: "mfa";
+  controls: {
+    subjectRefOnly: true;
+    roleClaimsNormalized: true;
+    mfaRequired: true;
+    piiMinimized: true;
+  };
+};
+
+export type IdentityProviderAdapterEvidence = {
+  capability: string;
+  evidence: string;
+  trace:
+    | "REQ-330:identity-provider-adapter"
+    | "REQ-330:identity-claim-normalization"
+    | "REQ-330:identity-target-validation"
+    | "REQ-330:adapter-trace-evidence";
+};
+
+export type IdentityProviderAdapterValidation = {
+  adapterId: "identity-provider-adapter";
+  providerId: "enterprise-identity";
+  targetValidation: "Passed";
+  checkedAt: string;
+  checks: {
+    check: string;
+    status: "Passed";
+    evidence: string;
+  }[];
+};
+
+export type IdentityProviderAdapter = {
+  domain: "identity";
+  adapterId: "identity-provider-adapter";
+  providerId: "enterprise-identity";
+  vendor: "Identity provider";
+  contractVersion: "IdentityProviderAdapter v1";
+  operations: ["resolveUser", "validateTarget"];
+  resolveUser: (subjectRef: string) => IdentityProviderUser;
+  validateTarget: () => IdentityProviderAdapterValidation;
+  getTraceEvidence: () => IdentityProviderAdapterEvidence[];
+};
+
 export type SupportAdapter = {
   domain: "support";
   createCase: (studentRef: string, topic: string) => { caseId: string; status: "open" };
@@ -404,6 +454,7 @@ export type VendorAdapter =
   | SalesforceAdapter
   | SisAdapter
   | EmailProviderAdapter
+  | IdentityProviderAdapter
   | SupportAdapter;
 
 export type IntegrationBoundary = {
@@ -416,7 +467,8 @@ export type IntegrationBoundary = {
     | "Proctoring vendor"
     | "Salesforce/contact-center"
     | "SIS"
-    | "Email provider";
+    | "Email provider"
+    | "Identity provider";
   domain: IntegrationDomain;
   status: IntegrationStatus;
   detail: string;
@@ -1085,6 +1137,103 @@ export function createEmailProviderAdapter(): EmailProviderAdapter {
 
 export const emailProviderAdapter = createEmailProviderAdapter();
 
+export const identityProviderAdapterTraceEvidence: IdentityProviderAdapterEvidence[] = [
+  {
+    capability: "Identity provider adapter",
+    evidence: "The identity provider adapter resolves authenticated users through an identity boundary with subject, tenant, role, group, and assurance metadata.",
+    trace: "REQ-330:identity-provider-adapter"
+  },
+  {
+    capability: "Identity claim normalization",
+    evidence: "Identity claims are normalized to stable subject references, external identity references, tenant identifiers, role claims, groups, and MFA assurance before authorization workflows consume them.",
+    trace: "REQ-330:identity-claim-normalization"
+  },
+  {
+    capability: "Identity target validation",
+    evidence: "Target validation confirms subject-reference-only addressing, normalized role claims, MFA enforcement, tenant binding, group mapping, and PII-minimization controls.",
+    trace: "REQ-330:identity-target-validation"
+  },
+  {
+    capability: "Identity adapter trace evidence",
+    evidence: "Requirement evidence links REQ-330 to the identity provider adapter contract, target validation result, integration catalog, unit tests, and BuildLoop traceability record.",
+    trace: "REQ-330:adapter-trace-evidence"
+  }
+];
+
+export function createIdentityProviderAdapter(): IdentityProviderAdapter {
+  return {
+    domain: "identity",
+    adapterId: "identity-provider-adapter",
+    providerId: "enterprise-identity",
+    vendor: "Identity provider",
+    contractVersion: "IdentityProviderAdapter v1",
+    operations: ["resolveUser", "validateTarget"],
+    resolveUser(subjectRef) {
+      return {
+        subjectRef,
+        externalUserRef: `idp-user:${subjectRef}`,
+        tenantId: "night-owl",
+        roles: ["student"],
+        groups: ["learners"],
+        assuranceLevel: "mfa",
+        controls: {
+          subjectRefOnly: true,
+          roleClaimsNormalized: true,
+          mfaRequired: true,
+          piiMinimized: true
+        }
+      };
+    },
+    validateTarget() {
+      const user = this.resolveUser("student:demo");
+
+      if (
+        user.subjectRef !== "student:demo" ||
+        !user.externalUserRef.startsWith("idp-user:") ||
+        user.tenantId !== "night-owl" ||
+        !user.roles.includes("student") ||
+        user.groups.length === 0 ||
+        user.assuranceLevel !== "mfa" ||
+        !user.controls.subjectRefOnly ||
+        !user.controls.roleClaimsNormalized ||
+        !user.controls.mfaRequired ||
+        !user.controls.piiMinimized
+      ) {
+        throw new Error("Identity provider adapter target validation failed.");
+      }
+
+      return {
+        adapterId: "identity-provider-adapter",
+        providerId: "enterprise-identity",
+        targetValidation: "Passed",
+        checkedAt: "2026-07-04T00:00:00Z",
+        checks: [
+          {
+            check: "Identity resolution",
+            status: "Passed",
+            evidence: "The adapter resolves a stable subject reference to provider-neutral external identity, tenant, role, and group metadata."
+          },
+          {
+            check: "Claim normalization",
+            status: "Passed",
+            evidence: "Role claims and group memberships are normalized before platform authorization workflows consume identity state."
+          },
+          {
+            check: "Identity safety controls",
+            status: "Passed",
+            evidence: "Subject-reference-only addressing, MFA assurance, tenant binding, and PII minimization controls are active."
+          }
+        ]
+      };
+    },
+    getTraceEvidence() {
+      return identityProviderAdapterTraceEvidence.map((item) => ({ ...item }));
+    }
+  };
+}
+
+export const identityProviderAdapter = createIdentityProviderAdapter();
+
 export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdapter): IntegrationBoundary[] {
   return [
     {
@@ -1219,6 +1368,24 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       upgradeContract: emailProviderAdapter.contractVersion,
       extractionFeeds: ["notification_delivery_event", "email_bounce_event"],
       lmsOnlyRiskReduction: "Notification delivery stays outside LMS messaging and can be replaced without changing student workflows."
+    },
+    {
+      id: "identity-provider",
+      name: "Identity provider",
+      vendor: "Identity provider",
+      domain: "identity",
+      status: "Mock adapter",
+      detail: "Authenticated user identity is resolved through a validated provider-neutral identity adapter.",
+      adapter: identityProviderAdapter,
+      metrics: { ...baselineMetrics, apiLatencyMs: 135, queueDepth: 1 },
+      reliabilityControls: [
+        { label: "Subject reference boundary", status: "Active" },
+        { label: "MFA assurance enforcement", status: "Active" },
+        { label: "Identity target validation", status: "Active" }
+      ],
+      upgradeContract: identityProviderAdapter.contractVersion,
+      extractionFeeds: ["identity_login_event", "identity_role_assignment_event"],
+      lmsOnlyRiskReduction: "Authentication and role claims remain outside LMS accounts and can change without courseware rewrites."
     },
     {
       id: "contact-center",

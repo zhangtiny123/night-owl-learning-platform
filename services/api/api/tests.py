@@ -1040,6 +1040,8 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "proctoring_vendor_adapter",
                 "salesforce_contact_center_adapter",
                 "sis_adapter",
+                "email_provider_adapter",
+                "identity_provider_adapter",
             ],
         )
 
@@ -1059,6 +1061,8 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "Proctoring vendor",
                 "Salesforce/contact-center",
                 "SIS",
+                "Email provider",
+                "Identity provider",
             ],
         )
         self.assertEqual(
@@ -1072,6 +1076,8 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "create_interaction",
                 "create_contact_center_case",
                 "enrollment",
+                "send_transactional_email",
+                "resolve_user",
                 "validate_target",
             },
         )
@@ -1085,7 +1091,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("adapter_fallbacks", evidence["reliability"])
         self.assertIn("versioned_adapter_contracts", evidence["upgradeability"])
         self.assertIn("without_lms_scraping", evidence["data_extraction"])
-        self.assertEqual(evidence["adapter_contracts"], 7)
+        self.assertEqual(evidence["adapter_contracts"], 8)
         self.assertIn("course_resource_day", evidence["extraction_feeds"])
         self.assertIn("assessment_attempt", evidence["extraction_feeds"])
         self.assertIn("cached_course_outline_fallback", evidence["reliability_controls"])
@@ -1110,6 +1116,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-327:student-information-system-adapter",
                 "REQ-328:salesforce-contact-center-adapter",
                 "REQ-329:email-provider-adapter",
+                "REQ-330:identity-provider-adapter",
             ],
         )
         self.assertTrue(all(item["capability"] for item in trace_evidence))
@@ -1120,6 +1127,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("SIS", trace_evidence[3]["integration_coverage"])
         self.assertIn("Salesforce/contact-center", trace_evidence[4]["integration_coverage"])
         self.assertIn("Email provider", trace_evidence[5]["integration_coverage"])
+        self.assertIn("Identity provider", trace_evidence[6]["integration_coverage"])
 
     def test_admin_integration_catalog_exposes_wgu_open_edx_public_discussion_evidence(self):
         response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})

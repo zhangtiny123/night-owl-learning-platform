@@ -2230,6 +2230,7 @@ STAFF_WORKBENCHES = {
                     "salesforce_contact_center_adapter",
                     "sis_adapter",
                     "email_provider_adapter",
+                    "identity_provider_adapter",
                 ],
                 "escalation_path": "platform_architecture_review",
             },

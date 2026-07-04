@@ -302,6 +302,8 @@ import {
   assessmentAdapterTraceEvidence,
   emailProviderAdapter,
   emailProviderAdapterTraceEvidence,
+  identityProviderAdapter,
+  identityProviderAdapterTraceEvidence,
   ltiToolAdapter,
   ltiToolAdapterTraceEvidence,
   proctoringAdapter,
@@ -312,6 +314,7 @@ import {
   sisAdapterTraceEvidence,
   type AssessmentAdapter,
   type EmailProviderAdapter,
+  type IdentityProviderAdapter,
   type LtiToolAdapter,
   type ProctoringAdapter,
   type SalesforceAdapter,
@@ -2453,6 +2456,59 @@ describe("App", () => {
     );
     expect(emailIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
       expect.arrayContaining(["Email target validation"])
+    );
+  });
+
+  it("implements the identity provider adapter for REQ-330", () => {
+    expect(identityProviderAdapterTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-330:identity-provider-adapter",
+      "REQ-330:identity-claim-normalization",
+      "REQ-330:identity-target-validation",
+      "REQ-330:adapter-trace-evidence"
+    ]);
+    expect(identityProviderAdapter.getTraceEvidence()).toEqual(identityProviderAdapterTraceEvidence);
+    expect(identityProviderAdapter).toEqual(
+      expect.objectContaining({
+        adapterId: "identity-provider-adapter",
+        providerId: "enterprise-identity",
+        vendor: "Identity provider",
+        domain: "identity",
+        contractVersion: "IdentityProviderAdapter v1"
+      })
+    );
+    expect(identityProviderAdapter.operations).toEqual(["resolveUser", "validateTarget"]);
+
+    const user = identityProviderAdapter.resolveUser("student:demo");
+    expect(user).toEqual({
+      subjectRef: "student:demo",
+      externalUserRef: "idp-user:student:demo",
+      tenantId: "night-owl",
+      roles: ["student"],
+      groups: ["learners"],
+      assuranceLevel: "mfa",
+      controls: {
+        subjectRefOnly: true,
+        roleClaimsNormalized: true,
+        mfaRequired: true,
+        piiMinimized: true
+      }
+    });
+
+    const validation = identityProviderAdapter.validateTarget();
+    expect(validation.targetValidation).toBe("Passed");
+    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed"]);
+
+    const identityIntegration = integrationHealth.find((integration) => integration.id === "identity-provider");
+    expect(identityIntegration).toEqual(
+      expect.objectContaining({
+        vendor: "Identity provider",
+        adapter: identityProviderAdapter as IdentityProviderAdapter,
+        upgradeContract: "IdentityProviderAdapter v1",
+        extractionFeeds: expect.arrayContaining(["identity_login_event", "identity_role_assignment_event"])
+      })
+    );
+    expect(identityIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
+      expect.arrayContaining(["Identity target validation"])
     );
   });
 
@@ -7224,6 +7280,7 @@ describe("App", () => {
       "Salesforce/contact-center",
       "SIS",
       "Email provider",
+      "Identity provider",
       "Salesforce/contact-center"
     ]);
     expect(integrationHealth.every((integration) => integration.metrics.apiLatencyMs > 0)).toBe(true);
@@ -7235,6 +7292,7 @@ describe("App", () => {
       "crm",
       "sis",
       "notification",
+      "identity",
       "support"
     ]);
     expect(platformReliabilityEvidence.baseline).toBe("Tightly coupled LMS-only architecture");
@@ -7282,11 +7340,12 @@ describe("App", () => {
       "REQ-231:operational-evidence",
       "REQ-327:student-information-system-adapter",
       "REQ-328:salesforce-contact-center-adapter",
-      "REQ-329:email-provider-adapter"
+      "REQ-329:email-provider-adapter",
+      "REQ-330:identity-provider-adapter"
     ]);
     expect(integrationRequirementTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(integrationRequirementTraceEvidence.flatMap((item) => item.integrationCoverage)).toEqual(
-      expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "Email provider", "support", "safe failure references"])
+      expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "Email provider", "Identity provider", "support", "safe failure references"])
     );
     expect(integrationHealth.map((integration) => integration.upgradeContract)).toEqual(
       expect.arrayContaining([
@@ -7294,7 +7353,8 @@ describe("App", () => {
         "AssessmentAdapter v1",
         "StudentInformationSystemAdapter v1",
         "SalesforceContactCenterAdapter v1",
-        "EmailProviderAdapter v1"
+        "EmailProviderAdapter v1",
+        "IdentityProviderAdapter v1"
       ])
     );
 
@@ -7308,6 +7368,7 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-327:student-information-system-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-328:salesforce-contact-center-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-329:email-provider-adapter/)).toBeInTheDocument();
+    expect(integrations.getByText(/REQ-330:identity-provider-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/vendor-neutral integration catalog/i)).toBeInTheDocument();
   });
 
