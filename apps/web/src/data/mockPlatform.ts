@@ -499,6 +499,7 @@ export type AssessmentReadinessRecord = {
   studentAction: string;
   systemDecision: string;
   trace: "REQ-258:assessment-readiness";
+  visibilityTrace: "REQ-263:student-assessment-readiness-visibility";
 };
 
 export type AssessmentContentRestriction = "displayable" | "restricted_assessment_content";
@@ -3050,7 +3051,8 @@ export const assessmentReadinessRecords: AssessmentReadinessRecord[] = [
     missingEvidence: [],
     studentAction: "Schedule the integrated vendor and proctoring appointment.",
     systemDecision: "Assessment readiness passed; scheduling is enabled.",
-    trace: "REQ-258:assessment-readiness"
+    trace: "REQ-258:assessment-readiness",
+    visibilityTrace: "REQ-263:student-assessment-readiness-visibility"
   },
   {
     id: "readiness-cloud-performance",
@@ -3063,7 +3065,8 @@ export const assessmentReadinessRecords: AssessmentReadinessRecord[] = [
     missingEvidence: ["Rubric criteria coverage confirmation"],
     studentAction: "Review evaluator feedback and confirm rubric coverage before final result posting.",
     systemDecision: "Assessment readiness remains pending until rubric coverage is confirmed.",
-    trace: "REQ-258:assessment-readiness"
+    trace: "REQ-258:assessment-readiness",
+    visibilityTrace: "REQ-263:student-assessment-readiness-visibility"
   },
   {
     id: "readiness-security-performance",
@@ -3076,7 +3079,8 @@ export const assessmentReadinessRecords: AssessmentReadinessRecord[] = [
     missingEvidence: ["Linux Foundations prerequisite evidence", "Mentor blocker clearance"],
     studentAction: "Resolve prerequisite evidence and mentor blocker clearance before assessment work proceeds.",
     systemDecision: "Assessment readiness blocked by missing prerequisite evidence.",
-    trace: "REQ-258:assessment-readiness"
+    trace: "REQ-258:assessment-readiness",
+    visibilityTrace: "REQ-263:student-assessment-readiness-visibility"
   }
 ];
 
@@ -3085,6 +3089,11 @@ export const assessmentReadinessTraceEvidence = [
     capability: "Assessment readiness",
     evidence: "Assessment Center consolidates objective, performance, and blocked assessment readiness with required evidence, validated evidence, missing evidence, system decision, and next student action.",
     trace: "REQ-258:assessment-readiness"
+  },
+  {
+    capability: "Student assessment readiness visibility",
+    evidence: "Student-facing readiness cards show whether each assessment is ready, pending evidence, or blocked before the student schedules, submits, or continues assessment work.",
+    trace: "REQ-263:student-assessment-readiness-visibility"
   }
 ];
 

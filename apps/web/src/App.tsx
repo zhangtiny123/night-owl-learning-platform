@@ -11109,10 +11109,13 @@ function AssessmentCenter({
           <div>
             <h3 className="font-bold">Assessment readiness</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Readiness combines validated evidence, missing gates, and the next student action before assessment work proceeds.
+              See whether each assessment is ready, pending evidence, or blocked before assessment work proceeds.
             </p>
           </div>
-          <Badge tone="info">REQ-258</Badge>
+          <div className="flex flex-wrap gap-2">
+            <Badge tone="info">REQ-258</Badge>
+            <Badge tone="info">REQ-263</Badge>
+          </div>
         </div>
         <div className="mt-3 grid gap-3">
           {assessmentReadinessRecords.map((record) => (
@@ -11152,8 +11155,20 @@ function AssessmentCenter({
                   <dd className="text-muted-foreground">{record.systemDecision}</dd>
                 </div>
               </dl>
-              <Badge className="mt-3" tone="info">{record.trace}</Badge>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Badge tone="info">{record.trace}</Badge>
+                <Badge tone="info">{record.visibilityTrace}</Badge>
+              </div>
             </article>
+          ))}
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2" aria-label="REQ-263 assessment readiness trace evidence">
+          {assessmentReadinessTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
           ))}
         </div>
       </section>

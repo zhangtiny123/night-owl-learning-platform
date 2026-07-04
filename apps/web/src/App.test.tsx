@@ -363,6 +363,29 @@ describe("App", () => {
     expect(courseMappings.queryByText("Architecture design task")).not.toBeInTheDocument();
   });
 
+  it("lets students see whether they are ready for assessment for REQ-263", () => {
+    expect(assessmentReadinessTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-258:assessment-readiness",
+      "REQ-263:student-assessment-readiness-visibility"
+    ]);
+    expect(assessmentReadinessRecords.map((item) => [item.course, item.readinessState, item.visibilityTrace])).toEqual([
+      ["Linux Foundations", "Ready", "REQ-263:student-assessment-readiness-visibility"],
+      ["Cloud Architecture", "Pending evidence", "REQ-263:student-assessment-readiness-visibility"],
+      ["Managing Cloud Security", "Blocked", "REQ-263:student-assessment-readiness-visibility"]
+    ]);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("link", { name: /assessments/i }));
+    const readiness = within(screen.getByRole("region", { name: /REQ-258 assessment readiness/i }));
+    expect(readiness.getByText(/see whether each assessment is ready, pending evidence, or blocked/i)).toBeInTheDocument();
+    expect(readiness.getByLabelText("Linux Foundations readiness")).toHaveTextContent("Ready");
+    expect(readiness.getByLabelText("Cloud Architecture readiness")).toHaveTextContent("Pending evidence");
+    expect(readiness.getByLabelText("Managing Cloud Security readiness")).toHaveTextContent("Blocked");
+    expect(readiness.getAllByText("REQ-263:student-assessment-readiness-visibility").length).toBeGreaterThanOrEqual(3);
+    expect(readiness.getByText("Student assessment readiness visibility")).toBeInTheDocument();
+  });
+
   it("renders coaching reports for student assessment feedback", async () => {
     expect(coachingReportTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-120:coaching-report-screen",
@@ -4609,10 +4632,12 @@ describe("App", () => {
       item.requiredEvidence.length > 0 &&
       item.studentAction.length > 0 &&
       item.systemDecision.length > 0 &&
-      item.trace === "REQ-258:assessment-readiness"
+      item.trace === "REQ-258:assessment-readiness" &&
+      item.visibilityTrace === "REQ-263:student-assessment-readiness-visibility"
     )).toBe(true);
     expect(assessmentReadinessTraceEvidence.map((item) => item.trace)).toEqual([
-      "REQ-258:assessment-readiness"
+      "REQ-258:assessment-readiness",
+      "REQ-263:student-assessment-readiness-visibility"
     ]);
     expect(assessmentReadinessTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(notificationDeliveryStatusTraceEvidence.map((item) => item.trace)).toEqual([

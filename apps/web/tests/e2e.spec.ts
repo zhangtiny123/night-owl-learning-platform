@@ -949,6 +949,7 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("Pre-assessment completed");
   const readiness = center.getByRole("region", { name: /REQ-258 assessment readiness/i });
   await expect(readiness).toContainText("Assessment readiness");
+  await expect(readiness).toContainText("See whether each assessment is ready, pending evidence, or blocked");
   await expect(readiness).toContainText("Linux Foundations");
   await expect(readiness).toContainText("Ready");
   await expect(readiness).toContainText("Assessment readiness passed; scheduling is enabled.");
@@ -959,6 +960,8 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(readiness).toContainText("Blocked");
   await expect(readiness).toContainText("Assessment readiness blocked by missing prerequisite evidence");
   await expect(readiness.getByText("REQ-258:assessment-readiness", { exact: true }).first()).toBeVisible();
+  await expect(readiness.getByText("REQ-263:student-assessment-readiness-visibility", { exact: true }).first()).toBeVisible();
+  await expect(readiness).toContainText("Student assessment readiness visibility");
   const scheduling = center.getByRole("region", { name: /REQ-089 objective assessment scheduling/i });
   await expect(scheduling).toContainText("SecureExam Assessment Vendor");
   await expect(scheduling).toContainText("Night Owl Proctoring");
