@@ -35,6 +35,7 @@ import {
   assessmentAccessibilityTraceEvidence,
   assessmentCenterTraceEvidence,
   assessmentEligibilityTraceEvidence,
+  assessmentListTraceEvidence,
   eligibleAssessmentActionShortcut,
   eligibleAssessmentActionTraceEvidence,
   assessmentResultStateCatalog,
@@ -378,6 +379,14 @@ describe("App", () => {
     render(<App />);
 
     fireEvent.click(screen.getByRole("link", { name: /assessments/i }));
+    const assessmentList = within(screen.getByRole("region", { name: /REQ-265 assessment list/i }));
+    expect(assessmentList.getByRole("heading", { name: "Assessment list" })).toBeInTheDocument();
+    expect(assessmentList.getByText("Linux Foundations")).toBeInTheDocument();
+    expect(assessmentList.getAllByText("Cloud Architecture").length).toBe(2);
+    expect(assessmentList.getByText("Managing Cloud Security")).toBeInTheDocument();
+    expect(assessmentList.queryByText("Cloud Architecture secure item bank")).not.toBeInTheDocument();
+    expect(assessmentList.getByText("REQ-265:assessment-list")).toBeInTheDocument();
+
     const readiness = within(screen.getByRole("region", { name: /REQ-258 assessment readiness/i }));
     expect(readiness.getByText(/see whether each assessment is ready, pending evidence, or blocked/i)).toBeInTheDocument();
     expect(readiness.getByLabelText("Linux Foundations readiness")).toHaveTextContent("Ready");
@@ -4506,6 +4515,8 @@ describe("App", () => {
       "REQ-085:assessment-issue-resolution"
     ]);
     expect(assessmentCenterTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentListTraceEvidence.map((item) => item.trace)).toEqual(["REQ-265:assessment-list"]);
+    expect(assessmentListTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentTypeCatalog.map((item) => item.type)).toEqual([
       "Objective",
       "Performance",

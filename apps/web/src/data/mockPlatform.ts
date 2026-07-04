@@ -3112,6 +3112,14 @@ export function excludeRestrictedAssessmentContent(records: AssessmentSourceReco
 
 export const assessments = excludeRestrictedAssessmentContent(assessmentSourceRecords);
 
+export const assessmentListTraceEvidence = [
+  {
+    capability: "Student-visible assessment list",
+    evidence: "Assessment Center renders the student-visible assessment list from displayable assessment records with course, assessment type, status, eligibility, readiness state, next action, and restricted content excluded.",
+    trace: "REQ-265:assessment-list"
+  }
+];
+
 export const assessmentReadinessRecords: AssessmentReadinessRecord[] = [
   {
     id: "readiness-linux-objective",

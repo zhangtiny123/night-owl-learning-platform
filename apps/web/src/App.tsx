@@ -89,6 +89,7 @@ import {
   assessmentCompetencyMaps,
   assessmentCompetencyMapTraceEvidence,
   assessmentEligibilityTraceEvidence,
+  assessmentListTraceEvidence,
   eligibleAssessmentActionShortcut,
   eligibleAssessmentActionTraceEvidence,
   assessmentFacultyTeams,
@@ -10960,6 +10961,7 @@ function AssessmentCenter({
   const readyAssessments = visibleAssessments.filter((assessment) => assessment.status === "Eligible");
   const submittedAssessments = visibleAssessments.filter((assessment) => ["Submitted", "In Review"].includes(assessment.status));
   const prerequisiteIssueAssessments = visibleAssessments.filter((assessment) => assessment.missingPrerequisites.length > 0);
+  const readinessByAssessmentId = new Map(assessmentReadinessRecords.map((record) => [record.assessmentId, record]));
   const visibleObjectiveAssessmentEligibilityChecks = objectiveAssessmentSchedulingEligibilityChecks.map((check) => {
     const isScheduledByCurrentWorkflow = scheduledAssessmentIds.includes(check.assessmentId);
 
@@ -11021,6 +11023,35 @@ function AssessmentCenter({
           <p className="text-muted-foreground">Revision or access support</p>
         </div>
       </div>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-265 assessment list">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Assessment list</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Student-visible assessments are listed with status, eligibility, readiness, and the next available action.
+            </p>
+          </div>
+          <Badge tone="info">REQ-265</Badge>
+        </div>
+        <div className="mt-3 grid gap-3">
+          {visibleAssessments.map((assessment) => (
+            <AssessmentListItem
+              assessment={assessment}
+              key={assessment.id}
+              readiness={readinessByAssessmentId.get(assessment.id)}
+            />
+          ))}
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {assessmentListTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-087 assessment type catalog">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -11525,6 +11556,7 @@ function AssessmentCenter({
         <div className="mt-3 grid gap-3">
           {[
             ...assessmentCenterTraceEvidence,
+            ...assessmentListTraceEvidence,
             ...assessmentTypeTraceEvidence,
             ...assessmentResultStateTraceEvidence,
             ...assessmentOutcomeSignalTraceEvidence,
@@ -12182,6 +12214,55 @@ function AssessmentItem({
         <CalendarCheck size={16} aria-hidden="true" />{assessment.action}
       </Button>
     </div>
+  );
+}
+
+function AssessmentListItem({
+  assessment,
+  readiness
+}: {
+  assessment: (typeof assessments)[number];
+  readiness?: (typeof assessmentReadinessRecords)[number];
+}) {
+  const readinessState = readiness?.readinessState ?? "Not evaluated";
+  const eligibility = assessment.eligibility === "Pre-assessment completed" ? "Completed pre-assessment" : assessment.eligibility;
+  const eligibilityStatus = assessment.eligibilityStatus === "Not eligible" ? "Eligibility blocked" : assessment.eligibilityStatus;
+  const readinessTone = readiness?.readinessState === "Ready"
+    ? "success"
+    : readiness?.readinessState === "Blocked"
+      ? "danger"
+      : "warning";
+
+  return (
+    <article className="rounded-md bg-muted/60 p-3" aria-label={`${assessment.course} assessment list item`}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="font-semibold">{assessment.course}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{assessment.type} assessment</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Badge tone={statusTone(assessment.status)}>{assessment.status}</Badge>
+          <Badge tone={readinessTone}>{readinessState}</Badge>
+        </div>
+      </div>
+      <dl className="mt-3 grid gap-2 text-sm md:grid-cols-3">
+        <div>
+          <dt className="font-semibold">Eligibility</dt>
+          <dd className="text-muted-foreground">{eligibility}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Eligibility status</dt>
+          <dd className="text-muted-foreground">{eligibilityStatus}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Next action</dt>
+          <dd className="text-muted-foreground">{assessment.action}</dd>
+        </div>
+      </dl>
+      {readiness ? (
+        <p className="mt-3 text-sm text-muted-foreground">{readiness.systemDecision}</p>
+      ) : null}
+    </article>
   );
 }
 
