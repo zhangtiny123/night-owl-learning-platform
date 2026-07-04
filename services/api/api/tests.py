@@ -44,6 +44,14 @@ class HealthTests(TestCase):
 
 
 class StudentContextTests(TestCase):
+    def test_student_context_me_endpoint_exposes_current_student_context(self):
+        response = self.client.get(reverse("student-context-me"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["student"]["display_name"], "Avery Johnson")
+        self.assertEqual(response.json()["next_best_action"]["type"], "assessment.submit")
+        self.assertEqual(response.json()["progress_summary"]["trace"], "REQ-056:shared-progress-calculation")
+
     def test_student_context_endpoint_returns_next_action(self):
         response = self.client.get(reverse("student-context"))
 

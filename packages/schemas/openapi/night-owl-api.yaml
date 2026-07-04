@@ -6,6 +6,19 @@ info:
 servers:
   - url: http://localhost:8000/api
 paths:
+  /student-context/me:
+    get:
+      summary: Get current student context
+      tags:
+        - Student workspace
+      x-night-owl-consumers:
+        - web
+        - mobile
+      x-requirement-trace:
+        - REQ-290
+      responses:
+        "200":
+          description: Current student context with next best action and progress summary
   /me/student-context:
     get:
       summary: Get authorized student context for the current user
