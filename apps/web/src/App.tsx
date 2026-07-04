@@ -1331,6 +1331,7 @@ function Workspace({
           <AdminWorkspace
             auditEvents={auditEvents}
             adminChangeLog={adminChangeLog}
+            currentPath={currentPath}
             dataResyncRequests={dataResyncRequests}
             onRequestDataResync={onRequestDataResync}
           />
@@ -1340,17 +1341,20 @@ function Workspace({
         {role === "student" && currentPath !== "/student" && currentPath !== "/student/support" && currentPath !== "/student/assessments" ? (
           <StudentContextRail onNavigate={onNavigate} submissions={submissions} />
         ) : null}
-        {role === "admin" ? (
+        {role === "admin" && currentPath === "/admin/platform-health" ? (
           <>
             <PlatformHealth />
             <CanonicalEventStream events={canonicalEvents} />
             <AuditEvents events={auditEvents} />
             <DegreePlanChangeHistory changes={degreePlanChanges} />
           </>
+        ) : role === "admin" ? (
+          <AdminCompactContext currentPath={currentPath} events={auditEvents} />
         ) : (
           <AuthorizationScope role={role} />
         )}
-        {role === "admin" || (role === "student" && currentPath !== "/student" && currentPath !== "/student/support") ? <WorkflowEvents /> : null}
+        {role === "admin" && currentPath === "/admin/platform-health" ? <WorkflowEvents /> : null}
+        {role === "student" && currentPath !== "/student" && currentPath !== "/student/support" ? <WorkflowEvents /> : null}
       </aside>
     </div>
   );
@@ -10829,65 +10833,73 @@ function CurriculumDashboardAssessmentPatternsPanel() {
 function AdminWorkspace({
   auditEvents,
   adminChangeLog,
+  currentPath,
   dataResyncRequests,
   onRequestDataResync
 }: {
   auditEvents: AuditLogEvent[];
   adminChangeLog: AdminChangeLogRecord[];
+  currentPath: string;
   dataResyncRequests: PlatformServerState["dataResyncRequests"];
   onRequestDataResync: (input: DataResyncRequestInput) => void;
 }) {
+  if (currentPath === "/admin") {
+    return (
+      <>
+        <AdminConsoleOverviewPanel />
+        <AdminRoleAssignmentsPanel />
+        <AdminIdentityAccessPanel />
+        <AcademicOperationsAdministratorPanel />
+        <AcademicReviewPanel />
+        <StudentSupportTeamPanel />
+        <section className="grid gap-5 lg:grid-cols-2" aria-label="Assessment team assignments">
+          <AssessmentFacultyTeamPanel />
+          <AssessmentOperationsTeamPanel />
+        </section>
+      </>
+    );
+  }
+
+  if (currentPath === "/admin/curriculum-content") {
+    return (
+      <>
+        <CurriculumContentAdminPanel />
+        <CompetencyDefinitionAdminPanel />
+        <LearningUnitCompetencyMappingPanel />
+        <AssessmentCompetencyMappingPanel />
+        <AssessmentPolicyRuleConfigurationPanel />
+        <CourseContentMappingVersionPanel />
+        <ContentEffectivenessMetricsPanel />
+        <CurriculumDashboardAssessmentPatternsPanel />
+      </>
+    );
+  }
+
+  if (currentPath === "/admin/feature-flags") {
+    return <AdminFeatureFlagsPanel />;
+  }
+
+  if (currentPath === "/admin/audit-logs") {
+    return <AdminAuditLogPanel adminChangeLog={adminChangeLog} events={auditEvents} />;
+  }
+
+  if (currentPath === "/admin/audit-compliance") {
+    return <AdminAuditCompliancePanel adminChangeLog={adminChangeLog} events={auditEvents} />;
+  }
+
+  if (currentPath === "/admin/platform-health") {
+    return (
+      <>
+        <AdminDataResyncPanel dataResyncRequests={dataResyncRequests} onRequestDataResync={onRequestDataResync} />
+        <PlatformMaintenanceTeamPanel />
+        <NormalizedAnalyticsModelsPanel />
+      </>
+    );
+  }
+
   return (
     <>
-      <Panel aria-label="REQ-203 admin console">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <p className="text-sm font-semibold text-primary">Admin operations</p>
-            <h2 className="mt-1 text-xl font-bold">Admin console</h2>
-            <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-              Central workspace for access governance, curriculum controls, assessment operations, feature flags, and platform health.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Badge tone="success">{roleAssignments.filter((assignment) => assignment.status === "Active").length} active assignments</Badge>
-            <Badge tone="warning">{curriculumContentAdminChangeQueue.length} review queue items</Badge>
-            <Badge tone="info">{featureFlags.length} feature flags</Badge>
-          </div>
-        </div>
-        <div className="mt-5 grid gap-3 md:grid-cols-2">
-          {adminConsoleControlGroups.map((group) => (
-            <div className="rounded-md border border-border p-4" key={group.area}>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-muted-foreground">{group.owner}</p>
-                  <h3 className="mt-1 font-bold">{group.area}</h3>
-                </div>
-                <Badge tone={statusTone(group.status)}>{group.status}</Badge>
-              </div>
-              <p className="mt-3 text-sm text-muted-foreground">{group.summary}</p>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground">Console signal</p>
-                  <p className="text-sm font-bold">{group.metric}</p>
-                </div>
-                <Button variant="secondary">
-                  <ArrowRight size={16} aria-hidden="true" />{group.action}
-                </Button>
-              </div>
-              <Badge className="mt-3" tone="info">{group.trace}</Badge>
-            </div>
-          ))}
-        </div>
-        <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-203 trace evidence">
-          {adminConsoleTraceEvidence.map((item) => (
-            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
-              <p className="font-semibold">{item.capability}</p>
-              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
-              <Badge className="mt-2" tone="info">{item.trace}</Badge>
-            </div>
-          ))}
-        </div>
-      </Panel>
+      <AdminConsoleOverviewPanel />
       <AdminDataResyncPanel dataResyncRequests={dataResyncRequests} onRequestDataResync={onRequestDataResync} />
       <AdminAuditCompliancePanel adminChangeLog={adminChangeLog} events={auditEvents} />
       <AdminAuditLogPanel adminChangeLog={adminChangeLog} events={auditEvents} />
@@ -11208,6 +11220,316 @@ function AdminWorkspace({
         </div>
       </Panel>
     </>
+  );
+}
+
+function AdminConsoleOverviewPanel() {
+  return (
+    <Panel aria-label="REQ-203 admin console">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">Admin operations</p>
+          <h2 className="mt-1 text-xl font-bold">Admin console</h2>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+            Central workspace for access governance, curriculum controls, assessment operations, feature flags, and platform health.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Badge tone="success">{roleAssignments.filter((assignment) => assignment.status === "Active").length} active assignments</Badge>
+          <Badge tone="warning">{curriculumContentAdminChangeQueue.length} review queue items</Badge>
+          <Badge tone="info">{featureFlags.length} feature flags</Badge>
+        </div>
+      </div>
+      <div className="mt-5 grid gap-3 md:grid-cols-2">
+        {adminConsoleControlGroups.map((group) => (
+          <div className="rounded-md border border-border p-4" key={group.area}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-muted-foreground">{group.owner}</p>
+                <h3 className="mt-1 font-bold">{group.area}</h3>
+              </div>
+              <Badge tone={statusTone(group.status)}>{group.status}</Badge>
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">{group.summary}</p>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground">Console signal</p>
+                <p className="text-sm font-bold">{group.metric}</p>
+              </div>
+              <Button variant="secondary">
+                <ArrowRight size={16} aria-hidden="true" />{group.action}
+              </Button>
+            </div>
+            <Badge className="mt-3" tone="info">{group.trace}</Badge>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-203 trace evidence">
+        {adminConsoleTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+function AdminRoleAssignmentsPanel() {
+  return (
+    <Panel>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h2 className="text-xl font-bold">Role assignments</h2>
+          <p className="text-sm text-muted-foreground">Grant, review, and remove platform roles by user and program.</p>
+        </div>
+        <Button><LockKeyhole size={16} aria-hidden="true" />Assign role</Button>
+      </div>
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[620px] text-left text-sm">
+          <thead className="border-b border-border text-muted-foreground">
+            <tr>
+              <th className="py-3 pr-4 font-semibold">User</th>
+              <th className="py-3 pr-4 font-semibold">Roles</th>
+              <th className="py-3 pr-4 font-semibold">Program</th>
+              <th className="py-3 font-semibold">Status</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {roleAssignments.map((assignment) => (
+              <tr key={assignment.user}>
+                <td className="py-3 pr-4 font-semibold">{assignment.user}</td>
+                <td className="py-3 pr-4">{assignment.roles}</td>
+                <td className="py-3 pr-4 text-muted-foreground">{assignment.program}</td>
+                <td className="py-3"><Badge tone={statusTone(assignment.status)}>{assignment.status}</Badge></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Panel>
+  );
+}
+
+function AdminFeatureFlagsPanel() {
+  return (
+    <Panel>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h2 className="text-xl font-bold">Feature flags</h2>
+          <p className="text-sm text-muted-foreground">Target cohorts, programs, roles, and environments without code deploys.</p>
+        </div>
+        <Button variant="secondary"><Flag size={16} aria-hidden="true" />Create flag</Button>
+      </div>
+      <div className="mt-4 grid gap-3">
+        {featureFlags.map((flag) => (
+          <div className="grid gap-3 rounded-md border border-border p-4 md:grid-cols-[1fr_auto]" key={flag.name}>
+            <div>
+              <p className="font-semibold">{flag.name}</p>
+              <p className="text-sm text-muted-foreground">{flag.target} - {flag.environment}</p>
+            </div>
+            <Badge tone={statusTone(flag.state)}>{flag.state}</Badge>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+function AdminIdentityAccessPanel() {
+  return (
+    <Panel aria-label="REQ-349 OIDC and SAML SSO">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">Identity access</p>
+          <h2 className="text-xl font-bold">OIDC and SAML SSO</h2>
+          <p className="text-sm text-muted-foreground">
+            Staff and learner sessions start from validated enterprise SSO providers before platform roles are applied.
+          </p>
+        </div>
+        <Badge tone="success">Target validation passed</Badge>
+      </div>
+      <div className="mt-4 grid gap-3 lg:grid-cols-2">
+        {ssoIdentityProviderConfigs.map((provider) => (
+          <article className="rounded-md border border-border p-4" key={provider.id} aria-label={`${provider.protocol} SSO provider`}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{provider.protocol} single sign-on</p>
+                <h3 className="mt-1 font-bold">{provider.provider}</h3>
+              </div>
+              <Badge tone={statusTone(provider.status)}>{provider.status}</Badge>
+            </div>
+            <dl className="mt-4 grid gap-2 text-sm">
+              <div>
+                <dt className="font-semibold">Login binding</dt>
+                <dd className="text-muted-foreground">{provider.loginBinding}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Subject mapping</dt>
+                <dd className="text-muted-foreground">{provider.subjectMapping}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Role claims</dt>
+                <dd className="text-muted-foreground">{provider.roleClaimMapping}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">MFA assurance</dt>
+                <dd className="text-muted-foreground">{provider.mfaAssurance}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Logout</dt>
+                <dd className="text-muted-foreground">{provider.logoutMode}</dd>
+              </div>
+            </dl>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Badge tone="success">Target validation {provider.targetValidation.toLowerCase()}</Badge>
+              <Badge tone="info">{provider.trace}</Badge>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-349 SSO trace evidence">
+        {ssoTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+      <section className="mt-4 rounded-md border border-border p-4" aria-label="REQ-350 identity provider MFA">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">MFA assurance</p>
+            <h3 className="text-lg font-bold">Identity provider MFA</h3>
+          </div>
+          <Badge tone="success">Target validation passed</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          {identityProviderMfaPolicies.map((policy) => (
+            <article className="rounded-md border border-border p-3 text-sm" key={policy.id} aria-label={`${policy.provider} MFA policy`}>
+              <p className="font-semibold">{policy.provider}</p>
+              <p className="text-muted-foreground">{policy.requiredAssuranceClaim}</p>
+              <p className="mt-2 text-muted-foreground">{policy.acceptedFactorClasses.join(", ")}</p>
+              <p className="mt-2 text-muted-foreground">{policy.stepUpTrigger}</p>
+              <p className="mt-2 text-muted-foreground">{policy.platformBoundary}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Badge tone="success">Target validation {policy.targetValidation.toLowerCase()}</Badge>
+                <Badge tone="info">{policy.trace}</Badge>
+              </div>
+            </article>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {identityProviderMfaTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-4" aria-label="REQ-351 short-lived access tokens">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">Session security</p>
+            <h3 className="text-lg font-bold">Short-lived access tokens</h3>
+          </div>
+          <Badge tone="success">Target validation passed</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          {accessTokenSessionPolicies.map((policy) => (
+            <article className="rounded-md border border-border p-3 text-sm" key={policy.id} aria-label={`${policy.provider} access token policy`}>
+              <p className="font-semibold">{policy.provider}</p>
+              <p className="text-muted-foreground">{policy.tokenType}</p>
+              <p className="mt-2 text-muted-foreground">{policy.expiresAfter}</p>
+              <p className="mt-2 text-muted-foreground">{policy.refreshTokenPolicy}</p>
+              <p className="mt-2 text-muted-foreground">{policy.revocationPolicy}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Badge tone="success">Target validation {policy.targetValidation.toLowerCase()}</Badge>
+                <Badge tone="info">{policy.trace}</Badge>
+              </div>
+            </article>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {accessTokenTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-4" aria-label="REQ-352 refresh-token rotation">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">Session security</p>
+            <h3 className="text-lg font-bold">Refresh-token rotation</h3>
+          </div>
+          <Badge tone="success">Target validation passed</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          {refreshTokenRotationPolicies.map((policy) => (
+            <article className="rounded-md border border-border p-3 text-sm" key={policy.id} aria-label={`${policy.provider} refresh-token rotation policy`}>
+              <p className="font-semibold">{policy.provider}</p>
+              <p className="text-muted-foreground">{policy.rotationMode}</p>
+              <p className="mt-2 text-muted-foreground">{policy.previousTokenPolicy}</p>
+              <p className="mt-2 text-muted-foreground">{policy.replayPolicy}</p>
+              <p className="mt-2 text-muted-foreground">{policy.storagePolicy}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Badge tone="success">Target validation {policy.targetValidation.toLowerCase()}</Badge>
+                <Badge tone="info">{policy.trace}</Badge>
+              </div>
+            </article>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {refreshTokenRotationTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
+          ))}
+        </div>
+      </section>
+    </Panel>
+  );
+}
+
+function NormalizedAnalyticsModelsPanel() {
+  return (
+    <Panel>
+      <h2 className="text-xl font-bold">Normalized analytics models</h2>
+      <p className="text-sm text-muted-foreground">Progress, engagement, competency, assessment, and support models used by staff workbenches.</p>
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[680px] text-left text-sm">
+          <thead className="border-b border-border text-muted-foreground">
+            <tr>
+              <th className="py-3 pr-4 font-semibold">Model</th>
+              <th className="py-3 pr-4 font-semibold">Grain</th>
+              <th className="py-3 pr-4 font-semibold">Owner</th>
+              <th className="py-3 font-semibold">Status</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {normalizedAnalyticsModels.map((model) => (
+              <tr key={model.model}>
+                <td className="py-3 pr-4 font-semibold">{model.model}</td>
+                <td className="py-3 pr-4">{model.grain}</td>
+                <td className="py-3 pr-4 text-muted-foreground">{model.owner}</td>
+                <td className="py-3"><Badge tone={statusTone(model.status)}>{model.status}</Badge></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Panel>
   );
 }
 
@@ -12336,6 +12658,49 @@ function AuthorizationScope({ role }: { role: Role }) {
           </li>
         ))}
       </ul>
+    </Panel>
+  );
+}
+
+function AdminCompactContext({ currentPath, events }: { currentPath: string; events: AuditLogEvent[] }) {
+  const activeAssignments = roleAssignments.filter((assignment) => assignment.status === "Active").length;
+  const latestAuditEvent = events[0];
+  const compactEvents = events.slice(0, 3);
+  const routeLabel = roleNavigation.admin.find((item) => item.path === currentPath)?.label ?? "Admin";
+
+  return (
+    <Panel aria-label="Compact admin context">
+      <div className="flex items-center gap-2">
+        <ShieldCheck className="text-primary" size={20} aria-hidden="true" />
+        <h2 className="text-xl font-bold">Admin context</h2>
+      </div>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Compact signals for {routeLabel.toLowerCase()} without repeating the full platform health rail.
+      </p>
+      <dl className="mt-4 grid gap-3 text-sm">
+        <div className="rounded-md border border-border p-3">
+          <dt className="font-semibold">Active assignments</dt>
+          <dd className="text-muted-foreground">{activeAssignments} active role records</dd>
+        </div>
+        <div className="rounded-md border border-border p-3">
+          <dt className="font-semibold">Curriculum reviews</dt>
+          <dd className="text-muted-foreground">{curriculumContentAdminChangeQueue.length} publishing queue items</dd>
+        </div>
+        <div className="rounded-md border border-border p-3">
+          <dt className="font-semibold">Latest audit signal</dt>
+          <dd className="text-muted-foreground">{latestAuditEvent ? latestAuditEvent.event : "No audit events recorded"}</dd>
+        </div>
+      </dl>
+      {compactEvents.length > 0 ? (
+        <ol className="mt-4 space-y-2 text-sm" aria-label="Compact admin audit signals">
+          {compactEvents.map((event) => (
+            <li className="rounded-md border border-border p-3" key={`${event.event}-${event.time}`}>
+              <p className="font-semibold">{event.event}</p>
+              <p className="text-muted-foreground">{event.actor} - {event.subject}</p>
+            </li>
+          ))}
+        </ol>
+      ) : null}
     </Panel>
   );
 }

@@ -552,6 +552,7 @@ test("student can request self-paced acceleration after proving readiness", asyn
   await expect(page.getByRole("button", { name: /acceleration requested/i }).first()).toBeDisabled();
 
   await page.getByRole("button", { name: /^admin$/i }).click();
+  await page.getByRole("link", { name: /platform health/i }).click();
   await expect(page.getByText("degree_plan.acceleration_requested", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("student:Avery - course:cloud-operations", { exact: true }).first()).toBeVisible();
   const history = page.getByRole("region", { name: /REQ-054 degree plan change history/i });
@@ -926,6 +927,7 @@ test("student can open an active course from dashboard and degree plan", async (
   await practiceAction.scrollIntoViewIfNeeded();
   await practiceAction.evaluate((element: HTMLElement) => element.click());
   await page.getByRole("button", { name: /^admin$/i }).click();
+  await page.getByRole("link", { name: /platform health/i }).click();
   const eventStream = page.getByRole("heading", { name: /canonical event stream/i }).locator("..");
   await expect(eventStream).toContainText("course.opened");
   await expect(eventStream).toContainText("learning_unit.started");
@@ -1379,6 +1381,7 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(returnedResult).toContainText("REQ-115:evaluation-result-returned");
   await expect(returnedResult).toContainText("REQ-277:available-result-visibility");
   await page.getByRole("button", { name: /^admin$/i }).click();
+  await page.getByRole("link", { name: /platform health/i }).click();
   await expect(page.getByText("assessment.result_received", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("assessment.coaching_report_available", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Completed").first()).toBeVisible();
@@ -1703,6 +1706,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(adminConsole).toContainText("REQ-203:admin-console-shell");
   await expect(adminConsole).toContainText("REQ-203:governance-controls");
   await expect(adminConsole).toContainText("REQ-203:operational-observability");
+  await page.getByRole("link", { name: /curriculum content/i }).click();
   const policyRules = page.getByRole("region", { name: /REQ-205 assessment policy rule configuration admin/i });
   await expect(policyRules).toBeVisible();
   await expect(policyRules).toContainText("Policy rule versions");
@@ -1713,6 +1717,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(policyRules.getByRole("region", { name: /REQ-321 policy rule version history/i })).toContainText("v0.9");
   await policyRules.getByRole("button", { name: /create policy rule version/i }).click();
   await expect(policyRules.getByRole("region", { name: /REQ-321 policy rule version history/i })).toContainText("v0.10");
+  await page.getByRole("link", { name: /platform health/i }).click();
   const dataResync = page.getByRole("region", { name: /REQ-209 admin data re-sync/i });
   await expect(dataResync).toBeVisible();
   await expect(dataResync.getByRole("heading", { name: /safe data re-sync/i })).toBeVisible();
@@ -1800,7 +1805,8 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(adminAuditLogs).toContainText("reasonCode: vendor_incident_recovery");
   await expect(adminAuditLogs).toContainText("syncStatus: No queued admin re-sync");
   await expect(adminAuditLogs).toContainText("syncStatus: Queued");
-  await expect(page.getByRole("heading", { name: /platform health/i })).toBeVisible();
+  await page.getByRole("link", { name: /platform health/i }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /platform health/i })).toBeVisible();
   const integrationHealth = page.getByRole("region", { name: /REQ-206 admin integration health/i });
   await expect(integrationHealth).toBeVisible();
   await expect(integrationHealth.getByRole("heading", { name: /admin integration health/i })).toBeVisible();
@@ -1811,6 +1817,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText("instructor.study_plan_recommended", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/instructor:Prof\. Nia Brooks/i).first()).toBeVisible();
   await expect(page.getByText(/student:Sam Rivera/i).first()).toBeVisible();
+  await page.getByRole("link", { name: /role assignments/i }).click();
   await expect(page.getByText(/curriculum author, course designer/i)).toBeVisible();
   await expect(page.getByText(/assessment faculty, instructor/i)).toBeVisible();
   await expect(page.getByText(/academic operations administrator/i).first()).toBeVisible();
@@ -1821,6 +1828,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/enrollment and records operations/i)).toBeVisible();
   await expect(page.getByText(/approve term policy exceptions/i)).toBeVisible();
   await expect(page.getByText(/engineering, devops, data, platform maintenance/i)).toBeVisible();
+  await page.getByRole("link", { name: /platform health/i }).click();
   await expect(page.getByRole("heading", { name: /platform maintenance teams/i })).toBeVisible();
   await expect(page.getByText(/engineering reliability/i)).toBeVisible();
   await expect(page.getByText(/devops platform operations/i)).toBeVisible();
@@ -1830,6 +1838,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText("Operate deployment pipelines", { exact: true })).toBeVisible();
   await expect(page.getByText("Monitor event ingestion", { exact: true })).toBeVisible();
   await expect(page.getByText("Maintain integration adapters", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: /curriculum content/i }).click();
   const curriculumAdmin = page.getByRole("region", { name: /REQ-159 curriculum and content admin/i });
   await expect(curriculumAdmin).toBeVisible();
   await expect(curriculumAdmin.getByRole("heading", { name: /curriculum and content admin/i })).toBeVisible();
@@ -1924,6 +1933,8 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await page.getByLabel(/^Effectiveness status$/).selectOption("Needs intervention");
   await expect(contentEffectivenessAdmin).toContainText("Cost, reliability, and operations tradeoffs");
   await expect(contentEffectivenessAdmin.getByText("Fault domains and recovery objectives")).toHaveCount(0);
+  await page.getByRole("link", { name: /platform health/i }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /platform health/i })).toBeVisible();
   await expect(page.getByText(/open edx adapter/i)).toBeVisible();
   await expect(page.getByText(/assessment vendor adapter/i)).toBeVisible();
   await expect(page.getByText(/third-party tool adapter/i)).toBeVisible();
@@ -2078,5 +2089,7 @@ test("navigation uses paths and exposes admin role management", async ({ page })
   await page.getByRole("link", { name: /curriculum content/i }).click();
   await expect(page).toHaveURL(/\/admin\/curriculum-content$/);
   await expect(page.getByRole("region", { name: /REQ-159 curriculum and content admin/i })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: /feature flags/i })).toHaveCount(0);
+  await page.getByRole("link", { name: /feature flags/i }).click();
   await expect(page.getByRole("heading", { level: 2, name: /feature flags/i })).toBeVisible();
 });
