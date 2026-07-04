@@ -272,6 +272,7 @@ import {
 import {
   completeRequiredAssessmentReview,
   adminChangeLogTraceEvidence,
+  createDataResyncIdempotencyKey,
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
   finalizeAssessmentResult,
@@ -5110,6 +5111,7 @@ describe("App", () => {
   it("lets admins trigger safe data re-sync for REQ-209", async () => {
     expect(adminAsyncWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-337:event-driven-async-workflow",
+      "REQ-339:workflow-idempotency-key",
       "REQ-337:long-running-operation-lifecycle"
     ]);
     expect(adminAsyncWorkflowTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
@@ -5129,12 +5131,24 @@ describe("App", () => {
       allowed: false,
       trace: "REQ-209:target-validation"
     });
-    await expect(requestDataResync({ targetId: "missing-record", targetType: "assessment" })).rejects.toThrow(/target validation failed/i);
+    await expect(
+      requestDataResync({
+        idempotencyKey: createDataResyncIdempotencyKey({ targetId: "missing-record", targetType: "assessment" }),
+        targetId: "missing-record",
+        targetType: "assessment"
+      })
+    ).rejects.toThrow(/target validation failed/i);
+    await expect(requestDataResync({ idempotencyKey: " ", targetId: "pa-cloud", targetType: "assessment" })).rejects.toThrow(
+      /idempotency key/i
+    );
 
-    const updatedState = await requestDataResync({ targetId: "pa-cloud", targetType: "assessment" });
+    const idempotencyKey = createDataResyncIdempotencyKey({ targetId: "pa-cloud", targetType: "assessment" });
+    const updatedState = await requestDataResync({ idempotencyKey, targetId: "pa-cloud", targetType: "assessment" });
     expect(updatedState.dataResyncRequests[0]).toMatchObject({
       actor: "admin:Jordan Smith",
       id: "pa-cloud",
+      idempotencyKey,
+      idempotencyTrace: "REQ-339:workflow-idempotency-key",
       status: "Queued",
       targetType: "assessment",
       trace: "REQ-209:safe-resync-audit",
@@ -5178,6 +5192,10 @@ describe("App", () => {
       trace: "REQ-211:admin-change-audit-log"
     });
     expect(updatedState.adminChangeLog[0].timestamp).toEqual(updatedState.dataResyncRequests[0].requestedAt);
+    const retriedState = await requestDataResync({ idempotencyKey, targetId: "pa-cloud", targetType: "assessment" });
+    expect(retriedState.dataResyncRequests).toHaveLength(updatedState.dataResyncRequests.length);
+    expect(retriedState.auditEvents).toHaveLength(updatedState.auditEvents.length);
+    expect(retriedState.dataResyncRequests[0].workflowId).toBe(updatedState.dataResyncRequests[0].workflowId);
 
     resetPlatformServerState();
     render(<App />);
@@ -5189,6 +5207,7 @@ describe("App", () => {
     expect(resyncPanel.getByText("REQ-209:target-validation")).toBeInTheDocument();
     expect(resyncPanel.getByText("REQ-209:safe-resync-audit")).toBeInTheDocument();
     expect(resyncPanel.getByText("REQ-337:event-driven-async-workflow")).toBeInTheDocument();
+    expect(resyncPanel.getAllByText("REQ-339:workflow-idempotency-key").length).toBeGreaterThan(0);
     expect(resyncPanel.getByText("REQ-337:long-running-operation-lifecycle")).toBeInTheDocument();
 
     fireEvent.change(resyncPanel.getByLabelText(/target type/i), { target: { value: "assessment" } });
@@ -5198,6 +5217,7 @@ describe("App", () => {
 
     expect(await resyncPanel.findByText("assessment:pa-cloud")).toBeInTheDocument();
     expect(resyncPanel.getByText("Assessment vendor")).toBeInTheDocument();
+    expect(resyncPanel.getAllByText("REQ-339:workflow-idempotency-key").length).toBeGreaterThan(0);
     expect(resyncPanel.getByText("Queued")).toBeInTheDocument();
     expect(resyncPanel.getByText("integration-long-running-operations")).toBeInTheDocument();
     expect(resyncPanel.getByText("integration.async_workflow_status_changed")).toBeInTheDocument();

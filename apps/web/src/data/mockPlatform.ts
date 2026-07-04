@@ -7327,6 +7327,11 @@ export const adminAsyncWorkflowTraceEvidence = [
     trace: "REQ-337:event-driven-async-workflow"
   },
   {
+    capability: "Workflow idempotency key",
+    evidence: "Mutating workflow requests carry an idempotency key so retries return the previously queued workflow without duplicating audit events or queue records.",
+    trace: "REQ-339:workflow-idempotency-key"
+  },
+  {
     capability: "Workflow lifecycle events",
     evidence: "Async workflow runs retain correlation id, queue name, current status, next expected event, and lifecycle history derived from canonical integration events.",
     trace: "REQ-337:long-running-operation-lifecycle"

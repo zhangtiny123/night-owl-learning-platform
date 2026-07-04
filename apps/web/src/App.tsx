@@ -359,6 +359,7 @@ import {
   addMentorInteractionNote as addMentorInteractionNoteOnServer,
   completeRequiredAssessmentReview as completeRequiredAssessmentReviewOnServer,
   adminChangeLogTraceEvidence,
+  createDataResyncIdempotencyKey,
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
   finalizeAssessmentResult as finalizeAssessmentResultOnServer,
@@ -10729,7 +10730,17 @@ function AdminDataResyncPanel({
             ))}
           </select>
         </label>
-        <Button disabled={!selectedTarget} onClick={() => selectedTarget && onRequestDataResync({ targetId: selectedTarget.id, targetType })}>
+        <Button
+          disabled={!selectedTarget}
+          onClick={() =>
+            selectedTarget &&
+            onRequestDataResync({
+              idempotencyKey: createDataResyncIdempotencyKey({ targetId: selectedTarget.id, targetType }),
+              targetId: selectedTarget.id,
+              targetType
+            })
+          }
+        >
           <RefreshCw size={16} aria-hidden="true" />Trigger re-sync
         </Button>
       </div>
@@ -10765,6 +10776,7 @@ function AdminDataResyncPanel({
                 <th className="py-3 pr-4 font-semibold">Source system</th>
                 <th className="py-3 pr-4 font-semibold">Actor</th>
                 <th className="py-3 pr-4 font-semibold">Requested</th>
+                <th className="py-3 pr-4 font-semibold">Idempotency key</th>
                 <th className="py-3 pr-4 font-semibold">Workflow</th>
                 <th className="py-3 pr-4 font-semibold">Next event</th>
                 <th className="py-3 font-semibold">Status</th>
@@ -10777,6 +10789,11 @@ function AdminDataResyncPanel({
                   <td className="py-3 pr-4 text-muted-foreground">{request.sourceSystem}</td>
                   <td className="py-3 pr-4 text-muted-foreground">{request.actor}</td>
                   <td className="py-3 pr-4 text-muted-foreground">{request.requestedAt}</td>
+                  <td className="py-3 pr-4 text-muted-foreground">
+                    <span className="font-mono text-xs">{request.idempotencyKey}</span>
+                    <br />
+                    <span className="text-xs">{request.idempotencyTrace}</span>
+                  </td>
                   <td className="py-3 pr-4 text-muted-foreground">
                     <span className="font-semibold text-foreground">{request.workflowId}</span>
                     <br />

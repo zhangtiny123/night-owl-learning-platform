@@ -118,6 +118,7 @@ export type PlatformServerState = {
 };
 
 export type DataResyncRequestInput = {
+  idempotencyKey: string;
   targetId: string;
   targetType: DataResyncTargetType;
 };
@@ -135,6 +136,8 @@ export type DataResyncRequestRecord = DataResyncTarget & {
   actor: "admin:Jordan Smith";
   correlationId: string;
   expectedDuration: string;
+  idempotencyKey: string;
+  idempotencyTrace: "REQ-339:workflow-idempotency-key";
   nextEvent: string;
   operationType: "data_resync";
   queueName: "integration-long-running-operations";
@@ -225,6 +228,16 @@ export type InstructorRecommendationInput = {
 };
 
 export const platformServerStateQueryKey = ["platform-server-state"] as const;
+
+export function createDataResyncIdempotencyKey(input: Omit<DataResyncRequestInput, "idempotencyKey">) {
+  const timestamp = Date.now().toString(36);
+  const randomSuffix =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : Math.random().toString(36).slice(2);
+
+  return `data-resync:${input.targetType}:${input.targetId}:${timestamp}:${randomSuffix}`;
+}
 
 function getDegreePlanSnapshot(courseId: string): DegreePlanStateSnapshot {
   const requirement = degreePlan.find((item) => item.id === courseId);
@@ -668,7 +681,7 @@ export function validateMentorTermPlanModification(input: MentorTermPlanModifica
   };
 }
 
-export function validateDataResyncTarget(input: DataResyncRequestInput): DataResyncTargetValidationResult {
+export function validateDataResyncTarget(input: Omit<DataResyncRequestInput, "idempotencyKey">): DataResyncTargetValidationResult {
   const errors: string[] = [];
 
   if (!["student", "course", "assessment"].includes(input.targetType)) {
@@ -688,10 +701,20 @@ export function validateDataResyncTarget(input: DataResyncRequestInput): DataRes
 }
 
 export async function requestDataResync(input: DataResyncRequestInput) {
+  const idempotencyKey = input.idempotencyKey.trim();
+  if (!idempotencyKey) {
+    throw new Error("Data re-sync workflow requests require an idempotency key.");
+  }
+
   const validation = validateDataResyncTarget(input);
 
   if (!validation.allowed) {
     throw new Error(`Data re-sync target validation failed: ${validation.errors.join(" ")}`);
+  }
+
+  const existingRequest = serverState.dataResyncRequests.find((request) => request.idempotencyKey === idempotencyKey);
+  if (existingRequest) {
+    return clonePlatformServerState(serverState);
   }
 
   const requestedAt = new Date().toISOString();
@@ -704,6 +727,8 @@ export async function requestDataResync(input: DataResyncRequestInput) {
     actor: "admin:Jordan Smith",
     correlationId,
     expectedDuration: "Long-running async operation; worker progress is reported by lifecycle events.",
+    idempotencyKey,
+    idempotencyTrace: "REQ-339:workflow-idempotency-key",
     nextEvent: "integration.async_workflow_status_changed",
     operationType: "data_resync",
     queueName: "integration-long-running-operations",
