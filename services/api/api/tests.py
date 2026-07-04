@@ -330,6 +330,79 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
 
+    def test_mentor_roster_risk_queue_service_returns_roster_and_prioritized_queue(self):
+        response = self.client.get(
+            reverse("mentor-roster-risk-queue"),
+            headers={"X-Night-Owl-Role": "mentor"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["service"], "mentor_support_service")
+        self.assertEqual(response.json()["contract"], "mentor-roster-risk-queue")
+        self.assertEqual(
+            [student["student"] for student in response.json()["mentor_roster"]],
+            ["Avery Johnson", "Sam Rivera", "Taylor Kim"],
+        )
+        self.assertTrue(
+            all(
+                student["trace"] == "REQ-129:assigned-student-roster"
+                for student in response.json()["mentor_roster"]
+            )
+        )
+        self.assertEqual(
+            [student["student"] for student in response.json()["student_risk_queue"]],
+            ["Taylor Kim", "Sam Rivera", "Avery Johnson"],
+        )
+        self.assertEqual(
+            [student["priority_rank"] for student in response.json()["student_risk_queue"]],
+            [1, 2, 3],
+        )
+        self.assertEqual(
+            response.json()["student_risk_queue"][0]["source_roster_trace"],
+            "REQ-129:assigned-student-roster",
+        )
+        self.assertEqual(
+            response.json()["student_risk_queue"][0]["trace"],
+            "REQ-311:student-risk-queue",
+        )
+        self.assertEqual(
+            response.json()["queue_policy"]["trace"],
+            "REQ-311:student-risk-queue-policy",
+        )
+        self.assertIn(
+            "REQ-311:mentor-roster-student-risk-queue",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+
+    def test_mentor_roster_risk_queue_service_scopes_current_mentor(self):
+        response = self.client.get(
+            reverse("mentor-roster-risk-queue"),
+            headers={
+                "X-Night-Owl-Role": "mentor",
+                "X-Night-Owl-Actor-Id": "mentor:Morgan",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(
+            all(student["mentor"] == "Morgan Lee" for student in response.json()["mentor_roster"])
+        )
+        self.assertTrue(
+            all(student["mentor"] == "Morgan Lee" for student in response.json()["student_risk_queue"])
+        )
+        self.assertIn(
+            "REQ-291:current-user-authorized-data",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+
+    def test_mentor_roster_risk_queue_service_rejects_other_staff_roles(self):
+        response = self.client.get(
+            reverse("mentor-roster-risk-queue"),
+            headers={"X-Night-Owl-Role": "support"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+
     def test_instructor_workbench_exposes_course_and_domain_assignments(self):
         response = self.client.get(reverse("staff-workbench", kwargs={"role": "instructor"}), headers={"X-Night-Owl-Role": "instructor"})
 

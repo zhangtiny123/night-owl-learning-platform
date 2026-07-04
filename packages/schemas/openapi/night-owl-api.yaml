@@ -319,6 +319,21 @@ paths:
           description: Staff workbench state
         "403":
           description: Role cannot access staff workbench
+  /staff/mentor/roster-risk-queue:
+    get:
+      summary: Get mentor roster and student-risk queue
+      tags:
+        - Staff tools
+      x-night-owl-consumers:
+        - staff
+      x-requirement-trace:
+        - REQ-291
+        - REQ-311
+      responses:
+        "200":
+          description: Authorized mentor support service state with assigned mentor roster, prioritized student-risk queue, queue policy, and REQ-311 trace evidence
+        "403":
+          description: Role cannot access mentor roster and student-risk queue
   /admin/integrations:
     get:
       summary: Get integration catalog, platform evidence, and API-first trace evidence

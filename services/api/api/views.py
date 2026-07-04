@@ -176,6 +176,16 @@ REQ_310_TRACE_EVIDENCE = {
     "trace": "REQ-310:learning-content-competency-mapping",
 }
 
+REQ_311_TRACE_EVIDENCE = {
+    "capability": "Mentor roster and student-risk queue",
+    "evidence": (
+        "Mentor support service returns the active mentor's assigned student roster "
+        "and a prioritized student-risk queue derived from roster risk, pacing, "
+        "blocker, inactivity, and deadline signals."
+    ),
+    "trace": "REQ-311:mentor-roster-student-risk-queue",
+}
+
 STUDENT_CONTEXT_CLIENT_CONTRACT = {
     "contract": "student-context",
     "version": "v1",
@@ -1532,6 +1542,73 @@ def _filter_rows(rows, key, allowed_value):
     return [row for row in rows if row.get(key) == allowed_value]
 
 
+MENTOR_RISK_LEVEL_SCORES = {
+    "Blocked": 100,
+    "Needs outreach": 70,
+    "On track": 10,
+}
+
+
+def _mentor_student_risk_score(roster_row):
+    risk_score = MENTOR_RISK_LEVEL_SCORES.get(roster_row.get("risk"), 0)
+    inactivity_score = min(int(roster_row.get("inactivity_days", 0)) * 3, 30)
+    blocker_score = 0 if roster_row.get("assessment_blocker") == "None" else 15
+    return risk_score + inactivity_score + blocker_score
+
+
+def _mentor_student_risk_queue(roster_rows):
+    queue_rows = []
+    for row in roster_rows:
+        risk_score = _mentor_student_risk_score(row)
+        queue_rows.append(
+            {
+                "student": row["student"],
+                "mentor": row["mentor"],
+                "risk_level": row["risk"],
+                "risk_score": risk_score,
+                "primary_reason": row["assessment_blocker"],
+                "pace": row["pace"],
+                "inactivity_days": row["inactivity_days"],
+                "action_due": row["upcoming_deadline"],
+                "source_roster_trace": row["trace"],
+                "trace": "REQ-311:student-risk-queue",
+            }
+        )
+
+    queue_rows.sort(key=lambda row: (-row["risk_score"], row["student"]))
+    for index, row in enumerate(queue_rows, start=1):
+        row["priority_rank"] = index
+    return queue_rows
+
+
+def _mentor_support_service(request):
+    _enforce_role_scope(request, "mentor")
+    workbench = _authorized_staff_workbench(request, "mentor", STAFF_WORKBENCHES["mentor"])
+    mentor_roster = workbench.get("assigned_roster", [])
+    return {
+        "service": "mentor_support_service",
+        "contract": "mentor-roster-risk-queue",
+        "version": "v1",
+        "mentor_roster": mentor_roster,
+        "student_risk_queue": _mentor_student_risk_queue(mentor_roster),
+        "queue_policy": {
+            "sort": "risk_score_desc_then_student_name",
+            "signals": [
+                "risk_level",
+                "pace",
+                "assessment_blocker",
+                "inactivity_days",
+                "upcoming_deadline",
+            ],
+            "trace": "REQ-311:student-risk-queue-policy",
+        },
+        "trace_evidence": [
+            REQ_311_TRACE_EVIDENCE,
+            *workbench.get("trace_evidence", []),
+        ],
+    }
+
+
 def _authorized_staff_workbench(request, role, workbench):
     actor_scope = _staff_actor_scope(request, role)
     authorized_workbench = deepcopy(workbench)
@@ -1645,6 +1722,17 @@ class StaffWorkbenchView(views.APIView):
                 "teams": workbench.get("teams", []),
                 "trace_evidence": workbench.get("trace_evidence", []),
                 "progress_summary": progress_summary() if role == "mentor" else None,
+                "generated_at": timezone.now().isoformat(),
+            }
+        )
+
+
+class MentorRosterRiskQueueView(views.APIView):
+    def get(self, request):
+        service_state = _mentor_support_service(request)
+        return Response(
+            {
+                **service_state,
                 "generated_at": timezone.now().isoformat(),
             }
         )

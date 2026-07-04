@@ -39,6 +39,11 @@ urlpatterns = [
         name="submission-integrity-concern",
     ),
     path("staff/<str:role>/workbench", views.StaffWorkbenchView.as_view(), name="staff-workbench"),
+    path(
+        "staff/mentor/roster-risk-queue",
+        views.MentorRosterRiskQueueView.as_view(),
+        name="mentor-roster-risk-queue",
+    ),
     path("reports/progress", views.ProgressReportView.as_view(), name="progress-report"),
     path("admin/integrations", views.IntegrationCatalogView.as_view(), name="integrations"),
     path("admin/audit-events", views.AuditEventListView.as_view(), name="audit-events"),
