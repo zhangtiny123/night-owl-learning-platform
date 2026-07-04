@@ -1161,6 +1161,7 @@ paths:
         - REQ-125
         - REQ-341
         - REQ-355
+        - REQ-359
       responses:
         "200":
           description: Cursor-paginated competency evidence review list with attempts, activity state changes, coaching reports for authorized instructors and mentors, immutable demonstrated-mastery trail snapshots, and REQ-341 trace evidence
@@ -1176,6 +1177,7 @@ paths:
       x-requirement-trace:
         - REQ-338
         - REQ-355
+        - REQ-359
       parameters:
         - name: evidenceId
           in: path
@@ -1228,6 +1230,7 @@ paths:
         - REQ-291
         - REQ-355
         - REQ-357
+        - REQ-359
       parameters:
         - name: role
           in: path

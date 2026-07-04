@@ -1108,6 +1108,27 @@
       ]
     },
     {
+      "id": "REQ-359",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "evaluator can only access assigned submissions or authorized queues.",
+      "coverage": [
+        "services/api/api/views.py#REQ_359_TRACE_EVIDENCE",
+        "services/api/api/views.py#_abac_evaluator_submission_access_decision",
+        "services/api/api/views.py#_abac_evaluator_queue_decision",
+        "services/api/api/views.py#_assigned_evaluator_subject_refs",
+        "services/api/api/tests.py#StaffWorkbenchAuthorizationTests.test_evaluator_workbench_returns_only_assigned_submissions_or_authorized_queues",
+        "services/api/api/tests.py#StaffWorkbenchAuthorizationTests.test_evaluator_workbench_without_actor_does_not_return_submission_data",
+        "services/api/api/tests.py#EvidenceReviewTests.test_evaluator_can_access_submission_in_authorized_queue",
+        "services/api/api/tests.py#EvidenceReviewTests.test_evaluator_cannot_review_students_outside_assigned_queue",
+        "services/api/api/tests.py#EvidenceReviewTests.test_evaluator_cannot_flag_integrity_concern_outside_assigned_queue",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1staff~1{role}~1workbench",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1evidence~1review",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1evidence~1review~1{evidenceId}~1integrity-concerns",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

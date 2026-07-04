@@ -318,6 +318,16 @@ REQ_358_TRACE_EVIDENCE = {
     "trace": "REQ-358:instructor-course-domain-student-access",
 }
 
+REQ_359_TRACE_EVIDENCE = {
+    "capability": "Evaluator assigned submission or authorized queue access",
+    "evidence": (
+        "Evaluator-role workbench and evidence-review requests evaluate each "
+        "submission against direct evaluator assignment or the evaluator's "
+        "authorized review queues before returning or mutating submission data."
+    ),
+    "trace": "REQ-359:evaluator-assigned-submission-authorized-queue-access",
+}
+
 TRUSTED_SERVICE_TRANSPORTS = {"mtls", "service-mesh", "private-link"}
 INTERNAL_API_AUDIENCE = "night-owl-api"
 
@@ -903,6 +913,16 @@ STAFF_ACTOR_SCOPES = {
     "author": {
         "author:Riley": {"author": "Riley Chen"},
         "author:Hana": {"author": "Dr. Hana Okafor"},
+    },
+    "evaluator": {
+        "evaluator:Priya": {
+            "evaluator": "Priya Shah",
+            "authorized_queues": ["performance-evaluator-queue", "performance-quality-review"],
+        },
+        "evaluator:Owen": {
+            "evaluator": "Owen Brooks",
+            "authorized_queues": ["appeal-review-queue"],
+        },
     },
 }
 
@@ -2559,8 +2579,85 @@ STAFF_WORKBENCHES = {
         ],
     },
     "evaluator": {
-        "scope": ["assigned_submissions", "rubric_evidence", "competency_state_updates"],
-        "filters": ["assessment_type", "submission_status", "rubric", "age"],
+        "scope": [
+            "assigned_submissions",
+            "authorized_queues",
+            "rubric_evidence",
+            "competency_state_updates",
+        ],
+        "filters": ["assessment_type", "submission_status", "rubric", "age", "queue"],
+        "assignments": [
+            {
+                "evaluator": "Priya Shah",
+                "evaluator_id": "evaluator:Priya",
+                "authorized_queues": ["performance-evaluator-queue", "performance-quality-review"],
+                "rubric_domains": ["Cloud Architecture", "Data Management"],
+            },
+            {
+                "evaluator": "Owen Brooks",
+                "evaluator_id": "evaluator:Owen",
+                "authorized_queues": ["appeal-review-queue"],
+                "rubric_domains": ["Independent appeal review"],
+            },
+        ],
+        "assigned_submissions": [
+            {
+                "submission_id": "SUB-1042",
+                "student": "Avery Johnson",
+                "course": "D338",
+                "assessment_type": "performance",
+                "queue_id": "performance-evaluator-queue",
+                "queue_name": "Performance evaluator queue",
+                "assigned_evaluator_id": "evaluator:Priya",
+                "assigned_evaluator": "Priya Shah",
+                "status": "Ready for Evaluation",
+                "rubric": "Architecture design task",
+                "submitted_at": "2026-07-02T15:05:00Z",
+                "access_basis": "assigned_submission",
+                "trace": "REQ-149:assigned-submission-queue",
+            },
+            {
+                "submission_id": "SUB-1041",
+                "student": "Jordan Patel",
+                "course": "D426",
+                "assessment_type": "performance",
+                "queue_id": "performance-quality-review",
+                "queue_name": "Performance quality review",
+                "assigned_evaluator_id": "evaluator:QualityPool",
+                "assigned_evaluator": "Quality review pool",
+                "status": "Quality Review",
+                "rubric": "SQL performance task",
+                "submitted_at": "2026-07-02T12:20:00Z",
+                "access_basis": "authorized_queue",
+                "trace": "REQ-359:evaluator-assigned-submission-authorized-queue-access",
+            },
+            {
+                "submission_id": "SUB-2042",
+                "student": "Sam Rivera",
+                "course": "D320",
+                "assessment_type": "performance",
+                "queue_id": "security-evaluator-queue",
+                "queue_name": "Security evaluator queue",
+                "assigned_evaluator_id": "evaluator:Owen",
+                "assigned_evaluator": "Owen Brooks",
+                "status": "Ready for Evaluation",
+                "rubric": "Security remediation task",
+                "submitted_at": "2026-07-02T10:45:00Z",
+                "access_basis": "assigned_submission",
+                "trace": "REQ-149:assigned-submission-queue",
+            },
+        ],
+        "trace_evidence": [
+            {
+                "capability": "Assigned submission queue",
+                "evidence": (
+                    "Evaluator workbench lists evaluator-scoped assessment submissions "
+                    "with queue assignment, status, student, course, rubric, submitted "
+                    "time, and review action."
+                ),
+                "trace": "REQ-149:assigned-submission-queue",
+            }
+        ],
     },
     "support": {
         "scope": [
@@ -2876,6 +2973,7 @@ def _abac_student_ownership_decision(actor_id, action):
 def _abac_evaluator_queue_decision(request, evidence):
     actor_id = _request_actor_id(request)
     admin_bypass = _request_has_permission(request, "evidence_review:bypass_assignment")
+    authorized_queues = set(_authorized_evaluator_queue_ids(actor_id))
     assigned = bool(
         actor_id
         and AuditEvent.objects.filter(
@@ -2884,15 +2982,30 @@ def _abac_evaluator_queue_decision(request, evidence):
             new_state__assigned_evaluator_id=actor_id,
         ).exists()
     )
+    authorized_queue = bool(
+        actor_id
+        and authorized_queues
+        and AuditEvent.objects.filter(
+            action="assessment.evaluator_queue_assigned",
+            subject_id=evidence.source_ref,
+            new_state__queue__in=authorized_queues,
+        ).exists()
+    )
     return _abac_decision(
         "evaluator_assigned_queue",
-        admin_bypass or assigned,
-        "evaluator_queue_authorized" if admin_bypass or assigned else "evaluator_queue_mismatch",
+        admin_bypass or assigned or authorized_queue,
+        (
+            "evaluator_queue_authorized"
+            if admin_bypass or assigned or authorized_queue
+            else "evaluator_queue_mismatch"
+        ),
         actor_role=_request_role(request),
         actor_id=actor_id,
         source_ref=evidence.source_ref,
         admin_bypass=admin_bypass,
         assigned_queue_match=assigned,
+        authorized_queue_match=authorized_queue,
+        authorized_queues=sorted(authorized_queues),
     )
 
 
@@ -2950,6 +3063,36 @@ def _abac_instructor_student_access_decision(
         instructional_domain=student_row.get("instructional_domain", ""),
         assigned_course_match=course_match,
         assigned_domain_match=domain_match,
+        admin_bypass=admin_bypass,
+    )
+
+
+def _abac_evaluator_submission_access_decision(
+    request,
+    submission_row,
+    authorized_queues,
+):
+    actor_id = _request_actor_id(request)
+    assigned_submission_match = bool(
+        actor_id and submission_row.get("assigned_evaluator_id") == actor_id
+    )
+    authorized_queue_match = submission_row.get("queue_id") in authorized_queues
+    admin_bypass = _request_has_permission(request, "staff_workbench:admin")
+    allowed = assigned_submission_match or authorized_queue_match or admin_bypass
+    return _abac_decision(
+        "evaluator_submission_or_queue_access_scope",
+        allowed,
+        (
+            "evaluator_submission_or_queue_authorized"
+            if allowed
+            else "evaluator_submission_or_queue_mismatch"
+        ),
+        actor_role=_request_role(request),
+        actor_id=actor_id or "role-default",
+        submission_id=submission_row.get("submission_id", ""),
+        queue_id=submission_row.get("queue_id", ""),
+        assigned_submission_match=assigned_submission_match,
+        authorized_queue_match=authorized_queue_match,
         admin_bypass=admin_bypass,
     )
 
@@ -3278,6 +3421,17 @@ def _authorized_staff_workbench(request, role, workbench):
     abac_decision = _abac_staff_assignment_decision(request, role, actor_scope)
 
     if actor_scope is None:
+        if role == "evaluator" and not _request_has_permission(request, "staff_workbench:admin"):
+            authorized_workbench["assigned_submissions"] = []
+            authorized_workbench["authorized_queues"] = []
+        elif role == "evaluator":
+            authorized_workbench["authorized_queues"] = sorted(
+                {
+                    queue
+                    for assignment in authorized_workbench.get("assignments", [])
+                    for queue in assignment.get("authorized_queues", [])
+                }
+            )
         authorized_workbench["trace_evidence"] = [
             *authorized_workbench.get("trace_evidence", []),
             REQ_291_TRACE_EVIDENCE,
@@ -3285,6 +3439,7 @@ def _authorized_staff_workbench(request, role, workbench):
             REQ_355_TRACE_EVIDENCE,
             *([REQ_357_TRACE_EVIDENCE] if role == "mentor" else []),
             *([REQ_358_TRACE_EVIDENCE] if role == "instructor" else []),
+            *([REQ_359_TRACE_EVIDENCE] if role == "evaluator" else []),
         ]
         authorized_workbench["access_decisions"] = [abac_decision.as_dict()]
         return authorized_workbench
@@ -3292,11 +3447,12 @@ def _authorized_staff_workbench(request, role, workbench):
     mentor_name = actor_scope.get("mentor")
     instructor_name = actor_scope.get("instructor")
     author_name = actor_scope.get("author")
+    evaluator_name = actor_scope.get("evaluator")
 
     authorized_workbench["assignments"] = _filter_rows(
         authorized_workbench.get("assignments", []),
-        "instructor" if instructor_name else "author",
-        instructor_name or author_name,
+        "instructor" if instructor_name else "author" if author_name else "evaluator",
+        instructor_name or author_name or evaluator_name,
     )
     authorized_workbench["assigned_roster"] = _filter_rows(
         authorized_workbench.get("assigned_roster", []),
@@ -3304,6 +3460,24 @@ def _authorized_staff_workbench(request, role, workbench):
         mentor_name,
     )
     instructor_student_access_decisions = []
+    evaluator_submission_access_decisions = []
+    if evaluator_name:
+        authorized_queues = set(actor_scope.get("authorized_queues", []))
+        authorized_workbench["authorized_queues"] = sorted(authorized_queues)
+        authorized_submissions = []
+        for row in authorized_workbench.get("assigned_submissions", []):
+            decision = _abac_evaluator_submission_access_decision(
+                request,
+                row,
+                authorized_queues,
+            )
+            if decision.allowed:
+                authorized_submissions.append(row)
+                evaluator_submission_access_decisions.append(decision.as_dict())
+        authorized_workbench["assigned_submissions"] = authorized_submissions
+    elif role == "evaluator":
+        authorized_workbench["authorized_queues"] = []
+        authorized_workbench["assigned_submissions"] = []
     if instructor_name:
         assigned_courses = {
             course
@@ -3364,10 +3538,12 @@ def _authorized_staff_workbench(request, role, workbench):
         REQ_355_TRACE_EVIDENCE,
         *([REQ_357_TRACE_EVIDENCE] if role == "mentor" else []),
         *([REQ_358_TRACE_EVIDENCE] if role == "instructor" else []),
+        *([REQ_359_TRACE_EVIDENCE] if role == "evaluator" else []),
     ]
     authorized_workbench["access_decisions"] = [
         abac_decision.as_dict(),
         *instructor_student_access_decisions,
+        *evaluator_submission_access_decisions,
     ]
     return authorized_workbench
 
@@ -3382,11 +3558,27 @@ def _enforce_admin_academic_outcome_elevation(request):
     )
 
 
+def _authorized_evaluator_queue_ids(actor_id):
+    return (
+        STAFF_ACTOR_SCOPES.get("evaluator", {})
+        .get(actor_id, {})
+        .get("authorized_queues", [])
+    )
+
+
 def _assigned_evaluator_subject_refs(actor_id):
-    return AuditEvent.objects.filter(
+    assigned_subject_refs = AuditEvent.objects.filter(
         action="assessment.evaluator_queue_assigned",
         new_state__assigned_evaluator_id=actor_id,
     ).values_list("subject_id", flat=True)
+    authorized_queues = _authorized_evaluator_queue_ids(actor_id)
+    queue_subject_refs = AuditEvent.objects.none()
+    if authorized_queues:
+        queue_subject_refs = AuditEvent.objects.filter(
+            action="assessment.evaluator_queue_assigned",
+            new_state__queue__in=authorized_queues,
+        ).values_list("subject_id", flat=True)
+    return set(assigned_subject_refs).union(queue_subject_refs)
 
 
 def _enforce_evaluator_queue_assignment(request, evidence):
@@ -3414,6 +3606,8 @@ class StaffWorkbenchView(views.APIView):
                 "assignments": workbench.get("assignments", []),
                 "assigned_roster": workbench.get("assigned_roster", []),
                 "assigned_students": workbench.get("assigned_students", []),
+                "assigned_submissions": workbench.get("assigned_submissions", []),
+                "authorized_queues": workbench.get("authorized_queues", []),
                 "support_teams": workbench.get("support_teams", []),
                 "teams": workbench.get("teams", []),
                 "access_decisions": workbench.get("access_decisions", []),
@@ -3727,6 +3921,7 @@ class EvidenceReviewListView(generics.ListAPIView):
             *response.data.get("trace_evidence", []),
             REQ_354_TRACE_EVIDENCE,
             REQ_355_TRACE_EVIDENCE,
+            *([REQ_359_TRACE_EVIDENCE] if _request_role(request) == "evaluator" else []),
         ]
         return response
 

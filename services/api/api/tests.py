@@ -1226,6 +1226,61 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             ["instructor_course_or_domain_student_authorized"],
         )
 
+    def test_evaluator_workbench_returns_only_assigned_submissions_or_authorized_queues(self):
+        response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "evaluator"}),
+            headers={
+                "X-Night-Owl-Role": "evaluator",
+                "X-Night-Owl-Actor-Id": "evaluator:Priya",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["authorized_queues"],
+            ["performance-evaluator-queue", "performance-quality-review"],
+        )
+        self.assertEqual(
+            [submission["submission_id"] for submission in response.json()["assigned_submissions"]],
+            ["SUB-1042", "SUB-1041"],
+        )
+        self.assertNotIn("SUB-2042", str(response.json()))
+        self.assertEqual(
+            [
+                decision["reason_code"]
+                for decision in response.json()["access_decisions"]
+                if decision["policy"] == "evaluator_submission_or_queue_access_scope"
+            ],
+            [
+                "evaluator_submission_or_queue_authorized",
+                "evaluator_submission_or_queue_authorized",
+            ],
+        )
+        self.assertTrue(
+            response.json()["access_decisions"][1]["attributes"]["assigned_submission_match"]
+        )
+        self.assertTrue(
+            response.json()["access_decisions"][2]["attributes"]["authorized_queue_match"]
+        )
+        self.assertIn(
+            "REQ-359:evaluator-assigned-submission-authorized-queue-access",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+
+    def test_evaluator_workbench_without_actor_does_not_return_submission_data(self):
+        response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "evaluator"}),
+            headers={"X-Night-Owl-Role": "evaluator"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["assigned_submissions"], [])
+        self.assertEqual(response.json()["authorized_queues"], [])
+        self.assertIn(
+            "REQ-359:evaluator-assigned-submission-authorized-queue-access",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+
     def test_staff_workbench_rejects_unassigned_actor_identity(self):
         response = self.client.get(
             reverse("staff-workbench", kwargs={"role": "instructor"}),
@@ -3267,6 +3322,87 @@ class EvidenceReviewTests(TestCase):
             "REQ-355:abac-contextual-access-decisions",
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
+
+    def test_evaluator_can_access_submission_in_authorized_queue(self):
+        other_user = get_user_model().objects.create_user(
+            username="jordan",
+            first_name="Jordan",
+            last_name="Patel",
+        )
+        other_student = StudentProfile.objects.create(
+            user=other_user,
+            program_name="B.S. Cloud Computing",
+            external_ref="student:Jordan",
+        )
+        other_attempt = AssessmentAttempt.objects.create(
+            assessment=self.assessment,
+            student=other_student,
+            state=AssessmentAttemptState.SUBMITTED,
+            attempt_number=1,
+            result_source="assessment-vendor",
+        )
+        other_evidence = Evidence.objects.create(
+            student=other_student,
+            attempt=other_attempt,
+            state=CompetencyState.UNDER_REVIEW,
+            source_ref="SUB-3042",
+        )
+        other_evidence.competencies.add(self.competency)
+        AuditEvent.objects.create(
+            actor_id="system:assessment-router",
+            subject_id="SUB-3042",
+            action="assessment.evaluator_queue_assigned",
+            occurred_at=timezone.now(),
+            source_system="night-owl-api",
+            correlation_id="queue-assignment-3042",
+            previous_state={"queue": None},
+            new_state={
+                "queue": "performance-quality-review",
+                "assigned_evaluator_id": "evaluator:QualityPool",
+                "assigned_evaluator": "Quality review pool",
+                "trace": "REQ-359:evaluator-assigned-submission-authorized-queue-access",
+            },
+            reason="Quality review pool assignment is visible to authorized queue evaluators.",
+        )
+
+        response = self.client.get(
+            reverse("evidence-review"),
+            headers={
+                "X-Night-Owl-Role": "evaluator",
+                "X-Night-Owl-Actor-Id": "evaluator:Priya",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            {item["source_ref"] for item in response.json()["results"]},
+            {"SUB-1042", "SUB-3042"},
+        )
+        self.assertIn(
+            "REQ-359:evaluator-assigned-submission-authorized-queue-access",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+
+        concern_response = self.client.post(
+            reverse("submission-integrity-concern", kwargs={"evidence_id": other_evidence.pk}),
+            data=json.dumps(
+                {
+                    "category": "artifact_mismatch",
+                    "severity": "medium",
+                    "flagged_by": "evaluator:Priya",
+                    "reason": "Authorized queue evaluator found a metadata mismatch.",
+                    "required_action": "Resolve quality review concern before final scoring.",
+                }
+            ),
+            content_type="application/json",
+            headers={
+                "X-Night-Owl-Role": "evaluator",
+                "X-Night-Owl-Actor-Id": "evaluator:Priya",
+            },
+        )
+
+        self.assertEqual(concern_response.status_code, 201)
+        self.assertEqual(concern_response.json()["source_ref"], "SUB-3042")
 
     def test_evaluator_cannot_flag_integrity_concern_outside_assigned_queue(self):
         response = self.client.post(
