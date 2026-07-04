@@ -3801,6 +3801,59 @@ export const technicalSupportTraceEvidence = [
   }
 ];
 
+export type AccessibilitySupportWorkflow = {
+  id: string;
+  label: string;
+  supportScope: string;
+  intakeRoute: string;
+  targetValidation: "Passed";
+  requiredContext: string[];
+  escalationPath: string;
+  serviceLevel: string;
+  studentFacingAction: string;
+  trace: "REQ-283:accessibility-support-routing" | "REQ-283:accessibility-support-target-validation";
+};
+
+export const accessibilitySupportWorkflows: AccessibilitySupportWorkflow[] = [
+  {
+    id: "accessibility-support-accommodations",
+    label: "Accommodation request support",
+    supportScope: "Accommodation intake, approved accommodation status, assessment modality adjustments, and student-services handoffs.",
+    intakeRoute: "Accessibility support request includes student-facing accommodation need, affected course or assessment, urgency, and current approval status.",
+    targetValidation: "Passed",
+    requiredContext: ["Accommodation need", "Course or assessment", "Urgency", "Approval status"],
+    escalationPath: "Accessibility services receives urgent or unresolved access barriers with academic operations context when assessment timing is affected.",
+    serviceLevel: "One business day; four business hours for blocked assessment access.",
+    studentFacingAction: "Request accommodation help",
+    trace: "REQ-283:accessibility-support-routing"
+  },
+  {
+    id: "accessibility-support-materials",
+    label: "Accessible materials support",
+    supportScope: "Alternate-format learning materials, transcript or caption issues, screen-reader barriers, keyboard traps, and assistive-technology compatibility.",
+    intakeRoute: "Accessible materials request carries resource title, provider, barrier type, assistive technology, and learner-safe reproduction notes.",
+    targetValidation: "Passed",
+    requiredContext: ["Resource title", "Provider", "Barrier type", "Assistive technology"],
+    escalationPath: "Accessibility support coordinates content owner, technical learning support, or vendor follow-up without exposing disability details outside authorized workflows.",
+    serviceLevel: "One business day for active-course barriers; same business day for assessment-blocking content.",
+    studentFacingAction: "Get accessibility support",
+    trace: "REQ-283:accessibility-support-target-validation"
+  }
+];
+
+export const accessibilitySupportTraceEvidence = [
+  {
+    capability: "Accessibility support routing",
+    evidence: "Support workspace exposes accessibility support routes for accommodations, alternate-format materials, captions, screen-reader barriers, keyboard traps, and assistive-technology compatibility.",
+    trace: "REQ-283:accessibility-support-routing"
+  },
+  {
+    capability: "Accessibility support target validation",
+    evidence: "Each accessibility support workflow carries target validation evidence before handoff so support receives authorized need, course or assessment, urgency, barrier, provider, and assistive-technology context.",
+    trace: "REQ-283:accessibility-support-target-validation"
+  }
+];
+
 export const studentFeedbackTraceEvidence = [
   {
     capability: "Student feedback availability",

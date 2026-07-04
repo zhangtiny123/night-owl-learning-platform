@@ -1553,6 +1553,16 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(technicalSupport).toContainText("Target validation passed");
   await expect(technicalSupport).toContainText("REQ-282:technical-support-routing");
   await expect(technicalSupport).toContainText("REQ-282:technical-support-target-validation");
+  const accessibilitySupport = page.getByRole("region", { name: /REQ-283 accessibility support/i });
+  await expect(accessibilitySupport).toBeVisible();
+  await expect(accessibilitySupport).toContainText("Accessibility support");
+  await expect(accessibilitySupport).toContainText("Accommodation request support");
+  await expect(accessibilitySupport).toContainText("Accessible materials support");
+  await expect(accessibilitySupport).toContainText("Target validation passed");
+  await expect(accessibilitySupport).toContainText("Accessibility support request includes student-facing accommodation need");
+  await expect(accessibilitySupport).toContainText("Accessible materials request carries resource title, provider, barrier type");
+  await expect(accessibilitySupport).toContainText("REQ-283:accessibility-support-routing");
+  await expect(accessibilitySupport).toContainText("REQ-283:accessibility-support-target-validation");
   await expect(page.getByRole("heading", { name: "Student support teams", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Student success support", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Technical learning support", exact: true })).toBeVisible();

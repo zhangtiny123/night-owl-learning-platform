@@ -8,6 +8,8 @@ import {
   activeCourseCardTraceEvidence,
   activeCourseAssessmentTraceEvidence,
   accessibilityInclusiveDesignTraceEvidence,
+  accessibilitySupportTraceEvidence,
+  accessibilitySupportWorkflows,
   accessiblePrimitiveTraceEvidence,
   studentAnnouncements,
   studentAnnouncementsTraceEvidence,
@@ -3452,6 +3454,24 @@ describe("App", () => {
     expect(technicalSupport.getByText(/technical learning support coordinates vendor incidents/i)).toBeInTheDocument();
     expect(technicalSupport.getAllByText("REQ-282:technical-support-routing")).toHaveLength(2);
     expect(technicalSupport.getAllByText("REQ-282:technical-support-target-validation")).toHaveLength(2);
+    expect(accessibilitySupportWorkflows.map((workflow) => workflow.trace)).toEqual([
+      "REQ-283:accessibility-support-routing",
+      "REQ-283:accessibility-support-target-validation"
+    ]);
+    expect(accessibilitySupportWorkflows.every((workflow) => workflow.targetValidation === "Passed")).toBe(true);
+    expect(accessibilitySupportTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-283:accessibility-support-routing",
+      "REQ-283:accessibility-support-target-validation"
+    ]);
+    const accessibilitySupport = within(screen.getByRole("region", { name: /REQ-283 accessibility support/i }));
+    expect(accessibilitySupport.getByRole("heading", { name: /^accessibility support$/i })).toBeInTheDocument();
+    expect(accessibilitySupport.getByText(/accommodation request support/i)).toBeInTheDocument();
+    expect(accessibilitySupport.getByText(/accessible materials support/i)).toBeInTheDocument();
+    expect(accessibilitySupport.getAllByText(/target validation passed/i)).toHaveLength(2);
+    expect(accessibilitySupport.getByText(/accessibility support request includes student-facing accommodation need/i)).toBeInTheDocument();
+    expect(accessibilitySupport.getByText(/accessible materials request carries resource title, provider, barrier type/i)).toBeInTheDocument();
+    expect(accessibilitySupport.getAllByText("REQ-283:accessibility-support-routing")).toHaveLength(2);
+    expect(accessibilitySupport.getAllByText("REQ-283:accessibility-support-target-validation")).toHaveLength(2);
     expect(screen.getByRole("heading", { name: /assessment operations teams/i })).toBeInTheDocument();
     expect(screen.getByText(/assessment operations scheduling/i)).toBeInTheDocument();
     expect(screen.getByText(/eligibility checks/i)).toBeInTheDocument();

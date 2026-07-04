@@ -52,6 +52,21 @@ test("student dashboard exposes REQ-221 required manual accessibility testing ev
   await expect(manualTesting).toContainText("REQ-221:manual-a11y-mentor-communication");
 });
 
+test("support workspace exposes REQ-283 accessibility support evidence", async ({ page }) => {
+  await page.goto("/support");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const accessibilitySupport = page.getByRole("region", { name: /REQ-283 accessibility support/i });
+  await expect(accessibilitySupport).toBeVisible();
+  await expect(accessibilitySupport).toContainText("Accommodation request support");
+  await expect(accessibilitySupport).toContainText("Accessible materials support");
+  await expect(accessibilitySupport).toContainText("Target validation passed");
+  await expect(accessibilitySupport).toContainText("REQ-283:accessibility-support-routing");
+  await expect(accessibilitySupport).toContainText("REQ-283:accessibility-support-target-validation");
+});
+
 test("student dashboard exposes inclusive navigation and reduced-motion controls", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
