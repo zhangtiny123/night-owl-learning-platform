@@ -967,6 +967,16 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(outcomeSignals).toContainText("Pre-assessment readiness signal");
   await expect(outcomeSignals).toContainText("Practice activity readiness signal");
   await expect(outcomeSignals).toContainText("REQ-124:official-result-readiness-distinction");
+  const assessmentSupport = center.getByRole("region", { name: /REQ-281 assessment support/i });
+  await expect(assessmentSupport).toContainText("Assessment support");
+  await expect(assessmentSupport).toContainText("Eligibility and prerequisite support");
+  await expect(assessmentSupport).toContainText("Scheduling and proctoring support");
+  await expect(assessmentSupport).toContainText("Submission and feedback support");
+  await expect(assessmentSupport).toContainText("Target validation passed");
+  await expect(assessmentSupport).toContainText("Assessment Center support request with course, assessment, eligibility status");
+  await expect(assessmentSupport).toContainText("Assessment operations receives blocked vendor or proctoring cases");
+  await expect(assessmentSupport).toContainText("REQ-281:assessment-support-routing");
+  await expect(assessmentSupport).toContainText("REQ-281:assessment-support-target-validation");
   await expect(center).toContainText("Linux Foundations");
   await expect(center).toContainText("Pre-assessment completed");
   const eligibilityStatus = center.getByRole("region", { name: /REQ-266 eligibility status/i });

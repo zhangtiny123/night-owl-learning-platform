@@ -90,6 +90,8 @@ import {
   assignedMentor,
   assignedMentorTraceEvidence,
   assessmentCenterTraceEvidence,
+  assessmentSupportChannels,
+  assessmentSupportTraceEvidence,
   assessmentEligibilityStatusCatalog,
   assessmentCompetencyMaps,
   assessmentCompetencyMapTraceEvidence,
@@ -11335,6 +11337,52 @@ function AssessmentCenter({
         </dl>
         <Badge className="mt-3" tone="info">{restrictedAssessmentContentExclusion.trace}</Badge>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-281 assessment support">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Assessment support</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Students can route eligibility, scheduling, proctoring, submission, feedback, revision, and appeal blockers with assessment context already attached.
+            </p>
+          </div>
+          <Badge tone="info">REQ-281</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-3">
+          {assessmentSupportChannels.map((channel) => (
+            <article className="rounded-md bg-muted/60 p-3" key={channel.id}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h4 className="font-semibold">{channel.label}</h4>
+                  <p className="mt-1 text-sm text-muted-foreground">{channel.supportScope}</p>
+                </div>
+                <Badge tone="success">Target validation {channel.targetValidation.toLowerCase()}</Badge>
+              </div>
+              <dl className="mt-3 grid gap-2 text-sm">
+                <div>
+                  <dt className="font-semibold">Assessment types</dt>
+                  <dd className="text-muted-foreground">{channel.supportedAssessmentTypes.join(", ")}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Intake route</dt>
+                  <dd className="text-muted-foreground">{channel.intakeRoute}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Escalation</dt>
+                  <dd className="text-muted-foreground">{channel.escalationPath}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Service level</dt>
+                  <dd className="text-muted-foreground">{channel.serviceLevel}</dd>
+                </div>
+              </dl>
+              <Button className="mt-3" variant="secondary">
+                <LifeBuoy size={16} aria-hidden="true" />{channel.studentFacingAction}
+              </Button>
+              <Badge className="mt-3" tone="info">{channel.trace}</Badge>
+            </article>
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-088 assessment eligibility issues">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -11998,6 +12046,7 @@ function AssessmentCenter({
             ...assessmentResultStatusTraceEvidence,
             ...assessmentOutcomeSignalTraceEvidence,
             ...restrictedAssessmentContentTraceEvidence,
+            ...assessmentSupportTraceEvidence,
             ...assessmentEligibilityTraceEvidence,
             ...eligibilityStatusTraceEvidence,
             ...assessmentReadinessTraceEvidence,

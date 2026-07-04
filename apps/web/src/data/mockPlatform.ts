@@ -3683,6 +3683,71 @@ export const assessmentCenterTraceEvidence = [
   }
 ];
 
+export type AssessmentSupportChannel = {
+  id: string;
+  label: string;
+  supportedAssessmentTypes: AssessmentType[];
+  supportScope: string;
+  intakeRoute: string;
+  targetValidation: "Passed";
+  escalationPath: string;
+  serviceLevel: string;
+  studentFacingAction: string;
+  trace: "REQ-281:assessment-support-routing" | "REQ-281:assessment-support-target-validation";
+};
+
+export const assessmentSupportChannels: AssessmentSupportChannel[] = [
+  {
+    id: "assessment-support-eligibility",
+    label: "Eligibility and prerequisite support",
+    supportedAssessmentTypes: ["Objective", "Performance", "Pre-assessment"],
+    supportScope: "Missing prerequisites, readiness evidence, retake gates, and mentor or instructor approval blockers.",
+    intakeRoute: "Assessment Center support request with course, assessment, eligibility status, and missing prerequisite context.",
+    targetValidation: "Passed",
+    escalationPath: "Assessment support can route unresolved prerequisite blockers to mentor, instructor, or academic operations review.",
+    serviceLevel: "Same business day for current-term blocked assessments.",
+    studentFacingAction: "Request eligibility help",
+    trace: "REQ-281:assessment-support-routing"
+  },
+  {
+    id: "assessment-support-scheduling",
+    label: "Scheduling and proctoring support",
+    supportedAssessmentTypes: ["Objective", "Certification", "External vendor assessment"],
+    supportScope: "Vendor appointment windows, proctoring launch readiness, confirmation notifications, and failed scheduling attempts.",
+    intakeRoute: "Scheduling support request carries assessment access validation, vendor handoff status, appointment window, and confirmation state.",
+    targetValidation: "Passed",
+    escalationPath: "Assessment operations receives blocked vendor or proctoring cases without exposing restricted assessment content.",
+    serviceLevel: "Four business hours for assessment windows closing within 48 hours.",
+    studentFacingAction: "Get scheduling help",
+    trace: "REQ-281:assessment-support-target-validation"
+  },
+  {
+    id: "assessment-support-submission",
+    label: "Submission and feedback support",
+    supportedAssessmentTypes: ["Performance", "Lab"],
+    supportScope: "Artifact validation, upload completeness, evaluator queue assignment, feedback visibility, revision, and appeal next steps.",
+    intakeRoute: "Submission support request includes validation errors, uploaded artifact metadata, evaluator queue status, and result state.",
+    targetValidation: "Passed",
+    escalationPath: "Support can coordinate evaluator queue, accessibility accommodation, and appeal-policy handoff when action is blocked.",
+    serviceLevel: "One business day for revision-needed or appeal-window cases.",
+    studentFacingAction: "Get submission help",
+    trace: "REQ-281:assessment-support-routing"
+  }
+];
+
+export const assessmentSupportTraceEvidence = [
+  {
+    capability: "Assessment support routing",
+    evidence: "Assessment Center exposes support routes for eligibility, scheduling, proctoring, submission, feedback, revisions, and appeals with assessment type and workflow context.",
+    trace: "REQ-281:assessment-support-routing"
+  },
+  {
+    capability: "Assessment support target validation",
+    evidence: "Each assessment support route carries target validation evidence before handoff so blocked assessment help includes course, assessment, status, prerequisite, vendor, submission, or result-state context.",
+    trace: "REQ-281:assessment-support-target-validation"
+  }
+];
+
 export const studentFeedbackTraceEvidence = [
   {
     capability: "Student feedback availability",

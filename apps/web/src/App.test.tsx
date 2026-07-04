@@ -38,6 +38,8 @@ import {
   assignedMentor,
   assignedMentorTraceEvidence,
   assessmentCenterTraceEvidence,
+  assessmentSupportChannels,
+  assessmentSupportTraceEvidence,
   assessmentEligibilityStatusCatalog,
   assessmentEligibilityTraceEvidence,
   assessmentListTraceEvidence,
@@ -4720,6 +4722,36 @@ describe("App", () => {
       "REQ-085:assessment-issue-resolution"
     ]);
     expect(assessmentCenterTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentSupportChannels).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          label: "Eligibility and prerequisite support",
+          targetValidation: "Passed",
+          trace: "REQ-281:assessment-support-routing"
+        }),
+        expect.objectContaining({
+          label: "Scheduling and proctoring support",
+          targetValidation: "Passed",
+          trace: "REQ-281:assessment-support-target-validation"
+        }),
+        expect.objectContaining({
+          label: "Submission and feedback support",
+          targetValidation: "Passed",
+          trace: "REQ-281:assessment-support-routing"
+        })
+      ])
+    );
+    expect(assessmentSupportChannels.every((channel) =>
+      channel.supportedAssessmentTypes.length > 0 &&
+      channel.intakeRoute.length > 0 &&
+      channel.escalationPath.length > 0 &&
+      channel.serviceLevel.length > 0
+    )).toBe(true);
+    expect(assessmentSupportTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-281:assessment-support-routing",
+      "REQ-281:assessment-support-target-validation"
+    ]);
+    expect(assessmentSupportTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(studentFeedbackTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-271:student-feedback",
       "REQ-271:feedback-next-action"
@@ -5257,6 +5289,18 @@ describe("App", () => {
     expect(restrictedContent.getByText("REQ-191:restricted-assessment-content-excluded")).toBeInTheDocument();
     expect(center.queryByText(/secure item bank/i)).not.toBeInTheDocument();
     expect(center.queryByText(/answer key/i)).not.toBeInTheDocument();
+    const assessmentSupport = within(center.getByRole("region", { name: /REQ-281 assessment support/i }));
+    expect(assessmentSupport.getByRole("heading", { name: /assessment support/i })).toBeInTheDocument();
+    expect(assessmentSupport.getByText(/eligibility and prerequisite support/i)).toBeInTheDocument();
+    expect(assessmentSupport.getByText(/scheduling and proctoring support/i)).toBeInTheDocument();
+    expect(assessmentSupport.getByText(/submission and feedback support/i)).toBeInTheDocument();
+    expect(assessmentSupport.getAllByText(/target validation passed/i)).toHaveLength(3);
+    expect(assessmentSupport.getByText(/assessment center support request with course, assessment, eligibility status/i)).toBeInTheDocument();
+    expect(assessmentSupport.getByText(/assessment operations receives blocked vendor or proctoring cases/i)).toBeInTheDocument();
+    expect(assessmentSupport.getAllByText("REQ-281:assessment-support-routing")).toHaveLength(2);
+    expect(assessmentSupport.getByText("REQ-281:assessment-support-target-validation")).toBeInTheDocument();
+    expect(center.getAllByText(/REQ-281:assessment-support-routing/i).length).toBeGreaterThan(1);
+    expect(center.getAllByText(/REQ-281:assessment-support-target-validation/i).length).toBeGreaterThan(1);
     expect(center.getAllByText("Linux Foundations").length).toBeGreaterThan(0);
     expect(center.getByText(/Pre-assessment completed/)).toBeInTheDocument();
     const readiness = within(center.getByRole("region", { name: /REQ-258 assessment readiness/i }));
