@@ -28,6 +28,7 @@ from .models import (
     LearningUnit,
     MasteryEvidenceTrailEntry,
     MentorInteraction,
+    MentorInteractionDeliveryStatus,
     MentorInteractionVisibility,
     Program,
     StudentProfile,
@@ -471,6 +472,7 @@ class MentorInteractionSerializer(serializers.ModelSerializer):
     content = serializers.SerializerMethodField()
     privacy = serializers.SerializerMethodField()
     retention = serializers.SerializerMethodField()
+    delivery = serializers.SerializerMethodField()
 
     class Meta:
         model = MentorInteraction
@@ -487,6 +489,7 @@ class MentorInteractionSerializer(serializers.ModelSerializer):
             "visibility",
             "privacy",
             "retention",
+            "delivery",
             "source_system",
             "correlation_id",
             "trace",
@@ -512,6 +515,19 @@ class MentorInteractionSerializer(serializers.ModelSerializer):
             "trace": "REQ-312:mentor-interaction-retention",
         }
 
+    def get_delivery(self, interaction: MentorInteraction) -> dict[str, str]:
+        return {
+            "status": interaction.delivery_status,
+            "status_label": interaction.get_delivery_status_display(),
+            "failure_reason": interaction.delivery_failure_reason,
+            "destination": (
+                "student_workspace"
+                if interaction.visibility == MentorInteractionVisibility.STUDENT_SHARED
+                else "mentor_record"
+            ),
+            "trace": "REQ-316:service-records-delivery-status",
+        }
+
 
 class MentorInteractionCreateSerializer(serializers.Serializer):
     student_external_ref = serializers.CharField(max_length=80)
@@ -519,6 +535,15 @@ class MentorInteractionCreateSerializer(serializers.Serializer):
     channel = serializers.CharField(max_length=80)
     body = serializers.CharField()
     student_summary = serializers.CharField(required=False, allow_blank=True)
+    delivery_status = serializers.ChoiceField(
+        choices=MentorInteractionDeliveryStatus.values,
+        required=False,
+    )
+    delivery_failure_reason = serializers.CharField(
+        max_length=240,
+        required=False,
+        allow_blank=True,
+    )
     visibility = serializers.ChoiceField(
         choices=MentorInteractionVisibility.values,
         default=MentorInteractionVisibility.MENTOR_PRIVATE,
@@ -552,6 +577,7 @@ class MentorInteractionCreateSerializer(serializers.Serializer):
         attrs["interaction_type"] = attrs["interaction_type"].strip()
         attrs["channel"] = attrs["channel"].strip()
         attrs["student_summary"] = attrs.get("student_summary", "").strip()
+        attrs["delivery_failure_reason"] = attrs.get("delivery_failure_reason", "").strip()
         attrs["source_system"] = attrs.get("source_system", "night-owl-api").strip()
         if not attrs["interaction_type"]:
             raise serializers.ValidationError(
@@ -570,6 +596,20 @@ class MentorInteractionCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 {"student_summary": "Student-shared mentor interactions require a student summary."}
             )
+        if (
+            attrs.get("delivery_status") == MentorInteractionDeliveryStatus.FAILED
+            and not attrs["delivery_failure_reason"]
+        ):
+            raise serializers.ValidationError(
+                {"delivery_failure_reason": "Failed delivery requires a failure reason."}
+            )
+        if (
+            attrs.get("delivery_status") not in {None, MentorInteractionDeliveryStatus.FAILED}
+            and attrs["delivery_failure_reason"]
+        ):
+            raise serializers.ValidationError(
+                {"delivery_failure_reason": "Only failed delivery can include a failure reason."}
+            )
         return attrs
 
     def create(self, validated_data):
@@ -583,6 +623,8 @@ class MentorInteractionCreateSerializer(serializers.Serializer):
             body=validated_data["body"],
             student_summary=validated_data["student_summary"],
             visibility=validated_data["visibility"],
+            delivery_status=validated_data.get("delivery_status"),
+            delivery_failure_reason=validated_data["delivery_failure_reason"],
             occurred_at=validated_data.get("occurred_at"),
             correlation_id=validated_data["correlation_id"],
             source_system=validated_data["source_system"],

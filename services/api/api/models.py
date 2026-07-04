@@ -235,6 +235,12 @@ class MentorInteractionVisibility(models.TextChoices):
     STUDENT_SHARED = "student_shared", "Student Shared"
 
 
+class MentorInteractionDeliveryStatus(models.TextChoices):
+    RECORDED = "recorded", "Recorded"
+    DELIVERED = "delivered", "Delivered"
+    FAILED = "failed", "Failed"
+
+
 class MentorInteraction(TimestampedModel):
     student = models.ForeignKey(
         StudentProfile,
@@ -265,6 +271,12 @@ class MentorInteraction(TimestampedModel):
         max_length=80,
         default="mentor-interaction-retention-v1",
     )
+    delivery_status = models.CharField(
+        max_length=40,
+        choices=MentorInteractionDeliveryStatus.choices,
+        default=MentorInteractionDeliveryStatus.RECORDED,
+    )
+    delivery_failure_reason = models.CharField(max_length=240, blank=True)
     source_system = models.CharField(max_length=80, default="night-owl-api")
     correlation_id = models.CharField(max_length=120, unique=True)
     trace = models.CharField(max_length=80, default="REQ-312:mentor-interaction-storage")
@@ -286,12 +298,19 @@ class MentorInteraction(TimestampedModel):
         occurred_at=None,
         student_summary: str = "",
         visibility: str = MentorInteractionVisibility.MENTOR_PRIVATE,
+        delivery_status: str | None = None,
+        delivery_failure_reason: str = "",
         source_system: str = "night-owl-api",
     ) -> "MentorInteraction":
         access_scope = (
             "student_visible"
             if visibility == MentorInteractionVisibility.STUDENT_SHARED
             else "assigned_mentor_and_authorized_support"
+        )
+        resolved_delivery_status = delivery_status or (
+            MentorInteractionDeliveryStatus.DELIVERED
+            if visibility == MentorInteractionVisibility.STUDENT_SHARED
+            else MentorInteractionDeliveryStatus.RECORDED
         )
         interaction = cls(
             student=student,
@@ -304,6 +323,8 @@ class MentorInteraction(TimestampedModel):
             student_summary=student_summary.strip(),
             visibility=visibility,
             access_scope=access_scope,
+            delivery_status=resolved_delivery_status,
+            delivery_failure_reason=delivery_failure_reason.strip(),
             source_system=source_system.strip(),
             correlation_id=correlation_id.strip(),
         )
@@ -324,6 +345,9 @@ class MentorInteraction(TimestampedModel):
                 "privacy_classification": interaction.privacy_classification,
                 "access_scope": interaction.access_scope,
                 "retention_policy": interaction.retention_policy,
+                "delivery_status": interaction.delivery_status,
+                "delivery_failure_reason": interaction.delivery_failure_reason,
+                "delivery_status_trace": "REQ-316:service-records-delivery-status",
                 "trace": interaction.trace,
             },
             reason="Mentor interaction stored with privacy controls.",
@@ -346,11 +370,15 @@ class MentorInteraction(TimestampedModel):
                 "privacy_classification": interaction.privacy_classification,
                 "access_scope": interaction.access_scope,
                 "retention_policy": interaction.retention_policy,
+                "delivery_status": interaction.delivery_status,
+                "delivery_failure_reason": interaction.delivery_failure_reason,
+                "delivery_status_trace": "REQ-316:service-records-delivery-status",
                 "previous_state": {},
                 "new_state": {
                     "interaction_recorded": True,
                     "visibility": interaction.visibility,
                     "access_scope": interaction.access_scope,
+                    "delivery_status": interaction.delivery_status,
                 },
                 "reason": "Mentor interaction was recorded by the mentor support service.",
                 "trace": "REQ-313:mentor-interaction-events",
@@ -383,6 +411,16 @@ class MentorInteraction(TimestampedModel):
         )
         if self.access_scope != expected_access_scope:
             raise ValidationError("Mentor interaction access scope must match visibility.")
+        if (
+            self.delivery_status == MentorInteractionDeliveryStatus.FAILED
+            and not self.delivery_failure_reason.strip()
+        ):
+            raise ValidationError("Failed mentor interaction delivery requires a failure reason.")
+        if (
+            self.delivery_status != MentorInteractionDeliveryStatus.FAILED
+            and self.delivery_failure_reason.strip()
+        ):
+            raise ValidationError("Only failed mentor interaction delivery can include a failure reason.")
 
 
 class Assessment(TimestampedModel):

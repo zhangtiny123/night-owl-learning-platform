@@ -360,9 +360,10 @@ paths:
       x-requirement-trace:
         - REQ-291
         - REQ-312
+        - REQ-316
       responses:
         "200":
-          description: Authorized mentor interaction records scoped to the active mentor's roster with privacy classification, visibility, access scope, retention policy, and REQ-312 trace evidence
+          description: Authorized mentor interaction records scoped to the active mentor's roster with privacy classification, visibility, access scope, retention policy, delivery status, failure reason, and REQ-312/REQ-316 trace evidence
         "403":
           description: Role or mentor identity cannot access mentor interactions
     post:
@@ -374,6 +375,7 @@ paths:
       x-requirement-trace:
         - REQ-291
         - REQ-312
+        - REQ-316
       requestBody:
         required: true
         content:
@@ -409,9 +411,16 @@ paths:
                   type: string
                 source_system:
                   type: string
+                delivery_status:
+                  type: string
+                  enum: [recorded, delivered, failed]
+                  description: Optional service-record delivery status; defaults from interaction visibility.
+                delivery_failure_reason:
+                  type: string
+                  description: Required when delivery_status is failed; omitted otherwise.
       responses:
         "201":
-          description: Mentor interaction stored with derived access scope, privacy classification, retention policy, audit evidence, and REQ-312 trace evidence
+          description: Mentor interaction stored with derived access scope, privacy classification, retention policy, delivery status, audit evidence, and REQ-312/REQ-316 trace evidence
         "400":
           description: Interaction payload is invalid or duplicate
         "403":
@@ -427,9 +436,10 @@ paths:
       x-requirement-trace:
         - REQ-291
         - REQ-312
+        - REQ-316
       responses:
         "200":
-          description: Current-student mentor interactions filtered to student_shared records with only student-safe summaries exposed
+          description: Current-student mentor interactions filtered to student_shared records with only student-safe summaries and delivery-status metadata exposed
         "403":
           description: Current user cannot access another student's mentor interactions
   /admin/integrations:

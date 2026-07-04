@@ -31,6 +31,7 @@ from .models import (
     LearningUnit,
     MasteryEvidenceTrailEntry,
     MentorInteraction,
+    MentorInteractionDeliveryStatus,
     MentorInteractionVisibility,
     Program,
     StudentProfile,
@@ -517,10 +518,22 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(interaction.access_scope, "student_visible")
         self.assertEqual(interaction.privacy_classification, "student_support_private")
         self.assertEqual(interaction.retention_policy, "mentor-interaction-retention-v1")
+        self.assertEqual(interaction.delivery_status, MentorInteractionDeliveryStatus.DELIVERED)
+        self.assertEqual(interaction.delivery_failure_reason, "")
         self.assertEqual(interaction.trace, "REQ-312:mentor-interaction-storage")
         self.assertEqual(
             response.json()["interaction"]["privacy"]["access_scope"],
             "student_visible",
+        )
+        self.assertEqual(
+            response.json()["interaction"]["delivery"],
+            {
+                "status": "delivered",
+                "status_label": "Delivered",
+                "failure_reason": "",
+                "destination": "student_workspace",
+                "trace": "REQ-316:service-records-delivery-status",
+            },
         )
         self.assertEqual(
             response.json()["mentor_interaction_event"]["event_type"],
@@ -542,8 +555,17 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             "REQ-313:mentor-interaction-events",
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
+        self.assertIn(
+            "REQ-316:service-records-delivery-status",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
         audit_event = AuditEvent.objects.get(correlation_id="mentor-interaction-req-312")
         self.assertEqual(audit_event.action, "mentor.interaction_recorded")
+        self.assertEqual(audit_event.new_state["delivery_status"], "delivered")
+        self.assertEqual(
+            audit_event.new_state["delivery_status_trace"],
+            "REQ-316:service-records-delivery-status",
+        )
         self.assertNotIn("private pacing concerns", str(audit_event.new_state))
         learning_event = LearningEvent.objects.get(
             correlation_id="mentor-interaction-req-312",
@@ -565,13 +587,79 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "interaction_recorded": True,
                 "visibility": "student_shared",
                 "access_scope": "student_visible",
+                "delivery_status": "delivered",
             },
         )
         self.assertEqual(
             learning_event.payload["trace"],
             "REQ-313:mentor-interaction-events",
         )
+        self.assertEqual(
+            learning_event.payload["delivery_status_trace"],
+            "REQ-316:service-records-delivery-status",
+        )
         self.assertNotIn("private pacing concerns", str(learning_event.payload))
+
+    def test_mentor_interaction_endpoint_records_failed_delivery_status(self):
+        response = self.client.post(
+            reverse("mentor-interactions"),
+            data={
+                "student_external_ref": "student:Avery",
+                "interaction_type": "risk_outreach",
+                "channel": "secure_message",
+                "body": "Outreach queued but provider rejected delivery.",
+                "visibility": "mentor_private",
+                "delivery_status": "failed",
+                "delivery_failure_reason": "secure message provider rejected recipient",
+                "correlation_id": "mentor-interaction-req-316-failed",
+            },
+            content_type="application/json",
+            headers={
+                "X-Night-Owl-Role": "mentor",
+                "X-Night-Owl-Actor-Id": "mentor:Morgan",
+            },
+        )
+
+        self.assertEqual(response.status_code, 201)
+        interaction = MentorInteraction.objects.get(
+            correlation_id="mentor-interaction-req-316-failed",
+        )
+        self.assertEqual(interaction.delivery_status, MentorInteractionDeliveryStatus.FAILED)
+        self.assertEqual(
+            interaction.delivery_failure_reason,
+            "secure message provider rejected recipient",
+        )
+        self.assertEqual(response.json()["interaction"]["delivery"]["status"], "failed")
+        self.assertEqual(
+            response.json()["interaction"]["delivery"]["failure_reason"],
+            "secure message provider rejected recipient",
+        )
+        self.assertEqual(
+            response.json()["interaction"]["delivery"]["trace"],
+            "REQ-316:service-records-delivery-status",
+        )
+
+    def test_mentor_interaction_endpoint_requires_failure_reason_for_failed_delivery(self):
+        response = self.client.post(
+            reverse("mentor-interactions"),
+            data={
+                "student_external_ref": "student:Avery",
+                "interaction_type": "risk_outreach",
+                "channel": "secure_message",
+                "body": "Outreach queued but delivery failed.",
+                "visibility": "mentor_private",
+                "delivery_status": "failed",
+                "correlation_id": "mentor-interaction-req-316-missing-reason",
+            },
+            content_type="application/json",
+            headers={
+                "X-Night-Owl-Role": "mentor",
+                "X-Night-Owl-Actor-Id": "mentor:Morgan",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(MentorInteraction.objects.count(), 0)
 
     def test_mentor_interaction_endpoint_requires_summary_for_student_shared_notes(self):
         response = self.client.post(
@@ -626,6 +714,10 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(
             response.json()["interactions"][0]["content"],
             "Shared readiness plan for the student.",
+        )
+        self.assertEqual(
+            response.json()["interactions"][0]["delivery"]["trace"],
+            "REQ-316:service-records-delivery-status",
         )
         self.assertNotIn("Private detail", str(response.json()))
         self.assertIn(
@@ -1296,10 +1388,13 @@ class CurriculumDomainObjectTests(TestCase):
         self.assertEqual(persisted_interaction.access_scope, "student_visible")
         self.assertEqual(persisted_interaction.privacy_classification, "student_support_private")
         self.assertEqual(persisted_interaction.retention_policy, "mentor-interaction-retention-v1")
+        self.assertEqual(persisted_interaction.delivery_status, MentorInteractionDeliveryStatus.DELIVERED)
+        self.assertEqual(persisted_interaction.delivery_failure_reason, "")
         self.assertEqual(persisted_interaction.trace, "REQ-312:mentor-interaction-storage")
         audit_event = AuditEvent.objects.get(correlation_id="mentor-interaction-model-req-312")
         self.assertEqual(audit_event.action, "mentor.interaction_recorded")
         self.assertEqual(audit_event.new_state["access_scope"], "student_visible")
+        self.assertEqual(audit_event.new_state["delivery_status"], "delivered")
         learning_event = LearningEvent.objects.get(
             correlation_id="mentor-interaction-model-req-312",
             event_type="mentor.student_contacted",
@@ -1308,8 +1403,31 @@ class CurriculumDomainObjectTests(TestCase):
         self.assertEqual(learning_event.subject_id, self.student.external_ref)
         self.assertEqual(learning_event.payload["event_domain"], "mentor_interaction")
         self.assertEqual(learning_event.payload["interaction_id"], interaction.pk)
+        self.assertEqual(learning_event.payload["delivery_status"], "delivered")
+        self.assertEqual(
+            learning_event.payload["delivery_status_trace"],
+            "REQ-316:service-records-delivery-status",
+        )
         self.assertEqual(learning_event.payload["trace"], "REQ-313:mentor-interaction-events")
         self.assertNotIn("course sequencing", str(learning_event.payload))
+
+    def test_service_rejects_failed_mentor_interaction_delivery_without_reason(self):
+        interaction = MentorInteraction(
+            student=self.student,
+            mentor_id="mentor:Lee",
+            mentor_name="Morgan Lee",
+            interaction_type="term_planning",
+            channel="secure_message",
+            body="Private mentor note.",
+            delivery_status=MentorInteractionDeliveryStatus.FAILED,
+            correlation_id="mentor-interaction-invalid-delivery",
+        )
+
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Failed mentor interaction delivery requires a failure reason.",
+        ):
+            interaction.full_clean()
 
     def test_mentor_interaction_privacy_controls_reject_invalid_access_scope(self):
         interaction = MentorInteraction(

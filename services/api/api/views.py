@@ -230,6 +230,16 @@ REQ_314_TRACE_EVIDENCE = {
     "trace": "REQ-314:service-supports-templates",
 }
 
+REQ_316_TRACE_EVIDENCE = {
+    "capability": "Service delivery status records",
+    "evidence": (
+        "Mentor support service records delivery status and failure reason metadata "
+        "on each mentor interaction service record and exposes that status through "
+        "mentor and student-visible interaction APIs."
+    ),
+    "trace": "REQ-316:service-records-delivery-status",
+}
+
 STUDENT_CONTEXT_CLIENT_CONTRACT = {
     "contract": "student-context",
     "version": "v1",
@@ -1959,6 +1969,7 @@ class MentorInteractionView(views.APIView):
                     REQ_312_TRACE_EVIDENCE,
                     REQ_312_PRIVACY_TRACE_EVIDENCE,
                     REQ_313_TRACE_EVIDENCE,
+                    REQ_316_TRACE_EVIDENCE,
                     REQ_291_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
@@ -1990,6 +2001,7 @@ class MentorInteractionView(views.APIView):
                     REQ_312_TRACE_EVIDENCE,
                     REQ_312_PRIVACY_TRACE_EVIDENCE,
                     REQ_313_TRACE_EVIDENCE,
+                    REQ_316_TRACE_EVIDENCE,
                     REQ_291_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
@@ -2020,6 +2032,7 @@ class StudentVisibleMentorInteractionView(views.APIView):
                 "trace_evidence": [
                     REQ_312_TRACE_EVIDENCE,
                     REQ_312_PRIVACY_TRACE_EVIDENCE,
+                    REQ_316_TRACE_EVIDENCE,
                     REQ_291_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
