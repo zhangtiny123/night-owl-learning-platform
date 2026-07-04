@@ -7330,6 +7330,39 @@ export const adminDataResyncTraceEvidence = [
 
 export const ADMIN_ACTION_ELEVATED_PERMISSION = "admin_action_elevated";
 
+export const ADMIN_SENSITIVE_ACTION_REASON_CODES = [
+  {
+    code: "data_quality_reconciliation",
+    label: "Data quality reconciliation",
+    description: "Use when reconciling a governed record with its source system after validation."
+  },
+  {
+    code: "vendor_incident_recovery",
+    label: "Vendor incident recovery",
+    description: "Use when replaying data after a confirmed vendor or integration incident."
+  },
+  {
+    code: "compliance_audit_correction",
+    label: "Compliance audit correction",
+    description: "Use when a compliance review requires a scoped data correction workflow."
+  }
+] as const;
+
+export type AdminSensitiveActionReasonCode = (typeof ADMIN_SENSITIVE_ACTION_REASON_CODES)[number]["code"];
+
+export const adminSensitiveActionReasonTraceEvidence = [
+  {
+    capability: "Sensitive action reason code",
+    evidence: "Sensitive administrator workflow actions require a supported reason code before the request is accepted or queued.",
+    trace: "REQ-362:sensitive-action-reason-code"
+  },
+  {
+    capability: "Reason code audit evidence",
+    evidence: "Accepted sensitive actions retain the reason code on the workflow record, canonical event payload, and administrator change audit state.",
+    trace: "REQ-362:reason-code-audit-evidence"
+  }
+];
+
 export const adminActionElevationTraceEvidence = [
   {
     capability: "Elevated admin action permission",

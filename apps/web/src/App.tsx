@@ -76,12 +76,14 @@ import {
   auditComplianceControls,
   auditComplianceTraceEvidence,
   ADMIN_ACTION_ELEVATED_PERMISSION,
+  ADMIN_SENSITIVE_ACTION_REASON_CODES,
   adminActionElevationTraceEvidence,
   adminAuditLogTraceEvidence,
   adminAsyncWorkflowTraceEvidence,
   adminConsoleControlGroups,
   adminConsoleTraceEvidence,
   adminDataResyncTraceEvidence,
+  adminSensitiveActionReasonTraceEvidence,
   aiRecommendationGovernanceTraceEvidence,
   apiFirstBackendApiEvidence,
   assessmentArtifactSubmissionTraceEvidence,
@@ -10913,6 +10915,7 @@ function AdminDataResyncPanel({
   onRequestDataResync: (input: DataResyncRequestInput) => void;
 }) {
   const [targetType, setTargetType] = useState<DataResyncRequestInput["targetType"]>("student");
+  const [reasonCode, setReasonCode] = useState<DataResyncRequestInput["reasonCode"]>(ADMIN_SENSITIVE_ACTION_REASON_CODES[0].code);
   const availableTargets = dataResyncTargets.filter((target) => target.targetType === targetType);
   const [targetId, setTargetId] = useState(availableTargets[0]?.id ?? "");
 
@@ -10938,7 +10941,7 @@ function AdminDataResyncPanel({
           <Badge tone="success">{dataResyncRequests.length} queued requests</Badge>
         </div>
       </div>
-      <div className="mt-4 grid gap-3 md:grid-cols-[180px_minmax(0,1fr)_auto] md:items-end">
+      <div className="mt-4 grid gap-3 md:grid-cols-[180px_minmax(0,1fr)_minmax(220px,280px)_auto] md:items-end">
         <label className="block text-sm font-semibold">
           Target type
           <select
@@ -10965,6 +10968,20 @@ function AdminDataResyncPanel({
             ))}
           </select>
         </label>
+        <label className="block text-sm font-semibold">
+          Reason code
+          <select
+            className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            onChange={(event) => setReasonCode(event.target.value)}
+            value={reasonCode}
+          >
+            {ADMIN_SENSITIVE_ACTION_REASON_CODES.map((reason) => (
+              <option key={reason.code} value={reason.code}>
+                {reason.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <Button
           disabled={!selectedTarget}
           onClick={() =>
@@ -10972,6 +10989,7 @@ function AdminDataResyncPanel({
             onRequestDataResync({
               elevatedPermission: ADMIN_ACTION_ELEVATED_PERMISSION,
               idempotencyKey: createDataResyncIdempotencyKey({ targetId: selectedTarget.id, targetType }),
+              reasonCode,
               targetId: selectedTarget.id,
               targetType
             })
@@ -10992,6 +11010,20 @@ function AdminDataResyncPanel({
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <Badge tone="success">{ADMIN_ACTION_ELEVATED_PERMISSION}</Badge>
+              <Badge tone="info">{item.trace}</Badge>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-362 sensitive action reason code">
+        {adminSensitiveActionReasonTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {ADMIN_SENSITIVE_ACTION_REASON_CODES.map((reason) => (
+                <Badge tone="success" key={reason.code}>{reason.code}</Badge>
+              ))}
               <Badge tone="info">{item.trace}</Badge>
             </div>
           </div>
@@ -11024,6 +11056,7 @@ function AdminDataResyncPanel({
                 <th className="py-3 pr-4 font-semibold">Source system</th>
                 <th className="py-3 pr-4 font-semibold">Actor</th>
                 <th className="py-3 pr-4 font-semibold">Elevation</th>
+                <th className="py-3 pr-4 font-semibold">Reason code</th>
                 <th className="py-3 pr-4 font-semibold">Requested</th>
                 <th className="py-3 pr-4 font-semibold">Idempotency key</th>
                 <th className="py-3 pr-4 font-semibold">Workflow</th>
@@ -11041,6 +11074,11 @@ function AdminDataResyncPanel({
                     <span className="font-semibold text-foreground">{request.elevatedPermission}</span>
                     <br />
                     <span className="text-xs">{request.elevationTrace}</span>
+                  </td>
+                  <td className="py-3 pr-4 text-muted-foreground">
+                    <span className="font-semibold text-foreground">{request.reasonCode}</span>
+                    <br />
+                    <span className="text-xs">{request.reasonCodeTrace}</span>
                   </td>
                   <td className="py-3 pr-4 text-muted-foreground">{request.requestedAt}</td>
                   <td className="py-3 pr-4 text-muted-foreground">

@@ -1,5 +1,6 @@
 import {
   ADMIN_ACTION_ELEVATED_PERMISSION,
+  ADMIN_SENSITIVE_ACTION_REASON_CODES,
   assessmentArtifactValidationPolicy,
   assessmentSubmissions,
   auditEvents,
@@ -20,6 +21,7 @@ import {
   type ArtifactSecurityRecord,
   type DataResyncTarget,
   type DataResyncTargetType,
+  type AdminSensitiveActionReasonCode,
   type EvaluatorFeedback,
   type RubricAnalyticsResult,
   type SubmissionIntegrityConcern,
@@ -123,6 +125,7 @@ export type PlatformServerState = {
 export type DataResyncRequestInput = {
   elevatedPermission: string;
   idempotencyKey: string;
+  reasonCode: string;
   targetId: string;
   targetType: DataResyncTargetType;
 };
@@ -148,6 +151,8 @@ export type DataResyncRequestRecord = DataResyncTarget & {
   nextEvent: string;
   operationType: "data_resync";
   queueName: "integration-long-running-operations";
+  reasonCode: AdminSensitiveActionReasonCode;
+  reasonCodeTrace: "REQ-362:sensitive-action-reason-code";
   requestedAt: string;
   status: "Queued";
   trace: "REQ-209:safe-resync-audit";
@@ -750,10 +755,25 @@ export function validateDataResyncTarget(input: Pick<DataResyncRequestInput, "ta
   return { allowed: true, target, trace: "REQ-209:target-validation" };
 }
 
+function validateSensitiveActionReasonCode(reasonCode: string): AdminSensitiveActionReasonCode {
+  const normalizedReasonCode = reasonCode.trim().toLowerCase();
+  const supportedReasonCode = ADMIN_SENSITIVE_ACTION_REASON_CODES.find(
+    (candidate) => candidate.code === normalizedReasonCode
+  );
+
+  if (!supportedReasonCode) {
+    throw new Error("Sensitive admin actions require a supported reason code.");
+  }
+
+  return supportedReasonCode.code;
+}
+
 export async function requestDataResync(input: DataResyncRequestInput) {
   if (input.elevatedPermission.trim() !== ADMIN_ACTION_ELEVATED_PERMISSION) {
     throw new Error("Admin data re-sync requires elevated admin action permission.");
   }
+
+  const reasonCode = validateSensitiveActionReasonCode(input.reasonCode);
 
   const idempotencyKey = input.idempotencyKey.trim();
   if (!idempotencyKey) {
@@ -780,7 +800,7 @@ export async function requestDataResync(input: DataResyncRequestInput) {
     downstreamServices: ["integration-long-running-operations", validation.target.sourceSystem]
   });
   const workflowId = `workflow-${validation.target.targetType}-${validation.target.id}-${Date.parse(requestedAt)}`;
-  const reason = `Administrator requested scoped re-sync for ${validation.target.label} after target validation.`;
+  const reason = `Administrator requested scoped re-sync for ${validation.target.label} after target validation with reason code ${reasonCode}.`;
   const request: DataResyncRequestRecord = {
     ...validation.target,
     actor: "admin:Jordan Smith",
@@ -794,6 +814,8 @@ export async function requestDataResync(input: DataResyncRequestInput) {
     nextEvent: "integration.async_workflow_status_changed",
     operationType: "data_resync",
     queueName: "integration-long-running-operations",
+    reasonCode,
+    reasonCodeTrace: "REQ-362:sensitive-action-reason-code",
     requestedAt,
     status: "Queued",
     trace: "REQ-209:safe-resync-audit",
@@ -825,6 +847,7 @@ export async function requestDataResync(input: DataResyncRequestInput) {
       sourceService: "night-owl-web",
       correlationId,
       payload: {
+        reason_code: request.reasonCode,
         source_system: request.sourceSystem,
         target_type: request.targetType
       }
@@ -842,12 +865,14 @@ export async function requestDataResync(input: DataResyncRequestInput) {
       newState: {
         operationType: request.operationType,
         queueName: request.queueName,
+        reasonCode: request.reasonCode,
         targetType: request.targetType,
         workflowStatus: request.workflowStatus
       },
       payload: {
         operation_type: request.operationType,
         queue_name: request.queueName,
+        reason_code: request.reasonCode,
         target_subject: subject
       }
     })
@@ -861,12 +886,14 @@ export async function requestDataResync(input: DataResyncRequestInput) {
     subject,
     previousState: {
       elevatedPermission: "Missing",
+      reasonCode: "Missing",
       sourceSystem: request.sourceSystem,
       syncStatus: "No queued admin re-sync",
       targetType: request.targetType
     },
     newState: {
       elevatedPermission: request.elevatedPermission,
+      reasonCode: request.reasonCode,
       sourceSystem: request.sourceSystem,
       syncStatus: request.status,
       targetType: request.targetType,

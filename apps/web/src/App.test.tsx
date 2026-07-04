@@ -22,12 +22,14 @@ import {
   auditComplianceControls,
   auditComplianceTraceEvidence,
   ADMIN_ACTION_ELEVATED_PERMISSION,
+  ADMIN_SENSITIVE_ACTION_REASON_CODES,
   adminActionElevationTraceEvidence,
   adminAuditLogTraceEvidence,
   adminAsyncWorkflowTraceEvidence,
   adminConsoleControlGroups,
   adminConsoleTraceEvidence,
   adminDataResyncTraceEvidence,
+  adminSensitiveActionReasonTraceEvidence,
   aiRecommendationGovernanceTraceEvidence,
   apiFirstBackendApiEvidence,
   assessmentArtifactValidationPolicy,
@@ -5342,6 +5344,16 @@ describe("App", () => {
       "REQ-361:elevated-admin-action-audit"
     ]);
     expect(adminActionElevationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(adminSensitiveActionReasonTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-362:sensitive-action-reason-code",
+      "REQ-362:reason-code-audit-evidence"
+    ]);
+    expect(adminSensitiveActionReasonTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(ADMIN_SENSITIVE_ACTION_REASON_CODES.map((reason) => reason.code)).toEqual([
+      "data_quality_reconciliation",
+      "vendor_incident_recovery",
+      "compliance_audit_correction"
+    ]);
     expect(adminDataResyncTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-209:selected-record-resync",
       "REQ-209:target-validation",
@@ -5362,6 +5374,7 @@ describe("App", () => {
       requestDataResync({
         elevatedPermission: ADMIN_ACTION_ELEVATED_PERMISSION,
         idempotencyKey: createDataResyncIdempotencyKey({ targetId: "missing-record", targetType: "assessment" }),
+        reasonCode: "data_quality_reconciliation",
         targetId: "missing-record",
         targetType: "assessment"
       })
@@ -5370,16 +5383,20 @@ describe("App", () => {
       requestDataResync({
         elevatedPermission: "",
         idempotencyKey: createDataResyncIdempotencyKey({ targetId: "pa-cloud", targetType: "assessment" }),
+        reasonCode: "data_quality_reconciliation",
         targetId: "pa-cloud",
         targetType: "assessment"
       })
     ).rejects.toThrow(/elevated admin action permission/i);
-    await expect(requestDataResync({ elevatedPermission: ADMIN_ACTION_ELEVATED_PERMISSION, idempotencyKey: " ", targetId: "pa-cloud", targetType: "assessment" })).rejects.toThrow(
+    await expect(requestDataResync({ elevatedPermission: ADMIN_ACTION_ELEVATED_PERMISSION, idempotencyKey: " ", reasonCode: "data_quality_reconciliation", targetId: "pa-cloud", targetType: "assessment" })).rejects.toThrow(
       /idempotency key/i
+    );
+    await expect(requestDataResync({ elevatedPermission: ADMIN_ACTION_ELEVATED_PERMISSION, idempotencyKey: createDataResyncIdempotencyKey({ targetId: "pa-cloud", targetType: "assessment" }), reasonCode: " ", targetId: "pa-cloud", targetType: "assessment" })).rejects.toThrow(
+      /supported reason code/i
     );
 
     const idempotencyKey = createDataResyncIdempotencyKey({ targetId: "pa-cloud", targetType: "assessment" });
-    const updatedState = await requestDataResync({ elevatedPermission: ADMIN_ACTION_ELEVATED_PERMISSION, idempotencyKey, targetId: "pa-cloud", targetType: "assessment" });
+    const updatedState = await requestDataResync({ elevatedPermission: ADMIN_ACTION_ELEVATED_PERMISSION, idempotencyKey, reasonCode: "data_quality_reconciliation", targetId: "pa-cloud", targetType: "assessment" });
     expect(updatedState.dataResyncRequests[0]).toMatchObject({
       actor: "admin:Jordan Smith",
       elevatedPermission: ADMIN_ACTION_ELEVATED_PERMISSION,
@@ -5387,6 +5404,8 @@ describe("App", () => {
       id: "pa-cloud",
       idempotencyKey,
       idempotencyTrace: "REQ-339:workflow-idempotency-key",
+      reasonCode: "data_quality_reconciliation",
+      reasonCodeTrace: "REQ-362:sensitive-action-reason-code",
       status: "Queued",
       targetType: "assessment",
       trace: "REQ-209:safe-resync-audit",
@@ -5415,15 +5434,17 @@ describe("App", () => {
       action: "integration.data_resync_requested",
       actor: "admin:Jordan Smith",
       subject: "assessment:pa-cloud",
-      reason: "Administrator requested scoped re-sync for Cloud Architecture after target validation.",
+      reason: "Administrator requested scoped re-sync for Cloud Architecture after target validation with reason code data_quality_reconciliation.",
       previousState: {
         elevatedPermission: "Missing",
+        reasonCode: "Missing",
         sourceSystem: "Assessment vendor",
         syncStatus: "No queued admin re-sync",
         targetType: "assessment"
       },
       newState: {
         elevatedPermission: ADMIN_ACTION_ELEVATED_PERMISSION,
+        reasonCode: "data_quality_reconciliation",
         sourceSystem: "Assessment vendor",
         syncStatus: "Queued",
         targetType: "assessment",
@@ -5432,7 +5453,10 @@ describe("App", () => {
       trace: "REQ-211:admin-change-audit-log"
     });
     expect(updatedState.adminChangeLog[0].timestamp).toEqual(updatedState.dataResyncRequests[0].requestedAt);
-    const retriedState = await requestDataResync({ elevatedPermission: ADMIN_ACTION_ELEVATED_PERMISSION, idempotencyKey, targetId: "pa-cloud", targetType: "assessment" });
+    expect(updatedState.canonicalEvents.find((event) => event.correlation_id === updatedState.dataResyncRequests[0].correlationId && event.event_type === "integration.data_resync_requested")?.payload).toMatchObject({
+      reason_code: "data_quality_reconciliation"
+    });
+    const retriedState = await requestDataResync({ elevatedPermission: ADMIN_ACTION_ELEVATED_PERMISSION, idempotencyKey, reasonCode: "data_quality_reconciliation", targetId: "pa-cloud", targetType: "assessment" });
     expect(retriedState.dataResyncRequests).toHaveLength(updatedState.dataResyncRequests.length);
     expect(retriedState.auditEvents).toHaveLength(updatedState.auditEvents.length);
     expect(retriedState.dataResyncRequests[0].workflowId).toBe(updatedState.dataResyncRequests[0].workflowId);
@@ -5449,6 +5473,9 @@ describe("App", () => {
     expect(resyncPanel.getByText("REQ-361:admin-action-elevated-permission")).toBeInTheDocument();
     expect(resyncPanel.getByText("REQ-361:elevated-admin-action-audit")).toBeInTheDocument();
     expect(resyncPanel.getAllByText(ADMIN_ACTION_ELEVATED_PERMISSION).length).toBeGreaterThan(0);
+    expect(resyncPanel.getByText("REQ-362:sensitive-action-reason-code")).toBeInTheDocument();
+    expect(resyncPanel.getByText("REQ-362:reason-code-audit-evidence")).toBeInTheDocument();
+    expect(resyncPanel.getAllByText("data_quality_reconciliation").length).toBeGreaterThan(0);
     expect(resyncPanel.getByText("REQ-337:event-driven-async-workflow")).toBeInTheDocument();
     expect(resyncPanel.getAllByText("REQ-339:workflow-idempotency-key").length).toBeGreaterThan(0);
     expect(resyncPanel.getByText("REQ-337:long-running-operation-lifecycle")).toBeInTheDocument();
@@ -5456,11 +5483,14 @@ describe("App", () => {
     fireEvent.change(resyncPanel.getByLabelText(/target type/i), { target: { value: "assessment" } });
     await waitFor(() => expect(resyncPanel.getByLabelText(/record/i)).toHaveValue("oa-linux"));
     fireEvent.change(resyncPanel.getByLabelText(/record/i), { target: { value: "pa-cloud" } });
+    fireEvent.change(resyncPanel.getByRole("combobox", { name: /^reason code$/i }), { target: { value: "vendor_incident_recovery" } });
     fireEvent.click(resyncPanel.getByRole("button", { name: /trigger re-sync/i }));
 
     expect(await resyncPanel.findByText("assessment:pa-cloud")).toBeInTheDocument();
     expect(resyncPanel.getByText("Assessment vendor")).toBeInTheDocument();
     expect(resyncPanel.getAllByText(ADMIN_ACTION_ELEVATED_PERMISSION).length).toBeGreaterThan(0);
+    expect(resyncPanel.getAllByText("vendor_incident_recovery").length).toBeGreaterThan(0);
+    expect(resyncPanel.getAllByText("REQ-362:sensitive-action-reason-code").length).toBeGreaterThan(0);
     expect(resyncPanel.getAllByText("REQ-339:workflow-idempotency-key").length).toBeGreaterThan(0);
     expect(resyncPanel.getByText("Queued")).toBeInTheDocument();
     expect(resyncPanel.getByText("integration-long-running-operations")).toBeInTheDocument();
@@ -5472,9 +5502,11 @@ describe("App", () => {
     expect(auditLogs.getByRole("heading", { name: /admin change log/i })).toBeInTheDocument();
     expect(auditLogs.getAllByText("REQ-211:admin-change-audit-log").length).toBeGreaterThan(0);
     expect(auditLogs.getAllByText("admin:Jordan Smith").length).toBeGreaterThan(0);
-    expect(auditLogs.getByText(/administrator requested scoped re-sync for Cloud Architecture/i)).toBeInTheDocument();
+    expect(auditLogs.getByText(/administrator requested scoped re-sync for Cloud Architecture after target validation with reason code vendor_incident_recovery/i)).toBeInTheDocument();
     expect(auditLogs.getByText(/elevatedPermission: Missing/i)).toBeInTheDocument();
     expect(auditLogs.getByText(new RegExp(`elevatedPermission: ${ADMIN_ACTION_ELEVATED_PERMISSION}`, "i"))).toBeInTheDocument();
+    expect(auditLogs.getByText(/reasonCode: Missing/i)).toBeInTheDocument();
+    expect(auditLogs.getByText(/reasonCode: vendor_incident_recovery/i)).toBeInTheDocument();
     expect(auditLogs.getByText(/syncStatus: No queued admin re-sync/i)).toBeInTheDocument();
     expect(auditLogs.getByText(/syncStatus: Queued/i)).toBeInTheDocument();
   });
@@ -7983,6 +8015,7 @@ describe("App", () => {
         targetId: "cloud-architecture",
         targetType: "course"
       }),
+      reasonCode: "data_quality_reconciliation",
       targetId: "cloud-architecture",
       targetType: "course"
     });
