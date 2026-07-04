@@ -58,7 +58,6 @@ import {
   type LearningUnit
 } from "./data/learningContentGateway";
 import {
-  accelerationDecisionTraceEvidence,
   activeCourseCardTraceEvidence,
   activeCourseAssessmentTraceEvidence,
   studentAnnouncements,
@@ -109,7 +108,6 @@ import {
   eligibleAssessmentActionTraceEvidence,
   assessmentFacultyTeams,
   assessmentOperationsTeams,
-  assessmentAttempts,
   assessmentPolicyRequestOptions,
   assessmentPolicyFlowStartTraceEvidence,
   assessmentReadinessRecords,
@@ -269,7 +267,6 @@ import {
   libraryResourceTraceEvidence,
   libraryResourceWorkflows,
   manualAccessibilityTestingRequirements,
-  mentorGuidance,
   mentorActionAuditLogTraceEvidence,
   mentorFollowUpTaskPolicy,
   mentorFollowUpTaskTraceEvidence,
@@ -277,8 +274,6 @@ import {
   mentorInteractionNoteTraceEvidence,
   mentorRosterTraceEvidence,
   mentorRoster,
-  mentorStudent360TraceEvidence,
-  mentorTermPlanModificationTraceEvidence,
   mentorWorkbenchTraceEvidence,
   messages,
   newCaseFormTraceEvidence,
@@ -375,14 +370,12 @@ import {
   completeRequiredAssessmentReview as completeRequiredAssessmentReviewOnServer,
   adminChangeLogTraceEvidence,
   createDataResyncIdempotencyKey,
-  decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
   distributedTracingCorrelationTraceEvidence,
   finalizeAssessmentResult as finalizeAssessmentResultOnServer,
   getStudentVisibleMentorInteractionNotes,
   getInitialPlatformServerState,
   optimisticallyRequestCourseAcceleration,
-  modifyMentorTermPlan,
   platformServerStateQueryKey,
   platformServerStateTraceEvidence,
   recommendInstructorStudyPlanOrResource,
@@ -397,7 +390,6 @@ import {
   updateEvaluatorFeedback as updateEvaluatorFeedbackOnServer,
   validateAssessmentArtifactUpload,
   validateSelfEnrollmentRequest,
-  type AccelerationDecision,
   type AccelerationRequest,
   type AdminChangeLogRecord,
   type AssessmentArtifactUploadFile,
@@ -409,8 +401,6 @@ import {
   type InstructorRecommendationInput,
   type MentorFollowUpTaskInput,
   type MentorInteractionNoteInput,
-  type MentorTermPlanItem,
-  type MentorTermPlanModificationInput,
   type SubmissionIntegrityConcernInput,
   type PlatformServerState,
   type StructuredRubricScoreInput
@@ -756,18 +746,6 @@ function AppWorkspace() {
       queryClient.setQueryData(platformServerStateQueryKey, updatedState);
     }
   });
-  const accelerationDecisionMutation = useMutation({
-    mutationFn: decideAccelerationRequest,
-    onSuccess: (updatedState) => {
-      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
-    }
-  });
-  const mentorTermPlanMutation = useMutation({
-    mutationFn: modifyMentorTermPlan,
-    onSuccess: (updatedState) => {
-      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
-    }
-  });
   const mentorInteractionNoteMutation = useMutation({
     mutationFn: addMentorInteractionNoteOnServer,
     onSuccess: (updatedState) => {
@@ -904,14 +882,6 @@ function AppWorkspace() {
     completeRequiredReviewMutation.mutate(input);
   }
 
-  function decideAcceleration(requestId: string, decision: AccelerationDecision) {
-    accelerationDecisionMutation.mutate({ decision, requestId });
-  }
-
-  function updateMentorTermPlan(input: MentorTermPlanModificationInput) {
-    mentorTermPlanMutation.mutate(input);
-  }
-
   function addMentorInteractionNote(input: MentorInteractionNoteInput) {
     mentorInteractionNoteMutation.mutate(input);
   }
@@ -988,13 +958,10 @@ function AppWorkspace() {
                 dataResyncRequests={platformState.dataResyncRequests}
                 mentorFollowUpTasks={platformState.mentorFollowUpTasks}
                 mentorInteractionNotes={platformState.mentorInteractionNotes}
-                mentorTermPlan={platformState.mentorTermPlan}
                 requestedAccelerationCourseIds={requestedAccelerationCourseIds}
                 currentPath={currentPath}
                 onAddMentorFollowUpTask={addMentorFollowUpTask}
                 onAddMentorInteractionNote={addMentorInteractionNote}
-                onDecideAcceleration={decideAcceleration}
-                onModifyMentorTermPlan={updateMentorTermPlan}
                 onCompleteRequiredReview={completeRequiredReview}
                 onFinalizeAssessment={finalizeAssessmentResult}
                 onRecommendInstructorStudyPlanOrResource={sendInstructorRecommendation}
@@ -1213,16 +1180,13 @@ function Workspace({
   mentorActionAuditLog,
   mentorFollowUpTasks,
   mentorInteractionNotes,
-  mentorTermPlan,
   onAddMentorFollowUpTask,
   onAddMentorInteractionNote,
   onApproveRetakeReadiness,
   onCompleteRequiredReview,
-  onDecideAcceleration,
   onEmitLearningEvent,
   onFinalizeAssessment,
   onFlagSubmissionIntegrityConcern,
-  onModifyMentorTermPlan,
   onRecommendInstructorStudyPlanOrResource,
   onRequestDataResync,
   onNavigate,
@@ -1249,16 +1213,13 @@ function Workspace({
   mentorActionAuditLog: PlatformServerState["mentorActionAuditLog"];
   mentorFollowUpTasks: PlatformServerState["mentorFollowUpTasks"];
   mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"];
-  mentorTermPlan: MentorTermPlanItem[];
   onAddMentorFollowUpTask: (input: MentorFollowUpTaskInput) => void;
   onAddMentorInteractionNote: (input: MentorInteractionNoteInput) => void;
   onApproveRetakeReadiness: (approvalId: string) => void;
   onCompleteRequiredReview: (input: CompleteRequiredReviewInput) => void;
-  onDecideAcceleration: (requestId: string, decision: AccelerationDecision) => void;
   onEmitLearningEvent: (input: LearningActivityEventInput) => void;
   onFinalizeAssessment: (submissionId: string) => void;
   onFlagSubmissionIntegrityConcern: (input: SubmissionIntegrityConcernInput) => void;
-  onModifyMentorTermPlan: (input: MentorTermPlanModificationInput) => void;
   onRecommendInstructorStudyPlanOrResource: (input: InstructorRecommendationInput) => void;
   onRequestDataResync: (input: DataResyncRequestInput) => void;
   onNavigate: (path: string) => void;
@@ -1297,11 +1258,8 @@ function Workspace({
             followUpTasks={mentorFollowUpTasks}
             interactionNotes={mentorInteractionNotes}
             mentorActionAuditLog={mentorActionAuditLog}
-            mentorTermPlan={mentorTermPlan}
             onAddFollowUpTask={onAddMentorFollowUpTask}
             onAddInteractionNote={onAddMentorInteractionNote}
-            onDecideAcceleration={onDecideAcceleration}
-            onModifyTermPlan={onModifyMentorTermPlan}
           />
         ) : null}
         {role === "instructor" ? (
@@ -6162,28 +6120,21 @@ function MentorWorkspace({
   followUpTasks,
   interactionNotes,
   mentorActionAuditLog,
-  mentorTermPlan,
   onAddFollowUpTask,
-  onAddInteractionNote,
-  onDecideAcceleration,
-  onModifyTermPlan
+  onAddInteractionNote
 }: {
   accelerationRequests: AccelerationRequest[];
   currentPath: string;
   followUpTasks: PlatformServerState["mentorFollowUpTasks"];
   interactionNotes: PlatformServerState["mentorInteractionNotes"];
   mentorActionAuditLog: PlatformServerState["mentorActionAuditLog"];
-  mentorTermPlan: MentorTermPlanItem[];
   onAddFollowUpTask: (input: MentorFollowUpTaskInput) => void;
   onAddInteractionNote: (input: MentorInteractionNoteInput) => void;
-  onDecideAcceleration: (requestId: string, decision: AccelerationDecision) => void;
-  onModifyTermPlan: (input: MentorTermPlanModificationInput) => void;
 }) {
   const [riskFilter, setRiskFilter] = useState("All risks");
   const [riskSignalFilter, setRiskSignalFilter] = useState("All signals");
   const [sortBy, setSortBy] = useState("priority");
   const [onlyInactive, setOnlyInactive] = useState(false);
-  const [selectedStudent360, setSelectedStudent360] = useState<string | null>(null);
   const [noteStudent, setNoteStudent] = useState(mentorRoster[0]?.name ?? "");
   const [noteType, setNoteType] = useState<MentorInteractionNoteInput["interactionType"]>("Check-in");
   const [noteVisibility, setNoteVisibility] = useState<MentorInteractionNoteInput["visibility"]>("mentor_private");
@@ -6200,7 +6151,6 @@ function MentorWorkspace({
   const inactiveLearnerCount = mentorRoster.filter((row) => row.inactivityDays > 0).length;
   const urgentOutreachCount = mentorRoster.filter((row) => row.urgentOutreach).length;
   const openSupportCaseCount = supportCases.filter((supportCase) => supportCase.status === "Open").length;
-  const selectedRosterStudent = mentorRoster.find((row) => row.name === selectedStudent360);
   const restrictedNotePattern = new RegExp(mentorInteractionNotePolicy.restrictedTerms.join("|"), "i");
   const visibleInteractionNotes = interactionNotes.slice(0, 3);
   const visibleFollowUpTasks = followUpTasks.slice(0, 4);
@@ -6237,7 +6187,7 @@ function MentorWorkspace({
                 <h2 className="mt-1 text-2xl font-bold">Mentor Workbench</h2>
                 <h3 className="mt-3 text-xl font-bold">Mentor view: {student.name}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {student.program} mentor surface for {student.name}: current term Jun 1 - Nov 30 with {student.activeCourses} active courses.
+                  {student.program} mentor roster surface for {student.name}: current term Jun 1 - Nov 30 with compact risk, outreach, and support context.
                 </p>
               </div>
               <Badge tone={urgentOutreachCount > 0 ? "warning" : "success"}>
@@ -6248,7 +6198,7 @@ function MentorWorkspace({
               <DashboardMetric label="Pending requests" value={`${pendingAccelerationCount}`} detail="Acceleration decisions" />
               <DashboardMetric label="Inactive learners" value={`${inactiveLearnerCount}`} detail="Need mentor outreach" />
               <DashboardMetric label="Open cases" value={`${openSupportCaseCount}`} detail="Support coordination" />
-              <DashboardMetric label="Active courses" value={`${student.activeCourses}`} detail="Current term load" />
+              <DashboardMetric label="Term load" value={`${student.activeCourses}`} detail="Current term courses" />
             </div>
             <div className="mt-5 grid gap-3 md:grid-cols-2">
               {mentorWorkbenchTraceEvidence.map((item) => (
@@ -6261,7 +6211,6 @@ function MentorWorkspace({
             </div>
           </Panel>
           <RoleSpecificToolsPanel roles={["Mentor"]} />
-          <AuthorizedCoachingReportsPanel staffRole="mentor" />
         </>
       ) : (
         <>
@@ -6586,183 +6535,6 @@ function MentorWorkspace({
         </>
       ) : null}
       {!isOutreachRoute ? (
-      <Panel aria-label="REQ-053 mentor acceleration request review">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <h2 className="text-xl font-bold">Acceleration request review</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Mentor decisions can approve the requested course, deny it, or modify the acceleration path before the term plan changes.
-            </p>
-          </div>
-          <Badge tone={pendingAccelerationCount > 0 ? "warning" : "info"}>{pendingAccelerationCount} pending</Badge>
-        </div>
-        <div className="mt-4 space-y-3">
-          {accelerationRequests.length > 0 ? (
-            accelerationRequests.map((request) => {
-              const decisionDisabled = request.status !== "Pending";
-
-              return (
-                <article className="rounded-md border border-border p-4" key={request.id}>
-                  <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-primary">{request.student}</p>
-                      <h3 className="mt-1 font-bold">{request.requestedCourse}</h3>
-                      <p className="mt-1 text-sm text-muted-foreground">{request.requestedTerm} requested {request.submittedAt}</p>
-                      {request.mentorNote ? <p className="mt-2 text-sm">{request.mentorNote}</p> : null}
-                    </div>
-                    <Badge tone={statusTone(request.status)}>{request.status}</Badge>
-                  </div>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <Button
-                      disabled={decisionDisabled}
-                      onClick={() => onDecideAcceleration(request.id, "approve")}
-                      variant="secondary"
-                    >
-                      <CheckCircle2 size={16} aria-hidden="true" />Approve acceleration request
-                    </Button>
-                    <Button
-                      disabled={decisionDisabled}
-                      onClick={() => onDecideAcceleration(request.id, "deny")}
-                      variant="secondary"
-                    >
-                      <X size={16} aria-hidden="true" />Reject acceleration request
-                    </Button>
-                    <Button
-                      disabled={decisionDisabled}
-                      onClick={() => onDecideAcceleration(request.id, "modify")}
-                      variant="secondary"
-                    >
-                      <CalendarCheck size={16} aria-hidden="true" />Modify acceleration request
-                    </Button>
-                  </div>
-                </article>
-              );
-            })
-          ) : (
-            <StatusState title="No acceleration requests">
-              New student acceleration requests will appear here for mentor review.
-            </StatusState>
-          )}
-        </div>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {accelerationDecisionTraceEvidence.map((item) => (
-            <div className="rounded-md border border-border p-3" key={item.trace}>
-              <p className="font-semibold">{item.capability}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
-              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
-            </div>
-          ))}
-        </div>
-      </Panel>
-      ) : null}
-      <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]" aria-label="Mentor degree progress and term planning">
-        <Panel>
-          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-            <div>
-              <h2 className="text-xl font-bold">Degree progress guidance</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{mentorGuidance.degreeProgress.mentorSummary}</p>
-            </div>
-            <Badge tone="success">{mentorGuidance.degreeProgress.completionTarget}</Badge>
-          </div>
-          <div className="mt-5 grid gap-3 sm:grid-cols-4">
-            <DashboardMetric label="Completed CU" value={`${mentorGuidance.degreeProgress.completedCredits}`} detail="Degree progress" />
-            <DashboardMetric label="Active CU" value={`${mentorGuidance.degreeProgress.activeCredits}`} detail="Current term" />
-            <DashboardMetric label="Planned CU" value={`${mentorGuidance.degreeProgress.plannedCredits}`} detail="Next term" />
-            <DashboardMetric label="Remaining CU" value={`${mentorGuidance.degreeProgress.remainingCredits}`} detail="Unscheduled" />
-          </div>
-          <div className="mt-4">
-            <ProgressBar
-              value={mentorGuidance.degreeProgress.completionPercent}
-              label={`Mentor degree progress ${mentorGuidance.degreeProgress.completedCredits} of ${mentorGuidance.degreeProgress.totalCredits} CUs`}
-            />
-          </div>
-          <ul className="mt-5 space-y-2">
-            {mentorGuidance.degreeProgress.priorities.map((priority) => (
-              <li className="flex gap-2 text-sm" key={priority}>
-                <CheckCircle2 className="mt-0.5 shrink-0 text-success" size={16} aria-hidden="true" />
-                <span>{priority}</span>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-        <Panel>
-          <h2 className="text-xl font-bold">Mentor check-ins</h2>
-          <div className="mt-4 space-y-3">
-            {mentorGuidance.checkIns.map((checkIn) => (
-              <div className="rounded-md border border-border p-3" key={`${checkIn.cadence}-${checkIn.nextMeeting}`}>
-                <div className="flex items-center justify-between gap-3">
-                  <p className="font-semibold">{checkIn.cadence}</p>
-                  <Badge tone="info">{checkIn.nextMeeting}</Badge>
-                </div>
-                <p className="mt-2 text-sm text-muted-foreground">{checkIn.focus}</p>
-              </div>
-            ))}
-          </div>
-        </Panel>
-      </section>
-      <Panel aria-label="REQ-250 authorized mentor term plan modification">
-        <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-          <div>
-            <h2 className="text-xl font-bold">Term planning</h2>
-            <p className="text-sm text-muted-foreground">Mentor-guided course sequencing, blocker resolution, and next-term planning actions.</p>
-          </div>
-          <Badge tone="info">Mentor authorized</Badge>
-        </div>
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[860px] text-left text-sm">
-            <thead className="border-b border-border text-xs uppercase tracking-normal text-muted-foreground">
-              <tr>
-                <th className="py-3 pr-4">Course</th>
-                <th className="py-3 pr-4">Term</th>
-                <th className="py-3 pr-4">Mentor guidance</th>
-                <th className="py-3 pr-4">Student action</th>
-                <th className="py-3 pr-4">Target</th>
-                <th className="py-3 pr-4">Status</th>
-                <th className="py-3">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {mentorTermPlan.map((item) => (
-                <tr key={`${item.course}-${item.targetDate}`}>
-                  <td className="py-3 pr-4 font-semibold">{item.course}</td>
-                  <td className="py-3 pr-4">{item.term}</td>
-                  <td className="py-3 pr-4">{item.mentorAction}</td>
-                  <td className="py-3 pr-4">{item.studentAction}</td>
-                  <td className="py-3 pr-4">{item.targetDate}</td>
-                  <td className="py-3 pr-4"><Badge tone={statusTone(item.status)}>{item.status}</Badge></td>
-                  <td className="py-3">
-                    <Button
-                      onClick={() =>
-                        onModifyTermPlan({
-                          activeRole: "mentor",
-                          course: item.course,
-                          mentorAction: "Review revised performance assessment evidence before sequencing next course.",
-                          reason: `Mentor adjusted ${item.course} plan from authorized workbench after reviewing current readiness.`,
-                          status: "In Review",
-                          targetDate: "Jul 10"
-                        })
-                      }
-                      variant="secondary"
-                    >
-                      <CalendarCheck size={16} aria-hidden="true" />Modify term plan
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {mentorTermPlanModificationTraceEvidence.map((item) => (
-            <div className="rounded-md border border-border p-3" key={item.trace}>
-              <p className="font-semibold">{item.capability}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
-              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
-            </div>
-          ))}
-        </div>
-      </Panel>
-      {!isOutreachRoute ? (
       <Panel aria-label="REQ-129 assigned student roster">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -6882,9 +6654,6 @@ function MentorWorkspace({
               </div>
               <Badge tone={statusTone(row.risk)}>{row.risk}</Badge>
               <div className="flex flex-wrap gap-2 md:justify-end">
-                <Button onClick={() => setSelectedStudent360(row.name)} variant="secondary">
-                  <ExternalLink size={16} aria-hidden="true" />Open 360 view
-                </Button>
                 <Button variant="secondary"><HeartHandshake size={16} aria-hidden="true" />Plan outreach</Button>
               </div>
             </div>
@@ -6901,116 +6670,6 @@ function MentorWorkspace({
         </div>
       </Panel>
       ) : null}
-      {selectedRosterStudent ? (
-        <Panel aria-label="REQ-131 360-degree student view">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-            <div>
-              <p className="text-sm font-semibold text-primary">REQ-131</p>
-              <h2 className="mt-1 text-2xl font-bold">360-degree student view</h2>
-              <h3 className="mt-2 text-xl font-bold">{selectedRosterStudent.name}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Consolidated mentor context for degree progress, term planning, assessment status, coaching, support, blockers, and recent activity.
-              </p>
-            </div>
-            <Badge tone={statusTone(selectedRosterStudent.risk)}>{selectedRosterStudent.risk}</Badge>
-          </div>
-          <div className="mt-5 grid gap-3 md:grid-cols-4">
-            <DashboardMetric label="Degree progress" value={`${mentorGuidance.degreeProgress.completionPercent}%`} detail={`${mentorGuidance.degreeProgress.completedCredits}/${mentorGuidance.degreeProgress.totalCredits} CUs`} />
-            <DashboardMetric label="Active courses" value={`${student.activeCourses}`} detail="Current term load" />
-            <DashboardMetric label="Assessment attempts" value={`${assessmentAttempts.length}`} detail="Current evidence path" />
-            <DashboardMetric label="Open support cases" value={`${openSupportCaseCount}`} detail="Needs coordination" />
-          </div>
-          <div className="mt-5 grid gap-4 lg:grid-cols-2">
-            <section className="rounded-md border border-border p-4" aria-label="Student profile and term status">
-              <h4 className="font-bold">Profile and term status</h4>
-              <dl className="mt-3 space-y-2 text-sm">
-                <div><dt className="font-semibold">Program</dt><dd className="text-muted-foreground">{student.program}</dd></div>
-                <div><dt className="font-semibold">Pace</dt><dd className="text-muted-foreground">{selectedRosterStudent.pace}</dd></div>
-                <div><dt className="font-semibold">Term status</dt><dd className="text-muted-foreground">{selectedRosterStudent.termStatus}</dd></div>
-                <div><dt className="font-semibold">Next deadline</dt><dd className="text-muted-foreground">{selectedRosterStudent.upcomingDeadline}</dd></div>
-              </dl>
-            </section>
-            <section className="rounded-md border border-border p-4" aria-label="Student blockers and support">
-              <h4 className="font-bold">Blockers and support</h4>
-              <dl className="mt-3 space-y-2 text-sm">
-                <div><dt className="font-semibold">Assessment blocker</dt><dd className="text-muted-foreground">{selectedRosterStudent.assessmentBlocker}</dd></div>
-                <div><dt className="font-semibold">Current blocker</dt><dd className="text-muted-foreground">{selectedRosterStudent.blocker}</dd></div>
-                <div><dt className="font-semibold">Support cases</dt><dd className="text-muted-foreground">{supportCases.map((supportCase) => `${supportCase.id}: ${supportCase.topic} (${supportCase.status})`).join("; ")}</dd></div>
-              </dl>
-            </section>
-            <section className="rounded-md border border-border p-4" aria-label="Student course and assessment context">
-              <h4 className="font-bold">Courses and assessments</h4>
-              <ul className="mt-3 space-y-2 text-sm">
-                {mentorGuidance.termPlan.slice(0, 3).map((item) => (
-                  <li key={item.course}>
-                    <span className="font-semibold">{item.course}</span>
-                    <span className="text-muted-foreground"> - {item.status} - {item.studentAction}</span>
-                  </li>
-                ))}
-              </ul>
-              <ul className="mt-4 space-y-2 text-sm">
-                {assessmentAttempts.map((attempt) => (
-                  <li key={`${attempt.course}-${attempt.attempt}`}>
-                    <span className="font-semibold">{attempt.course}</span>
-                    <span className="text-muted-foreground"> - {attempt.attempt} - {attempt.status}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-            <section className="rounded-md border border-border p-4" aria-label="Student coaching and activity context">
-              <h4 className="font-bold">Coaching and activity</h4>
-              <p className="mt-3 text-sm text-muted-foreground">{mentorGuidance.degreeProgress.priorities[0]}</p>
-              <p className="mt-3 text-sm text-muted-foreground">
-                Last activity: {lastActivityResume.courseTitle} - {lastActivityResume.unitTitle} - {lastActivityResume.resourceTitle}.
-              </p>
-              <p className="mt-3 text-sm text-muted-foreground">
-                Coaching report: Cloud Architecture feedback available with recommended revision actions.
-              </p>
-            </section>
-          </div>
-          <div className="mt-5 grid gap-3 md:grid-cols-2">
-            {mentorStudent360TraceEvidence.map((item) => (
-              <div className="rounded-md border border-border p-3" key={item.trace}>
-                <p className="font-semibold">{item.capability}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
-                <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
-              </div>
-            ))}
-          </div>
-        </Panel>
-      ) : null}
-      <section className="grid gap-5 lg:grid-cols-2" aria-label="Mentor student context">
-        <Panel>
-          <h2 className="text-xl font-bold">Assessment attempts</h2>
-          <div className="mt-4 space-y-3">
-            {assessmentAttempts.map((attempt) => (
-              <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3" key={`${attempt.course}-${attempt.attempt}`}>
-                <div>
-                  <p className="font-semibold">{attempt.course}</p>
-                  <p className="text-sm text-muted-foreground">{attempt.attempt} - {attempt.submittedAt}</p>
-                </div>
-                <Badge tone={statusTone(attempt.status)}>{attempt.status}</Badge>
-              </div>
-            ))}
-          </div>
-        </Panel>
-        <Panel>
-          <h2 className="text-xl font-bold">Support cases</h2>
-          <div className="mt-4 space-y-3">
-            {supportCases.map((supportCase) => (
-              <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3" key={supportCase.id}>
-                <div>
-                  <p className="font-semibold">{supportCase.id}: {supportCase.topic}</p>
-                  <p className="text-sm text-muted-foreground">{supportCase.owner} - {supportCase.team}</p>
-                </div>
-                <Badge tone={statusTone(supportCase.status)}>{supportCase.status}</Badge>
-              </div>
-            ))}
-          </div>
-        </Panel>
-      </section>
-      <CourseAndPlan />
-      <StatusGrid />
     </>
   );
 }
@@ -7074,7 +6733,7 @@ function InstructorWorkspace({
             <p className="text-sm font-semibold text-primary">REQ-139</p>
             <h2 className="mt-1 text-2xl font-bold">Instructor Workbench</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Course delivery surface for assigned sections, learner support triage, assessment context, and instructional metrics.
+              Course delivery surface for assigned sections, learner support triage, retake readiness, and instructional interventions.
             </p>
           </div>
           <Badge tone="info">{filteredLearners.length} learners in view</Badge>
@@ -7082,8 +6741,8 @@ function InstructorWorkspace({
         <div className="mt-5 grid gap-5 md:grid-cols-4">
           <DashboardMetric label="Assigned domains" value={`${instructorSupportAssignments.length}`} detail="Instructor coverage" />
           <DashboardMetric label="Learners in view" value={`${filteredLearners.length}`} detail="Filtered support queue" />
-          <DashboardMetric label="Support requests" value={`${instructorCourseMetrics.reduce((total, metric) => total + metric.supportRequests, 0)}`} detail="Across assigned courses" />
-          <DashboardMetric label="Avg pass rate" value={`${Math.round(instructorCourseMetrics.reduce((total, metric) => total + metric.passRate, 0) / instructorCourseMetrics.length)}%`} detail="Current course metrics" />
+          <DashboardMetric label="Retake reviews" value={`${instructorRetakeReadinessApprovals.length}`} detail="Readiness approvals" />
+          <DashboardMetric label="Interventions" value={`${instructorStudentSupportActions.length}`} detail="Student support actions" />
         </div>
         <div className="mt-5 grid gap-3 md:grid-cols-2">
           {instructorWorkbenchTraceEvidence.map((item) => (
@@ -7214,22 +6873,6 @@ function InstructorWorkspace({
               </div>
               <Badge tone={statusTone(learner.assessmentStatus)}>{learner.assessmentStatus}</Badge>
               <Badge tone={statusTone(learner.signal)}>{learner.signal}</Badge>
-            </div>
-          ))}
-        </div>
-      </Panel>
-      <Panel>
-        <h2 className="text-xl font-bold">Course-level metrics</h2>
-        <div className="mt-4 grid gap-4 lg:grid-cols-3">
-          {instructorCourseMetrics.map((metric) => (
-            <div className="rounded-md border border-border p-4" key={metric.course}>
-              <h3 className="font-bold">{metric.course}</h3>
-              <div className="mt-4 space-y-3">
-                <ProgressBar value={metric.passRate} label="Assessment pass rate" />
-                <ProgressBar value={metric.contentEngagement} label="Content engagement" />
-                <p className="text-sm"><span className="font-semibold">Common competency gap:</span> {metric.commonGap}</p>
-                <p className="text-sm text-muted-foreground">{metric.supportRequests} support requests</p>
-              </div>
             </div>
           ))}
         </div>
