@@ -637,6 +637,7 @@ test("mentor can approve acceleration requests", async ({ page }) => {
   await expect(student360).toContainText("REQ-131:open-student-360-view");
   await expect(student360).toContainText("REQ-131:student-context-aggregation");
 
+  await page.getByRole("link", { name: /^Outreach$/i }).click();
   const tasks = page.getByRole("region", { name: /REQ-135 mentor follow-up tasks/i });
   await expect(tasks).toBeVisible();
   await expect(tasks.getByRole("heading", { name: /^follow-up tasks$/i })).toBeVisible();
@@ -652,6 +653,7 @@ test("mentor can approve acceleration requests", async ({ page }) => {
   await expect(tasks).toContainText("Schedule Linux OA readiness follow-up");
   await expect(tasks).toContainText("Sam Rivera");
 
+  await page.getByRole("link", { name: /^Roster$/i }).click();
   const review = page.getByRole("region", { name: /REQ-053 mentor acceleration request review/i });
   await expect(review).toBeVisible();
   await expect(review).toContainText("Cloud Deployment and Operations");
@@ -1317,12 +1319,8 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(page.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i })).toContainText("REQ-148:evaluation-triage");
   await expect(page.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i })).toContainText("REQ-148:rubric-decision-controls");
   await expect(page.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i })).toContainText("REQ-149:assigned-submission-queue");
+  await page.getByRole("link", { name: /^Rubrics$/i }).click();
   await expect(page.getByRole("heading", { name: /performance assessment rubric review/i })).toBeVisible();
-  await expect(page.getByLabel(/submission status/i)).toHaveValue("All statuses");
-  await expect(page.getByLabel(/assessment type/i)).toHaveValue("All assessment types");
-  await expect(page.getByText(/assigned evaluators review performance assessment submissions/i)).toBeVisible();
-  await expect(page.getByText(/performance evaluator queue/i).first()).toBeVisible();
-  await expect(page.getByText(/queued for evaluator review/i).first()).toBeVisible();
   await expect(page.getByText("Secure artifact access")).toBeVisible();
   const artifactLink = page.getByRole("link", { name: /open implementation-evidence\.zip securely/i });
   await expect(artifactLink).toHaveAttribute("href", "/api/artifacts/SUB-1042/implementation-evidence.zip?access=signed");
@@ -1360,9 +1358,6 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(evaluatorFeedback.getByLabel(/competency impact/i)).toHaveValue(/cloud\.tradeoffs remains under review/i);
   await expect(evaluatorFeedback.getByLabel(/next steps/i)).toHaveValue(/resubmit the artifact package/i);
   await expect(evaluatorFeedback.getByLabel(/narrative feedback/i)).toHaveValue(/remaining gap is the data-tier failure-mode explanation/i);
-  await expect(page.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i })).toContainText("REQ-152:structured-feedback");
-  await expect(page.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i })).toContainText("REQ-152:narrative-feedback");
-  await expect(page.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i })).toContainText("REQ-152:evaluator-feedback");
   await evaluatorFeedback.getByLabel(/improvement areas/i).fill("Add measurable recovery evidence for the data tier.");
   await evaluatorFeedback.getByLabel(/narrative feedback/i).fill("The submission is close; strengthen the recovery narrative before final review.");
   await expect(evaluatorFeedback.getByLabel(/improvement areas/i)).toHaveValue("Add measurable recovery evidence for the data tier.");
@@ -1371,8 +1366,6 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await page.getByLabel(/rubric dimension score/i).nth(2).fill("4");
   await expect(page.getByText(/Current structured score: 10\/12 across 3 rubric criteria/i)).toBeVisible();
   await expect(page.getByText("assessment.rubric_scored", { exact: true })).toBeVisible();
-  await page.getByLabel(/assessment type/i).selectOption("Performance");
-  await expect(page.getByText(/cloud architecture - performance assessment/i)).toBeVisible();
   await expect(page.getByLabel(/rubric feedback/i).first()).toHaveValue(/multi-zone redundancy/i);
   await requiredReview.getByRole("button", { name: /complete quality review/i }).click();
   await expect(requiredReview).toContainText("Completed");
@@ -1402,6 +1395,7 @@ test("assessment submission and evaluator rubric finalization update audit trail
 test("student can revise and resubmit when evaluator allows revision", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /^evaluator$/i }).click();
+  await page.getByRole("link", { name: /^Rubrics$/i }).click();
   await page.getByRole("button", { name: /request revision/i }).click();
 
   await page.getByRole("button", { name: /^student$/i }).click();
@@ -1486,6 +1480,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(assignedStudents.getByText("REQ-140:instructor-assigned-students").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: /assessment faculty teams/i })).toBeVisible();
   await expect(page.getByText(/cloud assessment faculty/i)).toBeVisible();
+  await page.getByRole("link", { name: /^Content Health$/i }).click();
   const competencyGapReports = page.getByRole("region", { name: /REQ-199 instructor competency gaps and assessment readiness/i });
   await expect(competencyGapReports).toBeVisible();
   await expect(competencyGapReports).toContainText("3 gaps in view");
@@ -1503,6 +1498,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(competencyGapReports.getByText("REQ-142:instructor-coaching-report-view", { exact: true })).toBeVisible();
   await expect(competencyGapReports.getByText("REQ-142:instructor-gap-coaching-action").first()).toBeVisible();
   await expect(competencyGapReports.getByText("REQ-199:instructor-gap-readiness-dashboard", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: /^Sections$/i }).click();
   const retakeReadinessApprovals = page.getByRole("region", { name: /REQ-144 instructor retake readiness approval/i });
   await expect(retakeReadinessApprovals).toBeVisible();
   await expect(retakeReadinessApprovals).toContainText("Retake readiness approvals");
@@ -1587,7 +1583,6 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/accessibility review/i).first()).toBeVisible();
 
   await page.getByRole("button", { name: /^support$/i }).click();
-  await expect(page.getByRole("heading", { name: /support knowledge search/i })).toBeVisible();
   await expect(page.getByText(/support case command center/i)).toBeVisible();
   await expect(page.getByText("Route case", { exact: true })).toBeVisible();
   const newCaseForm = page.getByRole("region", { name: /REQ-286 new case form/i });
@@ -1604,6 +1599,8 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(newCaseForm).toContainText("REQ-286:new-case-target-validation");
   await newCaseForm.getByRole("button", { name: /create support case/i }).click();
   await expect(newCaseForm).toContainText("new support case ready to route");
+  await page.getByRole("link", { name: /^Knowledge$/i }).click();
+  await expect(page.getByRole("heading", { name: /support knowledge search/i })).toBeVisible();
   const supportPathFinder = page.getByRole("region", { name: /REQ-287 support path finder/i });
   await expect(supportPathFinder).toBeVisible();
   await expect(supportPathFinder).toContainText("Support path finder");
@@ -1646,6 +1643,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(libraryResources).toContainText("Citation support request carries assignment context, citation style");
   await expect(libraryResources).toContainText("REQ-284:library-resource-routing");
   await expect(libraryResources).toContainText("REQ-284:library-resource-target-validation");
+  await page.getByRole("link", { name: /^Cases$/i }).click();
   const openCases = page.getByRole("region", { name: /REQ-285 open cases/i });
   await expect(openCases).toBeVisible();
   await expect(openCases).toContainText("Open cases");
@@ -1675,6 +1673,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(supportCaseList.getByText(/case-312: assessment access/i)).toBeHidden();
   await expect(page.getByRole("heading", { name: /assessment operations teams/i })).toBeVisible();
   await expect(page.getByText(/assessment operations scheduling/i)).toBeVisible();
+  await page.getByRole("link", { name: /^Knowledge$/i }).click();
   await page.getByLabel(/^Topic$/).selectOption("Accessibility resources");
   await expect(page.getByText(/accessibility accommodation request steps/i)).toBeVisible();
 

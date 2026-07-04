@@ -53,7 +53,7 @@ test("student dashboard exposes REQ-221 required manual accessibility testing ev
 });
 
 test("support workspace exposes REQ-283 accessibility support evidence", async ({ page }) => {
-  await page.goto("/support");
+  await page.goto("/support/knowledge");
 
   const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
   expect(results.violations).toEqual([]);
@@ -68,7 +68,7 @@ test("support workspace exposes REQ-283 accessibility support evidence", async (
 });
 
 test("support workspace exposes REQ-284 library resources evidence", async ({ page }) => {
-  await page.goto("/support");
+  await page.goto("/support/knowledge");
 
   const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
   expect(results.violations).toEqual([]);
@@ -134,7 +134,7 @@ test("support workspace exposes REQ-286 new case form evidence", async ({ page }
 });
 
 test("support workspace exposes REQ-287 support path finder evidence", async ({ page }) => {
-  await page.goto("/support");
+  await page.goto("/support/knowledge");
 
   const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
   expect(results.violations).toEqual([]);
@@ -249,6 +249,7 @@ test("student dashboard exposes REQ-217 form error announcements", async ({ page
   await expect(announcementEvidence).toContainText("REQ-217:artifact-upload-error-announcement");
 
   await page.getByRole("button", { name: /^mentor$/i }).click();
+  await page.getByRole("link", { name: /^Outreach$/i }).click();
   const tasks = page.getByRole("region", { name: /REQ-135 mentor follow-up tasks/i });
   await tasks.getByLabel(/^task title$/i).fill("");
   await tasks.getByLabel(/^due date$/i).fill("");

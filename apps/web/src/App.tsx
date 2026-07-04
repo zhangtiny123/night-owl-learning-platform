@@ -1293,6 +1293,7 @@ function Workspace({
         {role === "mentor" ? (
           <MentorWorkspace
             accelerationRequests={accelerationRequests}
+            currentPath={currentPath}
             followUpTasks={mentorFollowUpTasks}
             interactionNotes={mentorInteractionNotes}
             mentorActionAuditLog={mentorActionAuditLog}
@@ -1305,6 +1306,7 @@ function Workspace({
         ) : null}
         {role === "instructor" ? (
           <InstructorWorkspace
+            currentPath={currentPath}
             instructorRecommendations={instructorRecommendations}
             onApproveRetakeReadiness={onApproveRetakeReadiness}
             onRecommend={onRecommendInstructorStudyPlanOrResource}
@@ -1314,6 +1316,7 @@ function Workspace({
         {role === "author" ? <CurriculumAuthorWorkspace /> : null}
         {role === "evaluator" ? (
           <EvaluatorWorkspace
+            currentPath={currentPath}
             onCompleteRequiredReview={onCompleteRequiredReview}
             onFinalizeAssessment={onFinalizeAssessment}
             onFlagSubmissionIntegrityConcern={onFlagSubmissionIntegrityConcern}
@@ -1323,7 +1326,7 @@ function Workspace({
             submissions={submissions}
           />
         ) : null}
-        {role === "support" ? <SupportWorkspace /> : null}
+        {role === "support" ? <SupportWorkspace currentPath={currentPath} /> : null}
         {role === "admin" ? (
           <AdminWorkspace
             auditEvents={auditEvents}
@@ -6103,8 +6106,59 @@ function RoleSpecificToolsPanel({ roles }: { roles: string[] }) {
   );
 }
 
+function MentorOutreachQueuePanel() {
+  const outreachQueue = mentorRoster
+    .filter((row) => row.urgentOutreach || row.risk === "Needs outreach" || row.inactivityDays > 0)
+    .sort((a, b) => b.priorityScore - a.priorityScore);
+
+  return (
+    <Panel aria-label="Mentor outreach queue">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <h2 className="text-xl font-bold">Outreach queue</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Learners needing mentor contact are prioritized by urgency, inactivity, deadline risk, and assessment blockers.
+          </p>
+        </div>
+        <Badge tone="warning">{outreachQueue.length} outreach candidates</Badge>
+      </div>
+      <div className="mt-4 grid gap-3 lg:grid-cols-3">
+        {outreachQueue.map((row) => (
+          <article className="rounded-md border border-border p-4" key={`${row.name}-outreach`}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-semibold">{row.name}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{row.primaryRiskSignal}</p>
+              </div>
+              <Badge tone={statusTone(row.risk)}>{row.risk}</Badge>
+            </div>
+            <dl className="mt-3 grid gap-2 text-sm">
+              <div>
+                <dt className="font-semibold">Inactivity</dt>
+                <dd className="text-muted-foreground">{row.inactivityDays} days</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Deadline</dt>
+                <dd className="text-muted-foreground">{row.upcomingDeadline}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Outreach reason</dt>
+                <dd className="text-muted-foreground">{row.urgentOutreachReason ?? row.assessmentBlocker}</dd>
+              </div>
+            </dl>
+            <Button className="mt-3" variant="secondary">
+              <HeartHandshake size={16} aria-hidden="true" />Plan outreach
+            </Button>
+          </article>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
 function MentorWorkspace({
   accelerationRequests,
+  currentPath,
   followUpTasks,
   interactionNotes,
   mentorActionAuditLog,
@@ -6115,6 +6169,7 @@ function MentorWorkspace({
   onModifyTermPlan
 }: {
   accelerationRequests: AccelerationRequest[];
+  currentPath: string;
   followUpTasks: PlatformServerState["mentorFollowUpTasks"];
   interactionNotes: PlatformServerState["mentorInteractionNotes"];
   mentorActionAuditLog: PlatformServerState["mentorActionAuditLog"];
@@ -6169,41 +6224,53 @@ function MentorWorkspace({
   const taskDueDateInvalid = Boolean(taskError && !taskDueDate);
   const taskDetailInvalid = Boolean(taskError && !taskDetail.trim());
   const noteTextInvalid = Boolean(noteError);
+  const isOutreachRoute = currentPath === "/mentor/outreach";
 
   return (
     <>
-      <Panel aria-label="REQ-128 mentor workbench">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <p className="text-sm font-semibold text-primary">REQ-128</p>
-            <h2 className="mt-1 text-2xl font-bold">Mentor Workbench</h2>
-            <h3 className="mt-3 text-xl font-bold">Mentor view: {student.name}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {student.program} mentor surface for {student.name}: current term Jun 1 - Nov 30 with {student.activeCourses} active courses.
-            </p>
-          </div>
-          <Badge tone={urgentOutreachCount > 0 ? "warning" : "success"}>
-            {urgentOutreachCount > 0 ? `${urgentOutreachCount} urgent outreach` : "On track"}
-          </Badge>
-        </div>
-        <div className="mt-5 grid gap-5 md:grid-cols-4">
-          <DashboardMetric label="Pending requests" value={`${pendingAccelerationCount}`} detail="Acceleration decisions" />
-          <DashboardMetric label="Inactive learners" value={`${inactiveLearnerCount}`} detail="Need mentor outreach" />
-          <DashboardMetric label="Open cases" value={`${openSupportCaseCount}`} detail="Support coordination" />
-          <DashboardMetric label="Active courses" value={`${student.activeCourses}`} detail="Current term load" />
-        </div>
-        <div className="mt-5 grid gap-3 md:grid-cols-2">
-          {mentorWorkbenchTraceEvidence.map((item) => (
-            <div className="rounded-md border border-border p-3" key={item.trace}>
-              <p className="font-semibold">{item.capability}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
-              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+      {!isOutreachRoute ? (
+        <>
+          <Panel aria-label="REQ-128 mentor workbench">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-primary">REQ-128</p>
+                <h2 className="mt-1 text-2xl font-bold">Mentor Workbench</h2>
+                <h3 className="mt-3 text-xl font-bold">Mentor view: {student.name}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {student.program} mentor surface for {student.name}: current term Jun 1 - Nov 30 with {student.activeCourses} active courses.
+                </p>
+              </div>
+              <Badge tone={urgentOutreachCount > 0 ? "warning" : "success"}>
+                {urgentOutreachCount > 0 ? `${urgentOutreachCount} urgent outreach` : "On track"}
+              </Badge>
             </div>
-          ))}
-        </div>
-      </Panel>
-      <RoleSpecificToolsPanel roles={["Mentor"]} />
-      <AuthorizedCoachingReportsPanel staffRole="mentor" />
+            <div className="mt-5 grid gap-5 md:grid-cols-4">
+              <DashboardMetric label="Pending requests" value={`${pendingAccelerationCount}`} detail="Acceleration decisions" />
+              <DashboardMetric label="Inactive learners" value={`${inactiveLearnerCount}`} detail="Need mentor outreach" />
+              <DashboardMetric label="Open cases" value={`${openSupportCaseCount}`} detail="Support coordination" />
+              <DashboardMetric label="Active courses" value={`${student.activeCourses}`} detail="Current term load" />
+            </div>
+            <div className="mt-5 grid gap-3 md:grid-cols-2">
+              {mentorWorkbenchTraceEvidence.map((item) => (
+                <div className="rounded-md border border-border p-3" key={item.trace}>
+                  <p className="font-semibold">{item.capability}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+                </div>
+              ))}
+            </div>
+          </Panel>
+          <RoleSpecificToolsPanel roles={["Mentor"]} />
+          <AuthorizedCoachingReportsPanel staffRole="mentor" />
+        </>
+      ) : (
+        <>
+          <MentorOutreachQueuePanel />
+          <RoleSpecificToolsPanel roles={["Mentor"]} />
+        </>
+      )}
+      {isOutreachRoute ? (
+        <>
       <Panel aria-label="REQ-138 mentor action audit log">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
@@ -6516,6 +6583,9 @@ function MentorWorkspace({
           </section>
         </div>
       </Panel>
+        </>
+      ) : null}
+      {!isOutreachRoute ? (
       <Panel aria-label="REQ-053 mentor acceleration request review">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
@@ -6584,6 +6654,7 @@ function MentorWorkspace({
           ))}
         </div>
       </Panel>
+      ) : null}
       <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]" aria-label="Mentor degree progress and term planning">
         <Panel>
           <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -6691,6 +6762,7 @@ function MentorWorkspace({
           ))}
         </div>
       </Panel>
+      {!isOutreachRoute ? (
       <Panel aria-label="REQ-129 assigned student roster">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -6828,6 +6900,7 @@ function MentorWorkspace({
           ))}
         </div>
       </Panel>
+      ) : null}
       {selectedRosterStudent ? (
         <Panel aria-label="REQ-131 360-degree student view">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
@@ -6943,11 +7016,13 @@ function MentorWorkspace({
 }
 
 function InstructorWorkspace({
+  currentPath,
   instructorRecommendations,
   onApproveRetakeReadiness,
   onRecommend,
   retakeReadinessApprovalIds
 }: {
+  currentPath: string;
   instructorRecommendations: InstructorRecommendation[];
   onApproveRetakeReadiness: (approvalId: string) => void;
   onRecommend: (input: InstructorRecommendationInput) => void;
@@ -6964,6 +7039,32 @@ function InstructorWorkspace({
     const signalMatches = signalFilter === "All signals" || learner.signal === signalFilter;
     return courseMatches && competencyMatches && assessmentMatches && signalMatches;
   });
+  const isContentHealthRoute = currentPath === "/instructor/content-health";
+
+  if (isContentHealthRoute) {
+    return (
+      <>
+        <ContentEffectivenessMetricsPanel />
+        <InstructorCompetencyGapReportsPanel />
+        <Panel>
+          <h2 className="text-xl font-bold">Course-level metrics</h2>
+          <div className="mt-4 grid gap-4 lg:grid-cols-3">
+            {instructorCourseMetrics.map((metric) => (
+              <div className="rounded-md border border-border p-4" key={metric.course}>
+                <h3 className="font-bold">{metric.course}</h3>
+                <div className="mt-4 space-y-3">
+                  <ProgressBar value={metric.passRate} label="Assessment pass rate" />
+                  <ProgressBar value={metric.contentEngagement} label="Content engagement" />
+                  <p className="text-sm"><span className="font-semibold">Common competency gap:</span> {metric.commonGap}</p>
+                  <p className="text-sm text-muted-foreground">{metric.supportRequests} support requests</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      </>
+    );
+  }
 
   return (
     <>
@@ -7050,7 +7151,6 @@ function InstructorWorkspace({
           ))}
         </div>
       </Panel>
-      <InstructorCompetencyGapReportsPanel />
       <InstructorRetakeReadinessApprovalPanel
         approvedApprovalIds={retakeReadinessApprovalIds}
         onApprove={onApproveRetakeReadiness}
@@ -7738,6 +7838,7 @@ function FilterSelect({
 }
 
 function EvaluatorWorkspace({
+  currentPath,
   onCompleteRequiredReview,
   onFinalizeAssessment,
   onFlagSubmissionIntegrityConcern,
@@ -7746,6 +7847,7 @@ function EvaluatorWorkspace({
   onUpdateRubricScore,
   submissions
 }: {
+  currentPath: string;
   onCompleteRequiredReview: (input: CompleteRequiredReviewInput) => void;
   onFinalizeAssessment: (submissionId: string) => void;
   onFlagSubmissionIntegrityConcern: (input: SubmissionIntegrityConcernInput) => void;
@@ -7769,9 +7871,12 @@ function EvaluatorWorkspace({
   const requiredReviews = submissions.filter((submission) => submission.requiredReview?.required && submission.requiredReview.status !== "Completed");
   const rubricCompletion = rubricMax > 0 ? Math.round((rubricTotal / rubricMax) * 100) : 0;
   const finalizationBlocked = Boolean(activeSubmission?.requiredReview?.required && activeSubmission.requiredReview.status !== "Completed");
+  const isRubricsRoute = currentPath === "/evaluator/rubrics";
 
   return (
     <>
+      {!isRubricsRoute ? (
+        <>
       <Panel aria-label="REQ-148 evaluator workbench">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -7902,7 +8007,9 @@ function EvaluatorWorkspace({
           </div>
         </Panel>
       </section>
-      {activeSubmission ? (
+        </>
+      ) : null}
+      {isRubricsRoute && activeSubmission ? (
         <Panel>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
@@ -8271,7 +8378,7 @@ function EvaluatorWorkspace({
   );
 }
 
-function SupportWorkspace() {
+function SupportWorkspace({ currentPath }: { currentPath: string }) {
   const [courseFilter, setCourseFilter] = useState("All courses");
   const [competencyFilter, setCompetencyFilter] = useState("All competencies");
   const [resourceFilter, setResourceFilter] = useState("All resource types");
@@ -8289,9 +8396,12 @@ function SupportWorkspace() {
   });
   const filteredSupportCases = supportCases.filter((supportCase) => teamFilter === "All teams" || supportCase.team === teamFilter);
   const openSupportCases = filteredSupportCases.filter((supportCase) => supportCase.status === "Open");
+  const isKnowledgeRoute = currentPath === "/support/knowledge";
 
   return (
     <>
+      {!isKnowledgeRoute ? (
+        <>
       <Panel>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -8461,6 +8571,10 @@ function SupportWorkspace() {
           ))}
         </div>
       </Panel>
+        </>
+      ) : null}
+      {isKnowledgeRoute ? (
+        <>
       <Panel aria-label="REQ-287 support path finder">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -8509,6 +8623,10 @@ function SupportWorkspace() {
           ))}
         </div>
       </Panel>
+        </>
+      ) : null}
+      {!isKnowledgeRoute ? (
+        <>
       <Panel aria-label="REQ-285 open cases">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -8589,6 +8707,10 @@ function SupportWorkspace() {
           ))}
         </div>
       </Panel>
+        </>
+      ) : null}
+      {isKnowledgeRoute ? (
+        <>
       <Panel aria-label="REQ-282 technical support">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -8754,9 +8876,13 @@ function SupportWorkspace() {
           ))}
         </div>
       </Panel>
+        </>
+      ) : null}
       <RoleSpecificToolsPanel roles={["Support staff"]} />
       <StudentSupportTeamPanel />
       <AssessmentOperationsTeamPanel />
+      {isKnowledgeRoute ? (
+        <>
       <Panel>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -8812,6 +8938,8 @@ function SupportWorkspace() {
         </div>
       </Panel>
       <SupportDirectory compact />
+        </>
+      ) : null}
       <StatusGrid />
     </>
   );
