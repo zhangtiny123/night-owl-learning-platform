@@ -253,6 +253,18 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page.getByRole("region", { name: /Learning content and assessment requirements/i }).getByText("Command-line practice set", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /back to dashboard/i }).click();
   await expect(page).toHaveURL(/\/student$/);
+  const activityHistory = page.getByRole("region", { name: /REQ-260 activity history/i });
+  await expect(activityHistory).toBeVisible();
+  await expect(activityHistory).toContainText("Activity history");
+  await expect(activityHistory).toContainText("4 items");
+  await expect(activityHistory).toContainText("Command-line practice set opened");
+  await expect(activityHistory).toContainText("Linux Foundations - Users, permissions, and services");
+  await expect(activityHistory).toContainText("In progress at 46% mastery progress");
+  await expect(activityHistory).toContainText("Cloud Architecture evidence submitted");
+  await expect(activityHistory).toContainText("Queued for evaluator review");
+  await expect(activityHistory).toContainText("Mentor guidance posted");
+  await expect(activityHistory).toContainText("Assessment access case updated");
+  await expect(activityHistory).toContainText("learning_unit.started - REQ-260:activity-history");
   const assessmentActions = page.getByRole("region", { name: /REQ-237 one-click eligible assessment actions/i });
   await expect(assessmentActions).toBeVisible();
   await expect(assessmentActions).toContainText("Linux Foundations");

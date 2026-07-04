@@ -67,6 +67,8 @@ import {
   academicReviewTraceEvidence,
   academicOperationsAdministrators,
   academicActionAuditEvidence,
+  activityHistory,
+  activityHistoryTraceEvidence,
   auditComplianceControls,
   auditComplianceTraceEvidence,
   adminAuditLogTraceEvidence,
@@ -1475,6 +1477,7 @@ function StudentDashboard({
 
       <UrgentBlockerPriorityQueue />
       <LastActivityResumePanel onNavigate={onNavigate} />
+      <ActivityHistoryPanel />
       <EligibleAssessmentActionShortcutPanel onNavigate={onNavigate} />
       <StudentSupportShortcutPanel onNavigate={onNavigate} />
       <StudentPaceRecommendationsPanel onNavigate={onNavigate} />
@@ -2278,6 +2281,52 @@ function LastActivityResumePanel({ onNavigate }: { onNavigate: (path: string) =>
           </div>
         ))}
       </div>
+    </section>
+  );
+}
+
+function ActivityHistoryPanel() {
+  return (
+    <section className="rounded-md border border-border bg-card p-4 shadow-soft" aria-label="REQ-260 activity history">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <Activity className="shrink-0 text-primary" size={20} aria-hidden="true" />
+            <h2 className="text-xl font-bold">Activity history</h2>
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Recent learning, assessment, mentor, and support activity appears in chronological context for the learner.
+          </p>
+        </div>
+        <Badge tone="info">{activityHistory.length} items</Badge>
+      </div>
+      <div className="mt-4 grid gap-3 text-sm">
+        {activityHistoryTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+      <ol className="mt-4 space-y-3">
+        {activityHistory.map((item) => (
+          <li className="rounded-md border border-border p-3 text-sm" key={item.id}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone="neutral">{item.category}</Badge>
+                  <p className="font-semibold">{item.title}</p>
+                </div>
+                <p className="mt-1 text-muted-foreground">{item.context}</p>
+              </div>
+              <time className="text-xs text-muted-foreground" dateTime={item.occurredAt}>{item.occurredAt}</time>
+            </div>
+            <p className="mt-2 text-muted-foreground">{item.outcome}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.sourceEvent} - {item.trace}</p>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

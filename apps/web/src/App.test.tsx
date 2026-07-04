@@ -15,6 +15,8 @@ import {
   academicReviewTraceEvidence,
   auditEvents,
   academicActionAuditEvidence,
+  activityHistory,
+  activityHistoryTraceEvidence,
   auditComplianceControls,
   auditComplianceTraceEvidence,
   adminAuditLogTraceEvidence,
@@ -535,6 +537,18 @@ describe("App", () => {
     expect(resumeActivity.getByText(/REQ-070:last-activity-context/i)).toBeInTheDocument();
     expect(resumeActivity.getByText(/REQ-070:resume-action/i)).toBeInTheDocument();
     expect(resumeActivity.getByText(/REQ-236:one-click-learning-resume/i)).toBeInTheDocument();
+    const activityHistoryRegion = within(screen.getByRole("region", { name: /REQ-260 activity history/i }));
+    expect(activityHistoryRegion.getByRole("heading", { name: /activity history/i })).toBeInTheDocument();
+    expect(activityHistoryRegion.getByText("4 items")).toBeInTheDocument();
+    expect(activityHistoryRegion.getByText("REQ-260:activity-history")).toBeInTheDocument();
+    expect(activityHistoryRegion.getByText("Command-line practice set opened")).toBeInTheDocument();
+    expect(activityHistoryRegion.getByText("Linux Foundations - Users, permissions, and services")).toBeInTheDocument();
+    expect(activityHistoryRegion.getByText("In progress at 46% mastery progress")).toBeInTheDocument();
+    expect(activityHistoryRegion.getByText("Cloud Architecture evidence submitted")).toBeInTheDocument();
+    expect(activityHistoryRegion.getByText("Queued for evaluator review")).toBeInTheDocument();
+    expect(activityHistoryRegion.getByText("Mentor guidance posted")).toBeInTheDocument();
+    expect(activityHistoryRegion.getByText("Assessment access case updated")).toBeInTheDocument();
+    expect(activityHistoryRegion.getByText(/learning_unit.started - REQ-260:activity-history/i)).toBeInTheDocument();
     const assessmentActions = within(screen.getByRole("region", { name: /REQ-237 one-click eligible assessment actions/i }));
     expect(assessmentActions.getByRole("heading", { name: /eligible assessment actions/i })).toBeInTheDocument();
     expect(assessmentActions.getByText(eligibleAssessmentActionShortcut.course)).toBeInTheDocument();
@@ -744,6 +758,30 @@ describe("App", () => {
       "REQ-236:one-click-learning-resume"
     ]);
     expect(lastActivityResumeTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+  });
+
+  it("defines student activity history evidence for REQ-260", () => {
+    expect(activityHistory.map((item) => item.category)).toEqual([
+      "Learning",
+      "Assessment",
+      "Mentor",
+      "Support"
+    ]);
+    expect(activityHistory[0]).toMatchObject({
+      title: "Command-line practice set opened",
+      sourceEvent: "learning_unit.started",
+      trace: "REQ-260:activity-history"
+    });
+    expect(activityHistory.every((item) => (
+      item.occurredAt.length > 0
+      && item.context.length > 0
+      && item.outcome.length > 0
+      && item.sourceEvent.length > 0
+    ))).toBe(true);
+    expect(activityHistoryTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-260:activity-history"
+    ]);
+    expect(activityHistoryTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
   });
 
   it("defines recommendation evidence for competency gaps and assessment readiness", () => {

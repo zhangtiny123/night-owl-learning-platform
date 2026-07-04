@@ -1348,6 +1348,68 @@ export const lastActivityResumeTraceEvidence = [
   }
 ];
 
+export type ActivityHistoryEntry = {
+  id: string;
+  occurredAt: string;
+  category: "Learning" | "Assessment" | "Mentor" | "Support";
+  title: string;
+  context: string;
+  outcome: string;
+  sourceEvent: string;
+  trace: "REQ-260:activity-history";
+};
+
+export const activityHistory: ActivityHistoryEntry[] = [
+  {
+    id: "activity-linux-practice-started",
+    occurredAt: "July 2, 2026 at 8:42 PM ET",
+    category: "Learning",
+    title: "Command-line practice set opened",
+    context: "Linux Foundations - Users, permissions, and services",
+    outcome: "In progress at 46% mastery progress",
+    sourceEvent: "learning_unit.started",
+    trace: "REQ-260:activity-history"
+  },
+  {
+    id: "activity-cloud-submission-uploaded",
+    occurredAt: "July 2, 2026 at 3:18 PM ET",
+    category: "Assessment",
+    title: "Cloud Architecture evidence submitted",
+    context: "Performance assessment PA-D338",
+    outcome: "Queued for evaluator review",
+    sourceEvent: "assessment.submitted",
+    trace: "REQ-260:activity-history"
+  },
+  {
+    id: "activity-mentor-note-visible",
+    occurredAt: "July 1, 2026 at 11:04 AM ET",
+    category: "Mentor",
+    title: "Mentor guidance posted",
+    context: "Weekly progress check-in with Morgan Lee",
+    outcome: "Next action: finish Linux service readiness",
+    sourceEvent: "mentor.note_added",
+    trace: "REQ-260:activity-history"
+  },
+  {
+    id: "activity-support-case-updated",
+    occurredAt: "June 30, 2026 at 4:20 PM ET",
+    category: "Support",
+    title: "Assessment access case updated",
+    context: "Support case SUP-1042",
+    outcome: "Screenshot requested before submission can continue",
+    sourceEvent: "support.case_updated",
+    trace: "REQ-260:activity-history"
+  }
+];
+
+export const activityHistoryTraceEvidence = [
+  {
+    capability: "Student activity history",
+    evidence: "The student dashboard shows recent learning, assessment, mentor, and support activity in reverse chronological order with timestamp, context, outcome, and source event.",
+    trace: "REQ-260:activity-history"
+  }
+];
+
 export type EligibleAssessmentActionShortcut = {
   assessmentId: string;
   course: string;
