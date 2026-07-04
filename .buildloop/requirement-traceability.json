@@ -1096,6 +1096,18 @@
       ]
     },
     {
+      "id": "REQ-356",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "student can only access their own student records.",
+      "coverage": [
+        "services/api/api/views.py#StudentOwnedCoreRecordMixin",
+        "services/api/api/views.py#_enforce_student_record_ownership",
+        "services/api/api/tests.py#CurriculumDomainObjectTests.test_student_core_records_are_scoped_to_current_student",
+        "services/api/api/tests.py#CurriculumDomainObjectTests.test_student_cannot_run_workflow_action_for_another_students_attempt"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

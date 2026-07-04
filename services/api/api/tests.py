@@ -2052,6 +2052,7 @@ class CurriculumDomainObjectTests(TestCase):
                 "correlation_id": "req-336-submission",
             },
             content_type="application/json",
+            headers={"X-Night-Owl-Actor-Id": self.student.external_ref},
         )
 
         self.assertEqual(submission_response.status_code, 201)
@@ -2080,6 +2081,7 @@ class CurriculumDomainObjectTests(TestCase):
                 "reason": "Learner requested a policy-supported retake.",
             },
             content_type="application/json",
+            headers={"X-Night-Owl-Actor-Id": self.student.external_ref},
         )
 
         self.assertEqual(retake_response.status_code, 201)
@@ -2102,6 +2104,7 @@ class CurriculumDomainObjectTests(TestCase):
                 "reason": "Learner requested an appeal review.",
             },
             content_type="application/json",
+            headers={"X-Night-Owl-Actor-Id": self.student.external_ref},
         )
 
         self.assertEqual(appeal_response.status_code, 201)
@@ -2121,6 +2124,110 @@ class CurriculumDomainObjectTests(TestCase):
         self.assertIn(
             "REQ-336:core-crud-workflow-rest",
             [item["trace"] for item in appeal_response.json()["trace_evidence"]],
+        )
+
+    def test_student_core_records_are_scoped_to_current_student(self):
+        other_user = get_user_model().objects.create_user(
+            username="sam-core-records",
+            first_name="Sam",
+            last_name="Rivera",
+        )
+        other_student = StudentProfile.objects.create(
+            user=other_user,
+            program=self.program,
+            program_name=self.program.title,
+            external_ref="student:SamCore",
+        )
+        other_attempt = AssessmentAttempt.objects.create(
+            assessment=self.assessment,
+            student=other_student,
+            state=AssessmentAttemptState.SCHEDULED,
+            attempt_number=1,
+        )
+        other_degree_plan = DegreePlan.objects.create(
+            student=other_student,
+            program=self.program,
+            program_name=self.program.title,
+        )
+        DegreePlanItem.objects.create(
+            degree_plan=other_degree_plan,
+            course=self.course,
+            status=CourseState.ACTIVE,
+            term_label="Current term",
+        )
+
+        headers = {"X-Night-Owl-Actor-Id": self.student.external_ref}
+        attempt_list = self.client.get(reverse("core-assessment-attempts"), headers=headers)
+        degree_plan_list = self.client.get(reverse("core-degree-plans"), headers=headers)
+        degree_plan_item_list = self.client.get(reverse("core-degree-plan-items"), headers=headers)
+        other_attempt_detail = self.client.get(
+            reverse("core-assessment-attempt-detail", kwargs={"pk": other_attempt.pk}),
+            headers=headers,
+        )
+
+        self.assertEqual(attempt_list.status_code, 200)
+        self.assertEqual(
+            [attempt["student"] for attempt in attempt_list.json()["results"]],
+            [self.student.pk],
+        )
+        self.assertNotIn(
+            other_student.pk,
+            [attempt["student"] for attempt in attempt_list.json()["results"]],
+        )
+        self.assertEqual(
+            [plan["student"] for plan in degree_plan_list.json()["results"]],
+            [self.student.pk],
+        )
+        self.assertEqual(
+            [item["degree_plan"] for item in degree_plan_item_list.json()["results"]],
+            [self.degree_plan.pk],
+        )
+        self.assertEqual(other_attempt_detail.status_code, 404)
+        self.assertIn(
+            "REQ-356:student-own-record-access",
+            [item["trace"] for item in attempt_list.json()["trace_evidence"]],
+        )
+
+    def test_student_cannot_run_workflow_action_for_another_students_attempt(self):
+        other_user = get_user_model().objects.create_user(
+            username="sam-core-workflow",
+            first_name="Sam",
+            last_name="Rivera",
+        )
+        other_student = StudentProfile.objects.create(
+            user=other_user,
+            program=self.program,
+            program_name=self.program.title,
+            external_ref="student:SamWorkflow",
+        )
+        other_attempt = AssessmentAttempt.objects.create(
+            assessment=self.assessment,
+            student=other_student,
+            state=AssessmentAttemptState.ELIGIBLE,
+            attempt_number=1,
+        )
+
+        response = self.client.post(
+            reverse(
+                "core-assessment-retake-requests",
+                kwargs={"attempt_id": other_attempt.pk},
+            ),
+            data={
+                "actor_id": self.student.external_ref,
+                "source_system": "night-owl-api",
+                "correlation_id": "req-356-denied-retake",
+                "reason": "Learner requested a retake for an unauthorized attempt.",
+            },
+            content_type="application/json",
+            headers={"X-Night-Owl-Actor-Id": self.student.external_ref},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        other_attempt.refresh_from_db()
+        self.assertEqual(other_attempt.state, AssessmentAttemptState.ELIGIBLE)
+        self.assertEqual(
+            response.json()["error"]["code"],
+            "permission_denied",
         )
 
     def test_course_eligibility_endpoint_evaluates_allowed_and_blocked_courses(self):

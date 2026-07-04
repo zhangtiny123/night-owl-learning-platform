@@ -288,6 +288,16 @@ REQ_355_TRACE_EVIDENCE = {
     "trace": "REQ-355:abac-contextual-access-decisions",
 }
 
+REQ_356_TRACE_EVIDENCE = {
+    "capability": "Student-owned record access",
+    "evidence": (
+        "Student-role requests for core assessment attempts, degree plans, degree-plan "
+        "items, and assessment workflow actions are scoped to the active student's "
+        "StudentProfile and reject records owned by another student."
+    ),
+    "trace": "REQ-356:student-own-record-access",
+}
+
 TRUSTED_SERVICE_TRANSPORTS = {"mtls", "service-mesh", "private-link"}
 INTERNAL_API_AUDIENCE = "night-owl-api"
 
@@ -476,7 +486,119 @@ class CoreAssessmentDetailView(generics.RetrieveUpdateDestroyAPIView):
     http_method_names = ["get", "patch", "delete", "head", "options"]
 
 
-class CoreAssessmentAttemptListCreateView(generics.ListCreateAPIView):
+def _active_student_record_profile(request):
+    if _request_role(request) != "student":
+        return None
+
+    actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
+    try:
+        return StudentProfile.objects.get(external_ref=actor_id)
+    except StudentProfile.DoesNotExist as exc:
+        raise PermissionDenied(
+            "Current student cannot access the requested student records."
+        ) from exc
+
+
+def _student_from_owned_record(record):
+    if isinstance(record, AssessmentAttempt):
+        return record.student
+    if isinstance(record, DegreePlan):
+        return record.student
+    if isinstance(record, DegreePlanItem):
+        return record.degree_plan.student
+    return None
+
+
+def _enforce_student_record_ownership(request, record):
+    active_student = _active_student_record_profile(request)
+    if active_student is None:
+        return None
+
+    record_student = _student_from_owned_record(record)
+    allowed = bool(record_student and record_student.pk == active_student.pk)
+    decision = _abac_decision(
+        "student_record_ownership_scope",
+        allowed,
+        "student_owns_requested_record" if allowed else "student_record_owner_mismatch",
+        actor_id=active_student.external_ref,
+        record_type=record.__class__.__name__,
+        record_student_id=record_student.external_ref if record_student else "",
+    )
+    return _enforce_abac(
+        decision,
+        "Current student cannot access another student's records.",
+    )
+
+
+class StudentOwnedCoreRecordMixin:
+    student_scope_filter = None
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        active_student = _active_student_record_profile(self.request)
+        if active_student is None:
+            return queryset
+        return queryset.filter(**{self.student_scope_filter: active_student})
+
+    def _validated_record_student(self, serializer):
+        raise NotImplementedError
+
+    def _enforce_serializer_student_ownership(self, serializer):
+        active_student = _active_student_record_profile(self.request)
+        if active_student is None:
+            return
+
+        record_student = self._validated_record_student(serializer)
+        if record_student.pk != active_student.pk:
+            raise PermissionDenied(
+                "Current student cannot access another student's records."
+            )
+
+    def perform_create(self, serializer):
+        self._enforce_serializer_student_ownership(serializer)
+        serializer.save()
+
+    def perform_update(self, serializer):
+        self._enforce_serializer_student_ownership(serializer)
+        serializer.save()
+
+    def list(self, request, *args, **kwargs):
+        response = super().list(request, *args, **kwargs)
+        response.data["trace_evidence"] = [
+            *response.data.get("trace_evidence", []),
+            REQ_356_TRACE_EVIDENCE,
+        ]
+        return response
+
+
+class AssessmentAttemptStudentOwnedMixin(StudentOwnedCoreRecordMixin):
+    student_scope_filter = "student"
+
+    def _validated_record_student(self, serializer):
+        return serializer.validated_data.get("student") or serializer.instance.student
+
+
+class DegreePlanStudentOwnedMixin(StudentOwnedCoreRecordMixin):
+    student_scope_filter = "student"
+
+    def _validated_record_student(self, serializer):
+        return serializer.validated_data.get("student") or serializer.instance.student
+
+
+class DegreePlanItemStudentOwnedMixin(StudentOwnedCoreRecordMixin):
+    student_scope_filter = "degree_plan__student"
+
+    def _validated_record_student(self, serializer):
+        degree_plan = serializer.validated_data.get("degree_plan")
+        if degree_plan is None:
+            degree_plan = serializer.instance.degree_plan
+        return degree_plan.student
+
+
+class CoreAssessmentAttemptListCreateView(
+    AssessmentAttemptStudentOwnedMixin,
+    generics.ListCreateAPIView,
+):
     queryset = (
         AssessmentAttempt.objects.select_related("assessment", "student")
         .order_by("assessment_id", "student_id", "-attempt_number", "id")
@@ -485,25 +607,28 @@ class CoreAssessmentAttemptListCreateView(generics.ListCreateAPIView):
     cursor_ordering = ("assessment_id", "student_id", "-attempt_number", "id")
 
 
-class CoreAssessmentAttemptDetailView(generics.RetrieveUpdateDestroyAPIView):
+class CoreAssessmentAttemptDetailView(
+    AssessmentAttemptStudentOwnedMixin,
+    generics.RetrieveUpdateDestroyAPIView,
+):
     queryset = AssessmentAttempt.objects.select_related("assessment", "student")
     serializer_class = CoreAssessmentAttemptSerializer
     http_method_names = ["get", "patch", "delete", "head", "options"]
 
 
-class CoreDegreePlanListCreateView(generics.ListCreateAPIView):
+class CoreDegreePlanListCreateView(DegreePlanStudentOwnedMixin, generics.ListCreateAPIView):
     queryset = DegreePlan.objects.select_related("student", "program").order_by("student_id", "id")
     serializer_class = CoreDegreePlanSerializer
     cursor_ordering = ("student_id", "id")
 
 
-class CoreDegreePlanDetailView(generics.RetrieveUpdateDestroyAPIView):
+class CoreDegreePlanDetailView(DegreePlanStudentOwnedMixin, generics.RetrieveUpdateDestroyAPIView):
     queryset = DegreePlan.objects.select_related("student", "program")
     serializer_class = CoreDegreePlanSerializer
     http_method_names = ["get", "patch", "delete", "head", "options"]
 
 
-class CoreDegreePlanItemListCreateView(generics.ListCreateAPIView):
+class CoreDegreePlanItemListCreateView(DegreePlanItemStudentOwnedMixin, generics.ListCreateAPIView):
     queryset = (
         DegreePlanItem.objects.select_related("degree_plan", "course")
         .order_by("degree_plan_id", "course__code", "id")
@@ -512,7 +637,10 @@ class CoreDegreePlanItemListCreateView(generics.ListCreateAPIView):
     cursor_ordering = ("degree_plan_id", "course__code", "id")
 
 
-class CoreDegreePlanItemDetailView(generics.RetrieveUpdateDestroyAPIView):
+class CoreDegreePlanItemDetailView(
+    DegreePlanItemStudentOwnedMixin,
+    generics.RetrieveUpdateDestroyAPIView,
+):
     queryset = DegreePlanItem.objects.select_related("degree_plan", "course")
     serializer_class = CoreDegreePlanItemSerializer
     http_method_names = ["get", "patch", "delete", "head", "options"]
@@ -521,6 +649,7 @@ class CoreDegreePlanItemDetailView(generics.RetrieveUpdateDestroyAPIView):
 class CoreAssessmentSubmissionCreateView(views.APIView):
     def post(self, request, attempt_id):
         attempt = _get_assessment_attempt(attempt_id)
+        ownership_decision = _enforce_student_record_ownership(request, attempt)
         serializer = CoreAssessmentSubmissionSerializer(
             data=request.data,
             context={"attempt": attempt},
@@ -532,7 +661,8 @@ class CoreAssessmentSubmissionCreateView(views.APIView):
             {
                 "submission_version": SubmissionVersionSerializer(submission_version).data,
                 "attempt": CoreAssessmentAttemptSerializer(attempt).data,
-                "trace_evidence": [REQ_336_TRACE_EVIDENCE],
+                "access_decisions": [ownership_decision.as_dict()] if ownership_decision else [],
+                "trace_evidence": [REQ_336_TRACE_EVIDENCE, REQ_356_TRACE_EVIDENCE],
             },
             status=status.HTTP_201_CREATED,
         )
@@ -541,6 +671,7 @@ class CoreAssessmentSubmissionCreateView(views.APIView):
 class CoreAssessmentRetakeRequestCreateView(views.APIView):
     def post(self, request, attempt_id):
         attempt = _get_assessment_attempt(attempt_id)
+        ownership_decision = _enforce_student_record_ownership(request, attempt)
         serializer = CoreAssessmentRetakeRequestSerializer(
             data=request.data,
             context={"attempt": attempt},
@@ -558,7 +689,8 @@ class CoreAssessmentRetakeRequestCreateView(views.APIView):
                     "trace": "REQ-336:workflow-actions-rest",
                 },
                 "attempt": CoreAssessmentAttemptSerializer(attempt).data,
-                "trace_evidence": [REQ_336_TRACE_EVIDENCE],
+                "access_decisions": [ownership_decision.as_dict()] if ownership_decision else [],
+                "trace_evidence": [REQ_336_TRACE_EVIDENCE, REQ_356_TRACE_EVIDENCE],
             },
             status=status.HTTP_201_CREATED,
         )
@@ -567,6 +699,7 @@ class CoreAssessmentRetakeRequestCreateView(views.APIView):
 class CoreAssessmentAppealRequestCreateView(views.APIView):
     def post(self, request, attempt_id):
         attempt = _get_assessment_attempt(attempt_id)
+        ownership_decision = _enforce_student_record_ownership(request, attempt)
         serializer = CoreAssessmentAppealRequestSerializer(
             data=request.data,
             context={"attempt": attempt},
@@ -584,7 +717,8 @@ class CoreAssessmentAppealRequestCreateView(views.APIView):
                     "trace": "REQ-336:workflow-actions-rest",
                 },
                 "attempt": CoreAssessmentAttemptSerializer(attempt).data,
-                "trace_evidence": [REQ_336_TRACE_EVIDENCE],
+                "access_decisions": [ownership_decision.as_dict()] if ownership_decision else [],
+                "trace_evidence": [REQ_336_TRACE_EVIDENCE, REQ_356_TRACE_EVIDENCE],
             },
             status=status.HTTP_201_CREATED,
         )
