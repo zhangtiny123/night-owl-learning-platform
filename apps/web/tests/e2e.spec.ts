@@ -867,6 +867,14 @@ test("student can open an active course from dashboard and degree plan", async (
   await expect(externalLaunch).toContainText("REQ-080:launch-validation");
   await expect(page.getByText("https://tools.example/resource/incident-scenario")).not.toBeVisible();
   await expect(page.getByText("tool-resource:cloud-security-lab:incident-scenario")).not.toBeVisible();
+  const launchExperiences = page.getByRole("region", { name: /REQ-308 launch URLs and embedded experiences/i });
+  await expect(launchExperiences).toBeVisible();
+  await expect(launchExperiences).toContainText("Launch experience support");
+  await expect(launchExperiences).toContainText("Embedded experiences");
+  await expect(launchExperiences).toContainText("Incident response scenario embedded learning activity");
+  await expect(launchExperiences).toContainText("allow-forms, allow-scripts, allow-same-origin");
+  await expect(launchExperiences).toContainText("REQ-308:launch-url-support");
+  await expect(launchExperiences).toContainText("REQ-308:embedded-experience-support");
 
   await page.getByRole("button", { name: /back to dashboard/i }).click();
   await page.getByRole("button", { name: /open linux foundations/i }).click();

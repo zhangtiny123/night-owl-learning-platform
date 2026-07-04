@@ -48,6 +48,7 @@ import {
   learningContentGatewayTraceEvidence,
   normalizedLearningContentGateway,
   portalImplementationDetailTraceEvidence,
+  serviceLaunchExperienceTraceEvidence,
   studentCoursewareLaunchTraceEvidence,
   thirdPartyContentMetadataTraceEvidence,
   vendorToolUnavailableTraceEvidence,
@@ -4713,6 +4714,8 @@ function StudentCourseWorkspace({
   const launchValidationCount = externalLaunches.filter((launch) =>
     launch.validation.signedLaunch && launch.validation.contextBound && launch.validation.returnUrlAllowed
   ).length;
+  const launchUrlCount = [outline.launch, ...externalLaunches].filter((launch) => launch.deliveryMode === "launch-url").length;
+  const embeddedExperienceCount = [outline.launch, ...externalLaunches].filter((launch) => launch.deliveryMode === "embedded-experience").length;
   const unavailableLaunches = [outline.launch, ...externalLaunches].filter((launch) => launch.availability.status === "unavailable");
   const courseLaunchUnavailable = outline.launch.availability.status === "unavailable";
   const [launchedCoursewareId, setLaunchedCoursewareId] = useState<string | null>(null);
@@ -4904,6 +4907,44 @@ function StudentCourseWorkspace({
         </div>
       </section>
       <StudentCompetencyMappingPanel courseName={course.title} />
+      <section className="rounded-md border border-border p-4" aria-label="REQ-308 launch URLs and embedded experiences">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Launch experience support</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Learning service launch descriptors support both validated launch URLs and embedded experiences through the same course and resource contract.
+            </p>
+          </div>
+          <Badge tone="success">Service contract</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          <DashboardMetric label="Launch URLs" value={`${launchUrlCount}`} detail="Courseware and resource targets can open externally" />
+          <DashboardMetric label="Embedded experiences" value={`${embeddedExperienceCount}`} detail="Frame metadata is available when a tool is embedded" />
+          <DashboardMetric label="Validation" value={`${launchValidationCount}/${externalLaunches.length}`} detail="Signed, context-bound, return URL allowed" />
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {externalLaunches.filter((launch) => launch.deliveryMode === "embedded-experience").map((launch) => (
+            <div className="rounded-md border border-border p-3" key={launch.launchId}>
+              <p className="font-semibold">{launch.embeddedExperience?.frameTitle ?? launch.displayLabel}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Embedded experience uses sandbox policy {launch.embeddedExperience?.sandbox.join(", ")}.
+              </p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {formatLaunchType(launch.launchType)} {launch.targetType} delivery through {launch.placement.replace("-", " ")}.
+              </p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {serviceLaunchExperienceTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-4" aria-label="REQ-080 external tool launch and deep linking">
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div>

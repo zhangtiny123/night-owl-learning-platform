@@ -305,6 +305,7 @@ import {
   normalizeThirdPartyContentMetadata,
   normalizedThirdPartyContentMetadata,
   portalImplementationDetailTraceEvidence,
+  serviceLaunchExperienceTraceEvidence,
   studentCoursewareLaunchTraceEvidence,
   thirdPartyContentMetadataTraceEvidence,
   vendorToolUnavailableTraceEvidence,
@@ -2088,10 +2089,16 @@ describe("App", () => {
     expect(normalizedLearningContentGateway.getExternalToolLaunch("tool-resource:cloud-security-lab:incident-scenario")).toEqual({
       launchId: "lti-1.3:security:incident-scenario",
       launchType: "lti-1.3",
+      deliveryMode: "embedded-experience",
       targetType: "resource",
       placement: "resource-card",
       displayLabel: "Launch learning activity",
       url: "https://tools.example/resource/incident-scenario",
+      embeddedExperience: {
+        frameTitle: "Incident response scenario embedded learning activity",
+        sandbox: ["allow-forms", "allow-scripts", "allow-same-origin"],
+        allow: ["fullscreen"]
+      },
       availability: {
         status: "unavailable",
         studentStatus: "Tool temporarily unavailable",
@@ -2119,6 +2126,7 @@ describe("App", () => {
     expect(normalizedLearningContentGateway.getExternalToolLaunch("block-v1:WGU+D281+2026_T2+type@problem+block@shell-practice")).toEqual(
       expect.objectContaining({
         launchType: "deep-link",
+        deliveryMode: "launch-url",
         targetType: "resource",
         validation: {
           signedLaunch: true,
@@ -2142,6 +2150,39 @@ describe("App", () => {
     expect(launchEvidence.getByText("REQ-080:launch-validation")).toBeInTheDocument();
     expect(screen.queryByText("https://tools.example/resource/incident-scenario")).not.toBeInTheDocument();
     expect(screen.queryByText("tool-resource:cloud-security-lab:incident-scenario")).not.toBeInTheDocument();
+  });
+
+  it("supports launch URLs or embedded experiences for REQ-308", async () => {
+    expect(serviceLaunchExperienceTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-308:launch-url-support",
+      "REQ-308:embedded-experience-support"
+    ]);
+    expect(serviceLaunchExperienceTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    const courseLaunch = normalizedLearningContentGateway.getCourseOutline("linux-foundations").launch;
+    const embeddedLaunch = normalizedLearningContentGateway.getExternalToolLaunch("tool-resource:cloud-security-lab:incident-scenario");
+
+    expect(courseLaunch.deliveryMode).toBe("launch-url");
+    expect(courseLaunch.url).toMatch(/^https:\/\/openedx\.example\.edu\/courses\//);
+    expect(embeddedLaunch.deliveryMode).toBe("embedded-experience");
+    expect(embeddedLaunch.embeddedExperience).toEqual({
+      frameTitle: "Incident response scenario embedded learning activity",
+      sandbox: ["allow-forms", "allow-scripts", "allow-same-origin"],
+      allow: ["fullscreen"]
+    });
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /open managing cloud security/i }));
+    const launchExperience = within(await screen.findByRole("region", { name: /REQ-308 launch URLs and embedded experiences/i }));
+    expect(launchExperience.getByRole("heading", { name: /launch experience support/i })).toBeInTheDocument();
+    expect(launchExperience.getByText(/support both validated launch URLs and embedded experiences/i)).toBeInTheDocument();
+    expect(launchExperience.getByText("Embedded experiences")).toBeInTheDocument();
+    expect(launchExperience.getByText("Incident response scenario embedded learning activity")).toBeInTheDocument();
+    expect(launchExperience.getByText(/allow-forms, allow-scripts, allow-same-origin/i)).toBeInTheDocument();
+    expect(launchExperience.getByText("REQ-308:launch-url-support")).toBeInTheDocument();
+    expect(launchExperience.getByText("REQ-308:embedded-experience-support")).toBeInTheDocument();
+    expect(screen.queryByText("https://tools.example/resource/incident-scenario")).not.toBeInTheDocument();
   });
 
   it("lets a student launch courseware content for REQ-261", async () => {

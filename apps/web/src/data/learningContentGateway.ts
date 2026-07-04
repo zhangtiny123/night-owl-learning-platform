@@ -14,10 +14,16 @@ export type LearningResource = {
 export type ExternalToolLaunch = {
   launchId: string;
   launchType: "lti-1.3" | "deep-link";
+  deliveryMode: "launch-url" | "embedded-experience";
   targetType: "course" | "resource";
   placement: "course-workspace" | "resource-card";
   displayLabel: string;
   url: string;
+  embeddedExperience?: {
+    frameTitle: string;
+    sandbox: string[];
+    allow: string[];
+  };
   availability: {
     status: "available" | "unavailable";
     studentStatus: string;
@@ -135,15 +141,25 @@ function createLaunch(input: {
   placement: ExternalToolLaunch["placement"];
   displayLabel: string;
   url: string;
+  deliveryMode?: ExternalToolLaunch["deliveryMode"];
+  embeddedExperience?: ExternalToolLaunch["embeddedExperience"];
   availability?: Partial<ExternalToolLaunch["availability"]>;
 }): ExternalToolLaunch {
   return {
     launchId: `${input.launchType}:${input.courseId}:${input.resourceId ?? input.targetType}`,
     launchType: input.launchType,
+    deliveryMode: input.deliveryMode ?? "launch-url",
     targetType: input.targetType,
     placement: input.placement,
     displayLabel: input.displayLabel,
     url: input.url,
+    embeddedExperience: input.embeddedExperience
+      ? {
+        frameTitle: input.embeddedExperience.frameTitle,
+        sandbox: [...input.embeddedExperience.sandbox],
+        allow: [...input.embeddedExperience.allow]
+      }
+      : undefined,
     availability: {
       status: input.availability?.status ?? "available",
       studentStatus: input.availability?.studentStatus ?? "Ready",
@@ -170,8 +186,17 @@ function createResource(input: Omit<LearningResource, "launch"> & {
   availability?: Partial<ExternalToolLaunch["availability"]>;
   courseId: string;
   launchType?: ExternalToolLaunch["launchType"];
+  deliveryMode?: ExternalToolLaunch["deliveryMode"];
+  embeddedExperience?: ExternalToolLaunch["embeddedExperience"];
 }): LearningResource {
-  const { availability, courseId, launchType = "deep-link", ...resource } = input;
+  const {
+    availability,
+    courseId,
+    deliveryMode,
+    embeddedExperience,
+    launchType = "deep-link",
+    ...resource
+  } = input;
 
   return {
     ...resource,
@@ -183,6 +208,8 @@ function createResource(input: Omit<LearningResource, "launch"> & {
       placement: "resource-card",
       displayLabel: "Launch learning activity",
       url: resource.url,
+      deliveryMode,
+      embeddedExperience,
       availability
     })
   };
@@ -318,6 +345,12 @@ const openEdxCourseware: Record<string, CourseOutline> = {
                   retryAfter: "Check again in 15 minutes"
                 },
                 courseId: "security",
+                deliveryMode: "embedded-experience",
+                embeddedExperience: {
+                  frameTitle: "Incident response scenario embedded learning activity",
+                  sandbox: ["allow-forms", "allow-scripts", "allow-same-origin"],
+                  allow: ["fullscreen"]
+                },
                 launchType: "lti-1.3",
                 id: "incident-scenario",
                 providerResourceKey: "tool-resource:cloud-security-lab:incident-scenario",
@@ -484,6 +517,17 @@ export const normalizedLearningContentGateway: LearningContentGateway = {
 
     return {
       ...resource.launch,
+      embeddedExperience: resource.launch.embeddedExperience
+        ? {
+          frameTitle: resource.launch.embeddedExperience.frameTitle,
+          sandbox: [...resource.launch.embeddedExperience.sandbox],
+          allow: [...resource.launch.embeddedExperience.allow]
+        }
+        : undefined,
+      availability: {
+        ...resource.launch.availability,
+        supportOptions: [...resource.launch.availability.supportOptions]
+      },
       contextClaims: { ...resource.launch.contextClaims },
       validation: { ...resource.launch.validation }
     };
@@ -632,6 +676,19 @@ export const studentCoursewareLaunchTraceEvidence = [
     capability: "Launch readiness and confirmation",
     evidence: "The courseware launch surface shows readiness, signed/context-bound validation, and an in-session launch confirmation without exposing provider course keys or raw launch URLs.",
     trace: "REQ-261:launch-readiness-confirmation"
+  }
+];
+
+export const serviceLaunchExperienceTraceEvidence = [
+  {
+    capability: "Launch URL support",
+    evidence: "Course and resource launch descriptors preserve validated launch URLs for new-tab courseware or external-tool starts.",
+    trace: "REQ-308:launch-url-support"
+  },
+  {
+    capability: "Embedded experience support",
+    evidence: "Launch descriptors can declare an embedded-experience delivery mode with frame title, sandbox policy, and allow-list metadata.",
+    trace: "REQ-308:embedded-experience-support"
   }
 ];
 

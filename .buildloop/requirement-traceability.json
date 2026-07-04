@@ -871,6 +871,20 @@
       ]
     },
     {
+      "id": "REQ-308",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "service supports launch URLs or embedded experiences.",
+      "coverage": [
+        "apps/web/src/data/learningContentGateway.ts#ExternalToolLaunch",
+        "apps/web/src/data/learningContentGateway.ts#serviceLaunchExperienceTraceEvidence",
+        "apps/web/src/App.tsx#StudentCourseWorkspace",
+        "apps/web/src/App.test.tsx#supports launch URLs or embedded experiences for REQ-308",
+        "apps/web/tests/e2e.spec.ts",
+        ".buildloop/requirement-traceability.json#REQ-308"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",
