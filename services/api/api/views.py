@@ -125,6 +125,16 @@ REQ_295_TRACE_EVIDENCE = {
     "trace": "REQ-295:prerequisite-program-rule-enforcement",
 }
 
+REQ_303_TRACE_EVIDENCE = {
+    "capability": "Policy-engine eligibility decisions",
+    "evidence": (
+        "Degree plan service delegates enrollment eligibility decisions to the "
+        "eligibility policy engine, which returns the allow/deny result, applied "
+        "rules, and violation details for each requirement."
+    ),
+    "trace": "REQ-303:policy-engine-eligibility-decisions",
+}
+
 REQ_298_TRACE_EVIDENCE = {
     "capability": "Student mastered competency answer",
     "evidence": (
@@ -372,83 +382,111 @@ def _completed_requirement_ids(requirements):
     }
 
 
-def _degree_plan_rule_decision(requirement, completed_requirement_ids):
-    rule = DEGREE_PLAN_RULES.get(requirement["id"])
-    violations = []
+class EligibilityPolicyEngine:
+    name = "eligibility_policy_engine"
+    version = "v1"
+    trace = "REQ-303:policy-engine-eligibility-decisions"
+    applied_rules = [
+        "active_program_requirement",
+        "prerequisite_completion",
+        "term_sequence",
+        "blocked_status",
+    ]
 
-    if rule is None or not rule["program_required"]:
-        violations.append(
-            {
-                "category": "Program rule",
-                "label": "Course is not in the active program plan",
-                "detail": (
-                    "Students can enroll only in courses that belong to their approved "
-                    "degree plan."
-                ),
-            }
+    def decide_degree_plan_enrollment(self, requirement, completed_requirement_ids):
+        rule = DEGREE_PLAN_RULES.get(requirement["id"])
+        violations = []
+
+        if rule is None or not rule["program_required"]:
+            violations.append(
+                {
+                    "category": "Program rule",
+                    "label": "Course is not in the active program plan",
+                    "detail": (
+                        "Students can enroll only in courses that belong to their "
+                        "approved degree plan."
+                    ),
+                }
+            )
+            return self._decision(False, violations, "REQ-295:program-rule-enforcement")
+
+        missing_prerequisites = [
+            prerequisite_id
+            for prerequisite_id in rule["prerequisites"]
+            if prerequisite_id not in completed_requirement_ids
+        ]
+        if missing_prerequisites:
+            violations.append(
+                {
+                    "category": "Prerequisite",
+                    "label": "Prerequisite requirement is incomplete",
+                    "detail": (
+                        "Complete prerequisite requirements before enrollment or "
+                        "assessment work proceeds."
+                    ),
+                    "missing_requirement_ids": missing_prerequisites,
+                }
+            )
+
+        if rule["term_sequence"] == "next_term":
+            violations.append(
+                {
+                    "category": "Program rule",
+                    "label": "Requirement is sequenced for a future term",
+                    "detail": (
+                        "Future-term requirements require current-term completion before "
+                        "enrollment opens."
+                    ),
+                }
+            )
+        elif rule["term_sequence"] == "mentor_placement_required":
+            violations.append(
+                {
+                    "category": "Program rule",
+                    "label": "Mentor placement review is required",
+                    "detail": (
+                        "Unscheduled requirements require mentor placement before "
+                        "enrollment opens."
+                    ),
+                }
+            )
+
+        if requirement["status"] == "blocked":
+            violations.append(
+                {
+                    "category": "Prerequisite",
+                    "label": "Requirement status is blocked",
+                    "detail": requirement.get("blocker_reason")
+                    or "A prerequisite blocker must be cleared before enrollment changes.",
+                }
+            )
+
+        return self._decision(
+            len(violations) == 0,
+            violations,
+            "REQ-295:prerequisite-program-rule-enforcement",
         )
+
+    def policy_metadata(self):
         return {
-            "allowed": False,
-            "violations": violations,
-            "trace": "REQ-295:program-rule-enforcement",
+            "engine": self.name,
+            "version": self.version,
+            "applied_rules": deepcopy(self.applied_rules),
+            "trace": self.trace,
         }
 
-    missing_prerequisites = [
-        prerequisite_id
-        for prerequisite_id in rule["prerequisites"]
-        if prerequisite_id not in completed_requirement_ids
-    ]
-    if missing_prerequisites:
-        violations.append(
-            {
-                "category": "Prerequisite",
-                "label": "Prerequisite requirement is incomplete",
-                "detail": (
-                    "Complete prerequisite requirements before enrollment or assessment "
-                    "work proceeds."
-                ),
-                "missing_requirement_ids": missing_prerequisites,
-            }
-        )
+    def _decision(self, allowed, violations, trace):
+        policy_metadata = self.policy_metadata()
+        return {
+            "allowed": allowed,
+            "violations": violations,
+            "applied_rules": policy_metadata["applied_rules"],
+            "policy_engine": policy_metadata,
+            "trace": trace,
+        }
 
-    if rule["term_sequence"] == "next_term":
-        violations.append(
-            {
-                "category": "Program rule",
-                "label": "Requirement is sequenced for a future term",
-                "detail": (
-                    "Future-term requirements require current-term completion before "
-                    "enrollment opens."
-                ),
-            }
-        )
-    elif rule["term_sequence"] == "mentor_placement_required":
-        violations.append(
-            {
-                "category": "Program rule",
-                "label": "Mentor placement review is required",
-                "detail": (
-                    "Unscheduled requirements require mentor placement before enrollment "
-                    "opens."
-                ),
-            }
-        )
 
-    if requirement["status"] == "blocked":
-        violations.append(
-            {
-                "category": "Prerequisite",
-                "label": "Requirement status is blocked",
-                "detail": requirement.get("blocker_reason")
-                or "A prerequisite blocker must be cleared before enrollment changes.",
-            }
-        )
-
-    return {
-        "allowed": len(violations) == 0,
-        "violations": violations,
-        "trace": "REQ-295:prerequisite-program-rule-enforcement",
-    }
+ELIGIBILITY_POLICY_ENGINE = EligibilityPolicyEngine()
 
 
 def _degree_plan_requirements_with_rules():
@@ -473,9 +511,11 @@ def _degree_plan_requirements_with_rules():
             ],
             "trace": "REQ-295:prerequisite-enforcement",
         }
-        requirement["enrollment_eligibility"] = _degree_plan_rule_decision(
-            requirement,
-            completed_ids,
+        requirement["enrollment_eligibility"] = (
+            ELIGIBILITY_POLICY_ENGINE.decide_degree_plan_enrollment(
+                requirement,
+                completed_ids,
+            )
         )
 
     return requirements
@@ -488,7 +528,12 @@ def _degree_plan_service(actor_id):
         "program": student_context["student"]["program"],
         "requirements": _degree_plan_requirements_with_rules(),
         "policy_enforcement": {
-            "rules": ["prerequisite_completion", "active_program_requirement", "term_sequence"],
+            "rules": [
+                "prerequisite_completion",
+                "active_program_requirement",
+                "term_sequence",
+            ],
+            "policy_engine": ELIGIBILITY_POLICY_ENGINE.policy_metadata(),
             "trace": "REQ-295:prerequisite-program-rule-enforcement",
         },
         "source_service": "degree_plan_service",
@@ -814,6 +859,7 @@ class StudentContextView(views.APIView):
                     REQ_292_TRACE_EVIDENCE,
                     REQ_293_TRACE_EVIDENCE,
                     REQ_295_TRACE_EVIDENCE,
+                    REQ_303_TRACE_EVIDENCE,
                     *student_context["source_evidence"],
                 ],
                 "generated_at": timezone.now().isoformat(),
@@ -843,6 +889,7 @@ class DegreePlanView(views.APIView):
                     REQ_291_TRACE_EVIDENCE,
                     REQ_294_TRACE_EVIDENCE,
                     REQ_295_TRACE_EVIDENCE,
+                    REQ_303_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
             }

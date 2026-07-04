@@ -169,6 +169,35 @@ class StudentContextTests(TestCase):
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
 
+    def test_degree_plan_endpoint_uses_policy_engine_for_eligibility_decisions(self):
+        response = self.client.get(reverse("degree-plan"))
+
+        self.assertEqual(response.status_code, 200)
+        degree_plan = response.json()["degree_plan"]
+        policy_engine = degree_plan["policy_enforcement"]["policy_engine"]
+        self.assertEqual(policy_engine["engine"], "eligibility_policy_engine")
+        self.assertEqual(policy_engine["version"], "v1")
+        self.assertEqual(policy_engine["trace"], "REQ-303:policy-engine-eligibility-decisions")
+        self.assertEqual(
+            policy_engine["applied_rules"],
+            [
+                "active_program_requirement",
+                "prerequisite_completion",
+                "term_sequence",
+                "blocked_status",
+            ],
+        )
+
+        for requirement in degree_plan["requirements"]:
+            eligibility = requirement["enrollment_eligibility"]
+            self.assertEqual(eligibility["policy_engine"], policy_engine)
+            self.assertEqual(eligibility["applied_rules"], policy_engine["applied_rules"])
+
+        self.assertIn(
+            "REQ-303:policy-engine-eligibility-decisions",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+
     def test_student_context_includes_degree_plan_rule_enforcement_trace(self):
         response = self.client.get(reverse("student-context-me"))
 
@@ -179,6 +208,10 @@ class StudentContextTests(TestCase):
         )
         self.assertIn(
             "REQ-295:prerequisite-program-rule-enforcement",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-303:policy-engine-eligibility-decisions",
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
 
