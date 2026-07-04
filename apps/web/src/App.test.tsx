@@ -298,6 +298,11 @@ import {
   validateSelfEnrollmentRequest
 } from "./data/platformServerState";
 import {
+  ltiToolAdapter,
+  ltiToolAdapterTraceEvidence,
+  type LtiToolAdapter
+} from "./integrations/adapters";
+import {
   contentCompetencyMappingTraceEvidence,
   courseContentProviderTraceEvidence,
   coursewarePlatformUpgradeTraceEvidence,
@@ -2030,6 +2035,77 @@ describe("App", () => {
     );
     expect(openEdxIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
       expect.arrayContaining(["Open edX target validation"])
+    );
+  });
+
+  it("implements the LTI tool adapter for REQ-324", () => {
+    expect(ltiToolAdapterTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-324:lti-tool-adapter",
+      "REQ-324:lti-target-validation",
+      "REQ-324:adapter-trace-evidence"
+    ]);
+    expect(ltiToolAdapter.getTraceEvidence()).toEqual(ltiToolAdapterTraceEvidence);
+    expect(ltiToolAdapter).toEqual(
+      expect.objectContaining({
+        adapterId: "lti-tool-adapter",
+        providerId: "third-party-tools",
+        vendor: "Third-party tool",
+        domain: "tooling",
+        contractVersion: "LtiToolAdapter v1"
+      })
+    );
+    expect(ltiToolAdapter.operations).toEqual(["createLaunchRequest", "validateTarget"]);
+
+    const launch = ltiToolAdapter.createLaunchRequest(
+      "cloud-security-lab",
+      "student:demo",
+      "cloud-security",
+      "incident-scenario"
+    );
+
+    expect(launch).toEqual(
+      expect.objectContaining({
+        toolId: "cloud-security-lab",
+        studentRef: "student:demo",
+        courseId: "cloud-security",
+        resourceId: "incident-scenario",
+        launchUrl: "https://tools.example/lti/launch/cloud-security-lab",
+        toolSessionId: "lti-cloud-security-lab-incident-scenario"
+      })
+    );
+    expect(launch.claims).toEqual(
+      expect.objectContaining({
+        iss: "https://night-owl.example.edu",
+        aud: "https://tools.example",
+        deploymentId: "night-owl-lti-deployment",
+        contextId: "cloud-security",
+        resourceLinkId: "incident-scenario",
+        roles: ["Learner"],
+        returnUrl: "/student/courses/cloud-security"
+      })
+    );
+    expect(launch.validation).toEqual({
+      signedLaunch: true,
+      contextBound: true,
+      returnUrlAllowed: true,
+      piiMinimized: true
+    });
+
+    const validation = ltiToolAdapter.validateTarget();
+    expect(validation.targetValidation).toBe("Passed");
+    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed"]);
+
+    const toolIntegration = integrationHealth.find((integration) => integration.id === "third-party-tools");
+    expect(toolIntegration).toEqual(
+      expect.objectContaining({
+        vendor: "Third-party tool",
+        adapter: ltiToolAdapter as LtiToolAdapter,
+        upgradeContract: "LtiToolAdapter v1",
+        extractionFeeds: expect.arrayContaining(["tool_session_event"])
+      })
+    );
+    expect(toolIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
+      expect.arrayContaining(["LTI target validation"])
     );
   });
 
