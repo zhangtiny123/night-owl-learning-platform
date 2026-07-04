@@ -1445,7 +1445,17 @@ class EvidenceReviewTests(TestCase):
 
     def test_student_mastery_endpoint_answers_what_current_student_has_mastered(self):
         self.evidence.state = CompetencyState.DEMONSTRATED
+        self.evidence.authenticity_method = "signed_payload"
+        self.evidence.authenticity_source = "assessment-vendor-results-api"
+        self.evidence.authenticity_verified_at = timezone.now()
+        self.evidence.authenticity_details = {"key_id": "vendor-key-1"}
         self.evidence.save()
+        self.attempt.state = AssessmentAttemptState.PASSED
+        self.attempt.result_source = "assessment-vendor"
+        self.attempt.raw_result_ref = "vendor-result-1042"
+        self.attempt.result_status = "passed"
+        self.attempt.result_recorded_at = timezone.now()
+        self.attempt.save()
         MasteryEvidenceTrailEntry.create_for_demonstrated_evidence(
             evidence=self.evidence,
             actor_id="evaluator:Priya",
@@ -1478,9 +1488,32 @@ class EvidenceReviewTests(TestCase):
         self.assertEqual(mastered["evidence"][0]["actor_id"], "evaluator:Priya")
         self.assertEqual(mastered["evidence"][0]["artifact_refs"], ["architecture-diagram.pdf"])
         self.assertEqual(mastered["evidence"][0]["trace"], "REQ-298:mastery-evidence-source")
+        proof_of_mastery = payload["mastery"]["proof_of_mastery"]
+        self.assertEqual(proof_of_mastery["question"], "what evidence proves mastery?")
+        self.assertEqual(proof_of_mastery["evidence_count"], 1)
+        self.assertEqual(proof_of_mastery["trace"], "REQ-299:proof-of-mastery-evidence")
+        proof = proof_of_mastery["proofs"][0]
+        self.assertEqual(proof["competency_key"], "cloud.tradeoffs")
+        self.assertEqual(proof["state"], "demonstrated")
+        self.assertEqual(proof["source_ref"], "SUB-1042")
+        self.assertEqual(proof["assessment"]["title"], "Architecture design task")
+        self.assertEqual(proof["attempt"]["state"], AssessmentAttemptState.PASSED)
+        self.assertEqual(proof["attempt"]["result_source"], "assessment-vendor")
+        self.assertEqual(proof["artifacts"], ["architecture-diagram.pdf"])
+        self.assertEqual(proof["rubric_snapshot"], {"rubric": "Architecture design task", "score": "passed"})
+        self.assertEqual(proof["authenticity"]["method"], "signed_payload")
+        self.assertEqual(proof["authenticity"]["source"], "assessment-vendor-results-api")
+        self.assertEqual(proof["authenticity"]["details"], {"key_id": "vendor-key-1"})
+        self.assertEqual(proof["correlation_id"], "result-1042")
+        self.assertEqual(len(proof["evidence_hash"]), 64)
+        self.assertEqual(proof["trace"], "REQ-299:proof-of-mastery-evidence")
         self.assertEqual(payload["authorization"]["scope"], "own_mastery")
         self.assertIn(
             "REQ-298:student-mastered-competencies",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-299:proof-of-mastery-evidence",
             [item["trace"] for item in payload["trace_evidence"]],
         )
 
@@ -1493,6 +1526,8 @@ class EvidenceReviewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["mastery"]["mastered_competencies"], [])
         self.assertEqual(response.json()["mastery"]["mastered_count"], 0)
+        self.assertEqual(response.json()["mastery"]["proof_of_mastery"]["proofs"], [])
+        self.assertEqual(response.json()["mastery"]["proof_of_mastery"]["evidence_count"], 0)
 
     def test_student_mastery_endpoint_rejects_unauthorized_student_actor(self):
         response = self.client.get(

@@ -92,9 +92,10 @@ paths:
       x-requirement-trace:
         - REQ-291
         - REQ-298
+        - REQ-299
       responses:
         "200":
-          description: Authorized current-student mastery answer listing demonstrated competencies from immutable mastery evidence trail entries with course, assessment, artifact, rubric, and correlation evidence
+          description: Authorized current-student mastery answer listing demonstrated competencies and answering what evidence proves mastery from immutable trail entries with course, assessment attempt, artifact, rubric, authenticity, correlation, and evidence-hash proof
         "403":
           description: Current user cannot access another student's mastery
   /courses/{courseId}:

@@ -132,6 +132,16 @@ REQ_298_TRACE_EVIDENCE = {
     "trace": "REQ-298:student-mastered-competencies",
 }
 
+REQ_299_TRACE_EVIDENCE = {
+    "capability": "Proof of mastery evidence answer",
+    "evidence": (
+        "Mastery service answers which immutable evidence trail entries prove mastery, "
+        "including source evidence, assessment attempt, artifacts, rubric snapshot, "
+        "authenticity metadata, correlation ID, and evidence hash."
+    ),
+    "trace": "REQ-299:proof-of-mastery-evidence",
+}
+
 STUDENT_CONTEXT_CLIENT_CONTRACT = {
     "contract": "student-context",
     "version": "v1",
@@ -540,6 +550,7 @@ def _student_mastery_service(actor_id):
                 "trace": "REQ-298:student-mastered-competency",
             },
         )
+        proof = _mastery_proof_from_entry(entry)
         mastery_record["evidence"].append(
             {
                 "source_ref": entry.source_ref,
@@ -553,8 +564,14 @@ def _student_mastery_service(actor_id):
                 "trace": "REQ-298:mastery-evidence-source",
             }
         )
+        mastery_record.setdefault("proofs", []).append(proof)
 
     mastered_competencies = list(mastered_by_competency.values())
+    proof_entries = [
+        proof
+        for mastery_record in mastered_competencies
+        for proof in mastery_record["proofs"]
+    ]
     return {
         "student_id": actor_id,
         "student": {
@@ -563,8 +580,69 @@ def _student_mastery_service(actor_id):
         },
         "mastered_competencies": mastered_competencies,
         "mastered_count": len(mastered_competencies),
+        "proof_of_mastery": {
+            "question": "what evidence proves mastery?",
+            "answer": (
+                "Immutable demonstrated-mastery evidence trail entries prove mastery "
+                "when they link the student, competency, assessment attempt, source "
+                "evidence, artifacts, rubric snapshot, correlation ID, and evidence hash."
+            ),
+            "evidence_count": len(proof_entries),
+            "proofs": proof_entries,
+            "trace": "REQ-299:proof-of-mastery-evidence",
+        },
         "source_service": "mastery_service",
         "trace": "REQ-298:student-mastered-competencies",
+    }
+
+
+def _mastery_proof_from_entry(entry):
+    return {
+        "competency_key": entry.competency.key,
+        "competency_title": entry.competency.title,
+        "state": "demonstrated",
+        "evidence_id": entry.evidence_id,
+        "source_ref": entry.source_ref,
+        "demonstrated_at": entry.demonstrated_at.isoformat(),
+        "course": {
+            "code": entry.attempt.assessment.course.code,
+            "title": entry.attempt.assessment.course.title,
+        },
+        "assessment": {
+            "id": entry.attempt.assessment_id,
+            "title": entry.attempt.assessment.title,
+            "assessment_type": entry.attempt.assessment.assessment_type,
+        },
+        "attempt": {
+            "id": entry.attempt_id,
+            "attempt_number": entry.attempt.attempt_number,
+            "state": entry.attempt.state,
+            "result_source": entry.attempt.result_source,
+            "raw_result_ref": entry.attempt.raw_result_ref,
+            "result_status": entry.attempt.result_status,
+            "result_recorded_at": (
+                entry.attempt.result_recorded_at.isoformat()
+                if entry.attempt.result_recorded_at
+                else None
+            ),
+        },
+        "artifacts": entry.artifact_refs,
+        "rubric_snapshot": entry.rubric_snapshot,
+        "authenticity": {
+            "method": entry.evidence.authenticity_method,
+            "source": entry.evidence.authenticity_source,
+            "verified_at": (
+                entry.evidence.authenticity_verified_at.isoformat()
+                if entry.evidence.authenticity_verified_at
+                else None
+            ),
+            "details": entry.evidence.authenticity_details,
+        },
+        "actor_id": entry.actor_id,
+        "source_system": entry.source_system,
+        "correlation_id": entry.correlation_id,
+        "evidence_hash": entry.evidence_hash,
+        "trace": "REQ-299:proof-of-mastery-evidence",
     }
 
 
@@ -668,6 +746,7 @@ class StudentMasteryView(views.APIView):
                 "trace_evidence": [
                     REQ_291_TRACE_EVIDENCE,
                     REQ_298_TRACE_EVIDENCE,
+                    REQ_299_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
             }
