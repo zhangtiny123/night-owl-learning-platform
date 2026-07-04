@@ -49,6 +49,68 @@ class HealthTests(TestCase):
         self.assertEqual(response.json()["status"], "ok")
 
 
+class ConsistentErrorResponseShapeTests(TestCase):
+    def assert_consistent_error_shape(self, response, expected_status, expected_code):
+        self.assertEqual(response.status_code, expected_status)
+        payload = response.json()
+        self.assertEqual(set(payload.keys()), {"error", "trace_evidence"})
+        self.assertEqual(
+            set(payload["error"].keys()),
+            {"code", "message", "status", "details", "field_errors", "trace"},
+        )
+        self.assertEqual(payload["error"]["code"], expected_code)
+        self.assertEqual(payload["error"]["status"], expected_status)
+        self.assertEqual(
+            payload["error"]["trace"],
+            "REQ-342:consistent-error-response-shape",
+        )
+        self.assertEqual(
+            payload["trace_evidence"][0]["trace"],
+            "REQ-342:consistent-error-response-shape",
+        )
+
+    def test_validation_errors_use_consistent_error_envelope(self):
+        response = self.client.post(
+            reverse("learning-activity-events"),
+            data={},
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "integration"},
+        )
+
+        self.assert_consistent_error_shape(response, 400, "invalid")
+        self.assertEqual(
+            response.json()["error"]["message"],
+            "Request validation failed.",
+        )
+        self.assertIn("event_id", response.json()["error"]["field_errors"])
+
+    def test_permission_errors_use_consistent_error_envelope(self):
+        response = self.client.get(
+            reverse("evidence-review"),
+            headers={"X-Night-Owl-Role": "student"},
+        )
+
+        self.assert_consistent_error_shape(response, 403, "permission_denied")
+        self.assertIn(
+            "Active role cannot access",
+            response.json()["error"]["details"][0],
+        )
+
+    def test_not_found_errors_use_consistent_error_envelope(self):
+        response = self.client.get(
+            reverse(
+                "competency-content",
+                kwargs={"competency_key": "cloud.unknown"},
+            )
+        )
+
+        self.assert_consistent_error_shape(response, 404, "not_found")
+        self.assertEqual(
+            response.json()["error"]["details"],
+            ["Competency content mapping was not found."],
+        )
+
+
 class StudentContextTests(TestCase):
     def test_student_context_me_endpoint_exposes_current_student_context(self):
         response = self.client.get(reverse("student-context-me"))
@@ -4434,7 +4496,10 @@ class AssessmentResultIngestionTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 400)
-        self.assertIn("outcome_change_reason_code", response.json())
+        self.assertIn(
+            "outcome_change_reason_code",
+            response.json()["error"]["field_errors"],
+        )
         self.assertFalse(Evidence.objects.filter(attempt=self.attempt).exists())
         self.assertFalse(
             AuditEvent.objects.filter(correlation_id="admin-result-no-reason").exists()

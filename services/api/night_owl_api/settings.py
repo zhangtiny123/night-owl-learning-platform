@@ -66,5 +66,6 @@ ASSESSMENT_RESULT_SIGNING_KEYS = {}
 REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticatedOrReadOnly"],
     "DEFAULT_PAGINATION_CLASS": "api.pagination.NightOwlCursorPagination",
+    "EXCEPTION_HANDLER": "api.errors.night_owl_exception_handler",
     "PAGE_SIZE": 50,
 }

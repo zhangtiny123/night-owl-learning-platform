@@ -1051,6 +1051,20 @@
       ]
     },
     {
+      "id": "REQ-342",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Consistent error response shape.",
+      "coverage": [
+        "services/api/api/errors.py#night_owl_exception_handler",
+        "services/api/api/errors.py#REQ_342_TRACE_EVIDENCE",
+        "services/api/night_owl_api/settings.py#REST_FRAMEWORK",
+        "services/api/api/tests.py#ConsistentErrorResponseShapeTests",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-342"
+      ]
+    },
+    {
       "id": "REQ-339",
       "category": "workflow",
       "priority": "P1",

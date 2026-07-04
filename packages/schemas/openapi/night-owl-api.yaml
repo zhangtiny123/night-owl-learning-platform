@@ -6,11 +6,13 @@ info:
 x-requirement-trace:
   - REQ-338
   - REQ-341
+  - REQ-342
 x-night-owl-api-surface:
   description: Public internal APIs exposed under the Django /api route prefix, with list endpoints returning cursor-based pagination envelopes.
   source: services/api/api/urls.py
   trace: REQ-338:openapi-public-internal-api-documentation
   pagination_trace: REQ-341:cursor-based-list-pagination
+  error_trace: REQ-342:consistent-error-response-shape
 servers:
   - url: http://localhost:8000/api
 paths:
