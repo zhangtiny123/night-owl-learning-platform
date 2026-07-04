@@ -136,6 +136,10 @@ class StudentContextTests(TestCase):
         linux = requirements["linux-foundations"]
         self.assertTrue(linux["enrollment_eligibility"]["allowed"])
         self.assertEqual(
+            linux["enrollment_eligibility"]["reason_codes"],
+            ["degree_plan_enrollment_allowed"],
+        )
+        self.assertEqual(
             linux["prerequisite_rule"]["satisfied_requirement_ids"],
             ["network-security"],
         )
@@ -153,6 +157,17 @@ class StudentContextTests(TestCase):
                 for violation in security["enrollment_eligibility"]["violations"]
             ],
         )
+        self.assertIn(
+            "prerequisite_requirement_incomplete",
+            security["enrollment_eligibility"]["reason_codes"],
+        )
+        self.assertIn(
+            "prerequisite_requirement_incomplete",
+            [
+                violation["reason_code"]
+                for violation in security["enrollment_eligibility"]["violations"]
+            ],
+        )
 
         cloud_operations = requirements["cloud-operations"]
         self.assertFalse(cloud_operations["enrollment_eligibility"]["allowed"])
@@ -163,6 +178,10 @@ class StudentContextTests(TestCase):
                 for violation in cloud_operations["enrollment_eligibility"]["violations"]
             ],
         )
+        self.assertIn(
+            "future_term_sequence_not_open",
+            cloud_operations["enrollment_eligibility"]["reason_codes"],
+        )
 
         self.assertEqual(
             response.json()["degree_plan"]["policy_enforcement"]["trace"],
@@ -170,6 +189,23 @@ class StudentContextTests(TestCase):
         )
         self.assertIn(
             "REQ-295:prerequisite-program-rule-enforcement",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+
+    def test_policy_decisions_include_explainable_reason_codes(self):
+        response = self.client.get(reverse("degree-plan"))
+
+        self.assertEqual(response.status_code, 200)
+        degree_plan = response.json()["degree_plan"]
+        for requirement in degree_plan["requirements"]:
+            eligibility = requirement["enrollment_eligibility"]
+            self.assertIn("reason_codes", eligibility)
+            self.assertGreater(len(eligibility["reason_codes"]), 0)
+            for violation in eligibility["violations"]:
+                self.assertIn(violation["reason_code"], eligibility["reason_codes"])
+
+        self.assertIn(
+            "REQ-322:policy-decision-reason-codes",
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
 
@@ -1803,6 +1839,10 @@ class CurriculumDomainObjectTests(TestCase):
         self.assertTrue(linux["course_eligibility"]["allowed"])
         self.assertEqual(linux["course_eligibility"]["decision"], "eligible")
         self.assertEqual(
+            linux["course_eligibility"]["reason_codes"],
+            ["course_eligibility_allowed"],
+        )
+        self.assertEqual(
             linux["course_eligibility"]["trace"],
             "REQ-319:course-eligibility-evaluation",
         )
@@ -1818,6 +1858,10 @@ class CurriculumDomainObjectTests(TestCase):
                 for violation in cloud_security["course_eligibility"]["violations"]
             ],
         )
+        self.assertIn(
+            "degree_plan_enrollment_not_allowed",
+            cloud_security["course_eligibility"]["reason_codes"],
+        )
         self.assertEqual(cloud_security["course"]["catalog_id"], blocked_course.pk)
 
         completed_network_security = evaluations["D315"]
@@ -1828,6 +1872,10 @@ class CurriculumDomainObjectTests(TestCase):
                 violation["category"]
                 for violation in completed_network_security["course_eligibility"]["violations"]
             ],
+        )
+        self.assertIn(
+            "course_already_satisfied",
+            completed_network_security["course_eligibility"]["reason_codes"],
         )
 
         self.assertGreaterEqual(eligibility["eligible_count"], 2)
@@ -1855,6 +1903,10 @@ class CurriculumDomainObjectTests(TestCase):
                 violation["category"]
                 for violation in linux["course_eligibility"]["violations"]
             ],
+        )
+        self.assertIn(
+            "course_catalog_record_missing",
+            linux["course_eligibility"]["reason_codes"],
         )
 
     def test_course_eligibility_endpoint_rejects_unauthorized_student_actor(self):
@@ -1909,6 +1961,10 @@ class CurriculumDomainObjectTests(TestCase):
             "eligible",
         )
         self.assertEqual(
+            cloud_architecture["assessment_eligibility"]["reason_codes"],
+            ["assessment_eligibility_allowed"],
+        )
+        self.assertEqual(
             cloud_architecture["assessment_eligibility"]["trace"],
             "REQ-318:assessment-eligibility-evaluation",
         )
@@ -1927,11 +1983,19 @@ class CurriculumDomainObjectTests(TestCase):
             ],
         )
         self.assertIn(
+            "degree_plan_enrollment_not_allowed",
+            cloud_security["assessment_eligibility"]["reason_codes"],
+        )
+        self.assertIn(
             "Course readiness",
             [
                 violation["category"]
                 for violation in cloud_security["assessment_eligibility"]["violations"]
             ],
+        )
+        self.assertIn(
+            "course_not_ready_for_assessment",
+            cloud_security["assessment_eligibility"]["reason_codes"],
         )
         self.assertEqual(eligibility["eligible_count"], 1)
         self.assertEqual(eligibility["blocked_count"], 1)
@@ -1972,6 +2036,10 @@ class CurriculumDomainObjectTests(TestCase):
                 violation["category"]
                 for violation in evaluation["assessment_eligibility"]["violations"]
             ],
+        )
+        self.assertIn(
+            "active_assessment_attempt_in_progress",
+            evaluation["assessment_eligibility"]["reason_codes"],
         )
 
     def test_assessment_eligibility_endpoint_rejects_unauthorized_student_actor(self):
@@ -2060,8 +2128,16 @@ class CurriculumDomainObjectTests(TestCase):
         )
         self.assertTrue(allowed["retake_eligibility"]["allowed"])
         self.assertEqual(allowed["retake_eligibility"]["decision"], "eligible")
+        self.assertEqual(
+            allowed["retake_eligibility"]["reason_codes"],
+            ["retake_eligibility_allowed"],
+        )
         self.assertTrue(allowed["appeal_eligibility"]["allowed"])
         self.assertEqual(allowed["appeal_eligibility"]["decision"], "eligible")
+        self.assertEqual(
+            allowed["appeal_eligibility"]["reason_codes"],
+            ["appeal_eligibility_allowed"],
+        )
         self.assertEqual(
             allowed["retake_eligibility"]["trace"],
             "REQ-320:retake-appeal-rule-evaluation",
@@ -2078,6 +2154,10 @@ class CurriculumDomainObjectTests(TestCase):
             ],
         )
         self.assertIn(
+            "retake_attempt_limit_exceeded",
+            blocked["retake_eligibility"]["reason_codes"],
+        )
+        self.assertIn(
             "Readiness evidence",
             [
                 violation["category"]
@@ -2085,11 +2165,19 @@ class CurriculumDomainObjectTests(TestCase):
             ],
         )
         self.assertIn(
+            "retake_readiness_evidence_missing",
+            blocked["retake_eligibility"]["reason_codes"],
+        )
+        self.assertIn(
             "Appeal window",
             [
                 violation["category"]
                 for violation in blocked["appeal_eligibility"]["violations"]
             ],
+        )
+        self.assertIn(
+            "appeal_window_closed",
+            blocked["appeal_eligibility"]["reason_codes"],
         )
 
         self.assertEqual(rules["retake_eligible_count"], 1)
@@ -2133,6 +2221,10 @@ class CurriculumDomainObjectTests(TestCase):
                 violation["category"]
                 for violation in evaluation["appeal_eligibility"]["violations"]
             ],
+        )
+        self.assertIn(
+            "active_appeal_already_open",
+            evaluation["appeal_eligibility"]["reason_codes"],
         )
 
     def test_retake_appeal_rule_endpoint_rejects_unauthorized_student_actor(self):

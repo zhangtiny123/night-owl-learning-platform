@@ -144,6 +144,16 @@ REQ_303_TRACE_EVIDENCE = {
     "trace": "REQ-303:policy-engine-eligibility-decisions",
 }
 
+REQ_322_TRACE_EVIDENCE = {
+    "capability": "Explainable policy decision reason codes",
+    "evidence": (
+        "Policy decision payloads include stable reason_codes for allowed and "
+        "blocked degree-plan, course, assessment, retake, and appeal outcomes, "
+        "with matching reason_code values on each violation."
+    ),
+    "trace": "REQ-322:policy-decision-reason-codes",
+}
+
 REQ_298_TRACE_EVIDENCE = {
     "capability": "Student mastered competency answer",
     "evidence": (
@@ -538,6 +548,7 @@ class EligibilityPolicyEngine:
         if rule is None or not rule["program_required"]:
             violations.append(
                 {
+                    "reason_code": "active_program_requirement_not_satisfied",
                     "category": "Program rule",
                     "label": "Course is not in the active program plan",
                     "detail": (
@@ -556,6 +567,7 @@ class EligibilityPolicyEngine:
         if missing_prerequisites:
             violations.append(
                 {
+                    "reason_code": "prerequisite_requirement_incomplete",
                     "category": "Prerequisite",
                     "label": "Prerequisite requirement is incomplete",
                     "detail": (
@@ -569,6 +581,7 @@ class EligibilityPolicyEngine:
         if rule["term_sequence"] == "next_term":
             violations.append(
                 {
+                    "reason_code": "future_term_sequence_not_open",
                     "category": "Program rule",
                     "label": "Requirement is sequenced for a future term",
                     "detail": (
@@ -580,6 +593,7 @@ class EligibilityPolicyEngine:
         elif rule["term_sequence"] == "mentor_placement_required":
             violations.append(
                 {
+                    "reason_code": "mentor_placement_required",
                     "category": "Program rule",
                     "label": "Mentor placement review is required",
                     "detail": (
@@ -592,6 +606,7 @@ class EligibilityPolicyEngine:
         if requirement["status"] == "blocked":
             violations.append(
                 {
+                    "reason_code": "requirement_status_blocked",
                     "category": "Prerequisite",
                     "label": "Requirement status is blocked",
                     "detail": requirement.get("blocker_reason")
@@ -644,6 +659,7 @@ class EligibilityPolicyEngine:
         if not enrollment_eligibility["allowed"]:
             violations.append(
                 {
+                    "reason_code": "degree_plan_enrollment_not_allowed",
                     "category": "Degree plan",
                     "label": "Degree-plan enrollment eligibility is not satisfied",
                     "detail": (
@@ -657,6 +673,7 @@ class EligibilityPolicyEngine:
         if course is None:
             violations.append(
                 {
+                    "reason_code": "course_catalog_record_missing",
                     "category": "Course catalog",
                     "label": "Course catalog record is unavailable",
                     "detail": (
@@ -670,6 +687,7 @@ class EligibilityPolicyEngine:
         if requirement["status"] in {"completed", "waived"}:
             violations.append(
                 {
+                    "reason_code": "course_already_satisfied",
                     "category": "Course status",
                     "label": "Course is already satisfied",
                     "detail": "Completed or waived courses are not actionable for new course work.",
@@ -681,6 +699,10 @@ class EligibilityPolicyEngine:
         return {
             "allowed": len(violations) == 0,
             "decision": "eligible" if len(violations) == 0 else "blocked",
+            "reason_codes": self._reason_codes(
+                violations,
+                "course_eligibility_allowed",
+            ),
             "violations": violations,
             "applied_rules": policy_metadata["applied_rules"],
             "policy_engine": policy_metadata,
@@ -694,6 +716,7 @@ class EligibilityPolicyEngine:
         if not enrollment_eligibility["allowed"]:
             violations.append(
                 {
+                    "reason_code": "degree_plan_enrollment_not_allowed",
                     "category": "Degree plan",
                     "label": "Course enrollment eligibility is not satisfied",
                     "detail": (
@@ -707,6 +730,7 @@ class EligibilityPolicyEngine:
         if requirement["status"] not in {"active", "ready_for_assessment"}:
             violations.append(
                 {
+                    "reason_code": "course_not_ready_for_assessment",
                     "category": "Course readiness",
                     "label": "Course is not ready for assessment work",
                     "detail": (
@@ -724,6 +748,7 @@ class EligibilityPolicyEngine:
         if assessment.assessment_type not in supported_types:
             violations.append(
                 {
+                    "reason_code": "unsupported_assessment_type",
                     "category": "Assessment catalog",
                     "label": "Assessment type is not supported",
                     "detail": "Assessment eligibility requires a supported assessment type.",
@@ -739,6 +764,7 @@ class EligibilityPolicyEngine:
         if blocking_states:
             violations.append(
                 {
+                    "reason_code": "active_assessment_attempt_in_progress",
                     "category": "Attempt status",
                     "label": "An active assessment attempt is already in progress",
                     "detail": (
@@ -753,6 +779,10 @@ class EligibilityPolicyEngine:
         return {
             "allowed": len(violations) == 0,
             "decision": "eligible" if len(violations) == 0 else "blocked",
+            "reason_codes": self._reason_codes(
+                violations,
+                "assessment_eligibility_allowed",
+            ),
             "violations": violations,
             "applied_rules": policy_metadata["applied_rules"],
             "policy_engine": policy_metadata,
@@ -769,6 +799,7 @@ class EligibilityPolicyEngine:
         if attempt.state not in retake_states:
             violations.append(
                 {
+                    "reason_code": "retake_result_state_not_eligible",
                     "category": "Result state",
                     "label": "Attempt result is not eligible for retake",
                     "detail": "Retakes require a not-passed or revision-needed result.",
@@ -779,6 +810,7 @@ class EligibilityPolicyEngine:
         if attempt.attempt_number > max_attempt_number:
             violations.append(
                 {
+                    "reason_code": "retake_attempt_limit_exceeded",
                     "category": "Attempt limit",
                     "label": "Retake attempt limit is exceeded",
                     "detail": (
@@ -793,6 +825,7 @@ class EligibilityPolicyEngine:
         if attempt.result_recorded_at is None:
             violations.append(
                 {
+                    "reason_code": "result_recorded_timestamp_missing",
                     "category": "Result date",
                     "label": "Result recorded timestamp is missing",
                     "detail": "Retake wait-period evaluation requires a recorded result timestamp.",
@@ -803,6 +836,7 @@ class EligibilityPolicyEngine:
             if now < wait_elapsed_at:
                 violations.append(
                     {
+                        "reason_code": "retake_wait_period_not_elapsed",
                         "category": "Wait period",
                         "label": "Retake wait period has not elapsed",
                         "detail": f"Retake opens after {wait_days} days from the recorded result.",
@@ -813,6 +847,7 @@ class EligibilityPolicyEngine:
         if not readiness_evidence:
             violations.append(
                 {
+                    "reason_code": "retake_readiness_evidence_missing",
                     "category": "Readiness evidence",
                     "label": "Retake readiness evidence is missing",
                     "detail": "Retake requests require coaching or remediation readiness evidence.",
@@ -824,6 +859,10 @@ class EligibilityPolicyEngine:
         return {
             "allowed": len(violations) == 0,
             "decision": "eligible" if len(violations) == 0 else "blocked",
+            "reason_codes": self._reason_codes(
+                violations,
+                "retake_eligibility_allowed",
+            ),
             "violations": violations,
             "applied_rules": policy_metadata["applied_rules"],
             "policy_engine": policy_metadata,
@@ -839,6 +878,7 @@ class EligibilityPolicyEngine:
         if attempt.state not in appealable_states:
             violations.append(
                 {
+                    "reason_code": "appeal_result_state_not_appealable",
                     "category": "Result state",
                     "label": "Attempt result is not appealable",
                     "detail": (
@@ -852,6 +892,7 @@ class EligibilityPolicyEngine:
         if attempt.state == "appealed":
             violations.append(
                 {
+                    "reason_code": "active_appeal_already_open",
                     "category": "Active appeal",
                     "label": "Attempt is already in appeal workflow",
                     "detail": "A second appeal cannot open while an appeal is already active.",
@@ -861,6 +902,7 @@ class EligibilityPolicyEngine:
         if attempt.result_recorded_at is None:
             violations.append(
                 {
+                    "reason_code": "result_recorded_timestamp_missing",
                     "category": "Result date",
                     "label": "Result recorded timestamp is missing",
                     "detail": "Appeal-window evaluation requires a recorded result timestamp.",
@@ -871,6 +913,7 @@ class EligibilityPolicyEngine:
             if now > closes_at:
                 violations.append(
                     {
+                        "reason_code": "appeal_window_closed",
                         "category": "Appeal window",
                         "label": "Appeal window is closed",
                         "detail": (
@@ -885,16 +928,29 @@ class EligibilityPolicyEngine:
         return {
             "allowed": len(violations) == 0,
             "decision": "eligible" if len(violations) == 0 else "blocked",
+            "reason_codes": self._reason_codes(
+                violations,
+                "appeal_eligibility_allowed",
+            ),
             "violations": violations,
             "applied_rules": policy_metadata["applied_rules"],
             "policy_engine": policy_metadata,
             "trace": "REQ-320:retake-appeal-rule-evaluation",
         }
 
+    def _reason_codes(self, violations, allowed_reason_code):
+        if not violations:
+            return [allowed_reason_code]
+        return [violation["reason_code"] for violation in violations]
+
     def _decision(self, allowed, violations, trace):
         policy_metadata = self.policy_metadata()
         return {
             "allowed": allowed,
+            "reason_codes": self._reason_codes(
+                violations,
+                "degree_plan_enrollment_allowed",
+            ),
             "violations": violations,
             "applied_rules": policy_metadata["applied_rules"],
             "policy_engine": policy_metadata,
@@ -1532,6 +1588,7 @@ class StudentContextView(views.APIView):
                     REQ_293_TRACE_EVIDENCE,
                     REQ_295_TRACE_EVIDENCE,
                     REQ_303_TRACE_EVIDENCE,
+                    REQ_322_TRACE_EVIDENCE,
                     *student_context["source_evidence"],
                 ],
                 "generated_at": timezone.now().isoformat(),
@@ -1562,6 +1619,7 @@ class DegreePlanView(views.APIView):
                     REQ_294_TRACE_EVIDENCE,
                     REQ_295_TRACE_EVIDENCE,
                     REQ_303_TRACE_EVIDENCE,
+                    REQ_322_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
             }
@@ -1660,6 +1718,7 @@ class CourseEligibilityView(views.APIView):
                 "trace_evidence": [
                     REQ_291_TRACE_EVIDENCE,
                     REQ_319_TRACE_EVIDENCE,
+                    REQ_322_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
             }
@@ -1694,6 +1753,7 @@ class AssessmentEligibilityView(views.APIView):
                 "trace_evidence": [
                     REQ_291_TRACE_EVIDENCE,
                     REQ_318_TRACE_EVIDENCE,
+                    REQ_322_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
             }
@@ -1720,6 +1780,7 @@ class RetakeAppealRuleEvaluationView(views.APIView):
                 "trace_evidence": [
                     REQ_291_TRACE_EVIDENCE,
                     REQ_320_TRACE_EVIDENCE,
+                    REQ_322_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
             }

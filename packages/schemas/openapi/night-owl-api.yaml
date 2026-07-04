@@ -20,9 +20,10 @@ paths:
         - REQ-292
         - REQ-293
         - REQ-295
+        - REQ-322
       responses:
         "200":
-          description: Current student context composed from student profile, degree plan, assignments, notifications, and progress services with authorization trace evidence, prerequisite and program-rule enforcement evidence, and a versioned web/mobile client contract
+          description: Current student context composed from student profile, degree plan, assignments, notifications, and progress services with authorization trace evidence, prerequisite and program-rule enforcement evidence, explainable policy decision reason codes, and a versioned web/mobile client contract
         "403":
           description: Current user cannot access another student's context
   /me/student-context:
@@ -76,9 +77,10 @@ paths:
         - REQ-291
         - REQ-294
         - REQ-295
+        - REQ-322
       responses:
         "200":
-          description: Authorized current-student degree plan read model with program requirements, prerequisite and program-rule enforcement outcomes, and REQ-294/REQ-295 trace evidence
+          description: Authorized current-student degree plan read model with program requirements, prerequisite and program-rule enforcement outcomes, explainable policy decision reason codes, and REQ-294/REQ-295/REQ-322 trace evidence
         "403":
           description: Current user cannot access another student's degree plan
   /me/mastery:
@@ -176,9 +178,10 @@ paths:
       x-requirement-trace:
         - REQ-291
         - REQ-319
+        - REQ-322
       responses:
         "200":
-          description: Authorized current-student course eligibility decisions using degree-plan enrollment outcomes, course catalog checks, actionable status checks, and REQ-319 trace evidence
+          description: Authorized current-student course eligibility decisions using degree-plan enrollment outcomes, course catalog checks, actionable status checks, explainable reason codes, and REQ-319/REQ-322 trace evidence
         "403":
           description: Current user cannot access another student's course eligibility
   /assessments:
@@ -209,9 +212,10 @@ paths:
       x-requirement-trace:
         - REQ-291
         - REQ-318
+        - REQ-322
       responses:
         "200":
-          description: Authorized current-student assessment eligibility decisions using degree-plan enrollment outcomes, course readiness, supported assessment type checks, active-attempt blockers, and REQ-318 trace evidence
+          description: Authorized current-student assessment eligibility decisions using degree-plan enrollment outcomes, course readiness, supported assessment type checks, active-attempt blockers, explainable reason codes, and REQ-318/REQ-322 trace evidence
         "403":
           description: Current user cannot access another student's assessment eligibility
   /integrations/assessment-results:

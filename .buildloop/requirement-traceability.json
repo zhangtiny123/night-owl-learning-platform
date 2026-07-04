@@ -923,6 +923,23 @@
       ]
     },
     {
+      "id": "REQ-322",
+      "category": "policy",
+      "priority": "P1",
+      "statement": "policy decisions include explainable reason codes.",
+      "coverage": [
+        "services/api/api/views.py#EligibilityPolicyEngine",
+        "services/api/api/views.py#REQ_322_TRACE_EVIDENCE",
+        "services/api/api/tests.py#StudentContextTests.test_policy_decisions_include_explainable_reason_codes",
+        "services/api/api/tests.py#StudentContextTests.test_degree_plan_endpoint_enforces_prerequisite_and_program_rules",
+        "services/api/api/tests.py#CurriculumDomainObjectTests.test_course_eligibility_endpoint_evaluates_allowed_and_blocked_courses",
+        "services/api/api/tests.py#CurriculumDomainObjectTests.test_assessment_eligibility_endpoint_evaluates_allowed_and_blocked_assessments",
+        "services/api/api/tests.py#CurriculumDomainObjectTests.test_retake_appeal_rule_endpoint_evaluates_allowed_and_blocked_attempts",
+        "packages/schemas/openapi/night-owl-api.yaml",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",
