@@ -1439,6 +1439,19 @@ export const courseWorkspaceTraceEvidence = [
   }
 ];
 
+export const courseOverviewTraceEvidence = [
+  {
+    capability: "Course overview",
+    evidence: "Student dashboard renders a consolidated course overview for current authorized courses with code, title, status, term placement, progress, readiness, assessment state, and next action.",
+    trace: "REQ-252:course-overview"
+  },
+  {
+    capability: "Overview-to-workspace routing",
+    evidence: "Each course overview item keeps prerequisite context and a direct action into the matching course workspace so learners can move from overview to course work without losing status context.",
+    trace: "REQ-252:overview-workspace-routing"
+  }
+];
+
 export const degreePlan = [
   { id: "network-security", course: "Network and Security Foundations", status: "Completed" as DegreePlanStatus, credits: 3, term: "Completed" },
   { id: "linux-foundations", course: "Linux Foundations", status: "Active" as DegreePlanStatus, credits: 3, term: "Current term" },
@@ -1495,6 +1508,46 @@ export function calculateProgressSummary(plan: readonly DegreePlanRequirement[])
 }
 
 export const progressSummary = calculateProgressSummary(degreePlan);
+
+export type CourseOverviewRecord = {
+  courseId: string;
+  code: string;
+  course: string;
+  status: CourseStatus;
+  term: string;
+  credits: number;
+  programSharePercent: number;
+  progress: number;
+  readiness: number;
+  assessmentStatus: AssessmentStatus;
+  prerequisite: string;
+  prerequisiteStatus: CoursePrerequisiteStatus;
+  lastActivity: string;
+  nextAction: string;
+  overview: string;
+};
+
+export const courseOverview = courses.map((course): CourseOverviewRecord => {
+  const planItem = degreePlan.find((item) => item.id === course.id);
+
+  return {
+    courseId: course.id,
+    code: course.code,
+    course: course.title,
+    status: course.status,
+    term: planItem?.term ?? course.termAssignment,
+    credits: planItem?.credits ?? 0,
+    programSharePercent: progressSummary.totalCredits === 0 || !planItem ? 0 : Math.round((planItem.credits / progressSummary.totalCredits) * 100),
+    progress: course.progress,
+    readiness: course.readiness,
+    assessmentStatus: course.assessmentStatus,
+    prerequisite: course.prerequisite.label,
+    prerequisiteStatus: course.prerequisite.status,
+    lastActivity: course.lastActivity,
+    nextAction: course.nextActions[0],
+    overview: course.overview
+  };
+});
 
 export type CourseStatusBucket = {
   status: DegreePlanStatus;

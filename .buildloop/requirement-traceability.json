@@ -260,6 +260,20 @@
       ]
     },
     {
+      "id": "REQ-252",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Course overview",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#courseOverview",
+        "apps/web/src/data/mockPlatform.ts#courseOverviewTraceEvidence",
+        "apps/web/src/App.tsx#CourseOverviewPanel",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-162",
       "category": "data_model",
       "priority": "P1",

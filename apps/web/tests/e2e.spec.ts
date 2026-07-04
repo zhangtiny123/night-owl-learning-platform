@@ -43,6 +43,23 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(statusConsistency).toContainText("Ready for Assessment");
   await expect(statusConsistency.getByText("REQ-251:canonical-course-status-labels", { exact: true })).toBeVisible();
   await expect(statusConsistency.getByText("REQ-251:consistent-active-work-grouping", { exact: true })).toBeVisible();
+  const courseOverview = page.getByRole("region", { name: /REQ-252 course overview/i });
+  await expect(courseOverview).toBeVisible();
+  await expect(courseOverview).toContainText("Course overview");
+  await expect(courseOverview).toContainText("Cloud Architecture");
+  await expect(courseOverview).toContainText("Ready for Assessment");
+  await expect(courseOverview).toContainText("Submitted");
+  await expect(courseOverview).toContainText("Linux Foundations");
+  await expect(courseOverview).toContainText("Finish shell workflow lab");
+  await expect(courseOverview).toContainText("Managing Cloud Security");
+  await expect(courseOverview).toContainText("Linux Foundations - Blocked");
+  await expect(courseOverview.getByRole("progressbar", { name: /Cloud Architecture REQ-252 mastery progress/i })).toHaveAttribute(
+    "aria-valuetext",
+    "82% in progress"
+  );
+  await expect(courseOverview.getByRole("button", { name: /view linux foundations workspace/i })).toBeVisible();
+  await expect(courseOverview.getByText("REQ-252:course-overview", { exact: true })).toBeVisible();
+  await expect(courseOverview.getByText("REQ-252:overview-workspace-routing", { exact: true })).toBeVisible();
   await expect(page.getByText("Contributes 20% of program completion (4 of 20 CUs)").first()).toBeVisible();
   const nextBestAction = page.getByRole("region", { name: /REQ-233 next best action card/i });
   await expect(nextBestAction).toBeVisible();

@@ -85,6 +85,8 @@ import {
   coreStudentFlowWcagTraceEvidence,
   courseContentMappingVersions,
   courseContentMappingVersionTraceEvidence,
+  courseOverview,
+  courseOverviewTraceEvidence,
   courseSequence,
   courseSequenceTraceEvidence,
   courseStatusBuckets,
@@ -2558,6 +2560,38 @@ describe("App", () => {
     expect(buckets.getByRole("article", { name: /remaining course bucket/i })).toHaveTextContent("Data Management Foundations");
     expect(buckets.getByText("REQ-248:course-status-buckets")).toBeInTheDocument();
     expect(buckets.getByText("REQ-248:bucket-course-evidence")).toBeInTheDocument();
+  });
+
+  it("renders course overview trace evidence for REQ-252", () => {
+    expect(courseOverview.map((item) => item.course)).toEqual([
+      "Cloud Architecture",
+      "Linux Foundations",
+      "Managing Cloud Security"
+    ]);
+    expect(courseOverview.map((item) => [item.status, item.assessmentStatus, item.prerequisiteStatus])).toEqual([
+      ["Ready for Assessment", "Submitted", "Satisfied"],
+      ["Active", "Eligible", "Satisfied"],
+      ["Blocked", "In Review", "Blocked"]
+    ]);
+    expect(courseOverviewTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-252:course-overview",
+      "REQ-252:overview-workspace-routing"
+    ]);
+    expect(courseOverviewTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const overview = within(screen.getByRole("region", { name: /REQ-252 course overview/i }));
+    expect(overview.getByRole("heading", { name: /^course overview$/i })).toBeInTheDocument();
+    expect(overview.getByText(/current authorized courses with status, progress, readiness, prerequisite context, and the next course action/i)).toBeInTheDocument();
+    expect(overview.getByRole("article", { name: /cloud architecture course overview/i })).toHaveTextContent("Ready for Assessment");
+    expect(overview.getByRole("article", { name: /cloud architecture course overview/i })).toHaveTextContent("Submitted");
+    expect(overview.getByRole("article", { name: /linux foundations course overview/i })).toHaveTextContent("Finish shell workflow lab");
+    expect(overview.getByRole("article", { name: /managing cloud security course overview/i })).toHaveTextContent("Linux Foundations - Blocked");
+    expect(overview.getByRole("progressbar", { name: /Cloud Architecture REQ-252 mastery progress/i })).toHaveAttribute("aria-valuetext", "82% in progress");
+    expect(overview.getByRole("button", { name: /view linux foundations workspace/i })).toBeInTheDocument();
+    expect(overview.getByText("REQ-252:course-overview")).toBeInTheDocument();
+    expect(overview.getByText("REQ-252:overview-workspace-routing")).toBeInTheDocument();
   });
 
   it("shows consistent course status across clients for REQ-251", () => {
