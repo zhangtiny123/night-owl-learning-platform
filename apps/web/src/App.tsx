@@ -482,6 +482,7 @@ const roleNavigation: Record<Role, NavItem[]> = {
     { label: "Degree Plan", path: "/student/degree-plan", icon: GraduationCap, description: "Program requirements and blockers" },
     { label: "Courses", path: "/student/courses", icon: BookOpen, description: "Active learning and assessments" },
     { label: "Assessments", path: "/student/assessments", icon: ClipboardCheck, description: "Readiness, submissions, feedback, and issues" },
+    { label: "Support", path: "/student/support", icon: LifeBuoy, description: "Mentor, support cases, and help routes" },
     { label: "Coaching Reports", path: "/student/coaching-reports", icon: MessageSquare, description: "Evaluator feedback, strengths, and next steps" },
     { label: "Content Gateway", path: "/student/content-gateway", icon: Library, description: "Learning materials across course sources" }
   ],
@@ -518,6 +519,7 @@ const roleNavigation: Record<Role, NavItem[]> = {
 const defaultPathByRole = Object.fromEntries(
   Object.entries(roleNavigation).map(([role, items]) => [role, items[0].path])
 ) as Record<Role, string>;
+defaultPathByRole.student = "/student/courses";
 
 const roleSummaries: Record<Role, string> = {
   student: "Personal learning workspace",
@@ -614,7 +616,10 @@ type StudentDashboardPersonalization = {
 };
 
 function getInitialPath() {
-  return window.location.pathname === "/" ? "/student" : window.location.pathname;
+  if (window.location.pathname === "/" && window.location.search.includes("dashboardState=")) {
+    return "/student";
+  }
+  return window.location.pathname === "/" ? "/student/courses" : window.location.pathname;
 }
 
 function getDashboardState(): DashboardState {
@@ -1330,7 +1335,7 @@ function Workspace({
         ) : null}
       </section>
       <aside className="space-y-5" aria-label="Platform context">
-        {role === "student" && currentPath !== "/student/assessments" ? (
+        {role === "student" && currentPath !== "/student" && currentPath !== "/student/support" && currentPath !== "/student/assessments" ? (
           <AssessmentCenter
             assessmentAccessDecisions={assessmentAccessDecisions}
             onResubmitAssessmentRevision={onResubmitAssessmentRevision}
@@ -1348,7 +1353,7 @@ function Workspace({
         ) : (
           <AuthorizationScope role={role} />
         )}
-        {role === "admin" || role === "student" ? <WorkflowEvents /> : null}
+        {role === "admin" || (role === "student" && currentPath !== "/student" && currentPath !== "/student/support") ? <WorkflowEvents /> : null}
       </aside>
     </div>
   );
@@ -1415,7 +1420,12 @@ function StudentWorkspace({
           onRequestAcceleration={onRequestAcceleration}
           requestedAccelerationCourseIds={accelerationRequests}
         />
-        <SupportDirectory />
+        <StudentAcademicDetailPanels
+          mentorInteractionNotes={mentorInteractionNotes}
+          onNavigate={onNavigate}
+          onRequestAcceleration={onRequestAcceleration}
+          requestedAccelerationCourseIds={accelerationRequests}
+        />
       </>
     );
   }
@@ -1432,6 +1442,10 @@ function StudentWorkspace({
     );
   }
 
+  if (currentPath === "/student/support") {
+    return <StudentSupportWorkspace onNavigate={onNavigate} />;
+  }
+
   if (currentPath === "/student/coaching-reports") {
     return <CoachingReportsScreen onNavigate={onNavigate} submissions={submissions} />;
   }
@@ -1443,9 +1457,6 @@ function StudentWorkspace({
   return (
     <StudentDashboard
       onNavigate={onNavigate}
-      onRequestAcceleration={onRequestAcceleration}
-      mentorInteractionNotes={mentorInteractionNotes}
-      requestedAccelerationCourseIds={accelerationRequests}
       state={getDashboardState()}
     />
   );
@@ -1453,15 +1464,9 @@ function StudentWorkspace({
 
 function StudentDashboard({
   onNavigate,
-  onRequestAcceleration,
-  mentorInteractionNotes,
-  requestedAccelerationCourseIds,
   state
 }: {
   onNavigate: (path: string) => void;
-  onRequestAcceleration: (courseId: string) => void;
-  mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"];
-  requestedAccelerationCourseIds: string[];
   state: DashboardState;
 }) {
   if (state === "loading") {
@@ -1540,8 +1545,120 @@ function StudentDashboard({
           </div>
         </Alert>
       ) : null}
+      {recommendationsState === "unavailable" ? (
+        <StudentDashboardPersonalizationPanel personalization={getStudentDashboardPersonalization(recommendationsState)} />
+      ) : null}
 
       <UrgentBlockerPriorityQueue />
+      <CurrentTermCourseSummary />
+      <StudentAssessmentReadinessSummary onNavigate={onNavigate} />
+      <MentorSupportSnapshotPanel onNavigate={onNavigate} />
+    </>
+  );
+}
+
+function StudentAssessmentReadinessSummary({ onNavigate }: { onNavigate: (path: string) => void }) {
+  const readyAssessments = assessments.filter((assessment) => assessment.status === "Eligible" || assessment.status === "Submitted" || assessment.status === "In Review");
+  const blockedAssessments = assessments.filter((assessment) => assessment.eligibilityStatus === "Not eligible" || assessment.status === "Revision Needed");
+
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="Assessment readiness summary">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">Assessment readiness</p>
+          <h2 className="text-xl font-bold">Ready work and blockers</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Summary only: use the assessment route for scheduling, submissions, result history, and support workflows.
+          </p>
+        </div>
+        <Button onClick={() => onNavigate("/student/assessments")} variant="secondary">
+          <ClipboardCheck size={16} aria-hidden="true" />Open assessments
+        </Button>
+      </div>
+      <dl className="mt-4 grid gap-3 md:grid-cols-3">
+        <DashboardMetric label="Ready assessments" value={`${readyAssessments.length}`} detail="Eligible or submitted" />
+        <DashboardMetric label="Needs action" value={`${blockedAssessments.length}`} detail="Eligibility or revision blockers" />
+        <DashboardMetric label="Next assessment" value={eligibleAssessmentActionShortcut.course} detail={eligibleAssessmentActionShortcut.actionLabel} />
+      </dl>
+    </section>
+  );
+}
+
+function MentorSupportSnapshotPanel({ onNavigate }: { onNavigate: (path: string) => void }) {
+  const openSupportCases = supportCases.filter((supportCase) => supportCase.status === "Open");
+
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="Mentor and support snapshot">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">Mentor and support</p>
+          <h2 className="text-xl font-bold">Snapshot</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {assignedMentor.mentorName} is available {assignedMentor.availability}; {openSupportCases.length} support case{openSupportCases.length === 1 ? "" : "s"} need attention.
+          </p>
+        </div>
+        <Button onClick={() => onNavigate("/student/support")}>
+          <LifeBuoy size={16} aria-hidden="true" />Contact support
+        </Button>
+      </div>
+      <dl className="mt-4 grid gap-3 md:grid-cols-3">
+        <DashboardMetric label="Assigned mentor" value={assignedMentor.mentorName} detail={assignedMentor.primaryChannel} />
+        <DashboardMetric label="Open cases" value={`${openSupportCases.length}`} detail={openSupportCases[0]?.topic ?? "No open cases"} />
+        <DashboardMetric label="Support route" value="Student support" detail="Cases, teams, mentor details" />
+      </dl>
+    </section>
+  );
+}
+
+function StudentSupportWorkspace({ onNavigate }: { onNavigate: (path: string) => void }) {
+  return (
+    <>
+      <StudentSupportShortcutPanel onNavigate={onNavigate} />
+      <AssignedMentorPanel />
+      <StudentCaseStatusTrackerPanel />
+      <SupportDirectory />
+      <StudentSupportTeamPanel />
+    </>
+  );
+}
+
+function StudentAcademicDetailPanels({
+  mentorInteractionNotes,
+  onNavigate,
+  onRequestAcceleration,
+  requestedAccelerationCourseIds
+}: {
+  mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"];
+  onNavigate: (path: string) => void;
+  onRequestAcceleration: (courseId: string) => void;
+  requestedAccelerationCourseIds: string[];
+}) {
+  const recommendationsState = getAnalyticsRecommendationsState();
+
+  return (
+    <>
+      <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]" aria-labelledby="student-courses-dashboard-heading">
+        <div className="min-w-0 rounded-lg border border-primary/20 bg-card p-5 shadow-soft">
+          <p className="text-sm font-semibold text-primary">{student.program}</p>
+          <h2 className="mt-1 text-2xl font-bold" id="student-courses-dashboard-heading">{student.name}'s dashboard</h2>
+          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+            {student.modality} student in a {student.programModel.toLowerCase()}. Current term runs Jun 1 - Nov 30 with{" "}
+            {student.activeCourses} active courses and {student.remainingCourses} courses remaining.
+          </p>
+          <div className="mt-5 grid gap-5 md:grid-cols-3">
+            <DashboardMetric label="Degree completed" value={`${progressSummary.completedCredits}/${progressSummary.totalCredits} CUs`} detail={`${progressSummary.completionPercent}% complete`} />
+            <DashboardMetric label="Current term" value="54%" detail="Term progress" />
+            <DashboardMetric label="Assessment readiness" value="2 ready" detail="1 blocker to resolve" />
+          </div>
+          <div className="mt-5">
+            <ProgressBar value={progressSummary.completionPercent} label="Overall degree progress" />
+          </div>
+        </div>
+        <StudentNextStepPanel nextStep={getStudentNextStep("ready")} onNavigate={onNavigate} />
+      </section>
+      <CurrentAcademicStatusPanel />
+      <UrgentBlockerPriorityQueue />
+      <CurrentTermCourseSummary />
       <LastActivityResumePanel onNavigate={onNavigate} />
       <ActivityHistoryPanel />
       <EligibleAssessmentActionShortcutPanel onNavigate={onNavigate} />
@@ -1558,12 +1675,6 @@ function StudentDashboard({
       <ProgressIntelligencePanel />
       <CourseOverviewPanel onNavigate={onNavigate} />
       <StudentCompetencyMappingPanel />
-
-      <CourseAndPlan
-        onNavigate={onNavigate}
-        onRequestAcceleration={onRequestAcceleration}
-        requestedAccelerationCourseIds={requestedAccelerationCourseIds}
-      />
       <CurrentTermProgressCard />
       <TermTimelinePanel />
       <CourseSequencePanel onNavigate={onNavigate} />
@@ -1575,12 +1686,25 @@ function StudentDashboard({
       <BlockedCoursesPanel onNavigate={onNavigate} />
       <RemainingCoursesPanel />
       <CourseVisibilitySummary />
-      <CurrentTermCourseSummary />
       <UpcomingStudentItems />
       <StudentDashboardTraceEvidence />
-      <SupportDirectory />
-      <StudentSupportTeamPanel />
       <StudentSignals mentorInteractionNotes={mentorInteractionNotes} />
+      <Panel>
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Acceleration actions</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Course acceleration remains available from the course workspace route.</p>
+          </div>
+          <Button
+            disabled={requestedAccelerationCourseIds.includes(selfPacedAcceleration.readyCourseId)}
+            onClick={() => onRequestAcceleration(selfPacedAcceleration.readyCourseId)}
+            variant="secondary"
+          >
+            <Rocket size={16} aria-hidden="true" />
+            {requestedAccelerationCourseIds.includes(selfPacedAcceleration.readyCourseId) ? "Acceleration requested" : "Request acceleration"}
+          </Button>
+        </div>
+      </Panel>
     </>
   );
 }
@@ -4789,7 +4913,7 @@ function StudentCourseWorkspace({
 
   return (
     <>
-      <Button onClick={() => onNavigate("/student")} variant="ghost">Back to dashboard</Button>
+      <Button onClick={() => onNavigate("/student/courses")} variant="ghost">Back to dashboard</Button>
       <Panel>
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div>

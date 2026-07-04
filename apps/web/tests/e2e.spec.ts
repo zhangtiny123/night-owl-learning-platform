@@ -272,7 +272,7 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /Learning content and assessment requirements/i }).getByText("Command-line practice set", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /back to dashboard/i }).click();
-  await expect(page).toHaveURL(/\/student$/);
+  await expect(page).toHaveURL(/\/student\/courses$/);
   const activityHistory = page.getByRole("region", { name: /REQ-260 activity history/i });
   await expect(activityHistory).toBeVisible();
   await expect(activityHistory).toContainText("Activity history");
@@ -298,6 +298,10 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page.getByRole("region", { name: /REQ-089 objective assessment scheduling/i })).toContainText("Linux Foundations");
   await page.getByRole("link", { name: /^Home$/i }).click();
   await expect(page).toHaveURL(/\/student$/);
+  const mentorSupportSnapshot = page.getByRole("region", { name: /mentor and support snapshot/i });
+  await expect(mentorSupportSnapshot).toBeVisible();
+  await mentorSupportSnapshot.getByRole("button", { name: /contact support/i }).click();
+  await expect(page).toHaveURL(/\/student\/support$/);
   const supportShortcut = page.getByRole("region", { name: /REQ-238 one-click student support/i });
   await expect(supportShortcut).toBeVisible();
   await expect(supportShortcut).toContainText("Reach support in one click");
@@ -312,12 +316,12 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(dashboardCaseStatus).toContainText("Assessment support is verifying eligibility data");
   await expect(dashboardCaseStatus.getByText("REQ-289:student-visible-status-history", { exact: true })).toBeVisible();
   await supportShortcut.getByRole("button", { name: /contact support/i }).click();
-  await expect(page).toHaveURL(/\/support$/);
-  await expect(page.getByRole("heading", { name: /^support$/i })).toBeVisible();
+  await expect(page).toHaveURL(/\/student\/support$/);
+  await expect(page.locator("h1", { hasText: /^Support$/ })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-289 student case status tracker/i })).toContainText("CASE-287: Linux lab connection");
   await expect(page.getByRole("heading", { name: "Student support teams", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: /^Home$/i }).click();
-  await expect(page).toHaveURL(/\/student$/);
+  await page.getByRole("link", { name: /^Courses$/i }).click();
+  await expect(page).toHaveURL(/\/student\/courses$/);
   const paceRecommendations = page.getByRole("region", { name: /REQ-197 pace and next-action recommendations/i });
   await paceRecommendations.scrollIntoViewIfNeeded();
   await expect(paceRecommendations).toBeVisible();
@@ -343,7 +347,7 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page).toHaveURL(/\/student\/courses\/cloud-architecture$/);
   await expect(page.getByRole("heading", { name: /course workspace: cloud architecture/i })).toBeVisible();
   await page.getByRole("button", { name: /back to dashboard/i }).click();
-  await expect(page).toHaveURL(/\/student$/);
+  await expect(page).toHaveURL(/\/student\/courses$/);
   const learningRecommendations = page.getByRole("region", { name: /REQ-071 recommended learning units/i });
   await learningRecommendations.scrollIntoViewIfNeeded();
   await expect(learningRecommendations).toBeVisible();
@@ -361,7 +365,7 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page).toHaveURL(/\/student\/courses\/linux-foundations$/);
   await expect(page.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeVisible();
   await page.getByRole("button", { name: /back to dashboard/i }).click();
-  await expect(page).toHaveURL(/\/student$/);
+  await expect(page).toHaveURL(/\/student\/courses$/);
   const searchDiscovery = page.getByRole("region", { name: /REQ-186 search and resource discovery/i });
   await searchDiscovery.scrollIntoViewIfNeeded();
   await expect(searchDiscovery).toBeVisible();
@@ -464,15 +468,19 @@ test("student can reach course and assessment actions from the shell", async ({ 
   for (const state of ["not started", "learning", "ready", "attempted", "demonstrated", "not demonstrated", "under review", "appealed", "waived"]) {
     await expect(competencyStateCatalog.getByText(state, { exact: true }).first()).toBeVisible();
   }
-  await expect(page.getByRole("heading", { name: "Student support", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Student support teams", exact: true })).toBeVisible();
   const sharedMentorNotes = page.getByRole("region", { name: /REQ-137 student-visible mentor notes/i });
   await expect(sharedMentorNotes).toBeVisible();
   await expect(sharedMentorNotes).toContainText("Cloud Architecture revision checkpoint");
   await expect(sharedMentorNotes).toContainText("Student visible");
   await expect(sharedMentorNotes.getByText("REQ-137:student-visible-mentor-notes", { exact: true })).toBeVisible();
   await expect(sharedMentorNotes.getByText("REQ-137:mentor-only-note-shielding", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: /^Support$/i }).click();
+  await expect(page).toHaveURL(/\/student\/support$/);
+  await expect(page.getByRole("heading", { name: "Student support", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Student support teams", exact: true })).toBeVisible();
   await expect(page.getByText(/clarifying data-tier failure modes/i)).toHaveCount(0);
+  await page.getByRole("link", { name: /^Courses$/i }).click();
+  await expect(page).toHaveURL(/\/student\/courses$/);
   await expect(page.getByRole("heading", { name: /workflow events/i })).toBeVisible();
 });
 

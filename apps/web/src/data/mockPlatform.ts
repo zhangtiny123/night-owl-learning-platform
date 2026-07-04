@@ -1750,7 +1750,7 @@ export type StudentSupportShortcut = {
   primaryNeed: string;
   routeLabel: string;
   actionLabel: string;
-  targetPath: "/support";
+  targetPath: "/student/support";
   supportChannels: string[];
   oneClickBehavior: string;
 };
@@ -1759,7 +1759,7 @@ export const studentSupportShortcut: StudentSupportShortcut = {
   primaryNeed: "Assessment access case blocks submission",
   routeLabel: "Student support command center",
   actionLabel: "Contact support",
-  targetPath: "/support",
+  targetPath: "/student/support",
   supportChannels: ["Student success support", "Technical learning support", "Accessibility support"],
   oneClickBehavior: "One click opens the student support command center with support teams, cases, and contact channels without a chooser or intermediate screen."
 };
