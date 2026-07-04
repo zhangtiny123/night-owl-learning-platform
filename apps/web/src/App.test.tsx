@@ -304,11 +304,14 @@ import {
   ltiToolAdapterTraceEvidence,
   proctoringAdapter,
   proctoringAdapterTraceEvidence,
+  salesforceContactCenterAdapter,
+  salesforceContactCenterAdapterTraceEvidence,
   sisAdapter,
   sisAdapterTraceEvidence,
   type AssessmentAdapter,
   type LtiToolAdapter,
   type ProctoringAdapter,
+  type SalesforceAdapter,
   type SisAdapter
 } from "./integrations/adapters";
 import {
@@ -2254,6 +2257,86 @@ describe("App", () => {
     );
     expect(proctoringIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
       expect.arrayContaining(["Proctoring target validation"])
+    );
+  });
+
+  it("implements the Salesforce contact-center adapter for REQ-328", () => {
+    expect(salesforceContactCenterAdapterTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-328:salesforce-contact-center-adapter",
+      "REQ-328:crm-interaction-normalization",
+      "REQ-328:contact-center-case-routing",
+      "REQ-328:salesforce-target-validation",
+      "REQ-328:adapter-trace-evidence"
+    ]);
+    expect(salesforceContactCenterAdapter.getTraceEvidence()).toEqual(salesforceContactCenterAdapterTraceEvidence);
+    expect(salesforceContactCenterAdapter).toEqual(
+      expect.objectContaining({
+        adapterId: "salesforce-contact-center-adapter",
+        providerId: "salesforce-contact-center",
+        vendor: "Salesforce/contact-center",
+        domain: "crm",
+        contractVersion: "SalesforceContactCenterAdapter v1"
+      })
+    );
+    expect(salesforceContactCenterAdapter.operations).toEqual([
+      "createStudentInteraction",
+      "createContactCenterCase",
+      "validateTarget"
+    ]);
+
+    const interaction = salesforceContactCenterAdapter.createStudentInteraction(
+      "student:demo",
+      "Degree plan check-in"
+    );
+    expect(interaction).toEqual({
+      studentRef: "student:demo",
+      topic: "Degree plan check-in",
+      interactionId: "crm-interaction-degree-plan-check-in",
+      channel: "phone",
+      ownerQueue: "student-success",
+      correlationId: "crm:student:demo:degree-plan-check-in",
+      controls: {
+        piiMinimized: true,
+        correlationIdRequired: true,
+        statusEventEnabled: true
+      }
+    });
+
+    const contactCenterCase = salesforceContactCenterAdapter.createContactCenterCase(
+      "student:demo",
+      "Courseware access",
+      "urgent"
+    );
+    expect(contactCenterCase).toEqual({
+      studentRef: "student:demo",
+      topic: "Courseware access",
+      priority: "urgent",
+      caseId: "CASE-COURSEWARE-ACCESS",
+      status: "open",
+      routingQueue: "contact-center",
+      correlationId: "case:student:demo:courseware-access",
+      controls: {
+        piiMinimized: true,
+        caseStatusWebhookConfigured: true,
+        supportTraceLinked: true
+      }
+    });
+
+    const validation = salesforceContactCenterAdapter.validateTarget();
+    expect(validation.targetValidation).toBe("Passed");
+    expect(validation.checks.map((check) => check.status)).toEqual(["Passed", "Passed", "Passed"]);
+
+    const salesforceIntegration = integrationHealth.find((integration) => integration.id === "salesforce");
+    expect(salesforceIntegration).toEqual(
+      expect.objectContaining({
+        vendor: "Salesforce/contact-center",
+        adapter: salesforceContactCenterAdapter as SalesforceAdapter,
+        upgradeContract: "SalesforceContactCenterAdapter v1",
+        extractionFeeds: expect.arrayContaining(["mentor_interaction_event", "support_contact_event"])
+      })
+    );
+    expect(salesforceIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
+      expect.arrayContaining(["Salesforce target validation"])
     );
   });
 
@@ -7132,14 +7215,20 @@ describe("App", () => {
       "REQ-231:integration-catalog",
       "REQ-231:adapter-boundaries",
       "REQ-231:operational-evidence",
-      "REQ-327:student-information-system-adapter"
+      "REQ-327:student-information-system-adapter",
+      "REQ-328:salesforce-contact-center-adapter"
     ]);
     expect(integrationRequirementTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(integrationRequirementTraceEvidence.flatMap((item) => item.integrationCoverage)).toEqual(
       expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "support", "safe failure references"])
     );
     expect(integrationHealth.map((integration) => integration.upgradeContract)).toEqual(
-      expect.arrayContaining(["LearningContentGateway v1", "AssessmentAdapter v1", "StudentInformationSystemAdapter v1"])
+      expect.arrayContaining([
+        "LearningContentGateway v1",
+        "AssessmentAdapter v1",
+        "StudentInformationSystemAdapter v1",
+        "SalesforceContactCenterAdapter v1"
+      ])
     );
 
     render(<App />);
@@ -7150,6 +7239,7 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-231:adapter-boundaries/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-231:operational-evidence/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-327:student-information-system-adapter/)).toBeInTheDocument();
+    expect(integrations.getByText(/REQ-328:salesforce-contact-center-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/vendor-neutral integration catalog/i)).toBeInTheDocument();
   });
 

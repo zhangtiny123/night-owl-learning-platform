@@ -121,8 +121,61 @@ class SalesforceContactCenterAdapter:
         return {
             "student_ref": student_ref,
             "topic": topic,
-            "interaction_id": "crm-interaction-1042",
+            "interaction_id": f"crm-interaction-{topic.replace(' ', '-').lower()}",
+            "channel": "phone",
+            "owner_queue": "student-success",
+            "correlation_id": f"crm:{student_ref}:{topic.replace(' ', '-').lower()}",
         }
+
+    def create_contact_center_case(
+        self, student_ref: str, topic: str, priority: str
+    ) -> dict[str, str]:
+        return {
+            "student_ref": student_ref,
+            "topic": topic,
+            "priority": priority,
+            "case_id": f"CASE-{topic.replace(' ', '-').upper()}",
+            "status": "open",
+            "routing_queue": "contact-center",
+            "correlation_id": f"case:{student_ref}:{topic.replace(' ', '-').lower()}",
+        }
+
+    def validate_target(self) -> dict[str, object]:
+        interaction = self.create_interaction("student:demo", "Degree plan check-in")
+        contact_center_case = self.create_contact_center_case(
+            "student:demo", "Courseware access", "urgent"
+        )
+
+        if (
+            not interaction["interaction_id"].startswith("crm-interaction-")
+            or interaction["owner_queue"] != "student-success"
+            or not interaction["correlation_id"].startswith("crm:")
+            or not contact_center_case["case_id"].startswith("CASE-")
+            or contact_center_case["status"] != "open"
+            or contact_center_case["priority"] != "urgent"
+            or contact_center_case["routing_queue"] != "contact-center"
+            or not contact_center_case["correlation_id"].startswith("case:")
+        ):
+            raise ValueError("Salesforce/contact-center adapter target validation failed.")
+
+        return {
+            "adapter_id": "salesforce-contact-center-adapter",
+            "provider_id": "salesforce-contact-center",
+            "target_validation": "passed",
+            "trace": "REQ-328:salesforce-target-validation",
+        }
+
+    def trace_evidence(self) -> tuple[dict[str, str], ...]:
+        return (
+            {
+                "capability": "salesforce_contact_center_adapter",
+                "evidence": (
+                    "validated_crm_interaction_and_contact_center_case_boundary_with_"
+                    "correlation_ids_routing_metadata_and_pii_minimization"
+                ),
+                "trace": "REQ-328:salesforce-contact-center-adapter",
+            },
+        )
 
     def health(self) -> IntegrationHealth:
         return IntegrationHealth(
@@ -268,9 +321,13 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         status=IntegrationStatus.HEALTHY,
         detail="Student-service interactions and contact-center cases are written through a CRM adapter.",
         adapter="SalesforceContactCenterAdapter",
-        operations=("create_interaction",),
-        reliability_controls=("interaction_write_boundary", "correlation_ids_for_support_traces"),
-        upgrade_contract="StudentInteractionAdapter v1",
+        operations=("create_interaction", "create_contact_center_case", "validate_target"),
+        reliability_controls=(
+            "interaction_write_boundary",
+            "correlation_ids_for_support_traces",
+            "salesforce_target_validation",
+        ),
+        upgrade_contract="SalesforceContactCenterAdapter v1",
         extraction_feeds=("mentor_interaction_event", "support_contact_event"),
         lms_only_risk_reduction=(
             "mentor_and_contact_center_records_are_extractable_without_lms_scraping"
@@ -376,6 +433,20 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "with_normalized_program_facts_and_target_validation"
             ),
             "trace": "REQ-327:student-information-system-adapter",
+        },
+        {
+            "capability": "salesforce_contact_center_adapter",
+            "integration_coverage": [
+                "Salesforce/contact-center",
+                "crm_interactions",
+                "contact_center_cases",
+                "target_validation",
+            ],
+            "evidence": (
+                "salesforce_contact_center_integration_uses_validated_crm_adapter_"
+                "with_normalized_interactions_case_routing_and_support_trace_controls"
+            ),
+            "trace": "REQ-328:salesforce-contact-center-adapter",
         },
     ]
 

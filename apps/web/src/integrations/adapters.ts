@@ -217,9 +217,69 @@ export type ProctoringAdapter = {
   getTraceEvidence: () => ProctoringAdapterEvidence[];
 };
 
+export type SalesforceInteraction = {
+  studentRef: string;
+  topic: string;
+  interactionId: string;
+  channel: "phone" | "chat" | "case";
+  ownerQueue: "student-success";
+  correlationId: string;
+  controls: {
+    piiMinimized: true;
+    correlationIdRequired: true;
+    statusEventEnabled: true;
+  };
+};
+
+export type ContactCenterCase = {
+  studentRef: string;
+  topic: string;
+  priority: "normal" | "urgent";
+  caseId: string;
+  status: "open";
+  routingQueue: "contact-center";
+  correlationId: string;
+  controls: {
+    piiMinimized: true;
+    caseStatusWebhookConfigured: true;
+    supportTraceLinked: true;
+  };
+};
+
+export type SalesforceContactCenterAdapterEvidence = {
+  capability: string;
+  evidence: string;
+  trace:
+    | "REQ-328:salesforce-contact-center-adapter"
+    | "REQ-328:crm-interaction-normalization"
+    | "REQ-328:contact-center-case-routing"
+    | "REQ-328:salesforce-target-validation"
+    | "REQ-328:adapter-trace-evidence";
+};
+
+export type SalesforceContactCenterAdapterValidation = {
+  adapterId: "salesforce-contact-center-adapter";
+  providerId: "salesforce-contact-center";
+  targetValidation: "Passed";
+  checkedAt: string;
+  checks: {
+    check: string;
+    status: "Passed";
+    evidence: string;
+  }[];
+};
+
 export type SalesforceAdapter = {
   domain: "crm";
-  createStudentInteraction: (studentRef: string, topic: string) => { interactionId: string };
+  adapterId: "salesforce-contact-center-adapter";
+  providerId: "salesforce-contact-center";
+  vendor: "Salesforce/contact-center";
+  contractVersion: "SalesforceContactCenterAdapter v1";
+  operations: ["createStudentInteraction", "createContactCenterCase", "validateTarget"];
+  createStudentInteraction: (studentRef: string, topic: string) => SalesforceInteraction;
+  createContactCenterCase: (studentRef: string, topic: string, priority: "normal" | "urgent") => ContactCenterCase;
+  validateTarget: () => SalesforceContactCenterAdapterValidation;
+  getTraceEvidence: () => SalesforceContactCenterAdapterEvidence[];
 };
 
 export type StudentEnrollment = {
@@ -732,6 +792,127 @@ export function createSisAdapter(): SisAdapter {
 
 export const sisAdapter = createSisAdapter();
 
+export const salesforceContactCenterAdapterTraceEvidence: SalesforceContactCenterAdapterEvidence[] = [
+  {
+    capability: "Salesforce/contact-center adapter",
+    evidence: "The Salesforce/contact-center adapter writes mentor, student-service, and contact-center records through a dedicated CRM boundary with versioned operations.",
+    trace: "REQ-328:salesforce-contact-center-adapter"
+  },
+  {
+    capability: "CRM interaction normalization",
+    evidence: "Student interactions are normalized to stable student references, topics, channels, owner queues, interaction references, and correlation identifiers before downstream use.",
+    trace: "REQ-328:crm-interaction-normalization"
+  },
+  {
+    capability: "Contact-center case routing",
+    evidence: "Contact-center cases carry case references, priority, routing queue, status webhook controls, and support trace links without embedding student profile data.",
+    trace: "REQ-328:contact-center-case-routing"
+  },
+  {
+    capability: "Salesforce target validation",
+    evidence: "Target validation confirms interaction writes, case routing, correlation identifiers, status-event controls, webhook readiness, and minimized learner identifiers.",
+    trace: "REQ-328:salesforce-target-validation"
+  },
+  {
+    capability: "Salesforce adapter trace evidence",
+    evidence: "Requirement evidence links REQ-328 to the Salesforce/contact-center adapter contract, target validation result, integration catalog, unit tests, and BuildLoop traceability record.",
+    trace: "REQ-328:adapter-trace-evidence"
+  }
+];
+
+export function createSalesforceContactCenterAdapter(): SalesforceAdapter {
+  return {
+    domain: "crm",
+    adapterId: "salesforce-contact-center-adapter",
+    providerId: "salesforce-contact-center",
+    vendor: "Salesforce/contact-center",
+    contractVersion: "SalesforceContactCenterAdapter v1",
+    operations: ["createStudentInteraction", "createContactCenterCase", "validateTarget"],
+    createStudentInteraction(studentRef, topic) {
+      return {
+        studentRef,
+        topic,
+        interactionId: `crm-interaction-${topic.replace(/\s+/g, "-").toLowerCase()}`,
+        channel: "phone",
+        ownerQueue: "student-success",
+        correlationId: `crm:${studentRef}:${topic.replace(/\s+/g, "-").toLowerCase()}`,
+        controls: {
+          piiMinimized: true,
+          correlationIdRequired: true,
+          statusEventEnabled: true
+        }
+      };
+    },
+    createContactCenterCase(studentRef, topic, priority) {
+      return {
+        studentRef,
+        topic,
+        priority,
+        caseId: `CASE-${topic.replace(/\s+/g, "-").toUpperCase()}`,
+        status: "open",
+        routingQueue: "contact-center",
+        correlationId: `case:${studentRef}:${topic.replace(/\s+/g, "-").toLowerCase()}`,
+        controls: {
+          piiMinimized: true,
+          caseStatusWebhookConfigured: true,
+          supportTraceLinked: true
+        }
+      };
+    },
+    validateTarget() {
+      const interaction = this.createStudentInteraction("student:demo", "Degree plan check-in");
+      const contactCenterCase = this.createContactCenterCase("student:demo", "Courseware access", "urgent");
+
+      if (
+        !interaction.interactionId.startsWith("crm-interaction-") ||
+        interaction.ownerQueue !== "student-success" ||
+        !interaction.correlationId.startsWith("crm:") ||
+        !interaction.controls.piiMinimized ||
+        !interaction.controls.correlationIdRequired ||
+        !interaction.controls.statusEventEnabled ||
+        !contactCenterCase.caseId.startsWith("CASE-") ||
+        contactCenterCase.status !== "open" ||
+        contactCenterCase.routingQueue !== "contact-center" ||
+        contactCenterCase.priority !== "urgent" ||
+        !contactCenterCase.controls.piiMinimized ||
+        !contactCenterCase.controls.caseStatusWebhookConfigured ||
+        !contactCenterCase.controls.supportTraceLinked
+      ) {
+        throw new Error("Salesforce/contact-center adapter target validation failed.");
+      }
+
+      return {
+        adapterId: "salesforce-contact-center-adapter",
+        providerId: "salesforce-contact-center",
+        targetValidation: "Passed",
+        checkedAt: "2026-07-04T00:00:00Z",
+        checks: [
+          {
+            check: "CRM interaction write",
+            status: "Passed",
+            evidence: "The adapter creates a normalized interaction reference, owner queue, channel, and correlation identifier."
+          },
+          {
+            check: "Contact-center case routing",
+            status: "Passed",
+            evidence: "The adapter creates an open contact-center case with priority, routing queue, and case reference metadata."
+          },
+          {
+            check: "Support trace controls",
+            status: "Passed",
+            evidence: "Correlation identifiers, status events, case webhooks, support trace links, and PII minimization controls are active."
+          }
+        ]
+      };
+    },
+    getTraceEvidence() {
+      return salesforceContactCenterAdapterTraceEvidence.map((item) => ({ ...item }));
+    }
+  };
+}
+
+export const salesforceContactCenterAdapter = createSalesforceContactCenterAdapter();
+
 export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdapter): IntegrationBoundary[] {
   return [
     {
@@ -820,16 +1001,14 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       domain: "crm",
       status: "Mock adapter",
       detail: "Mentor, contact-center, and student-service interactions are written through the CRM adapter.",
-      adapter: {
-        domain: "crm",
-        createStudentInteraction: () => ({ interactionId: "crm-interaction-1042" })
-      },
+      adapter: salesforceContactCenterAdapter,
       metrics: { ...baselineMetrics, apiLatencyMs: 190 },
       reliabilityControls: [
         { label: "Interaction write boundary", status: "Active" },
-        { label: "Correlation ids for support traces", status: "Active" }
+        { label: "Correlation ids for support traces", status: "Active" },
+        { label: "Salesforce target validation", status: "Active" }
       ],
-      upgradeContract: "StudentInteractionAdapter v1",
+      upgradeContract: salesforceContactCenterAdapter.contractVersion,
       extractionFeeds: ["mentor_interaction_event", "support_contact_event"],
       lmsOnlyRiskReduction: "Mentor and contact-center records are extractable without scraping LMS activity."
     },

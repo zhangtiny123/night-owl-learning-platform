@@ -969,6 +969,25 @@
       ]
     },
     {
+      "id": "REQ-328",
+      "category": "integration",
+      "priority": "P1",
+      "statement": "Salesforce/contact-center adapter",
+      "coverage": [
+        "apps/web/src/integrations/adapters.ts#SalesforceAdapter",
+        "apps/web/src/integrations/adapters.ts#salesforceContactCenterAdapter",
+        "apps/web/src/integrations/adapters.ts#salesforceContactCenterAdapterTraceEvidence",
+        "apps/web/src/integrations/adapters.ts#createMockIntegrationBoundaries",
+        "apps/web/src/data/mockPlatform.ts#integrationRequirementTraceEvidence",
+        "apps/web/src/App.test.tsx#implements the Salesforce contact-center adapter for REQ-328",
+        "services/api/api/integrations.py#SalesforceContactCenterAdapter",
+        "services/api/api/integrations.py#INTEGRATION_BOUNDARIES.salesforce-contact-center",
+        "services/api/api/tests.py#AdminIntegrationTests.test_admin_can_inspect_required_integration_boundaries",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-328"
+      ]
+    },
+    {
       "id": "REQ-322",
       "category": "policy",
       "priority": "P1",

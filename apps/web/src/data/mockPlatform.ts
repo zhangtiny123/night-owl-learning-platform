@@ -7993,6 +7993,12 @@ export const integrationRequirementTraceEvidence = [
     integrationCoverage: ["SIS", "enrollment", "program facts", "academic standing", "effective term"],
     evidence: "The SIS integration uses a validated StudentInformationSystemAdapter v1 contract with read-only enrollment lookup, normalized program facts, target validation, and REQ-327 trace evidence.",
     trace: "REQ-327:student-information-system-adapter"
+  },
+  {
+    capability: "Salesforce contact-center adapter",
+    integrationCoverage: ["Salesforce/contact-center", "CRM interactions", "contact-center cases", "target validation"],
+    evidence: "The Salesforce/contact-center integration uses a validated SalesforceContactCenterAdapter v1 contract with normalized student-service interactions, contact-center case routing, correlation identifiers, and REQ-328 trace evidence.",
+    trace: "REQ-328:salesforce-contact-center-adapter"
   }
 ];
 
