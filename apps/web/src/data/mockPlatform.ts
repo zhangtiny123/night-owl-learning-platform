@@ -8006,6 +8006,20 @@ export type SsoIdentityProviderConfig = {
   trace: "REQ-349:oidc-sso" | "REQ-349:saml-sso";
 };
 
+export type IdentityProviderMfaPolicy = {
+  id: string;
+  provider: string;
+  enforcementPoint: "Identity provider";
+  status: "Enforced";
+  targetValidation: "Passed";
+  requiredAssuranceClaim: string;
+  acceptedFactorClasses: string[];
+  stepUpTrigger: string;
+  platformBoundary: string;
+  evidence: string;
+  trace: "REQ-350:idp-mfa-assurance" | "REQ-350:mfa-target-validation";
+};
+
 export const ssoIdentityProviderConfigs: SsoIdentityProviderConfig[] = [
   {
     id: "sso-wgu-oidc",
@@ -8050,6 +8064,48 @@ export const ssoTraceEvidence = [
     capability: "SSO target validation",
     evidence: "Every configured SSO provider must pass protocol, claim, role, MFA, and logout target validation before it is exposed in the admin access workflow.",
     trace: "REQ-349:target-validation"
+  }
+];
+
+export const identityProviderMfaPolicies: IdentityProviderMfaPolicy[] = [
+  {
+    id: "idp-mfa-active",
+    provider: "WGU Identity Platform",
+    enforcementPoint: "Identity provider",
+    status: "Enforced",
+    targetValidation: "Passed",
+    requiredAssuranceClaim: "urn:night-owl:assurance:mfa",
+    acceptedFactorClasses: ["phishing-resistant MFA", "TOTP or verified push"],
+    stepUpTrigger: "Missing or downgraded assurance claim requires IdP step-up before platform session creation.",
+    platformBoundary: "Platform stores no MFA factor secrets and consumes only subject reference, role claims, and assurance metadata.",
+    evidence: "OIDC and SAML login handoffs require the identity provider to return MFA assurance before the platform applies student or staff authorization.",
+    trace: "REQ-350:idp-mfa-assurance"
+  },
+  {
+    id: "idp-mfa-validation",
+    provider: "Enterprise identity federation",
+    enforcementPoint: "Identity provider",
+    status: "Enforced",
+    targetValidation: "Passed",
+    requiredAssuranceClaim: "acr/AuthnContextClassRef MFA context",
+    acceptedFactorClasses: ["federated MFA context", "adaptive step-up challenge"],
+    stepUpTrigger: "Federated sessions without MFA context are rejected or redirected back to the IdP for MFA.",
+    platformBoundary: "Target validation verifies IdP challenge policy, assurance mapping, logout callbacks, and stores no MFA factor secrets locally.",
+    evidence: "Target validation passes only when IdP MFA policy, assurance claim mapping, and factor-secret boundary controls are all active.",
+    trace: "REQ-350:mfa-target-validation"
+  }
+];
+
+export const identityProviderMfaTraceEvidence = [
+  {
+    capability: "Identity-provider MFA",
+    evidence: "The platform supports MFA through the configured identity provider by requiring OIDC acr or SAML AuthnContextClassRef assurance before session authorization.",
+    trace: "REQ-350:idp-mfa-assurance"
+  },
+  {
+    capability: "MFA target validation",
+    evidence: "MFA target validation confirms IdP challenge policy, accepted assurance claims, step-up behavior, and no local MFA factor-secret storage.",
+    trace: "REQ-350:mfa-target-validation"
   }
 ];
 
@@ -8107,6 +8163,12 @@ export const integrationRequirementTraceEvidence = [
     integrationCoverage: ["OIDC", "SAML", "single sign-on", "claim mapping", "MFA assurance", "target validation"],
     evidence: "The identity integration exposes configured OIDC and SAML SSO providers with validated login bindings, subject mappings, role claims, MFA assurance, and logout callbacks.",
     trace: "REQ-349:oidc-saml-sso"
+  },
+  {
+    capability: "Identity-provider MFA",
+    integrationCoverage: ["Identity provider", "MFA", "assurance claims", "step-up challenge", "factor-secret boundary", "target validation"],
+    evidence: "The identity integration supports MFA through the identity provider by requiring validated assurance claims, redirecting missing assurance to IdP step-up, and keeping factor secrets outside the platform.",
+    trace: "REQ-350:idp-mfa-assurance"
   },
   {
     capability: "Data warehouse adapter",

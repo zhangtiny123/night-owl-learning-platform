@@ -257,6 +257,8 @@ import {
   studentSupportShortcutTraceEvidence,
   studentVisibleMentorNoteTraceEvidence,
   studentJourneyObservability,
+  identityProviderMfaPolicies,
+  identityProviderMfaTraceEvidence,
   ssoIdentityProviderConfigs,
   ssoTraceEvidence,
   supportCases,
@@ -2495,7 +2497,9 @@ describe("App", () => {
       "REQ-330:identity-provider-adapter",
       "REQ-330:identity-claim-normalization",
       "REQ-330:identity-target-validation",
-      "REQ-330:adapter-trace-evidence"
+      "REQ-330:adapter-trace-evidence",
+      "REQ-350:idp-mfa-assurance",
+      "REQ-350:mfa-target-validation"
     ]);
     expect(identityProviderAdapter.getTraceEvidence()).toEqual(identityProviderAdapterTraceEvidence);
     expect(identityProviderAdapter).toEqual(
@@ -2507,7 +2511,7 @@ describe("App", () => {
         contractVersion: "IdentityProviderAdapter v1"
       })
     );
-    expect(identityProviderAdapter.operations).toEqual(["resolveUser", "validateTarget"]);
+    expect(identityProviderAdapter.operations).toEqual(["resolveUser", "validateMfaAssurance", "validateTarget"]);
 
     const user = identityProviderAdapter.resolveUser("student:demo");
     expect(user).toEqual({
@@ -2517,18 +2521,45 @@ describe("App", () => {
       roles: ["student"],
       groups: ["learners"],
       assuranceLevel: "mfa",
+      mfa: {
+        enforcedBy: "identity_provider",
+        requiredAcr: "urn:night-owl:assurance:mfa",
+        satisfiedAcr: "urn:night-owl:assurance:mfa",
+        factors: ["phishing_resistant", "totp_or_push"],
+        stepUpRequired: false,
+        trace: "REQ-350:idp-mfa-assurance"
+      },
       controls: {
         subjectRefOnly: true,
         roleClaimsNormalized: true,
         mfaRequired: true,
+        mfaEnforcedByIdentityProvider: true,
         piiMinimized: true
       }
+    });
+
+    expect(identityProviderAdapter.validateMfaAssurance("student:demo")).toEqual({
+      subjectRef: "student:demo",
+      providerId: "enterprise-identity",
+      enforcedBy: "identity_provider",
+      status: "Satisfied",
+      requiredAcr: "urn:night-owl:assurance:mfa",
+      satisfiedAcr: "urn:night-owl:assurance:mfa",
+      acceptedFactors: ["phishing_resistant", "totp_or_push"],
+      stepUpRequired: false,
+      controls: {
+        localFactorSecretsStored: false,
+        idpChallengeRequired: true,
+        assuranceClaimValidated: true,
+        piiMinimized: true
+      },
+      trace: "REQ-350:idp-mfa-assurance"
     });
 
     const validation = identityProviderAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
     expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
-    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction"]));
+    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction", "Identity-provider MFA assurance"]));
 
     const identityIntegration = integrationHealth.find((integration) => integration.id === "identity-provider");
     expect(identityIntegration).toEqual(
@@ -4918,6 +4949,37 @@ describe("App", () => {
     expect(sso.getAllByText("REQ-349:oidc-sso").length).toBeGreaterThanOrEqual(1);
     expect(sso.getAllByText("REQ-349:saml-sso").length).toBeGreaterThanOrEqual(1);
     expect(sso.getByText("REQ-349:target-validation")).toBeInTheDocument();
+  });
+
+  it("supports MFA through the identity provider for REQ-350", async () => {
+    expect(identityProviderMfaPolicies.map((policy) => policy.trace)).toEqual([
+      "REQ-350:idp-mfa-assurance",
+      "REQ-350:mfa-target-validation"
+    ]);
+    expect(identityProviderMfaPolicies.every((policy) =>
+      policy.enforcementPoint === "Identity provider" &&
+      policy.status === "Enforced" &&
+      policy.targetValidation === "Passed" &&
+      policy.acceptedFactorClasses.length > 0 &&
+      policy.platformBoundary.includes("stores no MFA factor secrets")
+    )).toBe(true);
+    expect(identityProviderMfaTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-350:idp-mfa-assurance",
+      "REQ-350:mfa-target-validation"
+    ]);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+
+    const mfa = within(await screen.findByRole("region", { name: /REQ-350 identity provider MFA/i }));
+    expect(mfa.getByRole("heading", { name: /identity provider MFA/i })).toBeInTheDocument();
+    expect(mfa.getAllByText("Target validation passed").length).toBeGreaterThanOrEqual(1);
+    expect(mfa.getByRole("article", { name: /WGU Identity Platform MFA policy/i })).toHaveTextContent("urn:night-owl:assurance:mfa");
+    expect(mfa.getByText("phishing-resistant MFA, TOTP or verified push")).toBeInTheDocument();
+    expect(mfa.getByText(/Missing or downgraded assurance claim requires IdP step-up/i)).toBeInTheDocument();
+    expect(mfa.getByText(/Platform stores no MFA factor secrets/i)).toBeInTheDocument();
+    expect(mfa.getAllByText("REQ-350:idp-mfa-assurance").length).toBeGreaterThanOrEqual(1);
+    expect(mfa.getAllByText("REQ-350:mfa-target-validation").length).toBeGreaterThanOrEqual(1);
   });
 
   it("allows admins to view audit logs for REQ-208", async () => {
@@ -7719,11 +7781,12 @@ describe("App", () => {
       "REQ-329:email-provider-adapter",
       "REQ-330:identity-provider-adapter",
       "REQ-349:oidc-saml-sso",
+      "REQ-350:idp-mfa-assurance",
       "REQ-331:data-warehouse-adapter"
     ]);
     expect(integrationRequirementTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(integrationRequirementTraceEvidence.flatMap((item) => item.integrationCoverage)).toEqual(
-      expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "Email provider", "Identity provider", "OIDC", "SAML", "Data warehouse", "support", "safe failure references"])
+      expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "Email provider", "Identity provider", "OIDC", "SAML", "MFA", "Data warehouse", "support", "safe failure references"])
     );
     expect(integrationHealth.map((integration) => integration.upgradeContract)).toEqual(
       expect.arrayContaining([
@@ -7750,6 +7813,7 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-329:email-provider-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-330:identity-provider-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-349:oidc-saml-sso/)).toBeInTheDocument();
+    expect(integrations.getByText(/REQ-350:idp-mfa-assurance/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-331:data-warehouse-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/vendor-neutral integration catalog/i)).toBeInTheDocument();
   });

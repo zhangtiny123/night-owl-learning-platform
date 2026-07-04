@@ -463,12 +463,39 @@ export type IdentityProviderUser = {
   roles: ("student" | "mentor" | "instructor" | "admin")[];
   groups: string[];
   assuranceLevel: "mfa";
+  mfa: {
+    enforcedBy: "identity_provider";
+    requiredAcr: "urn:night-owl:assurance:mfa";
+    satisfiedAcr: "urn:night-owl:assurance:mfa";
+    factors: ("phishing_resistant" | "totp_or_push")[];
+    stepUpRequired: false;
+    trace: "REQ-350:idp-mfa-assurance";
+  };
   controls: {
     subjectRefOnly: true;
     roleClaimsNormalized: true;
     mfaRequired: true;
+    mfaEnforcedByIdentityProvider: true;
     piiMinimized: true;
   };
+};
+
+export type IdentityProviderMfaAssurance = {
+  subjectRef: string;
+  providerId: "enterprise-identity";
+  enforcedBy: "identity_provider";
+  status: "Satisfied";
+  requiredAcr: "urn:night-owl:assurance:mfa";
+  satisfiedAcr: "urn:night-owl:assurance:mfa";
+  acceptedFactors: ("phishing_resistant" | "totp_or_push")[];
+  stepUpRequired: false;
+  controls: {
+    localFactorSecretsStored: false;
+    idpChallengeRequired: true;
+    assuranceClaimValidated: true;
+    piiMinimized: true;
+  };
+  trace: "REQ-350:idp-mfa-assurance";
 };
 
 export type IdentityProviderAdapterEvidence = {
@@ -478,7 +505,9 @@ export type IdentityProviderAdapterEvidence = {
     | "REQ-330:identity-provider-adapter"
     | "REQ-330:identity-claim-normalization"
     | "REQ-330:identity-target-validation"
-    | "REQ-330:adapter-trace-evidence";
+    | "REQ-330:adapter-trace-evidence"
+    | "REQ-350:idp-mfa-assurance"
+    | "REQ-350:mfa-target-validation";
 };
 
 export type IdentityProviderAdapterValidation = {
@@ -499,8 +528,9 @@ export type IdentityProviderAdapter = AdapterResilienceBehavior & AdapterHealthE
   providerId: "enterprise-identity";
   vendor: "Identity provider";
   contractVersion: "IdentityProviderAdapter v1";
-  operations: ["resolveUser", "validateTarget"];
+  operations: ["resolveUser", "validateMfaAssurance", "validateTarget"];
   resolveUser: (subjectRef: string) => IdentityProviderUser;
+  validateMfaAssurance: (subjectRef: string) => IdentityProviderMfaAssurance;
   validateTarget: () => IdentityProviderAdapterValidation;
   getTraceEvidence: () => IdentityProviderAdapterEvidence[];
 };
@@ -1522,6 +1552,16 @@ export const identityProviderAdapterTraceEvidence: IdentityProviderAdapterEviden
     capability: "Identity adapter trace evidence",
     evidence: "Requirement evidence links REQ-330 to the identity provider adapter contract, target validation result, integration catalog, unit tests, and BuildLoop traceability record.",
     trace: "REQ-330:adapter-trace-evidence"
+  },
+  {
+    capability: "Identity-provider MFA assurance",
+    evidence: "The identity provider adapter treats MFA as an IdP-enforced assurance claim, validates the required ACR value, and exposes only assurance metadata to platform authorization workflows.",
+    trace: "REQ-350:idp-mfa-assurance"
+  },
+  {
+    capability: "MFA target validation",
+    evidence: "Target validation confirms the identity provider enforces MFA challenge policy, returns accepted assurance claims, and keeps factor secrets outside the platform boundary.",
+    trace: "REQ-350:mfa-target-validation"
   }
 ];
 
@@ -1539,7 +1579,7 @@ export function createIdentityProviderAdapter(): IdentityProviderAdapter {
     providerId: "enterprise-identity",
     vendor: "Identity provider",
     contractVersion: "IdentityProviderAdapter v1",
-    operations: ["resolveUser", "validateTarget"],
+    operations: ["resolveUser", "validateMfaAssurance", "validateTarget"],
     resolveUser(subjectRef) {
       return {
         subjectRef,
@@ -1548,16 +1588,59 @@ export function createIdentityProviderAdapter(): IdentityProviderAdapter {
         roles: ["student"],
         groups: ["learners"],
         assuranceLevel: "mfa",
+        mfa: {
+          enforcedBy: "identity_provider",
+          requiredAcr: "urn:night-owl:assurance:mfa",
+          satisfiedAcr: "urn:night-owl:assurance:mfa",
+          factors: ["phishing_resistant", "totp_or_push"],
+          stepUpRequired: false,
+          trace: "REQ-350:idp-mfa-assurance"
+        },
         controls: {
           subjectRefOnly: true,
           roleClaimsNormalized: true,
           mfaRequired: true,
+          mfaEnforcedByIdentityProvider: true,
           piiMinimized: true
         }
       };
     },
+    validateMfaAssurance(subjectRef) {
+      const user = this.resolveUser(subjectRef);
+
+      if (
+        user.assuranceLevel !== "mfa" ||
+        user.mfa.enforcedBy !== "identity_provider" ||
+        user.mfa.requiredAcr !== user.mfa.satisfiedAcr ||
+        user.mfa.factors.length === 0 ||
+        user.mfa.stepUpRequired ||
+        !user.controls.mfaRequired ||
+        !user.controls.mfaEnforcedByIdentityProvider
+      ) {
+        throw new Error("Identity provider MFA assurance validation failed.");
+      }
+
+      return {
+        subjectRef,
+        providerId: "enterprise-identity",
+        enforcedBy: "identity_provider",
+        status: "Satisfied",
+        requiredAcr: "urn:night-owl:assurance:mfa",
+        satisfiedAcr: "urn:night-owl:assurance:mfa",
+        acceptedFactors: [...user.mfa.factors],
+        stepUpRequired: false,
+        controls: {
+          localFactorSecretsStored: false,
+          idpChallengeRequired: true,
+          assuranceClaimValidated: true,
+          piiMinimized: true
+        },
+        trace: "REQ-350:idp-mfa-assurance"
+      };
+    },
     validateTarget() {
       const user = this.resolveUser("student:demo");
+      const mfaAssurance = this.validateMfaAssurance("student:demo");
 
       if (
         user.subjectRef !== "student:demo" ||
@@ -1566,9 +1649,16 @@ export function createIdentityProviderAdapter(): IdentityProviderAdapter {
         !user.roles.includes("student") ||
         user.groups.length === 0 ||
         user.assuranceLevel !== "mfa" ||
+        mfaAssurance.status !== "Satisfied" ||
+        mfaAssurance.enforcedBy !== "identity_provider" ||
+        mfaAssurance.requiredAcr !== mfaAssurance.satisfiedAcr ||
+        mfaAssurance.controls.localFactorSecretsStored ||
+        !mfaAssurance.controls.idpChallengeRequired ||
+        !mfaAssurance.controls.assuranceClaimValidated ||
         !user.controls.subjectRefOnly ||
         !user.controls.roleClaimsNormalized ||
         !user.controls.mfaRequired ||
+        !user.controls.mfaEnforcedByIdentityProvider ||
         !user.controls.piiMinimized ||
         !hasRequiredAdapterHealthEventEmitter(this) ||
         !hasRequiredAdapterLogRedactionBehavior(this) ||
@@ -1597,6 +1687,11 @@ export function createIdentityProviderAdapter(): IdentityProviderAdapter {
             check: "Identity safety controls",
             status: "Passed",
             evidence: "Subject-reference-only addressing, MFA assurance, tenant binding, and PII minimization controls are active."
+          },
+          {
+            check: "Identity-provider MFA assurance",
+            status: "Passed",
+            evidence: "The adapter validates the IdP MFA ACR claim, accepted factor classes, and step-up result without storing local MFA factor secrets."
           },
           {
             check: "Adapter resilience behavior",

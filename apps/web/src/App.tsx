@@ -337,6 +337,8 @@ import {
   studentSupportShortcutTraceEvidence,
   studentVisibleMentorNoteTraceEvidence,
   studentJourneyObservability,
+  identityProviderMfaPolicies,
+  identityProviderMfaTraceEvidence,
   studentSupportTeams,
   ssoIdentityProviderConfigs,
   ssoTraceEvidence,
@@ -10636,6 +10638,63 @@ function AdminWorkspace({
             </div>
           ))}
         </div>
+        <section className="mt-4 rounded-md border border-border p-4" aria-label="REQ-350 identity provider MFA">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-primary">MFA assurance</p>
+              <h3 className="text-lg font-bold">Identity provider MFA</h3>
+              <p className="text-sm text-muted-foreground">
+                MFA challenges remain in the identity provider, while the platform validates assurance claims before authorization.
+              </p>
+            </div>
+            <Badge tone="success">Target validation passed</Badge>
+          </div>
+          <div className="mt-4 grid gap-3 lg:grid-cols-2">
+            {identityProviderMfaPolicies.map((policy) => (
+              <article className="rounded-md border border-border p-3 text-sm" key={policy.id} aria-label={`${policy.provider} MFA policy`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">{policy.provider}</p>
+                    <p className="text-muted-foreground">{policy.enforcementPoint} enforced</p>
+                  </div>
+                  <Badge tone="success">{policy.status}</Badge>
+                </div>
+                <dl className="mt-3 grid gap-2">
+                  <div>
+                    <dt className="font-semibold">Assurance claim</dt>
+                    <dd className="text-muted-foreground">{policy.requiredAssuranceClaim}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Accepted factors</dt>
+                    <dd className="text-muted-foreground">{policy.acceptedFactorClasses.join(", ")}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Step-up behavior</dt>
+                    <dd className="text-muted-foreground">{policy.stepUpTrigger}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Platform boundary</dt>
+                    <dd className="text-muted-foreground">{policy.platformBoundary}</dd>
+                  </div>
+                </dl>
+                <p className="mt-3 text-muted-foreground">{policy.evidence}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Badge tone="success">Target validation {policy.targetValidation.toLowerCase()}</Badge>
+                  <Badge tone="info">{policy.trace}</Badge>
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-350 MFA trace evidence">
+            {identityProviderMfaTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+                <Badge className="mt-2" tone="info">{item.trace}</Badge>
+              </div>
+            ))}
+          </div>
+        </section>
       </Panel>
       <Panel>
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
