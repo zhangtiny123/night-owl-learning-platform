@@ -589,6 +589,41 @@ export type AssessmentRetakeRequestValidationResult = {
   trace: "REQ-272:retake-request";
 };
 
+export type AssessmentAppealRequest = {
+  id: string;
+  submissionId: string;
+  assessmentId: string;
+  course: string;
+  assessment: string;
+  resultState: Extract<AssessmentResultState, "Revision Needed" | "Not Passed">;
+  submittedAt: string;
+  appealWindowClosesAt: string;
+  policyWindowOpen: boolean;
+  issueSummary: string;
+  requiredEvidence: string[];
+  attachedEvidence: string[];
+  missingEvidence: string[];
+  policyBasis: string;
+  studentAction: "Request appeal";
+  trace: "REQ-273:appeal-request";
+};
+
+export type AssessmentAppealRequestValidationResult = {
+  id: string;
+  requestId: string;
+  submissionId: string;
+  assessmentId: string;
+  course: string;
+  action: "assessment.appeal_requested";
+  actor: "student:Avery";
+  targetValidation: "Passed" | "Blocked";
+  status: "Requested" | "Blocked";
+  confirmation: string;
+  auditEvent: string | null;
+  validationErrors: string[];
+  trace: "REQ-273:appeal-request";
+};
+
 export type AssessmentPolicyRuleDecision = {
   id: string;
   course: string;
@@ -4371,6 +4406,87 @@ export function requestAssessmentRetake(requestId: string): AssessmentRetakeRequ
     auditEvent: targetValidation === "Passed" ? "assessment.retake_requested" : null,
     validationErrors,
     trace: "REQ-272:retake-request"
+  };
+}
+
+export const assessmentAppealRequests: AssessmentAppealRequest[] = [
+  {
+    id: "appeal-request-cloud-pa",
+    submissionId: "SUB-1042",
+    assessmentId: "pa-cloud",
+    course: "Cloud Architecture",
+    assessment: "Performance assessment rubric decision",
+    resultState: "Revision Needed",
+    submittedAt: "2026-07-02",
+    appealWindowClosesAt: "2026-07-12",
+    policyWindowOpen: true,
+    issueSummary: "Appeal cites the tradeoff criterion and attached architecture evidence for independent rubric review.",
+    requiredEvidence: ["Official evaluator feedback", "Appeal rationale", "Disputed rubric criterion"],
+    attachedEvidence: ["Official evaluator feedback", "Appeal rationale", "Disputed rubric criterion"],
+    missingEvidence: [],
+    policyBasis: "Appeal policy allows a request while the active appeal window is open and the disputed rubric evidence is attached.",
+    studentAction: "Request appeal",
+    trace: "REQ-273:appeal-request"
+  },
+  {
+    id: "appeal-request-security-pa",
+    submissionId: "SUB-2088",
+    assessmentId: "pa-security",
+    course: "Managing Cloud Security",
+    assessment: "Performance assessment prerequisite decision",
+    resultState: "Revision Needed",
+    submittedAt: "2026-06-20",
+    appealWindowClosesAt: "2026-06-30",
+    policyWindowOpen: false,
+    issueSummary: "Appeal request started after the policy window and without a disputed rubric criterion.",
+    requiredEvidence: ["Official evaluator feedback", "Appeal rationale", "Disputed rubric criterion"],
+    attachedEvidence: ["Official evaluator feedback"],
+    missingEvidence: ["Appeal rationale", "Disputed rubric criterion"],
+    policyBasis: "Appeal policy blocks the request after the appeal window closes or when required appeal evidence is incomplete.",
+    studentAction: "Request appeal",
+    trace: "REQ-273:appeal-request"
+  }
+];
+
+export const assessmentAppealRequestTraceEvidence = [
+  {
+    capability: "Appeal request",
+    evidence: "Assessment Center exposes a dedicated appeal request action for appealable result states with issue summary, source submission, policy window, and required evidence.",
+    trace: "REQ-273:appeal-request"
+  },
+  {
+    capability: "Appeal target validation",
+    evidence: "Appeal requests return target validation status, validation errors, confirmation text, and audit-event intent before routing to independent review.",
+    trace: "REQ-273:target-validation"
+  }
+];
+
+export function requestAssessmentAppeal(requestId: string): AssessmentAppealRequestValidationResult {
+  const request = assessmentAppealRequests.find((item) => item.id === requestId);
+  const validationErrors = [
+    request ? null : "Target appeal request was not found.",
+    request && !["Revision Needed", "Not Passed"].includes(request.resultState) ? "Only appealable assessment result states can request an appeal." : null,
+    request && !request.policyWindowOpen ? `Appeal window closed on ${request.appealWindowClosesAt}.` : null,
+    request && request.missingEvidence.length > 0 ? `Missing appeal evidence: ${request.missingEvidence.join(", ")}.` : null
+  ].filter((error): error is string => error !== null);
+  const targetValidation = validationErrors.length === 0 ? "Passed" : "Blocked";
+
+  return {
+    id: `assessment-appeal-request-${requestId}`,
+    requestId,
+    submissionId: request?.submissionId ?? "unknown-submission",
+    assessmentId: request?.assessmentId ?? "unknown-assessment",
+    course: request?.course ?? "Unknown assessment",
+    action: "assessment.appeal_requested",
+    actor: "student:Avery",
+    targetValidation,
+    status: targetValidation === "Passed" ? "Requested" : "Blocked",
+    confirmation: targetValidation === "Passed"
+      ? "Appeal request submitted for independent review routing."
+      : "Appeal request blocked before request state changed.",
+    auditEvent: targetValidation === "Passed" ? "assessment.appeal_requested" : null,
+    validationErrors,
+    trace: "REQ-273:appeal-request"
   };
 }
 

@@ -733,6 +733,19 @@
       ]
     },
     {
+      "id": "REQ-273",
+      "category": "policy",
+      "priority": "P1",
+      "statement": "Appeal request",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#assessmentAppealRequests",
+        "apps/web/src/data/mockPlatform.ts#requestAssessmentAppeal",
+        "apps/web/src/App.tsx#AssessmentAppealRequestCard",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

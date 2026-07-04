@@ -29,6 +29,8 @@ import {
   assessmentArtifactSubmissionTraceEvidence,
   assessmentAccessValidationDecisions,
   assessmentAccessValidationTraceEvidence,
+  assessmentAppealRequests,
+  assessmentAppealRequestTraceEvidence,
   assessmentAppealReviews,
   assessmentAppealReviewTraceEvidence,
   assessmentAccessibilitySupport,
@@ -73,6 +75,7 @@ import {
   getStudentNotificationDeliveries,
   restrictedAssessmentContentExclusion,
   restrictedAssessmentContentTraceEvidence,
+  requestAssessmentAppeal,
   sensitiveAssessmentNotificationFields,
   validateAssessmentAccess,
   blockedCourses,
@@ -4895,6 +4898,35 @@ describe("App", () => {
       "REQ-272:target-validation"
     ]);
     expect(assessmentRetakeRequestTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentAppealRequests.map((item) => [item.resultState, item.policyWindowOpen, item.missingEvidence.length])).toEqual([
+      ["Revision Needed", true, 0],
+      ["Revision Needed", false, 2]
+    ]);
+    expect(requestAssessmentAppeal("appeal-request-cloud-pa")).toEqual(
+      expect.objectContaining({
+        action: "assessment.appeal_requested",
+        auditEvent: "assessment.appeal_requested",
+        status: "Requested",
+        targetValidation: "Passed",
+        trace: "REQ-273:appeal-request"
+      })
+    );
+    expect(requestAssessmentAppeal("appeal-request-security-pa")).toEqual(
+      expect.objectContaining({
+        auditEvent: null,
+        status: "Blocked",
+        targetValidation: "Blocked",
+        validationErrors: expect.arrayContaining([
+          "Appeal window closed on 2026-06-30.",
+          "Missing appeal evidence: Appeal rationale, Disputed rubric criterion."
+        ])
+      })
+    );
+    expect(assessmentAppealRequestTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-273:appeal-request",
+      "REQ-273:target-validation"
+    ]);
+    expect(assessmentAppealRequestTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentPolicyRuleDecisions.map((item) => [item.requestType, item.decision])).toEqual([
       ["Retake", "Allowed"],
       ["Retake", "Blocked"],
@@ -5189,6 +5221,22 @@ describe("App", () => {
     expect(retakeRequest.getByText(/Missing retake evidence: Instructor remediation plan, Retake wait period elapsed, Mentor retake approval/i)).toBeInTheDocument();
     expect(center.getAllByText("REQ-272:retake-request").length).toBeGreaterThan(0);
     expect(center.getByText("REQ-272:target-validation")).toBeInTheDocument();
+    const appealRequest = within(center.getByRole("region", { name: /REQ-273 appeal request/i }));
+    expect(appealRequest.getByRole("heading", { name: /^appeal request$/i })).toBeInTheDocument();
+    expect(appealRequest.getByText(/appealable result state, active policy window, and required appeal evidence/i)).toBeInTheDocument();
+    expect(appealRequest.getByText(/appeal policy allows a request while the active appeal window is open/i)).toBeInTheDocument();
+    expect(appealRequest.getByText(/appeal policy blocks the request after the appeal window closes/i)).toBeInTheDocument();
+    fireEvent.click(appealRequest.getAllByRole("button", { name: /^request appeal$/i })[0]);
+    expect(appealRequest.getByText(/target validation passed/i)).toBeInTheDocument();
+    expect(appealRequest.getByText(/Appeal request submitted for independent review routing/i)).toBeInTheDocument();
+    expect(appealRequest.getByText(/assessment\.appeal_requested; audit event: assessment\.appeal_requested/i)).toBeInTheDocument();
+    expect(appealRequest.getByRole("button", { name: /appeal requested/i })).toBeDisabled();
+    fireEvent.click(appealRequest.getAllByRole("button", { name: /^request appeal$/i })[0]);
+    expect(appealRequest.getByText(/target validation blocked/i)).toBeInTheDocument();
+    expect(appealRequest.getByText(/Appeal window closed on 2026-06-30/i)).toBeInTheDocument();
+    expect(appealRequest.getByText(/Missing appeal evidence: Appeal rationale, Disputed rubric criterion/i)).toBeInTheDocument();
+    expect(center.getAllByText("REQ-273:appeal-request").length).toBeGreaterThan(0);
+    expect(center.getByText("REQ-273:target-validation")).toBeInTheDocument();
     const policyDecisions = within(center.getByRole("region", { name: /REQ-094 assessment policy rule decisions/i }));
     expect(policyDecisions.getByRole("heading", { name: /policy rule decisions/i })).toBeInTheDocument();
     expect(policyDecisions.getByText(/attempt 1 of 2 retakes allowed without approval/i)).toBeInTheDocument();
