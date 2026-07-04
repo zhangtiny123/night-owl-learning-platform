@@ -362,7 +362,7 @@ import {
   vendorToolUnavailableTraceEvidence,
   verifyCoursewarePlatformUpgrade
 } from "./data/learningContentGateway";
-import { canonicalEventRequiredFields, canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType } from "./events/canonicalEvents";
+import { appendCanonicalEvents, canonicalEventRequiredFields, canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType } from "./events/canonicalEvents";
 import { createNightOwlQueryClient } from "./queryClient";
 
 describe("App", () => {
@@ -7603,6 +7603,9 @@ describe("App", () => {
     expect(canonicalEvents.every((event) => event.correlation_id.length > 0)).toBe(true);
     expect(canonicalEvents.every((event) => event.previous_state && typeof event.previous_state === "object")).toBe(true);
     expect(canonicalEvents.every((event) => event.new_state && typeof event.new_state === "object")).toBe(true);
+    expect(canonicalEvents.every((event) => Object.isFrozen(event))).toBe(true);
+    expect(canonicalEvents.every((event) => Object.isFrozen(event.previous_state))).toBe(true);
+    expect(canonicalEvents.every((event) => Object.isFrozen(event.new_state))).toBe(true);
     expect(canonicalObservableDomains.every((domain) => canonicalEvents.some((event) => event.event_domain === domain))).toBe(true);
     expect(canonicalEvents.map((event) => event.event_domain)).toEqual([...auditEvents, ...platformEvents].map((event) => event.domain));
     expect(integrationHealth.map((integration) => integration.vendor)).toEqual([
@@ -7947,13 +7950,15 @@ describe("App", () => {
       "REQ-036:progress-actions",
       "REQ-036:learning-support-actions",
       "REQ-224:audit-event-required-fields",
-      "REQ-343:canonical-event-required-fields"
+      "REQ-343:canonical-event-required-fields",
+      "REQ-344:append-only-events"
     ]);
     expect(academicActionAuditEvidence.every((item) =>
       canonicalEventRequiredFields.every((field) => item.traceFields.includes(field))
     )).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-224:audit-event-required-fields")).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-343:canonical-event-required-fields")).toBe(true);
+    expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-344:append-only-events")).toBe(true);
 
     const academicEventTypes = new Set(academicActionAuditEvidence.flatMap((item) => item.eventTypes));
     const academicEvents = canonicalEvents.filter((event) => academicEventTypes.has(event.event_type));
@@ -7973,8 +7978,37 @@ describe("App", () => {
     expect(screen.getByText("Competency and degree-plan changes")).toBeInTheDocument();
     expect(screen.getByText("Learning and mentoring activity")).toBeInTheDocument();
     expect(screen.getByText("Canonical event required fields")).toBeInTheDocument();
+    expect(screen.getByText("Append-only canonical events")).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason - REQ-036:assessment-actions/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version - REQ-343:canonical-event-required-fields/i)).toBeInTheDocument();
+    expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, payload - REQ-344:append-only-events/i)).toBeInTheDocument();
+  });
+
+  it("appends canonical events without mutating existing records for REQ-344", () => {
+    const existingEvent = canonicalEvents[0];
+    const newEvent = createCanonicalEvent({
+      eventId: "00000000-0000-4000-8000-000000000344",
+      eventType: "course.opened",
+      actorId: "student:Avery",
+      subjectId: "course:append-only",
+      timestamp: "2026-07-04T12:00:00Z",
+      sourceService: "night-owl-web",
+      correlationId: "req-344-append-only",
+      previousState: { status: "not_started" },
+      newState: { status: "active" },
+      payload: { course_code: "D344" }
+    });
+
+    const appendedEvents = appendCanonicalEvents(canonicalEvents, [newEvent]);
+
+    expect(appendedEvents).toHaveLength(canonicalEvents.length + 1);
+    expect(appendedEvents).toContain(existingEvent);
+    expect(canonicalEvents).toHaveLength(27);
+    expect(canonicalEvents[0]).toBe(existingEvent);
+    expect(Object.isFrozen(newEvent)).toBe(true);
+    expect(Object.isFrozen(newEvent.previous_state)).toBe(true);
+    expect(Object.isFrozen(newEvent.new_state)).toBe(true);
+    expect(Object.isFrozen(newEvent.payload)).toBe(true);
   });
 
   it("traces student-impacting journey observability for REQ-037", async () => {

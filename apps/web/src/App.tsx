@@ -427,6 +427,7 @@ import {
   TabsTrigger
 } from "./components/ui";
 import {
+  appendCanonicalEvents,
   canonicalEventToAuditLog,
   createCanonicalEvent,
   type AuditLogEvent,
@@ -837,7 +838,7 @@ function AppWorkspace() {
       return {
         ...currentState,
         auditEvents: [canonicalEventToAuditLog(event), ...currentState.auditEvents],
-        canonicalEvents: [event, ...currentState.canonicalEvents]
+        canonicalEvents: appendCanonicalEvents(currentState.canonicalEvents, [event])
       };
     });
   }, [queryClient]);

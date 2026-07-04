@@ -8416,6 +8416,13 @@ export const academicActionAuditEvidence = [
     traceFields: canonicalEventRequiredFields,
     evidence: "REQ-343 canonical events require event ID, event type, actor ID, subject ID, timestamp, source service, correlation ID, and schema version on every event emitted by the shared factory and schema.",
     trace: "REQ-343:canonical-event-required-fields"
+  },
+  {
+    actionGroup: "Append-only canonical events",
+    eventTypes: ["course.opened", "assessment.submitted", "integration.request_failed"],
+    traceFields: [...canonicalEventRequiredFields, "previous_state", "new_state", "payload"],
+    evidence: "REQ-344 canonical event records are frozen when created, and runtime workflow event writes add new records through the shared append-only helper without updating or deleting existing events.",
+    trace: "REQ-344:append-only-events"
   }
 ];
 

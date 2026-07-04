@@ -32,8 +32,10 @@ import {
   type SelfEnrollmentPolicyViolation
 } from "./mockPlatform";
 import {
+  appendCanonicalEvents,
   canonicalEventToAuditLog,
   createCanonicalEvent,
+  freezeCanonicalEvent,
   type AuditLogEvent,
   type CanonicalEvent,
   type CanonicalEventType
@@ -349,7 +351,7 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
       newState: { ...change.newState }
     })),
     auditEvents: state.auditEvents.map((event) => ({ ...event })),
-    canonicalEvents: state.canonicalEvents.map((event) => ({ ...event })),
+    canonicalEvents: state.canonicalEvents.map(freezeCanonicalEvent),
     dataResyncRequests: state.dataResyncRequests.map((request) => ({
       ...request,
       correlationTrace: {
@@ -580,7 +582,7 @@ function recordAuditEvents(
   return {
     ...state,
     auditEvents: [...newCanonicalEvents.map(canonicalEventToAuditLog), ...state.auditEvents],
-    canonicalEvents: [...newCanonicalEvents, ...state.canonicalEvents],
+    canonicalEvents: appendCanonicalEvents(state.canonicalEvents, newCanonicalEvents),
     mentorActionAuditLog: [
       ...newCanonicalEvents.flatMap(createMentorActionAuditLogEntry),
       ...state.mentorActionAuditLog
@@ -865,7 +867,7 @@ export async function requestDataResync(input: DataResyncRequestInput) {
     ...serverState,
     adminChangeLog: [adminChange, ...serverState.adminChangeLog],
     auditEvents: [...events.map(canonicalEventToAuditLog).reverse(), ...serverState.auditEvents],
-    canonicalEvents: [[...events].reverse(), ...serverState.canonicalEvents].flat(),
+    canonicalEvents: appendCanonicalEvents(serverState.canonicalEvents, [...events].reverse()),
     dataResyncRequests: [request, ...serverState.dataResyncRequests]
   };
 
@@ -906,7 +908,7 @@ export async function recommendInstructorStudyPlanOrResource(input: InstructorRe
   serverState = {
     ...serverState,
     auditEvents: [canonicalEventToAuditLog(recommendationEvent), ...serverState.auditEvents],
-    canonicalEvents: [recommendationEvent, ...serverState.canonicalEvents],
+    canonicalEvents: appendCanonicalEvents(serverState.canonicalEvents, [recommendationEvent]),
     instructorRecommendations: [sentRecommendation, ...serverState.instructorRecommendations]
   };
 
@@ -1295,7 +1297,7 @@ export async function modifyMentorTermPlan(input: MentorTermPlanModificationInpu
   serverState = {
     ...serverState,
     auditEvents: [canonicalEventToAuditLog(termPlanEvent), ...serverState.auditEvents],
-    canonicalEvents: [termPlanEvent, ...serverState.canonicalEvents],
+    canonicalEvents: appendCanonicalEvents(serverState.canonicalEvents, [termPlanEvent]),
     degreePlanChanges: [degreePlanChange, ...serverState.degreePlanChanges],
     mentorTermPlan: serverState.mentorTermPlan.map((item) => item.course === input.course ? nextPlan : item)
   };

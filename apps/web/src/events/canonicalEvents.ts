@@ -101,7 +101,10 @@ export const canonicalEventTypeDomains: Record<CanonicalEventType, CanonicalEven
   "integration.request_failed": "integration"
 };
 
-export type CanonicalEvent = {
+export type CanonicalEventState = Readonly<Record<string, string | number | boolean | null>>;
+export type CanonicalEventPayload = Readonly<Record<string, string | number | boolean>>;
+
+export type CanonicalEvent = Readonly<{
   event_id: string;
   event_type: CanonicalEventType;
   event_domain: CanonicalEventDomain;
@@ -110,12 +113,12 @@ export type CanonicalEvent = {
   timestamp: string;
   source_service: string;
   correlation_id: string;
-  previous_state: Record<string, string | number | boolean | null>;
-  new_state: Record<string, string | number | boolean | null>;
+  previous_state: CanonicalEventState;
+  new_state: CanonicalEventState;
   reason?: string;
   schema_version: "1.0.0";
-  payload?: Record<string, string | number | boolean>;
-};
+  payload?: CanonicalEventPayload;
+}>;
 
 export const canonicalEventRequiredFields = [
   "event_id",
@@ -170,7 +173,7 @@ export function redactSensitiveLogValue(fieldName: string, value: string | numbe
     .replace(socialSecurityNumberPattern, REDACTED_LOG_VALUE);
 }
 
-export function redactSensitiveLogRecord(record: Record<string, string | number | boolean | null>) {
+export function redactSensitiveLogRecord(record: CanonicalEventState) {
   return Object.fromEntries(
     Object.entries(record).map(([key, value]) => [key, redactSensitiveLogValue(key, value)])
   );
@@ -178,6 +181,30 @@ export function redactSensitiveLogRecord(record: Record<string, string | number 
 
 function redactSensitiveLogText(value: string) {
   return redactSensitiveLogValue("text", value) as string;
+}
+
+function freezeCanonicalEventState(record: CanonicalEventState | undefined): CanonicalEventState {
+  return Object.freeze({ ...(record ?? {}) });
+}
+
+function freezeCanonicalEventPayload(payload: CanonicalEventPayload | undefined): CanonicalEventPayload | undefined {
+  return payload ? Object.freeze({ ...payload }) : undefined;
+}
+
+export function freezeCanonicalEvent(event: CanonicalEvent): CanonicalEvent {
+  return Object.freeze({
+    ...event,
+    previous_state: freezeCanonicalEventState(event.previous_state),
+    new_state: freezeCanonicalEventState(event.new_state),
+    ...(event.payload ? { payload: freezeCanonicalEventPayload(event.payload) } : {})
+  });
+}
+
+export function appendCanonicalEvents(
+  existingEvents: readonly CanonicalEvent[],
+  eventsToAppend: readonly CanonicalEvent[]
+): CanonicalEvent[] {
+  return [...eventsToAppend.map(freezeCanonicalEvent), ...existingEvents];
 }
 
 export function createCanonicalEvent(input: {
@@ -193,7 +220,7 @@ export function createCanonicalEvent(input: {
   eventId?: string;
   payload?: CanonicalEvent["payload"];
 }): CanonicalEvent {
-  return {
+  return freezeCanonicalEvent({
     event_id: input.eventId ?? globalThis.crypto?.randomUUID?.() ?? `00000000-0000-4000-8000-${Math.random().toString(16).slice(2, 14).padEnd(12, "0")}`,
     event_type: input.eventType,
     event_domain: canonicalEventTypeDomains[input.eventType],
@@ -202,12 +229,12 @@ export function createCanonicalEvent(input: {
     timestamp: input.timestamp,
     source_service: input.sourceService,
     correlation_id: input.correlationId,
-    previous_state: input.previousState ?? {},
-    new_state: input.newState ?? {},
+    previous_state: freezeCanonicalEventState(input.previousState),
+    new_state: freezeCanonicalEventState(input.newState),
     ...(input.reason ? { reason: input.reason } : {}),
     schema_version: "1.0.0",
-    ...(input.payload ? { payload: input.payload } : {})
-  };
+    ...(input.payload ? { payload: freezeCanonicalEventPayload(input.payload) } : {})
+  });
 }
 
 export function canonicalEventToAuditLog(event: CanonicalEvent): AuditLogEvent {
