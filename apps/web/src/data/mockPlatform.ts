@@ -159,6 +159,9 @@ export type StudentNotificationDelivery = {
   label: string;
   recipient: string;
   channel: "Student portal" | "Email" | "SMS";
+  requestedChannel: "Student portal" | "Email" | "SMS";
+  preferencePolicy: string;
+  preferenceApplied: string;
   deliveryStatus: "Sent" | "Failed" | "Pending";
   failureReason: string | null;
   subject: string;
@@ -171,6 +174,17 @@ export type StudentNotificationDelivery = {
   trace: "REQ-183:student-notification-delivery";
   securityTrace: "REQ-184:sensitive-assessment-notification-guard";
   statusTrace: "REQ-185:delivery-status-failure-reason";
+  preferenceTrace: "REQ-315:delivery-preferences";
+};
+
+export type StudentDeliveryPreference = {
+  kind: StudentNotificationKind;
+  label: string;
+  allowedChannels: StudentNotificationDelivery["channel"][];
+  preferredChannel: StudentNotificationDelivery["channel"];
+  fallbackChannel: StudentNotificationDelivery["channel"];
+  quietHours: string;
+  trace: "REQ-315:delivery-preferences";
 };
 
 export type ObjectiveAssessmentWorkflowStep = {
@@ -4301,7 +4315,23 @@ export const studentConfirmationNotificationTraceEvidence = [
   }
 ];
 
-const notificationCopyByKind: Record<StudentNotificationKind, Omit<StudentNotificationDelivery, "id" | "kind" | "recipient" | "sentAt" | "sourceService" | "deliveryStatus" | "failureReason">> = {
+const notificationCopyByKind: Record<
+  StudentNotificationKind,
+  Omit<
+    StudentNotificationDelivery,
+    | "id"
+    | "kind"
+    | "recipient"
+    | "sentAt"
+    | "sourceService"
+    | "deliveryStatus"
+    | "failureReason"
+    | "requestedChannel"
+    | "preferencePolicy"
+    | "preferenceApplied"
+    | "preferenceTrace"
+  >
+> = {
   assessment_confirmation: {
     label: "Assessment confirmation",
     channel: "Student portal",
@@ -4394,6 +4424,74 @@ const notificationDeliveryStatusByPayloadValue: Record<string, StudentNotificati
   sent: "Sent"
 };
 
+export const studentDeliveryPreferences: StudentDeliveryPreference[] = [
+  {
+    kind: "assessment_confirmation",
+    label: "Assessment confirmation",
+    allowedChannels: ["Student portal", "Email"],
+    preferredChannel: "Student portal",
+    fallbackChannel: "Student portal",
+    quietHours: "None",
+    trace: "REQ-315:delivery-preferences"
+  },
+  {
+    kind: "result_availability",
+    label: "Result availability",
+    allowedChannels: ["Student portal", "SMS"],
+    preferredChannel: "Student portal",
+    fallbackChannel: "Student portal",
+    quietHours: "None",
+    trace: "REQ-315:delivery-preferences"
+  },
+  {
+    kind: "evaluator_feedback",
+    label: "Evaluator feedback",
+    allowedChannels: ["Student portal"],
+    preferredChannel: "Student portal",
+    fallbackChannel: "Student portal",
+    quietHours: "None",
+    trace: "REQ-315:delivery-preferences"
+  },
+  {
+    kind: "mentor_message",
+    label: "Mentor message",
+    allowedChannels: ["Email", "Student portal"],
+    preferredChannel: "Email",
+    fallbackChannel: "Student portal",
+    quietHours: "10:00 PM-7:00 AM ET",
+    trace: "REQ-315:delivery-preferences"
+  },
+  {
+    kind: "support_case_update",
+    label: "Support-case update",
+    allowedChannels: ["Student portal", "Email"],
+    preferredChannel: "Student portal",
+    fallbackChannel: "Student portal",
+    quietHours: "None",
+    trace: "REQ-315:delivery-preferences"
+  },
+  {
+    kind: "approaching_deadline",
+    label: "Approaching deadline",
+    allowedChannels: ["Student portal", "Email"],
+    preferredChannel: "Email",
+    fallbackChannel: "Student portal",
+    quietHours: "10:00 PM-7:00 AM ET",
+    trace: "REQ-315:delivery-preferences"
+  },
+  {
+    kind: "blocker_alert",
+    label: "Blocker alert",
+    allowedChannels: ["Student portal", "Email", "SMS"],
+    preferredChannel: "Student portal",
+    fallbackChannel: "Student portal",
+    quietHours: "Critical alerts may bypass quiet hours",
+    trace: "REQ-315:delivery-preferences"
+  }
+];
+
+const studentDeliveryPreferenceByKind = new Map(studentDeliveryPreferences.map((preference) => [preference.kind, preference]));
+
 export const insecureAssessmentNotificationChannels = ["Email", "SMS"] as const;
 
 export const sensitiveAssessmentNotificationFields = [
@@ -4439,6 +4537,35 @@ function notificationChannelForEvent(
   }
 
   return notificationChannelByPayloadValue[channel] ?? fallbackChannel;
+}
+
+function resolveNotificationDeliveryPreference(
+  kind: StudentNotificationKind,
+  requestedChannel: StudentNotificationDelivery["channel"]
+): Pick<StudentNotificationDelivery, "channel" | "preferencePolicy" | "preferenceApplied"> {
+  const preference = studentDeliveryPreferenceByKind.get(kind);
+
+  if (!preference) {
+    return {
+      channel: requestedChannel,
+      preferencePolicy: "No learner delivery preference is configured for this notification type.",
+      preferenceApplied: `Delivered through requested ${requestedChannel} channel.`
+    };
+  }
+
+  if (preference.allowedChannels.includes(requestedChannel)) {
+    return {
+      channel: requestedChannel,
+      preferencePolicy: `${preference.label}: allowed ${preference.allowedChannels.join(", ")}; preferred ${preference.preferredChannel}; fallback ${preference.fallbackChannel}; quiet hours ${preference.quietHours}.`,
+      preferenceApplied: `Requested ${requestedChannel} channel is allowed by learner delivery preferences.`
+    };
+  }
+
+  return {
+    channel: preference.fallbackChannel,
+    preferencePolicy: `${preference.label}: allowed ${preference.allowedChannels.join(", ")}; preferred ${preference.preferredChannel}; fallback ${preference.fallbackChannel}; quiet hours ${preference.quietHours}.`,
+    preferenceApplied: `Requested ${requestedChannel} channel is not allowed; delivered through ${preference.fallbackChannel} fallback.`
+  };
 }
 
 function notificationDeliveryStatusForEvent(event: CanonicalEvent): StudentNotificationDelivery["deliveryStatus"] {
@@ -9010,7 +9137,9 @@ export function getStudentNotificationDeliveries(events: CanonicalEvent[] = cano
     }
 
     const notificationCopy = notificationCopyByKind[notificationKind];
-    const channel = notificationChannelForEvent(event, notificationCopy.channel);
+    const requestedChannel = notificationChannelForEvent(event, notificationCopy.channel);
+    const preferenceDecision = resolveNotificationDeliveryPreference(notificationKind, requestedChannel);
+    const channel = preferenceDecision.channel;
     const deliveryStatus = notificationDeliveryStatusForEvent(event);
     const assessmentPayload = sanitizeAssessmentNotificationPayload(event.payload, channel);
 
@@ -9024,9 +9153,13 @@ export function getStudentNotificationDeliveries(events: CanonicalEvent[] = cano
         sentAt: event.timestamp,
         sourceService: event.source_service,
         ...notificationCopy,
+        requestedChannel,
         channel,
+        preferencePolicy: preferenceDecision.preferencePolicy,
+        preferenceApplied: preferenceDecision.preferenceApplied,
         deliveryPayload: assessmentPayload.deliveryPayload,
-        blockedSensitiveFields: assessmentPayload.blockedSensitiveFields
+        blockedSensitiveFields: assessmentPayload.blockedSensitiveFields,
+        preferenceTrace: "REQ-315:delivery-preferences"
       }
     ];
   });
@@ -9055,5 +9188,13 @@ export const notificationDeliveryStatusTraceEvidence = [
     capability: "Delivery status and failure reason",
     evidence: "Student notification records persist delivery status for every delivery attempt and retain the failure reason when a delivery provider rejects or cannot complete the attempt.",
     trace: "REQ-185:delivery-status-failure-reason"
+  }
+];
+
+export const studentDeliveryPreferenceTraceEvidence = [
+  {
+    capability: "Delivery preferences",
+    evidence: "Student notification delivery resolves each outbound notification against the learner delivery preference profile, keeps allowed requested channels, and falls back to the configured channel when a requested channel is not permitted.",
+    trace: "REQ-315:delivery-preferences"
   }
 ];

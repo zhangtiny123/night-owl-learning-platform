@@ -239,6 +239,8 @@ import {
   studentConfirmationNotifications,
   studentConfirmationNotificationTraceEvidence,
   studentCompetencyMappingTraceEvidence,
+  studentDeliveryPreferences,
+  studentDeliveryPreferenceTraceEvidence,
   studentNotificationDeliveries,
   studentNotificationDeliveryTraceEvidence,
   studentCaseStatusTraceEvidence,
@@ -365,9 +367,11 @@ describe("App", () => {
     expect(notifications.getByText("Blocker alert")).toBeInTheDocument();
     expect(notifications.getByText("Failed")).toBeInTheDocument();
     expect(notifications.getByText("SMS provider rejected the destination number.")).toBeInTheDocument();
+    expect(notifications.getByText("Requested SMS channel is not allowed; delivered through Student portal fallback.")).toBeInTheDocument();
     expect(notifications.getByText("REQ-183:student-notification-delivery")).toBeInTheDocument();
     expect(notifications.getByText("REQ-184:sensitive-assessment-notification-guard")).toBeInTheDocument();
     expect(notifications.getByText("REQ-185:delivery-status-failure-reason")).toBeInTheDocument();
+    expect(notifications.getByText("REQ-315:delivery-preferences")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /recent audit events/i })).not.toBeInTheDocument();
   });
 
@@ -5310,10 +5314,31 @@ describe("App", () => {
     expect(studentNotificationDeliveries.every((item) => item.recipient === "student:Avery" && item.trace === "REQ-183:student-notification-delivery")).toBe(true);
     expect(studentNotificationDeliveries.every((item) => item.securityTrace === "REQ-184:sensitive-assessment-notification-guard")).toBe(true);
     expect(studentNotificationDeliveries.every((item) => item.statusTrace === "REQ-185:delivery-status-failure-reason")).toBe(true);
+    expect(studentNotificationDeliveries.every((item) => item.preferenceTrace === "REQ-315:delivery-preferences")).toBe(true);
+    expect(studentDeliveryPreferences.map((item) => [item.kind, item.preferredChannel, item.fallbackChannel])).toEqual([
+      ["assessment_confirmation", "Student portal", "Student portal"],
+      ["result_availability", "Student portal", "Student portal"],
+      ["evaluator_feedback", "Student portal", "Student portal"],
+      ["mentor_message", "Email", "Student portal"],
+      ["support_case_update", "Student portal", "Student portal"],
+      ["approaching_deadline", "Email", "Student portal"],
+      ["blocker_alert", "Student portal", "Student portal"]
+    ]);
+    expect(studentDeliveryPreferences.every((item) =>
+      item.allowedChannels.includes(item.preferredChannel) &&
+      item.allowedChannels.includes(item.fallbackChannel) &&
+      item.trace === "REQ-315:delivery-preferences"
+    )).toBe(true);
     expect(studentNotificationDeliveries.map((item) => [item.kind, item.deliveryStatus, item.failureReason])).toContainEqual([
       "approaching_deadline",
       "Failed",
       "SMS provider rejected the destination number."
+    ]);
+    expect(studentNotificationDeliveries.map((item) => [item.kind, item.requestedChannel, item.channel, item.preferenceApplied])).toContainEqual([
+      "approaching_deadline",
+      "SMS",
+      "Student portal",
+      "Requested SMS channel is not allowed; delivered through Student portal fallback."
     ]);
     expect(
       studentNotificationDeliveries
@@ -5413,6 +5438,10 @@ describe("App", () => {
       "REQ-185:delivery-status-failure-reason"
     ]);
     expect(notificationDeliveryStatusTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(studentDeliveryPreferenceTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-315:delivery-preferences"
+    ]);
+    expect(studentDeliveryPreferenceTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     const insecureResultDelivery = getStudentNotificationDeliveries([
       createCanonicalEvent({
         eventId: "00000000-0000-4000-8000-000000000184",
