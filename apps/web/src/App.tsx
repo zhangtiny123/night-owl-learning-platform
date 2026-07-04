@@ -267,6 +267,7 @@ import {
   libraryResourceTraceEvidence,
   libraryResourceWorkflows,
   manualAccessibilityTestingRequirements,
+  accelerationDecisionTraceEvidence,
   mentorActionAuditLogTraceEvidence,
   mentorFollowUpTaskPolicy,
   mentorFollowUpTaskTraceEvidence,
@@ -274,6 +275,8 @@ import {
   mentorInteractionNoteTraceEvidence,
   mentorRosterTraceEvidence,
   mentorRoster,
+  mentorStudent360TraceEvidence,
+  mentorTermPlanModificationTraceEvidence,
   mentorWorkbenchTraceEvidence,
   messages,
   newCaseFormTraceEvidence,
@@ -370,11 +373,13 @@ import {
   completeRequiredAssessmentReview as completeRequiredAssessmentReviewOnServer,
   adminChangeLogTraceEvidence,
   createDataResyncIdempotencyKey,
+  decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
   distributedTracingCorrelationTraceEvidence,
   finalizeAssessmentResult as finalizeAssessmentResultOnServer,
   getStudentVisibleMentorInteractionNotes,
   getInitialPlatformServerState,
+  modifyMentorTermPlan,
   optimisticallyRequestCourseAcceleration,
   platformServerStateQueryKey,
   platformServerStateTraceEvidence,
@@ -390,6 +395,7 @@ import {
   updateEvaluatorFeedback as updateEvaluatorFeedbackOnServer,
   validateAssessmentArtifactUpload,
   validateSelfEnrollmentRequest,
+  type AccelerationDecision,
   type AccelerationRequest,
   type AdminChangeLogRecord,
   type AssessmentArtifactUploadFile,
@@ -401,6 +407,7 @@ import {
   type InstructorRecommendationInput,
   type MentorFollowUpTaskInput,
   type MentorInteractionNoteInput,
+  type MentorTermPlanModificationInput,
   type SubmissionIntegrityConcernInput,
   type PlatformServerState,
   type StructuredRubricScoreInput
@@ -478,6 +485,8 @@ const roleNavigation: Record<Role, NavItem[]> = {
   ],
   mentor: [
     { label: "Roster", path: "/mentor", icon: Users, description: "Students needing mentor attention" },
+    { label: "Requests", path: "/mentor/requests", icon: Rocket, description: "Acceleration and term-plan decisions" },
+    { label: "Student 360", path: "/mentor/student-360", icon: GraduationCap, description: "Assigned learner context and reports" },
     { label: "Outreach", path: "/mentor/outreach", icon: HeartHandshake, description: "Contact history and interventions" }
   ],
   instructor: [
@@ -758,6 +767,18 @@ function AppWorkspace() {
       queryClient.setQueryData(platformServerStateQueryKey, updatedState);
     }
   });
+  const accelerationDecisionMutation = useMutation({
+    mutationFn: decideAccelerationRequest,
+    onSuccess: (updatedState) => {
+      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
+    }
+  });
+  const mentorTermPlanMutation = useMutation({
+    mutationFn: modifyMentorTermPlan,
+    onSuccess: (updatedState) => {
+      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
+    }
+  });
   const instructorRecommendationMutation = useMutation({
     mutationFn: recommendInstructorStudyPlanOrResource,
     onSuccess: (updatedState) => {
@@ -890,6 +911,14 @@ function AppWorkspace() {
     mentorFollowUpTaskMutation.mutate(input);
   }
 
+  function decideMentorAccelerationRequest(input: { decision: AccelerationDecision; requestId: string }) {
+    accelerationDecisionMutation.mutate(input);
+  }
+
+  function updateMentorTermPlan(input: MentorTermPlanModificationInput) {
+    mentorTermPlanMutation.mutate(input);
+  }
+
   function sendInstructorRecommendation(input: InstructorRecommendationInput) {
     instructorRecommendationMutation.mutate(input);
   }
@@ -958,12 +987,15 @@ function AppWorkspace() {
                 dataResyncRequests={platformState.dataResyncRequests}
                 mentorFollowUpTasks={platformState.mentorFollowUpTasks}
                 mentorInteractionNotes={platformState.mentorInteractionNotes}
+                mentorTermPlan={platformState.mentorTermPlan}
                 requestedAccelerationCourseIds={requestedAccelerationCourseIds}
                 currentPath={currentPath}
                 onAddMentorFollowUpTask={addMentorFollowUpTask}
                 onAddMentorInteractionNote={addMentorInteractionNote}
                 onCompleteRequiredReview={completeRequiredReview}
+                onDecideAccelerationRequest={decideMentorAccelerationRequest}
                 onFinalizeAssessment={finalizeAssessmentResult}
+                onModifyMentorTermPlan={updateMentorTermPlan}
                 onRecommendInstructorStudyPlanOrResource={sendInstructorRecommendation}
                 onRequestDataResync={triggerDataResync}
                 onRequestAssessmentRevision={requestAssessmentRevision}
@@ -1180,13 +1212,16 @@ function Workspace({
   mentorActionAuditLog,
   mentorFollowUpTasks,
   mentorInteractionNotes,
+  mentorTermPlan,
   onAddMentorFollowUpTask,
   onAddMentorInteractionNote,
   onApproveRetakeReadiness,
   onCompleteRequiredReview,
+  onDecideAccelerationRequest,
   onEmitLearningEvent,
   onFinalizeAssessment,
   onFlagSubmissionIntegrityConcern,
+  onModifyMentorTermPlan,
   onRecommendInstructorStudyPlanOrResource,
   onRequestDataResync,
   onNavigate,
@@ -1213,13 +1248,16 @@ function Workspace({
   mentorActionAuditLog: PlatformServerState["mentorActionAuditLog"];
   mentorFollowUpTasks: PlatformServerState["mentorFollowUpTasks"];
   mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"];
+  mentorTermPlan: PlatformServerState["mentorTermPlan"];
   onAddMentorFollowUpTask: (input: MentorFollowUpTaskInput) => void;
   onAddMentorInteractionNote: (input: MentorInteractionNoteInput) => void;
   onApproveRetakeReadiness: (approvalId: string) => void;
   onCompleteRequiredReview: (input: CompleteRequiredReviewInput) => void;
+  onDecideAccelerationRequest: (input: { decision: AccelerationDecision; requestId: string }) => void;
   onEmitLearningEvent: (input: LearningActivityEventInput) => void;
   onFinalizeAssessment: (submissionId: string) => void;
   onFlagSubmissionIntegrityConcern: (input: SubmissionIntegrityConcernInput) => void;
+  onModifyMentorTermPlan: (input: MentorTermPlanModificationInput) => void;
   onRecommendInstructorStudyPlanOrResource: (input: InstructorRecommendationInput) => void;
   onRequestDataResync: (input: DataResyncRequestInput) => void;
   onNavigate: (path: string) => void;
@@ -1258,8 +1296,12 @@ function Workspace({
             followUpTasks={mentorFollowUpTasks}
             interactionNotes={mentorInteractionNotes}
             mentorActionAuditLog={mentorActionAuditLog}
+            mentorTermPlan={mentorTermPlan}
             onAddFollowUpTask={onAddMentorFollowUpTask}
             onAddInteractionNote={onAddMentorInteractionNote}
+            onDecideAccelerationRequest={onDecideAccelerationRequest}
+            onModifyMentorTermPlan={onModifyMentorTermPlan}
+            onNavigate={onNavigate}
           />
         ) : null}
         {role === "instructor" ? (
@@ -6114,22 +6156,340 @@ function MentorOutreachQueuePanel() {
   );
 }
 
+function MentorRequestsWorkspace({
+  accelerationRequests,
+  mentorTermPlan,
+  onDecideAccelerationRequest,
+  onModifyMentorTermPlan
+}: {
+  accelerationRequests: AccelerationRequest[];
+  mentorTermPlan: PlatformServerState["mentorTermPlan"];
+  onDecideAccelerationRequest: (input: { decision: AccelerationDecision; requestId: string }) => void;
+  onModifyMentorTermPlan: (input: MentorTermPlanModificationInput) => void;
+}) {
+  const [selectedCourse, setSelectedCourse] = useState(mentorTermPlan[0]?.course ?? "");
+  const selectedPlan = mentorTermPlan.find((item) => item.course === selectedCourse) ?? mentorTermPlan[0];
+  const [mentorAction, setMentorAction] = useState(selectedPlan?.mentorAction ?? "");
+  const [targetDate, setTargetDate] = useState(selectedPlan?.targetDate ?? "");
+  const [status, setStatus] = useState(selectedPlan?.status ?? "Active");
+  const [reason, setReason] = useState("Mentor adjusted the term plan after reviewing current readiness.");
+  const [termPlanSaved, setTermPlanSaved] = useState(false);
+
+  useEffect(() => {
+    if (!selectedPlan) return;
+    setMentorAction(selectedPlan.mentorAction);
+    setTargetDate(selectedPlan.targetDate);
+    setStatus(selectedPlan.status);
+  }, [selectedPlan]);
+
+  return (
+    <>
+      <Panel aria-label="REQ-053 mentor acceleration request review">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">REQ-053 / REQ-133</p>
+            <h2 className="mt-1 text-2xl font-bold">Acceleration review</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Review assigned learner course-add requests and record mentor approve, reject, or modify decisions.
+            </p>
+          </div>
+          <Badge tone={accelerationRequests.some((request) => request.status === "Pending") ? "warning" : "success"}>
+            {accelerationRequests.filter((request) => request.status === "Pending").length} pending
+          </Badge>
+        </div>
+        <div className="mt-4 grid gap-3">
+          {accelerationRequests.length > 0 ? (
+            accelerationRequests.map((request) => (
+              <article className="rounded-md border border-border p-4" key={request.id}>
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                  <div>
+                    <p className="text-sm font-semibold text-primary">{request.student}</p>
+                    <h3 className="text-xl font-bold">{request.requestedCourse}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {request.requestedTerm} - submitted {request.submittedAt}
+                    </p>
+                    {request.mentorNote ? <p className="mt-2 text-sm">{request.mentorNote}</p> : null}
+                  </div>
+                  <Badge tone={statusTone(request.status)}>{request.status}</Badge>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button
+                    disabled={request.status !== "Pending"}
+                    onClick={() => onDecideAccelerationRequest({ decision: "approve", requestId: request.id })}
+                    variant="secondary"
+                  >
+                    <CheckCircle2 size={16} aria-hidden="true" />Approve acceleration request
+                  </Button>
+                  <Button
+                    disabled={request.status !== "Pending"}
+                    onClick={() => onDecideAccelerationRequest({ decision: "deny", requestId: request.id })}
+                    variant="secondary"
+                  >
+                    <X size={16} aria-hidden="true" />Reject acceleration request
+                  </Button>
+                  <Button
+                    disabled={request.status !== "Pending"}
+                    onClick={() => onDecideAccelerationRequest({ decision: "modify", requestId: request.id })}
+                    variant="secondary"
+                  >
+                    <Pencil size={16} aria-hidden="true" />Modify acceleration request
+                  </Button>
+                </div>
+              </article>
+            ))
+          ) : (
+            <StatusState state="empty" title="No acceleration requests">
+              Student acceleration requests appear here after the learner submits an eligible course add.
+            </StatusState>
+          )}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {accelerationDecisionTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </Panel>
+
+      <Panel aria-label="REQ-250 authorized mentor term plan modification">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">REQ-250</p>
+            <h2 className="mt-1 text-xl font-bold">Authorized term-plan modification</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Assigned mentors can update course guidance, target date, and status with an auditable reason.
+            </p>
+          </div>
+          <Badge tone="info">Mentor authorized</Badge>
+        </div>
+        <form
+          className="mt-4 grid gap-3 lg:grid-cols-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setTermPlanSaved(false);
+            onModifyMentorTermPlan({
+              activeRole: "mentor",
+              course: selectedCourse,
+              mentorAction,
+              reason,
+              status,
+              targetDate
+            });
+            setTermPlanSaved(true);
+          }}
+        >
+          <label className="text-sm font-semibold">
+            Course
+            <select
+              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onChange={(event) => setSelectedCourse(event.target.value)}
+              value={selectedCourse}
+            >
+              {mentorTermPlan.map((item) => (
+                <option key={item.course}>{item.course}</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-semibold">
+            Status
+            <select
+              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onChange={(event) => setStatus(event.target.value as PlatformServerState["mentorTermPlan"][number]["status"])}
+              value={status}
+            >
+              <option>Active</option>
+              <option>In Review</option>
+              <option>Blocked</option>
+              <option>Planned</option>
+            </select>
+          </label>
+          <label className="text-sm font-semibold">
+            Target date
+            <input
+              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onChange={(event) => setTargetDate(event.target.value)}
+              value={targetDate}
+            />
+          </label>
+          <label className="text-sm font-semibold">
+            Modification reason
+            <input
+              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onChange={(event) => setReason(event.target.value)}
+              value={reason}
+            />
+          </label>
+          <label className="text-sm font-semibold lg:col-span-2">
+            Mentor guidance
+            <textarea
+              className="mt-1 min-h-24 w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onChange={(event) => setMentorAction(event.target.value)}
+              value={mentorAction}
+            />
+          </label>
+          <Button className="w-fit" type="submit" variant="secondary">
+            <Save size={16} aria-hidden="true" />Save term plan modification
+          </Button>
+          {termPlanSaved ? <p role="status" className="self-center text-sm font-semibold text-success">Term plan modification saved</p> : null}
+        </form>
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          {mentorTermPlan.map((item) => (
+            <article className="rounded-md border border-border p-3" key={`${item.course}-term-plan`}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-semibold">{item.course}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.term} - target {item.targetDate}</p>
+                </div>
+                <Badge tone={statusTone(item.status)}>{item.status}</Badge>
+              </div>
+              <p className="mt-2 text-sm">{item.mentorAction}</p>
+            </article>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {mentorTermPlanModificationTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </Panel>
+    </>
+  );
+}
+
+function MentorStudent360Workspace({ mentorTermPlan }: { mentorTermPlan: PlatformServerState["mentorTermPlan"] }) {
+  return (
+    <>
+      <Panel aria-label="REQ-131 360-degree student view">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">REQ-131</p>
+            <h2 className="mt-1 text-2xl font-bold">360-degree student view</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Consolidated mentor context for {student.name}: profile, degree progress, term plan, assessments, blockers, support, activity, and coaching reports.
+            </p>
+          </div>
+          <Badge tone="success">Assigned learner</Badge>
+        </div>
+        <div className="mt-5 grid gap-5 lg:grid-cols-3">
+          <section className="rounded-md border border-border p-4" aria-label="Student profile and progress">
+            <h3 className="font-bold">Profile and degree progress</h3>
+            <dl className="mt-3 grid gap-2 text-sm">
+              <div>
+                <dt className="font-semibold">Student</dt>
+                <dd className="text-muted-foreground">{student.name}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Program</dt>
+                <dd className="text-muted-foreground">{student.program}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Progress</dt>
+                <dd className="text-muted-foreground">{progressSummary.completedCredits}/{progressSummary.totalCredits} CUs - {progressSummary.completionPercent}% complete</dd>
+              </div>
+            </dl>
+          </section>
+          <section className="rounded-md border border-border p-4" aria-label="Term planning">
+            <h3 className="font-bold">Term planning</h3>
+            <div className="mt-3 space-y-3">
+              {mentorTermPlan.slice(0, 3).map((item) => (
+                <article key={`${item.course}-360-plan`}>
+                  <p className="font-semibold">{item.course}</p>
+                  <p className="text-sm text-muted-foreground">{item.status} - {item.targetDate} - {item.mentorAction}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+          <section className="rounded-md border border-border p-4" aria-label="Assessment attempts">
+            <h3 className="font-bold">Assessment attempts</h3>
+            <div className="mt-3 space-y-3">
+              {assessmentSubmissions.slice(0, 2).map((submission) => (
+                <article key={`${submission.id}-360-assessment`}>
+                  <p className="font-semibold">{submission.course}</p>
+                  <p className="text-sm text-muted-foreground">{submission.id} - {submission.status} - {submission.type}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+          <section className="rounded-md border border-border p-4" aria-label="Support cases">
+            <h3 className="font-bold">Support cases</h3>
+            <div className="mt-3 space-y-3">
+              {supportCases.slice(0, 2).map((supportCase) => (
+                <article key={`${supportCase.id}-360-support`}>
+                  <p className="font-semibold">{supportCase.topic}</p>
+                  <p className="text-sm text-muted-foreground">{supportCase.status} - {supportCase.owner}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+          <section className="rounded-md border border-border p-4" aria-label="Current blockers">
+            <h3 className="font-bold">Current blockers</h3>
+            <div className="mt-3 space-y-3">
+              {blockers.slice(0, 2).map((blocker) => (
+                <article key={`${blocker.title}-360-blocker`}>
+                  <p className="font-semibold">{blocker.title}</p>
+                  <p className="text-sm text-muted-foreground">{blocker.owner} - {blocker.severity}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+          <section className="rounded-md border border-border p-4" aria-label="Recent activity">
+            <h3 className="font-bold">Recent activity</h3>
+            <div className="mt-3 space-y-3">
+              {activityHistory.slice(0, 2).map((activity) => (
+                <article key={`${activity.id}-360-activity`}>
+                  <p className="font-semibold">{activity.title}</p>
+                  <p className="text-sm text-muted-foreground">{activity.occurredAt} - {activity.outcome}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {mentorStudent360TraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </Panel>
+      <AuthorizedCoachingReportsPanel staffRole="mentor" />
+    </>
+  );
+}
+
 function MentorWorkspace({
   accelerationRequests,
   currentPath,
   followUpTasks,
   interactionNotes,
   mentorActionAuditLog,
+  mentorTermPlan,
   onAddFollowUpTask,
-  onAddInteractionNote
+  onAddInteractionNote,
+  onDecideAccelerationRequest,
+  onModifyMentorTermPlan,
+  onNavigate
 }: {
   accelerationRequests: AccelerationRequest[];
   currentPath: string;
   followUpTasks: PlatformServerState["mentorFollowUpTasks"];
   interactionNotes: PlatformServerState["mentorInteractionNotes"];
   mentorActionAuditLog: PlatformServerState["mentorActionAuditLog"];
+  mentorTermPlan: PlatformServerState["mentorTermPlan"];
   onAddFollowUpTask: (input: MentorFollowUpTaskInput) => void;
   onAddInteractionNote: (input: MentorInteractionNoteInput) => void;
+  onDecideAccelerationRequest: (input: { decision: AccelerationDecision; requestId: string }) => void;
+  onModifyMentorTermPlan: (input: MentorTermPlanModificationInput) => void;
+  onNavigate: (path: string) => void;
 }) {
   const [riskFilter, setRiskFilter] = useState("All risks");
   const [riskSignalFilter, setRiskSignalFilter] = useState("All signals");
@@ -6175,6 +6535,23 @@ function MentorWorkspace({
   const taskDetailInvalid = Boolean(taskError && !taskDetail.trim());
   const noteTextInvalid = Boolean(noteError);
   const isOutreachRoute = currentPath === "/mentor/outreach";
+  const isRequestsRoute = currentPath === "/mentor/requests";
+  const isStudent360Route = currentPath === "/mentor/student-360";
+
+  if (isRequestsRoute) {
+    return (
+      <MentorRequestsWorkspace
+        accelerationRequests={accelerationRequests}
+        mentorTermPlan={mentorTermPlan}
+        onDecideAccelerationRequest={onDecideAccelerationRequest}
+        onModifyMentorTermPlan={onModifyMentorTermPlan}
+      />
+    );
+  }
+
+  if (isStudent360Route) {
+    return <MentorStudent360Workspace mentorTermPlan={mentorTermPlan} />;
+  }
 
   return (
     <>
@@ -6654,7 +7031,15 @@ function MentorWorkspace({
               </div>
               <Badge tone={statusTone(row.risk)}>{row.risk}</Badge>
               <div className="flex flex-wrap gap-2 md:justify-end">
-                <Button variant="secondary"><HeartHandshake size={16} aria-hidden="true" />Plan outreach</Button>
+                <Button onClick={() => onNavigate("/mentor/outreach")} variant="secondary">
+                  <HeartHandshake size={16} aria-hidden="true" />Plan outreach
+                </Button>
+                <Button onClick={() => onNavigate("/mentor/student-360")} variant="secondary">
+                  <GraduationCap size={16} aria-hidden="true" />Open 360 view
+                </Button>
+                <Button onClick={() => onNavigate("/mentor/requests")} variant="secondary">
+                  <Rocket size={16} aria-hidden="true" />Review requests
+                </Button>
               </div>
             </div>
           ))}

@@ -297,7 +297,6 @@ import {
   getInitialPlatformServerState,
   addMentorFollowUpTask,
   addMentorInteractionNote,
-  modifyMentorTermPlan,
   platformServerStateTraceEvidence,
   requestDataResync,
   requestAssessmentRevision,
@@ -1562,20 +1561,27 @@ describe("App", () => {
     ["approve", /approve acceleration request/i, "Approved", "degree_plan.acceleration_approved"],
     ["deny", /reject acceleration request/i, "Denied", "degree_plan.acceleration_denied"],
     ["modify", /modify acceleration request/i, "Modified", "degree_plan.acceleration_modified"]
-  ])("lets mentors %s acceleration requests", async (_decision, buttonName, status, eventType) => {
+  ])("lets mentors %s acceleration requests through rendered UI", async (_decision, buttonName, status, eventType) => {
     expect(accelerationDecisionTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-053:mentor-acceleration-decisions",
       "REQ-133:mentor-acceleration-approval-rejection"
     ]);
 
-    expect(buttonName).toBeTruthy();
-    await requestCourseAcceleration("cloud-operations");
-    const decidedState = await decideAccelerationRequest({ decision: _decision as "approve" | "deny" | "modify", requestId: "acceleration-cloud-operations" });
+    renderAppAtPath("/student/courses");
+    fireEvent.click(screen.getByRole("button", { name: /request course acceleration/i }));
+    expect(await screen.findByText(/mentor review requested/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    fireEvent.click(await screen.findByRole("link", { name: /^Requests$/i }));
 
-    expect(decidedState.accelerationRequests.find((request) => request.id === "acceleration-cloud-operations")?.status).toBe(status);
-    expect(decidedState.degreePlanChanges[0].action).toBe(eventType);
-    expect(decidedState.degreePlanChanges[0].actor).toBe("mentor:Morgan");
-    expect(decidedState.degreePlanChanges[0].subject).toBe("course:cloud-operations");
+    const review = within(await screen.findByRole("region", { name: /REQ-053 mentor acceleration request review/i }));
+    expect(review.getByRole("heading", { name: /acceleration review/i })).toBeInTheDocument();
+    expect(await review.findByText("Cloud Deployment and Operations")).toBeInTheDocument();
+    fireEvent.click(await review.findByRole("button", { name: buttonName }));
+
+    await waitFor(() => expect(review.getByText(status)).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    await waitFor(() => expect(screen.getAllByText(eventType).length).toBeGreaterThan(0));
+    expect(screen.getAllByText(/mentor:Morgan/i).length).toBeGreaterThan(0);
   });
 
   it("lets mentors modify a term plan from the authorized view for REQ-250", async () => {
@@ -1596,35 +1602,24 @@ describe("App", () => {
       trace: "REQ-250:mentor-authorized-term-plan-modification"
     });
 
-    const modifiedState = await modifyMentorTermPlan({
-      activeRole: "mentor",
-      course: "Cloud Architecture",
-      mentorAction: "Review revised performance assessment evidence before sequencing next course.",
-      reason: "Mentor adjusted Cloud Architecture plan from authorized workbench after reviewing current readiness.",
-      status: "In Review",
-      targetDate: "Jul 10"
+    renderAppAtPath("/mentor/requests");
+    const termPlan = within(await screen.findByRole("region", { name: /REQ-250 authorized mentor term plan modification/i }));
+    fireEvent.change(termPlan.getByLabelText(/^status$/i), { target: { value: "In Review" } });
+    fireEvent.change(termPlan.getByLabelText(/^target date$/i), { target: { value: "Jul 10" } });
+    fireEvent.change(termPlan.getByLabelText(/^modification reason$/i), {
+      target: { value: "Mentor adjusted Cloud Architecture plan from authorized workbench after reviewing current readiness." }
     });
-    expect(modifiedState.mentorTermPlan[0]).toMatchObject({
-      course: "Cloud Architecture",
-      mentorAction: "Review revised performance assessment evidence before sequencing next course.",
-      status: "In Review",
-      targetDate: "Jul 10"
+    fireEvent.change(termPlan.getByLabelText(/^mentor guidance$/i), {
+      target: { value: "Review revised performance assessment evidence before sequencing next course." }
     });
-    expect(modifiedState.degreePlanChanges[0]).toMatchObject({
-      action: "degree_plan.term_plan_modified",
-      actor: "mentor:Morgan",
-      subject: "course:cloud-architecture",
-      timestamp: "2026-07-03T16:05:00Z",
-      previousState: expect.objectContaining({ status: "Active", term: "Current term" }),
-      newState: expect.objectContaining({ status: "In Review", term: "Current term" })
-    });
-    expect(modifiedState.auditEvents[0]).toMatchObject({
-      action: "degree_plan.term_plan_modified",
-      actor: "mentor:Morgan",
-      sourceSystem: "mentor-workbench"
-    });
+    fireEvent.click(termPlan.getByRole("button", { name: /save term plan modification/i }));
 
-    renderAppAtPath("/mentor");
+    expect(await termPlan.findByRole("status")).toHaveTextContent(/term plan modification saved/i);
+    await waitFor(() => expect(termPlan.getAllByText("Review revised performance assessment evidence before sequencing next course.").length).toBeGreaterThan(1));
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    await waitFor(() => expect(screen.getAllByText("degree_plan.term_plan_modified").length).toBeGreaterThan(0));
+
+    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
     expect(screen.queryByRole("region", { name: /REQ-250 authorized mentor term plan modification/i })).not.toBeInTheDocument();
   });
 
@@ -7968,7 +7963,7 @@ describe("App", () => {
     expect(within(tasks.getByRole("alert")).getByText(/task validation/i)).toBeInTheDocument();
   });
 
-  it("keeps full mentor 360-degree student context off the roster route for REQ-131", async () => {
+  it("opens mentor 360-degree student context from the roster for REQ-131", async () => {
     expect(mentorStudent360TraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-131:open-student-360-view",
       "REQ-131:student-context-aggregation"
@@ -7980,7 +7975,16 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
     const roster = within(await screen.findByRole("region", { name: /REQ-129 assigned student roster/i }));
     const samRosterRow = roster.getByRole("group", { name: /sam rivera roster row - urgent outreach/i });
-    expect(within(samRosterRow).queryByRole("button", { name: /open 360 view/i })).not.toBeInTheDocument();
+    fireEvent.click(within(samRosterRow).getByRole("button", { name: /open 360 view/i }));
+
+    const student360 = within(await screen.findByRole("region", { name: /REQ-131 360-degree student view/i }));
+    expect(student360.getByRole("heading", { name: /360-degree student view/i })).toBeInTheDocument();
+    expect(student360.getByText(/profile, degree progress, term plan, assessments, blockers, support, activity, and coaching reports/i)).toBeInTheDocument();
+    expect(student360.getByRole("heading", { name: /term planning/i })).toBeInTheDocument();
+    expect(student360.getByRole("heading", { name: /assessment attempts/i })).toBeInTheDocument();
+    expect(student360.getByRole("heading", { name: /support cases/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-125 mentor authorized coaching reports/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: /^Roster$/i }));
     expect(screen.queryByRole("region", { name: /REQ-131 360-degree student view/i })).not.toBeInTheDocument();
   });
 

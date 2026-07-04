@@ -625,8 +625,33 @@ test("mentor can approve acceleration requests", async ({ page }) => {
   await expect(roster).toContainText("REQ-129:assigned-student-roster");
   await expect(roster).toContainText("REQ-129:roster-review-controls");
   await expect(roster).toContainText("REQ-136:urgent-outreach-highlights");
-  await expect(roster.getByRole("group", { name: /sam rivera roster row - urgent outreach/i }).getByRole("button", { name: /open 360 view/i })).toBeHidden();
+  await expect(roster.getByRole("group", { name: /sam rivera roster row - urgent outreach/i }).getByRole("button", { name: /open 360 view/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-131 360-degree student view/i })).toBeHidden();
+
+  await roster.getByRole("group", { name: /sam rivera roster row - urgent outreach/i }).getByRole("button", { name: /open 360 view/i }).click();
+  const student360 = page.getByRole("region", { name: /REQ-131 360-degree student view/i });
+  await expect(student360).toBeVisible();
+  await expect(student360).toContainText("360-degree student view");
+  await expect(student360).toContainText("Term planning");
+  await expect(student360).toContainText("Assessment attempts");
+  const mentorReports = page.getByRole("region", { name: /REQ-125 mentor authorized coaching reports/i });
+  await expect(mentorReports).toBeVisible();
+  await expect(mentorReports).toContainText("Cloud Architecture coaching report");
+
+  await page.getByRole("link", { name: /^Requests$/i }).click();
+  const accelerationReview = page.getByRole("region", { name: /REQ-053 mentor acceleration request review/i });
+  await expect(accelerationReview).toBeVisible();
+  await expect(accelerationReview).toContainText("Cloud Deployment and Operations");
+  await accelerationReview.getByRole("button", { name: /approve acceleration request/i }).click();
+  await expect(accelerationReview).toContainText("Approved");
+
+  const termPlan = page.getByRole("region", { name: /REQ-250 authorized mentor term plan modification/i });
+  await expect(termPlan).toBeVisible();
+  await termPlan.locator("select").nth(1).selectOption("In Review");
+  await termPlan.locator("input").first().fill("Jul 10");
+  await termPlan.locator("textarea").fill("Review revised performance assessment evidence before sequencing next course.");
+  await termPlan.getByRole("button", { name: /save term plan modification/i }).click();
+  await expect(termPlan.getByRole("status")).toContainText("Term plan modification saved");
 
   await page.getByRole("link", { name: /^Outreach$/i }).click();
   const tasks = page.getByRole("region", { name: /REQ-135 mentor follow-up tasks/i });
@@ -1407,6 +1432,20 @@ test("mentor roster and outreach routes stay focused", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /assessment attempts/i })).toBeHidden();
   await expect(page.getByRole("heading", { name: /support cases/i })).toBeHidden();
   await expect(page.getByRole("heading", { name: /^degree plan$/i })).toBeHidden();
+  await expect(page.getByRole("region", { name: /REQ-053 mentor acceleration request review/i })).toBeHidden();
+  await expect(page.getByRole("region", { name: /REQ-250 authorized mentor term plan modification/i })).toBeHidden();
+  await expect(page.getByRole("region", { name: /REQ-131 360-degree student view/i })).toBeHidden();
+  await expect(page.getByRole("region", { name: /REQ-125 mentor authorized coaching reports/i })).toBeHidden();
+  await page.getByRole("link", { name: /^Requests$/i }).click();
+  await expect(page.getByRole("heading", { name: /acceleration review/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-053 mentor acceleration request review/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-250 authorized mentor term plan modification/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /mentor roster/i })).toBeHidden();
+  await page.getByRole("link", { name: /^Student 360$/i }).click();
+  await expect(page.getByRole("region", { name: /REQ-131 360-degree student view/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /360-degree student view/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-125 mentor authorized coaching reports/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /mentor roster/i })).toBeHidden();
   await page.getByRole("link", { name: /^Outreach$/i }).click();
   await expect(page.getByRole("heading", { name: /outreach queue/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /mentor action audit log/i })).toBeVisible();
@@ -1418,6 +1457,10 @@ test("mentor roster and outreach routes stay focused", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /assessment attempts/i })).toBeHidden();
   await expect(page.getByRole("heading", { name: /support cases/i })).toBeHidden();
   await expect(page.getByRole("heading", { name: /^degree plan$/i })).toBeHidden();
+  await expect(page.getByRole("region", { name: /REQ-053 mentor acceleration request review/i })).toBeHidden();
+  await expect(page.getByRole("region", { name: /REQ-250 authorized mentor term plan modification/i })).toBeHidden();
+  await expect(page.getByRole("region", { name: /REQ-131 360-degree student view/i })).toBeHidden();
+  await expect(page.getByRole("region", { name: /REQ-125 mentor authorized coaching reports/i })).toBeHidden();
   await expect(page.getByRole("heading", { name: /access scope/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /recent audit events/i })).toBeHidden();
 });
