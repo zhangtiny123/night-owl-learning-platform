@@ -69,6 +69,13 @@ export type AssessmentResultState =
   | "Appealed"
   | "Closed";
 
+export type AssessmentResultStatus =
+  | "Pending"
+  | "Official"
+  | "Action Required"
+  | "Under Appeal"
+  | "Finalized";
+
 export type AssessmentEligibilityStatus = "Eligible" | "Conditionally eligible" | "Not eligible";
 
 export type AssessmentOutcomeSignalKind = "official_result" | "readiness_signal";
@@ -3350,6 +3357,50 @@ export const assessmentResultStateCatalog: {
   }
 ];
 
+export const assessmentResultStatusCatalog: {
+  status: AssessmentResultStatus;
+  resultStates: AssessmentResultState[];
+  workflowEffect: string;
+  studentMeaning: string;
+  trace: "REQ-269:result-status";
+}[] = [
+  {
+    status: "Pending",
+    resultStates: ["Scheduled", "Submitted", "In Review"],
+    workflowEffect: "Assessment work is active and no official result has been posted.",
+    studentMeaning: "The attempt is still moving through scheduling, submission, or review.",
+    trace: "REQ-269:result-status"
+  },
+  {
+    status: "Official",
+    resultStates: ["Passed", "Not Passed", "Revision Needed"],
+    workflowEffect: "The posted result can drive coaching, retake, revision, competency, and course-progress workflows.",
+    studentMeaning: "The assessment result is available and can change what the student does next.",
+    trace: "REQ-269:result-status"
+  },
+  {
+    status: "Action Required",
+    resultStates: ["Not Passed", "Revision Needed"],
+    workflowEffect: "Student-facing next actions remain open until retake or revision requirements are resolved.",
+    studentMeaning: "The student needs to complete a retake, revision, or required follow-up.",
+    trace: "REQ-269:result-status"
+  },
+  {
+    status: "Under Appeal",
+    resultStates: ["Appealed"],
+    workflowEffect: "Result-driven progression pauses while the appeal review is pending.",
+    studentMeaning: "The result is being reviewed through the appeal workflow.",
+    trace: "REQ-269:result-status"
+  },
+  {
+    status: "Finalized",
+    resultStates: ["Closed"],
+    workflowEffect: "The result workflow is closed and retained as the final assessment outcome.",
+    studentMeaning: "No open assessment-result action remains for this attempt.",
+    trace: "REQ-269:result-status"
+  }
+];
+
 export const assessmentOutcomeSignalCatalog: {
   id: string;
   label: string;
@@ -3428,6 +3479,14 @@ export const assessmentResultStateTraceEvidence = [
     capability: "Assessment result state visibility",
     evidence: "Assessment Center displays the required result states: scheduled, submitted, in review, passed, not passed, revision needed, appealed, and closed.",
     trace: "REQ-091:assessment-result-states"
+  }
+];
+
+export const assessmentResultStatusTraceEvidence = [
+  {
+    capability: "Assessment result status visibility",
+    evidence: "Assessment Center displays canonical result statuses that group pending, official, action-required, appealed, and finalized result workflows with their student-facing effect.",
+    trace: "REQ-269:result-status"
   }
 ];
 

@@ -111,6 +111,8 @@ import {
   assessmentOutcomeSignalTraceEvidence,
   assessmentResultStateCatalog,
   assessmentResultDeliveryTraceEvidence,
+  assessmentResultStatusCatalog,
+  assessmentResultStatusTraceEvidence,
   assessmentResultStateTraceEvidence,
   assessmentSchedulingActionTraceEvidence,
   assessmentSchedulingTraceEvidence,
@@ -11105,6 +11107,41 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-269 result status">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Result status</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Assessment results use one status set to show whether the workflow is pending, official, action-required, appealed, or finalized.
+            </p>
+          </div>
+          <Badge tone="info">REQ-269</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {assessmentResultStatusCatalog.map((item) => (
+            <article className="rounded-md bg-muted/60 p-3" key={item.status}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h4 className="font-semibold">{item.status}</h4>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.studentMeaning}</p>
+                </div>
+                <Badge tone={statusTone(item.status)}>{item.status}</Badge>
+              </div>
+              <dl className="mt-3 grid gap-2 text-sm">
+                <div>
+                  <dt className="font-semibold">Result states</dt>
+                  <dd className="text-muted-foreground">{item.resultStates.join(", ")}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Workflow effect</dt>
+                  <dd className="text-muted-foreground">{item.workflowEffect}</dd>
+                </div>
+              </dl>
+              <Badge className="mt-3" tone="info">{item.trace}</Badge>
+            </article>
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-124 official results and readiness signals">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -11674,6 +11711,7 @@ function AssessmentCenter({
             ...assessmentListTraceEvidence,
             ...assessmentTypeTraceEvidence,
             ...assessmentResultStateTraceEvidence,
+            ...assessmentResultStatusTraceEvidence,
             ...assessmentOutcomeSignalTraceEvidence,
             ...restrictedAssessmentContentTraceEvidence,
             ...assessmentEligibilityTraceEvidence,

@@ -40,6 +40,8 @@ import {
   eligibleAssessmentActionShortcut,
   eligibleAssessmentActionTraceEvidence,
   assessmentResultStateCatalog,
+  assessmentResultStatusCatalog,
+  assessmentResultStatusTraceEvidence,
   assessmentResultStateTraceEvidence,
   assessmentNotificationSecurityTraceEvidence,
   assessmentPolicyRequestOptions,
@@ -1745,6 +1747,38 @@ describe("App", () => {
     expect(eligibilityStatus.getByText(/Cloud Architecture - Objective/i)).toBeInTheDocument();
     expect(eligibilityStatus.getByText(/Managing Cloud Security - Performance/i)).toBeInTheDocument();
     expect(assessmentCenter.getAllByText("REQ-266:eligibility-status").length).toBeGreaterThan(0);
+  });
+
+  it("shows the result status workflow catalog for REQ-269", async () => {
+    expect(assessmentResultStatusCatalog.map((item) => item.status)).toEqual([
+      "Pending",
+      "Official",
+      "Action Required",
+      "Under Appeal",
+      "Finalized"
+    ]);
+    expect(assessmentResultStatusCatalog.every((item) => item.trace === "REQ-269:result-status")).toBe(true);
+    expect(assessmentResultStatusTraceEvidence.map((item) => item.trace)).toEqual(["REQ-269:result-status"]);
+    expect(assessmentResultStatusTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("link", { name: /assessments/i }));
+    const assessmentCenterElement = (await screen.findAllByRole("region", { name: /REQ-085 assessment center/i }))
+      .find((element) => element.getAttribute("aria-label") === "REQ-085 assessment center");
+    expect(assessmentCenterElement).toBeDefined();
+    if (!assessmentCenterElement) throw new Error("Assessment Center region was not found");
+    const assessmentCenter = within(assessmentCenterElement);
+    const resultStatus = within(assessmentCenter.getByRole("region", { name: /REQ-269 result status/i }));
+
+    expect(resultStatus.getByRole("heading", { name: /^result status$/i })).toBeInTheDocument();
+    expect(resultStatus.getByText(/one status set to show whether the workflow is pending, official, action-required, appealed, or finalized/i)).toBeInTheDocument();
+    expect(resultStatus.getByText(/Scheduled, Submitted, In Review/i)).toBeInTheDocument();
+    expect(resultStatus.getByText(/Passed, Not Passed, Revision Needed/i)).toBeInTheDocument();
+    expect(resultStatus.getByText(/Student-facing next actions remain open until retake or revision requirements are resolved/i)).toBeInTheDocument();
+    expect(resultStatus.getByText(/Result-driven progression pauses while the appeal review is pending/i)).toBeInTheDocument();
+    expect(resultStatus.getByText(/retained as the final assessment outcome/i)).toBeInTheDocument();
+    expect(assessmentCenter.getAllByText("REQ-269:result-status").length).toBeGreaterThan(0);
   });
 
   it("traces accessible assessment flows and vendor accommodation exceptions for REQ-219", async () => {
@@ -4972,6 +5006,12 @@ describe("App", () => {
     for (const state of ["Scheduled", "Submitted", "In Review", "Passed", "Not Passed", "Revision Needed", "Appealed", "Closed"]) {
       expect(resultStates.getByText(state)).toBeInTheDocument();
     }
+    const resultStatus = within(center.getByRole("region", { name: /REQ-269 result status/i }));
+    expect(resultStatus.getByRole("heading", { name: /^result status$/i })).toBeInTheDocument();
+    for (const status of ["Pending", "Official", "Action Required", "Under Appeal", "Finalized"]) {
+      expect(resultStatus.getByRole("heading", { name: status })).toBeInTheDocument();
+    }
+    expect(resultStatus.getAllByText("REQ-269:result-status").length).toBeGreaterThan(0);
     const outcomeSignals = within(center.getByRole("region", { name: /REQ-124 official results and readiness signals/i }));
     expect(outcomeSignals.getByRole("heading", { name: /official results and readiness signals/i })).toBeInTheDocument();
     expect(outcomeSignals.getAllByText("Official result").length).toBe(2);
@@ -5154,6 +5194,7 @@ describe("App", () => {
     expect(center.getByText("REQ-085:assessment-issue-resolution")).toBeInTheDocument();
     expect(center.getByText("REQ-087:assessment-type-catalog")).toBeInTheDocument();
     expect(center.getByText("REQ-091:assessment-result-states")).toBeInTheDocument();
+    expect(center.getAllByText("REQ-269:result-status").length).toBeGreaterThan(0);
     expect(center.getAllByText("REQ-191:restricted-assessment-content-excluded").length).toBeGreaterThan(0);
     expect(center.getByText("REQ-088:eligibility-status")).toBeInTheDocument();
     expect(center.getByText("REQ-088:missing-prerequisites")).toBeInTheDocument();
