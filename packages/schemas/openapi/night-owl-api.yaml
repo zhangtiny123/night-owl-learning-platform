@@ -334,6 +334,22 @@ paths:
           description: Authorized mentor support service state with assigned mentor roster, prioritized student-risk queue, queue policy, and REQ-311 trace evidence
         "403":
           description: Role cannot access mentor roster and student-risk queue
+  /staff/mentor/templates:
+    get:
+      summary: Get mentor workflow templates
+      tags:
+        - Staff tools
+      x-night-owl-consumers:
+        - staff
+      x-requirement-trace:
+        - REQ-291
+        - REQ-312
+        - REQ-314
+      responses:
+        "200":
+          description: Authorized mentor support service template catalog with workflow, channel, visibility, required placeholder, student-summary, privacy, and REQ-314 trace evidence
+        "403":
+          description: Role cannot access mentor workflow templates
   /staff/mentor/interactions:
     get:
       summary: List stored mentor interactions

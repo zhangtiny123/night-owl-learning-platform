@@ -429,6 +429,66 @@ class StaffWorkbenchAuthorizationTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
 
+    def test_mentor_template_service_returns_governed_templates(self):
+        response = self.client.get(
+            reverse("mentor-workflow-templates"),
+            headers={
+                "X-Night-Owl-Role": "mentor",
+                "X-Night-Owl-Actor-Id": "mentor:Morgan",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["service"], "mentor_support_service")
+        self.assertEqual(response.json()["contract"], "mentor-workflow-templates")
+        self.assertEqual(response.json()["version"], "v1")
+        self.assertEqual(
+            [template["template_id"] for template in response.json()["templates"]],
+            [
+                "mentor-weekly-check-in",
+                "mentor-risk-outreach",
+                "mentor-assessment-readiness",
+            ],
+        )
+        weekly_check_in = response.json()["templates"][0]
+        self.assertEqual(weekly_check_in["workflow"], "mentor_interaction")
+        self.assertEqual(weekly_check_in["interaction_type"], "weekly_check_in")
+        self.assertEqual(weekly_check_in["recommended_channel"], "video")
+        self.assertEqual(weekly_check_in["default_visibility"], "student_shared")
+        self.assertEqual(
+            weekly_check_in["required_placeholders"],
+            ["student_name", "course_code", "next_step"],
+        )
+        self.assertEqual(
+            weekly_check_in["privacy_classification"],
+            "student_support_private",
+        )
+        self.assertEqual(weekly_check_in["trace"], "REQ-314:service-supports-templates")
+        self.assertEqual(
+            response.json()["template_policy"]["trace"],
+            "REQ-314:template-policy",
+        )
+        self.assertIn(
+            "REQ-314:service-supports-templates",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-312:mentor-interaction-privacy-controls",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-291:current-user-authorized-data",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+
+    def test_mentor_template_service_rejects_other_staff_roles(self):
+        response = self.client.get(
+            reverse("mentor-workflow-templates"),
+            headers={"X-Night-Owl-Role": "support"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+
     def test_mentor_interaction_endpoint_stores_interaction_with_privacy_controls(self):
         response = self.client.post(
             reverse("mentor-interactions"),

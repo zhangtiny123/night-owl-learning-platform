@@ -220,6 +220,16 @@ REQ_313_TRACE_EVIDENCE = {
     "trace": "REQ-313:mentor-interaction-events",
 }
 
+REQ_314_TRACE_EVIDENCE = {
+    "capability": "Mentor workflow templates",
+    "evidence": (
+        "Mentor support service exposes governed workflow templates with intended "
+        "use, channel, visibility, required placeholders, and privacy-safe student "
+        "summary guidance before a mentor records an interaction."
+    ),
+    "trace": "REQ-314:service-supports-templates",
+}
+
 STUDENT_CONTEXT_CLIENT_CONTRACT = {
     "contract": "student-context",
     "version": "v1",
@@ -1582,6 +1592,59 @@ MENTOR_RISK_LEVEL_SCORES = {
     "On track": 10,
 }
 
+MENTOR_WORKFLOW_TEMPLATES = (
+    {
+        "template_id": "mentor-weekly-check-in",
+        "name": "Weekly check-in",
+        "workflow": "mentor_interaction",
+        "interaction_type": "weekly_check_in",
+        "recommended_channel": "video",
+        "default_visibility": "student_shared",
+        "required_placeholders": ["student_name", "course_code", "next_step"],
+        "body_template": (
+            "Discussed {course_code} progress with {student_name}. "
+            "Private mentor notes stay in the mentor-visible body."
+        ),
+        "student_summary_template": "Reviewed {course_code} progress and agreed on {next_step}.",
+        "privacy_classification": "student_support_private",
+        "trace": "REQ-314:service-supports-templates",
+    },
+    {
+        "template_id": "mentor-risk-outreach",
+        "name": "Risk outreach",
+        "workflow": "mentor_interaction",
+        "interaction_type": "risk_outreach",
+        "recommended_channel": "message",
+        "default_visibility": "mentor_private",
+        "required_placeholders": ["student_name", "risk_reason", "follow_up_date"],
+        "body_template": (
+            "Contacted {student_name} about {risk_reason}. "
+            "Follow-up is scheduled for {follow_up_date}."
+        ),
+        "student_summary_template": "",
+        "privacy_classification": "student_support_private",
+        "trace": "REQ-314:service-supports-templates",
+    },
+    {
+        "template_id": "mentor-assessment-readiness",
+        "name": "Assessment readiness",
+        "workflow": "mentor_interaction",
+        "interaction_type": "assessment_readiness",
+        "recommended_channel": "message",
+        "default_visibility": "student_shared",
+        "required_placeholders": ["student_name", "assessment_name", "readiness_step"],
+        "body_template": (
+            "Reviewed {assessment_name} readiness with {student_name}; "
+            "mentor-only observations remain in the private body."
+        ),
+        "student_summary_template": (
+            "Reviewed {assessment_name} readiness and confirmed {readiness_step}."
+        ),
+        "privacy_classification": "student_support_private",
+        "trace": "REQ-314:service-supports-templates",
+    },
+)
+
 
 def _mentor_student_risk_score(roster_row):
     risk_score = MENTOR_RISK_LEVEL_SCORES.get(roster_row.get("risk"), 0)
@@ -1638,6 +1701,28 @@ def _mentor_support_service(request):
         },
         "trace_evidence": [
             REQ_311_TRACE_EVIDENCE,
+            *workbench.get("trace_evidence", []),
+        ],
+    }
+
+
+def _mentor_workflow_template_service(request):
+    _enforce_role_scope(request, "mentor")
+    workbench = _authorized_staff_workbench(request, "mentor", STAFF_WORKBENCHES["mentor"])
+    return {
+        "service": "mentor_support_service",
+        "contract": "mentor-workflow-templates",
+        "version": "v1",
+        "templates": deepcopy(MENTOR_WORKFLOW_TEMPLATES),
+        "template_policy": {
+            "allowed_workflows": ["mentor_interaction"],
+            "requires_placeholder_resolution": True,
+            "requires_student_summary_for_student_shared": True,
+            "trace": "REQ-314:template-policy",
+        },
+        "trace_evidence": [
+            REQ_314_TRACE_EVIDENCE,
+            REQ_312_PRIVACY_TRACE_EVIDENCE,
             *workbench.get("trace_evidence", []),
         ],
     }
@@ -1838,6 +1923,17 @@ class StaffWorkbenchView(views.APIView):
 class MentorRosterRiskQueueView(views.APIView):
     def get(self, request):
         service_state = _mentor_support_service(request)
+        return Response(
+            {
+                **service_state,
+                "generated_at": timezone.now().isoformat(),
+            }
+        )
+
+
+class MentorWorkflowTemplateView(views.APIView):
+    def get(self, request):
+        service_state = _mentor_workflow_template_service(request)
         return Response(
             {
                 **service_state,

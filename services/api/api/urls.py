@@ -45,6 +45,11 @@ urlpatterns = [
         name="mentor-roster-risk-queue",
     ),
     path(
+        "staff/mentor/templates",
+        views.MentorWorkflowTemplateView.as_view(),
+        name="mentor-workflow-templates",
+    ),
+    path(
         "staff/mentor/interactions",
         views.MentorInteractionView.as_view(),
         name="mentor-interactions",
