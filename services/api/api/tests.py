@@ -1443,6 +1443,65 @@ class EvidenceReviewTests(TestCase):
         self.assertEqual(mastery_trail[0]["artifact_refs"], ["architecture-diagram.pdf"])
         self.assertEqual(len(mastery_trail[0]["evidence_hash"]), 64)
 
+    def test_student_mastery_endpoint_answers_what_current_student_has_mastered(self):
+        self.evidence.state = CompetencyState.DEMONSTRATED
+        self.evidence.save()
+        MasteryEvidenceTrailEntry.create_for_demonstrated_evidence(
+            evidence=self.evidence,
+            actor_id="evaluator:Priya",
+            source_system="assessment-vendor",
+            correlation_id="result-1042",
+            artifact_refs=["architecture-diagram.pdf"],
+            rubric_snapshot={"rubric": "Architecture design task", "score": "passed"},
+        )
+
+        response = self.client.get(
+            reverse("student-mastery"),
+            headers={"X-Night-Owl-Actor-Id": "student:Avery"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["mastery"]["student_id"], "student:Avery")
+        self.assertEqual(payload["mastery"]["source_service"], "mastery_service")
+        self.assertEqual(payload["mastery"]["mastered_count"], 1)
+        self.assertEqual(payload["mastery"]["trace"], "REQ-298:student-mastered-competencies")
+        mastered = payload["mastery"]["mastered_competencies"][0]
+        self.assertEqual(mastered["competency_key"], "cloud.tradeoffs")
+        self.assertEqual(mastered["competency_title"], "Document tradeoffs")
+        self.assertEqual(mastered["state"], "demonstrated")
+        self.assertEqual(mastered["course"], {"code": "D338", "title": "Cloud Architecture"})
+        self.assertEqual(mastered["assessment"]["title"], "Architecture design task")
+        self.assertEqual(mastered["latest_source_ref"], "SUB-1042")
+        self.assertEqual(len(mastered["latest_evidence_hash"]), 64)
+        self.assertEqual(mastered["evidence"][0]["source_ref"], "SUB-1042")
+        self.assertEqual(mastered["evidence"][0]["actor_id"], "evaluator:Priya")
+        self.assertEqual(mastered["evidence"][0]["artifact_refs"], ["architecture-diagram.pdf"])
+        self.assertEqual(mastered["evidence"][0]["trace"], "REQ-298:mastery-evidence-source")
+        self.assertEqual(payload["authorization"]["scope"], "own_mastery")
+        self.assertIn(
+            "REQ-298:student-mastered-competencies",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+
+    def test_student_mastery_endpoint_returns_empty_answer_without_demonstrated_mastery(self):
+        response = self.client.get(
+            reverse("student-mastery"),
+            headers={"X-Night-Owl-Actor-Id": "student:Avery"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["mastery"]["mastered_competencies"], [])
+        self.assertEqual(response.json()["mastery"]["mastered_count"], 0)
+
+    def test_student_mastery_endpoint_rejects_unauthorized_student_actor(self):
+        response = self.client.get(
+            reverse("student-mastery"),
+            headers={"X-Night-Owl-Actor-Id": "student:Taylor"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+
     def test_instructor_and_mentor_can_view_coaching_report_when_authorized(self):
         CoachingReport.objects.create(
             attempt=self.attempt,

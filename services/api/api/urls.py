@@ -7,6 +7,7 @@ urlpatterns = [
     path("student-context/me", views.StudentContextView.as_view(), name="student-context-me"),
     path("me/student-context", views.StudentContextView.as_view(), name="student-context"),
     path("me/degree-plan", views.DegreePlanView.as_view(), name="degree-plan"),
+    path("me/mastery", views.StudentMasteryView.as_view(), name="student-mastery"),
     path("me/dashboard", views.DashboardView.as_view(), name="dashboard"),
     path("courses", views.CourseListView.as_view(), name="courses"),
     path("courses/<int:pk>", views.CourseDetailView.as_view(), name="course-detail"),

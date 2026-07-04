@@ -18,7 +18,14 @@ from .integrations import (
     upgradeability_guardrail_evidence,
     wgu_platform_value_evidence,
 )
-from .models import Assessment, AuditEvent, Course, Evidence
+from .models import (
+    Assessment,
+    AuditEvent,
+    Course,
+    Evidence,
+    MasteryEvidenceTrailEntry,
+    StudentProfile,
+)
 from .serializers import (
     AssessmentResultIngestionSerializer,
     AssessmentSerializer,
@@ -113,6 +120,16 @@ REQ_295_TRACE_EVIDENCE = {
         "enrollment."
     ),
     "trace": "REQ-295:prerequisite-program-rule-enforcement",
+}
+
+REQ_298_TRACE_EVIDENCE = {
+    "capability": "Student mastered competency answer",
+    "evidence": (
+        "Mastery service returns the current student's demonstrated competencies from "
+        "immutable demonstrated-mastery evidence trail entries, grouped by competency "
+        "with source assessment, course, artifact, rubric, and correlation evidence."
+    ),
+    "trace": "REQ-298:student-mastered-competencies",
 }
 
 STUDENT_CONTEXT_CLIENT_CONTRACT = {
@@ -480,6 +497,77 @@ def _progress_service(actor_id):
     }
 
 
+def _student_mastery_service(actor_id):
+    try:
+        student = StudentProfile.objects.get(external_ref=actor_id)
+    except StudentProfile.DoesNotExist:
+        return None
+
+    trail_entries = (
+        MasteryEvidenceTrailEntry.objects.filter(student=student)
+        .select_related(
+            "attempt",
+            "attempt__assessment",
+            "attempt__assessment__course",
+            "competency",
+            "evidence",
+        )
+        .order_by("competency__key", "-demonstrated_at", "-id")
+    )
+    mastered_by_competency = {}
+    for entry in trail_entries:
+        competency_key = entry.competency.key
+        mastery_record = mastered_by_competency.setdefault(
+            competency_key,
+            {
+                "competency_key": competency_key,
+                "competency_title": entry.competency.title,
+                "plain_language": entry.competency.plain_language,
+                "state": "demonstrated",
+                "latest_demonstrated_at": entry.demonstrated_at.isoformat(),
+                "latest_source_ref": entry.source_ref,
+                "latest_evidence_hash": entry.evidence_hash,
+                "course": {
+                    "code": entry.attempt.assessment.course.code,
+                    "title": entry.attempt.assessment.course.title,
+                },
+                "assessment": {
+                    "id": entry.attempt.assessment_id,
+                    "title": entry.attempt.assessment.title,
+                    "assessment_type": entry.attempt.assessment.assessment_type,
+                },
+                "evidence": [],
+                "trace": "REQ-298:student-mastered-competency",
+            },
+        )
+        mastery_record["evidence"].append(
+            {
+                "source_ref": entry.source_ref,
+                "demonstrated_at": entry.demonstrated_at.isoformat(),
+                "actor_id": entry.actor_id,
+                "source_system": entry.source_system,
+                "correlation_id": entry.correlation_id,
+                "artifact_refs": entry.artifact_refs,
+                "rubric_snapshot": entry.rubric_snapshot,
+                "evidence_hash": entry.evidence_hash,
+                "trace": "REQ-298:mastery-evidence-source",
+            }
+        )
+
+    mastered_competencies = list(mastered_by_competency.values())
+    return {
+        "student_id": actor_id,
+        "student": {
+            "display_name": student.user.get_full_name(),
+            "program": student.program_name,
+        },
+        "mastered_competencies": mastered_competencies,
+        "mastered_count": len(mastered_competencies),
+        "source_service": "mastery_service",
+        "trace": "REQ-298:student-mastered-competencies",
+    }
+
+
 def _compose_student_context(actor_id):
     student_profile = _student_profile_service(actor_id)
     if student_profile is None:
@@ -556,6 +644,30 @@ class DegreePlanView(views.APIView):
                     REQ_291_TRACE_EVIDENCE,
                     REQ_294_TRACE_EVIDENCE,
                     REQ_295_TRACE_EVIDENCE,
+                ],
+                "generated_at": timezone.now().isoformat(),
+            }
+        )
+
+
+class StudentMasteryView(views.APIView):
+    def get(self, request):
+        actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
+        mastery = _student_mastery_service(actor_id)
+        if mastery is None:
+            raise PermissionDenied("Current user cannot access another student's mastery.")
+
+        return Response(
+            {
+                "mastery": mastery,
+                "authorization": {
+                    "actor_id": actor_id,
+                    "scope": "own_mastery",
+                    "trace": "REQ-291:current-user-authorized-data",
+                },
+                "trace_evidence": [
+                    REQ_291_TRACE_EVIDENCE,
+                    REQ_298_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
             }

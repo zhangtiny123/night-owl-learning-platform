@@ -81,6 +81,22 @@ paths:
           description: Authorized current-student degree plan read model with program requirements, prerequisite and program-rule enforcement outcomes, and REQ-294/REQ-295 trace evidence
         "403":
           description: Current user cannot access another student's degree plan
+  /me/mastery:
+    get:
+      summary: Answer what the current student has mastered
+      tags:
+        - Student workspace
+      x-night-owl-consumers:
+        - web
+        - mobile
+      x-requirement-trace:
+        - REQ-291
+        - REQ-298
+      responses:
+        "200":
+          description: Authorized current-student mastery answer listing demonstrated competencies from immutable mastery evidence trail entries with course, assessment, artifact, rubric, and correlation evidence
+        "403":
+          description: Current user cannot access another student's mastery
   /courses/{courseId}:
     get:
       summary: Get course workspace metadata
