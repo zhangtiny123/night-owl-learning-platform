@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+import re
 import uuid
 from datetime import datetime
 
@@ -41,6 +42,68 @@ REQ_302_ASSESSMENT_TYPE_TRACE = "REQ-302:supported-assessment-types"
 REQ_305_ASSESSMENT_LIFECYCLE_TRACE = "REQ-305:assessment-lifecycle-events"
 REQ_307_COURSE_STRUCTURE_TRACE = "REQ-307:course-structure-normalization"
 REQ_309_COMPLETION_ACTIVITY_TRACE = "REQ-309:completion-activity-events"
+REQ_317_INSECURE_CHANNEL_REDACTION_TRACE = "REQ-317:insecure-channel-sensitive-academic-redaction"
+
+INSECURE_MENTOR_INTERACTION_CHANNELS = {
+    "email",
+    "sms",
+    "text",
+    "text_message",
+    "phone",
+    "voicemail",
+}
+
+SENSITIVE_ACADEMIC_DETAIL_PATTERNS = (
+    ("answer_key", re.compile(r"\banswer key\b[^.!\n]*", re.IGNORECASE)),
+    (
+        "artifact_ref",
+        re.compile(
+            r"\b(?:artifact ref|artifact refs|assessment-artifacts/)[^.!\n]*",
+            re.IGNORECASE,
+        ),
+    ),
+    ("assessment_result", re.compile(r"\bassessment result\b[^.!\n]*", re.IGNORECASE)),
+    ("competency_evidence", re.compile(r"\bcompetency evidence\b[^.!\n]*", re.IGNORECASE)),
+    ("evaluator_feedback", re.compile(r"\bevaluator feedback\b[^.!\n]*", re.IGNORECASE)),
+    ("normalized_score", re.compile(r"\bnormalized score\b[^.!\n]*", re.IGNORECASE)),
+    ("raw_result_ref", re.compile(r"\braw result ref\b[^.!\n]*", re.IGNORECASE)),
+    ("restricted_prompt", re.compile(r"\brestricted prompt\b[^.!\n]*", re.IGNORECASE)),
+    (
+        "rubric_detail",
+        re.compile(
+            r"\brubric (?:feedback|snapshot|threshold|score|dimension)\b[^.!\n]*",
+            re.IGNORECASE,
+        ),
+    ),
+    ("secure_test_item", re.compile(r"\bsecure test item\b[^.!\n]*", re.IGNORECASE)),
+)
+
+REDACTED_ACADEMIC_DETAIL = "[REDACTED ACADEMIC DETAIL]"
+
+
+def mentor_interaction_channel_is_insecure(channel: str) -> bool:
+    normalized_channel = channel.strip().lower().replace("-", "_").replace(" ", "_")
+    return normalized_channel in INSECURE_MENTOR_INTERACTION_CHANNELS
+
+
+def redact_sensitive_academic_details_for_channel(
+    content: str,
+    channel: str,
+) -> tuple[str, list[str]]:
+    if not mentor_interaction_channel_is_insecure(channel):
+        return content, []
+
+    redacted_content = content
+    redacted_details: list[str] = []
+    for detail, pattern in SENSITIVE_ACADEMIC_DETAIL_PATTERNS:
+        redacted_content, replacement_count = pattern.subn(
+            REDACTED_ACADEMIC_DETAIL,
+            redacted_content,
+        )
+        if replacement_count:
+            redacted_details.append(detail)
+
+    return redacted_content, sorted(set(redacted_details))
 
 
 def supported_assessment_type_catalog() -> list[dict[str, str]]:
@@ -471,6 +534,7 @@ class MentorInteractionSerializer(serializers.ModelSerializer):
     student_external_ref = serializers.CharField(source="student.external_ref", read_only=True)
     content = serializers.SerializerMethodField()
     privacy = serializers.SerializerMethodField()
+    redaction = serializers.SerializerMethodField()
     retention = serializers.SerializerMethodField()
     delivery = serializers.SerializerMethodField()
 
@@ -488,6 +552,7 @@ class MentorInteractionSerializer(serializers.ModelSerializer):
             "student_summary",
             "visibility",
             "privacy",
+            "redaction",
             "retention",
             "delivery",
             "source_system",
@@ -498,8 +563,14 @@ class MentorInteractionSerializer(serializers.ModelSerializer):
 
     def get_content(self, interaction: MentorInteraction) -> str:
         if self.context.get("audience") == "student":
-            return interaction.student_summary
-        return interaction.body
+            content = interaction.student_summary
+        else:
+            content = interaction.body
+        redacted_content, _ = redact_sensitive_academic_details_for_channel(
+            content,
+            interaction.channel,
+        )
+        return redacted_content
 
     def get_privacy(self, interaction: MentorInteraction) -> dict[str, str]:
         return {
@@ -507,6 +578,26 @@ class MentorInteractionSerializer(serializers.ModelSerializer):
             "access_scope": interaction.access_scope,
             "visibility": interaction.visibility,
             "trace": "REQ-312:mentor-interaction-privacy-controls",
+        }
+
+    def get_redaction(self, interaction: MentorInteraction) -> dict[str, object]:
+        if self.context.get("audience") == "student":
+            content = interaction.student_summary
+        else:
+            content = interaction.body
+        _, redacted_details = redact_sensitive_academic_details_for_channel(
+            content,
+            interaction.channel,
+        )
+        return {
+            "applied": bool(redacted_details),
+            "channel_security": (
+                "insecure"
+                if mentor_interaction_channel_is_insecure(interaction.channel)
+                else "secure"
+            ),
+            "redacted_details": redacted_details,
+            "trace": REQ_317_INSECURE_CHANNEL_REDACTION_TRACE,
         }
 
     def get_retention(self, interaction: MentorInteraction) -> dict[str, str]:

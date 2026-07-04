@@ -639,6 +639,119 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             "REQ-316:service-records-delivery-status",
         )
 
+    def test_mentor_interaction_endpoint_redacts_sensitive_details_for_insecure_channels(self):
+        response = self.client.post(
+            reverse("mentor-interactions"),
+            data={
+                "student_external_ref": "student:Avery",
+                "interaction_type": "assessment_readiness",
+                "channel": "email",
+                "body": (
+                    "Discuss next steps. Normalized score 92 and rubric feedback "
+                    "need review. Artifact ref assessment-artifacts/SUB-1042/design.pdf "
+                    "and answer key must stay private."
+                ),
+                "student_summary": (
+                    "Review next steps in the secure portal. Competency evidence "
+                    "and secure test item details are available there."
+                ),
+                "visibility": "student_shared",
+                "correlation_id": "mentor-interaction-req-317-email",
+            },
+            content_type="application/json",
+            headers={
+                "X-Night-Owl-Role": "mentor",
+                "X-Night-Owl-Actor-Id": "mentor:Morgan",
+            },
+        )
+
+        self.assertEqual(response.status_code, 201)
+        interaction = MentorInteraction.objects.get(
+            correlation_id="mentor-interaction-req-317-email",
+        )
+        self.assertIn("Normalized score 92", interaction.body)
+        self.assertIn("[REDACTED ACADEMIC DETAIL]", response.json()["interaction"]["content"])
+        self.assertNotIn("Normalized score 92", response.json()["interaction"]["content"])
+        self.assertNotIn("rubric feedback", response.json()["interaction"]["content"])
+        self.assertNotIn("assessment-artifacts", response.json()["interaction"]["content"])
+        self.assertNotIn("answer key", response.json()["interaction"]["content"])
+        self.assertEqual(
+            response.json()["interaction"]["redaction"],
+            {
+                "applied": True,
+                "channel_security": "insecure",
+                "redacted_details": [
+                    "answer_key",
+                    "artifact_ref",
+                    "normalized_score",
+                    "rubric_detail",
+                ],
+                "trace": "REQ-317:insecure-channel-sensitive-academic-redaction",
+            },
+        )
+        self.assertIn(
+            "REQ-317:insecure-channel-sensitive-academic-redaction",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+
+        student_response = self.client.get(
+            reverse("student-visible-mentor-interactions"),
+            headers={"X-Night-Owl-Actor-Id": "student:Avery"},
+        )
+
+        self.assertEqual(student_response.status_code, 200)
+        self.assertIn(
+            "[REDACTED ACADEMIC DETAIL]",
+            student_response.json()["interactions"][0]["content"],
+        )
+        self.assertNotIn(
+            "Competency evidence",
+            student_response.json()["interactions"][0]["content"],
+        )
+        self.assertNotIn(
+            "secure test item",
+            student_response.json()["interactions"][0]["content"],
+        )
+        self.assertEqual(
+            student_response.json()["interactions"][0]["redaction"]["redacted_details"],
+            ["competency_evidence", "secure_test_item"],
+        )
+
+    def test_mentor_interaction_endpoint_preserves_sensitive_details_for_secure_channels(self):
+        response = self.client.post(
+            reverse("mentor-interactions"),
+            data={
+                "student_external_ref": "student:Avery",
+                "interaction_type": "assessment_readiness",
+                "channel": "secure_message",
+                "body": (
+                    "Normalized score 92 and rubric feedback are available in this "
+                    "secure thread."
+                ),
+                "student_summary": "Rubric feedback is available in this secure thread.",
+                "visibility": "student_shared",
+                "correlation_id": "mentor-interaction-req-317-secure",
+            },
+            content_type="application/json",
+            headers={
+                "X-Night-Owl-Role": "mentor",
+                "X-Night-Owl-Actor-Id": "mentor:Morgan",
+            },
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertIn("Normalized score 92", response.json()["interaction"]["content"])
+        self.assertIn("rubric feedback", response.json()["interaction"]["content"])
+        self.assertEqual(
+            response.json()["interaction"]["redaction"],
+            {
+                "applied": False,
+                "channel_security": "secure",
+                "redacted_details": [],
+                "trace": "REQ-317:insecure-channel-sensitive-academic-redaction",
+            },
+        )
+
     def test_mentor_interaction_endpoint_requires_failure_reason_for_failed_delivery(self):
         response = self.client.post(
             reverse("mentor-interactions"),

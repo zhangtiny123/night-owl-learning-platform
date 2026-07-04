@@ -240,6 +240,16 @@ REQ_316_TRACE_EVIDENCE = {
     "trace": "REQ-316:service-records-delivery-status",
 }
 
+REQ_317_TRACE_EVIDENCE = {
+    "capability": "Insecure-channel academic detail redaction",
+    "evidence": (
+        "Mentor support service redacts sensitive academic and assessment detail "
+        "from mentor interaction content before returning service payloads for "
+        "insecure channels such as email, SMS, text, phone, or voicemail."
+    ),
+    "trace": "REQ-317:insecure-channel-sensitive-academic-redaction",
+}
+
 STUDENT_CONTEXT_CLIENT_CONTRACT = {
     "contract": "student-context",
     "version": "v1",
@@ -1970,6 +1980,7 @@ class MentorInteractionView(views.APIView):
                     REQ_312_PRIVACY_TRACE_EVIDENCE,
                     REQ_313_TRACE_EVIDENCE,
                     REQ_316_TRACE_EVIDENCE,
+                    REQ_317_TRACE_EVIDENCE,
                     REQ_291_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
@@ -2002,6 +2013,7 @@ class MentorInteractionView(views.APIView):
                     REQ_312_PRIVACY_TRACE_EVIDENCE,
                     REQ_313_TRACE_EVIDENCE,
                     REQ_316_TRACE_EVIDENCE,
+                    REQ_317_TRACE_EVIDENCE,
                     REQ_291_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
@@ -2033,6 +2045,7 @@ class StudentVisibleMentorInteractionView(views.APIView):
                     REQ_312_TRACE_EVIDENCE,
                     REQ_312_PRIVACY_TRACE_EVIDENCE,
                     REQ_316_TRACE_EVIDENCE,
+                    REQ_317_TRACE_EVIDENCE,
                     REQ_291_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),

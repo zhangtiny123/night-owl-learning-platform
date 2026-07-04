@@ -361,9 +361,10 @@ paths:
         - REQ-291
         - REQ-312
         - REQ-316
+        - REQ-317
       responses:
         "200":
-          description: Authorized mentor interaction records scoped to the active mentor's roster with privacy classification, visibility, access scope, retention policy, delivery status, failure reason, and REQ-312/REQ-316 trace evidence
+          description: Authorized mentor interaction records scoped to the active mentor's roster with privacy classification, visibility, access scope, retention policy, delivery status, failure reason, insecure-channel redaction metadata, and REQ-312/REQ-316/REQ-317 trace evidence
         "403":
           description: Role or mentor identity cannot access mentor interactions
     post:
@@ -376,6 +377,7 @@ paths:
         - REQ-291
         - REQ-312
         - REQ-316
+        - REQ-317
       requestBody:
         required: true
         content:
@@ -420,7 +422,7 @@ paths:
                   description: Required when delivery_status is failed; omitted otherwise.
       responses:
         "201":
-          description: Mentor interaction stored with derived access scope, privacy classification, retention policy, delivery status, audit evidence, and REQ-312/REQ-316 trace evidence
+          description: Mentor interaction stored with derived access scope, privacy classification, retention policy, delivery status, audit evidence, insecure-channel redaction metadata, and REQ-312/REQ-316/REQ-317 trace evidence
         "400":
           description: Interaction payload is invalid or duplicate
         "403":
@@ -437,9 +439,10 @@ paths:
         - REQ-291
         - REQ-312
         - REQ-316
+        - REQ-317
       responses:
         "200":
-          description: Current-student mentor interactions filtered to student_shared records with only student-safe summaries and delivery-status metadata exposed
+          description: Current-student mentor interactions filtered to student_shared records with only student-safe summaries, delivery-status metadata, and insecure-channel academic detail redaction exposed
         "403":
           description: Current user cannot access another student's mentor interactions
   /admin/integrations:
