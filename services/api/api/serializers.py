@@ -33,6 +33,7 @@ from .models import (
 
 
 REQ_302_ASSESSMENT_TYPE_TRACE = "REQ-302:supported-assessment-types"
+REQ_305_ASSESSMENT_LIFECYCLE_TRACE = "REQ-305:assessment-lifecycle-events"
 
 
 def supported_assessment_type_catalog() -> list[dict[str, str]]:
@@ -788,6 +789,21 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             result_ref=source_ref,
             result_state=result_state,
         )
+        assessment_lifecycle_events = self._emit_assessment_lifecycle_events(
+            attempt=attempt,
+            evidence=evidence,
+            coaching_report=coaching_report,
+            previous_attempt_state=previous_attempt_state,
+            previous_evidence_state=previous_evidence_state,
+            actor_id=validated_data["actor_id"],
+            correlation_id=validated_data["correlation_id"],
+            occurred_at=result_recorded_at,
+            result_state=result_state,
+            result_source_system=validated_data["source_system"],
+            source_ref=source_ref,
+            course_completion=course_completion,
+            unsuccessful_result_workflow=unsuccessful_result_workflow,
+        )
 
         AuditEvent.objects.create(
             actor_id=validated_data["actor_id"],
@@ -831,6 +847,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 },
                 "competency_evidence_update": competency_evidence_update,
                 "competency_state_events": competency_state_events,
+                "assessment_lifecycle_events": assessment_lifecycle_events,
                 "raw_event_store": {
                     "id": raw_event.pk,
                     "event_id": str(raw_event.event_id),
@@ -844,7 +861,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "Assessment result ingested after authenticity verification, coaching report "
                 "upsert, competency evidence update after final evaluation, course completion "
                 "evaluation, and unsuccessful result workflow evaluation while preserving the "
-                "submission version history and raw event store."
+                "submission version history, assessment lifecycle events, and raw event store."
                 + (
                     " Admin academic outcome override was authorized with reason code "
                     f"{admin_outcome_control['reason_code']}."
@@ -877,6 +894,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "authenticity": authenticity,
             "competency_evidence_update": competency_evidence_update,
             "competency_state_events": competency_state_events,
+            "assessment_lifecycle_events": assessment_lifecycle_events,
             "admin_outcome_control": admin_outcome_control,
             "trace": (
                 "REQ-102:assessment-result-ingestion;REQ-103:result-authenticity;"
@@ -891,6 +909,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "REQ-154:evaluator-result-outcomes;"
                 "REQ-195:append-only-raw-event-store"
                 ";REQ-301:competency-state-change-events"
+                ";REQ-305:assessment-lifecycle-events"
                 + (
                     ";REQ-210:admin-academic-outcome-elevated-reason"
                     if admin_outcome_control
@@ -953,6 +972,142 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                     "competency_key": competency.key,
                     "previous_state": previous_state,
                     "new_state": new_state,
+                    "trace": event.payload["trace"],
+                }
+            )
+        return events
+
+    def _emit_assessment_lifecycle_events(
+        self,
+        *,
+        attempt: AssessmentAttempt,
+        evidence: Evidence,
+        coaching_report: CoachingReport,
+        previous_attempt_state: str,
+        previous_evidence_state: str | None,
+        actor_id: str,
+        correlation_id: str,
+        occurred_at: datetime,
+        result_state: str,
+        result_source_system: str,
+        source_ref: str,
+        course_completion: dict[str, object],
+        unsuccessful_result_workflow: dict[str, object] | None,
+    ) -> list[dict[str, object]]:
+        previous_state = {
+            "attempt_state": previous_attempt_state,
+            "evidence_state": previous_evidence_state,
+        }
+        result_received_state = {
+            "attempt_state": attempt.state,
+            "evidence_state": evidence.state,
+            "result_status": result_state,
+            "source_ref": source_ref,
+        }
+        event_specs = [
+            {
+                "event_type": "assessment.result_received",
+                "previous_state": previous_state,
+                "new_state": result_received_state,
+                "reason": "Assessment result was received and normalized by the service.",
+                "payload": {
+                    "assessment_id": attempt.assessment_id,
+                    "attempt_id": attempt.pk,
+                    "course_id": attempt.assessment.course_id,
+                    "student_id": attempt.student_id,
+                    "source_ref": source_ref,
+                    "result_state": result_state,
+                    "result_source_system": result_source_system,
+                    "course_completion": course_completion,
+                },
+            },
+            {
+                "event_type": "assessment.coaching_report_available",
+                "previous_state": previous_state,
+                "new_state": {
+                    **result_received_state,
+                    "coaching_report_id": coaching_report.pk,
+                },
+                "reason": "Assessment coaching report is available for the normalized result.",
+                "payload": {
+                    "assessment_id": attempt.assessment_id,
+                    "attempt_id": attempt.pk,
+                    "coaching_report_id": coaching_report.pk,
+                    "source_ref": source_ref,
+                    "result_state": result_state,
+                },
+            },
+        ]
+
+        if result_state == "revision_needed":
+            event_specs.append(
+                {
+                    "event_type": "assessment.revision_requested",
+                    "previous_state": previous_state,
+                    "new_state": result_received_state,
+                    "reason": "Assessment result requires a revised submission.",
+                    "payload": {
+                        "assessment_id": attempt.assessment_id,
+                        "attempt_id": attempt.pk,
+                        "coaching_report_id": coaching_report.pk,
+                        "source_ref": source_ref,
+                    },
+                }
+            )
+
+        if unsuccessful_result_workflow and unsuccessful_result_workflow["workflow_type"] == "retake":
+            event_specs.append(
+                {
+                    "event_type": "assessment.retake_requested",
+                    "previous_state": previous_state,
+                    "new_state": {
+                        **result_received_state,
+                        "next_attempt_number": unsuccessful_result_workflow[
+                            "next_attempt_number"
+                        ],
+                    },
+                    "reason": "Objective assessment result triggered a retake workflow.",
+                    "payload": {
+                        "assessment_id": attempt.assessment_id,
+                        "attempt_id": attempt.pk,
+                        "coaching_report_id": coaching_report.pk,
+                        "source_ref": source_ref,
+                        "workflow": unsuccessful_result_workflow,
+                    },
+                }
+            )
+
+        events = []
+        for spec in event_specs:
+            payload = {
+                "event_domain": "assessment_result",
+                "previous_state": spec["previous_state"],
+                "new_state": spec["new_state"],
+                "reason": spec["reason"],
+                "trace": REQ_305_ASSESSMENT_LIFECYCLE_TRACE,
+                **spec["payload"],
+            }
+            event = LearningEvent.objects.create(
+                event_id=uuid.uuid4(),
+                event_type=spec["event_type"],
+                actor_id=actor_id,
+                subject_id=f"assessment-attempt:{attempt.pk}",
+                occurred_at=occurred_at,
+                source_service="night-owl-api",
+                correlation_id=correlation_id,
+                schema_version="1.0.0",
+                payload=payload,
+            )
+            events.append(
+                {
+                    "id": event.pk,
+                    "event_id": str(event.event_id),
+                    "event_type": event.event_type,
+                    "event_domain": event.payload["event_domain"],
+                    "subject_id": event.subject_id,
+                    "previous_state": event.payload["previous_state"],
+                    "new_state": event.payload["new_state"],
+                    "reason": event.payload["reason"],
                     "trace": event.payload["trace"],
                 }
             )

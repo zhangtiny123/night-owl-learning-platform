@@ -1842,7 +1842,8 @@ class AssessmentResultIngestionTests(TestCase):
                 "REQ-126:coaching-report-generation-source;"
                 "REQ-154:evaluator-result-outcomes;"
                 "REQ-195:append-only-raw-event-store;"
-                "REQ-301:competency-state-change-events"
+                "REQ-301:competency-state-change-events;"
+                "REQ-305:assessment-lifecycle-events"
             ),
         )
         self.assertEqual(
@@ -1897,6 +1898,28 @@ class AssessmentResultIngestionTests(TestCase):
             response.json()["competency_state_events"][0]["trace"],
             "REQ-301:competency-state-change-events",
         )
+        self.assertEqual(
+            [event["event_type"] for event in response.json()["assessment_lifecycle_events"]],
+            ["assessment.result_received", "assessment.coaching_report_available"],
+        )
+        self.assertTrue(
+            all(
+                event["event_domain"] == "assessment_result"
+                and event["trace"] == "REQ-305:assessment-lifecycle-events"
+                for event in response.json()["assessment_lifecycle_events"]
+            )
+        )
+        self.assertEqual(
+            response.json()["assessment_lifecycle_events"][0]["previous_state"],
+            {
+                "attempt_state": AssessmentAttemptState.SCORING,
+                "evidence_state": None,
+            },
+        )
+        self.assertEqual(
+            response.json()["assessment_lifecycle_events"][0]["new_state"]["attempt_state"],
+            AssessmentAttemptState.PASSED,
+        )
         self.assertEqual(response.json()["raw_result_ref"], "VENDOR-RESULT-1042")
         self.assertEqual(response.json()["normalized_score"], "87.50")
         self.assertEqual(response.json()["result_status"], "passed")
@@ -1950,6 +1973,14 @@ class AssessmentResultIngestionTests(TestCase):
             correlation_id="vendor-result-1042",
             event_type="competency.state_changed",
         )
+        result_received_event = LearningEvent.objects.get(
+            correlation_id="vendor-result-1042",
+            event_type="assessment.result_received",
+        )
+        coaching_available_event = LearningEvent.objects.get(
+            correlation_id="vendor-result-1042",
+            event_type="assessment.coaching_report_available",
+        )
         mastery_entry = MasteryEvidenceTrailEntry.objects.get(correlation_id="vendor-result-1042")
         submission_version = SubmissionVersion.objects.get(correlation_id="vendor-result-1042")
         self.degree_plan_item.refresh_from_db()
@@ -1993,6 +2024,30 @@ class AssessmentResultIngestionTests(TestCase):
             competency_event.payload["trace"],
             "REQ-301:competency-state-change-events",
         )
+        self.assertEqual(result_received_event.source_service, "night-owl-api")
+        self.assertEqual(result_received_event.actor_id, "vendor:evaluator-42")
+        self.assertEqual(result_received_event.subject_id, f"assessment-attempt:{self.attempt.pk}")
+        self.assertEqual(result_received_event.payload["event_domain"], "assessment_result")
+        self.assertEqual(
+            result_received_event.payload["previous_state"],
+            {
+                "attempt_state": AssessmentAttemptState.SCORING,
+                "evidence_state": None,
+            },
+        )
+        self.assertEqual(
+            result_received_event.payload["new_state"]["attempt_state"],
+            AssessmentAttemptState.PASSED,
+        )
+        self.assertEqual(
+            result_received_event.payload["trace"],
+            "REQ-305:assessment-lifecycle-events",
+        )
+        self.assertEqual(coaching_available_event.payload["coaching_report_id"], coaching_report.pk)
+        self.assertEqual(
+            coaching_available_event.payload["trace"],
+            "REQ-305:assessment-lifecycle-events",
+        )
         self.assertEqual(self.attempt.state, AssessmentAttemptState.PASSED)
         self.assertEqual(self.attempt.result_source, "assessment-vendor")
         self.assertEqual(str(self.attempt.normalized_score), "87.50")
@@ -2022,6 +2077,10 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(
             audit_event.new_state["competency_state_events"],
             response.json()["competency_state_events"],
+        )
+        self.assertEqual(
+            audit_event.new_state["assessment_lifecycle_events"],
+            response.json()["assessment_lifecycle_events"],
         )
         self.assertEqual(audit_event.new_state["submission_version"]["version_number"], 1)
         self.assertEqual(
@@ -2221,6 +2280,20 @@ class AssessmentResultIngestionTests(TestCase):
             response.json()["competency_state_events"][0]["trace"],
             "REQ-301:competency-state-change-events",
         )
+        self.assertEqual(
+            [event["event_type"] for event in response.json()["assessment_lifecycle_events"]],
+            [
+                "assessment.result_received",
+                "assessment.coaching_report_available",
+                "assessment.revision_requested",
+            ],
+        )
+        self.assertTrue(
+            all(
+                event["trace"] == "REQ-305:assessment-lifecycle-events"
+                for event in response.json()["assessment_lifecycle_events"]
+            )
+        )
 
         existing_evidence.refresh_from_db()
         audit_event = AuditEvent.objects.get(correlation_id="vendor-result-final-evaluation")
@@ -2243,6 +2316,10 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(
             audit_event.new_state["competency_state_events"],
             response.json()["competency_state_events"],
+        )
+        self.assertEqual(
+            audit_event.new_state["assessment_lifecycle_events"],
+            response.json()["assessment_lifecycle_events"],
         )
 
     def test_unchanged_competency_state_does_not_emit_state_change_event(self):
@@ -2575,6 +2652,22 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(workflow["status"], "triggered")
         self.assertIn("Request retake when policy eligibility checks pass.", workflow["required_actions"])
         self.assertEqual(workflow["trace"], "REQ-107:unsuccessful-result-workflow-trigger")
+        self.assertEqual(
+            [event["event_type"] for event in response.json()["assessment_lifecycle_events"]],
+            [
+                "assessment.result_received",
+                "assessment.coaching_report_available",
+                "assessment.retake_requested",
+            ],
+        )
+        self.assertEqual(
+            response.json()["assessment_lifecycle_events"][2]["new_state"]["next_attempt_number"],
+            2,
+        )
+        self.assertEqual(
+            response.json()["assessment_lifecycle_events"][2]["trace"],
+            "REQ-305:assessment-lifecycle-events",
+        )
 
     def test_rejects_unverified_result_authenticity(self):
         payload = {

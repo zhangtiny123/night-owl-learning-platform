@@ -1682,6 +1682,7 @@ class AssessmentResultIngestionView(views.APIView):
                 "mastery_trail_entries": len(result["mastery_entries"]),
                 "competency_evidence_update": result["competency_evidence_update"],
                 "competency_state_events": result["competency_state_events"],
+                "assessment_lifecycle_events": result["assessment_lifecycle_events"],
                 "submission_version": {
                     "id": submission_version.pk,
                     "version_number": submission_version.version_number,
