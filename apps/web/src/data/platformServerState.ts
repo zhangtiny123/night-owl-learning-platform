@@ -122,11 +122,29 @@ export type DataResyncRequestInput = {
   targetType: DataResyncTargetType;
 };
 
+export type AsyncWorkflowStatus = "Queued" | "Running" | "Completed" | "Failed";
+
+export type AsyncWorkflowHistoryEntry = {
+  event: Extract<CanonicalEventType, "integration.data_resync_requested" | "integration.async_workflow_queued" | "integration.async_workflow_status_changed">;
+  occurredAt: string;
+  status: AsyncWorkflowStatus;
+  trace: "REQ-337:long-running-operation-lifecycle";
+};
+
 export type DataResyncRequestRecord = DataResyncTarget & {
   actor: "admin:Jordan Smith";
+  correlationId: string;
+  expectedDuration: string;
+  nextEvent: string;
+  operationType: "data_resync";
+  queueName: "integration-long-running-operations";
   requestedAt: string;
   status: "Queued";
   trace: "REQ-209:safe-resync-audit";
+  workflowId: string;
+  workflowStatus: AsyncWorkflowStatus;
+  workflowTrace: "REQ-337:event-driven-async-workflow";
+  statusHistory: AsyncWorkflowHistoryEntry[];
 };
 
 export type DataResyncTargetValidationResult =
@@ -279,7 +297,10 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
     })),
     auditEvents: state.auditEvents.map((event) => ({ ...event })),
     canonicalEvents: state.canonicalEvents.map((event) => ({ ...event })),
-    dataResyncRequests: state.dataResyncRequests.map((request) => ({ ...request })),
+    dataResyncRequests: state.dataResyncRequests.map((request) => ({
+      ...request,
+      statusHistory: request.statusHistory.map((entry) => ({ ...entry }))
+    })),
     degreePlanChanges: state.degreePlanChanges.map((change) => ({
       ...change,
       previousState: { ...change.previousState },
@@ -675,27 +696,75 @@ export async function requestDataResync(input: DataResyncRequestInput) {
 
   const requestedAt = new Date().toISOString();
   const subject = `${validation.target.targetType}:${validation.target.id}`;
+  const correlationId = `admin-resync-${validation.target.targetType}-${validation.target.id}-${Date.parse(requestedAt)}`;
+  const workflowId = `workflow-${validation.target.targetType}-${validation.target.id}-${Date.parse(requestedAt)}`;
   const reason = `Administrator requested scoped re-sync for ${validation.target.label} after target validation.`;
   const request: DataResyncRequestRecord = {
     ...validation.target,
     actor: "admin:Jordan Smith",
+    correlationId,
+    expectedDuration: "Long-running async operation; worker progress is reported by lifecycle events.",
+    nextEvent: "integration.async_workflow_status_changed",
+    operationType: "data_resync",
+    queueName: "integration-long-running-operations",
     requestedAt,
     status: "Queued",
-    trace: "REQ-209:safe-resync-audit"
+    trace: "REQ-209:safe-resync-audit",
+    workflowId,
+    workflowStatus: "Queued",
+    workflowTrace: "REQ-337:event-driven-async-workflow",
+    statusHistory: [
+      {
+        event: "integration.data_resync_requested",
+        occurredAt: requestedAt,
+        status: "Queued",
+        trace: "REQ-337:long-running-operation-lifecycle"
+      },
+      {
+        event: "integration.async_workflow_queued",
+        occurredAt: requestedAt,
+        status: "Queued",
+        trace: "REQ-337:long-running-operation-lifecycle"
+      }
+    ]
   };
 
-  const event = createCanonicalEvent({
-    eventType: "integration.data_resync_requested",
-    actorId: request.actor,
-    subjectId: subject,
-    timestamp: requestedAt,
-    sourceService: "night-owl-web",
-    correlationId: `admin-resync-${request.targetType}-${request.id}-${Date.parse(requestedAt)}`,
-    payload: {
-      source_system: request.sourceSystem,
-      target_type: request.targetType
-    }
-  });
+  const events = [
+    createCanonicalEvent({
+      eventType: "integration.data_resync_requested",
+      actorId: request.actor,
+      subjectId: subject,
+      timestamp: requestedAt,
+      sourceService: "night-owl-web",
+      correlationId,
+      payload: {
+        source_system: request.sourceSystem,
+        target_type: request.targetType
+      }
+    }),
+    createCanonicalEvent({
+      eventType: "integration.async_workflow_queued",
+      actorId: request.actor,
+      subjectId: request.workflowId,
+      timestamp: requestedAt,
+      sourceService: "night-owl-web",
+      correlationId,
+      previousState: {
+        workflowStatus: "Not queued"
+      },
+      newState: {
+        operationType: request.operationType,
+        queueName: request.queueName,
+        targetType: request.targetType,
+        workflowStatus: request.workflowStatus
+      },
+      payload: {
+        operation_type: request.operationType,
+        queue_name: request.queueName,
+        target_subject: subject
+      }
+    })
+  ];
   const adminChange: AdminChangeLogRecord = {
     id: `admin-change-${request.targetType}-${request.id}-${Date.parse(requestedAt)}`,
     action: "integration.data_resync_requested",
@@ -711,7 +780,8 @@ export async function requestDataResync(input: DataResyncRequestInput) {
     newState: {
       sourceSystem: request.sourceSystem,
       syncStatus: request.status,
-      targetType: request.targetType
+      targetType: request.targetType,
+      workflowStatus: request.workflowStatus
     },
     trace: "REQ-211:admin-change-audit-log"
   };
@@ -719,8 +789,8 @@ export async function requestDataResync(input: DataResyncRequestInput) {
   serverState = {
     ...serverState,
     adminChangeLog: [adminChange, ...serverState.adminChangeLog],
-    auditEvents: [canonicalEventToAuditLog(event), ...serverState.auditEvents],
-    canonicalEvents: [event, ...serverState.canonicalEvents],
+    auditEvents: [...events.map(canonicalEventToAuditLog).reverse(), ...serverState.auditEvents],
+    canonicalEvents: [[...events].reverse(), ...serverState.canonicalEvents].flat(),
     dataResyncRequests: [request, ...serverState.dataResyncRequests]
   };
 

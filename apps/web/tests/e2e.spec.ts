@@ -1675,12 +1675,16 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(dataResync).toContainText("REQ-209:selected-record-resync");
   await expect(dataResync).toContainText("REQ-209:target-validation");
   await expect(dataResync).toContainText("REQ-209:safe-resync-audit");
+  await expect(dataResync).toContainText("REQ-337:event-driven-async-workflow");
+  await expect(dataResync).toContainText("REQ-337:long-running-operation-lifecycle");
   await dataResync.getByLabel(/target type/i).selectOption("assessment");
   await dataResync.getByLabel(/record/i).selectOption("pa-cloud");
   await dataResync.getByRole("button", { name: /trigger re-sync/i }).click();
   await expect(dataResync).toContainText("assessment:pa-cloud");
   await expect(dataResync).toContainText("Assessment vendor");
   await expect(dataResync).toContainText("Queued");
+  await expect(dataResync).toContainText("integration-long-running-operations");
+  await expect(dataResync).toContainText("integration.async_workflow_queued");
   await page.getByRole("link", { name: /audit compliance/i }).click();
   await expect(page).toHaveURL(/\/admin\/audit-compliance$/);
   const auditCompliance = page.getByRole("region", { name: /REQ-222 audit and compliance/i });

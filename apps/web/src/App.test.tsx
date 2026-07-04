@@ -22,6 +22,7 @@ import {
   auditComplianceControls,
   auditComplianceTraceEvidence,
   adminAuditLogTraceEvidence,
+  adminAsyncWorkflowTraceEvidence,
   adminConsoleControlGroups,
   adminConsoleTraceEvidence,
   adminDataResyncTraceEvidence,
@@ -5107,6 +5108,11 @@ describe("App", () => {
   });
 
   it("lets admins trigger safe data re-sync for REQ-209", async () => {
+    expect(adminAsyncWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-337:event-driven-async-workflow",
+      "REQ-337:long-running-operation-lifecycle"
+    ]);
+    expect(adminAsyncWorkflowTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(adminDataResyncTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-209:selected-record-resync",
       "REQ-209:target-validation",
@@ -5131,9 +5137,23 @@ describe("App", () => {
       id: "pa-cloud",
       status: "Queued",
       targetType: "assessment",
-      trace: "REQ-209:safe-resync-audit"
+      trace: "REQ-209:safe-resync-audit",
+      workflowStatus: "Queued",
+      workflowTrace: "REQ-337:event-driven-async-workflow"
     });
+    expect(updatedState.dataResyncRequests[0].workflowId).toMatch(/^workflow-assessment-pa-cloud-/);
+    expect(updatedState.dataResyncRequests[0].queueName).toBe("integration-long-running-operations");
+    expect(updatedState.dataResyncRequests[0].statusHistory.map((entry) => entry.event)).toEqual([
+      "integration.data_resync_requested",
+      "integration.async_workflow_queued"
+    ]);
+    expect(updatedState.dataResyncRequests[0].statusHistory.every((entry) => entry.trace === "REQ-337:long-running-operation-lifecycle")).toBe(true);
     expect(updatedState.auditEvents[0]).toMatchObject({
+      actor: "admin:Jordan Smith",
+      domain: "integration",
+      event: "integration.async_workflow_queued"
+    });
+    expect(updatedState.auditEvents[1]).toMatchObject({
       actor: "admin:Jordan Smith",
       domain: "integration",
       event: "integration.data_resync_requested",
@@ -5152,7 +5172,8 @@ describe("App", () => {
       newState: {
         sourceSystem: "Assessment vendor",
         syncStatus: "Queued",
-        targetType: "assessment"
+        targetType: "assessment",
+        workflowStatus: "Queued"
       },
       trace: "REQ-211:admin-change-audit-log"
     });
@@ -5167,6 +5188,8 @@ describe("App", () => {
     expect(resyncPanel.getByText("REQ-209:selected-record-resync")).toBeInTheDocument();
     expect(resyncPanel.getByText("REQ-209:target-validation")).toBeInTheDocument();
     expect(resyncPanel.getByText("REQ-209:safe-resync-audit")).toBeInTheDocument();
+    expect(resyncPanel.getByText("REQ-337:event-driven-async-workflow")).toBeInTheDocument();
+    expect(resyncPanel.getByText("REQ-337:long-running-operation-lifecycle")).toBeInTheDocument();
 
     fireEvent.change(resyncPanel.getByLabelText(/target type/i), { target: { value: "assessment" } });
     await waitFor(() => expect(resyncPanel.getByLabelText(/record/i)).toHaveValue("oa-linux"));
@@ -5176,6 +5199,10 @@ describe("App", () => {
     expect(await resyncPanel.findByText("assessment:pa-cloud")).toBeInTheDocument();
     expect(resyncPanel.getByText("Assessment vendor")).toBeInTheDocument();
     expect(resyncPanel.getByText("Queued")).toBeInTheDocument();
+    expect(resyncPanel.getByText("integration-long-running-operations")).toBeInTheDocument();
+    expect(resyncPanel.getByText("integration.async_workflow_status_changed")).toBeInTheDocument();
+    expect(resyncPanel.getByText(/integration.async_workflow_queued - Queued - REQ-337:long-running-operation-lifecycle/i)).toBeInTheDocument();
+    expect((await screen.findAllByText("integration.async_workflow_queued")).length).toBeGreaterThan(0);
     expect((await screen.findAllByText("integration.data_resync_requested")).length).toBeGreaterThan(0);
     const auditLogs = within(screen.getByRole("region", { name: /REQ-208 admin audit logs/i }));
     expect(auditLogs.getByRole("heading", { name: /admin change log/i })).toBeInTheDocument();

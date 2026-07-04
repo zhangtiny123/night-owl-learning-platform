@@ -76,6 +76,7 @@ import {
   auditComplianceControls,
   auditComplianceTraceEvidence,
   adminAuditLogTraceEvidence,
+  adminAsyncWorkflowTraceEvidence,
   adminConsoleControlGroups,
   adminConsoleTraceEvidence,
   adminDataResyncTraceEvidence,
@@ -10746,15 +10747,26 @@ function AdminDataResyncPanel({
           </div>
         ))}
       </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-337 async workflow trace evidence">
+        {adminAsyncWorkflowTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
       {dataResyncRequests.length > 0 ? (
         <div className="mt-4 overflow-x-auto" aria-label="Queued data re-sync requests">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="w-full min-w-[920px] text-left text-sm">
             <thead className="border-b border-border text-muted-foreground">
               <tr>
                 <th className="py-3 pr-4 font-semibold">Target</th>
                 <th className="py-3 pr-4 font-semibold">Source system</th>
                 <th className="py-3 pr-4 font-semibold">Actor</th>
                 <th className="py-3 pr-4 font-semibold">Requested</th>
+                <th className="py-3 pr-4 font-semibold">Workflow</th>
+                <th className="py-3 pr-4 font-semibold">Next event</th>
                 <th className="py-3 font-semibold">Status</th>
               </tr>
             </thead>
@@ -10765,11 +10777,36 @@ function AdminDataResyncPanel({
                   <td className="py-3 pr-4 text-muted-foreground">{request.sourceSystem}</td>
                   <td className="py-3 pr-4 text-muted-foreground">{request.actor}</td>
                   <td className="py-3 pr-4 text-muted-foreground">{request.requestedAt}</td>
-                  <td className="py-3"><Badge tone="warning">{request.status}</Badge></td>
+                  <td className="py-3 pr-4 text-muted-foreground">
+                    <span className="font-semibold text-foreground">{request.workflowId}</span>
+                    <br />
+                    {request.queueName}
+                    <br />
+                    <span className="text-xs">{request.workflowTrace}</span>
+                  </td>
+                  <td className="py-3 pr-4 text-muted-foreground">{request.nextEvent}</td>
+                  <td className="py-3"><Badge tone="warning">{request.workflowStatus}</Badge></td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+      ) : null}
+      {dataResyncRequests.length > 0 ? (
+        <div className="mt-4 grid gap-3" aria-label="REQ-337 async workflow lifecycle">
+          {dataResyncRequests.map((request) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={request.workflowId}>
+              <p className="font-semibold">{request.operationType} lifecycle for {request.targetType}:{request.id}</p>
+              <p className="mt-1 text-muted-foreground">Correlation: {request.correlationId}</p>
+              <ol className="mt-2 list-inside list-decimal space-y-1 text-muted-foreground">
+                {request.statusHistory.map((entry) => (
+                  <li key={`${request.workflowId}-${entry.event}`}>
+                    {entry.event} - {entry.status} - {entry.trace}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
         </div>
       ) : null}
     </Panel>

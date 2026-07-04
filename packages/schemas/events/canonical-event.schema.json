@@ -54,6 +54,8 @@
         "support.case_resolved",
         "notification.sent",
         "integration.data_resync_requested",
+        "integration.async_workflow_queued",
+        "integration.async_workflow_status_changed",
         "integration.health_reported",
         "integration.request_failed"
       ]

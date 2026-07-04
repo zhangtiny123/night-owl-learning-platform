@@ -7320,6 +7320,19 @@ export const adminDataResyncTraceEvidence = [
   }
 ];
 
+export const adminAsyncWorkflowTraceEvidence = [
+  {
+    capability: "Event-driven workflow queue",
+    evidence: "Long-running re-sync operations are accepted through target validation, assigned a workflow id, and queued for asynchronous worker processing instead of blocking the admin request.",
+    trace: "REQ-337:event-driven-async-workflow"
+  },
+  {
+    capability: "Workflow lifecycle events",
+    evidence: "Async workflow runs retain correlation id, queue name, current status, next expected event, and lifecycle history derived from canonical integration events.",
+    trace: "REQ-337:long-running-operation-lifecycle"
+  }
+];
+
 export const adminConsoleControlGroups = [
   {
     area: "Access governance",
