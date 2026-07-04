@@ -131,6 +131,8 @@ paths:
         - web
         - mobile
         - staff
+      x-requirement-trace:
+        - REQ-307
       parameters:
         - name: courseId
           in: path
@@ -139,7 +141,7 @@ paths:
             type: string
       responses:
         "200":
-          description: Course workspace
+          description: Course workspace metadata with normalized course, program, competency, learning-unit, assessment, rubric-dimension, count, and REQ-307 trace structure
   /assessments:
     get:
       summary: List authorized assessments

@@ -35,6 +35,7 @@ from .models import (
 
 REQ_302_ASSESSMENT_TYPE_TRACE = "REQ-302:supported-assessment-types"
 REQ_305_ASSESSMENT_LIFECYCLE_TRACE = "REQ-305:assessment-lifecycle-events"
+REQ_307_COURSE_STRUCTURE_TRACE = "REQ-307:course-structure-normalization"
 
 
 def supported_assessment_type_catalog() -> list[dict[str, str]]:
@@ -67,10 +68,94 @@ class CourseSerializer(serializers.ModelSerializer):
     learning_units = LearningUnitSerializer(many=True, read_only=True)
     competencies = serializers.StringRelatedField(many=True)
     program = ProgramSerializer(read_only=True)
+    normalized_structure = serializers.SerializerMethodField()
 
     class Meta:
         model = Course
-        fields = ["id", "code", "title", "description", "program", "competencies", "learning_units"]
+        fields = [
+            "id",
+            "code",
+            "title",
+            "description",
+            "program",
+            "competencies",
+            "learning_units",
+            "normalized_structure",
+        ]
+
+    def get_normalized_structure(self, course: Course) -> dict[str, object]:
+        competencies = [
+            self._normalized_competency(competency)
+            for competency in course.competencies.order_by("key", "id")
+        ]
+        learning_units = [
+            {
+                "id": learning_unit.pk,
+                "key": learning_unit.key,
+                "title": learning_unit.title,
+                "description": learning_unit.description,
+                "competencies": [
+                    self._normalized_competency(competency)
+                    for competency in learning_unit.competencies.order_by("key", "id")
+                ],
+            }
+            for learning_unit in course.learning_units.order_by("key", "id")
+        ]
+        assessments = [
+            {
+                "id": assessment.pk,
+                "title": assessment.title,
+                "assessment_type": assessment.assessment_type,
+                "competencies": [
+                    self._normalized_competency(competency)
+                    for competency in assessment.competencies.order_by("key", "id")
+                ],
+                "rubric_dimensions": [
+                    {
+                        "id": dimension.pk,
+                        "key": dimension.key,
+                        "label": dimension.label,
+                        "description": dimension.description,
+                        "competencies": [
+                            self._normalized_competency(competency)
+                            for competency in dimension.competencies.order_by("key", "id")
+                        ],
+                    }
+                    for dimension in assessment.rubric_dimensions.order_by("key", "id")
+                ],
+            }
+            for assessment in course.assessments.order_by("title", "id")
+        ]
+
+        return {
+            "course": {
+                "id": course.pk,
+                "code": course.code,
+                "title": course.title,
+                "description": course.description,
+            },
+            "program": ProgramSerializer(course.program).data if course.program else None,
+            "competencies": competencies,
+            "learning_units": learning_units,
+            "assessments": assessments,
+            "counts": {
+                "competencies": len(competencies),
+                "learning_units": len(learning_units),
+                "assessments": len(assessments),
+                "rubric_dimensions": sum(
+                    len(assessment["rubric_dimensions"]) for assessment in assessments
+                ),
+            },
+            "trace": REQ_307_COURSE_STRUCTURE_TRACE,
+        }
+
+    def _normalized_competency(self, competency: Competency) -> dict[str, object]:
+        return {
+            "id": competency.pk,
+            "key": competency.key,
+            "title": competency.title,
+            "plain_language": competency.plain_language,
+        }
 
 
 class CompetencyAssessmentSerializer(serializers.ModelSerializer):

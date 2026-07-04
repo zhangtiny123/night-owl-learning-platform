@@ -1,7 +1,7 @@
 from copy import deepcopy
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.http import JsonResponse
 from django.utils import timezone
 from rest_framework import generics, status, views
@@ -939,6 +939,14 @@ class CourseListView(generics.ListAPIView):
         "competencies",
         "learning_units",
         "learning_units__competencies",
+        Prefetch(
+            "assessments",
+            queryset=Assessment.objects.prefetch_related(
+                "competencies",
+                "rubric_dimensions",
+                "rubric_dimensions__competencies",
+            ),
+        ),
     ).order_by("code")
     serializer_class = CourseSerializer
 
@@ -948,6 +956,14 @@ class CourseDetailView(generics.RetrieveAPIView):
         "competencies",
         "learning_units",
         "learning_units__competencies",
+        Prefetch(
+            "assessments",
+            queryset=Assessment.objects.prefetch_related(
+                "competencies",
+                "rubric_dimensions",
+                "rubric_dimensions__competencies",
+            ),
+        ),
     )
     serializer_class = CourseSerializer
 

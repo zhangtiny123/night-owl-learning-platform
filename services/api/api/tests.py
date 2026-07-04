@@ -988,6 +988,86 @@ class CurriculumDomainObjectTests(TestCase):
         )
         self.assertEqual(payload["competencies"], ["Design resilient workloads"])
 
+    def test_service_normalizes_course_structure(self):
+        secondary_competency = Competency.objects.create(
+            key="cloud.backup",
+            title="Plan cloud backup strategy",
+            plain_language="Select backup patterns that meet workload recovery needs.",
+        )
+        secondary_competency.courses.add(self.course)
+        secondary_learning_unit = LearningUnit.objects.create(
+            course=self.course,
+            key="cloud.backup.unit",
+            title="Backup and restore patterns",
+            description="Atomic learning unit for cloud backup planning.",
+        )
+        secondary_learning_unit.competencies.add(secondary_competency)
+        secondary_assessment = Assessment.objects.create(
+            course=self.course,
+            title="Backup objective check",
+            assessment_type="Objective",
+        )
+        secondary_assessment.competencies.add(secondary_competency)
+        secondary_rubric_dimension = AssessmentRubricDimension.objects.create(
+            assessment=secondary_assessment,
+            key="backup",
+            label="Backup strategy",
+            description="Rubric dimension for recovery-point and recovery-time decisions.",
+        )
+        secondary_rubric_dimension.competencies.add(secondary_competency)
+
+        response = self.client.get(reverse("course-detail", kwargs={"pk": self.course.pk}))
+
+        self.assertEqual(response.status_code, 200)
+        structure = response.json()["normalized_structure"]
+        self.assertEqual(structure["trace"], "REQ-307:course-structure-normalization")
+        self.assertEqual(
+            structure["course"],
+            {
+                "id": self.course.pk,
+                "code": "D338",
+                "title": "Cloud Architecture",
+                "description": "Cloud workload design.",
+            },
+        )
+        self.assertEqual(structure["program"]["code"], "BSCC")
+        self.assertEqual(
+            [competency["key"] for competency in structure["competencies"]],
+            ["cloud.backup", "cloud.resilience"],
+        )
+        self.assertEqual(
+            [learning_unit["key"] for learning_unit in structure["learning_units"]],
+            ["cloud.backup.unit", "cloud.resilience.unit"],
+        )
+        self.assertEqual(
+            structure["learning_units"][0]["competencies"],
+            [
+                {
+                    "id": secondary_competency.pk,
+                    "key": "cloud.backup",
+                    "title": "Plan cloud backup strategy",
+                    "plain_language": "Select backup patterns that meet workload recovery needs.",
+                }
+            ],
+        )
+        self.assertEqual(
+            [assessment["title"] for assessment in structure["assessments"]],
+            ["Architecture design task", "Backup objective check"],
+        )
+        self.assertEqual(
+            structure["assessments"][1]["rubric_dimensions"][0]["competencies"][0]["key"],
+            "cloud.backup",
+        )
+        self.assertEqual(
+            structure["counts"],
+            {
+                "competencies": 2,
+                "learning_units": 2,
+                "assessments": 2,
+                "rubric_dimensions": 2,
+            },
+        )
+
     def test_course_can_map_to_many_competencies(self):
         secondary_competency = Competency.objects.create(
             key="cloud.security",

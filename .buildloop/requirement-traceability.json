@@ -858,6 +858,19 @@
       ]
     },
     {
+      "id": "REQ-307",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "service normalizes course structure.",
+      "coverage": [
+        "services/api/api/serializers.py#CourseSerializer.get_normalized_structure",
+        "services/api/api/views.py#CourseDetailView",
+        "services/api/api/tests.py#CurriculumDomainObjectTests.test_service_normalizes_course_structure",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1courses~1{courseId}",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",
