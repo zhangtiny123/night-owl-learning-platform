@@ -241,6 +241,7 @@ import {
   studentCompetencyMappingTraceEvidence,
   studentNotificationDeliveries,
   studentNotificationDeliveryTraceEvidence,
+  studentCaseStatusTraceEvidence,
   studentDashboardTraceEvidence,
   studentNextActionRecommendations,
   studentPaceRecommendationTraceEvidence,
@@ -3521,6 +3522,21 @@ describe("App", () => {
     expect(supportCases.every((supportCase) => supportCase.context.trace === "REQ-288:support-request-context")).toBe(true);
     expect(supportCases.map((supportCase) => supportCase.context.type)).toEqual(["assessment", "course"]);
     expect(supportRequestContextTraceEvidence).toHaveLength(2);
+    expect(studentCaseStatusTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-289:case-status-tracking",
+      "REQ-289:student-visible-status-history"
+    ]);
+    const caseStatusTracker = within(screen.getByRole("region", { name: /REQ-289 student case status tracker/i }));
+    expect(caseStatusTracker.getByRole("heading", { name: /^track support cases$/i })).toBeInTheDocument();
+    expect(caseStatusTracker.getByText(/follow each case status, assigned team, owner, latest update, and next action/i)).toBeInTheDocument();
+    expect(caseStatusTracker.getByText(/CASE-312: Assessment access/i)).toBeInTheDocument();
+    expect(caseStatusTracker.getByText(/CASE-287: Linux lab connection/i)).toBeInTheDocument();
+    expect(caseStatusTracker.getByText(/assessment support is verifying eligibility data/i)).toBeInTheDocument();
+    expect(caseStatusTracker.getByText(/no student action needed; Linux lab access was restored/i)).toBeInTheDocument();
+    expect(caseStatusTracker.getByText(/assigned to assessment support for eligibility verification/i)).toBeInTheDocument();
+    expect(caseStatusTracker.getByText(/lab vendor session reset confirmed and learner notified/i)).toBeInTheDocument();
+    expect(caseStatusTracker.getAllByText("REQ-289:case-status-tracking").length).toBeGreaterThan(0);
+    expect(caseStatusTracker.getByText("REQ-289:student-visible-status-history")).toBeInTheDocument();
     const openCases = within(screen.getByRole("region", { name: /REQ-285 open cases/i }));
     expect(openCases.getByRole("heading", { name: /^open cases$/i })).toBeInTheDocument();
     expect(openCases.getAllByText(/open case queue/i)).toHaveLength(2);
@@ -3588,8 +3604,11 @@ describe("App", () => {
     expect(screen.getAllByText(/student success support/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/technical learning support/i).length).toBeGreaterThan(0);
     fireEvent.change(screen.getByLabelText(/^support team$/i), { target: { value: "Technical learning support" } });
-    expect(screen.getByText(/case-287: linux lab connection/i)).toBeInTheDocument();
-    expect(screen.queryByText(/case-312: assessment access/i)).not.toBeInTheDocument();
+    const supportCaseListElement = screen.getByRole("heading", { name: /^support cases$/i }).closest("section");
+    expect(supportCaseListElement).not.toBeNull();
+    const supportCaseList = within(supportCaseListElement as HTMLElement);
+    expect(supportCaseList.getByText(/case-287: linux lab connection/i)).toBeInTheDocument();
+    expect(supportCaseList.queryByText(/case-312: assessment access/i)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^topic$/i), { target: { value: "Accessibility resources" } });
     expect(screen.getByText(/accessibility accommodation request steps/i)).toBeInTheDocument();
     expect(screen.queryByText(/linux lab connectivity checklist/i)).not.toBeInTheDocument();
@@ -5023,6 +5042,50 @@ describe("App", () => {
       "REQ-288:support-request-context"
     ]);
     expect(supportRequestContextTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+  });
+
+  it("defines student-visible case status tracking for REQ-289", () => {
+    expect(supportCases).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "CASE-312",
+          status: "Open",
+          lastUpdatedAt: "2026-07-03T14:10:00Z",
+          nextAction: expect.stringMatching(/verifying eligibility data/i),
+          statusHistory: expect.arrayContaining([
+            expect.objectContaining({
+              status: "Open",
+              studentVisible: true,
+              trace: "REQ-289:case-status-tracking"
+            })
+          ])
+        }),
+        expect.objectContaining({
+          id: "CASE-287",
+          status: "Resolved",
+          nextAction: expect.stringMatching(/no student action needed/i),
+          statusHistory: expect.arrayContaining([
+            expect.objectContaining({
+              status: "Resolved",
+              studentVisible: true,
+              trace: "REQ-289:case-status-tracking"
+            })
+          ])
+        })
+      ])
+    );
+    expect(supportCases.every((supportCase) =>
+      supportCase.createdAt.length > 0 &&
+      supportCase.lastUpdatedAt.length > 0 &&
+      supportCase.nextAction.length > 0 &&
+      supportCase.statusHistory.length > 0 &&
+      supportCase.statusHistory.every((entry) => entry.studentVisible && entry.summary.length > 0)
+    )).toBe(true);
+    expect(studentCaseStatusTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-289:case-status-tracking",
+      "REQ-289:student-visible-status-history"
+    ]);
+    expect(studentCaseStatusTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
   });
 
   it("defines student support path identification with target validation for REQ-287", () => {

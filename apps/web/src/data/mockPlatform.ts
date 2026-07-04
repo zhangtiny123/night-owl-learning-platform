@@ -5837,11 +5837,15 @@ export const assessmentAttempts = [
 
 export type SupportCase = {
   id: string;
+  createdAt: string;
+  lastUpdatedAt: string;
+  nextAction: string;
   topic: string;
   status: "Open" | "Resolved";
   owner: string;
   team: string;
   context: SupportRequestContext;
+  statusHistory: SupportCaseStatusHistoryItem[];
 };
 
 export type SupportRequestContext =
@@ -5865,9 +5869,21 @@ export type SupportRequestContext =
       trace: "REQ-288:support-request-context";
     };
 
+export type SupportCaseStatusHistoryItem = {
+  status: SupportCase["status"];
+  timestamp: string;
+  summary: string;
+  actor: string;
+  studentVisible: true;
+  trace: "REQ-289:case-status-tracking";
+};
+
 export const supportCases: SupportCase[] = [
   {
     id: "CASE-312",
+    createdAt: "2026-07-02T15:20:00Z",
+    lastUpdatedAt: "2026-07-03T14:10:00Z",
+    nextAction: "Assessment support is verifying eligibility data before reopening submission access.",
     topic: "Assessment access",
     status: "Open",
     owner: "Assessment support",
@@ -5882,10 +5898,31 @@ export const supportCases: SupportCase[] = [
       assessmentType: "Performance",
       attachmentLabel: "Cloud Architecture - Performance assessment PA-D338",
       trace: "REQ-288:support-request-context"
-    }
+    },
+    statusHistory: [
+      {
+        status: "Open",
+        timestamp: "2026-07-02T15:20:00Z",
+        summary: "Case created from assessment access support path.",
+        actor: "student:Avery",
+        studentVisible: true,
+        trace: "REQ-289:case-status-tracking"
+      },
+      {
+        status: "Open",
+        timestamp: "2026-07-03T14:10:00Z",
+        summary: "Assigned to assessment support for eligibility verification.",
+        actor: "support:assessment",
+        studentVisible: true,
+        trace: "REQ-289:case-status-tracking"
+      }
+    ]
   },
   {
     id: "CASE-287",
+    createdAt: "2026-06-28T18:05:00Z",
+    lastUpdatedAt: "2026-06-29T16:45:00Z",
+    nextAction: "No student action needed; Linux lab access was restored and the case is closed.",
     topic: "Linux lab connection",
     status: "Resolved",
     owner: "Technical support",
@@ -5897,7 +5934,38 @@ export const supportCases: SupportCase[] = [
       courseCode: "D281",
       attachmentLabel: "Linux Foundations - D281 course workspace",
       trace: "REQ-288:support-request-context"
-    }
+    },
+    statusHistory: [
+      {
+        status: "Open",
+        timestamp: "2026-06-28T18:05:00Z",
+        summary: "Case opened after Linux lab connection failed.",
+        actor: "student:Avery",
+        studentVisible: true,
+        trace: "REQ-289:case-status-tracking"
+      },
+      {
+        status: "Resolved",
+        timestamp: "2026-06-29T16:45:00Z",
+        summary: "Lab vendor session reset confirmed and learner notified.",
+        actor: "support:technical",
+        studentVisible: true,
+        trace: "REQ-289:case-status-tracking"
+      }
+    ]
+  }
+];
+
+export const studentCaseStatusTraceEvidence = [
+  {
+    capability: "Student case status tracker",
+    evidence: "Student-facing case records show case ID, topic, current status, assigned team, owner, last update, next action, and attached course or assessment context.",
+    trace: "REQ-289:case-status-tracking"
+  },
+  {
+    capability: "Student-visible case history",
+    evidence: "Each support case exposes a student-visible status history so learners can see when a case was opened, updated, resolved, or left awaiting staff action.",
+    trace: "REQ-289:student-visible-status-history"
   }
 ];
 

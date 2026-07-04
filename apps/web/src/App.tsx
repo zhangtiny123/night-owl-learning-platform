@@ -318,6 +318,7 @@ import {
   studentResultsFeedbackAvailabilityTraceEvidence,
   studentNotificationDeliveries,
   studentNotificationDeliveryTraceEvidence,
+  studentCaseStatusTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
   studentDashboardTraceEvidence,
   studentCompetencyMappingTraceEvidence,
@@ -1521,6 +1522,7 @@ function StudentDashboard({
       <ActivityHistoryPanel />
       <EligibleAssessmentActionShortcutPanel onNavigate={onNavigate} />
       <StudentSupportShortcutPanel onNavigate={onNavigate} />
+      <StudentCaseStatusTrackerPanel />
       <AssignedMentorPanel />
       <StudentPaceRecommendationsPanel onNavigate={onNavigate} />
       <RecommendedLearningUnitsPanel onNavigate={onNavigate} />
@@ -2580,6 +2582,84 @@ function StudentSupportShortcutPanel({ onNavigate }: { onNavigate: (path: string
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
             <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function StudentCaseStatusTrackerPanel({ compact = false }: { compact?: boolean }) {
+  return (
+    <section className="rounded-md border border-border bg-card p-4 shadow-soft" aria-label="REQ-289 student case status tracker">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div>
+          <div className="flex items-center gap-2">
+            <LifeBuoy className="shrink-0 text-primary" size={20} aria-hidden="true" />
+            <p className="text-sm font-semibold text-primary">Case status</p>
+          </div>
+          <h2 className="mt-1 text-xl font-bold">Track support cases</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Follow each case status, assigned team, owner, latest update, and next action from the student workspace.
+          </p>
+        </div>
+        <Badge tone="info">REQ-289</Badge>
+      </div>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        {supportCases.map((supportCase) => (
+          <article className="rounded-md border border-border p-4" key={supportCase.id}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h3 className="font-bold">{supportCase.id}: {supportCase.topic}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{supportCase.context.attachmentLabel}</p>
+              </div>
+              <Badge tone={statusTone(supportCase.status)}>{supportCase.status}</Badge>
+            </div>
+            <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="font-semibold">Assigned team</dt>
+                <dd className="text-muted-foreground">{supportCase.team}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Owner</dt>
+                <dd className="text-muted-foreground">{supportCase.owner}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Opened</dt>
+                <dd className="text-muted-foreground">{formatDateTime(supportCase.createdAt)}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Last update</dt>
+                <dd className="text-muted-foreground">{formatDateTime(supportCase.lastUpdatedAt)}</dd>
+              </div>
+            </dl>
+            <div className="mt-3 rounded-md bg-muted/60 p-3 text-sm">
+              <p className="font-semibold">Next action</p>
+              <p className="mt-1 text-muted-foreground">{supportCase.nextAction}</p>
+            </div>
+            {!compact ? (
+              <ol className="mt-3 space-y-2" aria-label={`${supportCase.id} status history`}>
+                {supportCase.statusHistory.map((entry) => (
+                  <li className="rounded-md bg-muted/60 p-3 text-sm" key={`${supportCase.id}-${entry.timestamp}`}>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                      <p className="font-semibold">{entry.status} - {formatDateTime(entry.timestamp)}</p>
+                      <Badge tone="info">{entry.trace}</Badge>
+                    </div>
+                    <p className="mt-1 text-muted-foreground">{entry.summary}</p>
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+            <Badge className="mt-3" tone="info">{supportCase.context.trace}</Badge>
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-289 case status trace evidence">
+        {studentCaseStatusTraceEvidence.map((item) => (
+          <div className="rounded-md bg-muted/60 p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
           </div>
         ))}
       </div>
@@ -3668,6 +3748,18 @@ function formatTermDate(date: string) {
     day: "numeric",
     month: "long",
     timeZone: "UTC",
+    year: "numeric"
+  }).format(new Date(date));
+}
+
+function formatDateTime(date: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    month: "long",
+    timeZone: "UTC",
+    timeZoneName: "short",
     year: "numeric"
   }).format(new Date(date));
 }
@@ -8017,6 +8109,7 @@ function SupportWorkspace() {
           ))}
         </div>
       </Panel>
+      <StudentCaseStatusTrackerPanel />
       <Panel aria-label="REQ-286 new case form">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>

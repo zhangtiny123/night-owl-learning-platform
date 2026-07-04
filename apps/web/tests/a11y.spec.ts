@@ -99,6 +99,22 @@ test("support workspace exposes REQ-285 open cases evidence", async ({ page }) =
   await expect(openCases).toContainText("REQ-285:open-case-target-validation");
 });
 
+test("support workspace exposes REQ-289 student case status tracking evidence", async ({ page }) => {
+  await page.goto("/support");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const caseStatusTracker = page.getByRole("region", { name: /REQ-289 student case status tracker/i });
+  await expect(caseStatusTracker).toBeVisible();
+  await expect(caseStatusTracker).toContainText("Track support cases");
+  await expect(caseStatusTracker).toContainText("CASE-312: Assessment access");
+  await expect(caseStatusTracker).toContainText("CASE-287: Linux lab connection");
+  await expect(caseStatusTracker).toContainText("Assessment support is verifying eligibility data");
+  await expect(caseStatusTracker).toContainText("REQ-289:case-status-tracking");
+  await expect(caseStatusTracker).toContainText("REQ-289:student-visible-status-history");
+});
+
 test("support workspace exposes REQ-286 new case form evidence", async ({ page }) => {
   await page.goto("/support");
 
