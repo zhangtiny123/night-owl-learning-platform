@@ -7,12 +7,14 @@ x-requirement-trace:
   - REQ-338
   - REQ-341
   - REQ-342
+  - REQ-353
 x-night-owl-api-surface:
   description: Public internal APIs exposed under the Django /api route prefix, with list endpoints returning cursor-based pagination envelopes.
   source: services/api/api/urls.py
   trace: REQ-338:openapi-public-internal-api-documentation
   pagination_trace: REQ-341:cursor-based-list-pagination
   error_trace: REQ-342:consistent-error-response-shape
+  service_authentication_trace: REQ-353:service-to-service-authentication
 servers:
   - url: http://localhost:8000/api
 paths:
@@ -910,6 +912,39 @@ paths:
         - REQ-210
         - REQ-301
         - REQ-305
+        - REQ-353
+      x-night-owl-service-authentication:
+        required: true
+        trace: REQ-353:service-to-service-authentication
+        headers:
+          - X-Night-Owl-Role
+          - X-Night-Owl-Service-Id
+          - X-Night-Owl-Service-Audience
+          - X-Night-Owl-Trusted-Transport
+      parameters:
+        - name: X-Night-Owl-Role
+          in: header
+          required: true
+          schema:
+            type: string
+            enum: [integration, admin]
+        - name: X-Night-Owl-Service-Id
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: X-Night-Owl-Service-Audience
+          in: header
+          required: true
+          schema:
+            type: string
+            enum: [night-owl-api]
+        - name: X-Night-Owl-Trusted-Transport
+          in: header
+          required: true
+          schema:
+            type: string
+            enum: [mtls, service-mesh, private-link]
       requestBody:
         required: true
         content:
@@ -976,11 +1011,11 @@ paths:
                       type: object
       responses:
         "201":
-          description: Assessment result authenticity was verified before attempt, competency evidence, course completion state, audit, mastery records, REQ-104 result metadata, REQ-105 coaching report with competency improvement areas for REQ-122, recommendations for REQ-123, REQ-126 report generation timestamp and source attempt, REQ-107 unsuccessful-result workflow trigger, REQ-195 raw event storage, REQ-301 competency state-change events, and REQ-305 assessment lifecycle events were updated
+          description: Service-to-service authentication and assessment result authenticity were verified before attempt, competency evidence, course completion state, audit, mastery records, REQ-104 result metadata, REQ-105 coaching report with competency improvement areas for REQ-122, recommendations for REQ-123, REQ-126 report generation timestamp and source attempt, REQ-107 unsuccessful-result workflow trigger, REQ-195 raw event storage, REQ-301 competency state-change events, and REQ-305 assessment lifecycle events were updated
         "400":
           description: Result payload is invalid, duplicate, or an elevated admin academic outcome change is missing a supported reason code
         "403":
-          description: Role cannot ingest assessment results, or admin academic outcome change is missing elevated academic outcome permission
+          description: Role cannot ingest assessment results, service-to-service authentication is missing or invalid, or admin academic outcome change is missing elevated academic outcome permission
   /integrations/activity-events:
     get:
       summary: Poll completion and learning activity events
@@ -1034,6 +1069,39 @@ paths:
       x-requirement-trace:
         - REQ-309
         - REQ-338
+        - REQ-353
+      x-night-owl-service-authentication:
+        required: true
+        trace: REQ-353:service-to-service-authentication
+        headers:
+          - X-Night-Owl-Role
+          - X-Night-Owl-Service-Id
+          - X-Night-Owl-Service-Audience
+          - X-Night-Owl-Trusted-Transport
+      parameters:
+        - name: X-Night-Owl-Role
+          in: header
+          required: true
+          schema:
+            type: string
+            enum: [integration]
+        - name: X-Night-Owl-Service-Id
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: X-Night-Owl-Service-Audience
+          in: header
+          required: true
+          schema:
+            type: string
+            enum: [night-owl-api]
+        - name: X-Night-Owl-Trusted-Transport
+          in: header
+          required: true
+          schema:
+            type: string
+            enum: [mtls, service-mesh, private-link]
       requestBody:
         required: true
         content:
@@ -1066,11 +1134,11 @@ paths:
                   type: object
       responses:
         "201":
-          description: Completion/activity event received and stored in the append-only learning event store
+          description: Service-to-service authentication passed, and the completion/activity event was received and stored in the append-only learning event store
         "400":
           description: Event payload is invalid or duplicate
         "403":
-          description: Role cannot receive completion/activity events
+          description: Role cannot receive completion/activity events, or service-to-service authentication is missing or invalid
   /evidence/review:
     get:
       summary: Review competency evidence with related assessment and student activity

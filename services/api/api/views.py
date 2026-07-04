@@ -258,6 +258,18 @@ REQ_314_TRACE_EVIDENCE = {
     "trace": "REQ-314:service-supports-templates",
 }
 
+REQ_353_TRACE_EVIDENCE = {
+    "capability": "Service-to-service authentication for internal APIs",
+    "evidence": (
+        "Internal integration APIs require an integration role plus service identity, "
+        "service audience, and trusted transport metadata before accepting service-originated writes."
+    ),
+    "trace": "REQ-353:service-to-service-authentication",
+}
+
+TRUSTED_SERVICE_TRANSPORTS = {"mtls", "service-mesh", "private-link"}
+INTERNAL_API_AUDIENCE = "night-owl-api"
+
 REQ_316_TRACE_EVIDENCE = {
     "capability": "Service delivery status records",
     "evidence": (
@@ -2521,6 +2533,26 @@ def _request_actor_id(request):
     return request.headers.get("X-Night-Owl-Actor-Id", "").strip()
 
 
+def _enforce_service_to_service_authentication(request):
+    _enforce_any_role_scope(request, {"integration"})
+    service_id = request.headers.get("X-Night-Owl-Service-Id", "").strip()
+    audience = request.headers.get("X-Night-Owl-Service-Audience", "").strip()
+    transport = request.headers.get("X-Night-Owl-Trusted-Transport", "").strip().lower()
+    has_trusted_transport = request.is_secure() or transport in TRUSTED_SERVICE_TRANSPORTS
+
+    if not service_id or audience != INTERNAL_API_AUDIENCE or not has_trusted_transport:
+        raise PermissionDenied(
+            "Internal API calls require service-to-service authentication."
+        )
+
+    return {
+        "service_id": service_id,
+        "audience": audience,
+        "transport": transport or "tls",
+        "trace": REQ_353_TRACE_EVIDENCE["trace"],
+    }
+
+
 def _enforce_role_scope(request, requested_role):
     active_role = _request_role(request)
     if active_role not in {requested_role, "admin"}:
@@ -3100,7 +3132,7 @@ class LearningActivityEventView(views.APIView):
         return response
 
     def post(self, request):
-        _enforce_any_role_scope(request, {"integration"})
+        service_authentication = _enforce_service_to_service_authentication(request)
         serializer = LearningActivityEventIngestionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         event = serializer.save()
@@ -3112,6 +3144,7 @@ class LearningActivityEventView(views.APIView):
                     "storage": "append_only_learning_event_store",
                     "trace": "REQ-309:completion-activity-events",
                 },
+                "service_authentication": service_authentication,
                 "trace_evidence": [
                     {
                         "capability": "Completion/activity event receiving",
@@ -3130,7 +3163,8 @@ class LearningActivityEventView(views.APIView):
                             "obvious PII embedded in event references or text values."
                         ),
                         "trace": "REQ-346:events-minimize-pii",
-                    }
+                    },
+                    REQ_353_TRACE_EVIDENCE,
                 ],
             },
             status=status.HTTP_201_CREATED,
@@ -3193,7 +3227,7 @@ class SubmissionIntegrityConcernCreateView(views.APIView):
 
 class AssessmentResultIngestionView(views.APIView):
     def post(self, request):
-        _enforce_any_role_scope(request, {"integration"})
+        service_authentication = _enforce_service_to_service_authentication(request)
         _enforce_admin_academic_outcome_elevation(request)
         serializer = AssessmentResultIngestionSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -3265,6 +3299,8 @@ class AssessmentResultIngestionView(views.APIView):
                     "trace": raw_event.payload["trace"],
                 },
                 "admin_outcome_control": result["admin_outcome_control"],
+                "service_authentication": service_authentication,
+                "trace_evidence": [REQ_353_TRACE_EVIDENCE],
                 "trace": result["trace"],
             },
             status=201,

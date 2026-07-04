@@ -41,6 +41,14 @@ from .models import (
 from .serializers import CompetencySerializer
 
 
+INTEGRATION_SERVICE_HEADERS = {
+    "X-Night-Owl-Role": "integration",
+    "X-Night-Owl-Service-Id": "svc:integration-gateway",
+    "X-Night-Owl-Service-Audience": "night-owl-api",
+    "X-Night-Owl-Trusted-Transport": "mtls",
+}
+
+
 class HealthTests(TestCase):
     def test_health_endpoint(self):
         response = self.client.get(reverse("health"))
@@ -74,7 +82,7 @@ class ConsistentErrorResponseShapeTests(TestCase):
             reverse("learning-activity-events"),
             data={},
             content_type="application/json",
-            headers={"X-Night-Owl-Role": "integration"},
+            headers=INTEGRATION_SERVICE_HEADERS,
         )
 
         self.assert_consistent_error_shape(response, 400, "invalid")
@@ -3201,7 +3209,7 @@ class LearningActivityEventTests(TestCase):
             reverse("learning-activity-events"),
             data=payload,
             content_type="application/json",
-            headers={"X-Night-Owl-Role": "integration"},
+            headers=INTEGRATION_SERVICE_HEADERS,
         )
 
         self.assertEqual(response.status_code, 201)
@@ -3211,6 +3219,19 @@ class LearningActivityEventTests(TestCase):
         self.assertEqual(
             response.json()["trace_evidence"][0]["trace"],
             "REQ-309:completion-activity-events",
+        )
+        self.assertEqual(
+            response.json()["service_authentication"],
+            {
+                "service_id": "svc:integration-gateway",
+                "audience": "night-owl-api",
+                "transport": "mtls",
+                "trace": "REQ-353:service-to-service-authentication",
+            },
+        )
+        self.assertIn(
+            "REQ-353:service-to-service-authentication",
+            [item["trace"] for item in response.json()["trace_evidence"]],
         )
         self.assertEqual(response.json()["event"]["event_type"], "learning_unit.completed")
         self.assertEqual(response.json()["event"]["trace"], "REQ-309:completion-activity-events")
@@ -3252,7 +3273,7 @@ class LearningActivityEventTests(TestCase):
             reverse("learning-activity-events"),
             data=payload,
             content_type="application/json",
-            headers={"X-Night-Owl-Role": "integration"},
+            headers=INTEGRATION_SERVICE_HEADERS,
         )
 
         self.assertEqual(response.status_code, 201)
@@ -3351,6 +3372,26 @@ class LearningActivityEventTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
 
+    def test_completion_activity_event_receive_requires_service_authentication(self):
+        response = self.client.post(
+            reverse("learning-activity-events"),
+            data={
+                "event_type": "resource.viewed",
+                "actor_id": "student:Avery",
+                "subject_id": "resource:cloud-tradeoffs-guide",
+                "source_service": "open-edx",
+                "correlation_id": "lms-activity-missing-service-auth",
+            },
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "integration"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertIn(
+            "service-to-service authentication",
+            response.json()["error"]["message"],
+        )
+
     def test_duplicate_completion_activity_correlation_is_rejected(self):
         LearningEvent.objects.create(
             event_id="0b57fd9a-0c67-48f9-878e-5fff072a04c7",
@@ -3376,7 +3417,7 @@ class LearningActivityEventTests(TestCase):
                 "correlation_id": "lms-activity-duplicate",
             },
             content_type="application/json",
-            headers={"X-Night-Owl-Role": "integration"},
+            headers=INTEGRATION_SERVICE_HEADERS,
         )
 
         self.assertEqual(response.status_code, 400)
@@ -3484,7 +3525,7 @@ class AssessmentResultIngestionTests(TestCase):
             reverse("assessment-result-ingestion"),
             data=payload,
             content_type="application/json",
-            headers={"X-Night-Owl-Role": "integration"},
+            headers=INTEGRATION_SERVICE_HEADERS,
         )
 
         self.assertEqual(response.status_code, 201)
@@ -3514,6 +3555,14 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(
             response.json()["raw_event_store"]["trace"],
             "REQ-195:append-only-raw-event-store",
+        )
+        self.assertEqual(
+            response.json()["service_authentication"]["trace"],
+            "REQ-353:service-to-service-authentication",
+        )
+        self.assertIn(
+            "REQ-353:service-to-service-authentication",
+            [item["trace"] for item in response.json()["trace_evidence"]],
         )
         self.assertEqual(response.json()["authenticity_method"], "signed_payload")
         self.assertEqual(
@@ -3934,7 +3983,7 @@ class AssessmentResultIngestionTests(TestCase):
             reverse("assessment-result-ingestion"),
             data=payload,
             content_type="application/json",
-            headers={"X-Night-Owl-Role": "integration"},
+            headers=INTEGRATION_SERVICE_HEADERS,
         )
 
         self.assertEqual(response.status_code, 201)
@@ -3987,7 +4036,7 @@ class AssessmentResultIngestionTests(TestCase):
             reverse("assessment-result-ingestion"),
             data=payload,
             content_type="application/json",
-            headers={"X-Night-Owl-Role": "integration"},
+            headers=INTEGRATION_SERVICE_HEADERS,
         )
 
         self.assertEqual(response.status_code, 201)
@@ -4092,7 +4141,7 @@ class AssessmentResultIngestionTests(TestCase):
             reverse("assessment-result-ingestion"),
             data=payload,
             content_type="application/json",
-            headers={"X-Night-Owl-Role": "integration"},
+            headers=INTEGRATION_SERVICE_HEADERS,
         )
 
         self.assertEqual(response.status_code, 201)
@@ -4123,10 +4172,7 @@ class AssessmentResultIngestionTests(TestCase):
                 },
             },
             content_type="application/json",
-            headers={
-                "X-Night-Owl-Role": "integration",
-                "X-Night-Owl-Trusted-Transport": "mtls",
-            },
+            headers=INTEGRATION_SERVICE_HEADERS,
         )
 
         self.assertEqual(response.status_code, 201)
@@ -4167,7 +4213,7 @@ class AssessmentResultIngestionTests(TestCase):
             reverse("assessment-result-ingestion"),
             data=payload,
             content_type="application/json",
-            headers={"X-Night-Owl-Role": "integration"},
+            headers=INTEGRATION_SERVICE_HEADERS,
         )
 
         self.assertEqual(response.status_code, 201)
@@ -4266,7 +4312,7 @@ class AssessmentResultIngestionTests(TestCase):
             reverse("assessment-result-ingestion"),
             data=payload,
             content_type="application/json",
-            headers={"X-Night-Owl-Role": "integration"},
+            headers=INTEGRATION_SERVICE_HEADERS,
         )
 
         self.assertEqual(response.status_code, 201)
@@ -4321,7 +4367,7 @@ class AssessmentResultIngestionTests(TestCase):
                 },
             },
             content_type="application/json",
-            headers={"X-Night-Owl-Role": "integration"},
+            headers=INTEGRATION_SERVICE_HEADERS,
         )
 
         self.assertEqual(response.status_code, 201)
@@ -4390,7 +4436,7 @@ class AssessmentResultIngestionTests(TestCase):
                 },
             },
             content_type="application/json",
-            headers={"X-Night-Owl-Role": "integration"},
+            headers=INTEGRATION_SERVICE_HEADERS,
         )
 
         self.assertEqual(response.status_code, 201)
@@ -4434,7 +4480,7 @@ class AssessmentResultIngestionTests(TestCase):
             reverse("assessment-result-ingestion"),
             data=payload,
             content_type="application/json",
-            headers={"X-Night-Owl-Role": "integration"},
+            headers=INTEGRATION_SERVICE_HEADERS,
         )
 
         self.assertEqual(response.status_code, 400)
@@ -4461,13 +4507,13 @@ class AssessmentResultIngestionTests(TestCase):
             reverse("assessment-result-ingestion"),
             data=payload,
             content_type="application/json",
-            headers={"X-Night-Owl-Role": "integration"},
+            headers=INTEGRATION_SERVICE_HEADERS,
         )
         second_response = self.client.post(
             reverse("assessment-result-ingestion"),
             data=payload,
             content_type="application/json",
-            headers={"X-Night-Owl-Role": "integration"},
+            headers=INTEGRATION_SERVICE_HEADERS,
         )
 
         self.assertEqual(first_response.status_code, 201)
@@ -4500,6 +4546,35 @@ class AssessmentResultIngestionTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
 
+    def test_assessment_result_ingestion_requires_service_authentication(self):
+        response = self.client.post(
+            reverse("assessment-result-ingestion"),
+            data={
+                "attempt_id": self.attempt.pk,
+                "result_state": "passed",
+                "source_system": "assessment-vendor",
+                "actor_id": "vendor:evaluator-42",
+                "correlation_id": "vendor-result-missing-service-auth",
+                "result_authenticity": {
+                    "method": "trusted_source_metadata",
+                    "source_metadata": {
+                        "issuer": "assessment-vendor-results-api",
+                        "source_result_id": "vendor-result-missing-service-auth",
+                    },
+                },
+            },
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "integration"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Evidence.objects.filter(attempt=self.attempt).exists())
+        self.assertFalse(
+            AuditEvent.objects.filter(
+                correlation_id="vendor-result-missing-service-auth"
+            ).exists()
+        )
+
     def test_admin_cannot_modify_academic_outcome_without_elevated_permission(self):
         response = self.client.post(
             reverse("assessment-result-ingestion"),
@@ -4518,6 +4593,8 @@ class AssessmentResultIngestionTests(TestCase):
             content_type="application/json",
             headers={
                 "X-Night-Owl-Role": "admin",
+                "X-Night-Owl-Service-Id": "svc:academic-operations",
+                "X-Night-Owl-Service-Audience": "night-owl-api",
                 "X-Night-Owl-Trusted-Transport": "mtls",
             },
         )
@@ -4546,6 +4623,8 @@ class AssessmentResultIngestionTests(TestCase):
             headers={
                 "X-Night-Owl-Role": "admin",
                 "X-Night-Owl-Elevated-Permission": "academic_outcome_override",
+                "X-Night-Owl-Service-Id": "svc:academic-operations",
+                "X-Night-Owl-Service-Audience": "night-owl-api",
                 "X-Night-Owl-Trusted-Transport": "mtls",
             },
         )
@@ -4580,6 +4659,8 @@ class AssessmentResultIngestionTests(TestCase):
             headers={
                 "X-Night-Owl-Role": "admin",
                 "X-Night-Owl-Elevated-Permission": "academic_outcome_override",
+                "X-Night-Owl-Service-Id": "svc:academic-operations",
+                "X-Night-Owl-Service-Audience": "night-owl-api",
                 "X-Night-Owl-Trusted-Transport": "mtls",
             },
         )
