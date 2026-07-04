@@ -1,4 +1,5 @@
 from copy import deepcopy
+from datetime import timedelta
 
 from django.db import transaction
 from django.db.models import Prefetch, Q
@@ -20,6 +21,7 @@ from .integrations import (
 )
 from .models import (
     Assessment,
+    AssessmentAttempt,
     AssessmentRubricDimension,
     AuditEvent,
     Competency,
@@ -270,6 +272,16 @@ REQ_319_TRACE_EVIDENCE = {
     "trace": "REQ-319:course-eligibility-evaluation",
 }
 
+REQ_320_TRACE_EVIDENCE = {
+    "capability": "Retake and appeal rule evaluation",
+    "evidence": (
+        "Assessment policy service evaluates current-student assessment attempts against "
+        "retake attempt limits, result states, wait periods, readiness evidence, appealable "
+        "states, appeal windows, and active appeal blockers before returning allow/deny decisions."
+    ),
+    "trace": "REQ-320:retake-appeal-rule-evaluation",
+}
+
 STUDENT_CONTEXT_CLIENT_CONTRACT = {
     "contract": "student-context",
     "version": "v1",
@@ -509,6 +521,15 @@ class EligibilityPolicyEngine:
         "course_catalog_available",
         "actionable_course_status",
     ]
+    retake_appeal_applied_rules = [
+        "retake_result_state",
+        "retake_attempt_limit",
+        "retake_wait_period",
+        "retake_readiness_evidence",
+        "appealable_result_state",
+        "appeal_window",
+        "active_appeal_blocker",
+    ]
 
     def decide_degree_plan_enrollment(self, requirement, completed_requirement_ids):
         rule = DEGREE_PLAN_RULES.get(requirement["id"])
@@ -606,6 +627,14 @@ class EligibilityPolicyEngine:
             "version": self.version,
             "applied_rules": deepcopy(self.course_applied_rules),
             "trace": "REQ-319:course-eligibility-evaluation",
+        }
+
+    def retake_appeal_policy_metadata(self):
+        return {
+            "engine": self.name,
+            "version": self.version,
+            "applied_rules": deepcopy(self.retake_appeal_applied_rules),
+            "trace": "REQ-320:retake-appeal-rule-evaluation",
         }
 
     def decide_course_eligibility(self, requirement, course):
@@ -728,6 +757,138 @@ class EligibilityPolicyEngine:
             "applied_rules": policy_metadata["applied_rules"],
             "policy_engine": policy_metadata,
             "trace": "REQ-318:assessment-eligibility-evaluation",
+        }
+
+    def decide_retake_eligibility(self, attempt, readiness_evidence, now=None):
+        violations = []
+        now = now or timezone.now()
+        max_attempt_number = 2
+        wait_days = 7
+        retake_states = {"not_passed", "revision_needed"}
+
+        if attempt.state not in retake_states:
+            violations.append(
+                {
+                    "category": "Result state",
+                    "label": "Attempt result is not eligible for retake",
+                    "detail": "Retakes require a not-passed or revision-needed result.",
+                    "result_state": attempt.state,
+                }
+            )
+
+        if attempt.attempt_number > max_attempt_number:
+            violations.append(
+                {
+                    "category": "Attempt limit",
+                    "label": "Retake attempt limit is exceeded",
+                    "detail": (
+                        f"Attempt {attempt.attempt_number} exceeds retake limit "
+                        f"{max_attempt_number}."
+                    ),
+                    "attempt_number": attempt.attempt_number,
+                    "max_attempt_number": max_attempt_number,
+                }
+            )
+
+        if attempt.result_recorded_at is None:
+            violations.append(
+                {
+                    "category": "Result date",
+                    "label": "Result recorded timestamp is missing",
+                    "detail": "Retake wait-period evaluation requires a recorded result timestamp.",
+                }
+            )
+        else:
+            wait_elapsed_at = attempt.result_recorded_at + timedelta(days=wait_days)
+            if now < wait_elapsed_at:
+                violations.append(
+                    {
+                        "category": "Wait period",
+                        "label": "Retake wait period has not elapsed",
+                        "detail": f"Retake opens after {wait_days} days from the recorded result.",
+                        "opens_at": wait_elapsed_at.isoformat(),
+                    }
+                )
+
+        if not readiness_evidence:
+            violations.append(
+                {
+                    "category": "Readiness evidence",
+                    "label": "Retake readiness evidence is missing",
+                    "detail": "Retake requests require coaching or remediation readiness evidence.",
+                    "required_evidence": ["coaching_report", "remediation_evidence"],
+                }
+            )
+
+        policy_metadata = self.retake_appeal_policy_metadata()
+        return {
+            "allowed": len(violations) == 0,
+            "decision": "eligible" if len(violations) == 0 else "blocked",
+            "violations": violations,
+            "applied_rules": policy_metadata["applied_rules"],
+            "policy_engine": policy_metadata,
+            "trace": "REQ-320:retake-appeal-rule-evaluation",
+        }
+
+    def decide_appeal_eligibility(self, attempt, now=None):
+        violations = []
+        now = now or timezone.now()
+        appeal_window_days = 14
+        appealable_states = {"not_passed", "revision_needed", "passed"}
+
+        if attempt.state not in appealable_states:
+            violations.append(
+                {
+                    "category": "Result state",
+                    "label": "Attempt result is not appealable",
+                    "detail": (
+                        "Appeals require an official passed, not-passed, or "
+                        "revision-needed result."
+                    ),
+                    "result_state": attempt.state,
+                }
+            )
+
+        if attempt.state == "appealed":
+            violations.append(
+                {
+                    "category": "Active appeal",
+                    "label": "Attempt is already in appeal workflow",
+                    "detail": "A second appeal cannot open while an appeal is already active.",
+                }
+            )
+
+        if attempt.result_recorded_at is None:
+            violations.append(
+                {
+                    "category": "Result date",
+                    "label": "Result recorded timestamp is missing",
+                    "detail": "Appeal-window evaluation requires a recorded result timestamp.",
+                }
+            )
+        else:
+            closes_at = attempt.result_recorded_at + timedelta(days=appeal_window_days)
+            if now > closes_at:
+                violations.append(
+                    {
+                        "category": "Appeal window",
+                        "label": "Appeal window is closed",
+                        "detail": (
+                            f"Appeals must be requested within {appeal_window_days} days "
+                            "of the recorded result."
+                        ),
+                        "closes_at": closes_at.isoformat(),
+                    }
+                )
+
+        policy_metadata = self.retake_appeal_policy_metadata()
+        return {
+            "allowed": len(violations) == 0,
+            "decision": "eligible" if len(violations) == 0 else "blocked",
+            "violations": violations,
+            "applied_rules": policy_metadata["applied_rules"],
+            "policy_engine": policy_metadata,
+            "trace": "REQ-320:retake-appeal-rule-evaluation",
         }
 
     def _decision(self, allowed, violations, trace):
@@ -923,6 +1084,77 @@ def _course_eligibility_service(actor_id):
         "policy_engine": ELIGIBILITY_POLICY_ENGINE.course_policy_metadata(),
         "source_service": "course_eligibility_service",
         "trace": "REQ-319:course-eligibility-evaluation",
+    }
+
+
+def _retake_appeal_rule_service(actor_id):
+    if _student_profile_service(actor_id) is None:
+        return None
+
+    attempts = (
+        AssessmentAttempt.objects.select_related("assessment", "assessment__course", "student")
+        .prefetch_related("evidence")
+        .filter(student__external_ref=actor_id)
+        .order_by("assessment__course__code", "assessment__title", "-attempt_number", "id")
+    )
+
+    evaluations = []
+    for attempt in attempts:
+        readiness_evidence = []
+        if hasattr(attempt, "coaching_report"):
+            readiness_evidence.append("coaching_report")
+        if attempt.evidence.exists():
+            readiness_evidence.append("remediation_evidence")
+
+        evaluations.append(
+            {
+                "attempt": {
+                    "id": attempt.pk,
+                    "attempt_number": attempt.attempt_number,
+                    "state": attempt.state,
+                    "result_status": attempt.result_status,
+                    "result_recorded_at": (
+                        attempt.result_recorded_at.isoformat()
+                        if attempt.result_recorded_at
+                        else None
+                    ),
+                    "assessment": {
+                        "id": attempt.assessment_id,
+                        "title": attempt.assessment.title,
+                        "assessment_type": attempt.assessment.assessment_type,
+                    },
+                    "course": {
+                        "code": attempt.assessment.course.code,
+                        "title": attempt.assessment.course.title,
+                    },
+                },
+                "readiness_evidence": sorted(readiness_evidence),
+                "retake_eligibility": ELIGIBILITY_POLICY_ENGINE.decide_retake_eligibility(
+                    attempt,
+                    readiness_evidence,
+                ),
+                "appeal_eligibility": ELIGIBILITY_POLICY_ENGINE.decide_appeal_eligibility(
+                    attempt,
+                ),
+            }
+        )
+
+    return {
+        "student_id": actor_id,
+        "evaluations": evaluations,
+        "retake_eligible_count": sum(
+            1
+            for evaluation in evaluations
+            if evaluation["retake_eligibility"]["allowed"]
+        ),
+        "appeal_eligible_count": sum(
+            1
+            for evaluation in evaluations
+            if evaluation["appeal_eligibility"]["allowed"]
+        ),
+        "policy_engine": ELIGIBILITY_POLICY_ENGINE.retake_appeal_policy_metadata(),
+        "source_service": "assessment_policy_service",
+        "trace": "REQ-320:retake-appeal-rule-evaluation",
     }
 
 
@@ -1462,6 +1694,32 @@ class AssessmentEligibilityView(views.APIView):
                 "trace_evidence": [
                     REQ_291_TRACE_EVIDENCE,
                     REQ_318_TRACE_EVIDENCE,
+                ],
+                "generated_at": timezone.now().isoformat(),
+            }
+        )
+
+
+class RetakeAppealRuleEvaluationView(views.APIView):
+    def get(self, request):
+        actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
+        rule_evaluation = _retake_appeal_rule_service(actor_id)
+        if rule_evaluation is None:
+            raise PermissionDenied(
+                "Current user cannot access another student's retake and appeal rules."
+            )
+
+        return Response(
+            {
+                "retake_appeal_rules": rule_evaluation,
+                "authorization": {
+                    "actor_id": actor_id,
+                    "scope": "own_retake_appeal_rules",
+                    "trace": "REQ-291:current-user-authorized-data",
+                },
+                "trace_evidence": [
+                    REQ_291_TRACE_EVIDENCE,
+                    REQ_320_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
             }

@@ -33,6 +33,11 @@ urlpatterns = [
         name="assessment-eligibility",
     ),
     path(
+        "me/assessments/retake-appeal-rules",
+        views.RetakeAppealRuleEvaluationView.as_view(),
+        name="retake-appeal-rules",
+    ),
+    path(
         "integrations/assessment-results",
         views.AssessmentResultIngestionView.as_view(),
         name="assessment-result-ingestion",

@@ -1982,6 +1982,167 @@ class CurriculumDomainObjectTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
 
+    def test_retake_appeal_rule_endpoint_evaluates_allowed_and_blocked_attempts(self):
+        default_user = get_user_model().objects.create_user(
+            username="avery-retake-appeal",
+            first_name="Avery",
+            last_name="Johnson",
+        )
+        default_student = StudentProfile.objects.create(
+            user=default_user,
+            program=self.program,
+            program_name=self.program.title,
+            external_ref="student:Avery",
+        )
+        eligible_attempt = AssessmentAttempt.objects.create(
+            assessment=self.assessment,
+            student=default_student,
+            state=AssessmentAttemptState.NOT_PASSED,
+            attempt_number=1,
+            result_status="official",
+            result_recorded_at=timezone.now() - timedelta(days=8),
+        )
+        CoachingReport.objects.create(
+            attempt=eligible_attempt,
+            student=default_student,
+            result_state=AssessmentAttemptState.NOT_PASSED,
+            summary="Retake coaching summary.",
+            recommendations=["Review rubric evidence before retake."],
+            source_system="night-owl-api",
+            source_ref="coach-eligible-retake",
+            correlation_id="coach-eligible-retake",
+        )
+        Evidence.objects.create(
+            student=default_student,
+            attempt=eligible_attempt,
+            state=CompetencyState.REVISION_NEEDED,
+            source_ref="remediation-evidence",
+        )
+        blocked_attempt = AssessmentAttempt.objects.create(
+            assessment=self.assessment,
+            student=default_student,
+            state=AssessmentAttemptState.NOT_PASSED,
+            attempt_number=3,
+            result_status="official",
+            result_recorded_at=timezone.now() - timedelta(days=30),
+        )
+
+        response = self.client.get(reverse("retake-appeal-rules"))
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        rules = payload["retake_appeal_rules"]
+        self.assertEqual(rules["student_id"], "student:Avery")
+        self.assertEqual(rules["source_service"], "assessment_policy_service")
+        self.assertEqual(rules["trace"], "REQ-320:retake-appeal-rule-evaluation")
+        self.assertEqual(rules["policy_engine"]["engine"], "eligibility_policy_engine")
+        self.assertEqual(
+            rules["policy_engine"]["applied_rules"],
+            [
+                "retake_result_state",
+                "retake_attempt_limit",
+                "retake_wait_period",
+                "retake_readiness_evidence",
+                "appealable_result_state",
+                "appeal_window",
+                "active_appeal_blocker",
+            ],
+        )
+
+        evaluations = {
+            evaluation["attempt"]["id"]: evaluation
+            for evaluation in rules["evaluations"]
+        }
+        allowed = evaluations[eligible_attempt.pk]
+        self.assertEqual(
+            allowed["readiness_evidence"],
+            ["coaching_report", "remediation_evidence"],
+        )
+        self.assertTrue(allowed["retake_eligibility"]["allowed"])
+        self.assertEqual(allowed["retake_eligibility"]["decision"], "eligible")
+        self.assertTrue(allowed["appeal_eligibility"]["allowed"])
+        self.assertEqual(allowed["appeal_eligibility"]["decision"], "eligible")
+        self.assertEqual(
+            allowed["retake_eligibility"]["trace"],
+            "REQ-320:retake-appeal-rule-evaluation",
+        )
+
+        blocked = evaluations[blocked_attempt.pk]
+        self.assertFalse(blocked["retake_eligibility"]["allowed"])
+        self.assertFalse(blocked["appeal_eligibility"]["allowed"])
+        self.assertIn(
+            "Attempt limit",
+            [
+                violation["category"]
+                for violation in blocked["retake_eligibility"]["violations"]
+            ],
+        )
+        self.assertIn(
+            "Readiness evidence",
+            [
+                violation["category"]
+                for violation in blocked["retake_eligibility"]["violations"]
+            ],
+        )
+        self.assertIn(
+            "Appeal window",
+            [
+                violation["category"]
+                for violation in blocked["appeal_eligibility"]["violations"]
+            ],
+        )
+
+        self.assertEqual(rules["retake_eligible_count"], 1)
+        self.assertEqual(rules["appeal_eligible_count"], 1)
+        self.assertEqual(payload["authorization"]["scope"], "own_retake_appeal_rules")
+        self.assertIn(
+            "REQ-320:retake-appeal-rule-evaluation",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+
+    def test_retake_appeal_rule_endpoint_blocks_active_appeals(self):
+        default_user = get_user_model().objects.create_user(
+            username="avery-active-appeal",
+            first_name="Avery",
+            last_name="Johnson",
+        )
+        default_student = StudentProfile.objects.create(
+            user=default_user,
+            program=self.program,
+            program_name=self.program.title,
+            external_ref="student:Avery",
+        )
+        appealed_attempt = AssessmentAttempt.objects.create(
+            assessment=self.assessment,
+            student=default_student,
+            state=AssessmentAttemptState.APPEALED,
+            attempt_number=1,
+            result_status="official",
+            result_recorded_at=timezone.now() - timedelta(days=2),
+        )
+
+        response = self.client.get(reverse("retake-appeal-rules"))
+
+        self.assertEqual(response.status_code, 200)
+        evaluation = response.json()["retake_appeal_rules"]["evaluations"][0]
+        self.assertEqual(evaluation["attempt"]["id"], appealed_attempt.pk)
+        self.assertFalse(evaluation["appeal_eligibility"]["allowed"])
+        self.assertIn(
+            "Active appeal",
+            [
+                violation["category"]
+                for violation in evaluation["appeal_eligibility"]["violations"]
+            ],
+        )
+
+    def test_retake_appeal_rule_endpoint_rejects_unauthorized_student_actor(self):
+        response = self.client.get(
+            reverse("retake-appeal-rules"),
+            headers={"X-Night-Owl-Actor-Id": "student:Taylor"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+
     def test_admin_can_map_assessment_and_rubric_dimensions_to_competencies(self):
         secondary_competency = Competency.objects.create(
             key="cloud.tradeoffs",
