@@ -277,6 +277,17 @@ REQ_354_TRACE_EVIDENCE = {
     "trace": "REQ-354:rbac-broad-role-permissions",
 }
 
+REQ_355_TRACE_EVIDENCE = {
+    "capability": "ABAC contextual access decisions",
+    "evidence": (
+        "Contextual access checks evaluate actor, resource, request, and environment "
+        "attributes such as staff assignment, evaluator queue assignment, student "
+        "ownership, elevated permission, service audience, and trusted transport "
+        "before authorizing protected workflow decisions."
+    ),
+    "trace": "REQ-355:abac-contextual-access-decisions",
+}
+
 TRUSTED_SERVICE_TRANSPORTS = {"mtls", "service-mesh", "private-link"}
 INTERNAL_API_AUDIENCE = "night-owl-api"
 
@@ -1863,9 +1874,12 @@ def _compose_student_context(actor_id):
 class StudentContextView(views.APIView):
     def get(self, request):
         actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
+        ownership_decision = _abac_student_ownership_decision(actor_id, "student_context:read")
+        _enforce_abac(
+            ownership_decision,
+            "Current user cannot access another student's context.",
+        )
         student_context = _compose_student_context(actor_id)
-        if student_context is None:
-            raise PermissionDenied("Current user cannot access another student's context.")
 
         return Response(
             {
@@ -1873,6 +1887,7 @@ class StudentContextView(views.APIView):
                 "authorization": {
                     "actor_id": actor_id,
                     "scope": "own_student_context",
+                    "abac_decision": ownership_decision.as_dict(),
                     "trace": "REQ-291:current-user-authorized-data",
                 },
                 "trace_evidence": [
@@ -1882,6 +1897,7 @@ class StudentContextView(views.APIView):
                     REQ_295_TRACE_EVIDENCE,
                     REQ_303_TRACE_EVIDENCE,
                     REQ_322_TRACE_EVIDENCE,
+                    REQ_355_TRACE_EVIDENCE,
                     *student_context["source_evidence"],
                 ],
                 "generated_at": timezone.now().isoformat(),
@@ -1896,8 +1912,11 @@ class DashboardView(StudentContextView):
 class DegreePlanView(views.APIView):
     def get(self, request):
         actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
-        if _student_profile_service(actor_id) is None:
-            raise PermissionDenied("Current user cannot access another student's degree plan.")
+        ownership_decision = _abac_student_ownership_decision(actor_id, "degree_plan:read")
+        _enforce_abac(
+            ownership_decision,
+            "Current user cannot access another student's degree plan.",
+        )
 
         return Response(
             {
@@ -1905,6 +1924,7 @@ class DegreePlanView(views.APIView):
                 "authorization": {
                     "actor_id": actor_id,
                     "scope": "own_degree_plan",
+                    "abac_decision": ownership_decision.as_dict(),
                     "trace": "REQ-291:current-user-authorized-data",
                 },
                 "trace_evidence": [
@@ -1913,6 +1933,7 @@ class DegreePlanView(views.APIView):
                     REQ_295_TRACE_EVIDENCE,
                     REQ_303_TRACE_EVIDENCE,
                     REQ_322_TRACE_EVIDENCE,
+                    REQ_355_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
             }
@@ -1922,9 +1943,12 @@ class DegreePlanView(views.APIView):
 class StudentMasteryView(views.APIView):
     def get(self, request):
         actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
+        ownership_decision = _abac_student_ownership_decision(actor_id, "mastery:read")
+        _enforce_abac(
+            ownership_decision,
+            "Current user cannot access another student's mastery.",
+        )
         mastery = _student_mastery_service(actor_id)
-        if mastery is None:
-            raise PermissionDenied("Current user cannot access another student's mastery.")
 
         return Response(
             {
@@ -1932,12 +1956,14 @@ class StudentMasteryView(views.APIView):
                 "authorization": {
                     "actor_id": actor_id,
                     "scope": "own_mastery",
+                    "abac_decision": ownership_decision.as_dict(),
                     "trace": "REQ-291:current-user-authorized-data",
                 },
                 "trace_evidence": [
                     REQ_291_TRACE_EVIDENCE,
                     REQ_298_TRACE_EVIDENCE,
                     REQ_299_TRACE_EVIDENCE,
+                    REQ_355_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
             }
@@ -2615,23 +2641,153 @@ def _request_has_permission(request, permission):
     return permission in _request_permissions(request)
 
 
+class AbacAccessDecision:
+    trace = REQ_355_TRACE_EVIDENCE["trace"]
+
+    def __init__(self, policy, allowed, reason_code, attributes):
+        self.policy = policy
+        self.allowed = allowed
+        self.reason_code = reason_code
+        self.attributes = attributes
+
+    def as_dict(self):
+        return {
+            "engine": "abac_context_policy",
+            "policy": self.policy,
+            "allowed": self.allowed,
+            "reason_code": self.reason_code,
+            "attributes": deepcopy(self.attributes),
+            "trace": self.trace,
+        }
+
+
+def _abac_decision(policy, allowed, reason_code, **attributes):
+    return AbacAccessDecision(policy, allowed, reason_code, attributes)
+
+
+def _enforce_abac(decision, denied_message):
+    if not decision.allowed:
+        raise PermissionDenied(denied_message)
+    return decision
+
+
+def _abac_service_context_decision(request, service_id, audience, transport, has_trusted_transport):
+    return _abac_decision(
+        "internal_service_context",
+        bool(service_id) and audience == INTERNAL_API_AUDIENCE and has_trusted_transport,
+        (
+            "service_context_trusted"
+            if bool(service_id) and audience == INTERNAL_API_AUDIENCE and has_trusted_transport
+            else "service_context_untrusted"
+        ),
+        actor_role=_request_role(request),
+        service_id_present=bool(service_id),
+        expected_audience=INTERNAL_API_AUDIENCE,
+        request_audience=audience,
+        transport=transport or "tls",
+        trusted_transport=has_trusted_transport,
+    )
+
+
+def _abac_staff_assignment_decision(request, role, actor_scope):
+    actor_id = _request_actor_id(request)
+    is_admin_bypass = _request_has_permission(request, "staff_workbench:admin")
+    return _abac_decision(
+        "staff_assignment_scope",
+        is_admin_bypass or not actor_id or actor_scope is not None,
+        (
+            "staff_assignment_authorized"
+            if is_admin_bypass or not actor_id or actor_scope is not None
+            else "staff_assignment_mismatch"
+        ),
+        actor_role=_request_role(request),
+        actor_id=actor_id or "role-default",
+        requested_role=role,
+        admin_bypass=is_admin_bypass,
+        assignment_attributes=deepcopy(actor_scope) if actor_scope else {},
+    )
+
+
+def _abac_student_ownership_decision(actor_id, action):
+    return _abac_decision(
+        "student_ownership_scope",
+        actor_id in STUDENT_CONTEXTS,
+        "student_owns_requested_context" if actor_id in STUDENT_CONTEXTS else "student_context_mismatch",
+        actor_id=actor_id,
+        action=action,
+        known_student_context=actor_id in STUDENT_CONTEXTS,
+    )
+
+
+def _abac_evaluator_queue_decision(request, evidence):
+    actor_id = _request_actor_id(request)
+    admin_bypass = _request_has_permission(request, "evidence_review:bypass_assignment")
+    assigned = bool(
+        actor_id
+        and AuditEvent.objects.filter(
+            action="assessment.evaluator_queue_assigned",
+            subject_id=evidence.source_ref,
+            new_state__assigned_evaluator_id=actor_id,
+        ).exists()
+    )
+    return _abac_decision(
+        "evaluator_assigned_queue",
+        admin_bypass or assigned,
+        "evaluator_queue_authorized" if admin_bypass or assigned else "evaluator_queue_mismatch",
+        actor_role=_request_role(request),
+        actor_id=actor_id,
+        source_ref=evidence.source_ref,
+        admin_bypass=admin_bypass,
+        assigned_queue_match=assigned,
+    )
+
+
+def _abac_admin_elevation_decision(request, elevated_permission):
+    required_permission = AssessmentResultIngestionSerializer.ADMIN_OUTCOME_ELEVATED_PERMISSION
+    return _abac_decision(
+        "admin_academic_outcome_elevation",
+        elevated_permission == required_permission,
+        (
+            "elevated_permission_present"
+            if elevated_permission == required_permission
+            else "elevated_permission_missing"
+        ),
+        actor_role=_request_role(request),
+        required_permission=required_permission,
+        request_permission=elevated_permission,
+    )
+
+
 def _enforce_service_to_service_authentication(request):
     _enforce_permission_scope(request, "internal_api:write")
     service_id = request.headers.get("X-Night-Owl-Service-Id", "").strip()
     audience = request.headers.get("X-Night-Owl-Service-Audience", "").strip()
     transport = request.headers.get("X-Night-Owl-Trusted-Transport", "").strip().lower()
     has_trusted_transport = request.is_secure() or transport in TRUSTED_SERVICE_TRANSPORTS
+    decision = _abac_service_context_decision(
+        request,
+        service_id,
+        audience,
+        transport,
+        has_trusted_transport,
+    )
 
-    if not service_id or audience != INTERNAL_API_AUDIENCE or not has_trusted_transport:
-        raise PermissionDenied(
-            "Internal API calls require service-to-service authentication."
-        )
+    _enforce_abac(decision, "Internal API calls require service-to-service authentication.")
 
     return {
         "service_id": service_id,
         "audience": audience,
         "transport": transport or "tls",
+        "_abac_decision": decision.as_dict(),
         "trace": REQ_353_TRACE_EVIDENCE["trace"],
+    }
+
+
+def _public_service_authentication(service_authentication):
+    return {
+        key: value
+        for key, value in service_authentication.items()
+        if not key.startswith("_")
     }
 
 
@@ -2659,8 +2815,10 @@ def _staff_actor_scope(request, role):
     if not actor_id:
         return None
     actor_scope = STAFF_ACTOR_SCOPES.get(role, {}).get(actor_id)
-    if actor_scope is None:
-        raise PermissionDenied("Current user cannot access data assigned to another staff actor.")
+    _enforce_abac(
+        _abac_staff_assignment_decision(request, role, actor_scope),
+        "Current user cannot access data assigned to another staff actor.",
+    )
     return actor_scope
 
 
@@ -2889,13 +3047,16 @@ def _mentor_interaction_event_response(event):
 def _authorized_staff_workbench(request, role, workbench):
     actor_scope = _staff_actor_scope(request, role)
     authorized_workbench = deepcopy(workbench)
+    abac_decision = _abac_staff_assignment_decision(request, role, actor_scope)
 
     if actor_scope is None:
         authorized_workbench["trace_evidence"] = [
             *authorized_workbench.get("trace_evidence", []),
             REQ_291_TRACE_EVIDENCE,
             REQ_354_TRACE_EVIDENCE,
+            REQ_355_TRACE_EVIDENCE,
         ]
+        authorized_workbench["access_decisions"] = [abac_decision.as_dict()]
         return authorized_workbench
 
     mentor_name = actor_scope.get("mentor")
@@ -2946,7 +3107,9 @@ def _authorized_staff_workbench(request, role, workbench):
         *authorized_workbench.get("trace_evidence", []),
         REQ_291_TRACE_EVIDENCE,
         REQ_354_TRACE_EVIDENCE,
+        REQ_355_TRACE_EVIDENCE,
     ]
+    authorized_workbench["access_decisions"] = [abac_decision.as_dict()]
     return authorized_workbench
 
 
@@ -2954,10 +3117,10 @@ def _enforce_admin_academic_outcome_elevation(request):
     if not _request_has_permission(request, "academic_outcome:elevate"):
         return
     elevated_permission = request.headers.get("X-Night-Owl-Elevated-Permission", "").strip()
-    if elevated_permission != AssessmentResultIngestionSerializer.ADMIN_OUTCOME_ELEVATED_PERMISSION:
-        raise PermissionDenied(
-            "Admin academic outcome changes require elevated academic outcome permission."
-        )
+    return _enforce_abac(
+        _abac_admin_elevation_decision(request, elevated_permission),
+        "Admin academic outcome changes require elevated academic outcome permission.",
+    )
 
 
 def _assigned_evaluator_subject_refs(actor_id):
@@ -2968,17 +3131,13 @@ def _assigned_evaluator_subject_refs(actor_id):
 
 
 def _enforce_evaluator_queue_assignment(request, evidence):
-    if _request_has_permission(request, "evidence_review:bypass_assignment"):
-        return
+    decision = _abac_evaluator_queue_decision(request, evidence)
+    if decision.allowed:
+        return decision
     actor_id = _request_actor_id(request)
     if not actor_id:
         raise PermissionDenied("Evaluator identity is required for assigned queue access.")
-    if not AuditEvent.objects.filter(
-        action="assessment.evaluator_queue_assigned",
-        subject_id=evidence.source_ref,
-        new_state__assigned_evaluator_id=actor_id,
-    ).exists():
-        raise PermissionDenied("Evaluator cannot access students outside their assigned queue.")
+    raise PermissionDenied("Evaluator cannot access students outside their assigned queue.")
 
 
 class StaffWorkbenchView(views.APIView):
@@ -2998,6 +3157,7 @@ class StaffWorkbenchView(views.APIView):
                 "assigned_students": workbench.get("assigned_students", []),
                 "support_teams": workbench.get("support_teams", []),
                 "teams": workbench.get("teams", []),
+                "access_decisions": workbench.get("access_decisions", []),
                 "trace_evidence": workbench.get("trace_evidence", []),
                 "progress_summary": progress_summary() if role == "mentor" else None,
                 "generated_at": timezone.now().isoformat(),
@@ -3230,7 +3390,8 @@ class LearningActivityEventView(views.APIView):
                     "storage": "append_only_learning_event_store",
                     "trace": "REQ-309:completion-activity-events",
                 },
-                "service_authentication": service_authentication,
+                "access_decisions": [service_authentication["_abac_decision"]],
+                "service_authentication": _public_service_authentication(service_authentication),
                 "trace_evidence": [
                     {
                         "capability": "Completion/activity event receiving",
@@ -3252,6 +3413,7 @@ class LearningActivityEventView(views.APIView):
                     },
                     REQ_353_TRACE_EVIDENCE,
                     REQ_354_TRACE_EVIDENCE,
+                    REQ_355_TRACE_EVIDENCE,
                 ],
             },
             status=status.HTTP_201_CREATED,
@@ -3295,7 +3457,13 @@ class EvidenceReviewListView(generics.ListAPIView):
 
     def list(self, request, *args, **kwargs):
         _enforce_any_role_scope(request, {"evaluator", "instructor", "mentor"})
-        return super().list(request, *args, **kwargs)
+        response = super().list(request, *args, **kwargs)
+        response.data["trace_evidence"] = [
+            *response.data.get("trace_evidence", []),
+            REQ_354_TRACE_EVIDENCE,
+            REQ_355_TRACE_EVIDENCE,
+        ]
+        return response
 
 
 class SubmissionIntegrityConcernCreateView(views.APIView):
@@ -3315,7 +3483,7 @@ class SubmissionIntegrityConcernCreateView(views.APIView):
 class AssessmentResultIngestionView(views.APIView):
     def post(self, request):
         service_authentication = _enforce_service_to_service_authentication(request)
-        _enforce_admin_academic_outcome_elevation(request)
+        admin_elevation_decision = _enforce_admin_academic_outcome_elevation(request)
         serializer = AssessmentResultIngestionSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
@@ -3386,8 +3554,16 @@ class AssessmentResultIngestionView(views.APIView):
                     "trace": raw_event.payload["trace"],
                 },
                 "admin_outcome_control": result["admin_outcome_control"],
-                "service_authentication": service_authentication,
-                "trace_evidence": [REQ_353_TRACE_EVIDENCE, REQ_354_TRACE_EVIDENCE],
+                "access_decisions": [
+                    service_authentication["_abac_decision"],
+                    *([admin_elevation_decision.as_dict()] if admin_elevation_decision else []),
+                ],
+                "service_authentication": _public_service_authentication(service_authentication),
+                "trace_evidence": [
+                    REQ_353_TRACE_EVIDENCE,
+                    REQ_354_TRACE_EVIDENCE,
+                    REQ_355_TRACE_EVIDENCE,
+                ],
                 "trace": result["trace"],
             },
             status=201,

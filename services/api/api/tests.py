@@ -128,6 +128,14 @@ class StudentContextTests(TestCase):
         self.assertEqual(response.json()["next_best_action"]["type"], "assessment.submit")
         self.assertEqual(response.json()["authorization"]["scope"], "own_student_context")
         self.assertEqual(response.json()["authorization"]["trace"], "REQ-291:current-user-authorized-data")
+        self.assertEqual(
+            response.json()["authorization"]["abac_decision"]["policy"],
+            "student_ownership_scope",
+        )
+        self.assertEqual(
+            response.json()["authorization"]["abac_decision"]["trace"],
+            "REQ-355:abac-contextual-access-decisions",
+        )
         self.assertEqual(response.json()["progress_summary"]["trace"], "REQ-056:shared-progress-calculation")
 
     def test_student_context_me_endpoint_composes_required_service_sources(self):
@@ -189,8 +197,16 @@ class StudentContextTests(TestCase):
         self.assertEqual(response.json()["degree_plan"]["requirements"][1]["id"], "linux-foundations")
         self.assertEqual(response.json()["authorization"]["scope"], "own_degree_plan")
         self.assertEqual(response.json()["authorization"]["trace"], "REQ-291:current-user-authorized-data")
+        self.assertEqual(
+            response.json()["authorization"]["abac_decision"]["reason_code"],
+            "student_owns_requested_context",
+        )
         self.assertIn(
             "REQ-294:degree-plan-api",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-355:abac-contextual-access-decisions",
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
 
@@ -460,6 +476,18 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         )
         self.assertIn(
             "REQ-291:current-user-authorized-data",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        self.assertEqual(
+            response.json()["access_decisions"][0]["policy"],
+            "staff_assignment_scope",
+        )
+        self.assertEqual(
+            response.json()["access_decisions"][0]["trace"],
+            "REQ-355:abac-contextual-access-decisions",
+        )
+        self.assertIn(
+            "REQ-355:abac-contextual-access-decisions",
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
 
@@ -1093,6 +1121,10 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(admin_response.status_code, 200)
         self.assertIn(
             "REQ-354:rbac-broad-role-permissions",
+            [item["trace"] for item in support_response.json()["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-355:abac-contextual-access-decisions",
             [item["trace"] for item in support_response.json()["trace_evidence"]],
         )
         self.assertIn(
@@ -2956,6 +2988,10 @@ class EvidenceReviewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual([item["source_ref"] for item in response.json()["results"]], ["SUB-1042"])
+        self.assertIn(
+            "REQ-355:abac-contextual-access-decisions",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
 
     def test_evaluator_cannot_flag_integrity_concern_outside_assigned_queue(self):
         response = self.client.post(
@@ -3261,6 +3297,18 @@ class LearningActivityEventTests(TestCase):
         )
         self.assertIn(
             "REQ-354:rbac-broad-role-permissions",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        self.assertEqual(
+            response.json()["access_decisions"][0]["policy"],
+            "internal_service_context",
+        )
+        self.assertEqual(
+            response.json()["access_decisions"][0]["reason_code"],
+            "service_context_trusted",
+        )
+        self.assertIn(
+            "REQ-355:abac-contextual-access-decisions",
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
         self.assertEqual(response.json()["event"]["event_type"], "learning_unit.completed")
@@ -4712,6 +4760,14 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertIn(
             "REQ-210:admin-academic-outcome-elevated-reason",
             response.json()["trace"],
+        )
+        self.assertEqual(
+            [decision["policy"] for decision in response.json()["access_decisions"]],
+            ["internal_service_context", "admin_academic_outcome_elevation"],
+        )
+        self.assertIn(
+            "REQ-355:abac-contextual-access-decisions",
+            [item["trace"] for item in response.json()["trace_evidence"]],
         )
 
         audit_event = AuditEvent.objects.get(correlation_id="admin-result-authorized")

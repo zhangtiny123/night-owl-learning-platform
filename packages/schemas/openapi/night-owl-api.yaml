@@ -8,6 +8,7 @@ x-requirement-trace:
   - REQ-341
   - REQ-342
   - REQ-353
+  - REQ-355
 x-night-owl-api-surface:
   description: Public internal APIs exposed under the Django /api route prefix, with list endpoints returning cursor-based pagination envelopes.
   source: services/api/api/urls.py
@@ -15,6 +16,7 @@ x-night-owl-api-surface:
   pagination_trace: REQ-341:cursor-based-list-pagination
   error_trace: REQ-342:consistent-error-response-shape
   service_authentication_trace: REQ-353:service-to-service-authentication
+  abac_trace: REQ-355:abac-contextual-access-decisions
 servers:
   - url: http://localhost:8000/api
 paths:
@@ -655,6 +657,7 @@ paths:
         - REQ-293
         - REQ-295
         - REQ-322
+        - REQ-355
       responses:
         "200":
           description: Current student context composed from student profile, degree plan, assignments, notifications, and progress services with authorization trace evidence, prerequisite and program-rule enforcement evidence, explainable policy decision reason codes, and a versioned web/mobile client contract
@@ -712,6 +715,7 @@ paths:
         - REQ-294
         - REQ-295
         - REQ-322
+        - REQ-355
       responses:
         "200":
           description: Authorized current-student degree plan read model with program requirements, prerequisite and program-rule enforcement outcomes, explainable policy decision reason codes, and REQ-294/REQ-295/REQ-322 trace evidence
@@ -729,6 +733,7 @@ paths:
         - REQ-291
         - REQ-298
         - REQ-299
+        - REQ-355
       responses:
         "200":
           description: Authorized current-student mastery answer listing demonstrated competencies and answering what evidence proves mastery from immutable trail entries with course, assessment attempt, artifact, rubric, authenticity, correlation, and evidence-hash proof
@@ -913,6 +918,7 @@ paths:
         - REQ-301
         - REQ-305
         - REQ-353
+        - REQ-355
       x-night-owl-service-authentication:
         required: true
         trace: REQ-353:service-to-service-authentication
@@ -1070,6 +1076,7 @@ paths:
         - REQ-309
         - REQ-338
         - REQ-353
+        - REQ-355
       x-night-owl-service-authentication:
         required: true
         trace: REQ-353:service-to-service-authentication
@@ -1153,6 +1160,7 @@ paths:
         - REQ-066
         - REQ-125
         - REQ-341
+        - REQ-355
       responses:
         "200":
           description: Cursor-paginated competency evidence review list with attempts, activity state changes, coaching reports for authorized instructors and mentors, immutable demonstrated-mastery trail snapshots, and REQ-341 trace evidence
@@ -1167,6 +1175,7 @@ paths:
         - staff
       x-requirement-trace:
         - REQ-338
+        - REQ-355
       parameters:
         - name: evidenceId
           in: path
@@ -1217,6 +1226,7 @@ paths:
         - REQ-129
         - REQ-257
         - REQ-291
+        - REQ-355
       parameters:
         - name: role
           in: path
@@ -1239,6 +1249,7 @@ paths:
       x-requirement-trace:
         - REQ-291
         - REQ-311
+        - REQ-355
       responses:
         "200":
           description: Authorized mentor support service state with assigned mentor roster, prioritized student-risk queue, queue policy, and REQ-311 trace evidence
