@@ -275,8 +275,10 @@ import {
   createDataResyncIdempotencyKey,
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
+  distributedTracingCorrelationTraceEvidence,
   finalizeAssessmentResult,
   getStudentVisibleMentorInteractionNotes,
+  hasDistributedCorrelationTrace,
   getInitialPlatformServerState,
   addMentorFollowUpTask,
   addMentorInteractionNote,
@@ -7708,6 +7710,63 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-330:identity-provider-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-331:data-warehouse-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/vendor-neutral integration catalog/i)).toBeInTheDocument();
+  });
+
+  it("propagates workflow correlation IDs for distributed tracing in REQ-340", async () => {
+    expect(distributedTracingCorrelationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-340:distributed-correlation-id",
+      "REQ-340:target-validation",
+      "REQ-340:trace-evidence"
+    ]);
+    expect(distributedTracingCorrelationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    const syncedState = await requestDataResync({
+      idempotencyKey: createDataResyncIdempotencyKey({
+        targetId: "cloud-architecture",
+        targetType: "course"
+      }),
+      targetId: "cloud-architecture",
+      targetType: "course"
+    });
+    const workflow = syncedState.dataResyncRequests[0];
+    const correlatedCanonicalEvents = syncedState.canonicalEvents.filter(
+      (event) => event.correlation_id === workflow.correlationId
+    );
+    const correlatedAuditEvents = syncedState.auditEvents.filter(
+      (event) => event.correlationId === workflow.correlationId
+    );
+
+    expect(workflow.correlationTrace).toMatchObject({
+      correlationId: workflow.correlationId,
+      propagation: "request-to-workflow-to-events",
+      sourceService: "night-owl-web",
+      trace: "REQ-340:distributed-correlation-id"
+    });
+    expect(workflow.correlationTrace.downstreamServices).toEqual([
+      "integration-long-running-operations",
+      workflow.sourceSystem
+    ]);
+    expect(correlatedCanonicalEvents.map((event) => event.event_type)).toEqual([
+      "integration.async_workflow_queued",
+      "integration.data_resync_requested"
+    ]);
+    expect(correlatedAuditEvents.map((event) => event.event)).toEqual([
+      "integration.async_workflow_queued",
+      "integration.data_resync_requested"
+    ]);
+    expect(hasDistributedCorrelationTrace({
+      auditEvents: correlatedAuditEvents,
+      canonicalEvents: correlatedCanonicalEvents,
+      correlationTrace: workflow.correlationTrace,
+      workflow
+    })).toBe(true);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    const traceEvidence = within(await screen.findByRole("region", { name: /REQ-340 distributed tracing correlation evidence/i }));
+    expect(traceEvidence.getByText("REQ-340:distributed-correlation-id")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-340:target-validation")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-340:trace-evidence")).toBeInTheDocument();
   });
 
   it("traces WGU public Open edX discussion evidence for REQ-020", async () => {

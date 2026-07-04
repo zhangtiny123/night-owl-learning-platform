@@ -135,6 +135,7 @@ export type AsyncWorkflowHistoryEntry = {
 export type DataResyncRequestRecord = DataResyncTarget & {
   actor: "admin:Jordan Smith";
   correlationId: string;
+  correlationTrace: CorrelationTraceContext;
   expectedDuration: string;
   idempotencyKey: string;
   idempotencyTrace: "REQ-339:workflow-idempotency-key";
@@ -148,6 +149,14 @@ export type DataResyncRequestRecord = DataResyncTarget & {
   workflowStatus: AsyncWorkflowStatus;
   workflowTrace: "REQ-337:event-driven-async-workflow";
   statusHistory: AsyncWorkflowHistoryEntry[];
+};
+
+export type CorrelationTraceContext = {
+  correlationId: string;
+  trace: "REQ-340:distributed-correlation-id";
+  propagation: "request-to-workflow-to-events";
+  sourceService: string;
+  downstreamServices: string[];
 };
 
 export type DataResyncTargetValidationResult =
@@ -239,6 +248,37 @@ export function createDataResyncIdempotencyKey(input: Omit<DataResyncRequestInpu
   return `data-resync:${input.targetType}:${input.targetId}:${timestamp}:${randomSuffix}`;
 }
 
+function createCorrelationTraceContext(input: {
+  correlationId: string;
+  downstreamServices: string[];
+  sourceService: string;
+}): CorrelationTraceContext {
+  return {
+    correlationId: input.correlationId,
+    trace: "REQ-340:distributed-correlation-id",
+    propagation: "request-to-workflow-to-events",
+    sourceService: input.sourceService,
+    downstreamServices: [...input.downstreamServices]
+  };
+}
+
+export function hasDistributedCorrelationTrace(input: {
+  auditEvents: Pick<AuditLogEvent, "correlationId">[];
+  canonicalEvents: Pick<CanonicalEvent, "correlation_id">[];
+  correlationTrace: CorrelationTraceContext;
+  workflow: Pick<DataResyncRequestRecord, "correlationId">;
+}) {
+  const { correlationId } = input.correlationTrace;
+
+  return (
+    input.workflow.correlationId === correlationId &&
+    input.canonicalEvents.length > 0 &&
+    input.auditEvents.length > 0 &&
+    input.canonicalEvents.every((event) => event.correlation_id === correlationId) &&
+    input.auditEvents.every((event) => event.correlationId === correlationId)
+  );
+}
+
 function getDegreePlanSnapshot(courseId: string): DegreePlanStateSnapshot {
   const requirement = degreePlan.find((item) => item.id === courseId);
 
@@ -312,6 +352,10 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
     canonicalEvents: state.canonicalEvents.map((event) => ({ ...event })),
     dataResyncRequests: state.dataResyncRequests.map((request) => ({
       ...request,
+      correlationTrace: {
+        ...request.correlationTrace,
+        downstreamServices: [...request.correlationTrace.downstreamServices]
+      },
       statusHistory: request.statusHistory.map((entry) => ({ ...entry }))
     })),
     degreePlanChanges: state.degreePlanChanges.map((change) => ({
@@ -720,12 +764,18 @@ export async function requestDataResync(input: DataResyncRequestInput) {
   const requestedAt = new Date().toISOString();
   const subject = `${validation.target.targetType}:${validation.target.id}`;
   const correlationId = `admin-resync-${validation.target.targetType}-${validation.target.id}-${Date.parse(requestedAt)}`;
+  const correlationTrace = createCorrelationTraceContext({
+    correlationId,
+    sourceService: "night-owl-web",
+    downstreamServices: ["integration-long-running-operations", validation.target.sourceSystem]
+  });
   const workflowId = `workflow-${validation.target.targetType}-${validation.target.id}-${Date.parse(requestedAt)}`;
   const reason = `Administrator requested scoped re-sync for ${validation.target.label} after target validation.`;
   const request: DataResyncRequestRecord = {
     ...validation.target,
     actor: "admin:Jordan Smith",
     correlationId,
+    correlationTrace,
     expectedDuration: "Long-running async operation; worker progress is reported by lifecycle events.",
     idempotencyKey,
     idempotencyTrace: "REQ-339:workflow-idempotency-key",
@@ -1871,5 +1921,23 @@ export const sensitiveLogRedactionTraceEvidence = [
     capability: "Sensitive log redaction",
     evidence: "Canonical audit events are projected through shared redaction before logs expose state or reason fields, replacing passwords, tokens, API keys, authorization values, contact fields, email addresses, and SSNs.",
     trace: "REQ-227:sensitive-log-redaction"
+  }
+];
+
+export const distributedTracingCorrelationTraceEvidence = [
+  {
+    capability: "Distributed tracing correlation IDs",
+    evidence: "Workflow requests create one correlation trace context and reuse its correlation ID across queued workflow records, canonical events, and audit-log projections.",
+    trace: "REQ-340:distributed-correlation-id"
+  },
+  {
+    capability: "Correlation propagation target validation",
+    evidence: "Target validation checks confirm a data re-sync request, its async queue event, and its audit records all carry the same correlation ID for distributed tracing.",
+    trace: "REQ-340:target-validation"
+  },
+  {
+    capability: "Requirement trace evidence",
+    evidence: "REQ-340 evidence is exposed in the admin traceability view and covered by tests that verify workflow-to-event correlation propagation.",
+    trace: "REQ-340:trace-evidence"
   }
 ];
