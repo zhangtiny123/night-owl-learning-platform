@@ -54,6 +54,7 @@
         "support.case_resolved",
         "notification.sent",
         "integration.data_resync_requested",
+        "integration.health_reported",
         "integration.request_failed"
       ]
     },

@@ -988,6 +988,24 @@
       ]
     },
     {
+      "id": "REQ-333",
+      "category": "integration",
+      "priority": "P1",
+      "statement": "each adapter emits integration health events.",
+      "coverage": [
+        "apps/web/src/integrations/resilience.ts#AdapterHealthEventEmitter",
+        "apps/web/src/integrations/resilience.ts#createAdapterHealthEventEmitter",
+        "apps/web/src/integrations/adapters.ts#adapterHealthEventTraceEvidence",
+        "apps/web/src/integrations/adapters.ts#createMockIntegrationBoundaries",
+        "apps/web/src/data/learningContentGateway.ts#createOpenEdxLmsAdapter",
+        "apps/web/src/events/canonicalEvents.ts#canonicalEventTypes",
+        "packages/schemas/events/canonical-event.schema.json#/properties/event_type/enum",
+        "apps/web/src/App.test.tsx#emits integration health events from every adapter for REQ-333",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-333"
+      ]
+    },
+    {
       "id": "REQ-322",
       "category": "policy",
       "priority": "P1",

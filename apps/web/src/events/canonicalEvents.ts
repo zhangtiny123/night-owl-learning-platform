@@ -33,6 +33,7 @@ export const canonicalEventTypes = [
   "support.case_resolved",
   "notification.sent",
   "integration.data_resync_requested",
+  "integration.health_reported",
   "integration.request_failed"
 ] as const;
 
@@ -92,6 +93,7 @@ export const canonicalEventTypeDomains: Record<CanonicalEventType, CanonicalEven
   "support.case_resolved": "support",
   "notification.sent": "notification",
   "integration.data_resync_requested": "integration",
+  "integration.health_reported": "integration",
   "integration.request_failed": "integration"
 };
 

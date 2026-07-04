@@ -1,4 +1,11 @@
-import { createAdapterResilienceBehavior, hasRequiredAdapterResilienceBehavior, type AdapterResilienceBehavior } from "../integrations/resilience";
+import {
+  createAdapterHealthEventEmitter,
+  createAdapterResilienceBehavior,
+  hasRequiredAdapterHealthEventEmitter,
+  hasRequiredAdapterResilienceBehavior,
+  type AdapterHealthEventEmitter,
+  type AdapterResilienceBehavior
+} from "../integrations/resilience";
 
 export type CompletionState = "not_started" | "in_progress" | "completed";
 
@@ -141,7 +148,7 @@ export type OpenEdxLmsAdapterValidation = {
   }[];
 };
 
-export type OpenEdxLmsAdapter = LearningContentGateway & AdapterResilienceBehavior & {
+export type OpenEdxLmsAdapter = LearningContentGateway & AdapterResilienceBehavior & AdapterHealthEventEmitter & {
   adapterId: "open-edx";
   providerId: "open-edx";
   vendor: "Open edX";
@@ -589,6 +596,11 @@ export function createOpenEdxLmsAdapter(gateway: LearningContentGateway): OpenEd
   return {
     ...gateway,
     ...createAdapterResilienceBehavior(),
+    ...createAdapterHealthEventEmitter({
+      adapterId: "open-edx",
+      providerId: "open-edx",
+      domain: "learning"
+    }),
     adapterId: "open-edx",
     providerId: "open-edx",
     vendor: "Open edX",
@@ -623,6 +635,7 @@ export function createOpenEdxLmsAdapter(gateway: LearningContentGateway): OpenEd
         !launch.validation.signedLaunch ||
         !launch.validation.contextBound ||
         !launch.validation.returnUrlAllowed ||
+        !hasRequiredAdapterHealthEventEmitter(this) ||
         !hasRequiredAdapterResilienceBehavior(this)
       ) {
         throw new Error("Open edX adapter target validation failed.");

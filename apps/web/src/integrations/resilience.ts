@@ -1,3 +1,5 @@
+import { createCanonicalEvent, type CanonicalEvent } from "../events/canonicalEvents";
+
 export type AdapterErrorClassification =
   | "transient"
   | "timeout"
@@ -36,6 +38,32 @@ export type AdapterResiliencePolicy = {
 export type AdapterResilienceBehavior = {
   resiliencePolicy: AdapterResiliencePolicy;
   classifyError: (failure: AdapterFailureSignal) => AdapterErrorClassification;
+};
+
+export type AdapterHealthStatus = "healthy" | "degraded" | "unavailable";
+
+export type AdapterHealthEventOptions = {
+  status?: AdapterHealthStatus;
+  checkedAt?: string;
+  correlationId?: string;
+  reason?: string;
+  metrics?: {
+    apiLatencyMs?: number;
+    errorRatePercent?: number;
+    queueDepth?: number;
+    eventLagSeconds?: number;
+  };
+};
+
+export type AdapterHealthEventEmitter = {
+  emitHealthEvent: (options?: AdapterHealthEventOptions) => CanonicalEvent;
+};
+
+export type AdapterHealthEventMetadata = {
+  adapterId: string;
+  providerId: string;
+  domain: string;
+  sourceService?: string;
 };
 
 export const adapterResiliencePolicy: AdapterResiliencePolicy = {
@@ -96,6 +124,41 @@ export function createAdapterResilienceBehavior(): AdapterResilienceBehavior {
   };
 }
 
+export function createAdapterHealthEventEmitter(metadata: AdapterHealthEventMetadata): AdapterHealthEventEmitter {
+  return {
+    emitHealthEvent(options = {}) {
+      const status = options.status ?? "healthy";
+
+      return createCanonicalEvent({
+        eventType: "integration.health_reported",
+        actorId: "system:integration-health",
+        subjectId: metadata.adapterId,
+        timestamp: options.checkedAt ?? "2026-07-04T00:00:00Z",
+        sourceService: metadata.sourceService ?? "integration-adapter",
+        correlationId: options.correlationId ?? `integration-health:${metadata.adapterId}`,
+        previousState: {},
+        newState: {
+          adapterId: metadata.adapterId,
+          providerId: metadata.providerId,
+          domain: metadata.domain,
+          status,
+          ...(options.metrics?.apiLatencyMs !== undefined ? { apiLatencyMs: options.metrics.apiLatencyMs } : {}),
+          ...(options.metrics?.errorRatePercent !== undefined ? { errorRatePercent: options.metrics.errorRatePercent } : {}),
+          ...(options.metrics?.queueDepth !== undefined ? { queueDepth: options.metrics.queueDepth } : {}),
+          ...(options.metrics?.eventLagSeconds !== undefined ? { eventLagSeconds: options.metrics.eventLagSeconds } : {})
+        },
+        ...(options.reason ? { reason: options.reason } : {}),
+        payload: {
+          adapterId: metadata.adapterId,
+          providerId: metadata.providerId,
+          domain: metadata.domain,
+          status
+        }
+      });
+    }
+  };
+}
+
 export function hasRequiredAdapterResilienceBehavior(adapter: AdapterResilienceBehavior): boolean {
   const policy = adapter.resiliencePolicy;
   const timeoutClassification = adapter.classifyError({
@@ -115,5 +178,26 @@ export function hasRequiredAdapterResilienceBehavior(adapter: AdapterResilienceB
     policy.errorClassification.classifications.includes("validation") &&
     timeoutClassification === "timeout" &&
     vendorClassification === "vendor_unavailable"
+  );
+}
+
+export function hasRequiredAdapterHealthEventEmitter(adapter: AdapterHealthEventEmitter): boolean {
+  const event = adapter.emitHealthEvent({ status: "healthy", checkedAt: "2026-07-04T00:00:00Z" });
+
+  return (
+    event.event_type === "integration.health_reported" &&
+    event.event_domain === "integration" &&
+    event.actor_id === "system:integration-health" &&
+    event.subject_id.length > 0 &&
+    event.source_service === "integration-adapter" &&
+    event.schema_version === "1.0.0" &&
+    event.new_state.status === "healthy" &&
+    typeof event.new_state.adapterId === "string" &&
+    event.new_state.adapterId.length > 0 &&
+    typeof event.new_state.providerId === "string" &&
+    event.new_state.providerId.length > 0 &&
+    typeof event.new_state.domain === "string" &&
+    event.new_state.domain.length > 0 &&
+    event.payload?.status === "healthy"
   );
 }

@@ -300,6 +300,7 @@ import {
 import {
   assessmentAdapter,
   assessmentAdapterTraceEvidence,
+  adapterHealthEventTraceEvidence,
   adapterResilienceTraceEvidence,
   dataWarehouseAdapter,
   dataWarehouseAdapterTraceEvidence,
@@ -324,7 +325,12 @@ import {
   type SalesforceAdapter,
   type SisAdapter
 } from "./integrations/adapters";
-import { hasRequiredAdapterResilienceBehavior, type AdapterResilienceBehavior } from "./integrations/resilience";
+import {
+  hasRequiredAdapterHealthEventEmitter,
+  hasRequiredAdapterResilienceBehavior,
+  type AdapterHealthEventEmitter,
+  type AdapterResilienceBehavior
+} from "./integrations/resilience";
 import {
   contentCompetencyMappingTraceEvidence,
   courseContentProviderTraceEvidence,
@@ -2614,6 +2620,58 @@ describe("App", () => {
         integration.reliabilityControls.some((control) =>
           /retry, timeout, circuit breaker, and error classification/i.test(control.label)
         )
+      )
+    ).toBe(true);
+  });
+
+  it("emits integration health events from every adapter for REQ-333", () => {
+    expect(adapterHealthEventTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-333:integration-health-events",
+      "REQ-333:target-validation",
+      "REQ-333:adapter-trace-evidence"
+    ]);
+    expect(adapterHealthEventTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    const adapters: AdapterHealthEventEmitter[] = [
+      openEdxLmsAdapter,
+      ltiToolAdapter,
+      assessmentAdapter,
+      proctoringAdapter,
+      salesforceContactCenterAdapter,
+      sisAdapter,
+      emailProviderAdapter,
+      identityProviderAdapter,
+      dataWarehouseAdapter,
+      ...integrationHealth.map((integration) => integration.adapter)
+    ];
+
+    expect(adapters.every((adapter) => hasRequiredAdapterHealthEventEmitter(adapter))).toBe(true);
+
+    const healthEvents = integrationHealth.map((integration) =>
+      integration.adapter.emitHealthEvent({
+        status: integration.status === "Degraded" ? "degraded" : "healthy",
+        checkedAt: "2026-07-04T00:00:00Z",
+        correlationId: `integration-health:${integration.id}`,
+        metrics: {
+          apiLatencyMs: integration.metrics.apiLatencyMs,
+          errorRatePercent: integration.metrics.errorRatePercent,
+          queueDepth: integration.metrics.queueDepth,
+          eventLagSeconds: integration.metrics.eventLagSeconds
+        }
+      })
+    );
+
+    expect(healthEvents.every((event) => isCanonicalEventType(event.event_type))).toBe(true);
+    expect(healthEvents.every((event) => event.event_type === "integration.health_reported")).toBe(true);
+    expect(healthEvents.every((event) => event.event_domain === "integration")).toBe(true);
+    expect(healthEvents.map((event) => event.subject_id)).toEqual(
+      integrationHealth.map((integration) => integration.adapter.adapterId)
+    );
+    expect(healthEvents.every((event) => event.new_state.providerId && event.new_state.domain)).toBe(true);
+    expect(healthEvents.every((event) => event.source_service === "integration-adapter")).toBe(true);
+    expect(
+      integrationHealth.every((integration) =>
+        integration.reliabilityControls.some((control) => /integration health event emission/i.test(control.label))
       )
     ).toBe(true);
   });
