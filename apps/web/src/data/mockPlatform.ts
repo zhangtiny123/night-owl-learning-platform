@@ -203,6 +203,23 @@ export type ObjectiveAssessmentSchedulingEligibilityCheck = {
   trace: string;
 };
 
+export type AssessmentSchedulingActionResult = {
+  id: string;
+  assessmentId: string;
+  course: string;
+  action: "assessment.scheduled";
+  actor: "student:Avery";
+  targetValidation: "Passed" | "Blocked";
+  status: "Scheduled" | "Blocked";
+  appointmentWindow: string | null;
+  vendor: string | null;
+  proctoringProvider: string | null;
+  confirmation: string;
+  auditEvent: string | null;
+  validationErrors: string[];
+  trace: "REQ-267:scheduling-action";
+};
+
 export type AssessmentAccessValidationStatus = "Pass" | "Block";
 
 export type AssessmentAccessValidationInput = {
@@ -3477,6 +3494,19 @@ export const assessmentSchedulingTraceEvidence = [
   }
 ];
 
+export const assessmentSchedulingActionTraceEvidence = [
+  {
+    capability: "Scheduling action",
+    evidence: "The assessment scheduling action validates the selected target assessment before changing state, then records the scheduled action, vendor appointment, proctoring provider, confirmation, and canonical audit event.",
+    trace: "REQ-267:scheduling-action"
+  },
+  {
+    capability: "Scheduling target validation",
+    evidence: "Scheduling target validation blocks unknown, non-objective, already scheduled, prerequisite-blocked, or otherwise ineligible assessment targets before any appointment state is recorded.",
+    trace: "REQ-267:target-validation"
+  }
+];
+
 export const assessmentAccessibilitySupport: AssessmentAccessibilitySupport[] = [
   {
     id: "objective-vendor-accessibility",
@@ -3793,6 +3823,42 @@ export const objectiveAssessmentSchedulingEligibilityTraceEvidence = [
     trace: "REQ-098:objective-assessment-scheduling-eligibility-check"
   }
 ];
+
+export function scheduleAssessmentAction(
+  assessmentId: string,
+  availableAssessments: AssessmentRecord[] = assessments
+): AssessmentSchedulingActionResult {
+  const assessment = availableAssessments.find((item) => item.id === assessmentId);
+  const eligibilityCheck = assessment ? checkObjectiveAssessmentSchedulingEligibility(assessment) : null;
+  const validationErrors = [
+    assessment ? null : "Target assessment was not found.",
+    assessment && assessment.type !== "Objective" ? "Only objective assessments can use the scheduling action." : null,
+    assessment && !assessment.schedulingWorkflow ? "Target assessment does not expose an integrated scheduling workflow." : null,
+    assessment && assessment.status === "Scheduled" ? "Target assessment already has a scheduled appointment." : null,
+    eligibilityCheck && !eligibilityCheck.schedulingPermitted ? eligibilityCheck.reason : null
+  ].filter((error): error is string => error !== null);
+  const targetValidation = validationErrors.length === 0 ? "Passed" : "Blocked";
+  const workflow = assessment?.schedulingWorkflow;
+
+  return {
+    id: `assessment-scheduling-action-${assessmentId}`,
+    assessmentId,
+    course: assessment?.course ?? "Unknown assessment",
+    action: "assessment.scheduled",
+    actor: "student:Avery",
+    targetValidation,
+    status: targetValidation === "Passed" ? "Scheduled" : "Blocked",
+    appointmentWindow: workflow?.appointmentWindow ?? null,
+    vendor: workflow?.vendor ?? null,
+    proctoringProvider: workflow?.proctoringProvider ?? null,
+    confirmation: targetValidation === "Passed"
+      ? workflow?.confirmation ?? "Assessment appointment scheduled."
+      : "Scheduling action blocked before appointment state changed.",
+    auditEvent: targetValidation === "Passed" ? "assessment.scheduled" : null,
+    validationErrors,
+    trace: "REQ-267:scheduling-action"
+  };
+}
 
 export function validateAssessmentAccess(
   input: AssessmentAccessValidationInput

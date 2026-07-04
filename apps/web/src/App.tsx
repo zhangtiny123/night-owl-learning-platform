@@ -112,6 +112,7 @@ import {
   assessmentResultStateCatalog,
   assessmentResultDeliveryTraceEvidence,
   assessmentResultStateTraceEvidence,
+  assessmentSchedulingActionTraceEvidence,
   assessmentSchedulingTraceEvidence,
   authorizedCoachingReportTraceEvidence,
   coachingReportTraceEvidence,
@@ -282,6 +283,7 @@ import {
   selfEnrollmentPolicyTraceEvidence,
   searchResourceDiscoveryTraceEvidence,
   searchTelemetryTraceEvidence,
+  scheduleAssessmentAction,
   submissionVersionTraceEvidence,
   staffAuthorizationScopes,
   student,
@@ -10953,6 +10955,7 @@ function AssessmentCenter({
 }) {
   const activeSubmission = submissions[0];
   const [scheduledAssessmentIds, setScheduledAssessmentIds] = useState<string[]>([]);
+  const [schedulingActionResults, setSchedulingActionResults] = useState<ReturnType<typeof scheduleAssessmentAction>[]>([]);
   const [launchedObjectiveAssessmentIds, setLaunchedObjectiveAssessmentIds] = useState<string[]>([]);
   const [requestedPolicyActionIds, setRequestedPolicyActionIds] = useState<string[]>([]);
   const visibleAssessments = assessments.map((assessment) =>
@@ -10990,8 +10993,16 @@ function AssessmentCenter({
     .filter((notification): notification is NonNullable<ReturnType<typeof createStudentConfirmationNotification>> => notification !== null);
   const issueCount = submissions.filter((submission) => submission.status === "Revision Needed").length + prerequisiteIssueAssessments.length;
   const handleScheduleAssessment = useCallback((assessmentId: string) => {
-    setScheduledAssessmentIds((currentIds) => currentIds.includes(assessmentId) ? currentIds : [...currentIds, assessmentId]);
-  }, []);
+    const result = scheduleAssessmentAction(assessmentId, visibleAssessments);
+    setSchedulingActionResults((currentResults) => [
+      result,
+      ...currentResults.filter((item) => item.assessmentId !== assessmentId)
+    ]);
+
+    if (result.targetValidation === "Passed") {
+      setScheduledAssessmentIds((currentIds) => currentIds.includes(assessmentId) ? currentIds : [...currentIds, assessmentId]);
+    }
+  }, [visibleAssessments]);
   const handleRequestPolicyAction = useCallback((requestId: string) => {
     setRequestedPolicyActionIds((currentIds) => currentIds.includes(requestId) ? currentIds : [...currentIds, requestId]);
   }, []);
@@ -11313,6 +11324,67 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-267 scheduling action">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Scheduling action</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Scheduling validates the target assessment before recording appointment and proctoring state.
+            </p>
+          </div>
+          <Badge tone="info">REQ-267</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {schedulingActionResults.length > 0 ? schedulingActionResults.map((result) => (
+            <article className="rounded-md bg-muted/60 p-3" key={result.id} aria-label={`${result.course} scheduling action result`}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h4 className="font-semibold">{result.course}</h4>
+                  <p className="mt-1 text-sm text-muted-foreground">{result.action}</p>
+                </div>
+                <Badge tone={result.targetValidation === "Passed" ? "success" : "warning"}>
+                  Target validation {result.targetValidation.toLowerCase()}
+                </Badge>
+              </div>
+              <dl className="mt-3 grid gap-2 text-sm">
+                <div>
+                  <dt className="font-semibold">Status</dt>
+                  <dd className="text-muted-foreground">{result.status}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Appointment</dt>
+                  <dd className="text-muted-foreground">{result.appointmentWindow ?? "No appointment recorded"}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Vendor and proctoring</dt>
+                  <dd className="text-muted-foreground">
+                    {result.vendor && result.proctoringProvider ? `${result.vendor}; ${result.proctoringProvider}` : "No vendor handoff recorded"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Audit event</dt>
+                  <dd className="text-muted-foreground">{result.auditEvent ?? "None"}</dd>
+                </div>
+              </dl>
+              <p className="mt-3 text-sm text-muted-foreground">
+                {result.validationErrors.length > 0 ? result.validationErrors.join(" ") : result.confirmation}
+              </p>
+              <Badge className="mt-3" tone="info">{result.trace}</Badge>
+            </article>
+          )) : (
+            <div className="rounded-md bg-muted/60 p-3 text-sm text-muted-foreground">
+              No scheduling action has been submitted in this session.
+            </div>
+          )}
+          {assessmentSchedulingActionTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-101 student confirmation notification">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -11608,6 +11680,7 @@ function AssessmentCenter({
             ...eligibilityStatusTraceEvidence,
             ...assessmentReadinessTraceEvidence,
             ...assessmentSchedulingTraceEvidence,
+            ...assessmentSchedulingActionTraceEvidence,
             ...studentConfirmationNotificationTraceEvidence,
             ...objectiveAssessmentSchedulingEligibilityTraceEvidence,
             ...objectiveAssessmentWorkflowTraceEvidence,

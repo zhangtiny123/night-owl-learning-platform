@@ -53,6 +53,7 @@ import {
   assessmentOutcomeSignalCatalog,
   assessmentOutcomeSignalTraceEvidence,
   assessmentResultDeliveryTraceEvidence,
+  assessmentSchedulingActionTraceEvidence,
   assessmentSchedulingTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
@@ -199,6 +200,7 @@ import {
   rubricDimensionScoringTraceEvidence,
   searchResourceDiscoveryTraceEvidence,
   searchTelemetryTraceEvidence,
+  scheduleAssessmentAction,
   objectiveAssessmentSchedulingEligibilityChecks,
   objectiveAssessmentSchedulingEligibilityTraceEvidence,
   objectiveAssessmentWorkflowSteps,
@@ -4587,6 +4589,27 @@ describe("App", () => {
       "REQ-089:vendor-proctoring-handoff"
     ]);
     expect(assessmentSchedulingTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(scheduleAssessmentAction("oa-linux")).toMatchObject({
+      assessmentId: "oa-linux",
+      course: "Linux Foundations",
+      action: "assessment.scheduled",
+      targetValidation: "Passed",
+      status: "Scheduled",
+      auditEvent: "assessment.scheduled",
+      trace: "REQ-267:scheduling-action"
+    });
+    expect(scheduleAssessmentAction("oa-cloud-architecture")).toMatchObject({
+      assessmentId: "oa-cloud-architecture",
+      targetValidation: "Blocked",
+      status: "Blocked",
+      auditEvent: null
+    });
+    expect(scheduleAssessmentAction("missing-assessment").validationErrors).toContain("Target assessment was not found.");
+    expect(assessmentSchedulingActionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-267:scheduling-action",
+      "REQ-267:target-validation"
+    ]);
+    expect(assessmentSchedulingActionTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(studentConfirmationNotifications.map((item) => [item.course, item.eventType, item.trace])).toEqual([
       ["Cloud Architecture", "notification.sent", "REQ-101:student-confirmation-notification"]
     ]);
@@ -4961,6 +4984,13 @@ describe("App", () => {
     fireEvent.click(linuxSchedulingCard.getByRole("button", { name: /schedule through secureexam assessment vendor/i }));
     const scheduledLinuxCard = within(scheduling.getByRole("article", { name: /Linux Foundations/i }));
     expect(scheduledLinuxCard.getByRole("button", { name: /appointment scheduled/i })).toBeDisabled();
+    const schedulingAction = within(center.getByRole("region", { name: /REQ-267 scheduling action/i }));
+    expect(schedulingAction.getByRole("heading", { name: /^scheduling action$/i })).toBeInTheDocument();
+    expect(schedulingAction.getAllByText("assessment.scheduled").length).toBeGreaterThan(0);
+    expect(schedulingAction.getByText(/Target validation passed/i)).toBeInTheDocument();
+    expect(schedulingAction.getByText(/Vendor appointment and proctoring session are confirmed together/i)).toBeInTheDocument();
+    expect(schedulingAction.getAllByText("REQ-267:scheduling-action").length).toBeGreaterThan(0);
+    expect(schedulingAction.getByText("REQ-267:target-validation")).toBeInTheDocument();
     expect(center.getByText("REQ-089:objective-assessment-scheduling")).toBeInTheDocument();
     expect(center.getByText("REQ-089:vendor-proctoring-handoff")).toBeInTheDocument();
     const objectiveWorkflow = within(center.getByRole("region", { name: /REQ-097 objective assessment workflow/i }));
