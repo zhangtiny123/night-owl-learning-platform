@@ -333,6 +333,7 @@ import {
   studentSupportTeams,
   supportCases,
   supportKnowledgeResults,
+  supportRequestContextTraceEvidence,
   supportResources,
   technicalSupportTraceEvidence,
   technicalSupportWorkflows,
@@ -8061,6 +8062,17 @@ function SupportWorkspace() {
                   <option>D417 Network Automation</option>
                 </select>
               </label>
+              <label className="text-sm font-semibold" htmlFor="new-case-assessment">
+                Affected assessment
+                <select
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  id="new-case-assessment"
+                >
+                  <option>Performance assessment PA-D338</option>
+                  <option>Objective assessment OA-D281</option>
+                  <option>No assessment attached</option>
+                </select>
+              </label>
               <label className="text-sm font-semibold" htmlFor="new-case-team">
                 Case support team
                 <select
@@ -8118,6 +8130,10 @@ function SupportWorkspace() {
                   <div>
                     <dt className="font-semibold">Required fields</dt>
                     <dd className="text-muted-foreground">{workflow.requiredFields.join(", ")}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Attached context</dt>
+                    <dd className="text-muted-foreground">{workflow.contextAttachment}</dd>
                   </div>
                   <div>
                     <dt className="font-semibold">Default status</dt>
@@ -8221,6 +8237,10 @@ function SupportWorkspace() {
                   <dd className="text-muted-foreground">{workflow.requiredContext.join(", ")}</dd>
                 </div>
                 <div>
+                  <dt className="font-semibold">Attached context</dt>
+                  <dd className="text-muted-foreground">{workflow.attachedContext}</dd>
+                </div>
+                <div>
                   <dt className="font-semibold">Routing rule</dt>
                   <dd className="text-muted-foreground">{workflow.routingRule}</dd>
                 </div>
@@ -8243,6 +8263,8 @@ function SupportWorkspace() {
               <div className="rounded-md bg-muted/60 p-3 text-sm" key={supportCase.id}>
                 <p className="font-semibold">{supportCase.id}: {supportCase.topic}</p>
                 <p className="mt-1 text-muted-foreground">{supportCase.team} - {supportCase.owner}</p>
+                <p className="mt-1 text-muted-foreground">Attached context: {supportCase.context.attachmentLabel}</p>
+                <Badge className="mt-2" tone="info">{supportCase.context.trace}</Badge>
                 <Badge className="mt-2" tone="warning">{supportCase.status}</Badge>
               </div>
             ))}
@@ -8251,6 +8273,13 @@ function SupportWorkspace() {
         <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-285 open case trace evidence">
           {openCaseTraceEvidence.map((item) => (
             <div className="rounded-md bg-muted/60 p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
+          ))}
+          {supportRequestContextTraceEvidence.map((item) => (
+            <div className="rounded-md bg-muted/60 p-3 text-sm" key={item.capability}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>
               <Badge className="mt-2" tone="info">{item.trace}</Badge>

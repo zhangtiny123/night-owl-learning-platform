@@ -302,6 +302,19 @@
       ]
     },
     {
+      "id": "REQ-288",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "system attaches course or assessment context to support requests.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#SupportRequestContext",
+        "apps/web/src/data/mockPlatform.ts#supportCases",
+        "apps/web/src/data/mockPlatform.ts#supportRequestContextTraceEvidence",
+        "apps/web/src/App.tsx#SupportWorkspace",
+        "apps/web/src/App.test.tsx"
+      ]
+    },
+    {
       "id": "REQ-287",
       "category": "workflow",
       "priority": "P1",

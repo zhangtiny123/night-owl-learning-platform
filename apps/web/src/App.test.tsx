@@ -251,6 +251,8 @@ import {
   studentSupportShortcutTraceEvidence,
   studentVisibleMentorNoteTraceEvidence,
   studentJourneyObservability,
+  supportCases,
+  supportRequestContextTraceEvidence,
   technicalSupportTraceEvidence,
   technicalSupportWorkflows,
   submissionVersionTraceEvidence,
@@ -3460,19 +3462,25 @@ describe("App", () => {
     expect(newCaseFormWorkflows.every((workflow) => workflow.targetValidation === "Passed" && workflow.defaultStatus === "Open")).toBe(true);
     expect(newCaseFormTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-286:new-case-form",
-      "REQ-286:new-case-target-validation"
+      "REQ-286:new-case-target-validation",
+      "REQ-288:support-request-context"
     ]);
     const newCaseForm = within(screen.getByRole("region", { name: /REQ-286 new case form/i }));
     expect(newCaseForm.getByRole("heading", { level: 2, name: /^new case form$/i })).toBeInTheDocument();
     expect(newCaseForm.getByLabelText(/^case topic$/i)).toBeInTheDocument();
     expect(newCaseForm.getByLabelText(/^affected course$/i)).toBeInTheDocument();
+    expect(newCaseForm.getByLabelText(/^affected assessment$/i)).toBeInTheDocument();
     expect(newCaseForm.getByLabelText(/^case support team$/i)).toBeInTheDocument();
     expect(newCaseForm.getByLabelText(/^case urgency$/i)).toBeInTheDocument();
     expect(newCaseForm.getByLabelText(/^issue summary$/i)).toBeInTheDocument();
     expect(newCaseForm.getAllByText(/target validation passed/i)).toHaveLength(2);
+    expect(newCaseForm.getByText(/^Course context$/i)).toBeInTheDocument();
+    expect(newCaseForm.getByText(/^Assessment context$/i)).toBeInTheDocument();
+    expect(newCaseForm.getByText(/new support requests require course context/i)).toBeInTheDocument();
     expect(newCaseForm.getByText(/submitted cases start in open status/i)).toBeInTheDocument();
     expect(newCaseForm.getAllByText("REQ-286:new-case-form")).toHaveLength(2);
     expect(newCaseForm.getAllByText("REQ-286:new-case-target-validation")).toHaveLength(2);
+    expect(newCaseForm.getByText("REQ-288:support-request-context")).toBeInTheDocument();
     fireEvent.click(newCaseForm.getByRole("button", { name: /create support case/i }));
     expect(newCaseForm.getByText(/new support case ready to route/i)).toBeInTheDocument();
     expect(studentSupportPathOptions.map((option) => option.correctPath)).toEqual([
@@ -3507,19 +3515,27 @@ describe("App", () => {
     expect(openCaseWorkflows.every((workflow) => workflow.targetValidation === "Passed" && workflow.caseStatus === "Open")).toBe(true);
     expect(openCaseTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-285:open-case-queue",
-      "REQ-285:open-case-target-validation"
+      "REQ-285:open-case-target-validation",
+      "REQ-288:support-request-context"
     ]);
+    expect(supportCases.every((supportCase) => supportCase.context.trace === "REQ-288:support-request-context")).toBe(true);
+    expect(supportCases.map((supportCase) => supportCase.context.type)).toEqual(["assessment", "course"]);
+    expect(supportRequestContextTraceEvidence).toHaveLength(2);
     const openCases = within(screen.getByRole("region", { name: /REQ-285 open cases/i }));
     expect(openCases.getByRole("heading", { name: /^open cases$/i })).toBeInTheDocument();
     expect(openCases.getAllByText(/open case queue/i)).toHaveLength(2);
     expect(openCases.getAllByText(/open case target validation/i)).toHaveLength(2);
+    expect(openCases.getAllByText(/attached context/i).length).toBeGreaterThan(0);
     expect(openCases.getAllByText(/target validation passed/i)).toHaveLength(2);
     expect(openCases.getByText(/1 active open case/i)).toBeInTheDocument();
     expect(openCases.getByText(/CASE-312: Assessment access/i)).toBeInTheDocument();
+    expect(openCases.getByText(/Cloud Architecture - Performance assessment PA-D338/i)).toBeInTheDocument();
+    expect(openCases.getByText(/support cases preserve either course context or assessment context/i)).toBeInTheDocument();
     expect(openCases.queryByText(/CASE-287: Linux lab connection/i)).not.toBeInTheDocument();
     expect(openCases.getByText(/open cases remain visible in the support workspace/i)).toBeInTheDocument();
     expect(openCases.getAllByText("REQ-285:open-case-queue")).toHaveLength(2);
     expect(openCases.getAllByText("REQ-285:open-case-target-validation")).toHaveLength(2);
+    expect(openCases.getAllByText("REQ-288:support-request-context")).toHaveLength(4);
     const technicalSupport = within(screen.getByRole("region", { name: /REQ-282 technical support/i }));
     expect(technicalSupport.getByRole("heading", { name: /^technical support$/i })).toBeInTheDocument();
     expect(technicalSupport.getByText(/courseware and login support/i)).toBeInTheDocument();
@@ -4908,14 +4924,16 @@ describe("App", () => {
           label: "Open case queue",
           caseStatus: "Open",
           targetValidation: "Passed",
-          requiredContext: expect.arrayContaining(["Case ID", "Topic", "Assigned team", "Owner", "Current status"]),
+          requiredContext: expect.arrayContaining(["Case ID", "Topic", "Assigned team", "Owner", "Current status", "Course or assessment context"]),
+          attachedContext: "Course or assessment context",
           trace: "REQ-285:open-case-queue"
         }),
         expect.objectContaining({
           label: "Open case target validation",
           caseStatus: "Open",
           targetValidation: "Passed",
-          requiredContext: expect.arrayContaining(["Status is Open", "Owner assigned", "Team assigned", "Learner impact", "Next action"]),
+          requiredContext: expect.arrayContaining(["Status is Open", "Owner assigned", "Team assigned", "Course or assessment context", "Learner impact", "Next action"]),
+          attachedContext: "Course or assessment context",
           trace: "REQ-285:open-case-target-validation"
         })
       ])
@@ -4925,12 +4943,14 @@ describe("App", () => {
       workflow.routingRule.length > 0 &&
       workflow.serviceLevel.length > 0 &&
       workflow.staffAction.length > 0 &&
+      workflow.attachedContext === "Course or assessment context" &&
       workflow.targetValidation === "Passed" &&
       workflow.caseStatus === "Open"
     )).toBe(true);
     expect(openCaseTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-285:open-case-queue",
-      "REQ-285:open-case-target-validation"
+      "REQ-285:open-case-target-validation",
+      "REQ-288:support-request-context"
     ]);
     expect(openCaseTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
   });
@@ -4942,14 +4962,16 @@ describe("App", () => {
           label: "New case form",
           defaultStatus: "Open",
           targetValidation: "Passed",
-          requiredFields: expect.arrayContaining(["Topic", "Course", "Support team", "Urgency", "Issue summary"]),
+          requiredFields: expect.arrayContaining(["Topic", "Course", "Assessment when applicable", "Support team", "Urgency", "Issue summary"]),
+          contextAttachment: "Course context",
           trace: "REQ-286:new-case-form"
         }),
         expect.objectContaining({
           label: "New case target validation",
           defaultStatus: "Open",
           targetValidation: "Passed",
-          requiredFields: expect.arrayContaining(["Validated topic", "Validated course", "Validated team", "Learner impact", "Safe summary"]),
+          requiredFields: expect.arrayContaining(["Validated topic", "Validated course or assessment", "Validated team", "Learner impact", "Safe summary"]),
+          contextAttachment: "Assessment context",
           trace: "REQ-286:new-case-target-validation"
         })
       ])
@@ -4958,14 +4980,49 @@ describe("App", () => {
       workflow.supportScope.length > 0 &&
       workflow.routingRule.length > 0 &&
       workflow.studentFacingAction.length > 0 &&
+      ["Course context", "Assessment context"].includes(workflow.contextAttachment) &&
       workflow.targetValidation === "Passed" &&
       workflow.defaultStatus === "Open"
     )).toBe(true);
     expect(newCaseFormTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-286:new-case-form",
-      "REQ-286:new-case-target-validation"
+      "REQ-286:new-case-target-validation",
+      "REQ-288:support-request-context"
     ]);
     expect(newCaseFormTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+  });
+
+  it("attaches course or assessment context to support requests for REQ-288", () => {
+    expect(supportCases).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "CASE-312",
+          context: expect.objectContaining({
+            type: "assessment",
+            courseId: "cloud-architecture",
+            courseCode: "D338",
+            assessmentId: "pa-cloud",
+            assessmentType: "Performance",
+            trace: "REQ-288:support-request-context"
+          })
+        }),
+        expect.objectContaining({
+          id: "CASE-287",
+          context: expect.objectContaining({
+            type: "course",
+            courseId: "linux-foundations",
+            courseCode: "D281",
+            trace: "REQ-288:support-request-context"
+          })
+        })
+      ])
+    );
+    expect(supportCases.every((supportCase) => supportCase.context.attachmentLabel.length > 0)).toBe(true);
+    expect(supportRequestContextTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-288:support-request-context",
+      "REQ-288:support-request-context"
+    ]);
+    expect(supportRequestContextTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
   });
 
   it("defines student support path identification with target validation for REQ-287", () => {

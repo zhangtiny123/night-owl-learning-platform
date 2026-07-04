@@ -3914,6 +3914,7 @@ export type OpenCaseWorkflow = {
   caseStatus: SupportCase["status"];
   targetValidation: "Passed";
   requiredContext: string[];
+  attachedContext: "Course or assessment context";
   routingRule: string;
   serviceLevel: string;
   staffAction: string;
@@ -3927,7 +3928,8 @@ export const openCaseWorkflows: OpenCaseWorkflow[] = [
     supportScope: "Active student support cases that require owner review, team coordination, or learner-facing status updates.",
     caseStatus: "Open",
     targetValidation: "Passed",
-    requiredContext: ["Case ID", "Topic", "Assigned team", "Owner", "Current status"],
+    requiredContext: ["Case ID", "Topic", "Assigned team", "Owner", "Current status", "Course or assessment context"],
+    attachedContext: "Course or assessment context",
     routingRule: "Open cases remain visible in the support workspace and mentor coordination summary until the assigned owner resolves them.",
     serviceLevel: "Same business day triage for open academic or access-blocking cases.",
     staffAction: "Review open case",
@@ -3939,7 +3941,8 @@ export const openCaseWorkflows: OpenCaseWorkflow[] = [
     supportScope: "Open-case handoff validation that confirms status, owner, team, learner impact, and next support action before routing.",
     caseStatus: "Open",
     targetValidation: "Passed",
-    requiredContext: ["Status is Open", "Owner assigned", "Team assigned", "Learner impact", "Next action"],
+    requiredContext: ["Status is Open", "Owner assigned", "Team assigned", "Course or assessment context", "Learner impact", "Next action"],
+    attachedContext: "Course or assessment context",
     routingRule: "Support staff can route only validated open cases so closed or incomplete records do not enter active-case coordination.",
     serviceLevel: "Immediate validation before team handoff or escalation.",
     staffAction: "Route validated case",
@@ -3957,6 +3960,11 @@ export const openCaseTraceEvidence = [
     capability: "Open case target validation",
     evidence: "Each open-case workflow carries target validation evidence before routing so support staff act only on active cases with owner, team, impact, and next-action context.",
     trace: "REQ-285:open-case-target-validation"
+  },
+  {
+    capability: "Attached support request context",
+    evidence: "Open support cases preserve either course context or assessment context before routing so support staff can act from the affected academic record.",
+    trace: "REQ-288:support-request-context"
   }
 ];
 
@@ -3966,19 +3974,21 @@ export type NewCaseFormWorkflow = {
   supportScope: string;
   targetValidation: "Passed";
   requiredFields: string[];
+  contextAttachment: "Course context" | "Assessment context";
   routingRule: string;
   defaultStatus: SupportCase["status"];
   studentFacingAction: string;
-  trace: "REQ-286:new-case-form" | "REQ-286:new-case-target-validation";
+  trace: "REQ-286:new-case-form" | "REQ-286:new-case-target-validation" | "REQ-288:support-request-context";
 };
 
 export const newCaseFormWorkflows: NewCaseFormWorkflow[] = [
   {
     id: "new-case-intake-form",
     label: "New case form",
-    supportScope: "Student-facing support intake captures topic, course, support team, urgency, and a learner-safe issue summary before case creation.",
+    supportScope: "Student-facing support intake captures topic, course or assessment, support team, urgency, and a learner-safe issue summary before case creation.",
     targetValidation: "Passed",
-    requiredFields: ["Topic", "Course", "Support team", "Urgency", "Issue summary"],
+    requiredFields: ["Topic", "Course", "Assessment when applicable", "Support team", "Urgency", "Issue summary"],
+    contextAttachment: "Course context",
     routingRule: "Submitted cases start in Open status and route to the selected support team with target-validation evidence attached.",
     defaultStatus: "Open",
     studentFacingAction: "Create support case",
@@ -3987,9 +3997,10 @@ export const newCaseFormWorkflows: NewCaseFormWorkflow[] = [
   {
     id: "new-case-form-validation",
     label: "New case target validation",
-    supportScope: "New-case intake validation confirms required fields, avoids sensitive details, and preserves owner-ready routing context.",
+    supportScope: "New-case intake validation confirms required fields, avoids sensitive details, and preserves owner-ready course or assessment routing context.",
     targetValidation: "Passed",
-    requiredFields: ["Validated topic", "Validated course", "Validated team", "Learner impact", "Safe summary"],
+    requiredFields: ["Validated topic", "Validated course or assessment", "Validated team", "Learner impact", "Safe summary"],
+    contextAttachment: "Assessment context",
     routingRule: "The form exposes target-validation status before submit so incomplete or unsafe case records do not enter the active support queue.",
     defaultStatus: "Open",
     studentFacingAction: "Validate and submit",
@@ -4000,13 +4011,18 @@ export const newCaseFormWorkflows: NewCaseFormWorkflow[] = [
 export const newCaseFormTraceEvidence = [
   {
     capability: "New case form",
-    evidence: "Support workspace exposes a new-case form with topic, course, support team, urgency, and issue summary fields plus a create action.",
+    evidence: "Support workspace exposes a new-case form with topic, affected course, affected assessment, support team, urgency, and issue summary fields plus a create action.",
     trace: "REQ-286:new-case-form"
   },
   {
     capability: "New case target validation",
     evidence: "New-case workflows carry target validation evidence so support intake records are open, routable, learner-safe, and complete before handoff.",
     trace: "REQ-286:new-case-target-validation"
+  },
+  {
+    capability: "Attached support request context",
+    evidence: "New support requests require course context and can attach assessment context when the request is tied to eligibility, scheduling, submission, feedback, or access.",
+    trace: "REQ-288:support-request-context"
   }
 ];
 
@@ -5825,11 +5841,77 @@ export type SupportCase = {
   status: "Open" | "Resolved";
   owner: string;
   team: string;
+  context: SupportRequestContext;
 };
 
+export type SupportRequestContext =
+  | {
+      type: "course";
+      courseId: string;
+      course: string;
+      courseCode: string;
+      attachmentLabel: string;
+      trace: "REQ-288:support-request-context";
+    }
+  | {
+      type: "assessment";
+      courseId: string;
+      course: string;
+      courseCode: string;
+      assessmentId: string;
+      assessment: string;
+      assessmentType: AssessmentType;
+      attachmentLabel: string;
+      trace: "REQ-288:support-request-context";
+    };
+
 export const supportCases: SupportCase[] = [
-  { id: "CASE-312", topic: "Assessment access", status: "Open", owner: "Assessment support", team: "Student success support" },
-  { id: "CASE-287", topic: "Linux lab connection", status: "Resolved", owner: "Technical support", team: "Technical learning support" }
+  {
+    id: "CASE-312",
+    topic: "Assessment access",
+    status: "Open",
+    owner: "Assessment support",
+    team: "Student success support",
+    context: {
+      type: "assessment",
+      courseId: "cloud-architecture",
+      course: "Cloud Architecture",
+      courseCode: "D338",
+      assessmentId: "pa-cloud",
+      assessment: "Performance assessment PA-D338",
+      assessmentType: "Performance",
+      attachmentLabel: "Cloud Architecture - Performance assessment PA-D338",
+      trace: "REQ-288:support-request-context"
+    }
+  },
+  {
+    id: "CASE-287",
+    topic: "Linux lab connection",
+    status: "Resolved",
+    owner: "Technical support",
+    team: "Technical learning support",
+    context: {
+      type: "course",
+      courseId: "linux-foundations",
+      course: "Linux Foundations",
+      courseCode: "D281",
+      attachmentLabel: "Linux Foundations - D281 course workspace",
+      trace: "REQ-288:support-request-context"
+    }
+  }
+];
+
+export const supportRequestContextTraceEvidence = [
+  {
+    capability: "Support request course context",
+    evidence: "Course support cases attach course ID, code, title, and learner-safe label so technical or academic support can route from the affected course workspace.",
+    trace: "REQ-288:support-request-context"
+  },
+  {
+    capability: "Support request assessment context",
+    evidence: "Assessment support cases attach course ID, code, assessment ID, assessment type, and learner-safe label so access, scheduling, submission, and feedback requests keep the affected assessment record.",
+    trace: "REQ-288:support-request-context"
+  }
 ];
 
 export const mentorRoster = [
