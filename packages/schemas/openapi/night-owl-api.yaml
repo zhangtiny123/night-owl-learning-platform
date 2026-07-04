@@ -19,9 +19,10 @@ paths:
         - REQ-291
         - REQ-292
         - REQ-293
+        - REQ-295
       responses:
         "200":
-          description: Current student context composed from student profile, degree plan, assignments, notifications, and progress services with authorization trace evidence and a versioned web/mobile client contract
+          description: Current student context composed from student profile, degree plan, assignments, notifications, and progress services with authorization trace evidence, prerequisite and program-rule enforcement evidence, and a versioned web/mobile client contract
         "403":
           description: Current user cannot access another student's context
   /me/student-context:
@@ -74,9 +75,10 @@ paths:
       x-requirement-trace:
         - REQ-291
         - REQ-294
+        - REQ-295
       responses:
         "200":
-          description: Authorized current-student degree plan read model with program requirements and REQ-294 trace evidence
+          description: Authorized current-student degree plan read model with program requirements, prerequisite and program-rule enforcement outcomes, and REQ-294/REQ-295 trace evidence
         "403":
           description: Current user cannot access another student's degree plan
   /courses/{courseId}:

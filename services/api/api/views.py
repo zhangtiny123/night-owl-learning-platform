@@ -105,6 +105,16 @@ REQ_294_TRACE_EVIDENCE = {
     "trace": "REQ-294:degree-plan-api",
 }
 
+REQ_295_TRACE_EVIDENCE = {
+    "capability": "Prerequisite and program-rule enforcement",
+    "evidence": (
+        "Degree plan service evaluates each requirement against prerequisite completion, "
+        "active program membership, and term sequencing before marking it eligible for "
+        "enrollment."
+    ),
+    "trace": "REQ-295:prerequisite-program-rule-enforcement",
+}
+
 STUDENT_CONTEXT_CLIENT_CONTRACT = {
     "contract": "student-context",
     "version": "v1",
@@ -171,6 +181,51 @@ STUDENT_ASSIGNMENTS = {
             "due": "2026-07-10",
         },
     ],
+}
+
+DEGREE_PLAN_RULES = {
+    "network-security": {
+        "course_code": "D315",
+        "title": "Network and Security Foundations",
+        "program_required": True,
+        "term_sequence": "completed",
+        "prerequisites": [],
+    },
+    "linux-foundations": {
+        "course_code": "D281",
+        "title": "Linux Foundations",
+        "program_required": True,
+        "term_sequence": "current_term",
+        "prerequisites": ["network-security"],
+    },
+    "cloud-architecture": {
+        "course_code": "D338",
+        "title": "Cloud Architecture",
+        "program_required": True,
+        "term_sequence": "current_term",
+        "prerequisites": [],
+    },
+    "security": {
+        "course_code": "D320",
+        "title": "Managing Cloud Security",
+        "program_required": True,
+        "term_sequence": "current_term",
+        "prerequisites": ["linux-foundations"],
+    },
+    "cloud-operations": {
+        "course_code": "D342",
+        "title": "Cloud Deployment and Operations",
+        "program_required": True,
+        "term_sequence": "next_term",
+        "prerequisites": ["cloud-architecture"],
+    },
+    "data-management": {
+        "course_code": "D426",
+        "title": "Data Management Foundations",
+        "program_required": True,
+        "term_sequence": "mentor_placement_required",
+        "prerequisites": [],
+    },
 }
 
 STUDENT_NOTIFICATIONS = {
@@ -270,12 +325,133 @@ def _student_profile_service(actor_id):
     return deepcopy(context["student"])
 
 
+def _completed_requirement_ids(requirements):
+    return {
+        requirement["id"]
+        for requirement in requirements
+        if requirement["status"] in {"completed", "waived"}
+    }
+
+
+def _degree_plan_rule_decision(requirement, completed_requirement_ids):
+    rule = DEGREE_PLAN_RULES.get(requirement["id"])
+    violations = []
+
+    if rule is None or not rule["program_required"]:
+        violations.append(
+            {
+                "category": "Program rule",
+                "label": "Course is not in the active program plan",
+                "detail": (
+                    "Students can enroll only in courses that belong to their approved "
+                    "degree plan."
+                ),
+            }
+        )
+        return {
+            "allowed": False,
+            "violations": violations,
+            "trace": "REQ-295:program-rule-enforcement",
+        }
+
+    missing_prerequisites = [
+        prerequisite_id
+        for prerequisite_id in rule["prerequisites"]
+        if prerequisite_id not in completed_requirement_ids
+    ]
+    if missing_prerequisites:
+        violations.append(
+            {
+                "category": "Prerequisite",
+                "label": "Prerequisite requirement is incomplete",
+                "detail": (
+                    "Complete prerequisite requirements before enrollment or assessment "
+                    "work proceeds."
+                ),
+                "missing_requirement_ids": missing_prerequisites,
+            }
+        )
+
+    if rule["term_sequence"] == "next_term":
+        violations.append(
+            {
+                "category": "Program rule",
+                "label": "Requirement is sequenced for a future term",
+                "detail": (
+                    "Future-term requirements require current-term completion before "
+                    "enrollment opens."
+                ),
+            }
+        )
+    elif rule["term_sequence"] == "mentor_placement_required":
+        violations.append(
+            {
+                "category": "Program rule",
+                "label": "Mentor placement review is required",
+                "detail": (
+                    "Unscheduled requirements require mentor placement before enrollment "
+                    "opens."
+                ),
+            }
+        )
+
+    if requirement["status"] == "blocked":
+        violations.append(
+            {
+                "category": "Prerequisite",
+                "label": "Requirement status is blocked",
+                "detail": requirement.get("blocker_reason")
+                or "A prerequisite blocker must be cleared before enrollment changes.",
+            }
+        )
+
+    return {
+        "allowed": len(violations) == 0,
+        "violations": violations,
+        "trace": "REQ-295:prerequisite-program-rule-enforcement",
+    }
+
+
+def _degree_plan_requirements_with_rules():
+    requirements = deepcopy(DEGREE_PLAN_REQUIREMENTS)
+    completed_ids = _completed_requirement_ids(requirements)
+
+    for requirement in requirements:
+        rule = DEGREE_PLAN_RULES.get(requirement["id"], {})
+        requirement["course_code"] = rule.get("course_code", requirement["id"])
+        requirement["title"] = rule.get("title", requirement["id"])
+        requirement["program_rule"] = {
+            "active_program_requirement": bool(rule.get("program_required")),
+            "term_sequence": rule.get("term_sequence", "unapproved"),
+            "trace": "REQ-295:program-rule-enforcement",
+        }
+        requirement["prerequisite_rule"] = {
+            "required_requirement_ids": deepcopy(rule.get("prerequisites", [])),
+            "satisfied_requirement_ids": [
+                prerequisite_id
+                for prerequisite_id in rule.get("prerequisites", [])
+                if prerequisite_id in completed_ids
+            ],
+            "trace": "REQ-295:prerequisite-enforcement",
+        }
+        requirement["enrollment_eligibility"] = _degree_plan_rule_decision(
+            requirement,
+            completed_ids,
+        )
+
+    return requirements
+
+
 def _degree_plan_service(actor_id):
     student_context = STUDENT_CONTEXTS[actor_id]
     return {
         "student_id": actor_id,
         "program": student_context["student"]["program"],
-        "requirements": deepcopy(DEGREE_PLAN_REQUIREMENTS),
+        "requirements": _degree_plan_requirements_with_rules(),
+        "policy_enforcement": {
+            "rules": ["prerequisite_completion", "active_program_requirement", "term_sequence"],
+            "trace": "REQ-295:prerequisite-program-rule-enforcement",
+        },
         "source_service": "degree_plan_service",
     }
 
@@ -350,6 +526,7 @@ class StudentContextView(views.APIView):
                     REQ_291_TRACE_EVIDENCE,
                     REQ_292_TRACE_EVIDENCE,
                     REQ_293_TRACE_EVIDENCE,
+                    REQ_295_TRACE_EVIDENCE,
                     *student_context["source_evidence"],
                 ],
                 "generated_at": timezone.now().isoformat(),
@@ -378,6 +555,7 @@ class DegreePlanView(views.APIView):
                 "trace_evidence": [
                     REQ_291_TRACE_EVIDENCE,
                     REQ_294_TRACE_EVIDENCE,
+                    REQ_295_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
             }

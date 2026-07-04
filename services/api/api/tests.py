@@ -118,6 +118,68 @@ class StudentContextTests(TestCase):
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
 
+    def test_degree_plan_endpoint_enforces_prerequisite_and_program_rules(self):
+        response = self.client.get(reverse("degree-plan"))
+
+        self.assertEqual(response.status_code, 200)
+        requirements = {
+            requirement["id"]: requirement
+            for requirement in response.json()["degree_plan"]["requirements"]
+        }
+
+        linux = requirements["linux-foundations"]
+        self.assertTrue(linux["enrollment_eligibility"]["allowed"])
+        self.assertEqual(
+            linux["prerequisite_rule"]["satisfied_requirement_ids"],
+            ["network-security"],
+        )
+
+        security = requirements["security"]
+        self.assertFalse(security["enrollment_eligibility"]["allowed"])
+        self.assertEqual(
+            security["prerequisite_rule"]["required_requirement_ids"],
+            ["linux-foundations"],
+        )
+        self.assertIn(
+            "Prerequisite",
+            [
+                violation["category"]
+                for violation in security["enrollment_eligibility"]["violations"]
+            ],
+        )
+
+        cloud_operations = requirements["cloud-operations"]
+        self.assertFalse(cloud_operations["enrollment_eligibility"]["allowed"])
+        self.assertIn(
+            "Program rule",
+            [
+                violation["category"]
+                for violation in cloud_operations["enrollment_eligibility"]["violations"]
+            ],
+        )
+
+        self.assertEqual(
+            response.json()["degree_plan"]["policy_enforcement"]["trace"],
+            "REQ-295:prerequisite-program-rule-enforcement",
+        )
+        self.assertIn(
+            "REQ-295:prerequisite-program-rule-enforcement",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+
+    def test_student_context_includes_degree_plan_rule_enforcement_trace(self):
+        response = self.client.get(reverse("student-context-me"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["degree_plan"]["policy_enforcement"]["rules"],
+            ["prerequisite_completion", "active_program_requirement", "term_sequence"],
+        )
+        self.assertIn(
+            "REQ-295:prerequisite-program-rule-enforcement",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+
     def test_degree_plan_endpoint_returns_only_current_student_degree_plan(self):
         response = self.client.get(
             reverse("degree-plan"),
