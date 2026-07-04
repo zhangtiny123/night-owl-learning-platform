@@ -1193,6 +1193,75 @@ export const upcomingStudentItemsTraceEvidence = [
   }
 ];
 
+export type StudentAnnouncement = {
+  id: string;
+  title: string;
+  body: string;
+  audience: "All students" | "Program cohort" | "Current-term students";
+  priority: "Critical" | "Important" | "Informational";
+  source: string;
+  publishedAt: string;
+  expiresAt: string;
+  actionLabel: string;
+  acknowledged: boolean;
+  trace: "REQ-259:student-announcements";
+};
+
+export const studentAnnouncements: StudentAnnouncement[] = [
+  {
+    id: "assessment-maintenance-window",
+    title: "Assessment scheduling maintenance",
+    body: "Objective assessment scheduling is unavailable Saturday, July 4 from 11:00 PM to 11:45 PM ET while vendor maintenance completes.",
+    audience: "All students",
+    priority: "Critical",
+    source: "Assessment operations",
+    publishedAt: "July 4, 2026 8:00 AM ET",
+    expiresAt: "July 5, 2026 12:00 AM ET",
+    actionLabel: "Review assessment options",
+    acknowledged: false,
+    trace: "REQ-259:student-announcements"
+  },
+  {
+    id: "cloud-cohort-webinar",
+    title: "Cloud career webinar added",
+    body: "B.S. Cloud Computing students can join the July 8 live webinar on documenting architecture tradeoffs for evaluator review.",
+    audience: "Program cohort",
+    priority: "Important",
+    source: "Program faculty",
+    publishedAt: "July 3, 2026 2:30 PM ET",
+    expiresAt: "July 9, 2026 9:00 AM ET",
+    actionLabel: "Open webinar details",
+    acknowledged: true,
+    trace: "REQ-259:student-announcements"
+  },
+  {
+    id: "term-progress-reminder",
+    title: "Current-term progress reminder",
+    body: "Students with active current-term courses should confirm blockers and upcoming assessment dates before the weekend checkpoint.",
+    audience: "Current-term students",
+    priority: "Informational",
+    source: "Student success",
+    publishedAt: "July 2, 2026 10:15 AM ET",
+    expiresAt: "July 10, 2026 5:00 PM ET",
+    actionLabel: "View current-term plan",
+    acknowledged: false,
+    trace: "REQ-259:student-announcements"
+  }
+];
+
+export const studentAnnouncementsTraceEvidence = [
+  {
+    capability: "Student-visible announcements",
+    evidence: "Student dashboard renders active announcements with title, message, audience, source, priority, publish window, action, and acknowledgement state.",
+    trace: "REQ-259:student-announcements"
+  },
+  {
+    capability: "Announcement targeting and lifecycle",
+    evidence: "Announcements expose audience targeting and expiration metadata so students see relevant current platform, program, and term messages.",
+    trace: "REQ-259:announcement-targeting-lifecycle"
+  }
+];
+
 export const courses = [
   {
     id: "cloud-architecture",

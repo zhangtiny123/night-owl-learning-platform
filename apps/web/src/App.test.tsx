@@ -9,6 +9,8 @@ import {
   activeCourseAssessmentTraceEvidence,
   accessibilityInclusiveDesignTraceEvidence,
   accessiblePrimitiveTraceEvidence,
+  studentAnnouncements,
+  studentAnnouncementsTraceEvidence,
   formErrorAnnouncementTraceEvidence,
   academicReviewTraceEvidence,
   auditEvents,
@@ -2620,6 +2622,44 @@ describe("App", () => {
     expect(statusEvidence.getByText(/Course cards, degree-plan requirements, mentor planning, mobile API values, and reporting totals use one status catalog/i)).toBeInTheDocument();
     expect(statusEvidence.getByText("REQ-251:canonical-course-status-labels")).toBeInTheDocument();
     expect(statusEvidence.getByText("REQ-251:consistent-active-work-grouping")).toBeInTheDocument();
+  });
+
+  it("renders student announcements for REQ-259", () => {
+    expect(studentAnnouncements.map((announcement) => announcement.priority)).toEqual([
+      "Critical",
+      "Important",
+      "Informational"
+    ]);
+    expect(studentAnnouncements.every((announcement) => (
+      announcement.title.length > 0 &&
+      announcement.body.length > 0 &&
+      announcement.audience.length > 0 &&
+      announcement.source.length > 0 &&
+      announcement.publishedAt.length > 0 &&
+      announcement.expiresAt.length > 0 &&
+      announcement.actionLabel.length > 0 &&
+      announcement.trace === "REQ-259:student-announcements"
+    ))).toBe(true);
+    expect(studentAnnouncementsTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-259:student-announcements",
+      "REQ-259:announcement-targeting-lifecycle"
+    ]);
+
+    render(<App />);
+
+    const announcements = within(screen.getByRole("region", { name: /REQ-259 announcements/i }));
+    expect(announcements.getByRole("heading", { name: /^announcements$/i })).toBeInTheDocument();
+    expect(announcements.getByText("Assessment scheduling maintenance")).toBeInTheDocument();
+    expect(announcements.getByText(/Objective assessment scheduling is unavailable Saturday, July 4/i)).toBeInTheDocument();
+    expect(announcements.getByText("All students")).toBeInTheDocument();
+    expect(announcements.getByText("Critical")).toBeInTheDocument();
+    expect(announcements.getByText("Assessment operations")).toBeInTheDocument();
+    expect(announcements.getAllByText("Needs acknowledgement").length).toBeGreaterThan(0);
+    expect(announcements.getByRole("button", { name: /review assessment options/i })).toBeInTheDocument();
+    expect(announcements.getByText("Cloud career webinar added")).toBeInTheDocument();
+    expect(announcements.getByText("Acknowledged")).toBeInTheDocument();
+    expect(announcements.getAllByText("REQ-259:student-announcements").length).toBeGreaterThan(0);
+    expect(announcements.getByText("REQ-259:announcement-targeting-lifecycle")).toBeInTheDocument();
   });
 
   it("renders transfer and waived requirements trace evidence for REQ-246", () => {

@@ -59,6 +59,8 @@ import {
   accelerationDecisionTraceEvidence,
   activeCourseCardTraceEvidence,
   activeCourseAssessmentTraceEvidence,
+  studentAnnouncements,
+  studentAnnouncementsTraceEvidence,
   accessibilityInclusiveDesignTraceEvidence,
   accessiblePrimitiveTraceEvidence,
   analyticsHealth,
@@ -10419,6 +10421,59 @@ function CourseAndPlan({
 function StudentSignals({ mentorInteractionNotes }: { mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"] }) {
   return (
     <section className="grid gap-5 lg:grid-cols-2" aria-label="Blockers messages and activity">
+      <Panel aria-label="REQ-259 announcements">
+        <div className="flex items-center gap-2">
+          <Bell className="text-primary" size={20} aria-hidden="true" />
+          <h2 className="text-xl font-bold">Announcements</h2>
+        </div>
+        <div className="mt-4 grid gap-3">
+          {studentAnnouncements.map((announcement) => (
+            <article className="rounded-md border border-border p-3" key={announcement.id}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase text-muted-foreground">{announcement.audience}</p>
+                  <h3 className="mt-1 font-semibold">{announcement.title}</h3>
+                </div>
+                <Badge tone={announcement.priority === "Critical" ? "danger" : announcement.priority === "Important" ? "warning" : "info"}>
+                  {announcement.priority}
+                </Badge>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">{announcement.body}</p>
+              <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="font-semibold">Source</dt>
+                  <dd className="text-muted-foreground">{announcement.source}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Published</dt>
+                  <dd className="text-muted-foreground">{announcement.publishedAt}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Expires</dt>
+                  <dd className="text-muted-foreground">{announcement.expiresAt}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Acknowledgement</dt>
+                  <dd className="text-muted-foreground">{announcement.acknowledged ? "Acknowledged" : "Needs acknowledgement"}</dd>
+                </div>
+              </dl>
+              <Button className="mt-3" variant="secondary">
+                <ArrowRight size={16} aria-hidden="true" />{announcement.actionLabel}
+              </Button>
+              <p className="mt-3 text-xs text-muted-foreground">{announcement.trace}</p>
+            </article>
+          ))}
+        </div>
+        <div className="mt-4 space-y-3 border-t border-border pt-4">
+          {studentAnnouncementsTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </Panel>
       <Panel>
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-xl font-bold">Messages</h2>
