@@ -5,7 +5,7 @@ from django.db.models import Q
 from django.http import JsonResponse
 from django.utils import timezone
 from rest_framework import generics, status, views
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.response import Response
 
 from .integrations import (
@@ -20,9 +20,12 @@ from .integrations import (
 )
 from .models import (
     Assessment,
+    AssessmentRubricDimension,
     AuditEvent,
+    Competency,
     Course,
     Evidence,
+    LearningUnit,
     MasteryEvidenceTrailEntry,
     StudentProfile,
 )
@@ -140,6 +143,15 @@ REQ_299_TRACE_EVIDENCE = {
         "authenticity metadata, correlation ID, and evidence hash."
     ),
     "trace": "REQ-299:proof-of-mastery-evidence",
+}
+
+REQ_300_TRACE_EVIDENCE = {
+    "capability": "Competency content mapping answer",
+    "evidence": (
+        "Curriculum mapping service answers which courses, learning units, assessments, "
+        "and rubric dimensions map to a requested competency."
+    ),
+    "trace": "REQ-300:competency-content-mapping",
 }
 
 STUDENT_CONTEXT_CLIENT_CONTRACT = {
@@ -646,6 +658,115 @@ def _mastery_proof_from_entry(entry):
     }
 
 
+def _competency_content_mapping_service(competency_key):
+    try:
+        competency = (
+            Competency.objects.prefetch_related(
+                "courses",
+                "learning_units",
+                "learning_units__course",
+                "assessments",
+                "assessments__course",
+                "rubric_dimensions",
+                "rubric_dimensions__assessment",
+                "rubric_dimensions__assessment__course",
+            )
+            .get(key=competency_key)
+        )
+    except Competency.DoesNotExist:
+        return None
+
+    courses = [
+        {
+            "id": course.pk,
+            "code": course.code,
+            "title": course.title,
+            "description": course.description,
+            "trace": "REQ-300:competency-course-map",
+        }
+        for course in competency.courses.order_by("code")
+    ]
+    learning_units = [
+        {
+            "id": unit.pk,
+            "key": unit.key,
+            "title": unit.title,
+            "description": unit.description,
+            "course": {
+                "id": unit.course_id,
+                "code": unit.course.code,
+                "title": unit.course.title,
+            },
+            "trace": "REQ-300:competency-learning-unit-map",
+        }
+        for unit in LearningUnit.objects.filter(competencies=competency)
+        .select_related("course")
+        .order_by("course__code", "key")
+    ]
+    assessments = [
+        {
+            "id": assessment.pk,
+            "title": assessment.title,
+            "assessment_type": assessment.assessment_type,
+            "course": {
+                "id": assessment.course_id,
+                "code": assessment.course.code,
+                "title": assessment.course.title,
+            },
+            "trace": "REQ-300:competency-assessment-map",
+        }
+        for assessment in Assessment.objects.filter(competencies=competency)
+        .select_related("course")
+        .order_by("course__code", "title")
+    ]
+    rubric_dimensions = [
+        {
+            "id": dimension.pk,
+            "key": dimension.key,
+            "label": dimension.label,
+            "description": dimension.description,
+            "assessment": {
+                "id": dimension.assessment_id,
+                "title": dimension.assessment.title,
+                "assessment_type": dimension.assessment.assessment_type,
+            },
+            "course": {
+                "id": dimension.assessment.course_id,
+                "code": dimension.assessment.course.code,
+                "title": dimension.assessment.course.title,
+            },
+            "trace": "REQ-300:competency-rubric-dimension-map",
+        }
+        for dimension in AssessmentRubricDimension.objects.filter(competencies=competency)
+        .select_related("assessment", "assessment__course")
+        .order_by("assessment__course__code", "assessment__title", "key")
+    ]
+
+    return {
+        "question": "what content maps to this competency?",
+        "competency": {
+            "id": competency.pk,
+            "key": competency.key,
+            "title": competency.title,
+            "plain_language": competency.plain_language,
+        },
+        "content": {
+            "courses": courses,
+            "learning_units": learning_units,
+            "assessments": assessments,
+            "rubric_dimensions": rubric_dimensions,
+        },
+        "content_count": (
+            len(courses)
+            + len(learning_units)
+            + len(assessments)
+            + len(rubric_dimensions)
+        ),
+        "source_service": "curriculum_mapping_service",
+        "trace": "REQ-300:competency-content-mapping",
+    }
+
+
 def _compose_student_context(actor_id):
     student_profile = _student_profile_service(actor_id)
     if student_profile is None:
@@ -790,6 +911,21 @@ class AssessmentListView(generics.ListAPIView):
         "rubric_dimensions__competencies",
     ).order_by("title")
     serializer_class = AssessmentSerializer
+
+
+class CompetencyContentMappingView(views.APIView):
+    def get(self, request, competency_key):
+        mapping = _competency_content_mapping_service(competency_key)
+        if mapping is None:
+            raise NotFound("Competency content mapping was not found.")
+
+        return Response(
+            {
+                "content_mapping": mapping,
+                "trace_evidence": [REQ_300_TRACE_EVIDENCE],
+                "generated_at": timezone.now().isoformat(),
+            }
+        )
 
 
 class IntegrationCatalogView(views.APIView):

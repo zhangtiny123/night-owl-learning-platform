@@ -828,6 +828,21 @@
       ]
     },
     {
+      "id": "REQ-300",
+      "category": "data_model",
+      "priority": "P1",
+      "statement": "service can answer “what content maps to this competency?”",
+      "coverage": [
+        "services/api/api/views.py#_competency_content_mapping_service",
+        "services/api/api/views.py#CompetencyContentMappingView",
+        "services/api/api/urls.py#competency-content",
+        "services/api/api/tests.py#CurriculumDomainObjectTests.test_competency_content_endpoint_answers_what_content_maps_to_competency",
+        "services/api/api/tests.py#CurriculumDomainObjectTests.test_competency_content_endpoint_returns_not_found_for_unknown_competency",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1competencies~1{competencyKey}~1content",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

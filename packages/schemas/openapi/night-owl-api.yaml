@@ -98,6 +98,29 @@ paths:
           description: Authorized current-student mastery answer listing demonstrated competencies and answering what evidence proves mastery from immutable trail entries with course, assessment attempt, artifact, rubric, authenticity, correlation, and evidence-hash proof
         "403":
           description: Current user cannot access another student's mastery
+  /competencies/{competencyKey}/content:
+    get:
+      summary: Answer what content maps to a competency
+      tags:
+        - Student workspace
+        - Staff tools
+      x-night-owl-consumers:
+        - web
+        - mobile
+        - staff
+      x-requirement-trace:
+        - REQ-300
+      parameters:
+        - name: competencyKey
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Competency content mapping answer listing mapped courses, learning units, assessments, and rubric dimensions with REQ-300 trace evidence
+        "404":
+          description: Competency content mapping was not found
   /courses/{courseId}:
     get:
       summary: Get course workspace metadata

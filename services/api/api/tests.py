@@ -1061,6 +1061,60 @@ class CurriculumDomainObjectTests(TestCase):
             },
         )
 
+    def test_competency_content_endpoint_answers_what_content_maps_to_competency(self):
+        response = self.client.get(
+            reverse(
+                "competency-content",
+                kwargs={"competency_key": self.competency.key},
+            )
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        mapping = payload["content_mapping"]
+        self.assertEqual(mapping["question"], "what content maps to this competency?")
+        self.assertEqual(mapping["competency"]["key"], "cloud.resilience")
+        self.assertEqual(mapping["source_service"], "curriculum_mapping_service")
+        self.assertEqual(mapping["trace"], "REQ-300:competency-content-mapping")
+        self.assertEqual(mapping["content_count"], 4)
+        self.assertEqual(
+            [course["code"] for course in mapping["content"]["courses"]],
+            ["D338"],
+        )
+        self.assertEqual(
+            [unit["key"] for unit in mapping["content"]["learning_units"]],
+            ["cloud.resilience.unit"],
+        )
+        self.assertEqual(
+            [assessment["title"] for assessment in mapping["content"]["assessments"]],
+            ["Architecture design task"],
+        )
+        self.assertEqual(
+            [dimension["key"] for dimension in mapping["content"]["rubric_dimensions"]],
+            ["resilience"],
+        )
+        self.assertTrue(
+            all(
+                item["trace"].startswith("REQ-300:")
+                for collection in mapping["content"].values()
+                for item in collection
+            )
+        )
+        self.assertEqual(
+            payload["trace_evidence"][0]["trace"],
+            "REQ-300:competency-content-mapping",
+        )
+
+    def test_competency_content_endpoint_returns_not_found_for_unknown_competency(self):
+        response = self.client.get(
+            reverse(
+                "competency-content",
+                kwargs={"competency_key": "cloud.unknown"},
+            )
+        )
+
+        self.assertEqual(response.status_code, 404)
+
     def test_competency_state_choices_cover_required_display_states(self):
         self.assertEqual(
             {
