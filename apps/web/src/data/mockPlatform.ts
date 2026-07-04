@@ -8349,6 +8349,24 @@ export const integrationRequirementTraceEvidence = [
   }
 ];
 
+export const encryptedTransportTraceEvidence = [
+  {
+    capability: "HTTPS-only API traffic",
+    evidence: "The deployed API enables Django secure transport controls, honors X-Forwarded-Proto=https from the edge, redirects plaintext HTTP to HTTPS, and emits HSTS for browser clients.",
+    trace: "REQ-363:encrypted-transport"
+  },
+  {
+    capability: "Secure client endpoints",
+    evidence: "The deployed web client is configured with an HTTPS API base URL and the OpenAPI server contract advertises HTTPS before local development endpoints.",
+    trace: "REQ-363:secure-client-endpoints"
+  },
+  {
+    capability: "Transport target validation",
+    evidence: "Target validation covers HTTPS redirect behavior, HSTS response headers, secure session and CSRF cookies, deployment environment flags, and REQ-363 trace evidence.",
+    trace: "REQ-363:target-validation"
+  }
+];
+
 export const platformReliabilityEvidence = {
   baseline: "Tightly coupled LMS-only architecture",
   reliability: "Adapter fallbacks, degraded-state reporting, queue metrics, and failure telemetry isolate vendor outages.",

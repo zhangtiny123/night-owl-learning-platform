@@ -59,6 +59,42 @@ class HealthTests(TestCase):
         self.assertEqual(response.json()["status"], "ok")
 
 
+class TransportSecurityTests(TestCase):
+    @override_settings(
+        SECURE_SSL_REDIRECT=True,
+        SECURE_HSTS_SECONDS=31536000,
+        SECURE_HSTS_INCLUDE_SUBDOMAINS=True,
+        SECURE_HSTS_PRELOAD=True,
+        SESSION_COOKIE_SECURE=True,
+        CSRF_COOKIE_SECURE=True,
+    )
+    def test_http_requests_redirect_to_https_for_req_363(self):
+        response = self.client.get(reverse("health"))
+
+        self.assertEqual(response.status_code, 301)
+        self.assertTrue(response["Location"].startswith("https://testserver/"))
+
+    @override_settings(
+        SECURE_SSL_REDIRECT=True,
+        SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"),
+        SECURE_HSTS_SECONDS=31536000,
+        SECURE_HSTS_INCLUDE_SUBDOMAINS=True,
+        SECURE_HSTS_PRELOAD=True,
+        SESSION_COOKIE_SECURE=True,
+        CSRF_COOKIE_SECURE=True,
+    )
+    def test_forwarded_https_requests_receive_hsts_for_req_363(self):
+        response = self.client.get(reverse("health"), HTTP_X_FORWARDED_PROTO="https")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response["Strict-Transport-Security"],
+            "max-age=31536000; includeSubDomains; preload",
+        )
+        self.assertEqual(settings.SESSION_COOKIE_SECURE, True)
+        self.assertEqual(settings.CSRF_COOKIE_SECURE, True)
+
+
 class ConsistentErrorResponseShapeTests(TestCase):
     def assert_consistent_error_shape(self, response, expected_status, expected_code):
         self.assertEqual(response.status_code, expected_status)

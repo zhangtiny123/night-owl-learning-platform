@@ -9,6 +9,7 @@ x-requirement-trace:
   - REQ-342
   - REQ-353
   - REQ-355
+  - REQ-363
 x-night-owl-api-surface:
   description: Public internal APIs exposed under the Django /api route prefix, with list endpoints returning cursor-based pagination envelopes.
   source: services/api/api/urls.py
@@ -17,7 +18,14 @@ x-night-owl-api-surface:
   error_trace: REQ-342:consistent-error-response-shape
   service_authentication_trace: REQ-353:service-to-service-authentication
   abac_trace: REQ-355:abac-contextual-access-decisions
+  transport_security_trace: REQ-363:encrypted-transport
+x-night-owl-transport-security:
+  trace: REQ-363:encrypted-transport
+  scheme: HTTPS
+  hsts: max-age=31536000; includeSubDomains; preload
+  proxy_header: X-Forwarded-Proto=https
 servers:
+  - url: https://api.night-owl-learning.example/api
   - url: http://localhost:8000/api
 paths:
   /health:

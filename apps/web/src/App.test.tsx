@@ -166,6 +166,7 @@ import {
   integrationHealth,
   integrationRequirementTraceEvidence,
   integrationHealthTraceEvidence,
+  encryptedTransportTraceEvidence,
   instructorAssignedStudents,
   instructorAssignedStudentsTraceEvidence,
   instructorCompetencyGapReportTraceEvidence,
@@ -7999,6 +8000,27 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-352:refresh-token-rotation/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-331:data-warehouse-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/vendor-neutral integration catalog/i)).toBeInTheDocument();
+  });
+
+  it("traces encrypted transport controls for REQ-363", async () => {
+    expect(encryptedTransportTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-363:encrypted-transport",
+      "REQ-363:secure-client-endpoints",
+      "REQ-363:target-validation"
+    ]);
+    expect(encryptedTransportTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(encryptedTransportTraceEvidence.map((item) => item.evidence).join(" ")).toMatch(/redirects plaintext HTTP to HTTPS/i);
+    expect(encryptedTransportTraceEvidence.map((item) => item.evidence).join(" ")).toMatch(/HTTPS API base URL/i);
+    expect(encryptedTransportTraceEvidence.map((item) => item.evidence).join(" ")).toMatch(/HSTS response headers/i);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    const transportEvidence = within(await screen.findByRole("region", { name: /REQ-363 encrypted transport trace evidence/i }));
+    expect(transportEvidence.getByText("REQ-363:encrypted-transport")).toBeInTheDocument();
+    expect(transportEvidence.getByText("REQ-363:secure-client-endpoints")).toBeInTheDocument();
+    expect(transportEvidence.getByText("REQ-363:target-validation")).toBeInTheDocument();
+    expect(transportEvidence.getByText(/redirects plaintext HTTP to HTTPS/i)).toBeInTheDocument();
   });
 
   it("propagates workflow correlation IDs for distributed tracing in REQ-340", async () => {

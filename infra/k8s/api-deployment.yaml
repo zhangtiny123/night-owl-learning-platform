@@ -20,3 +20,9 @@ spec:
           env:
             - name: DJANGO_SETTINGS_MODULE
               value: night_owl_api.settings
+            - name: DJANGO_DEBUG
+              value: "false"
+            - name: NIGHT_OWL_ENFORCE_HTTPS
+              value: "true"
+            - name: NIGHT_OWL_HSTS_SECONDS
+              value: "31536000"
