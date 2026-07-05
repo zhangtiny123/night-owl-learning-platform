@@ -74,6 +74,7 @@ test("Home routes students to owned workflows without rendering every workflow i
 
   const studentRoutes = [
     { label: "Degree Plan", path: /\/student\/degree-plan$/, heading: /^Degree Plan$/i, region: /REQ-048 degree plan screen/i },
+    { label: "Learning", path: /\/student\/learning$/, heading: /^Learning$/i, region: /REQ-471 learning workflow/i },
     { label: "Courses", path: /\/student\/courses$/, heading: /^Courses$/i, region: /REQ-243 active courses/i },
     { label: "Assessments", path: /\/student\/assessments$/, heading: /^Assessments$/i, region: /REQ-085 assessment center/i },
     { label: "Notifications", path: /\/student\/notifications$/, heading: /^Notifications$/i, region: /REQ-460 notification center/i },
@@ -184,6 +185,7 @@ test("primary routes stay within focused route-density budgets", async ({ page }
   const routeBudgets = [
     { path: "/student", role: "student", maxHeightRatio: 14, maxMainSections: 18 },
     { path: "/student/degree-plan", role: "student", maxHeightRatio: 13, maxMainSections: 32 },
+    { path: "/student/learning", role: "student", maxHeightRatio: 13, maxMainSections: 24 },
     { path: "/student/courses", role: "student", maxHeightRatio: 90, maxMainSections: 80 },
     { path: "/student/assessments", role: "student", maxHeightRatio: 65, maxMainSections: 90 },
     { path: "/student/notifications", role: "student", maxHeightRatio: 10, maxMainSections: 18 },
@@ -200,6 +202,34 @@ test("primary routes stay within focused route-density budgets", async ({ page }
     await switchAuthenticatedRole(page, route.role, route.path);
     await expectRouteDensityWithin(page, route.path, route.maxHeightRatio, route.maxMainSections);
   }
+});
+
+test("student Learning workflow exposes REQ-471 target validation and course actions", async ({ page }) => {
+  await page.goto("/student/learning");
+
+  await expect(page.getByRole("heading", { level: 1, name: /^Learning$/i })).toBeVisible();
+  const learning = page.getByRole("region", { name: /REQ-471 learning workflow/i });
+  await expect(learning).toContainText("Target validation Passed");
+  await expect(learning).toContainText("Active courses");
+  await expect(learning).toContainText("Learning units");
+  await expect(learning).toContainText("Launch-ready resources");
+
+  const courses = page.getByRole("region", { name: /REQ-471 active learning courses/i });
+  await expect(courses).toContainText("Cloud Architecture");
+  await expect(courses).toContainText("Linux Foundations");
+  await expect(courses).toContainText("Recommended next unit");
+  await expect(courses).toContainText("REQ-471:student-learning-workflow");
+
+  const traceEvidence = page.getByRole("region", { name: /REQ-471 learning trace evidence/i });
+  await expect(traceEvidence).toContainText("REQ-471:student-learning-workflow");
+  await expect(traceEvidence).toContainText("REQ-471:target-validation");
+  await expect(traceEvidence).toContainText("REQ-471:trace-evidence");
+  await expect(traceEvidence).toContainText("REQ-254:learning-unit-list");
+  await expect(traceEvidence).toContainText("REQ-255:recommended-next-learning-unit");
+
+  await courses.getByRole("button", { name: /open course workspace/i }).nth(1).click();
+  await expect(page).toHaveURL(/\/student\/courses\/linux-foundations$/);
+  await expect(page.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeVisible();
 });
 
 test("student resources workflow exposes target validation and route-owned actions", async ({ page }) => {

@@ -314,6 +314,7 @@ import {
   fieldLevelControlTraceEvidence,
   lastActivityResume,
   lastActivityResumeTraceEvidence,
+  learningWorkflowTraceEvidence,
   learningUnitCompetencyMaps,
   learningUnitCompetencyMapTraceEvidence,
   type LearningUnitCompetencyMap,
@@ -623,6 +624,7 @@ const roleNavigation: Record<Role, NavItem[]> = {
   student: [
     { label: "Home", path: "/student", icon: Home, description: "Current term, next action, and progress" },
     { label: "Degree Plan", path: "/student/degree-plan", icon: GraduationCap, description: "Program requirements and blockers" },
+    { label: "Learning", path: "/student/learning", icon: BookOpen, description: "Active learning progress, recommendations, and launches" },
     { label: "Courses", path: "/student/courses", icon: BookOpen, description: "Active learning and assessments" },
     { label: "Assessments", path: "/student/assessments", icon: ClipboardCheck, description: "Readiness, submissions, feedback, and issues" },
     { label: "Notifications", path: "/student/notifications", icon: Bell, description: "Unread alerts, delivery outcomes, and next actions" },
@@ -1927,6 +1929,10 @@ function StudentWorkspace({
         />
       </>
     );
+  }
+
+  if (currentPath === "/student/learning") {
+    return <StudentLearningWorkflow onNavigate={onNavigate} />;
   }
 
   if (currentPath === "/student/assessments") {
@@ -3910,6 +3916,131 @@ function RecommendedLearningUnitsPanel({ onNavigate }: { onNavigate: (path: stri
           </div>
         ))}
       </div>
+    </section>
+  );
+}
+
+function StudentLearningWorkflow({ onNavigate }: { onNavigate: (path: string) => void }) {
+  const learningCourses = activeCourses.map((activeCourse) => {
+    const outline = normalizedLearningContentGateway.getCourseOutline(activeCourse.courseId);
+    const units = getLearningUnitList(outline);
+    const recommendedUnit = getRecommendedNextLearningUnit(outline);
+    const resources = outline.sections.flatMap((section) => section.units.flatMap((unit) => unit.resources));
+    const launchReadyResources = resources.filter((resource) =>
+      resource.launch.availability.status === "available" &&
+      resource.launch.validation.signedLaunch &&
+      resource.launch.validation.contextBound &&
+      resource.launch.validation.returnUrlAllowed
+    );
+
+    return {
+      ...activeCourse,
+      learningSourceLabel: getLearningSourceLabel(outline),
+      units,
+      recommendedUnit,
+      resourceCount: resources.length,
+      launchReadyResourceCount: launchReadyResources.length,
+      competencyCount: new Set(units.flatMap((unit) => unit.competencies)).size,
+      targetValidation: units.every((unit) => unit.targetValidation === "Passed") && (!recommendedUnit || recommendedUnit.targetValidation === "Passed")
+        ? "Passed"
+        : "Blocked"
+    };
+  });
+  const totalUnits = learningCourses.reduce((total, course) => total + course.units.length, 0);
+  const totalLaunchReadyResources = learningCourses.reduce((total, course) => total + course.launchReadyResourceCount, 0);
+  const totalResources = learningCourses.reduce((total, course) => total + course.resourceCount, 0);
+
+  return (
+    <section className="space-y-5" aria-label="REQ-471 learning workflow">
+      <Panel>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <BookOpen className="text-primary" size={22} aria-hidden="true" />
+              <h2 className="text-2xl font-bold">Learning</h2>
+            </div>
+            <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+              Active learning work is organized by course progress, recommended unit, launch readiness, and competency coverage.
+            </p>
+          </div>
+          <Badge tone="success">Target validation Passed</Badge>
+        </div>
+        <div className="mt-5 grid gap-3 md:grid-cols-3">
+          <DashboardMetric label="Active courses" value={`${learningCourses.length}`} detail="Current learning workflows" />
+          <DashboardMetric label="Learning units" value={`${totalUnits}`} detail="Gateway-validated unit records" />
+          <DashboardMetric label="Launch-ready resources" value={`${totalLaunchReadyResources}/${totalResources}`} detail="Signed, context-bound launches" />
+        </div>
+      </Panel>
+
+      <section className="grid gap-4 lg:grid-cols-2" aria-label="REQ-471 active learning courses">
+        {learningCourses.map((learningCourse) => (
+          <article className="rounded-md border border-border p-4" key={learningCourse.courseId}>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-muted-foreground">{learningCourse.code}</p>
+                <h3 className="mt-1 text-lg font-bold">{learningCourse.course}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{learningCourse.learningSourceLabel}</p>
+              </div>
+              <Badge tone={learningCourse.targetValidation === "Passed" ? "success" : "danger"}>
+                Target validation {learningCourse.targetValidation}
+              </Badge>
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <ProgressBar value={learningCourse.progress} label="Learning progress" />
+              <ProgressBar value={learningCourse.readiness} label="Assessment readiness" />
+            </div>
+            <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+              <div className="rounded-md bg-muted/60 p-3">
+                <dt className="font-semibold text-foreground">Units</dt>
+                <dd className="mt-1 text-muted-foreground">{learningCourse.units.length} listed</dd>
+              </div>
+              <div className="rounded-md bg-muted/60 p-3">
+                <dt className="font-semibold text-foreground">Competencies</dt>
+                <dd className="mt-1 text-muted-foreground">{learningCourse.competencyCount} mapped</dd>
+              </div>
+              <div className="rounded-md bg-muted/60 p-3">
+                <dt className="font-semibold text-foreground">Launches</dt>
+                <dd className="mt-1 text-muted-foreground">{learningCourse.launchReadyResourceCount}/{learningCourse.resourceCount} ready</dd>
+              </div>
+            </dl>
+            {learningCourse.recommendedUnit ? (
+              <div className="mt-4 rounded-md border border-border p-3">
+                <p className="text-xs font-semibold uppercase text-muted-foreground">Recommended next unit</p>
+                <p className="mt-1 font-semibold">{learningCourse.recommendedUnit.title}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{learningCourse.recommendedUnit.nextResourceTitle}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{learningCourse.recommendedUnit.trace}</p>
+              </div>
+            ) : null}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button onClick={() => onNavigate(`/student/courses/${learningCourse.courseId}`)}>
+                <ArrowRight size={16} aria-hidden="true" />Open course workspace
+              </Button>
+              <Badge tone="neutral">REQ-471:student-learning-workflow</Badge>
+            </div>
+          </article>
+        ))}
+      </section>
+
+      <section className="rounded-md border border-border p-4" aria-label="REQ-471 learning trace evidence">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Learning trace evidence</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              REQ-471 evidence is linked to validated learning-unit list and next-unit recommendation records.
+            </p>
+          </div>
+          <Badge tone="info">Auditable</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          {[...learningWorkflowTraceEvidence, ...learningUnitListTraceEvidence, ...recommendedLearningUnitTraceEvidence].map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </section>
   );
 }

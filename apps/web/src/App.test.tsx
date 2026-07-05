@@ -222,6 +222,7 @@ import {
   instructorWorkbenchTraceEvidence,
   lastActivityResume,
   lastActivityResumeTraceEvidence,
+  learningWorkflowTraceEvidence,
   assessmentCompetencyMaps,
   assessmentCompetencyMapTraceEvidence,
   learningUnitCompetencyMaps,
@@ -611,6 +612,43 @@ describe("App", () => {
     expect(adminBreadcrumbs.queryByRole("link", { name: /^Courses$/i })).not.toBeInTheDocument();
   });
 
+  it("renders the student Learning workflow for REQ-471", async () => {
+    renderAppAtPath("/student/learning");
+
+    expect(learningWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-471:student-learning-workflow",
+      "REQ-471:target-validation",
+      "REQ-471:trace-evidence"
+    ]);
+    expect(learningWorkflowTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    expect(screen.getByRole("heading", { level: 1, name: /^learning$/i })).toBeInTheDocument();
+    const learning = within(screen.getByRole("region", { name: /REQ-471 learning workflow/i }));
+    expect(learning.getByRole("heading", { name: /^learning$/i })).toBeInTheDocument();
+    expect(learning.getAllByText(/Target validation Passed/i).length).toBeGreaterThanOrEqual(3);
+    expect(learning.getByText("Active courses")).toBeInTheDocument();
+    expect(learning.getByText("Learning units")).toBeInTheDocument();
+    expect(learning.getByText("Launch-ready resources")).toBeInTheDocument();
+
+    const coursesRegion = within(screen.getByRole("region", { name: /REQ-471 active learning courses/i }));
+    expect(coursesRegion.getByText("Cloud Architecture")).toBeInTheDocument();
+    expect(coursesRegion.getByText("Linux Foundations")).toBeInTheDocument();
+    expect(coursesRegion.getAllByText(/Target validation Passed/i).length).toBeGreaterThanOrEqual(2);
+    expect(coursesRegion.getAllByText("Recommended next unit").length).toBeGreaterThan(0);
+    expect(coursesRegion.getAllByText("REQ-471:student-learning-workflow").length).toBeGreaterThan(0);
+
+    const traceEvidence = within(screen.getByRole("region", { name: /REQ-471 learning trace evidence/i }));
+    expect(traceEvidence.getByText("REQ-471:student-learning-workflow")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-471:target-validation")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-471:trace-evidence")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-254:learning-unit-list")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-255:recommended-next-learning-unit")).toBeInTheDocument();
+
+    fireEvent.click(coursesRegion.getAllByRole("button", { name: /open course workspace/i })[1]);
+    expect(await screen.findByRole("heading", { name: /course workspace: linux foundations/i })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/student/courses/linux-foundations");
+  });
+
   it("exposes student resources with target validation for REQ-256", () => {
     renderAppAtPath("/student/resources");
 
@@ -682,6 +720,7 @@ describe("App", () => {
 
     const navigation = within(screen.getByRole("navigation", { name: /role-aware navigation/i }));
     expect(navigation.getByRole("link", { name: /^Courses$/i })).toHaveAttribute("href", "/student/courses");
+    expect(navigation.getByRole("link", { name: /^Learning$/i })).toHaveAttribute("href", "/student/learning");
     expect(navigation.getByRole("link", { name: /^Assessments$/i })).toHaveAttribute("href", "/student/assessments");
     expect(navigation.getByRole("link", { name: /^Notifications$/i })).toHaveAttribute("href", "/student/notifications");
     expect(navigation.getByRole("link", { name: /^Resources$/i })).toHaveAttribute("href", "/student/resources");
@@ -700,6 +739,7 @@ describe("App", () => {
     const navigation = within(screen.getByRole("navigation", { name: /role-aware navigation/i }));
     expect(navigation.getByRole("link", { name: /^Roster$/i })).toHaveAttribute("href", "/mentor");
     expect(navigation.getByRole("link", { name: /^Requests$/i })).toHaveAttribute("href", "/mentor/requests");
+    expect(navigation.queryByRole("link", { name: /^Learning$/i })).not.toBeInTheDocument();
     expect(navigation.queryByRole("link", { name: /^Courses$/i })).not.toBeInTheDocument();
     expect(navigation.queryByRole("link", { name: /^Notifications$/i })).not.toBeInTheDocument();
     expect(navigation.queryByRole("link", { name: /^Resources$/i })).not.toBeInTheDocument();

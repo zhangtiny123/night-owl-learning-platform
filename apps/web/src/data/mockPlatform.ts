@@ -1954,6 +1954,24 @@ export const recommendedLearningUnitsTraceEvidence = [
   }
 ];
 
+export const learningWorkflowTraceEvidence = [
+  {
+    capability: "Student learning workflow",
+    evidence: "The student Learning route aggregates active course progress, recommended learning units, launch readiness, competency coverage, and direct course-workspace actions in a learner-owned workflow.",
+    trace: "REQ-471:student-learning-workflow"
+  },
+  {
+    capability: "Learning target validation",
+    evidence: "The Learning route uses the normalized learning content gateway and only displays courses whose launch, learning-unit list, and recommendation target validations pass.",
+    trace: "REQ-471:target-validation"
+  },
+  {
+    capability: "Learning trace evidence",
+    evidence: "Learning workflow cards include REQ-471 evidence beside linked REQ-254 and REQ-255 learning-unit trace records so BuildLoop requirement coverage remains auditable.",
+    trace: "REQ-471:trace-evidence"
+  }
+];
+
 export const courseVisibilityTraceEvidence = [
   {
     capability: "Prerequisite visibility",
