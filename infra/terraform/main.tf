@@ -20,6 +20,94 @@ resource "aws_ecs_cluster" "platform" {
   name = var.project_name
 }
 
+data "aws_iam_policy_document" "eks_cluster_assume_role" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    effect  = "Allow"
+
+    principals {
+      type        = "Service"
+      identifiers = ["eks.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "eks_cluster" {
+  name               = "${var.project_name}-eks-cluster"
+  assume_role_policy = data.aws_iam_policy_document.eks_cluster_assume_role.json
+}
+
+resource "aws_iam_role_policy_attachment" "eks_cluster_policy" {
+  policy_arn = "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
+  role       = aws_iam_role.eks_cluster.name
+}
+
+resource "aws_eks_cluster" "platform" {
+  name     = var.project_name
+  role_arn = aws_iam_role.eks_cluster.arn
+  version  = var.eks_cluster_version
+
+  vpc_config {
+    endpoint_private_access = true
+    endpoint_public_access  = false
+    subnet_ids              = var.eks_subnet_ids
+  }
+
+  depends_on = [aws_iam_role_policy_attachment.eks_cluster_policy]
+}
+
+data "aws_iam_policy_document" "eks_node_assume_role" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    effect  = "Allow"
+
+    principals {
+      type        = "Service"
+      identifiers = ["ec2.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "eks_node_group" {
+  name               = "${var.project_name}-eks-node-group"
+  assume_role_policy = data.aws_iam_policy_document.eks_node_assume_role.json
+}
+
+resource "aws_iam_role_policy_attachment" "eks_worker_node_policy" {
+  policy_arn = "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy"
+  role       = aws_iam_role.eks_node_group.name
+}
+
+resource "aws_iam_role_policy_attachment" "eks_cni_policy" {
+  policy_arn = "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy"
+  role       = aws_iam_role.eks_node_group.name
+}
+
+resource "aws_iam_role_policy_attachment" "eks_container_registry_policy" {
+  policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
+  role       = aws_iam_role.eks_node_group.name
+}
+
+resource "aws_eks_node_group" "application" {
+  cluster_name    = aws_eks_cluster.platform.name
+  instance_types  = var.eks_node_instance_types
+  node_group_name = "${var.project_name}-application"
+  node_role_arn   = aws_iam_role.eks_node_group.arn
+  subnet_ids      = var.eks_subnet_ids
+
+  scaling_config {
+    desired_size = var.eks_node_desired_size
+    max_size     = var.eks_node_max_size
+    min_size     = var.eks_node_min_size
+  }
+
+  depends_on = [
+    aws_iam_role_policy_attachment.eks_worker_node_policy,
+    aws_iam_role_policy_attachment.eks_cni_policy,
+    aws_iam_role_policy_attachment.eks_container_registry_policy
+  ]
+}
+
 resource "aws_ecr_repository" "service_images" {
   for_each = local.service_names
 
@@ -181,6 +269,8 @@ output "aws_trace" {
     provider        = "hashicorp/aws"
     region          = var.aws_region
     compute_cluster = aws_ecs_cluster.platform.name
+    eks_cluster     = aws_eks_cluster.platform.name
+    eks_node_group  = aws_eks_node_group.application.node_group_name
     container_repos = { for name, repo in aws_ecr_repository.service_images : name => repo.name }
     data_services = [
       var.database_engine == "aurora-postgresql" ? "Amazon Aurora PostgreSQL" : "Amazon RDS PostgreSQL",
@@ -194,6 +284,21 @@ output "aws_trace" {
     observability_log_groups = { for name, logs in aws_cloudwatch_log_group.service_logs : name => logs.name }
     trace                    = "REQ-417:aws"
     validation_trace         = "REQ-417:target-validation"
+  }
+}
+
+output "kubernetes_eks_trace" {
+  value = {
+    cluster_name     = aws_eks_cluster.platform.name
+    cluster_version  = aws_eks_cluster.platform.version
+    endpoint_private = true
+    managed_node_group = {
+      instance_types = aws_eks_node_group.application.instance_types
+      name           = aws_eks_node_group.application.node_group_name
+    }
+    manifest_bundle   = "infra/k8s/kustomization.yaml"
+    trace             = "REQ-419:kubernetes-eks"
+    validation_trace  = "REQ-419:target-validation"
   }
 }
 
@@ -236,6 +341,8 @@ output "infrastructure_as_code_trace" {
       "aws_rds_cluster_instance.primary_transactional_aurora",
       "aws_ecr_repository.service_images",
       "aws_ecs_cluster.platform",
+      "aws_eks_cluster.platform",
+      "aws_eks_node_group.application",
       "aws_s3_bucket.learning_artifacts"
     ]
     trace = "REQ-382:terraform-provisioning"

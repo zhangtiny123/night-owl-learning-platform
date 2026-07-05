@@ -238,6 +238,7 @@ import {
   frontendTechnologyTraceEvidence,
   infrastructureAsCodeTraceEvidence,
   kubernetesDeploymentTraceEvidence,
+  kubernetesEksTraceEvidence,
   openApiSpecTraceEvidence,
   postgresqlAuroraTraceEvidence,
   primaryTransactionalDataStoreTraceEvidence,
@@ -9896,6 +9897,53 @@ describe("App", () => {
     expect(within(kubernetesEvidence).getByText("Runtime configuration")).toBeInTheDocument();
     expect(within(kubernetesEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(kubernetesEvidence).toHaveTextContent("REQ-381:target-validation");
+  });
+
+  it("traces Kubernetes and EKS support for REQ-419", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const terraformMain = readFileSync(resolve(workspaceRoot, "infra/terraform/main.tf"), "utf8");
+    const terraformVariables = readFileSync(resolve(workspaceRoot, "infra/terraform/variables.tf"), "utf8");
+    const kustomization = readFileSync(resolve(workspaceRoot, "infra/k8s/kustomization.yaml"), "utf8");
+    const serviceAccounts = readFileSync(resolve(workspaceRoot, "infra/k8s/service-accounts.yaml"), "utf8");
+    const apiDeployment = readFileSync(resolve(workspaceRoot, "infra/k8s/api-deployment.yaml"), "utf8");
+    const webDeployment = readFileSync(resolve(workspaceRoot, "infra/k8s/web-deployment.yaml"), "utf8");
+    const ingress = readFileSync(resolve(workspaceRoot, "infra/k8s/ingress.yaml"), "utf8");
+
+    expect(terraformVariables).toContain('variable "eks_cluster_version"');
+    expect(terraformVariables).toContain('variable "eks_subnet_ids"');
+    expect(terraformMain).toContain('resource "aws_eks_cluster" "platform"');
+    expect(terraformMain).toContain("endpoint_private_access = true");
+    expect(terraformMain).toContain("endpoint_public_access  = false");
+    expect(terraformMain).toContain('resource "aws_eks_node_group" "application"');
+    expect(terraformMain).toContain('output "kubernetes_eks_trace"');
+    expect(terraformMain).toContain('trace             = "REQ-419:kubernetes-eks"');
+    expect(terraformMain).toContain('validation_trace  = "REQ-419:target-validation"');
+    expect(kustomization).toContain("service-accounts.yaml");
+    expect(serviceAccounts).toContain("eks.amazonaws.com/role-arn");
+    expect(apiDeployment).toContain("serviceAccountName: night-owl-api");
+    expect(webDeployment).toContain("serviceAccountName: night-owl-web");
+    expect(ingress).toContain("ingressClassName: alb");
+    expect(ingress).toContain("alb.ingress.kubernetes.io/target-type: ip");
+    expect(kubernetesEksTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-419:kubernetes-eks",
+      "REQ-419:eks-managed-node-group",
+      "REQ-419:eks-kubernetes-manifests",
+      "REQ-419:target-validation"
+    ]);
+    expect(kubernetesEksTraceEvidence.find((item) => item.trace === "REQ-419:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const kubernetesEksEvidence = await screen.findByRole("region", {
+      name: /REQ-419 Kubernetes EKS evidence/i
+    });
+    expect(kubernetesEksEvidence).toBeInTheDocument();
+    expect(within(kubernetesEksEvidence).getByText("EKS control plane")).toBeInTheDocument();
+    expect(within(kubernetesEksEvidence).getByText("Managed worker nodes")).toBeInTheDocument();
+    expect(within(kubernetesEksEvidence).getByText("EKS deployment bundle")).toBeInTheDocument();
+    expect(within(kubernetesEksEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(kubernetesEksEvidence).toHaveTextContent("REQ-419:target-validation");
   });
 
   it("traces infrastructure as code support for REQ-382", async () => {

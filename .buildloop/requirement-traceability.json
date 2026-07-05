@@ -1406,6 +1406,30 @@
       ]
     },
     {
+      "id": "REQ-419",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Kubernetes / EKS",
+      "coverage": [
+        "infra/terraform/main.tf#kubernetes_eks_trace",
+        "infra/terraform/main.tf#aws_eks_cluster.platform",
+        "infra/terraform/main.tf#aws_eks_node_group.application",
+        "infra/terraform/variables.tf#eks_cluster_version",
+        "infra/terraform/variables.tf#eks_subnet_ids",
+        "infra/k8s/kustomization.yaml",
+        "infra/k8s/service-accounts.yaml",
+        "infra/k8s/api-deployment.yaml#serviceAccountName",
+        "infra/k8s/web-deployment.yaml#serviceAccountName",
+        "infra/k8s/ingress.yaml#ingressClassName.alb",
+        "apps/web/src/data/mockPlatform.ts#kubernetesEksTraceEvidence",
+        "apps/web/src/App.tsx#REQ-419 Kubernetes EKS evidence",
+        "apps/web/src/App.test.tsx#traces Kubernetes and EKS support for REQ-419",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-419"
+      ]
+    },
+    {
       "id": "REQ-382",
       "category": "workflow",
       "priority": "P0",

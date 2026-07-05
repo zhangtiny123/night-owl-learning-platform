@@ -18,6 +18,7 @@ spec:
         app.kubernetes.io/name: night-owl-web
         app.kubernetes.io/part-of: night-owl-learning-platform
     spec:
+      serviceAccountName: night-owl-web
       containers:
         - name: web
           image: night-owl-web:latest

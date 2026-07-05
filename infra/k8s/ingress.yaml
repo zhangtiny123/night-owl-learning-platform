@@ -6,8 +6,12 @@ metadata:
   labels:
     app.kubernetes.io/part-of: night-owl-learning-platform
   annotations:
-    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/target-type: ip
 spec:
+  ingressClassName: alb
   tls:
     - hosts:
         - night-owl-learning.example

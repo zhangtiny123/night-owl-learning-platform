@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: night-owl
 resources:
   - namespace.yaml
+  - service-accounts.yaml
   - config.yaml
   - api-deployment.yaml
   - web-deployment.yaml

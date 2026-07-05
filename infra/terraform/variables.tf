@@ -8,6 +8,37 @@ variable "project_name" {
   default = "night-owl-learning-platform"
 }
 
+variable "eks_cluster_version" {
+  type        = string
+  default     = "1.31"
+  description = "Kubernetes version for the Amazon EKS control plane."
+}
+
+variable "eks_node_desired_size" {
+  type    = number
+  default = 2
+}
+
+variable "eks_node_instance_types" {
+  type    = list(string)
+  default = ["t3.medium"]
+}
+
+variable "eks_node_max_size" {
+  type    = number
+  default = 4
+}
+
+variable "eks_node_min_size" {
+  type    = number
+  default = 2
+}
+
+variable "eks_subnet_ids" {
+  type        = list(string)
+  description = "Private subnet IDs where the EKS control plane and managed worker nodes run."
+}
+
 variable "artifact_bucket_name" {
   type        = string
   description = "Globally unique S3 bucket name for encrypted learning artifact storage."

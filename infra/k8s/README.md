@@ -14,3 +14,11 @@ kubectl apply -k infra/k8s
 ```
 
 `secrets.example.yaml` documents the required keys for external secret managers and review environments.
+
+## Amazon EKS
+
+The same bundle is ready for Amazon EKS through `kubectl apply -k infra/k8s` after the cluster and managed node group are provisioned by `infra/terraform/main.tf`.
+
+- `infra/terraform/main.tf` defines the `aws_eks_cluster.platform` control plane and `aws_eks_node_group.application` managed node group for REQ-419.
+- `infra/k8s/ingress.yaml` uses the AWS Load Balancer Controller `alb` ingress class and HTTPS listener annotations.
+- `infra/k8s/service-accounts.yaml` documents service accounts for EKS workload identity. Replace the example `eks.amazonaws.com/role-arn` annotation with the environment-specific IAM role ARN during deployment.

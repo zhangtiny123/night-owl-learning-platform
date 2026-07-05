@@ -9627,6 +9627,37 @@ export const kubernetesDeploymentTraceEvidence = [
   }
 ];
 
+export const kubernetesEksTraceEvidence = [
+  {
+    layer: "EKS control plane",
+    technology: "Amazon EKS",
+    evidence: "infra/terraform/main.tf provisions aws_eks_cluster.platform with a private API endpoint, configurable Kubernetes version, and subnet placement through eks_subnet_ids.",
+    validation: "Source assertions verify the EKS cluster resource, IAM role attachment, private endpoint settings, and REQ-419 Terraform trace output.",
+    trace: "REQ-419:kubernetes-eks"
+  },
+  {
+    layer: "Managed worker nodes",
+    technology: "EKS managed node group",
+    evidence: "infra/terraform/main.tf provisions aws_eks_node_group.application with configurable instance types and scaling bounds for API and web workloads.",
+    validation: "Source assertions verify node group scaling configuration, worker node IAM policies, and immutable ECR image pull access.",
+    trace: "REQ-419:eks-managed-node-group"
+  },
+  {
+    layer: "EKS deployment bundle",
+    technology: "Kubernetes Kustomize on EKS",
+    evidence: "infra/k8s/kustomization.yaml includes namespace, service accounts, ConfigMaps, Deployments, Services, and an ALB-backed Ingress for repeatable EKS deployment.",
+    validation: "Kubernetes source assertions verify EKS service accounts, serviceAccountName bindings, AWS Load Balancer Controller annotations, and target validation evidence.",
+    trace: "REQ-419:eks-kubernetes-manifests"
+  },
+  {
+    layer: "Target validation",
+    technology: "Kubernetes / EKS",
+    evidence: "REQ-419 target validation requires Kubernetes/EKS source assertions plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-419 is considered complete.",
+    trace: "REQ-419:target-validation"
+  }
+];
+
 export const infrastructureAsCodeTraceEvidence = [
   {
     layer: "Provisioning source",

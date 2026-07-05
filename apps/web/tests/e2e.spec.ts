@@ -1800,6 +1800,12 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(dockerEvidence).toContainText("API Dockerfile");
   await expect(dockerEvidence).toContainText("Compose stack");
   await expect(dockerEvidence).toContainText("REQ-418:target-validation");
+  const kubernetesEksEvidence = page.getByRole("region", { name: /REQ-419 Kubernetes EKS evidence/i });
+  await expect(kubernetesEksEvidence).toBeVisible();
+  await expect(kubernetesEksEvidence).toContainText("EKS control plane");
+  await expect(kubernetesEksEvidence).toContainText("Managed worker nodes");
+  await expect(kubernetesEksEvidence).toContainText("EKS deployment bundle");
+  await expect(kubernetesEksEvidence).toContainText("REQ-419:target-validation");
   await expect(page.getByRole("region", { name: /REQ-382 infrastructure as code evidence/i })).toBeVisible();
   await expect(page.getByText(/REQ-382:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-383 CI\/CD automated validation evidence/i })).toBeVisible();
