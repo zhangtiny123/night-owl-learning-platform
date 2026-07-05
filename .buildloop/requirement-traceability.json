@@ -861,6 +861,25 @@
       ]
     },
     {
+      "id": "REQ-372",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Separate student-visible notes from private staff notes.",
+      "coverage": [
+        "services/api/api/models.py#MentorInteraction",
+        "services/api/api/serializers.py#MentorInteractionSerializer",
+        "services/api/api/views.py#REQ_372_TRACE_EVIDENCE",
+        "services/api/api/views.py#StudentVisibleMentorInteractionView",
+        "services/api/api/tests.py#StaffWorkbenchAuthorizationTests.test_student_visible_mentor_interactions_hide_mentor_private_body",
+        "apps/web/src/data/platformServerState.ts#getStudentVisibleMentorInteractionNotes",
+        "apps/web/src/data/mockPlatform.ts#studentVisibleMentorNoteTraceEvidence",
+        "apps/web/src/App.tsx#MentorWorkspace",
+        "apps/web/src/App.tsx#StudentSignals",
+        "apps/web/src/App.test.tsx#requires separate student-visible note text when mentors save a student shared note for REQ-372",
+        ".buildloop/requirement-traceability.json#REQ-372"
+      ]
+    },
+    {
       "id": "REQ-292",
       "category": "workflow",
       "priority": "P1",

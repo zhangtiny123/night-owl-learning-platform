@@ -6584,6 +6584,7 @@ export type MentorInteractionNote = {
   mentorName: string;
   interactionType: "Check-in" | "Outreach" | "Assessment follow-up" | "Support coordination";
   note: string;
+  studentVisibleNote?: string;
   visibility: MentorInteractionNoteVisibility;
   privacy: {
     classification: "student_support_record";
@@ -6636,7 +6637,8 @@ export const mentorInteractionNotes: MentorInteractionNote[] = [
     studentName: "Avery Johnson",
     mentorName: "Morgan Lee",
     interactionType: "Check-in",
-    note: "Confirmed the student can see the Cloud Architecture revision checkpoint and next coaching action.",
+    note: "Private staff note: Avery asked for additional pacing context before the Cloud Architecture revision checkpoint.",
+    studentVisibleNote: "Confirmed the student can see the Cloud Architecture revision checkpoint and next coaching action.",
     visibility: "student_shared",
     privacy: {
       classification: "student_support_record",
@@ -6675,13 +6677,18 @@ export const mentorInteractionNoteTraceEvidence = [
 export const studentVisibleMentorNoteTraceEvidence = [
   {
     capability: "Student-visible mentor notes",
-    evidence: "Student dashboard renders only mentor interaction notes explicitly marked with student_shared visibility.",
+    evidence: "Student dashboard renders only the separate studentVisibleNote body for mentor interaction notes explicitly marked with student_shared visibility.",
     trace: "REQ-137:student-visible-mentor-notes"
   },
   {
     capability: "Mentor-only note shielding",
     evidence: "Mentor-private and support-shared interaction notes remain available to authorized staff workflows but are excluded from student-facing note projections.",
     trace: "REQ-137:mentor-only-note-shielding"
+  },
+  {
+    capability: "Separate student and staff notes",
+    evidence: "Mentor interaction records maintain the private staff note separately from the student-visible note, and student projections replace the private note body with the student-visible body.",
+    trace: "REQ-372:separate-student-visible-private-staff-notes"
   }
 ];
 

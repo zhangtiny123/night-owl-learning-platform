@@ -4795,15 +4795,15 @@ describe("App", () => {
     expect(tasks.getByLabelText(/^detail$/i)).toHaveAttribute("aria-invalid", "true");
 
     const notes = within(screen.getByRole("region", { name: /REQ-134 mentor interaction notes/i }));
-    fireEvent.change(notes.getByLabelText(/^note$/i), { target: { value: "" } });
+    fireEvent.change(notes.getByLabelText(/^private staff note$/i), { target: { value: "" } });
     fireEvent.click(notes.getByRole("button", { name: /save note/i }));
 
     const noteAlert = notes.getByRole("alert");
     expect(noteAlert).toHaveAttribute("aria-live", "assertive");
     expect(noteAlert).toHaveAttribute("aria-atomic", "true");
     expect(noteAlert).toHaveAttribute("id", "mentor-interaction-note-error");
-    expect(notes.getByLabelText(/^note$/i)).toHaveAttribute("aria-describedby", "mentor-interaction-note-error");
-    expect(notes.getByLabelText(/^note$/i)).toHaveAttribute("aria-invalid", "true");
+    expect(notes.getByLabelText(/^private staff note$/i)).toHaveAttribute("aria-describedby", "mentor-interaction-note-error");
+    expect(notes.getByLabelText(/^private staff note$/i)).toHaveAttribute("aria-invalid", "true");
   });
 
   it("renders staff filters, scoped context, and admin-only health and audit panels", async () => {
@@ -8205,14 +8205,14 @@ describe("App", () => {
     fireEvent.change(notes.getByLabelText(/^student$/i), { target: { value: "Taylor Kim" } });
     fireEvent.change(notes.getByRole("combobox", { name: /^interaction$/i }), { target: { value: "Outreach" } });
     fireEvent.change(notes.getByRole("combobox", { name: /^visibility$/i }), { target: { value: "support_shared" } });
-    fireEvent.change(notes.getByLabelText(/^note$/i), { target: { value: "Discussed extension review and agreed to send support-case update after eligibility review." } });
+    fireEvent.change(notes.getByLabelText(/^private staff note$/i), { target: { value: "Discussed extension review and agreed to send support-case update after eligibility review." } });
     fireEvent.click(notes.getByRole("button", { name: /save note/i }));
 
     expect(await notes.findByText(/discussed extension review/i)).toBeInTheDocument();
     expect(notes.getAllByText("Taylor Kim").length).toBeGreaterThan(0);
     expect(notes.getAllByText(/support shared/i).length).toBeGreaterThan(0);
 
-    fireEvent.change(notes.getByLabelText(/^note$/i), { target: { value: "Do not save password details." } });
+    fireEvent.change(notes.getByLabelText(/^private staff note$/i), { target: { value: "Do not save password details." } });
     fireEvent.click(notes.getByRole("button", { name: /save note/i }));
     expect(within(notes.getByRole("alert")).getByText(/privacy validation/i)).toBeInTheDocument();
     expect(notes.getByText(/remove restricted personal/i)).toBeInTheDocument();
@@ -8221,7 +8221,8 @@ describe("App", () => {
   it("shows only explicitly student-visible mentor notes to students with REQ-137 trace evidence", async () => {
     expect(studentVisibleMentorNoteTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-137:student-visible-mentor-notes",
-      "REQ-137:mentor-only-note-shielding"
+      "REQ-137:mentor-only-note-shielding",
+      "REQ-372:separate-student-visible-private-staff-notes"
     ]);
     expect(studentVisibleMentorNoteTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
@@ -8229,6 +8230,8 @@ describe("App", () => {
     expect(studentVisibleNotes).toHaveLength(1);
     expect(studentVisibleNotes.every((note) => note.visibility === "student_shared")).toBe(true);
     expect(studentVisibleNotes[0].note).toMatch(/Cloud Architecture revision checkpoint/i);
+    expect(studentVisibleNotes[0].note).not.toMatch(/private staff note/i);
+    expect(mentorInteractionNotes.some((note) => /private staff note/i.test(note.note))).toBe(true);
     expect(studentVisibleNotes.some((note) => /clarifying data-tier failure modes/i.test(note.note))).toBe(false);
 
     render(<App />);
@@ -8239,7 +8242,9 @@ describe("App", () => {
     expect(sharedNotes.getByText("Student visible")).toBeInTheDocument();
     expect(sharedNotes.getByText("REQ-137:student-visible-mentor-notes")).toBeInTheDocument();
     expect(sharedNotes.getByText("REQ-137:mentor-only-note-shielding")).toBeInTheDocument();
+    expect(sharedNotes.getByText("REQ-372:separate-student-visible-private-staff-notes")).toBeInTheDocument();
     expect(screen.queryByText(/clarifying data-tier failure modes/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Avery asked for additional pacing context/i)).not.toBeInTheDocument();
 
     const updatedState = await addMentorInteractionNote({
       interactionType: "Support coordination",
@@ -8250,6 +8255,33 @@ describe("App", () => {
     });
 
     expect(getStudentVisibleMentorInteractionNotes(updatedState.mentorInteractionNotes).map((note) => note.visibility)).toEqual(["student_shared"]);
+  });
+
+  it("requires separate student-visible note text when mentors save a student shared note for REQ-372", async () => {
+    renderAppAtPath("/mentor/outreach");
+    const notes = within(await screen.findByRole("region", { name: /REQ-134 mentor interaction notes/i }));
+
+    fireEvent.change(notes.getByRole("combobox", { name: /^visibility$/i }), { target: { value: "student_shared" } });
+    fireEvent.change(notes.getByLabelText(/^private staff note$/i), { target: { value: "Private pacing context for staff follow-up." } });
+    fireEvent.click(notes.getByRole("button", { name: /save note/i }));
+
+    expect(within(notes.getByRole("alert")).getByText(/student shared notes require a separate student-visible note/i)).toBeInTheDocument();
+
+    fireEvent.change(notes.getByLabelText(/^student-visible note$/i), { target: { value: "Reviewed the next pacing checkpoint and confirmed the follow-up step." } });
+    fireEvent.click(notes.getByRole("button", { name: /save note/i }));
+
+    expect(await notes.findByText(/private pacing context for staff follow-up/i)).toBeInTheDocument();
+
+    const projectedNotes = getStudentVisibleMentorInteractionNotes((await addMentorInteractionNote({
+      interactionType: "Check-in",
+      note: "Private staff-only plan for sequencing outreach.",
+      retentionPolicy: mentorInteractionNotePolicy.retentionPolicy,
+      studentName: "Avery Johnson",
+      studentVisibleNote: "Confirmed the sequencing outreach next step.",
+      visibility: "student_shared"
+    })).mentorInteractionNotes);
+    expect(projectedNotes[0].note).toBe("Confirmed the sequencing outreach next step.");
+    expect(projectedNotes[0].note).not.toMatch(/staff-only/i);
   });
 
   it("records mentor actions in a dedicated audit log for REQ-138", async () => {

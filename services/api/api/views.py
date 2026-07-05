@@ -243,6 +243,16 @@ REQ_312_PRIVACY_TRACE_EVIDENCE = {
     "trace": "REQ-312:mentor-interaction-privacy-controls",
 }
 
+REQ_372_TRACE_EVIDENCE = {
+    "capability": "Student-visible and private staff note separation",
+    "evidence": (
+        "Mentor interaction records keep private staff notes in the mentor body while "
+        "student responses project only the separate student summary for "
+        "student-shared interactions."
+    ),
+    "trace": "REQ-372:separate-student-visible-private-staff-notes",
+}
+
 REQ_313_TRACE_EVIDENCE = {
     "capability": "Mentor interaction events",
     "evidence": (
@@ -3822,6 +3832,7 @@ class MentorInteractionView(views.APIView):
                 "trace_evidence": [
                     REQ_312_TRACE_EVIDENCE,
                     REQ_312_PRIVACY_TRACE_EVIDENCE,
+                    REQ_372_TRACE_EVIDENCE,
                     REQ_313_TRACE_EVIDENCE,
                     REQ_316_TRACE_EVIDENCE,
                     REQ_317_TRACE_EVIDENCE,
@@ -3858,6 +3869,7 @@ class MentorInteractionView(views.APIView):
                 "trace_evidence": [
                     REQ_312_TRACE_EVIDENCE,
                     REQ_312_PRIVACY_TRACE_EVIDENCE,
+                    REQ_372_TRACE_EVIDENCE,
                     REQ_313_TRACE_EVIDENCE,
                     REQ_316_TRACE_EVIDENCE,
                     REQ_317_TRACE_EVIDENCE,
@@ -3893,6 +3905,7 @@ class StudentVisibleMentorInteractionView(views.APIView):
                 "trace_evidence": [
                     REQ_312_TRACE_EVIDENCE,
                     REQ_312_PRIVACY_TRACE_EVIDENCE,
+                    REQ_372_TRACE_EVIDENCE,
                     REQ_316_TRACE_EVIDENCE,
                     REQ_317_TRACE_EVIDENCE,
                     REQ_291_TRACE_EVIDENCE,

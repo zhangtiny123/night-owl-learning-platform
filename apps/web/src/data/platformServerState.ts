@@ -224,11 +224,12 @@ export type MentorInteractionNoteInput = {
   note: string;
   retentionPolicy: string;
   studentName: string;
+  studentVisibleNote?: string;
   visibility: MentorInteractionNoteVisibility;
 };
 
 export type MentorInteractionNoteValidationResult =
-  | { allowed: true; note: string; trace: typeof mentorInteractionNotePolicy.trace }
+  | { allowed: true; note: string; studentVisibleNote?: string; trace: typeof mentorInteractionNotePolicy.trace }
   | { allowed: false; errors: string[]; trace: typeof mentorInteractionNotePolicy.trace };
 
 export type MentorFollowUpTaskInput = {
@@ -965,7 +966,9 @@ export async function recommendInstructorStudyPlanOrResource(input: InstructorRe
 export function validateMentorInteractionNote(input: MentorInteractionNoteInput): MentorInteractionNoteValidationResult {
   const errors: string[] = [];
   const normalizedNote = input.note.trim().replace(/\s+/g, " ");
+  const normalizedStudentVisibleNote = input.studentVisibleNote?.trim().replace(/\s+/g, " ") ?? "";
   const lowerNote = normalizedNote.toLowerCase();
+  const lowerStudentVisibleNote = normalizedStudentVisibleNote.toLowerCase();
 
   if (!input.studentName.trim()) {
     errors.push("Student is required.");
@@ -983,11 +986,17 @@ export function validateMentorInteractionNote(input: MentorInteractionNoteInput)
     errors.push("Interaction note visibility is not allowed.");
   }
 
+  if (input.visibility === "student_shared" && !normalizedStudentVisibleNote) {
+    errors.push("Student-visible note is required for student shared visibility.");
+  }
+
   if (input.retentionPolicy !== mentorInteractionNotePolicy.retentionPolicy) {
     errors.push("Interaction note retention policy is required.");
   }
 
-  const restrictedTerm = mentorInteractionNotePolicy.restrictedTerms.find((term) => lowerNote.includes(term));
+  const restrictedTerm = mentorInteractionNotePolicy.restrictedTerms.find(
+    (term) => lowerNote.includes(term) || lowerStudentVisibleNote.includes(term)
+  );
   if (restrictedTerm) {
     errors.push(`Interaction note includes restricted content: ${restrictedTerm}.`);
   }
@@ -996,11 +1005,25 @@ export function validateMentorInteractionNote(input: MentorInteractionNoteInput)
     return { allowed: false, errors: Array.from(new Set(errors)), trace: mentorInteractionNotePolicy.trace };
   }
 
-  return { allowed: true, note: normalizedNote, trace: mentorInteractionNotePolicy.trace };
+  return {
+    allowed: true,
+    note: normalizedNote,
+    studentVisibleNote: normalizedStudentVisibleNote || undefined,
+    trace: mentorInteractionNotePolicy.trace
+  };
 }
 
 export function getStudentVisibleMentorInteractionNotes(notes: MentorInteractionNote[]): MentorInteractionNote[] {
-  return notes.filter((note) => note.visibility === "student_shared");
+  return notes
+    .filter((note) => note.visibility === "student_shared" && Boolean(note.studentVisibleNote))
+    .map((note) => ({
+      ...note,
+      note: note.studentVisibleNote ?? note.note,
+      privacy: {
+        ...note.privacy,
+        accessScope: "student_and_assigned_mentor"
+      }
+    }));
 }
 
 export function validateMentorFollowUpTask(input: MentorFollowUpTaskInput): MentorFollowUpTaskValidationResult {
@@ -1366,12 +1389,13 @@ export async function addMentorInteractionNote(input: MentorInteractionNoteInput
     mentorName: "Morgan Lee",
     interactionType: input.interactionType,
     note: validation.note,
+    studentVisibleNote: validation.studentVisibleNote,
     visibility: input.visibility,
     privacy: {
       classification: "student_support_record",
       pii: "minimal",
       restrictedContentExcluded: true,
-      accessScope: "assigned_mentor_and_authorized_support"
+      accessScope: input.visibility === "student_shared" ? "student_and_assigned_mentor" : "assigned_mentor_and_authorized_support"
     },
     retention: {
       policy: mentorInteractionNotePolicy.retentionPolicy,

@@ -813,6 +813,10 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             "REQ-316:service-records-delivery-status",
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
+        self.assertIn(
+            "REQ-372:separate-student-visible-private-staff-notes",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
         self.assertEqual(
             response.json()["access_decisions"][0]["policy"],
             "mentor_student_access_scope",
@@ -1158,6 +1162,14 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(
             response.json()["interactions"][0]["content"],
             "Shared readiness plan for the student.",
+        )
+        self.assertNotIn(
+            "Private detail with support-only context.",
+            str(response.json()["interactions"]),
+        )
+        self.assertIn(
+            "REQ-372:separate-student-visible-private-staff-notes",
+            [item["trace"] for item in response.json()["trace_evidence"]],
         )
         self.assertEqual(
             response.json()["interactions"][0]["delivery"]["trace"],

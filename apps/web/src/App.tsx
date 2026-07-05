@@ -7078,6 +7078,7 @@ function MentorWorkspace({
   const [noteType, setNoteType] = useState<MentorInteractionNoteInput["interactionType"]>("Check-in");
   const [noteVisibility, setNoteVisibility] = useState<MentorInteractionNoteInput["visibility"]>("mentor_private");
   const [noteText, setNoteText] = useState("");
+  const [studentVisibleNoteText, setStudentVisibleNoteText] = useState("");
   const [noteError, setNoteError] = useState("");
   const [taskStudent, setTaskStudent] = useState(mentorRoster[0]?.name ?? "");
   const [taskTitle, setTaskTitle] = useState("");
@@ -7387,15 +7388,29 @@ function MentorWorkspace({
               return;
             }
 
+            const normalizedStudentVisibleNote = studentVisibleNoteText.trim().replace(/\s+/g, " ");
+
+            if (noteVisibility === "student_shared" && !normalizedStudentVisibleNote) {
+              setNoteError("Student shared notes require a separate student-visible note.");
+              return;
+            }
+
+            if (normalizedStudentVisibleNote && restrictedNotePattern.test(normalizedStudentVisibleNote)) {
+              setNoteError("Remove restricted personal, credential, medical, test-item, or answer-key content before saving.");
+              return;
+            }
+
             setNoteError("");
             onAddInteractionNote({
               interactionType: noteType,
               note: normalizedNote,
               retentionPolicy: mentorInteractionNotePolicy.retentionPolicy,
               studentName: noteStudent,
+              studentVisibleNote: noteVisibility === "student_shared" ? normalizedStudentVisibleNote : undefined,
               visibility: noteVisibility
             });
             setNoteText("");
+            setStudentVisibleNoteText("");
           }}
         >
           <label className="text-sm font-semibold">
@@ -7439,7 +7454,7 @@ function MentorWorkspace({
             <MessageSquare size={16} aria-hidden="true" />Save note
           </Button>
           <label className="text-sm font-semibold lg:col-span-4">
-            Note
+            Private staff note
             <textarea
               aria-describedby={noteError ? noteErrorId : undefined}
               aria-invalid={noteTextInvalid || undefined}
@@ -7450,6 +7465,20 @@ function MentorWorkspace({
               value={noteText}
             />
           </label>
+          {noteVisibility === "student_shared" ? (
+            <label className="text-sm font-semibold lg:col-span-4">
+              Student-visible note
+              <textarea
+                aria-describedby={noteError ? noteErrorId : undefined}
+                aria-invalid={noteTextInvalid || undefined}
+                className="mt-1 min-h-20 w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                maxLength={500}
+                onChange={(event) => setStudentVisibleNoteText(event.target.value)}
+                placeholder="Write only the summary the student should see."
+                value={studentVisibleNoteText}
+              />
+            </label>
+          ) : null}
         </form>
         {noteError ? (
           <FormErrorAnnouncement id={noteErrorId} label="Privacy validation" message={noteError} />
