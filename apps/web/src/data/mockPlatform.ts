@@ -8962,6 +8962,30 @@ export const backendTechnologyTraceEvidence = [
   }
 ];
 
+export const primaryTransactionalDataStoreTraceEvidence = [
+  {
+    layer: "Primary transactional datastore",
+    technology: "PostgreSQL",
+    evidence: "services/api/night_owl_api/settings.py defaults the Django default database engine to django.db.backends.postgresql for WGU-owned transactional models.",
+    validation: "services/api/api/tests.py verifies the default database engine, host, and port for REQ-378.",
+    trace: "REQ-378:postgresql-primary-transactional-data"
+  },
+  {
+    layer: "Runtime configuration",
+    technology: "PostgreSQL environment",
+    evidence: "infra/docker/docker-compose.yml provisions a local postgres service and wires the API through POSTGRES_DB, POSTGRES_HOST, POSTGRES_USER, and POSTGRES_PASSWORD; infra/k8s/api-deployment.yaml reads deployed values from a Kubernetes secret.",
+    validation: "YAML validation and deployment review confirm the API receives PostgreSQL connection settings without committing secrets.",
+    trace: "REQ-378:postgresql-runtime-configuration"
+  },
+  {
+    layer: "Exception handling",
+    technology: "Explicit override only",
+    evidence: "Non-PostgreSQL engines require an explicit NIGHT_OWL_DATABASE_ENGINE override, leaving SQLite available only for local or test exceptions rather than primary WGU-owned transactional data.",
+    validation: "Target validation must pass before REQ-378 is considered complete.",
+    trace: "REQ-378:target-validation"
+  }
+];
+
 export const wguPlatformValueEvidence = [
   {
     platformArea: "Courseware",

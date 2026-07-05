@@ -222,6 +222,7 @@ import {
   openCaseWorkflows,
   backendTechnologyTraceEvidence,
   frontendTechnologyTraceEvidence,
+  primaryTransactionalDataStoreTraceEvidence,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
   platformEvents,
@@ -8981,6 +8982,33 @@ describe("App", () => {
     expect(within(backendStackEvidence).getByText("API framework")).toBeInTheDocument();
     expect(within(backendStackEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(backendStackEvidence).toHaveTextContent("REQ-377:target-validation");
+  });
+
+  it("traces PostgreSQL as the primary transactional datastore for REQ-378", async () => {
+    expect(primaryTransactionalDataStoreTraceEvidence.map((item) => item.technology)).toEqual([
+      "PostgreSQL",
+      "PostgreSQL environment",
+      "Explicit override only"
+    ]);
+    expect(primaryTransactionalDataStoreTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-378:postgresql-primary-transactional-data",
+      "REQ-378:postgresql-runtime-configuration",
+      "REQ-378:target-validation"
+    ]);
+    expect(primaryTransactionalDataStoreTraceEvidence.every((item) => item.validation.length > 0)).toBe(true);
+    expect(primaryTransactionalDataStoreTraceEvidence.find((item) => item.trace === "REQ-378:target-validation")?.evidence).toContain(
+      "Non-PostgreSQL engines require an explicit NIGHT_OWL_DATABASE_ENGINE override"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const postgresEvidence = await screen.findByRole("region", {
+      name: /REQ-378 PostgreSQL transactional data evidence/i
+    });
+    expect(postgresEvidence).toBeInTheDocument();
+    expect(within(postgresEvidence).getByText("Primary transactional datastore")).toBeInTheDocument();
+    expect(within(postgresEvidence).getByText("Runtime configuration")).toBeInTheDocument();
+    expect(within(postgresEvidence).getByText("Exception handling")).toBeInTheDocument();
+    expect(postgresEvidence).toHaveTextContent("REQ-378:target-validation");
   });
 
   it("traces courseware as one component and WGU-specific platform value for REQ-022", async () => {

@@ -1698,6 +1698,11 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/services\/api\/night_owl_api\/settings.py configures the Django project/i)).toBeVisible();
   await expect(page.getByText(/services\/api\/requirements.txt declares djangorestframework/i)).toBeVisible();
   await expect(page.getByText(/REQ-377:target-validation/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-378 PostgreSQL transactional data evidence/i })).toBeVisible();
+  await expect(page.getByText(/defaults the Django default database engine to django\.db\.backends\.postgresql/i)).toBeVisible();
+  await expect(page.getByText(/provisions a local postgres service/i)).toBeVisible();
+  await expect(page.getByText(/Non-PostgreSQL engines require an explicit NIGHT_OWL_DATABASE_ENGINE override/i)).toBeVisible();
+  await expect(page.getByText(/REQ-378:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-031 human-supported role tools evidence/i })).toBeVisible();
   await expect(page.getByText(/mentor: mentor intervention planner/i)).toBeVisible();
   await expect(page.getByText(/evaluator: evaluator decision workbench/i)).toBeVisible();

@@ -6,7 +6,7 @@ Cloud-native, accessibility-first scaffold for a WGU-style competency-based lear
 
 - Frontend: React, TypeScript, Vite, Tailwind CSS, Radix-oriented component patterns
 - Backend: Python, Django, Django REST Framework
-- Data: PostgreSQL-ready Django models, event schema foundations, OpenAPI contract
+- Data: PostgreSQL-backed Django models, event schema foundations, OpenAPI contract
 - Platform: Docker, Kubernetes manifests, Terraform skeleton, GitHub Actions validation
 
 ## Project Layout
@@ -32,6 +32,10 @@ cd services/api
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+export POSTGRES_DB=night_owl
+export POSTGRES_USER=night_owl
+export POSTGRES_PASSWORD=night_owl_dev
+export POSTGRES_HOST=localhost
 python manage.py migrate
 python manage.py runserver 8000
 ```
@@ -83,6 +87,8 @@ The scaffold avoids hard-coded secrets and keeps vendor integrations behind adap
 | REQ-376 validation | `apps/web/src/App.test.tsx` and `apps/web/tests/e2e.spec.ts` verify browser-visible REQ-376 TypeScript/React evidence and target-validation status; required targets are `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:a11y`, `npm run test:e2e`, and `npm run build`. |
 | REQ-377: Must use Python and Django/Django REST Framework for core backend services unless a service has a strong reason to use another runtime. | `services/api/manage.py`, `services/api/night_owl_api/settings.py`, `services/api/night_owl_api/urls.py`, `services/api/api/models.py`, `services/api/api/views.py`, and `services/api/api/serializers.py` implement the core backend as a Python Django and Django REST Framework service; `services/api/requirements.txt` declares Django and djangorestframework; `apps/web/src/data/mockPlatform.ts` and `apps/web/src/App.tsx` expose REQ-377 trace evidence in the admin platform-health workspace with no documented alternate-runtime exception for core backend services. |
 | REQ-377 validation | `apps/web/src/App.test.tsx` and `apps/web/tests/e2e.spec.ts` verify browser-visible REQ-377 Python/Django/DRF evidence and target-validation status; backend verification remains available through `python manage.py check`, `python manage.py test`, `ruff check .`, `mypy .`, and `pytest`, and required BuildLoop targets are `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:a11y`, `npm run test:e2e`, and `npm run build`. |
+| REQ-378: Must use PostgreSQL for primary WGU-owned transactional data unless a service has a strong reason not to. | `services/api/night_owl_api/settings.py` defaults Django's primary database engine to `django.db.backends.postgresql` with `POSTGRES_*` connection settings; `infra/docker/docker-compose.yml` provisions a local PostgreSQL service for the API; `infra/k8s/api-deployment.yaml` reads deployed PostgreSQL settings from the `night-owl-postgres` secret; non-PostgreSQL use requires an explicit `NIGHT_OWL_DATABASE_ENGINE` override for local or test exceptions. |
+| REQ-378 validation | `services/api/api/tests.py` verifies the PostgreSQL default and explicit non-PostgreSQL override path; `apps/web/src/data/mockPlatform.ts`, `apps/web/src/App.tsx`, `apps/web/src/App.test.tsx`, and `apps/web/tests/e2e.spec.ts` expose and verify browser-visible REQ-378 evidence and target-validation status; required BuildLoop targets are `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:a11y`, `npm run test:e2e`, and `npm run build`. |
 | REQ-363: Encrypt data in transit. | `services/api/night_owl_api/settings.py` configures proxy-aware HTTPS redirects, HSTS, secure cookies, and referrer policy; `infra/k8s/api-deployment.yaml` enables those controls for deployed API pods; `infra/k8s/web-deployment.yaml` uses an HTTPS API base URL; `packages/schemas/openapi/night-owl-api.yaml` documents the HTTPS production server and transport-security trace metadata; `apps/web/src/data/mockPlatform.ts` and `apps/web/src/App.tsx` expose REQ-363 trace evidence in the admin workspace. |
 | REQ-363 validation | `services/api/api/tests.py` verifies plaintext HTTP redirects to HTTPS, forwarded HTTPS receives HSTS, and secure cookie settings are enabled; `apps/web/src/App.test.tsx` verifies browser-visible REQ-363 trace evidence and target-validation evidence. |
 | REQ-364: Encrypt data at rest. | `services/api/api/fields.py` and `services/api/api/encryption.py` encrypt sensitive text and JSON model fields before database persistence using versioned authenticated ciphertext; `services/api/api/models.py` applies those fields to mentor notes, audit state, learning events, coaching reports, submission artifacts, evidence details, and immutable history payloads; `services/api/night_owl_api/settings.py` supports a deploy-time `NIGHT_OWL_DATA_AT_REST_ENCRYPTION_KEY`; `apps/web/src/data/mockPlatform.ts` and `apps/web/src/App.tsx` expose REQ-364 trace evidence in the admin workspace. |

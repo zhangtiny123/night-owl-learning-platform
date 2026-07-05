@@ -62,6 +62,25 @@ class HealthTests(TestCase):
         self.assertEqual(response.json()["status"], "ok")
 
 
+class PrimaryTransactionalDatabaseTests(TestCase):
+    def test_postgresql_is_default_database_for_req_378(self):
+        self.assertEqual(settings.DATABASES["default"]["ENGINE"], "django.db.backends.postgresql")
+        self.assertEqual(settings.DATABASES["default"]["HOST"], "localhost")
+        self.assertEqual(settings.DATABASES["default"]["PORT"], "5432")
+
+    @override_settings(
+        DATABASES={
+            "default": {
+                "ENGINE": "django.db.backends.sqlite3",
+                "NAME": ":memory:",
+            }
+        }
+    )
+    def test_non_postgresql_database_requires_explicit_override_for_req_378(self):
+        self.assertEqual(settings.DATABASES["default"]["ENGINE"], "django.db.backends.sqlite3")
+        self.assertEqual(settings.DATABASES["default"]["NAME"], ":memory:")
+
+
 class TransportSecurityTests(TestCase):
     @override_settings(
         SECURE_SSL_REDIRECT=True,

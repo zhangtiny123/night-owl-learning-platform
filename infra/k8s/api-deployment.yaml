@@ -26,3 +26,23 @@ spec:
               value: "true"
             - name: NIGHT_OWL_HSTS_SECONDS
               value: "31536000"
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: night-owl-postgres
+                  key: database
+            - name: POSTGRES_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: night-owl-postgres
+                  key: host
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: night-owl-postgres
+                  key: password
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: night-owl-postgres
+                  key: username
