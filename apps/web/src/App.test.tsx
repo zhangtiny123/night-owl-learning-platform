@@ -241,6 +241,7 @@ import {
   platformReliabilityEvidence,
   policyGovernanceCatalog,
   policyGovernanceTraceEvidence,
+  reactVersionTraceEvidence,
   policyRuleVersions,
   policyRuleVersionTraceEvidence,
   progressConsistencyTraceEvidence,
@@ -9068,6 +9069,39 @@ describe("App", () => {
     expect(within(frontendStackEvidence).getByText("Frontend language")).toBeInTheDocument();
     expect(within(frontendStackEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(frontendStackEvidence).toHaveTextContent("REQ-376:target-validation");
+  });
+
+  it("traces React 18 or newer runtime evidence for REQ-392", async () => {
+    const webPackageJson = JSON.parse(
+      readFileSync(resolve(__dirname, "../package.json"), "utf8")
+    ) as { dependencies: Record<string, string> };
+
+    expect(webPackageJson.dependencies.react).toBe("^18.3.1");
+    expect(webPackageJson.dependencies["react-dom"]).toBe("^18.3.1");
+    expect(reactVersionTraceEvidence.map((item) => item.technology)).toEqual([
+      "React 18.3.1",
+      "React DOM 18.3.1",
+      "React 18 or newer"
+    ]);
+    expect(reactVersionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-392:react-18-runtime",
+      "REQ-392:react-dom-18-runtime",
+      "REQ-392:target-validation"
+    ]);
+    expect(reactVersionTraceEvidence.every((item) => item.validation.length > 0)).toBe(true);
+    expect(reactVersionTraceEvidence.find((item) => item.trace === "REQ-392:target-validation")?.evidence).toContain(
+      "typecheck, lint, unit, accessibility, e2e, and build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const reactVersionEvidence = await screen.findByRole("region", {
+      name: /REQ-392 React 18 or newer evidence/i
+    });
+    expect(reactVersionEvidence).toBeInTheDocument();
+    expect(within(reactVersionEvidence).getByText("React runtime")).toBeInTheDocument();
+    expect(within(reactVersionEvidence).getByText("React DOM runtime")).toBeInTheDocument();
+    expect(within(reactVersionEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(reactVersionEvidence).toHaveTextContent("REQ-392:target-validation");
   });
 
   it("traces the Python Django REST backend stack evidence for REQ-377", async () => {

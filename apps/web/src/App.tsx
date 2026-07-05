@@ -321,6 +321,7 @@ import {
   platformEvents,
   policyGovernanceCatalog,
   policyGovernanceTraceEvidence,
+  reactVersionTraceEvidence,
   policyRuleVersions,
   policyRuleVersionTraceEvidence,
   progressConsistencyTraceEvidence,
@@ -15718,6 +15719,18 @@ function PlatformHealth() {
               <p className="font-semibold">{item.layer}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{item.technology} - {item.validation} - {item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-2 rounded-md border border-border p-2" aria-label="REQ-392 React 18 or newer evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">React 18 or newer</p>
+        <div className="mt-2 grid gap-2 text-xs md:grid-cols-3">
+          {reactVersionTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.layer}</p>
+              <p className="text-muted-foreground">{item.evidence}</p>
+              <p className="text-muted-foreground">{item.technology} - {item.validation} - {item.trace}</p>
             </div>
           ))}
         </div>

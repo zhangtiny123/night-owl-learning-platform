@@ -9128,6 +9128,30 @@ export const frontendTechnologyTraceEvidence = [
   }
 ];
 
+export const reactVersionTraceEvidence = [
+  {
+    layer: "React runtime",
+    technology: "React 18.3.1",
+    evidence: "apps/web/package.json declares react at ^18.3.1, satisfying the React 18 or newer runtime requirement.",
+    validation: "The lockfile resolves react to 18.3.1 for the web workspace.",
+    trace: "REQ-392:react-18-runtime"
+  },
+  {
+    layer: "React DOM runtime",
+    technology: "React DOM 18.3.1",
+    evidence: "apps/web/package.json declares react-dom at ^18.3.1 and apps/web/src/main.tsx mounts the app through react-dom/client createRoot.",
+    validation: "The lockfile resolves react-dom to 18.3.1 for the web workspace.",
+    trace: "REQ-392:react-dom-18-runtime"
+  },
+  {
+    layer: "Target validation",
+    technology: "React 18 or newer",
+    evidence: "React 18.3.1 and React DOM 18.3.1 are covered by the required typecheck, lint, unit, accessibility, e2e, and build validation targets.",
+    validation: "Target validation must pass before REQ-392 is considered complete.",
+    trace: "REQ-392:target-validation"
+  }
+];
+
 export const backendTechnologyTraceEvidence = [
   {
     layer: "Backend runtime",
