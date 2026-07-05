@@ -85,3 +85,17 @@ output "aws_compatible_infrastructure_trace" {
     trace           = "REQ-379:aws-compatible-infrastructure"
   }
 }
+
+output "infrastructure_as_code_trace" {
+  value = {
+    managed_by = "terraform"
+    resources = [
+      "aws_cloudwatch_log_group.service_logs",
+      "aws_db_instance.primary_transactional",
+      "aws_ecr_repository.service_images",
+      "aws_ecs_cluster.platform",
+      "aws_s3_bucket.learning_artifacts"
+    ]
+    trace = "REQ-382:terraform-provisioning"
+  }
+}

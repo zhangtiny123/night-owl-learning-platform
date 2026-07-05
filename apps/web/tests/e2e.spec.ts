@@ -1708,6 +1708,8 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/declares an ECS cluster for service orchestration/i)).toBeVisible();
   await expect(page.getByText(/declares an RDS PostgreSQL instance/i)).toBeVisible();
   await expect(page.getByText(/REQ-379:target-validation/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-382 infrastructure as code evidence/i })).toBeVisible();
+  await expect(page.getByText(/REQ-382:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-031 human-supported role tools evidence/i })).toBeVisible();
   await expect(page.getByText(/mentor: mentor intervention planner/i)).toBeVisible();
   await expect(page.getByText(/evaluator: evaluator decision workbench/i)).toBeVisible();

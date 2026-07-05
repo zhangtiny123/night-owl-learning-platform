@@ -224,6 +224,7 @@ import {
   backendTechnologyTraceEvidence,
   containerizedDeploymentTraceEvidence,
   frontendTechnologyTraceEvidence,
+  infrastructureAsCodeTraceEvidence,
   kubernetesDeploymentTraceEvidence,
   primaryTransactionalDataStoreTraceEvidence,
   performanceAssessmentWorkflowSteps,
@@ -9102,6 +9103,36 @@ describe("App", () => {
     expect(within(kubernetesEvidence).getByText("Runtime configuration")).toBeInTheDocument();
     expect(within(kubernetesEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(kubernetesEvidence).toHaveTextContent("REQ-381:target-validation");
+  });
+
+  it("traces infrastructure as code support for REQ-382", async () => {
+    expect(infrastructureAsCodeTraceEvidence.map((item) => item.technology)).toEqual([
+      "Terraform",
+      "Kubernetes Kustomize",
+      "Docker Compose",
+      "Infrastructure as code"
+    ]);
+    expect(infrastructureAsCodeTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-382:terraform-provisioning",
+      "REQ-382:kubernetes-manifests",
+      "REQ-382:compose-infrastructure",
+      "REQ-382:target-validation"
+    ]);
+    expect(infrastructureAsCodeTraceEvidence.every((item) => item.validation.length > 0)).toBe(true);
+    expect(infrastructureAsCodeTraceEvidence.find((item) => item.trace === "REQ-382:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const iacEvidence = await screen.findByRole("region", {
+      name: /REQ-382 infrastructure as code evidence/i
+    });
+    expect(iacEvidence).toBeInTheDocument();
+    expect(within(iacEvidence).getByText("Provisioning source")).toBeInTheDocument();
+    expect(within(iacEvidence).getByText("Deployment manifests")).toBeInTheDocument();
+    expect(within(iacEvidence).getByText("Local deployment stack")).toBeInTheDocument();
+    expect(within(iacEvidence).getByText("IaC target validation")).toBeInTheDocument();
+    expect(iacEvidence).toHaveTextContent("REQ-382:target-validation");
   });
 
   it("traces courseware as one component and WGU-specific platform value for REQ-022", async () => {

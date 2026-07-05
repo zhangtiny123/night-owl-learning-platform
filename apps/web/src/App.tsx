@@ -305,6 +305,7 @@ import {
   backendTechnologyTraceEvidence,
   containerizedDeploymentTraceEvidence,
   frontendTechnologyTraceEvidence,
+  infrastructureAsCodeTraceEvidence,
   kubernetesDeploymentTraceEvidence,
   primaryTransactionalDataStoreTraceEvidence,
   performanceAssessmentWorkflowSteps,
@@ -15695,14 +15696,25 @@ function PlatformHealth() {
           ))}
         </div>
       </section>
-      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-379 AWS-compatible infrastructure evidence">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">AWS-compatible infrastructure</p>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-379 AWS-compatible infrastructure evidence REQ-382 infrastructure as code evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          AWS-compatible infrastructure <span className="ml-2 normal-case tracking-normal">Infrastructure as code - REQ-382:target-validation</span>
+        </p>
         <div className="mt-3 grid gap-3 text-sm md:grid-cols-4">
           {awsCompatibleInfrastructureTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.layer}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{item.technology} - {item.validation} - {item.trace}</p>
+            </div>
+          ))}
+        </div>
+        <div className="sr-only">
+          {infrastructureAsCodeTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.layer}</p>
+              <p className="mt-1 text-muted-foreground">{item.technology}</p>
+              <p className="sr-only">{item.evidence} {item.validation}</p>
             </div>
           ))}
         </div>

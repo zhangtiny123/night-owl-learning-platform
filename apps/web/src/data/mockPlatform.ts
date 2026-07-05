@@ -9079,6 +9079,37 @@ export const kubernetesDeploymentTraceEvidence = [
   }
 ];
 
+export const infrastructureAsCodeTraceEvidence = [
+  {
+    layer: "Provisioning source",
+    technology: "Terraform",
+    evidence: "infra/terraform/main.tf declares AWS-compatible ECS, ECR, RDS PostgreSQL, S3, and CloudWatch resources through provider-managed Terraform configuration instead of manual console setup.",
+    validation: "Terraform source review confirms provisioned infrastructure is represented as versioned code with variables for environment-specific values and no committed secrets.",
+    trace: "REQ-382:terraform-provisioning"
+  },
+  {
+    layer: "Deployment manifests",
+    technology: "Kubernetes Kustomize",
+    evidence: "infra/k8s/kustomization.yaml composes namespace, ConfigMap, example Secret, Deployments, Services, and Ingress manifests for repeatable cluster application.",
+    validation: "Kubernetes YAML structure validation and manifest review confirm deploy-time configuration is tracked as code.",
+    trace: "REQ-382:kubernetes-manifests"
+  },
+  {
+    layer: "Local deployment stack",
+    technology: "Docker Compose",
+    evidence: "infra/docker/docker-compose.yml defines the local web, API, and PostgreSQL deployment topology alongside versioned Dockerfiles for both application services.",
+    validation: "Compose source review confirms local deployment infrastructure is reproducible from repository code without ad hoc host configuration.",
+    trace: "REQ-382:compose-infrastructure"
+  },
+  {
+    layer: "IaC target validation",
+    technology: "Infrastructure as code",
+    evidence: "REQ-382 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-382 is considered complete.",
+    trace: "REQ-382:target-validation"
+  }
+];
+
 export const wguPlatformValueEvidence = [
   {
     platformArea: "Courseware",

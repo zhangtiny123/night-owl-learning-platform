@@ -1283,6 +1283,25 @@
       ]
     },
     {
+      "id": "REQ-382",
+      "category": "workflow",
+      "priority": "P0",
+      "statement": "Must use infrastructure as code.",
+      "coverage": [
+        "infra/terraform/main.tf#infrastructure_as_code_trace",
+        "infra/terraform/variables.tf",
+        "infra/k8s/kustomization.yaml",
+        "infra/docker/docker-compose.yml",
+        "infra/docker/api.Dockerfile",
+        "infra/docker/web.Dockerfile",
+        "apps/web/src/data/mockPlatform.ts#infrastructureAsCodeTraceEvidence",
+        "apps/web/src/App.tsx#REQ-382 infrastructure as code evidence",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",
