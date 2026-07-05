@@ -406,6 +406,7 @@ import {
   scheduledPolicyTraceEvidence,
   searchInputTraceEvidence,
   sheetTraceEvidence,
+  submittedWorkflowTraceEvidence,
   submitAssessmentArtifacts,
   underReviewWorkflowTraceEvidence,
   reactHookFormTraceEvidence,
@@ -6468,6 +6469,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-482 in progress workflow trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the submitted workflow trace evidence for REQ-483", async () => {
+    expect(submittedWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-483:submitted-workflow-state",
+      "REQ-483:submitted-status-semantics",
+      "REQ-483:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const submittedEvidence = within(auditLogs.getByRole("region", { name: /REQ-483 submitted workflow trace evidence/i }));
+    expect(submittedEvidence.getByText("Submitted workflow state")).toBeInTheDocument();
+    expect(submittedEvidence.getByText("Submitted")).toBeInTheDocument();
+    expect(submittedEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(submittedEvidence.getByText("REQ-483:submitted-workflow-state")).toBeInTheDocument();
+    expect(submittedEvidence.getByText("REQ-483:submitted-status-semantics")).toBeInTheDocument();
+    expect(submittedEvidence.getByText("REQ-483:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-483 submitted workflow trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders the attempted workflow trace evidence for REQ-473", async () => {

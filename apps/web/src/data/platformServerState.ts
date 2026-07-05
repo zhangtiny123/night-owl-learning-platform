@@ -2414,6 +2414,24 @@ export const inProgressWorkflowTraceEvidence = [
   }
 ];
 
+export const submittedWorkflowTraceEvidence = [
+  {
+    capability: "Submitted workflow state",
+    evidence: "Admin workflow review distinguishes submitted records from draft, in-progress, attempted, under-review, completed, waived, loading, blocked, and failed states after intake is complete.",
+    trace: "REQ-483:submitted-workflow-state"
+  },
+  {
+    capability: "Submitted status semantics",
+    evidence: "The Submitted state is rendered as received status evidence and remains scoped to the administrator-owned audit workflow where submitted work is monitored.",
+    trace: "REQ-483:submitted-status-semantics"
+  },
+  {
+    capability: "Submitted target validation",
+    evidence: "REQ-483 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-483:target-validation"
+  }
+];
+
 export const attemptedWorkflowTraceEvidence = [
   {
     capability: "Attempted workflow state",
