@@ -220,6 +220,7 @@ import {
   openEdxDocumentedStackEvidence,
   openCaseTraceEvidence,
   openCaseWorkflows,
+  awsCompatibleInfrastructureTraceEvidence,
   backendTechnologyTraceEvidence,
   frontendTechnologyTraceEvidence,
   primaryTransactionalDataStoreTraceEvidence,
@@ -9009,6 +9010,36 @@ describe("App", () => {
     expect(within(postgresEvidence).getByText("Runtime configuration")).toBeInTheDocument();
     expect(within(postgresEvidence).getByText("Exception handling")).toBeInTheDocument();
     expect(postgresEvidence).toHaveTextContent("REQ-378:target-validation");
+  });
+
+  it("traces AWS-compatible infrastructure for REQ-379", async () => {
+    expect(awsCompatibleInfrastructureTraceEvidence.map((item) => item.technology)).toEqual([
+      "AWS provider",
+      "Amazon ECS and ECR",
+      "Amazon RDS PostgreSQL and S3",
+      "AWS-compatible infrastructure"
+    ]);
+    expect(awsCompatibleInfrastructureTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-379:aws-provider",
+      "REQ-379:container-runtime",
+      "REQ-379:managed-data-services",
+      "REQ-379:target-validation"
+    ]);
+    expect(awsCompatibleInfrastructureTraceEvidence.every((item) => item.validation.length > 0)).toBe(true);
+    expect(awsCompatibleInfrastructureTraceEvidence.find((item) => item.trace === "REQ-379:target-validation")?.evidence).toContain(
+      "typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const awsEvidence = await screen.findByRole("region", {
+      name: /REQ-379 AWS-compatible infrastructure evidence/i
+    });
+    expect(awsEvidence).toBeInTheDocument();
+    expect(within(awsEvidence).getByText("Infrastructure provider")).toBeInTheDocument();
+    expect(within(awsEvidence).getByText("Application runtime")).toBeInTheDocument();
+    expect(within(awsEvidence).getByText("Managed data and artifacts")).toBeInTheDocument();
+    expect(within(awsEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(awsEvidence).toHaveTextContent("REQ-379:target-validation");
   });
 
   it("traces courseware as one component and WGU-specific platform value for REQ-022", async () => {

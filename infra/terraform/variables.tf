@@ -7,3 +7,48 @@ variable "project_name" {
   type    = string
   default = "night-owl-learning-platform"
 }
+
+variable "artifact_bucket_name" {
+  type        = string
+  description = "Globally unique S3 bucket name for encrypted learning artifact storage."
+}
+
+variable "enable_deletion_protection" {
+  type    = bool
+  default = true
+}
+
+variable "log_retention_days" {
+  type    = number
+  default = 90
+}
+
+variable "postgres_database_name" {
+  type    = string
+  default = "night_owl"
+}
+
+variable "postgres_engine_version" {
+  type    = string
+  default = "16"
+}
+
+variable "postgres_instance_class" {
+  type    = string
+  default = "db.t4g.micro"
+}
+
+variable "postgres_password" {
+  type      = string
+  sensitive = true
+}
+
+variable "postgres_security_group_ids" {
+  type        = list(string)
+  description = "Security groups that allow API-to-RDS connectivity in the target AWS-compatible network."
+}
+
+variable "postgres_username" {
+  type    = string
+  default = "night_owl"
+}

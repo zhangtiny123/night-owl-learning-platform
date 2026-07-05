@@ -8986,6 +8986,37 @@ export const primaryTransactionalDataStoreTraceEvidence = [
   }
 ];
 
+export const awsCompatibleInfrastructureTraceEvidence = [
+  {
+    layer: "Infrastructure provider",
+    technology: "AWS provider",
+    evidence: "infra/terraform/main.tf pins the hashicorp/aws provider, configures an AWS region, and defines provider-backed resources instead of provider-neutral placeholders.",
+    validation: "Terraform source review and required BuildLoop validation confirm the platform trace references AWS-compatible infrastructure.",
+    trace: "REQ-379:aws-provider"
+  },
+  {
+    layer: "Application runtime",
+    technology: "Amazon ECS and ECR",
+    evidence: "infra/terraform/main.tf declares an ECS cluster for service orchestration and immutable ECR repositories for the API and web container images.",
+    validation: "The existing Dockerfiles and required npm targets validate the service build surfaces that feed the AWS-compatible container runtime.",
+    trace: "REQ-379:container-runtime"
+  },
+  {
+    layer: "Managed data and artifacts",
+    technology: "Amazon RDS PostgreSQL and S3",
+    evidence: "infra/terraform/main.tf declares an RDS PostgreSQL instance for primary transactional data and an encrypted, public-access-blocked S3 bucket for learning artifacts.",
+    validation: "REQ-378 PostgreSQL validation plus REQ-379 trace evidence confirm the data tier remains AWS-compatible.",
+    trace: "REQ-379:managed-data-services"
+  },
+  {
+    layer: "Target validation",
+    technology: "AWS-compatible infrastructure",
+    evidence: "REQ-379 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-379 is considered complete.",
+    trace: "REQ-379:target-validation"
+  }
+];
+
 export const wguPlatformValueEvidence = [
   {
     platformArea: "Courseware",

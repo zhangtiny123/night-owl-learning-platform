@@ -1268,6 +1268,21 @@
       ]
     },
     {
+      "id": "REQ-379",
+      "category": "workflow",
+      "priority": "P0",
+      "statement": "Must use AWS-compatible infrastructure.",
+      "coverage": [
+        "infra/terraform/main.tf#aws_compatible_infrastructure_trace",
+        "infra/terraform/variables.tf",
+        "apps/web/src/data/mockPlatform.ts#awsCompatibleInfrastructureTraceEvidence",
+        "apps/web/src/App.tsx#REQ-379 AWS-compatible infrastructure evidence",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

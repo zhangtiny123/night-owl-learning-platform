@@ -1703,6 +1703,11 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/provisions a local postgres service/i)).toBeVisible();
   await expect(page.getByText(/Non-PostgreSQL engines require an explicit NIGHT_OWL_DATABASE_ENGINE override/i)).toBeVisible();
   await expect(page.getByText(/REQ-378:target-validation/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-379 AWS-compatible infrastructure evidence/i })).toBeVisible();
+  await expect(page.getByText(/pins the hashicorp\/aws provider/i)).toBeVisible();
+  await expect(page.getByText(/declares an ECS cluster for service orchestration/i)).toBeVisible();
+  await expect(page.getByText(/declares an RDS PostgreSQL instance/i)).toBeVisible();
+  await expect(page.getByText(/REQ-379:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-031 human-supported role tools evidence/i })).toBeVisible();
   await expect(page.getByText(/mentor: mentor intervention planner/i)).toBeVisible();
   await expect(page.getByText(/evaluator: evaluator decision workbench/i)).toBeVisible();
