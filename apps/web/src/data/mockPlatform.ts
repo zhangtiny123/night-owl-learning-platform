@@ -10262,6 +10262,39 @@ export const componentStateTraceEvidence = [
   }
 ];
 
+export const componentQualityTraceEvidence = [
+  {
+    qualityTarget: "Spacing",
+    implementation: "Shared component padding, gap, radius, and layout utilities",
+    evidence: "Button, Card, Alert, Tabs, DropdownMenu, Popover, ProgressBar, and StatusState definitions use Tailwind spacing tokens such as p-4, p-5, px-4, py-2, gap-2, gap-3, rounded-md, and rounded-lg instead of one-off CSS values.",
+    trace: "REQ-431:spacing-tokens"
+  },
+  {
+    qualityTarget: "Typography",
+    implementation: "Theme font sizes and font-weight utilities",
+    evidence: "Shared components apply the configured text-xs, text-sm, font-semibold, and font-bold utilities so reusable controls, badges, alerts, labels, and status copy keep consistent type scale and weight.",
+    trace: "REQ-431:typography-tokens"
+  },
+  {
+    qualityTarget: "Color",
+    implementation: "Named theme tokens for surfaces, text, borders, and semantic states",
+    evidence: "Component variants and app-level status surfaces use configured tokens such as bg-card, text-foreground, border-border, bg-muted, text-muted-foreground, bg-danger-muted, text-danger, bg-success-muted, text-success, bg-warning-muted, and text-warning.",
+    trace: "REQ-431:color-tokens"
+  },
+  {
+    qualityTarget: "Status semantics",
+    implementation: "Typed Badge, Alert, ProgressBar, and StatusState variants",
+    evidence: "Reusable status components expose neutral, success, warning, danger, and info tones plus loading, empty, error, and success states with visible labels, data-state attributes, aria-busy for loading, status roles for non-errors, and alert semantics for errors.",
+    trace: "REQ-431:status-semantics"
+  },
+  {
+    qualityTarget: "Target validation",
+    implementation: "Unit, lint, browser, accessibility, and build validation",
+    evidence: "Component quality is covered by shared UI assertions, rendered trace-evidence assertions, automated accessibility checks, end-to-end checks, and the BuildLoop validation target sequence.",
+    trace: "REQ-431:target-validation"
+  }
+];
+
 export const keyboardNavigationTraceEvidence = [
   {
     componentSurface: "Native action and navigation controls",

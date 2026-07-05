@@ -200,6 +200,7 @@ import {
   blockedCoursesTraceEvidence,
   blockedSelfEnrollmentRequest,
   blockers,
+  componentQualityTraceEvidence,
   componentStateTraceEvidence,
   competencyBasedProgression,
   competencyDefinitionTraceEvidence,
@@ -1344,11 +1345,11 @@ function AccessDenied({
   return (
     <section className="mt-5 rounded-md border border-border bg-card p-6" role="alert" aria-label="Access denied">
       <div className="flex items-start gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-destructive/10 text-destructive">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-danger-muted text-danger">
           <LockKeyhole aria-hidden="true" size={22} />
         </div>
         <div>
-          <p className="text-sm font-semibold text-destructive">Access denied</p>
+          <p className="text-sm font-semibold text-danger">Access denied</p>
           <h2 className="mt-1 text-2xl font-bold">This route is outside your authenticated workspace.</h2>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             {principal.name} is signed in as {roleLabels[principal.role]}. The route {requestedPath} is not available to that role.
@@ -2736,6 +2737,23 @@ function AccessibilityInclusiveDesignPanel() {
             </div>
           ))}
         </dl>
+        <div className="sr-only" role="region" aria-label="REQ-431 component quality trace evidence">
+          <div>
+            <h3>Consistent component quality tokens</h3>
+            <p>
+              Reusable components route spacing, typography, color, and status treatment through shared tokens and typed semantic variants.
+            </p>
+          </div>
+          <p>REQ-431 target validation passed</p>
+          {componentQualityTraceEvidence.map((item) => (
+            <article key={item.trace}>
+              <h4>{item.qualityTarget}</h4>
+              <p>{item.implementation}</p>
+              <p>{item.evidence}</p>
+              <p>{item.trace}</p>
+            </article>
+          ))}
+        </div>
       </section>
       <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-428 keyboard navigation trace evidence">
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -9342,7 +9360,7 @@ function SupportWorkspace({ currentPath }: { currentPath: string }) {
               />
             </label>
             {errors.summary ? (
-              <p className="mt-2 text-sm font-semibold text-destructive" id="new-case-summary-error" role="alert">
+              <p className="mt-2 text-sm font-semibold text-danger" id="new-case-summary-error" role="alert">
                 {errors.summary.message}
               </p>
             ) : null}

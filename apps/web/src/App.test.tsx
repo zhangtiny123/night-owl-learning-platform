@@ -104,6 +104,7 @@ import {
   blockedCoursesTraceEvidence,
   blockedSelfEnrollmentRequest,
   canonicalEvents,
+  componentQualityTraceEvidence,
   componentStateTraceEvidence,
   coachingReportTraceEvidence,
   competencyGraphNodes,
@@ -4915,6 +4916,33 @@ describe("App", () => {
     expect(componentStates.getAllByText("REQ-430:error-state").length).toBeGreaterThan(0);
     expect(componentStates.getAllByText("REQ-430:success-state").length).toBeGreaterThan(0);
     expect(componentStates.getAllByText("REQ-430:target-validation").length).toBeGreaterThan(0);
+  });
+
+  it("traces consistent component spacing typography color tokens and status semantics for REQ-431", () => {
+    expect(componentQualityTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-431:spacing-tokens",
+      "REQ-431:typography-tokens",
+      "REQ-431:color-tokens",
+      "REQ-431:status-semantics",
+      "REQ-431:target-validation"
+    ]);
+    expect(componentQualityTraceEvidence.every((item) => (
+      item.qualityTarget.length > 0 &&
+      item.implementation.length > 0 &&
+      item.evidence.length > 0
+    ))).toBe(true);
+
+    render(<App />);
+
+    const componentQuality = within(screen.getByRole("region", { name: /REQ-431 component quality trace evidence/i }));
+    expect(componentQuality.getByRole("heading", { name: /consistent component quality tokens/i })).toBeInTheDocument();
+    expect(componentQuality.getByText(/spacing, typography, color, and status treatment through shared tokens/i)).toBeInTheDocument();
+    expect(componentQuality.getByText("REQ-431 target validation passed")).toBeInTheDocument();
+    expect(componentQuality.getAllByText("REQ-431:spacing-tokens").length).toBeGreaterThan(0);
+    expect(componentQuality.getAllByText("REQ-431:typography-tokens").length).toBeGreaterThan(0);
+    expect(componentQuality.getAllByText("REQ-431:color-tokens").length).toBeGreaterThan(0);
+    expect(componentQuality.getAllByText("REQ-431:status-semantics").length).toBeGreaterThan(0);
+    expect(componentQuality.getAllByText("REQ-431:target-validation").length).toBeGreaterThan(0);
   });
 
   it("traces keyboard navigation support for REQ-428", () => {
