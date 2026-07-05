@@ -396,6 +396,7 @@ import {
   errorStateTraceEvidence,
   filterBarTraceEvidence,
   formControlTraceEvidence,
+  inProgressWorkflowTraceEvidence,
   loadingSkeletonTraceEvidence,
   needsWorkRequirementTraceEvidence,
   notEligiblePolicyTraceEvidence,
@@ -6444,6 +6445,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-481 scheduled policy trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the in progress workflow trace evidence for REQ-482", async () => {
+    expect(inProgressWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-482:in-progress-workflow-state",
+      "REQ-482:in-progress-status-semantics",
+      "REQ-482:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const inProgressEvidence = within(auditLogs.getByRole("region", { name: /REQ-482 in progress workflow trace evidence/i }));
+    expect(inProgressEvidence.getByText("In Progress workflow state")).toBeInTheDocument();
+    expect(inProgressEvidence.getByText("In Progress")).toBeInTheDocument();
+    expect(inProgressEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(inProgressEvidence.getByText("REQ-482:in-progress-workflow-state")).toBeInTheDocument();
+    expect(inProgressEvidence.getByText("REQ-482:in-progress-status-semantics")).toBeInTheDocument();
+    expect(inProgressEvidence.getByText("REQ-482:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-482 in progress workflow trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders the attempted workflow trace evidence for REQ-473", async () => {

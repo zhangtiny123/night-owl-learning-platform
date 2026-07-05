@@ -1709,6 +1709,13 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(scheduledPolicyEvidence).toContainText("REQ-481:scheduled-status-semantics");
   await expect(scheduledPolicyEvidence).toContainText("REQ-481:target-validation");
   await expect(scheduledPolicyEvidence).toContainText("Target validation passed");
+  const inProgressEvidence = adminAuditLogs.getByRole("region", { name: /REQ-482 in progress workflow trace evidence/i });
+  await expect(inProgressEvidence).toBeVisible();
+  await expect(inProgressEvidence).toContainText("In Progress");
+  await expect(inProgressEvidence).toContainText("REQ-482:in-progress-workflow-state");
+  await expect(inProgressEvidence).toContainText("REQ-482:in-progress-status-semantics");
+  await expect(inProgressEvidence).toContainText("REQ-482:target-validation");
+  await expect(inProgressEvidence).toContainText("Target validation passed");
   const attemptedEvidence = adminAuditLogs.getByRole("region", { name: /REQ-473 attempted workflow trace evidence/i });
   await expect(attemptedEvidence).toBeVisible();
   await expect(attemptedEvidence).toContainText("Attempted");

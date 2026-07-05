@@ -2396,6 +2396,24 @@ export const scheduledPolicyTraceEvidence = [
   }
 ];
 
+export const inProgressWorkflowTraceEvidence = [
+  {
+    capability: "In Progress workflow state",
+    evidence: "Admin workflow review distinguishes in-progress records from not-started, attempted, under-review, completed, waived, loading, blocked, and failed states while work is actively underway.",
+    trace: "REQ-482:in-progress-workflow-state"
+  },
+  {
+    capability: "In Progress status semantics",
+    evidence: "The In Progress state is rendered as active status evidence and remains scoped to the administrator-owned audit workflow where active work is monitored.",
+    trace: "REQ-482:in-progress-status-semantics"
+  },
+  {
+    capability: "In Progress target validation",
+    evidence: "REQ-482 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-482:target-validation"
+  }
+];
+
 export const attemptedWorkflowTraceEvidence = [
   {
     capability: "Attempted workflow state",
