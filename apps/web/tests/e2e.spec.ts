@@ -831,6 +831,12 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(eligibleActions).toContainText("Submission eligibility");
   await expect(eligibleActions).toContainText("REQ-276:eligible-assessment-action");
   await expect(eligibleActions).toContainText("REQ-276:schedule-or-submit-when-eligible");
+  const eligible = center.getByRole("region", { name: /REQ-463 eligible/i });
+  await expect(eligible).toContainText("Eligible assessments have passed target validation");
+  await expect(eligible.getByLabel(/Linux Foundations eligible validation/i)).toContainText("Eligible");
+  await expect(eligible).toContainText("Schedule objective assessment");
+  await expect(eligible).toContainText("REQ-463:eligible");
+  await expect(eligible).toContainText("REQ-463:target-validation");
   const scheduling = center.getByRole("region", { name: /REQ-089 objective assessment scheduling/i });
   await expect(scheduling).toContainText("SecureExam Assessment Vendor");
   await expect(scheduling).toContainText("Night Owl Proctoring");
@@ -937,6 +943,8 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-275:before-assessment-understanding");
   await expect(center).toContainText("REQ-276:eligible-assessment-action");
   await expect(center).toContainText("REQ-276:schedule-or-submit-when-eligible");
+  await expect(center).toContainText("REQ-463:eligible");
+  await expect(center).toContainText("REQ-463:target-validation");
   await expect(center).toContainText("REQ-089:objective-assessment-scheduling");
   await expect(center).toContainText("REQ-089:vendor-proctoring-handoff");
   await expect(center).toContainText("REQ-101:student-confirmation-notification");

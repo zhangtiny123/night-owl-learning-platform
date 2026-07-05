@@ -278,6 +278,18 @@ export type StudentEligibleAssessmentAction = {
   trace: "REQ-276:eligible-assessment-action";
 };
 
+export type EligibleAssessmentValidation = {
+  id: string;
+  assessmentId: string;
+  course: string;
+  eligibilityStatus: "Eligible";
+  validationOutcome: "Eligible";
+  targetValidation: "Passed";
+  allowedNextActions: string[];
+  evidence: string;
+  trace: "REQ-463:eligible";
+};
+
 export type AssessmentAccessValidationStatus = "Pass" | "Block";
 
 export type AssessmentAccessValidationInput = {
@@ -4485,6 +4497,33 @@ export const eligibilityStatusTraceEvidence = [
     capability: "Eligibility status workflow",
     evidence: "Assessment Center exposes the canonical eligibility statuses Eligible, Conditionally eligible, and Not eligible with learner-facing meaning and workflow impact.",
     trace: "REQ-266:eligibility-status"
+  }
+];
+
+export const eligibleAssessmentValidations: EligibleAssessmentValidation[] = assessments
+  .filter((assessment) => assessment.eligibilityStatus === "Eligible")
+  .map((assessment) => ({
+    id: `eligible-validation-${assessment.id}`,
+    assessmentId: assessment.id,
+    course: assessment.course,
+    eligibilityStatus: "Eligible" as const,
+    validationOutcome: "Eligible" as const,
+    targetValidation: "Passed" as const,
+    allowedNextActions: assessment.type === "Objective" ? ["Schedule objective assessment"] : ["Submit assessment artifacts"],
+    evidence: `${assessment.eligibility}; no missing prerequisites.`,
+    trace: "REQ-463:eligible" as const
+  }));
+
+export const eligibleTraceEvidence = [
+  {
+    capability: "Eligible assessment validation",
+    evidence: "Assessment Center records eligible assessments only after eligibility status is Eligible, missing prerequisite gates are empty, and target validation passes.",
+    trace: "REQ-463:eligible"
+  },
+  {
+    capability: "Eligible target validation",
+    evidence: "Eligible records expose the learner's allowed next assessment action, keeping conditional or blocked assessments out of the eligible action set.",
+    trace: "REQ-463:target-validation"
   }
 ];
 

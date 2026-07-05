@@ -104,6 +104,8 @@ import {
   requestAssessmentAppeal,
   sensitiveAssessmentNotificationFields,
   validateAssessmentAccess,
+  eligibleAssessmentValidations,
+  eligibleTraceEvidence,
   blockedCourses,
   blockedCoursesTraceEvidence,
   blockedSelfEnrollmentRequest,
@@ -8529,6 +8531,20 @@ describe("App", () => {
       "REQ-276:schedule-or-submit-when-eligible"
     ]);
     expect(studentEligibleAssessmentActionTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(eligibleAssessmentValidations.map((item) => [item.course, item.validationOutcome, item.targetValidation])).toEqual([
+      ["Linux Foundations", "Eligible", "Passed"],
+      ["Cloud Architecture", "Eligible", "Passed"]
+    ]);
+    expect(eligibleAssessmentValidations.every((item) =>
+      item.eligibilityStatus === "Eligible" &&
+      item.allowedNextActions.length > 0 &&
+      item.trace === "REQ-463:eligible"
+    )).toBe(true);
+    expect(eligibleTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-463:eligible",
+      "REQ-463:target-validation"
+    ]);
+    expect(eligibleTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentAccessValidationDecisions.map((item) => [item.course, item.decision])).toEqual([
       ["Linux Foundations", "Allowed"],
       ["Managing Cloud Security", "Blocked"],
@@ -8648,7 +8664,7 @@ describe("App", () => {
     expect(center.getAllByText(/REQ-281:assessment-support-routing/i).length).toBeGreaterThan(1);
     expect(center.getAllByText(/REQ-281:assessment-support-target-validation/i).length).toBeGreaterThan(1);
     expect(center.getAllByText("Linux Foundations").length).toBeGreaterThan(0);
-    expect(center.getByText(/Pre-assessment completed/)).toBeInTheDocument();
+    expect(center.getAllByText(/Pre-assessment completed/).length).toBeGreaterThan(0);
     const readiness = within(center.getByRole("region", { name: /REQ-258 assessment readiness/i }));
     expect(readiness.getByRole("heading", { name: /^assessment readiness$/i })).toBeInTheDocument();
     expect(readiness.getByText("Linux Foundations")).toBeInTheDocument();
@@ -8685,6 +8701,15 @@ describe("App", () => {
     expect(eligibleActions.getAllByText("Passed").length).toBeGreaterThan(0);
     expect(eligibleActions.getAllByText("REQ-276:eligible-assessment-action").length).toBeGreaterThan(0);
     expect(eligibleActions.getByText("REQ-276:schedule-or-submit-when-eligible")).toBeInTheDocument();
+    const eligible = within(center.getByRole("region", { name: /REQ-463 eligible/i }));
+    expect(eligible.getByRole("heading", { name: /^eligible$/i })).toBeInTheDocument();
+    expect(eligible.getByText(/eligible assessments have passed target validation/i)).toBeInTheDocument();
+    expect(eligible.getByRole("article", { name: /Linux Foundations eligible validation/i })).toHaveTextContent(/Eligible/i);
+    expect(eligible.getByText("Schedule objective assessment")).toBeInTheDocument();
+    expect(eligible.getByRole("article", { name: /Cloud Architecture eligible validation/i })).toHaveTextContent(/Submit assessment artifacts/i);
+    expect(eligible.getAllByText("REQ-463:eligible").length).toBeGreaterThan(0);
+    expect(eligible.getByText("REQ-463:target-validation")).toBeInTheDocument();
+    expect(eligible.queryByRole("article", { name: /Managing Cloud Security eligible validation/i })).not.toBeInTheDocument();
     const linuxSchedulingCard = within(scheduling.getByRole("article", { name: /Linux Foundations/i }));
     fireEvent.click(linuxSchedulingCard.getByRole("button", { name: /schedule through secureexam assessment vendor/i }));
     const scheduledLinuxCard = within(scheduling.getByRole("article", { name: /Linux Foundations/i }));
