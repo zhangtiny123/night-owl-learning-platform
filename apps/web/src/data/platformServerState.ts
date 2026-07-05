@@ -2223,6 +2223,30 @@ export const zodTraceEvidence = zodTraceEvidenceSchema.parse([
   }
 ]);
 
+export const playwrightTraceEvidence = [
+  {
+    layer: "Browser automation dependency",
+    technology: "@playwright/test",
+    evidence: "apps/web/package.json declares @playwright/test and wires test:e2e plus test:a11y scripts to Playwright suites under apps/web/tests.",
+    validation: "Unit tests verify package and script wiring while npm run test:e2e and npm run test:a11y exercise the Playwright runner.",
+    trace: "REQ-402:playwright-dependency"
+  },
+  {
+    layer: "Playwright configuration",
+    technology: "playwright.config.ts",
+    evidence: "apps/web/playwright.config.ts defines the test directory, Chromium project, base URL, local Vite web server, and first-retry trace capture for browser workflow validation.",
+    validation: "Unit tests inspect the config source and e2e validation loads it through the Playwright CLI.",
+    trace: "REQ-402:playwright-config"
+  },
+  {
+    layer: "Target validation",
+    technology: "Playwright validation",
+    evidence: "REQ-402 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-402 is considered complete.",
+    trace: "REQ-402:target-validation"
+  }
+];
+
 export const degreePlanChangeLedgerTraceEvidence = [
   {
     capability: "Degree-plan change ledger",

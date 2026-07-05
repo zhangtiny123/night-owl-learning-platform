@@ -3,6 +3,7 @@ node_modules/
 dist/
 coverage/
 apps/web/test-results/
+apps/web/playwright-report/
 .env
 .env.*
 !.env.example

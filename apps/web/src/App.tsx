@@ -426,6 +426,7 @@ import {
   optimisticallyRequestCourseAcceleration,
   platformServerStateQueryKey,
   platformServerStateTraceEvidence,
+  playwrightTraceEvidence,
   recommendInstructorStudyPlanOrResource,
   requestComplianceDataExport,
   requestDataResync,
@@ -16044,6 +16045,15 @@ function PlatformHealth() {
           >
             {" "}<span className="font-semibold text-foreground">Zod</span>:{" "}
             {zodTraceEvidence.map((item) => (
+              <span key={item.trace}>{item.trace} </span>
+            ))}
+          </span>
+          <span
+            aria-label="REQ-402 Playwright evidence"
+            role="region"
+          >
+            {" "}<span className="font-semibold text-foreground">Playwright</span>:{" "}
+            {playwrightTraceEvidence.map((item) => (
               <span key={item.trace}>{item.trace} </span>
             ))}
           </span>

@@ -331,6 +331,7 @@ import {
   addMentorFollowUpTask,
   addMentorInteractionNote,
   platformServerStateTraceEvidence,
+  playwrightTraceEvidence,
   requestComplianceDataExport,
   requestDataResync,
   requestAssessmentRevision,
@@ -9857,6 +9858,44 @@ describe("App", () => {
     expect(zodEvidence).toHaveTextContent("REQ-401:zod-dependency");
     expect(zodEvidence).toHaveTextContent("REQ-401:runtime-schema-parse");
     expect(zodEvidence).toHaveTextContent("REQ-401:target-validation");
+  });
+
+  it("wires Playwright browser workflow validation for REQ-402", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const rootPackage = JSON.parse(readFileSync(resolve(workspaceRoot, "package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    const webPackage = JSON.parse(readFileSync(resolve(workspaceRoot, "apps/web/package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+      devDependencies: Record<string, string>;
+    };
+    const playwrightConfig = readFileSync(resolve(workspaceRoot, "apps/web/playwright.config.ts"), "utf8");
+
+    expect(rootPackage.scripts["test:e2e"]).toBe("pnpm --filter @night-owl/web test:e2e");
+    expect(rootPackage.scripts["test:a11y"]).toBe("pnpm --filter @night-owl/web test:a11y");
+    expect(webPackage.scripts["test:e2e"]).toBe("playwright test tests/e2e.spec.ts");
+    expect(webPackage.scripts["test:a11y"]).toBe("playwright test tests/a11y.spec.ts");
+    expect(webPackage.devDependencies["@playwright/test"]).toBeDefined();
+    expect(playwrightConfig).toContain('testDir: "./tests"');
+    expect(playwrightConfig).toContain('baseURL: "http://127.0.0.1:53173"');
+    expect(playwrightConfig).toContain('trace: "on-first-retry"');
+    expect(playwrightConfig).toContain('name: "chromium"');
+    expect(playwrightTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-402:playwright-dependency",
+      "REQ-402:playwright-config",
+      "REQ-402:target-validation"
+    ]);
+    expect(playwrightTraceEvidence.find((item) => item.trace === "REQ-402:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const playwrightEvidence = await screen.findByRole("region", {
+      name: /REQ-402 Playwright evidence/i
+    });
+    expect(playwrightEvidence).toHaveTextContent("REQ-402:playwright-dependency");
+    expect(playwrightEvidence).toHaveTextContent("REQ-402:playwright-config");
+    expect(playwrightEvidence).toHaveTextContent("REQ-402:target-validation");
   });
 
   it("traces API-first backend APIs for web, mobile, staff tools, and integrations", async () => {
