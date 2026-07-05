@@ -1723,6 +1723,10 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/REQ-399:tanstack-table-dependency/i)).toBeVisible();
   await expect(page.getByText(/REQ-399:workflow-table-model/i)).toBeVisible();
   await expect(page.getByText(/REQ-399:target-validation/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-400 React Hook Form evidence/i })).toBeVisible();
+  await expect(page.getByText(/REQ-400:react-hook-form-dependency/i)).toBeVisible();
+  await expect(page.getByText(/REQ-400:support-intake-form-state/i)).toBeVisible();
+  await expect(page.getByText(/REQ-400:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-377 Python Django backend evidence/i })).toBeVisible();
   await expect(page.getByText(/The core API service lives under services\/api/i)).toBeVisible();
   await expect(page.getByText(/services\/api\/night_owl_api\/settings.py configures the Django project/i)).toBeVisible();

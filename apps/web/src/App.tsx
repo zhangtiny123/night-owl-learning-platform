@@ -46,6 +46,7 @@ import {
   X
 } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { useForm, type SubmitHandler } from "react-hook-form";
 import {
   contentCompetencyMappingTraceEvidence,
   courseContentProviderTraceEvidence,
@@ -433,6 +434,7 @@ import {
   reviseAndResubmitAssessment as reviseAndResubmitAssessmentOnServer,
   scoreSubmissionRubric,
   sensitiveLogRedactionTraceEvidence,
+  reactHookFormTraceEvidence,
   tanStackQueryTraceEvidence,
   tanStackTableTraceEvidence,
   flagSubmissionIntegrityConcern as flagSubmissionIntegrityConcernOnServer,
@@ -9071,6 +9073,15 @@ function EvaluatorWorkspace({
   );
 }
 
+type NewSupportCaseFormValues = {
+  topic: string;
+  course: string;
+  assessment: string;
+  team: string;
+  urgency: string;
+  summary: string;
+};
+
 function SupportWorkspace({ currentPath }: { currentPath: string }) {
   const [courseFilter, setCourseFilter] = useState("All courses");
   const [competencyFilter, setCompetencyFilter] = useState("All competencies");
@@ -9079,6 +9090,23 @@ function SupportWorkspace({ currentPath }: { currentPath: string }) {
   const [assessmentTypeFilter, setAssessmentTypeFilter] = useState("All assessment types");
   const [teamFilter, setTeamFilter] = useState("All teams");
   const [newCaseStatus, setNewCaseStatus] = useState("Ready for target validation");
+  const {
+    formState: { errors },
+    handleSubmit,
+    register
+  } = useForm<NewSupportCaseFormValues>({
+    defaultValues: {
+      topic: "Assessment access",
+      course: "D338 Cloud Platform Solutions",
+      assessment: "Performance assessment PA-D338",
+      team: studentSupportTeams[0]?.name ?? "",
+      urgency: "Assessment blocker",
+      summary: "I need help restoring assessment access before my scheduled attempt."
+    }
+  });
+  const submitNewSupportCase: SubmitHandler<NewSupportCaseFormValues> = () => {
+    setNewCaseStatus("Target validation passed - new support case ready to route");
+  };
   const filteredResults = supportKnowledgeResults.filter((result) => {
     const courseMatches = courseFilter === "All courses" || result.course === courseFilter;
     const competencyMatches = competencyFilter === "All competencies" || result.competency === competencyFilter;
@@ -9136,10 +9164,7 @@ function SupportWorkspace({ currentPath }: { currentPath: string }) {
           <form
             aria-describedby="new-case-validation-status"
             className="rounded-md border border-border p-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setNewCaseStatus("Target validation passed - new support case ready to route");
-            }}
+            onSubmit={handleSubmit(submitNewSupportCase)}
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-semibold" htmlFor="new-case-topic">
@@ -9147,7 +9172,7 @@ function SupportWorkspace({ currentPath }: { currentPath: string }) {
                 <select
                   className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   id="new-case-topic"
-                  required
+                  {...register("topic", { required: "Case topic is required." })}
                 >
                   <option>Assessment access</option>
                   <option>Technical issue</option>
@@ -9160,7 +9185,7 @@ function SupportWorkspace({ currentPath }: { currentPath: string }) {
                 <select
                   className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   id="new-case-course"
-                  required
+                  {...register("course", { required: "Affected course is required." })}
                 >
                   <option>D338 Cloud Platform Solutions</option>
                   <option>D281 Linux Foundations</option>
@@ -9172,6 +9197,7 @@ function SupportWorkspace({ currentPath }: { currentPath: string }) {
                 <select
                   className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   id="new-case-assessment"
+                  {...register("assessment")}
                 >
                   <option>Performance assessment PA-D338</option>
                   <option>Objective assessment OA-D281</option>
@@ -9183,7 +9209,7 @@ function SupportWorkspace({ currentPath }: { currentPath: string }) {
                 <select
                   className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   id="new-case-team"
-                  required
+                  {...register("team", { required: "Case support team is required." })}
                 >
                   {studentSupportTeams.map((team) => (
                     <option key={team.name}>{team.name}</option>
@@ -9195,7 +9221,7 @@ function SupportWorkspace({ currentPath }: { currentPath: string }) {
                 <select
                   className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   id="new-case-urgency"
-                  required
+                  {...register("urgency", { required: "Case urgency is required." })}
                 >
                   <option>Assessment blocker</option>
                   <option>Active course blocker</option>
@@ -9206,12 +9232,18 @@ function SupportWorkspace({ currentPath }: { currentPath: string }) {
             <label className="mt-4 block text-sm font-semibold" htmlFor="new-case-summary">
               Issue summary
               <textarea
+                aria-describedby={errors.summary ? "new-case-summary-error" : undefined}
                 className="mt-1 min-h-24 w-full rounded-md border border-input bg-card px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 defaultValue="I need help restoring assessment access before my scheduled attempt."
                 id="new-case-summary"
-                required
+                {...register("summary", { required: "Issue summary is required." })}
               />
             </label>
+            {errors.summary ? (
+              <p className="mt-2 text-sm font-semibold text-destructive" id="new-case-summary-error" role="alert">
+                {errors.summary.message}
+              </p>
+            ) : null}
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <span id="new-case-validation-status">
                 <Badge tone="success">{newCaseStatus}</Badge>
@@ -15996,6 +16028,15 @@ function PlatformHealth() {
         >
           <span className="font-semibold text-foreground">TanStack Table</span>:{" "}
           {tanStackTableTraceEvidence.map((item) => item.trace).join(" ")}
+          <span
+            aria-label="REQ-400 React Hook Form evidence"
+            role="region"
+          >
+            {" "}<span className="font-semibold text-foreground">React Hook Form</span>:{" "}
+            {reactHookFormTraceEvidence.map((item) => (
+              <span key={item.trace}>{item.trace} </span>
+            ))}
+          </span>
         </span>
       </section>
       <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-046 dashboard core student state performance evidence">

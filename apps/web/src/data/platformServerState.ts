@@ -2162,6 +2162,30 @@ export const tanStackTableTraceEvidence = [
   }
 ];
 
+export const reactHookFormTraceEvidence = [
+  {
+    layer: "Form dependency",
+    technology: "react-hook-form",
+    evidence: "apps/web/package.json declares react-hook-form and App imports useForm for production form state and validation.",
+    validation: "Unit tests verify the package declaration, source import, and browser-visible evidence before target validation can pass.",
+    trace: "REQ-400:react-hook-form-dependency"
+  },
+  {
+    layer: "Support intake workflow",
+    technology: "useForm",
+    evidence: "The support new-case intake workflow registers required topic, course, assessment context, support team, urgency, and issue summary fields through React Hook Form.",
+    validation: "Support workflow tests verify the intake form submits through React Hook Form and preserves REQ-286 target-validation behavior.",
+    trace: "REQ-400:support-intake-form-state"
+  },
+  {
+    layer: "Target validation",
+    technology: "React Hook Form validation",
+    evidence: "REQ-400 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-400 is considered complete.",
+    trace: "REQ-400:target-validation"
+  }
+];
+
 export const degreePlanChangeLedgerTraceEvidence = [
   {
     capability: "Degree-plan change ledger",

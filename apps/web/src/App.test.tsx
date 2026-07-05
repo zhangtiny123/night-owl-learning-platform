@@ -341,6 +341,7 @@ import {
   sensitiveLogRedactionTraceEvidence,
   flagSubmissionIntegrityConcern,
   submitAssessmentArtifacts,
+  reactHookFormTraceEvidence,
   tanStackQueryTraceEvidence,
   tanStackTableTraceEvidence,
   updateEvaluatorFeedback,
@@ -4978,7 +4979,7 @@ describe("App", () => {
     expect(newCaseForm.getAllByText("REQ-286:new-case-target-validation")).toHaveLength(2);
     expect(newCaseForm.getByText("REQ-288:support-request-context")).toBeInTheDocument();
     fireEvent.click(newCaseForm.getByRole("button", { name: /create support case/i }));
-    expect(newCaseForm.getByText(/new support case ready to route/i)).toBeInTheDocument();
+    expect(await newCaseForm.findByText(/new support case ready to route/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: /^Knowledge$/i }));
     expect(await screen.findByRole("heading", { name: /support knowledge search/i })).toBeInTheDocument();
     expect(studentSupportPathOptions.map((option) => option.correctPath)).toEqual([
@@ -9800,6 +9801,34 @@ describe("App", () => {
     expect(tanStackEvidence).toHaveTextContent("REQ-399:tanstack-table-dependency");
     expect(tanStackEvidence).toHaveTextContent("REQ-399:workflow-table-model");
     expect(tanStackEvidence).toHaveTextContent("REQ-399:target-validation");
+  });
+
+  it("traces React Hook Form dependency, support workflow usage, and target validation evidence for REQ-400", async () => {
+    const webPackage = JSON.parse(readFileSync(resolve(__dirname, "../package.json"), "utf8")) as {
+      dependencies: Record<string, string>;
+    };
+    const appSource = readFileSync(resolve(__dirname, "App.tsx"), "utf8");
+
+    expect(webPackage.dependencies["react-hook-form"]).toBe("^7.52.1");
+    expect(appSource).toContain('from "react-hook-form"');
+    expect(appSource).toContain("useForm<NewSupportCaseFormValues>");
+    expect(appSource).toContain("handleSubmit(submitNewSupportCase)");
+    expect(reactHookFormTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-400:react-hook-form-dependency",
+      "REQ-400:support-intake-form-state",
+      "REQ-400:target-validation"
+    ]);
+    expect(reactHookFormTraceEvidence.find((item) => item.trace === "REQ-400:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const reactHookFormEvidence = await screen.findByRole("region", {
+      name: /REQ-400 React Hook Form evidence/i
+    });
+    expect(reactHookFormEvidence).toHaveTextContent("REQ-400:react-hook-form-dependency");
+    expect(reactHookFormEvidence).toHaveTextContent("REQ-400:support-intake-form-state");
+    expect(reactHookFormEvidence).toHaveTextContent("REQ-400:target-validation");
   });
 
   it("traces API-first backend APIs for web, mobile, staff tools, and integrations", async () => {
