@@ -178,6 +178,9 @@ import {
   encryptedDataAtRestTraceEvidence,
   encryptedObjectStorageTraceEvidence,
   encryptedTransportTraceEvidence,
+  evaluateFeatureFlag,
+  featureFlagRolloutTraceEvidence,
+  featureFlags,
   signedArtifactUrlTraceEvidence,
   instructorAssignedStudents,
   instructorAssignedStudentsTraceEvidence,
@@ -4679,8 +4682,11 @@ describe("App", () => {
     expect(screen.getByRole("button", { name: /assign role/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: /feature flags/i }));
     expect(await screen.findByRole("heading", { level: 2, name: /feature flags/i })).toBeInTheDocument();
-    expect(screen.getByText(/adaptive-degree-plan/i)).toBeInTheDocument();
-    expect(screen.getByText(/term-start-readiness/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/adaptive-degree-plan/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/term-start-readiness/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/cloud-current-term-2026/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-390:feature-flag-rollout/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-390:cohort-rollout-evaluation/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/academic operations administrator/i).length).toBeGreaterThan(0);
 
     switchAuthenticatedRole("mentor");
@@ -5521,6 +5527,11 @@ describe("App", () => {
     const featureFlagsRoute = renderAppAtPath("/admin/feature-flags");
     expect(await screen.findByRole("heading", { level: 1, name: /feature flags/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: /^feature flags$/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-390 feature flags and cohort rollout/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-390 cohort rollout evaluation evidence/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-390 feature flag trace evidence/i })).toBeInTheDocument();
+    expect(screen.getByText(/40% by sticky user/i)).toBeInTheDocument();
+    expect(screen.getByText("REQ-390:target-validation", { exact: true })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /^role assignments$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /REQ-159 curriculum and content admin/i })).not.toBeInTheDocument();
     featureFlagsRoute.unmount();
@@ -5531,6 +5542,39 @@ describe("App", () => {
     expect(screen.getByRole("region", { name: /REQ-206 admin integration health/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /canonical event stream/i })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /^role assignments$/i })).not.toBeInTheDocument();
+  });
+
+  it("evaluates feature flags by cohort, role, environment, and rollout percentage", () => {
+    const adaptiveDegreePlan = featureFlags.find((flag) => flag.key === "adaptive-degree-plan");
+    expect(adaptiveDegreePlan).toBeDefined();
+
+    const enabledEvaluation = evaluateFeatureFlag(adaptiveDegreePlan!, {
+      userId: "student:avery",
+      cohort: "cloud-current-term-2026",
+      program: "B.S. Cloud Computing",
+      role: "student",
+      environment: "Production"
+    });
+    expect(enabledEvaluation).toMatchObject({
+      enabled: true,
+      cohortMatched: true,
+      trace: "REQ-390:cohort-rollout-evaluation"
+    });
+
+    const excludedEvaluation = evaluateFeatureFlag(adaptiveDegreePlan!, {
+      userId: "student:avery",
+      cohort: "general-technology",
+      program: "B.S. Cloud Computing",
+      role: "student",
+      environment: "Production"
+    });
+    expect(excludedEvaluation.enabled).toBe(false);
+    expect(excludedEvaluation.cohortMatched).toBe(false);
+    expect(featureFlagRolloutTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-390:feature-flag-rollout",
+      "REQ-390:cohort-rollout-evaluation",
+      "REQ-390:target-validation"
+    ]);
   });
 
   it("separates admin audit logs from audit compliance content", async () => {

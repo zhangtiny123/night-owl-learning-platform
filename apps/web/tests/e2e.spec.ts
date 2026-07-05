@@ -1839,4 +1839,9 @@ test("navigation uses paths and exposes admin role management", async ({ page })
   await expect(page.getByRole("heading", { level: 2, name: /feature flags/i })).toHaveCount(0);
   await page.getByRole("link", { name: /feature flags/i }).click();
   await expect(page.getByRole("heading", { level: 2, name: /feature flags/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-390 feature flags and cohort rollout/i })).toBeVisible();
+  await expect(page.getByText(/cloud-current-term-2026/i)).toBeVisible();
+  await expect(page.getByText(/40% by sticky user/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-390 cohort rollout evaluation evidence/i })).toBeVisible();
+  await expect(page.getByText(/REQ-390:target-validation/i)).toBeVisible();
 });

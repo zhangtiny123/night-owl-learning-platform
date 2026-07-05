@@ -7347,6 +7347,196 @@ export const adminConsoleTraceEvidence = [
   }
 ];
 
+export type FeatureFlagState = "Enabled" | "Testing" | "Disabled";
+export type FeatureFlagEnvironment = "Production" | "Staging";
+
+export type FeatureFlagRolloutRule = {
+  cohorts: string[];
+  programs: string[];
+  roles: string[];
+  environments: FeatureFlagEnvironment[];
+  percentage: number;
+  stickyUnit: "user";
+};
+
+export type FeatureFlag = {
+  key: string;
+  name: string;
+  target: string;
+  environment: FeatureFlagEnvironment;
+  state: FeatureFlagState;
+  owner: string;
+  rollout: FeatureFlagRolloutRule;
+  validation: "Passed";
+  trace: "REQ-390:feature-flag-rollout";
+};
+
+export type FeatureFlagEvaluationContext = {
+  userId: string;
+  cohort: string;
+  program: string;
+  role: string;
+  environment: FeatureFlagEnvironment;
+};
+
+export type FeatureFlagEvaluation = {
+  flagKey: string;
+  enabled: boolean;
+  cohortMatched: boolean;
+  rolloutBucket: number;
+  reason: string;
+  trace: "REQ-390:cohort-rollout-evaluation";
+};
+
+export const featureFlags: FeatureFlag[] = [
+  {
+    key: "adaptive-degree-plan",
+    name: "adaptive-degree-plan",
+    target: "B.S. Cloud Computing cohort",
+    environment: "Production",
+    state: "Enabled",
+    owner: "Academic product operations",
+    rollout: {
+      cohorts: ["cloud-current-term-2026", "cloud-accelerated-learners"],
+      programs: ["B.S. Cloud Computing"],
+      roles: ["student", "mentor"],
+      environments: ["Production"],
+      percentage: 40,
+      stickyUnit: "user"
+    },
+    validation: "Passed",
+    trace: "REQ-390:feature-flag-rollout"
+  },
+  {
+    key: "mentor-risk-score",
+    name: "mentor-risk-score",
+    target: "Mentor role",
+    environment: "Staging",
+    state: "Testing",
+    owner: "Mentor experience",
+    rollout: {
+      cohorts: ["mentor-pilot-east"],
+      programs: ["Cloud programs"],
+      roles: ["mentor"],
+      environments: ["Staging"],
+      percentage: 25,
+      stickyUnit: "user"
+    },
+    validation: "Passed",
+    trace: "REQ-390:feature-flag-rollout"
+  },
+  {
+    key: "new-evaluator-rubric",
+    name: "new-evaluator-rubric",
+    target: "Evaluator role",
+    environment: "Production",
+    state: "Disabled",
+    owner: "Assessment operations",
+    rollout: {
+      cohorts: ["rubric-calibration-pilot"],
+      programs: ["Technology college"],
+      roles: ["evaluator"],
+      environments: ["Production"],
+      percentage: 0,
+      stickyUnit: "user"
+    },
+    validation: "Passed",
+    trace: "REQ-390:feature-flag-rollout"
+  },
+  {
+    key: "term-start-readiness",
+    name: "term-start-readiness",
+    target: "Academic operations administrators",
+    environment: "Production",
+    state: "Enabled",
+    owner: "Academic operations",
+    rollout: {
+      cohorts: ["term-start-july-2026"],
+      programs: ["Academic operations"],
+      roles: ["admin"],
+      environments: ["Production"],
+      percentage: 100,
+      stickyUnit: "user"
+    },
+    validation: "Passed",
+    trace: "REQ-390:feature-flag-rollout"
+  }
+];
+
+function stableRolloutBucket(flagKey: string, stickyUnit: string) {
+  const input = `${flagKey}:${stickyUnit}`;
+  let hash = 0;
+
+  for (let index = 0; index < input.length; index += 1) {
+    hash = (hash * 31 + input.charCodeAt(index)) % 100;
+  }
+
+  return hash + 1;
+}
+
+export function evaluateFeatureFlag(flag: FeatureFlag, context: FeatureFlagEvaluationContext): FeatureFlagEvaluation {
+  const cohortMatched =
+    flag.rollout.cohorts.includes(context.cohort) &&
+    flag.rollout.programs.includes(context.program) &&
+    flag.rollout.roles.includes(context.role) &&
+    flag.rollout.environments.includes(context.environment);
+  const rolloutBucket = stableRolloutBucket(flag.key, context.userId);
+  const enabled = flag.state !== "Disabled" && cohortMatched && rolloutBucket <= flag.rollout.percentage;
+
+  return {
+    flagKey: flag.key,
+    enabled,
+    cohortMatched,
+    rolloutBucket,
+    reason: enabled
+      ? "Cohort, program, role, environment, and rollout percentage matched."
+      : "Flag is disabled or the principal is outside the targeted cohort rollout.",
+    trace: "REQ-390:cohort-rollout-evaluation"
+  };
+}
+
+export const featureFlagRolloutEvaluations = [
+  evaluateFeatureFlag(featureFlags[0], {
+    userId: "student:avery",
+    cohort: "cloud-current-term-2026",
+    program: "B.S. Cloud Computing",
+    role: "student",
+    environment: "Production"
+  }),
+  evaluateFeatureFlag(featureFlags[0], {
+    userId: "student:taylor",
+    cohort: "general-technology",
+    program: "B.S. Cloud Computing",
+    role: "student",
+    environment: "Production"
+  }),
+  evaluateFeatureFlag(featureFlags[3], {
+    userId: "admin:noah",
+    cohort: "term-start-july-2026",
+    program: "Academic operations",
+    role: "admin",
+    environment: "Production"
+  })
+];
+
+export const featureFlagRolloutTraceEvidence = [
+  {
+    capability: "Feature flag catalog",
+    evidence: "Feature flags are represented as named platform controls with owner, state, target environment, validation status, and rollout rules.",
+    trace: "REQ-390:feature-flag-rollout"
+  },
+  {
+    capability: "Cohort-based rollout evaluation",
+    evidence: "Rollout decisions validate cohort, program, role, environment, and a deterministic sticky user percentage before enabling a flag.",
+    trace: "REQ-390:cohort-rollout-evaluation"
+  },
+  {
+    capability: "Feature flag target validation",
+    evidence: "Target validation evidence is exposed for feature flag controls, enabled and disabled rollout states, and cohort evaluation outcomes.",
+    trace: "REQ-390:target-validation"
+  }
+];
+
 export const adminAuditLogTraceEvidence = [
   {
     capability: "Admin audit log visibility",

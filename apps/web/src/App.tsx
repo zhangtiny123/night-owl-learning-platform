@@ -245,6 +245,9 @@ import {
   encryptedDataAtRestTraceEvidence,
   encryptedObjectStorageTraceEvidence,
   encryptedTransportTraceEvidence,
+  featureFlagRolloutEvaluations,
+  featureFlagRolloutTraceEvidence,
+  featureFlags,
   signedArtifactUrlTraceEvidence,
   eligibilityStatusTraceEvidence,
   facultyEvidenceDetails,
@@ -579,13 +582,6 @@ const roleSummaries: Record<Role, string> = {
   support: "Learner support operations",
   admin: "Access and platform controls"
 };
-
-const featureFlags = [
-  { name: "adaptive-degree-plan", target: "B.S. Cloud Computing cohort", environment: "Production", state: "Enabled" },
-  { name: "mentor-risk-score", target: "Mentor role", environment: "Staging", state: "Testing" },
-  { name: "new-evaluator-rubric", target: "Evaluator role", environment: "Production", state: "Disabled" },
-  { name: "term-start-readiness", target: "Academic operations administrators", environment: "Production", state: "Enabled" }
-];
 
 const roleAssignments = [
   { user: "Avery Johnson", roles: "Student", program: "B.S. Cloud Computing", status: "Active" },
@@ -11848,17 +11844,7 @@ function AdminWorkspace({
           </div>
           <Button variant="secondary"><Flag size={16} aria-hidden="true" />Create flag</Button>
         </div>
-        <div className="mt-4 grid gap-3">
-          {featureFlags.map((flag) => (
-            <div className="grid gap-3 rounded-md border border-border p-4 md:grid-cols-[1fr_auto]" key={flag.name}>
-              <div>
-                <p className="font-semibold">{flag.name}</p>
-                <p className="text-sm text-muted-foreground">{flag.target} - {flag.environment}</p>
-              </div>
-              <Badge tone={statusTone(flag.state)}>{flag.state}</Badge>
-            </div>
-          ))}
-        </div>
+        <FeatureFlagRolloutList />
       </Panel>
       <Panel>
         <h2 className="text-xl font-bold">Normalized analytics models</h2>
@@ -11982,7 +11968,7 @@ function AdminRoleAssignmentsPanel() {
 
 function AdminFeatureFlagsPanel() {
   return (
-    <Panel>
+    <Panel aria-label="REQ-390 feature flags and cohort rollout">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
           <h2 className="text-xl font-bold">Feature flags</h2>
@@ -11990,18 +11976,79 @@ function AdminFeatureFlagsPanel() {
         </div>
         <Button variant="secondary"><Flag size={16} aria-hidden="true" />Create flag</Button>
       </div>
+      <FeatureFlagRolloutList />
+    </Panel>
+  );
+}
+
+function FeatureFlagRolloutList() {
+  return (
+    <>
       <div className="mt-4 grid gap-3">
         {featureFlags.map((flag) => (
-          <div className="grid gap-3 rounded-md border border-border p-4 md:grid-cols-[1fr_auto]" key={flag.name}>
+          <article className="grid gap-4 rounded-md border border-border p-4 lg:grid-cols-[1fr_auto]" key={flag.key}>
             <div>
-              <p className="font-semibold">{flag.name}</p>
-              <p className="text-sm text-muted-foreground">{flag.target} - {flag.environment}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-semibold">{flag.name}</p>
+                <Badge tone={statusTone(flag.state)}>{flag.state}</Badge>
+                <Badge tone="success">Target validation {flag.validation.toLowerCase()}</Badge>
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">{flag.target} - {flag.environment}</p>
+              <dl className="mt-3 grid gap-2 text-sm md:grid-cols-2">
+                <div>
+                  <dt className="font-semibold">Cohorts</dt>
+                  <dd className="text-muted-foreground">{flag.rollout.cohorts.join(", ")}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Audience</dt>
+                  <dd className="text-muted-foreground">{flag.rollout.programs.join(", ")} - {flag.rollout.roles.join(", ")}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Rollout</dt>
+                  <dd className="text-muted-foreground">{flag.rollout.percentage}% by sticky {flag.rollout.stickyUnit}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Owner</dt>
+                  <dd className="text-muted-foreground">{flag.owner}</dd>
+                </div>
+              </dl>
             </div>
-            <Badge tone={statusTone(flag.state)}>{flag.state}</Badge>
-          </div>
+            <Badge tone="info">{flag.trace}</Badge>
+          </article>
         ))}
       </div>
-    </Panel>
+      <section className="mt-4 rounded-md border border-border p-4" aria-label="REQ-390 cohort rollout evaluation evidence">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h3 className="text-lg font-bold">Cohort rollout evaluation</h3>
+            <p className="text-sm text-muted-foreground">Deterministic decisions combine cohort eligibility with sticky percentage buckets.</p>
+          </div>
+          <Badge tone="success">Target validation passed</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          {featureFlagRolloutEvaluations.map((evaluation) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={`${evaluation.flagKey}-${evaluation.rolloutBucket}-${evaluation.enabled}`}>
+              <div className="flex items-start justify-between gap-2">
+                <p className="font-semibold">{evaluation.flagKey}</p>
+                <Badge tone={evaluation.enabled ? "success" : "neutral"}>{evaluation.enabled ? "Enabled" : "Not enabled"}</Badge>
+              </div>
+              <p className="mt-2 text-muted-foreground">Bucket {evaluation.rolloutBucket}; cohort match {evaluation.cohortMatched ? "yes" : "no"}.</p>
+              <p className="mt-2 text-muted-foreground">{evaluation.reason}</p>
+              <Badge className="mt-3" tone="info">{evaluation.trace}</Badge>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-390 feature flag trace evidence">
+        {featureFlagRolloutTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </section>
+    </>
   );
 }
 
