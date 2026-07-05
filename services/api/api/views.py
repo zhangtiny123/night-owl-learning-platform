@@ -161,6 +161,16 @@ REQ_294_TRACE_EVIDENCE = {
     "trace": "REQ-294:degree-plan-api",
 }
 
+REQ_492_TRACE_EVIDENCE = {
+    "capability": "Degree plan read model",
+    "evidence": (
+        "Degree plan service projects active DegreePlan and DegreePlanItem records "
+        "into the current-student read model with course, status, term, blocker, "
+        "program-rule, prerequisite, and policy-decision fields."
+    ),
+    "trace": "REQ-492:degree-plan-read-model",
+}
+
 REQ_295_TRACE_EVIDENCE = {
     "capability": "Prerequisite and program-rule enforcement",
     "evidence": (
@@ -1160,9 +1170,22 @@ def progress_summary():
 
 def _student_profile_service(actor_id):
     context = STUDENT_CONTEXTS.get(actor_id)
-    if context is None:
+    if context is not None:
+        return deepcopy(context["student"])
+
+    try:
+        student = StudentProfile.objects.select_related("user", "program").get(
+            external_ref=actor_id,
+        )
+    except StudentProfile.DoesNotExist:
         return None
-    return deepcopy(context["student"])
+
+    display_name = student.user.get_full_name() or student.user.get_username()
+    return {
+        "display_name": display_name,
+        "program": student.program.title if student.program else student.program_name,
+        "term": None,
+    }
 
 
 def _completed_requirement_ids(requirements):
@@ -1625,7 +1648,12 @@ ELIGIBILITY_POLICY_ENGINE = EligibilityPolicyEngine()
 
 
 def _degree_plan_requirements_with_rules():
-    requirements = deepcopy(DEGREE_PLAN_REQUIREMENTS)
+    requirements = _apply_degree_plan_rules(deepcopy(DEGREE_PLAN_REQUIREMENTS))
+
+    return requirements
+
+
+def _apply_degree_plan_rules(requirements):
     completed_ids = _completed_requirement_ids(requirements)
 
     for requirement in requirements:
@@ -1656,21 +1684,132 @@ def _degree_plan_requirements_with_rules():
     return requirements
 
 
+def _degree_plan_rule_id_for_course(course_code):
+    for requirement_id, rule in DEGREE_PLAN_RULES.items():
+        if rule["course_code"] == course_code:
+            return requirement_id
+    return course_code.lower().replace("_", "-")
+
+
+def _degree_plan_requirement_from_item(item):
+    return {
+        "id": _degree_plan_rule_id_for_course(item.course.code),
+        "degree_plan_item_id": item.pk,
+        "course_id": item.course_id,
+        "course_code": item.course.code,
+        "title": item.course.title,
+        "description": item.course.description,
+        "status": item.status,
+        "status_label": item.get_status_display(),
+        "term_label": item.term_label,
+        "blocker_reason": item.blocker_reason,
+        "credits": 0,
+        "credit_source": "not_recorded",
+        "trace": "REQ-492:degree-plan-read-model",
+    }
+
+
+def _degree_plan_policy_enforcement():
+    return {
+        "rules": [
+            "prerequisite_completion",
+            "active_program_requirement",
+            "term_sequence",
+        ],
+        "policy_engine": ELIGIBILITY_POLICY_ENGINE.policy_metadata(),
+        "trace": "REQ-295:prerequisite-program-rule-enforcement",
+    }
+
+
+def _degree_plan_read_model_from_record(degree_plan):
+    items = (
+        degree_plan.items.select_related("course")
+        .order_by("term_label", "course__code", "id")
+    )
+    requirements = _apply_degree_plan_rules(
+        [_degree_plan_requirement_from_item(item) for item in items],
+    )
+
+    return {
+        "id": degree_plan.pk,
+        "student_id": degree_plan.student.external_ref,
+        "student_profile_id": degree_plan.student_id,
+        "program": (
+            degree_plan.program.title
+            if degree_plan.program
+            else degree_plan.program_name
+        ),
+        "program_id": degree_plan.program_id,
+        "program_code": degree_plan.program.code if degree_plan.program else None,
+        "active": degree_plan.active,
+        "requirements": requirements,
+        "requirement_count": len(requirements),
+        "policy_enforcement": _degree_plan_policy_enforcement(),
+        "read_model": {
+            "source_model": "DegreePlan",
+            "item_source_model": "DegreePlanItem",
+            "projection": "current_student_active_degree_plan",
+            "trace": "REQ-492:degree-plan-read-model",
+        },
+        "source_service": "degree_plan_service",
+    }
+
+
+def _degree_plan_read_model_without_active_plan(student):
+    return {
+        "id": None,
+        "student_id": student.external_ref,
+        "student_profile_id": student.pk,
+        "program": student.program.title if student.program else student.program_name,
+        "program_id": student.program_id,
+        "program_code": student.program.code if student.program else None,
+        "active": False,
+        "requirements": [],
+        "requirement_count": 0,
+        "policy_enforcement": _degree_plan_policy_enforcement(),
+        "read_model": {
+            "source_model": "DegreePlan",
+            "item_source_model": "DegreePlanItem",
+            "projection": "current_student_no_active_degree_plan",
+            "trace": "REQ-492:degree-plan-read-model",
+        },
+        "source_service": "degree_plan_service",
+    }
+
+
 def _degree_plan_service(actor_id):
+    student = None
+    try:
+        student = StudentProfile.objects.select_related("program").get(
+            external_ref=actor_id,
+        )
+        degree_plan = (
+            DegreePlan.objects.select_related("student", "program")
+            .filter(student=student, active=True)
+            .order_by("-updated_at", "-id")
+            .first()
+        )
+    except StudentProfile.DoesNotExist:
+        degree_plan = None
+
+    if degree_plan is not None:
+        return _degree_plan_read_model_from_record(degree_plan)
+    if student is not None:
+        return _degree_plan_read_model_without_active_plan(student)
+
     student_context = STUDENT_CONTEXTS[actor_id]
     return {
         "student_id": actor_id,
         "program": student_context["student"]["program"],
         "requirements": _degree_plan_requirements_with_rules(),
-        "policy_enforcement": {
-            "rules": [
-                "prerequisite_completion",
-                "active_program_requirement",
-                "term_sequence",
-            ],
-            "policy_engine": ELIGIBILITY_POLICY_ENGINE.policy_metadata(),
-            "trace": "REQ-295:prerequisite-program-rule-enforcement",
+        "requirement_count": len(DEGREE_PLAN_REQUIREMENTS),
+        "read_model": {
+            "source_model": "demo_degree_plan_constants",
+            "item_source_model": "demo_degree_plan_constants",
+            "projection": "current_student_demo_degree_plan",
+            "trace": "REQ-492:degree-plan-read-model",
         },
+        "policy_enforcement": _degree_plan_policy_enforcement(),
         "source_service": "degree_plan_service",
     }
 
@@ -2289,6 +2428,7 @@ class DegreePlanView(views.APIView):
                 "trace_evidence": [
                     REQ_291_TRACE_EVIDENCE,
                     REQ_294_TRACE_EVIDENCE,
+                    REQ_492_TRACE_EVIDENCE,
                     REQ_295_TRACE_EVIDENCE,
                     REQ_303_TRACE_EVIDENCE,
                     REQ_322_TRACE_EVIDENCE,
@@ -3191,14 +3331,21 @@ def _abac_staff_assignment_decision(request, role, actor_scope):
     )
 
 
+def _known_student_context(actor_id):
+    return actor_id in STUDENT_CONTEXTS or StudentProfile.objects.filter(
+        external_ref=actor_id,
+    ).exists()
+
+
 def _abac_student_ownership_decision(actor_id, action):
+    known_student_context = _known_student_context(actor_id)
     return _abac_decision(
         "student_ownership_scope",
-        actor_id in STUDENT_CONTEXTS,
-        "student_owns_requested_context" if actor_id in STUDENT_CONTEXTS else "student_context_mismatch",
+        known_student_context,
+        "student_owns_requested_context" if known_student_context else "student_context_mismatch",
         actor_id=actor_id,
         action=action,
-        known_student_context=actor_id in STUDENT_CONTEXTS,
+        known_student_context=known_student_context,
     )
 
 

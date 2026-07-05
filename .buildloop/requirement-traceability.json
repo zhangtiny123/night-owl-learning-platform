@@ -1113,6 +1113,24 @@
       ]
     },
     {
+      "id": "REQ-492",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Degree plan read model.",
+      "coverage": [
+        "services/api/api/views.py#REQ_492_TRACE_EVIDENCE",
+        "services/api/api/views.py#_degree_plan_policy_enforcement",
+        "services/api/api/views.py#_degree_plan_read_model_from_record",
+        "services/api/api/views.py#_degree_plan_read_model_without_active_plan",
+        "services/api/api/views.py#_degree_plan_service",
+        "services/api/api/views.py#DegreePlanView",
+        "services/api/api/tests.py#StudentContextTests.test_degree_plan_endpoint_projects_database_degree_plan_read_model",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1me~1degree-plan",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-492"
+      ]
+    },
+    {
       "id": "REQ-300",
       "category": "data_model",
       "priority": "P1",

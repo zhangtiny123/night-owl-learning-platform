@@ -740,6 +740,95 @@ class StudentContextTests(TestCase):
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
 
+    def test_degree_plan_endpoint_projects_database_degree_plan_read_model(self):
+        user = get_user_model().objects.create_user(
+            username="db-plan-student",
+            first_name="Jordan",
+            last_name="Nguyen",
+        )
+        program = Program.objects.create(
+            code="BSCC-492",
+            title="B.S. Cloud Computing",
+            credential="Bachelor of Science",
+        )
+        student = StudentProfile.objects.create(
+            user=user,
+            program=program,
+            program_name=program.title,
+            external_ref="student:DbPlan",
+        )
+        completed_course = Course.objects.create(
+            program=program,
+            code="D315",
+            title="Network and Security Foundations",
+        )
+        active_course = Course.objects.create(
+            program=program,
+            code="D281",
+            title="Linux Foundations",
+            description="Linux operations fundamentals.",
+        )
+        degree_plan = DegreePlan.objects.create(
+            student=student,
+            program=program,
+            program_name=program.title,
+        )
+        DegreePlanItem.objects.create(
+            degree_plan=degree_plan,
+            course=active_course,
+            status=CourseState.ACTIVE,
+            term_label="Current term",
+        )
+        DegreePlanItem.objects.create(
+            degree_plan=degree_plan,
+            course=completed_course,
+            status=CourseState.COMPLETED,
+            term_label="Completed",
+        )
+
+        response = self.client.get(
+            reverse("degree-plan"),
+            headers={"X-Night-Owl-Actor-Id": student.external_ref},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        degree_plan_payload = response.json()["degree_plan"]
+        self.assertEqual(degree_plan_payload["id"], degree_plan.pk)
+        self.assertEqual(degree_plan_payload["student_id"], "student:DbPlan")
+        self.assertEqual(degree_plan_payload["program_code"], "BSCC-492")
+        self.assertEqual(degree_plan_payload["requirement_count"], 2)
+        self.assertEqual(
+            degree_plan_payload["read_model"],
+            {
+                "source_model": "DegreePlan",
+                "item_source_model": "DegreePlanItem",
+                "projection": "current_student_active_degree_plan",
+                "trace": "REQ-492:degree-plan-read-model",
+            },
+        )
+
+        requirements = {
+            requirement["course_code"]: requirement
+            for requirement in degree_plan_payload["requirements"]
+        }
+        self.assertEqual(requirements["D281"]["id"], "linux-foundations")
+        self.assertEqual(requirements["D281"]["status"], CourseState.ACTIVE)
+        self.assertEqual(requirements["D281"]["status_label"], "Active")
+        self.assertEqual(requirements["D281"]["term_label"], "Current term")
+        self.assertEqual(requirements["D281"]["description"], "Linux operations fundamentals.")
+        self.assertEqual(
+            requirements["D281"]["prerequisite_rule"]["satisfied_requirement_ids"],
+            ["network-security"],
+        )
+        self.assertEqual(
+            requirements["D281"]["enrollment_eligibility"]["reason_codes"],
+            ["degree_plan_enrollment_allowed"],
+        )
+        self.assertIn(
+            "REQ-492:degree-plan-read-model",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+
     def test_degree_plan_endpoint_enforces_prerequisite_and_program_rules(self):
         response = self.client.get(reverse("degree-plan"))
 
