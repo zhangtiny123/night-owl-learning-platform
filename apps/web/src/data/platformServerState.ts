@@ -2217,6 +2217,24 @@ export const searchInputTraceEvidence = [
   }
 ];
 
+export const emptyStateTraceEvidence = [
+  {
+    capability: "Empty state",
+    evidence: "The admin audit-log data table renders a shared StatusState state=\"empty\" when active filters return no rows, with visible empty-state text and polite status semantics.",
+    trace: "REQ-449:empty-state"
+  },
+  {
+    capability: "Recoverable no-results workflow",
+    evidence: "The no-results empty state keeps the audit filter bar and clear action available so administrators can recover without leaving the route-owned audit-log workspace.",
+    trace: "REQ-449:recoverable-empty-workflow"
+  },
+  {
+    capability: "Empty state target validation",
+    evidence: "REQ-449 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-449:target-validation"
+  }
+];
+
 export const reactHookFormTraceEvidence = [
   {
     layer: "Form dependency",

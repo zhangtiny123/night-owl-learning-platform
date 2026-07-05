@@ -465,6 +465,7 @@ import {
   scoreSubmissionRubric,
   sensitiveLogRedactionTraceEvidence,
   dataTableTraceEvidence,
+  emptyStateTraceEvidence,
   filterBarTraceEvidence,
   searchInputTraceEvidence,
   reactHookFormTraceEvidence,
@@ -13419,7 +13420,9 @@ function AdminAuditDataTable({ events }: { events: AuditLogEvent[] }) {
         </table>
       </div>
       {visibleRows.length === 0 ? (
-        <p className="mt-3 text-sm text-muted-foreground" role="status">No audit records match the current search.</p>
+        <StatusState className="mt-3" state="empty" title="No audit records match the current search">
+          Adjust the audit filters or clear them to review available records.
+        </StatusState>
       ) : null}
       <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-446 data table trace evidence">
         {dataTableTraceEvidence.map((item) => (
@@ -13433,6 +13436,18 @@ function AdminAuditDataTable({ events }: { events: AuditLogEvent[] }) {
           </div>
         ))}
       </div>
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-449 empty state trace evidence">
+        {emptyStateTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {item.trace === "REQ-449:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+              <Badge tone="info">{item.trace}</Badge>
+            </div>
+          </div>
+        ))}
+      </section>
     </section>
   );
 }

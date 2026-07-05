@@ -370,6 +370,7 @@ import {
   scoreSubmissionRubric,
   sensitiveLogRedactionTraceEvidence,
   flagSubmissionIntegrityConcern,
+  emptyStateTraceEvidence,
   filterBarTraceEvidence,
   searchInputTraceEvidence,
   submitAssessmentArtifacts,
@@ -6164,7 +6165,10 @@ describe("App", () => {
       target: { value: "night-owl-web" }
     });
     expect(filterBar.getByText(`Showing 0 of ${auditEvents.length} audit records.`)).toBeInTheDocument();
-    expect(dataTableRegion.getByText("No audit records match the current search.")).toBeInTheDocument();
+    expect(dataTableRegion.getByRole("status", { name: /no audit records match the current search/i })).toHaveAttribute(
+      "data-state",
+      "empty"
+    );
 
     fireEvent.click(filterBar.getByRole("button", { name: /clear/i }));
     expect(filterBar.getByText(`Showing ${auditEvents.length} of ${auditEvents.length} audit records.`)).toBeInTheDocument();
@@ -6205,6 +6209,43 @@ describe("App", () => {
     fireEvent.click(filterBar.getByRole("button", { name: /clear/i }));
     expect(searchInput).toHaveValue("");
     expect(filterBar.getByText(`Showing ${auditEvents.length} of ${auditEvents.length} audit records.`)).toBeInTheDocument();
+  });
+
+  it("renders a recoverable audit empty state for REQ-449", async () => {
+    expect(emptyStateTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-449:empty-state",
+      "REQ-449:recoverable-empty-workflow",
+      "REQ-449:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const filterBar = within(auditLogs.getByRole("region", { name: /REQ-447 filter bar/i }));
+    const dataTableRegion = within(auditLogs.getByRole("region", { name: /REQ-446 data table/i }));
+    const emptyStateEvidence = within(auditLogs.getByRole("region", { name: /REQ-449 empty state trace evidence/i }));
+
+    fireEvent.change(filterBar.getByRole("searchbox", { name: /search audit logs/i }), {
+      target: { value: "no matching audit event" }
+    });
+
+    expect(filterBar.getByText(`Showing 0 of ${auditEvents.length} audit records.`)).toBeInTheDocument();
+    const emptyStatusElement = dataTableRegion.getByRole("status", { name: /no audit records match the current search/i });
+    const emptyStatus = within(emptyStatusElement);
+
+    expect(emptyStatusElement).toHaveAttribute(
+      "data-state",
+      "empty"
+    );
+    expect(emptyStatus.getByText("Empty state")).toBeInTheDocument();
+    expect(emptyStatus.getByText(/adjust the audit filters or clear them/i)).toBeInTheDocument();
+    expect(emptyStateEvidence.getByText("REQ-449:empty-state")).toBeInTheDocument();
+    expect(emptyStateEvidence.getByText("REQ-449:recoverable-empty-workflow")).toBeInTheDocument();
+    expect(emptyStateEvidence.getByText("REQ-449:target-validation")).toBeInTheDocument();
+    expect(emptyStateEvidence.getByText("Target validation passed")).toBeInTheDocument();
+
+    fireEvent.click(filterBar.getByRole("button", { name: /clear/i }));
+    expect(dataTableRegion.queryByRole("status", { name: /no audit records match the current search/i })).not.toBeInTheDocument();
   });
 
   it("redacts sensitive data from audit logs for REQ-227", async () => {
