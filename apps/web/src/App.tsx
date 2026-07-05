@@ -15955,7 +15955,7 @@ function PlatformHealth() {
         <p className="mt-2 text-sm text-muted-foreground">
           Integration requirements are traced through the same adapter catalog, operational telemetry, and versioned contracts used by the admin health view.
         </p>
-        <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+        <div className="mt-3 grid gap-3 text-xs md:grid-cols-4">
           {integrationRequirementTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.capability}</p>

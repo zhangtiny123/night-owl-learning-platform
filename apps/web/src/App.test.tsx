@@ -8715,12 +8715,18 @@ describe("App", () => {
       "REQ-350:idp-mfa-assurance",
       "REQ-351:short-lived-access-token",
       "REQ-352:refresh-token-rotation",
-      "REQ-331:data-warehouse-adapter"
+      "REQ-331:data-warehouse-adapter",
+      "REQ-388:vendor-credentials-not-in-source"
     ]);
     expect(integrationRequirementTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(integrationRequirementTraceEvidence.flatMap((item) => item.integrationCoverage)).toEqual(
-      expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "Email provider", "Identity provider", "OIDC", "SAML", "MFA", "access tokens", "refresh tokens", "Data warehouse", "support", "safe failure references"])
+      expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "Email provider", "Identity provider", "OIDC", "SAML", "MFA", "access tokens", "refresh tokens", "Data warehouse", "support", "safe failure references", "environment references"])
     );
+    expect(integrationRequirementTraceEvidence.find((item) => item.trace === "REQ-388:vendor-credentials-not-in-source")).toMatchObject({
+      capability: "Vendor credential source control",
+      integrationCoverage: expect.arrayContaining(["Assessment vendor", "Proctoring vendor", "environment references", "target validation"])
+    });
+    expect(JSON.stringify(integrationRequirementTraceEvidence)).not.toMatch(/(client_secret=|api_key=|access_key=|private_key=|password=|Bearer )/i);
     expect(integrationHealth.map((integration) => integration.upgradeContract)).toEqual(
       expect.arrayContaining([
         "LearningContentGateway v1",
@@ -8748,6 +8754,7 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-351:short-lived-access-token/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-352:refresh-token-rotation/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-331:data-warehouse-adapter/)).toBeInTheDocument();
+    expect(integrations.getByText(/REQ-388:vendor-credentials-not-in-source/)).toBeInTheDocument();
     expect(integrations.getByText(/vendor-neutral integration catalog/i)).toBeInTheDocument();
   });
 

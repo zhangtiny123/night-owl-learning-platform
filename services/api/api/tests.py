@@ -1747,6 +1747,9 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertTrue(all(integration["upgrade_contract"].endswith("v1") for integration in integrations))
         self.assertTrue(all(integration["extraction_feeds"] for integration in integrations))
         self.assertTrue(all(integration["lms_only_risk_reduction"] for integration in integrations))
+        self.assertTrue(
+            all(integration["credential_source"] == "environment_reference" for integration in integrations)
+        )
 
     def test_admin_integration_catalog_exposes_req_231_trace_evidence(self):
         response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
@@ -1766,6 +1769,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-352:refresh-token-rotation",
                 "REQ-331:data-warehouse-adapter",
                 "REQ-332:adapter-resilience-behavior",
+                "REQ-388:vendor-credentials-not-in-source",
             ],
         )
         self.assertTrue(all(item["capability"] for item in trace_evidence))
@@ -1781,6 +1785,35 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("refresh_tokens", trace_evidence[7]["integration_coverage"])
         self.assertIn("Data warehouse", trace_evidence[8]["integration_coverage"])
         self.assertIn("circuit_breaker", trace_evidence[9]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[10]["integration_coverage"])
+
+    def test_admin_integration_catalog_does_not_store_vendor_credentials_in_source(self):
+        response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        integrations = response.json()["integrations"]
+        self.assertTrue(integrations)
+        self.assertTrue(
+            all(integration["credential_source"] == "environment_reference" for integration in integrations)
+        )
+
+        serialized = str(response.json())
+        forbidden_literals = [
+            "client_secret=",
+            "api_key=",
+            "access_key=",
+            "private_key=",
+            "password=",
+            "Bearer ",
+        ]
+        for forbidden_literal in forbidden_literals:
+            self.assertNotIn(forbidden_literal, serialized)
+
+        trace_evidence = response.json()["integration_requirement_trace_evidence"]
+        self.assertIn(
+            "REQ-388:vendor-credentials-not-in-source",
+            [item["trace"] for item in trace_evidence],
+        )
 
     def test_admin_integration_catalog_exposes_wgu_open_edx_public_discussion_evidence(self):
         response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})

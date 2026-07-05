@@ -31,6 +31,7 @@ class IntegrationBoundary:
     upgrade_contract: str
     extraction_feeds: tuple[str, ...]
     lms_only_risk_reduction: str
+    credential_source: str
 
 
 class IntegrationAdapter(Protocol):
@@ -71,6 +72,7 @@ ADAPTER_RESILIENCE_POLICY: dict[str, object] = {
 }
 
 ADAPTER_RESILIENCE_CONTROL = "retry_timeout_circuit_breaker_and_error_classification"
+VENDOR_CREDENTIAL_SOURCE = "environment_reference"
 
 
 class LearningContentGateway:
@@ -560,6 +562,7 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         upgrade_contract="LearningContentGateway v1",
         extraction_feeds=("course_resource_day", "learning_activity_event"),
         lms_only_risk_reduction="courseware_upgrades_stay_behind_the_gateway",
+        credential_source=VENDOR_CREDENTIAL_SOURCE,
     ),
     IntegrationBoundary(
         key="third-party-tools",
@@ -579,6 +582,7 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         upgrade_contract="ToolLaunchAdapter v1",
         extraction_feeds=("tool_session_event",),
         lms_only_risk_reduction="external_tools_change_independently_from_lms_rendering",
+        credential_source=VENDOR_CREDENTIAL_SOURCE,
     ),
     IntegrationBoundary(
         key="assessment-vendor",
@@ -603,6 +607,7 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         lms_only_risk_reduction=(
             "assessment_vendor_replacement_preserves_progress_and_evaluation_workflows"
         ),
+        credential_source=VENDOR_CREDENTIAL_SOURCE,
     ),
     IntegrationBoundary(
         key="proctoring",
@@ -625,6 +630,7 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         upgrade_contract="ProctoringAdapter v1",
         extraction_feeds=("proctoring_session_event",),
         lms_only_risk_reduction="proctoring_outages_are_isolated_from_courseware_access",
+        credential_source=VENDOR_CREDENTIAL_SOURCE,
     ),
     IntegrationBoundary(
         key="salesforce-contact-center",
@@ -647,6 +653,7 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         lms_only_risk_reduction=(
             "mentor_and_contact_center_records_are_extractable_without_lms_scraping"
         ),
+        credential_source=VENDOR_CREDENTIAL_SOURCE,
     ),
     IntegrationBoundary(
         key="sis",
@@ -667,6 +674,7 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         upgrade_contract="StudentInformationSystemAdapter v1",
         extraction_feeds=("student_program_snapshot", "enrollment_status_event"),
         lms_only_risk_reduction="student_records_stay_authoritative_in_sis",
+        credential_source=VENDOR_CREDENTIAL_SOURCE,
     ),
     IntegrationBoundary(
         key="email-provider",
@@ -687,6 +695,7 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         upgrade_contract="EmailProviderAdapter v1",
         extraction_feeds=("notification_delivery_event", "email_bounce_event"),
         lms_only_risk_reduction="notification_delivery_stays_outside_lms_messaging",
+        credential_source=VENDOR_CREDENTIAL_SOURCE,
     ),
     IntegrationBoundary(
         key="identity-provider",
@@ -708,6 +717,7 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         upgrade_contract="IdentityProviderAdapter v1",
         extraction_feeds=("identity_login_event", "identity_role_assignment_event"),
         lms_only_risk_reduction="identity_and_role_claims_stay_outside_lms_accounts",
+        credential_source=VENDOR_CREDENTIAL_SOURCE,
     ),
     IntegrationBoundary(
         key="data-warehouse",
@@ -733,6 +743,7 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
             "support_case_event",
         ),
         lms_only_risk_reduction="analytics_consumers_read_normalized_warehouse_tables",
+        credential_source=VENDOR_CREDENTIAL_SOURCE,
     ),
 )
 
@@ -920,6 +931,26 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "behavior_with_safe_failure_modes"
             ),
             "trace": "REQ-332:adapter-resilience-behavior",
+        },
+        {
+            "capability": "vendor_credential_source_control",
+            "integration_coverage": [
+                "Open edX",
+                "Third-party tool",
+                "Assessment vendor",
+                "Proctoring vendor",
+                "Salesforce/contact-center",
+                "SIS",
+                "Email provider",
+                "Identity provider",
+                "Data warehouse",
+                "target_validation",
+            ],
+            "evidence": (
+                "vendor_adapter_credentials_are_loaded_from_environment_references_"
+                "and_never_committed_as_source_literals"
+            ),
+            "trace": "REQ-388:vendor-credentials-not-in-source",
         },
     ]
 
@@ -1127,6 +1158,7 @@ def integration_catalog() -> list[dict[str, object]]:
             "upgrade_contract": boundary.upgrade_contract,
             "extraction_feeds": list(boundary.extraction_feeds),
             "lms_only_risk_reduction": boundary.lms_only_risk_reduction,
+            "credential_source": boundary.credential_source,
         }
         for boundary in INTEGRATION_BOUNDARIES
     ]

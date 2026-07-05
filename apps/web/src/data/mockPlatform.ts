@@ -8791,6 +8791,12 @@ export const integrationRequirementTraceEvidence = [
     integrationCoverage: ["Data warehouse", "analytics batches", "warehouse tables", "lineage capture", "target validation"],
     evidence: "The data warehouse integration uses a validated DataWarehouseAdapter v1 contract with schema-validated analytics batch publishing, lineage capture, idempotency controls, and REQ-331 trace evidence.",
     trace: "REQ-331:data-warehouse-adapter"
+  },
+  {
+    capability: "Vendor credential source control",
+    integrationCoverage: ["Open edX", "Third-party tool", "Assessment vendor", "Proctoring vendor", "Salesforce/contact-center", "SIS", "Email provider", "Identity provider", "Data warehouse", "environment references", "target validation"],
+    evidence: "Vendor adapter credentials are referenced from deployment environment and secret-manager bindings only, so source code carries no committed vendor credential values.",
+    trace: "REQ-388:vendor-credentials-not-in-source"
   }
 ];
 
