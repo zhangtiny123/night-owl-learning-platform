@@ -320,6 +320,7 @@ import {
 import {
   completeRequiredAssessmentReview,
   adminChangeLogTraceEvidence,
+  axeCoreTraceEvidence,
   createDataResyncIdempotencyKey,
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
@@ -9896,6 +9897,37 @@ describe("App", () => {
     expect(playwrightEvidence).toHaveTextContent("REQ-402:playwright-dependency");
     expect(playwrightEvidence).toHaveTextContent("REQ-402:playwright-config");
     expect(playwrightEvidence).toHaveTextContent("REQ-402:target-validation");
+  });
+
+  it("wires axe-core accessibility validation for REQ-403", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const webPackage = JSON.parse(readFileSync(resolve(workspaceRoot, "apps/web/package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+      devDependencies: Record<string, string>;
+    };
+    const a11ySpec = readFileSync(resolve(workspaceRoot, "apps/web/tests/a11y.spec.ts"), "utf8");
+
+    expect(webPackage.scripts["test:a11y"]).toBe("playwright test tests/a11y.spec.ts");
+    expect(webPackage.devDependencies["@axe-core/playwright"]).toBe("^4.9.1");
+    expect(a11ySpec).toContain('import AxeBuilder from "@axe-core/playwright"');
+    expect(a11ySpec).toContain('const wcagAaTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]');
+    expect(a11ySpec).toContain("new AxeBuilder({ page }).withTags(wcagAaTags).analyze()");
+    expect(axeCoreTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-403:axe-core-dependency",
+      "REQ-403:wcag-axe-rule-coverage",
+      "REQ-403:target-validation"
+    ]);
+    expect(axeCoreTraceEvidence.find((item) => item.trace === "REQ-403:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const axeCoreEvidence = await screen.findByRole("region", {
+      name: /REQ-403 axe-core evidence/i
+    });
+    expect(axeCoreEvidence).toHaveTextContent("REQ-403:axe-core-dependency");
+    expect(axeCoreEvidence).toHaveTextContent("REQ-403:wcag-axe-rule-coverage");
+    expect(axeCoreEvidence).toHaveTextContent("REQ-403:target-validation");
   });
 
   it("traces API-first backend APIs for web, mobile, staff tools, and integrations", async () => {

@@ -2247,6 +2247,30 @@ export const playwrightTraceEvidence = [
   }
 ];
 
+export const axeCoreTraceEvidence = [
+  {
+    layer: "Accessibility engine dependency",
+    technology: "@axe-core/playwright",
+    evidence: "apps/web/package.json declares @axe-core/playwright and apps/web/tests/a11y.spec.ts imports AxeBuilder from the axe-core Playwright integration.",
+    validation: "Unit tests verify the package declaration and source import while npm run test:a11y executes the axe-core browser checks.",
+    trace: "REQ-403:axe-core-dependency"
+  },
+  {
+    layer: "WCAG axe rule coverage",
+    technology: "AxeBuilder",
+    evidence: "The Playwright accessibility suite runs AxeBuilder with WCAG A and AA tags across core student, staff, support, evaluator, and admin routes.",
+    validation: "The a11y suite fails target validation when axe-core reports WCAG-tagged violations on covered workflow routes.",
+    trace: "REQ-403:wcag-axe-rule-coverage"
+  },
+  {
+    layer: "Target validation",
+    technology: "axe-core validation",
+    evidence: "REQ-403 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-403 is considered complete.",
+    trace: "REQ-403:target-validation"
+  }
+];
+
 export const degreePlanChangeLedgerTraceEvidence = [
   {
     capability: "Degree-plan change ledger",

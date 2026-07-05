@@ -415,6 +415,7 @@ import {
   addMentorInteractionNote as addMentorInteractionNoteOnServer,
   completeRequiredAssessmentReview as completeRequiredAssessmentReviewOnServer,
   adminChangeLogTraceEvidence,
+  axeCoreTraceEvidence,
   createDataResyncIdempotencyKey,
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
@@ -16054,6 +16055,15 @@ function PlatformHealth() {
           >
             {" "}<span className="font-semibold text-foreground">Playwright</span>:{" "}
             {playwrightTraceEvidence.map((item) => (
+              <span key={item.trace}>{item.trace} </span>
+            ))}
+          </span>
+          <span
+            aria-label="REQ-403 axe-core evidence"
+            role="region"
+          >
+            {" "}<span className="font-semibold text-foreground">axe-core</span>:{" "}
+            {axeCoreTraceEvidence.map((item) => (
               <span key={item.trace}>{item.trace} </span>
             ))}
           </span>
