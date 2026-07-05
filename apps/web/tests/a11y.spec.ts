@@ -1,7 +1,14 @@
-import { expect, type Locator, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const wcagAaTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+async function switchAuthenticatedRole(page: Page, role: string, path: string) {
+  await page.evaluate(([storageKey, nextRole]) => {
+    window.localStorage.setItem(storageKey, nextRole);
+  }, ["night-owl.authenticatedRole", role]);
+  await page.goto(path);
+}
 
 const coreStudentFlowRoutes = [
   { name: "dashboard", path: "/" },
@@ -193,9 +200,7 @@ test("student dashboard exposes REQ-215 visible and consistent focus states", as
   const focusTargets = [
     page.getByRole("link", { name: /skip to content/i }),
     page.getByRole("link", { name: "Home", exact: true }).first(),
-    page.getByRole("button", { name: "Student", exact: true }),
     page.getByPlaceholder("Search courses, people, policies"),
-    page.getByLabel("Switch role"),
     page.getByRole("button", { name: /notifications/i })
   ];
 
@@ -248,7 +253,7 @@ test("student dashboard exposes REQ-217 form error announcements", async ({ page
   await expect(announcementEvidence).toContainText("REQ-217:mentor-note-error-announcement");
   await expect(announcementEvidence).toContainText("REQ-217:artifact-upload-error-announcement");
 
-  await page.getByRole("button", { name: /^mentor$/i }).click();
+  await switchAuthenticatedRole(page, "mentor", "/mentor/outreach");
   await page.getByRole("link", { name: /^Outreach$/i }).click();
   const tasks = page.getByRole("region", { name: /REQ-135 mentor follow-up tasks/i });
   await tasks.getByLabel(/^task title$/i).fill("");

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 import {
@@ -380,13 +380,38 @@ import { appendCanonicalEvents, canonicalEventPiiMinimizationControls, canonical
 import { createNightOwlQueryClient } from "./queryClient";
 
 describe("App", () => {
+  type TestRole = "student" | "mentor" | "instructor" | "author" | "evaluator" | "support" | "admin";
+  const defaultPathByTestRole: Record<TestRole, string> = {
+    student: "/student",
+    mentor: "/mentor",
+    instructor: "/instructor",
+    author: "/author",
+    evaluator: "/evaluator",
+    support: "/support",
+    admin: "/admin"
+  };
+
   beforeEach(() => {
     resetPlatformServerState();
+    window.localStorage.clear();
     window.history.pushState({}, "", "/student/courses");
   });
 
+  function authenticateAs(role: TestRole) {
+    window.localStorage.setItem("night-owl.authenticatedRole", role);
+  }
+
+  function switchAuthenticatedRole(role: TestRole, path = defaultPathByTestRole[role]) {
+    act(() => {
+      authenticateAs(role);
+      window.history.pushState({}, "", path);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+  }
+
   function renderAppAtPath(path: string) {
     window.history.pushState({}, "", path);
+    authenticateAs((path.split("/").filter(Boolean)[0] as TestRole | undefined) ?? "student");
     return render(<App />);
   }
 
@@ -395,9 +420,11 @@ describe("App", () => {
 
     expect(screen.getByRole("navigation", { name: /role-aware navigation/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^courses$/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /role assignments/i })).toHaveAttribute("href", "/admin");
-    expect(screen.getByRole("link", { name: /feature flags/i })).toHaveAttribute("href", "/admin/feature-flags");
-    expect(screen.getByRole("link", { name: /audit logs/i })).toHaveAttribute("href", "/admin/audit-logs");
+    expect(screen.queryByRole("link", { name: /role assignments/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /feature flags/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /audit logs/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/switch role/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^mentor$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /^REQ-085 assessment center$/i })).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: /^student context rail$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /workflow events/i })).toBeInTheDocument();
@@ -442,6 +469,45 @@ describe("App", () => {
     expect(notifications.getByText("REQ-185:delivery-status-failure-reason")).toBeInTheDocument();
     expect(notifications.getByText("REQ-315:delivery-preferences")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /recent audit events/i })).not.toBeInTheDocument();
+  });
+
+  it("scopes production navigation to the authenticated student principal", () => {
+    render(<App />);
+
+    const navigation = within(screen.getByRole("navigation", { name: /role-aware navigation/i }));
+    expect(navigation.getByRole("link", { name: /^Courses$/i })).toHaveAttribute("href", "/student/courses");
+    expect(navigation.getByRole("link", { name: /^Assessments$/i })).toHaveAttribute("href", "/student/assessments");
+    expect(navigation.queryByRole("link", { name: /^Roster$/i })).not.toBeInTheDocument();
+    expect(navigation.queryByRole("link", { name: /^Platform Health$/i })).not.toBeInTheDocument();
+    expect(navigation.queryByText("Mentor")).not.toBeInTheDocument();
+    expect(navigation.queryByText("Admin")).not.toBeInTheDocument();
+  });
+
+  it("scopes production navigation to the authenticated mentor principal", () => {
+    authenticateAs("mentor");
+    window.history.pushState({}, "", "/mentor");
+
+    render(<App />);
+
+    const navigation = within(screen.getByRole("navigation", { name: /role-aware navigation/i }));
+    expect(navigation.getByRole("link", { name: /^Roster$/i })).toHaveAttribute("href", "/mentor");
+    expect(navigation.getByRole("link", { name: /^Requests$/i })).toHaveAttribute("href", "/mentor/requests");
+    expect(navigation.queryByRole("link", { name: /^Courses$/i })).not.toBeInTheDocument();
+    expect(navigation.queryByRole("link", { name: /^Platform Health$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /mentor roster/i })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^active courses$/i })).not.toBeInTheDocument();
+  });
+
+  it("denies cross-role direct URLs for the authenticated principal", () => {
+    authenticateAs("student");
+    window.history.pushState({}, "", "/mentor/requests");
+
+    render(<App />);
+
+    expect(screen.getByRole("alert", { name: /access denied/i })).toHaveTextContent(/outside your authenticated workspace/i);
+    expect(screen.queryByRole("heading", { name: /acceleration review/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Requests$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /go to courses/i })).toHaveAttribute("href", "/student/courses");
   });
 
   it("keeps mentor roster and outreach sibling route content distinct", () => {
@@ -730,10 +796,10 @@ describe("App", () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    switchAuthenticatedRole("mentor");
     expect(screen.queryByRole("region", { name: /REQ-125 mentor authorized coaching reports/i })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    switchAuthenticatedRole("instructor");
     const instructorReports = within(screen.getByRole("region", { name: /REQ-125 instructor authorized coaching reports/i }));
     expect(instructorReports.getByText("1 available")).toBeInTheDocument();
     expect(instructorReports.getByText(/cloud architecture instructor review/i)).toBeInTheDocument();
@@ -1472,7 +1538,7 @@ describe("App", () => {
     expect(await screen.findByText(/mentor review requested/i)).toBeInTheDocument();
     expect((await screen.findAllByRole("button", { name: /acceleration requested/i }))[0]).toBeDisabled();
 
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     expect((await screen.findAllByText(/degree_plan.acceleration_requested/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/course:cloud-operations/i).length).toBeGreaterThan(0);
   });
@@ -1510,7 +1576,7 @@ describe("App", () => {
     expect(await addRequest.findByRole("button", { name: /course add requested/i })).toBeDisabled();
     expect(await requestAction.findByText("Target validation passed")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     expect((await screen.findAllByText(/degree_plan.acceleration_requested/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/course:cloud-operations/i).length).toBeGreaterThan(0);
   });
@@ -1570,7 +1636,7 @@ describe("App", () => {
     renderAppAtPath("/student/courses");
     fireEvent.click(screen.getByRole("button", { name: /request course acceleration/i }));
     expect(await screen.findByText(/mentor review requested/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    switchAuthenticatedRole("mentor");
     fireEvent.click(await screen.findByRole("link", { name: /^Requests$/i }));
 
     const review = within(await screen.findByRole("region", { name: /REQ-053 mentor acceleration request review/i }));
@@ -1579,7 +1645,7 @@ describe("App", () => {
     fireEvent.click(await review.findByRole("button", { name: buttonName }));
 
     await waitFor(() => expect(review.getByText(status)).toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     await waitFor(() => expect(screen.getAllByText(eventType).length).toBeGreaterThan(0));
     expect(screen.getAllByText(/mentor:Morgan/i).length).toBeGreaterThan(0);
   });
@@ -1616,10 +1682,10 @@ describe("App", () => {
 
     expect(await termPlan.findByRole("status")).toHaveTextContent(/term plan modification saved/i);
     await waitFor(() => expect(termPlan.getAllByText("Review revised performance assessment evidence before sequencing next course.").length).toBeGreaterThan(1));
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     await waitFor(() => expect(screen.getAllByText("degree_plan.term_plan_modified").length).toBeGreaterThan(0));
 
-    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    switchAuthenticatedRole("mentor");
     expect(screen.queryByRole("region", { name: /REQ-250 authorized mentor term plan modification/i })).not.toBeInTheDocument();
   });
 
@@ -1675,7 +1741,7 @@ describe("App", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /request course acceleration/i }));
     expect(await screen.findByText(/mentor review requested/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
 
     const history = within(await screen.findByRole("region", { name: /REQ-054 degree plan change history/i }));
@@ -1842,7 +1908,7 @@ describe("App", () => {
     )).toBe(true);
 
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
 
     const reviewPanel = within(await screen.findByRole("region", { name: /REQ-063 manual academic review for exceptional competency changes/i }));
     expect(reviewPanel.getByRole("heading", { name: /manual academic review/i })).toBeInTheDocument();
@@ -1881,11 +1947,11 @@ describe("App", () => {
     expect(screen.getByText("3/20 CUs")).toBeInTheDocument();
     expect(screen.getAllByText(/15% complete/i).length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    switchAuthenticatedRole("mentor");
     expect(await screen.findByRole("heading", { name: /mentor roster/i })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /degree progress guidance/i })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
     const evidence = within(await screen.findByRole("region", { name: /REQ-056 consistent progress calculation evidence/i }));
     expect(evidence.getByText(/student portal, mentor dashboard, and reporting APIs use 3 of 20 completed CUs for 15% degree progress/i)).toBeInTheDocument();
@@ -3353,7 +3419,7 @@ describe("App", () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
+    switchAuthenticatedRole("evaluator");
     const workbench = within(screen.getByRole("region", { name: /^REQ-148 evaluator workbench$/i }));
     expect(workbench.getByRole("heading", { name: /evaluator workbench/i })).toBeInTheDocument();
     expect(workbench.getByText("Assigned reviews")).toBeInTheDocument();
@@ -3451,7 +3517,7 @@ describe("App", () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
+    switchAuthenticatedRole("evaluator");
     const assignedQueue = within(screen.getByRole("region", { name: /^REQ-149 assigned submission queue$/i }));
     expect(assignedQueue.getByRole("heading", { name: /assigned submission queue/i })).toBeInTheDocument();
     expect(assignedQueue.getByText("SUB-1042")).toBeInTheDocument();
@@ -3644,7 +3710,7 @@ describe("App", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /view resource/i })[0]);
     fireEvent.click(screen.getByRole("button", { name: /attempt practice/i }));
 
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
     const eventStreamPanel = await screen.findByRole("heading", { name: /canonical event stream/i });
     const eventStream = within(eventStreamPanel.closest("section")!);
@@ -3801,7 +3867,7 @@ describe("App", () => {
     expect(dashboardPerformance.getByText(/REQ-046:core-state/i)).toBeInTheDocument();
     expect(dashboardPerformance.getByText(/REQ-046:performance-budget/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
     expect(await screen.findByRole("region", { name: /REQ-046 dashboard core student state performance evidence/i })).toBeInTheDocument();
     expect(screen.getByText(/core dashboard state loads at 720 ms p95 against a 1000 ms budget/i)).toBeInTheDocument();
@@ -4305,7 +4371,7 @@ describe("App", () => {
 
     expect(screen.getByRole("status", { name: /assessment blocker needs attention/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     expect(await screen.findByRole("heading", { level: 1, name: /role assignments/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /assign role/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: /feature flags/i }));
@@ -4314,7 +4380,7 @@ describe("App", () => {
     expect(screen.getByText(/term-start-readiness/i)).toBeInTheDocument();
     expect(screen.getAllByText(/academic operations administrator/i).length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    switchAuthenticatedRole("mentor");
     expect(await screen.findByRole("heading", { name: /mentor view: avery johnson/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /mentor roster/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /risk priority/i })).toBeInTheDocument();
@@ -4331,7 +4397,7 @@ describe("App", () => {
     expect(screen.queryByRole("status", { name: /plan synced/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: /ready/i })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /^student$/i }));
+    switchAuthenticatedRole("student");
     fireEvent.click(screen.getByRole("link", { name: /^Assessments$/i }));
     expect(screen.getByRole("tab", { name: /ready/i })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: /submitted/i })).toBeEnabled();
@@ -4463,7 +4529,7 @@ describe("App", () => {
       item.evidence.length > 0
     ))).toBe(true);
 
-    render(<App />);
+    const studentRoute = render(<App />);
 
     const announcementEvidence = within(screen.getByRole("region", { name: /REQ-217 form error announcement trace evidence/i }));
     expect(announcementEvidence.getByRole("heading", { name: /form error announcements/i })).toBeInTheDocument();
@@ -4471,7 +4537,9 @@ describe("App", () => {
     expect(announcementEvidence.getByText("REQ-217:mentor-note-error-announcement")).toBeInTheDocument();
     expect(announcementEvidence.getByText("REQ-217:artifact-upload-error-announcement")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("link", { name: /^Outreach$/i }));
+    studentRoute.unmount();
+    renderAppAtPath("/mentor/outreach");
+
     const tasks = within(await screen.findByRole("region", { name: /REQ-135 mentor follow-up tasks/i }));
     fireEvent.change(tasks.getByLabelText(/^task title$/i), { target: { value: "" } });
     fireEvent.change(tasks.getByLabelText(/^due date$/i), { target: { value: "" } });
@@ -4502,7 +4570,7 @@ describe("App", () => {
   it("renders staff filters, scoped context, and admin-only health and audit panels", async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    switchAuthenticatedRole("instructor");
     expect(await screen.findByRole("heading", { name: /course instructor support/i })).toBeInTheDocument();
     expect(screen.getByText(/instructors are assigned to specific courses and instructional domains/i)).toBeInTheDocument();
     expect(screen.getAllByText(/dr\. elena park/i).length).toBeGreaterThan(0);
@@ -4543,10 +4611,10 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /access scope/i })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /platform health/i })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /^curriculum author$/i }));
+    switchAuthenticatedRole("author");
     expect(await screen.findByRole("heading", { name: /curriculum authors and course designers/i })).toBeInTheDocument();
     expect(screen.getByText(/authors and designers own curriculum blueprints/i)).toBeInTheDocument();
-    expect(screen.getByText(/riley chen/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/riley chen/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/cloud curriculum blueprint/i).length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: /course design review/i })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^program$/i), { target: { value: "Technology college" } });
@@ -4563,7 +4631,7 @@ describe("App", () => {
     ]);
     expect(curriculumContentAdminItems.some((item) => item.status === "Blocked" && item.trace === "REQ-159:curriculum-content-governance")).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: /^support$/i }));
+    switchAuthenticatedRole("support");
     expect(newCaseFormWorkflows.map((workflow) => workflow.trace)).toEqual([
       "REQ-286:new-case-form",
       "REQ-286:new-case-target-validation"
@@ -4727,7 +4795,7 @@ describe("App", () => {
     expect(screen.getByText(/accessibility accommodation request steps/i)).toBeInTheDocument();
     expect(screen.queryByText(/linux lab connectivity checklist/i)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     expect(await screen.findByRole("heading", { level: 1, name: /role assignments/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /curriculum content/i })).toHaveAttribute("href", "/admin/curriculum-content");
     expect(screen.getByText(/curriculum author, course designer/i)).toBeInTheDocument();
@@ -4820,7 +4888,7 @@ describe("App", () => {
     expect(competencyDefinitions.every((definition) => definition.trace === "REQ-160:competency-definition-create-edit")).toBe(true);
 
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     fireEvent.click(screen.getByRole("link", { name: /curriculum content/i }));
     const competencyAdmin = within(await screen.findByRole("region", { name: /REQ-160 competency definition admin/i }));
     expect(competencyAdmin.getByRole("heading", { name: /competency definitions/i })).toBeInTheDocument();
@@ -4874,7 +4942,7 @@ describe("App", () => {
     expect(learningUnitCompetencyMaps.some((unitMap) => unitMap.status === "Needs mapping" && unitMap.competencyCodes.length === 0)).toBe(true);
 
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     fireEvent.click(screen.getByRole("link", { name: /curriculum content/i }));
     const unitMappingAdmin = within(await screen.findByRole("region", { name: /REQ-161 learning unit competency mapping admin/i }));
     expect(unitMappingAdmin.queryByText("3 of 3 units mapped")).not.toBeInTheDocument();
@@ -4907,7 +4975,7 @@ describe("App", () => {
     ).toBe(true);
 
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     fireEvent.click(screen.getByRole("link", { name: /curriculum content/i }));
     const assessmentMappingAdmin = within(await screen.findByRole("region", { name: /REQ-162 assessment and rubric competency mapping admin/i }));
     expect(assessmentMappingAdmin.getByRole("heading", { name: /assessment competency mapping/i })).toBeInTheDocument();
@@ -4950,7 +5018,7 @@ describe("App", () => {
     expect(policyRuleVersions.some((version) => version.status === "Superseded")).toBe(true);
 
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     fireEvent.click(screen.getByRole("link", { name: /curriculum content/i }));
     const policyAdmin = within(await screen.findByRole("region", { name: /REQ-205 assessment policy rule configuration admin/i }));
     expect(policyAdmin.getByRole("heading", { name: /assessment policy rules/i })).toBeInTheDocument();
@@ -5005,7 +5073,7 @@ describe("App", () => {
     expect(courseContentMappingVersions.every((version) => version.trace === "REQ-164:course-content-mapping-version")).toBe(true);
 
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     fireEvent.click(screen.getByRole("link", { name: /curriculum content/i }));
     const mappingVersionAdmin = within(await screen.findByRole("region", { name: /REQ-164 course-content mapping version admin/i }));
     expect(mappingVersionAdmin.getByRole("heading", { name: /course-content mapping versions/i })).toBeInTheDocument();
@@ -5043,7 +5111,7 @@ describe("App", () => {
     expect(contentEffectivenessMetrics.every((metric) => metric.trace === "REQ-163:content-effectiveness-metric")).toBe(true);
 
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     fireEvent.click(screen.getByRole("link", { name: /curriculum content/i }));
     const effectivenessAdmin = within(await screen.findByRole("region", { name: /REQ-163 content effectiveness metrics admin/i }));
     expect(effectivenessAdmin.getByRole("heading", { name: /content effectiveness metrics/i })).toBeInTheDocument();
@@ -5082,7 +5150,7 @@ describe("App", () => {
     expect(curriculumAssessmentPatterns.every((pattern) => pattern.trace === "REQ-200:assessment-pattern")).toBe(true);
 
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     fireEvent.click(screen.getByRole("link", { name: /curriculum content/i }));
 
     const dashboard = within(await screen.findByRole("region", { name: /REQ-200 curriculum dashboard assessment patterns/i }));
@@ -5118,7 +5186,7 @@ describe("App", () => {
     expect(adminConsoleControlGroups.every((group) => group.trace.startsWith("REQ-203:"))).toBe(true);
 
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
 
     const adminConsole = within(await screen.findByRole("region", { name: /REQ-203 admin console/i }));
     expect(adminConsole.getByRole("heading", { name: /admin console/i })).toBeInTheDocument();
@@ -5196,7 +5264,7 @@ describe("App", () => {
     ]);
 
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
 
     const sso = within(await screen.findByRole("region", { name: /REQ-349 OIDC and SAML SSO/i }));
     expect(sso.getByRole("heading", { name: /OIDC and SAML SSO/i })).toBeInTheDocument();
@@ -5228,7 +5296,7 @@ describe("App", () => {
     ]);
 
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
 
     const mfa = within(await screen.findByRole("region", { name: /REQ-350 identity provider MFA/i }));
     expect(mfa.getByRole("heading", { name: /identity provider MFA/i })).toBeInTheDocument();
@@ -5260,7 +5328,7 @@ describe("App", () => {
     ]);
 
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
 
     const tokens = within(await screen.findByRole("region", { name: /REQ-351 short-lived access tokens/i }));
     expect(tokens.getByRole("heading", { name: /short-lived access tokens/i })).toBeInTheDocument();
@@ -5291,7 +5359,7 @@ describe("App", () => {
     ]);
 
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
 
     const rotation = within(await screen.findByRole("region", { name: /REQ-352 refresh-token rotation/i }));
     expect(rotation.getByRole("heading", { name: /refresh-token rotation/i })).toBeInTheDocument();
@@ -5323,9 +5391,7 @@ describe("App", () => {
       time: expect.any(String)
     });
 
-    render(<App />);
-    fireEvent.click(screen.getByRole("link", { name: /audit logs/i }));
-    await waitFor(() => expect(window.location.pathname).toBe("/admin/audit-logs"));
+    renderAppAtPath("/admin/audit-logs");
 
     const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
     expect(auditLogs.getByRole("heading", { name: /^audit logs$/i })).toBeInTheDocument();
@@ -5386,9 +5452,7 @@ describe("App", () => {
     expect(auditLog.newState.syncStatus).toBe("Failed");
     expect(auditLog.reason).toBe("Vendor request failed with Authorization=[REDACTED] and email [REDACTED].");
 
-    render(<App />);
-    fireEvent.click(screen.getByRole("link", { name: /audit logs/i }));
-    await waitFor(() => expect(window.location.pathname).toBe("/admin/audit-logs"));
+    renderAppAtPath("/admin/audit-logs");
 
     const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
     expect(auditLogs.getByText("REQ-227:sensitive-log-redaction")).toBeInTheDocument();
@@ -5414,9 +5478,7 @@ describe("App", () => {
       control.nextReview.length > 0
     )).toBe(true);
 
-    render(<App />);
-    fireEvent.click(screen.getByRole("link", { name: /audit compliance/i }));
-    await waitFor(() => expect(window.location.pathname).toBe("/admin/audit-compliance"));
+    renderAppAtPath("/admin/audit-compliance");
 
     const compliance = within(await screen.findByRole("region", { name: /REQ-222 audit and compliance/i }));
     expect(compliance.getByRole("heading", { name: /^audit and compliance$/i })).toBeInTheDocument();
@@ -5457,9 +5519,7 @@ describe("App", () => {
       dataCategoryRetentionPolicies.length
     );
 
-    render(<App />);
-    fireEvent.click(screen.getByRole("link", { name: /audit compliance/i }));
-    await waitFor(() => expect(window.location.pathname).toBe("/admin/audit-compliance"));
+    renderAppAtPath("/admin/audit-compliance");
 
     const compliance = within(await screen.findByRole("region", { name: /REQ-222 audit and compliance/i }));
     const retentionPolicies = within(compliance.getByRole("region", { name: /REQ-228 data category retention policies/i }));
@@ -5507,9 +5567,7 @@ describe("App", () => {
       policyGovernanceCatalog.length
     );
 
-    render(<App />);
-    fireEvent.click(screen.getByRole("link", { name: /audit compliance/i }));
-    await waitFor(() => expect(window.location.pathname).toBe("/admin/audit-compliance"));
+    renderAppAtPath("/admin/audit-compliance");
 
     const compliance = within(await screen.findByRole("region", { name: /REQ-222 audit and compliance/i }));
     const policies = within(compliance.getByRole("region", { name: /REQ-230 policy governance catalog/i }));
@@ -5661,9 +5719,7 @@ describe("App", () => {
     expect(retriedState.dataResyncRequests[0].workflowId).toBe(updatedState.dataResyncRequests[0].workflowId);
 
     resetPlatformServerState();
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
-    fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
+    renderAppAtPath("/admin/platform-health");
 
     const resyncPanel = within(await screen.findByRole("region", { name: /REQ-209 admin data re-sync/i }));
     expect(resyncPanel.getByRole("heading", { name: /safe data re-sync/i })).toBeInTheDocument();
@@ -5787,7 +5843,7 @@ describe("App", () => {
     expect(screen.getAllByText(/malware scan clean/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-090:submission-audit-trail/i).length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
+    switchAuthenticatedRole("evaluator");
     fireEvent.click(screen.getByRole("link", { name: /^Rubrics$/i }));
     expect(await screen.findByRole("heading", { name: /performance assessment rubric review/i })).toBeInTheDocument();
     expect(screen.getByText("Rubric decision", { exact: true })).toBeInTheDocument();
@@ -5808,7 +5864,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /complete quality review/i }));
     expect((await screen.findAllByText("assessment.quality_review_completed")).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: /finalize result/i }));
-    fireEvent.click(screen.getByRole("button", { name: /^student$/i }));
+    switchAuthenticatedRole("student");
     fireEvent.click(screen.getByRole("link", { name: /^Courses$/i }));
     fireEvent.click(await screen.findByRole("button", { name: /open cloud architecture/i }));
     const returnedResult = within(await screen.findByRole("region", { name: /REQ-115 returned evaluation result/i }));
@@ -5818,7 +5874,7 @@ describe("App", () => {
     expect(returnedResult.getByText(/all mapped competencies are demonstrated/i)).toBeInTheDocument();
     expect(returnedResult.getByText("REQ-115:evaluation-result-returned")).toBeInTheDocument();
     expect(returnedResult.getByText("REQ-277:available-result-visibility")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
     expect((await screen.findAllByText(/assessment.result_received/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/assessment.coaching_report_available/i).length).toBeGreaterThan(0);
@@ -5928,7 +5984,7 @@ describe("App", () => {
     renderAppAtPath("/evaluator/rubrics");
     fireEvent.click(await screen.findByRole("button", { name: /request revision/i }));
 
-    fireEvent.click(screen.getByRole("button", { name: /^student$/i }));
+    switchAuthenticatedRole("student");
     fireEvent.click(screen.getByRole("link", { name: /^Assessments$/i }));
     const revisionPermission = await screen.findByRole("region", { name: /REQ-116 revision resubmission permission/i });
     expect(within(revisionPermission).getByText("Revision window", { exact: true })).toBeInTheDocument();
@@ -7402,24 +7458,24 @@ describe("App", () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    switchAuthenticatedRole("mentor");
     expect(await screen.findByRole("region", { name: /REQ-031 role-specific human support tools/i })).toBeInTheDocument();
     expect(screen.getByText(/mentor intervention planner/i)).toBeInTheDocument();
     expect(screen.getByText(/sort risk roster/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    switchAuthenticatedRole("instructor");
     expect(await screen.findByText(/instructional intervention planner/i)).toBeInTheDocument();
     expect(screen.getByText(/filter learners/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /^evaluator$/i }));
+    switchAuthenticatedRole("evaluator");
     expect(await screen.findByText(/evaluator decision workbench/i)).toBeInTheDocument();
     expect(screen.getAllByText(/finalize result/i).length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole("button", { name: /^support$/i }));
+    switchAuthenticatedRole("support");
     expect(await screen.findByText(/support case command center/i)).toBeInTheDocument();
     expect(screen.getAllByText(/route case/i).length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
     expect(await screen.findByRole("region", { name: /REQ-031 human-supported role tools evidence/i })).toBeInTheDocument();
     expect(screen.getAllByText(/REQ-031:mentor-tools/i).length).toBeGreaterThan(0);
@@ -7437,7 +7493,7 @@ describe("App", () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    switchAuthenticatedRole("mentor");
     const workbench = within(await screen.findByRole("region", { name: /REQ-128 mentor workbench/i }));
     expect(workbench.getByRole("heading", { name: /mentor workbench/i })).toBeInTheDocument();
     expect(workbench.getByText("Pending requests")).toBeInTheDocument();
@@ -7465,7 +7521,7 @@ describe("App", () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    switchAuthenticatedRole("instructor");
     const workbench = within(await screen.findByRole("region", { name: /REQ-139 instructor workbench/i }));
     expect(workbench.getByRole("heading", { name: /instructor workbench/i })).toBeInTheDocument();
     expect(workbench.getByText("Assigned domains")).toBeInTheDocument();
@@ -7502,7 +7558,7 @@ describe("App", () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    switchAuthenticatedRole("instructor");
     const assignedStudents = within(await screen.findByRole("region", { name: /REQ-140 instructor assigned students/i }));
     expect(assignedStudents.getByRole("heading", { name: /assigned students/i })).toBeInTheDocument();
     expect(assignedStudents.getByText("Avery Johnson")).toBeInTheDocument();
@@ -7578,7 +7634,7 @@ describe("App", () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    switchAuthenticatedRole("instructor");
     const recommendations = within(await screen.findByRole("region", { name: /REQ-143 instructor study plan and resource recommendations/i }));
     expect(recommendations.getByRole("heading", { name: /recommend study plans and resources/i })).toBeInTheDocument();
     expect(recommendations.getByText("1 sent recommendations")).toBeInTheDocument();
@@ -7594,7 +7650,7 @@ describe("App", () => {
     await waitFor(() => expect(recommendations.getByText("2 sent recommendations")).toBeInTheDocument());
     expect(recommendations.getAllByRole("button", { name: /recommendation sent/i }).length).toBeGreaterThanOrEqual(2);
 
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
+    switchAuthenticatedRole("admin");
     await waitFor(() => expect(screen.getAllByText("instructor.study_plan_recommended", { exact: true }).length).toBeGreaterThan(0));
     expect(screen.getAllByText(/instructor:Prof\. Nia Brooks/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/student:Sam Rivera/i).length).toBeGreaterThan(0);
@@ -7603,7 +7659,7 @@ describe("App", () => {
   it("lets instructors approve retake readiness when required by policy and traces REQ-144", async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    switchAuthenticatedRole("instructor");
     const approvals = within(await screen.findByRole("region", { name: /REQ-144 instructor retake readiness approval/i }));
     expect(approvals.getByRole("heading", { name: /retake readiness approvals/i })).toBeInTheDocument();
     expect(approvals.getByText(/^Instructors can approve retake readiness when assessment policy requires instructor approval/i)).toBeInTheDocument();
@@ -7617,7 +7673,7 @@ describe("App", () => {
     fireEvent.click(approvals.getByRole("button", { name: /approve retake readiness/i }));
     expect(approvals.getByRole("button", { name: /retake readiness approved/i })).toBeDisabled();
 
-    fireEvent.click(screen.getByRole("button", { name: /^student$/i }));
+    switchAuthenticatedRole("student");
     fireEvent.click(screen.getByRole("link", { name: /^Assessments$/i }));
     const center = within(await screen.findByRole("region", { name: "REQ-085 assessment center" }));
     const accessValidations = within(center.getByRole("region", { name: /REQ-099 assessment access validations/i }));
@@ -7646,7 +7702,7 @@ describe("App", () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    switchAuthenticatedRole("instructor");
     const supportActions = within(await screen.findByRole("region", { name: /REQ-145 instructor student support actions/i }));
     expect(supportActions.getByRole("heading", { name: /message or schedule student support/i })).toBeInTheDocument();
     expect(supportActions.getByText("3 support actions")).toBeInTheDocument();
@@ -7689,7 +7745,7 @@ describe("App", () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: /^instructor$/i }));
+    switchAuthenticatedRole("instructor");
     const supportPlans = within(await screen.findByRole("region", { name: /REQ-257 instructor support/i }));
     expect(supportPlans.getByRole("heading", { name: /instructor support plans/i })).toBeInTheDocument();
     expect(supportPlans.getByText("3 active plans")).toBeInTheDocument();
@@ -7724,7 +7780,7 @@ describe("App", () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    switchAuthenticatedRole("mentor");
     const roster = within(await screen.findByRole("region", { name: /REQ-129 assigned student roster/i }));
     const riskPriority = within(roster.getByRole("region", { name: /REQ-198 mentor risk signal prioritization/i }));
     expect(roster.getByRole("heading", { name: /mentor roster/i })).toBeInTheDocument();
@@ -8036,7 +8092,7 @@ describe("App", () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: /^mentor$/i }));
+    switchAuthenticatedRole("mentor");
     const roster = within(await screen.findByRole("region", { name: /REQ-129 assigned student roster/i }));
     const samRosterRow = roster.getByRole("group", { name: /sam rivera roster row - urgent outreach/i });
     fireEvent.click(within(samRosterRow).getByRole("button", { name: /open 360 view/i }));
@@ -8118,10 +8174,7 @@ describe("App", () => {
     expect(integrationHealth.every((integration) => integration.metrics.queueDepth >= 0)).toBe(true);
     expect(integrationHealth.some((integration) => integration.lastFailure?.safeRequestRef)).toBe(true);
 
-    render(<App />);
-
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
-    fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
+    renderAppAtPath("/admin/platform-health");
     const adminHealth = within(await screen.findByRole("region", { name: /REQ-206 admin integration health/i }));
     expect(adminHealth.getByRole("heading", { name: /admin integration health/i })).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-206:admin-integration-health")).toBeInTheDocument();
@@ -8166,10 +8219,7 @@ describe("App", () => {
       ])
     );
 
-    render(<App />);
-
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
-    fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
+    renderAppAtPath("/admin/platform-health");
     const integrations = within(await screen.findByRole("region", { name: /REQ-231 integrations trace evidence/i }));
     expect(integrations.getByText(/REQ-231:integration-catalog/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-231:adapter-boundaries/)).toBeInTheDocument();
@@ -8198,10 +8248,7 @@ describe("App", () => {
     expect(encryptedTransportTraceEvidence.map((item) => item.evidence).join(" ")).toMatch(/HTTPS API base URL/i);
     expect(encryptedTransportTraceEvidence.map((item) => item.evidence).join(" ")).toMatch(/HSTS response headers/i);
 
-    render(<App />);
-
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
-    fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
+    renderAppAtPath("/admin/platform-health");
     const transportEvidence = within(await screen.findByRole("region", { name: /REQ-363 encrypted transport trace evidence/i }));
     expect(transportEvidence.getByText("REQ-363:encrypted-transport")).toBeInTheDocument();
     expect(transportEvidence.getByText("REQ-363:secure-client-endpoints")).toBeInTheDocument();
@@ -8219,10 +8266,7 @@ describe("App", () => {
     expect(encryptedDataAtRestTraceEvidence.map((item) => item.evidence).join(" ")).toMatch(/raw SQLite rows do not expose sensitive text or JSON payloads/i);
     expect(encryptedDataAtRestTraceEvidence.map((item) => item.evidence).join(" ")).toMatch(/tamper detection/i);
 
-    render(<App />);
-
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
-    fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
+    renderAppAtPath("/admin/platform-health");
     const atRestEvidence = within(await screen.findByRole("region", { name: /REQ-364 encrypted data at rest trace evidence/i }));
     expect(atRestEvidence.getByText("REQ-364:encrypted-data-at-rest")).toBeInTheDocument();
     expect(atRestEvidence.getByText("REQ-364:authenticated-field-encryption")).toBeInTheDocument();
@@ -8239,10 +8283,7 @@ describe("App", () => {
     expect(encryptedObjectStorageTraceEvidence.map((item) => item.evidence).join(" ")).toMatch(/object-storage records/i);
     expect(encryptedObjectStorageTraceEvidence.map((item) => item.evidence).join(" ")).toMatch(/KMS key reference/i);
 
-    render(<App />);
-
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
-    fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
+    renderAppAtPath("/admin/platform-health");
     const objectStorageEvidence = within(await screen.findByRole("region", { name: /REQ-365 encrypted object storage trace evidence/i }));
     expect(objectStorageEvidence.getByText("REQ-365:encrypted-object-storage")).toBeInTheDocument();
     expect(objectStorageEvidence.getByText("REQ-365:target-validation")).toBeInTheDocument();
@@ -8300,9 +8341,7 @@ describe("App", () => {
       workflow
     })).toBe(true);
 
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
-    fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
+    renderAppAtPath("/admin/platform-health");
     const traceEvidence = within(await screen.findByRole("region", { name: /REQ-340 distributed tracing correlation evidence/i }));
     expect(traceEvidence.getByText("REQ-340:distributed-correlation-id")).toBeInTheDocument();
     expect(traceEvidence.getByText("REQ-340:target-validation")).toBeInTheDocument();
@@ -8323,9 +8362,7 @@ describe("App", () => {
       "REQ-020:upgrade-experience"
     ]);
 
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
-    fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
+    renderAppAtPath("/admin/platform-health");
     expect(await screen.findByRole("region", { name: /REQ-020 WGU Open edX public discussion evidence/i })).toBeInTheDocument();
     expect(screen.getByText("Better data extraction")).toBeInTheDocument();
     expect(screen.getByText("Libraries of atomic learning units")).toBeInTheDocument();
@@ -8346,9 +8383,7 @@ describe("App", () => {
     expect(openEdxDocumentedStackEvidence.some((item) => item.stackAlignment.includes("Python/Django"))).toBe(true);
     expect(openEdxDocumentedStackEvidence.some((item) => item.stackAlignment.includes("React micro-frontend"))).toBe(true);
 
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
-    fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
+    renderAppAtPath("/admin/platform-health");
     expect(await screen.findByRole("region", { name: /REQ-021 Open edX documented platform stack evidence/i })).toBeInTheDocument();
     expect(screen.getByText("Backend services")).toBeInTheDocument();
     expect(screen.getByText("Frontend applications")).toBeInTheDocument();
@@ -8377,9 +8412,7 @@ describe("App", () => {
       "REQ-022:student-support"
     ]);
 
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
-    fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
+    renderAppAtPath("/admin/platform-health");
     expect(await screen.findByRole("region", { name: /REQ-022 WGU platform value evidence/i })).toBeInTheDocument();
     expect(screen.getByText(/courseware is one platform component/i)).toBeInTheDocument();
     expect(screen.getByText(/eligibility, scheduling, submissions, evaluator review/i)).toBeInTheDocument();
@@ -8398,9 +8431,7 @@ describe("App", () => {
       "Raw grade"
     ]);
 
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
-    fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
+    renderAppAtPath("/admin/platform-health");
     expect(await screen.findByRole("region", { name: /REQ-029 competency-first progress evidence/i })).toBeInTheDocument();
     expect(screen.getAllByText(/evaluator-approved rubric evidence/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/all required competencies demonstrated/i).length).toBeGreaterThan(0);
@@ -8419,15 +8450,13 @@ describe("App", () => {
       "REQ-028:optimistic-updates"
     ]);
 
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
-    fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
+    renderAppAtPath("/admin/platform-health");
     expect(await screen.findByRole("region", { name: /REQ-028 TanStack Query evidence/i })).toBeInTheDocument();
     expect(screen.getByText("Server-state fetching and caching")).toBeInTheDocument();
     expect(screen.getByText("Retry policy")).toBeInTheDocument();
     expect(screen.getByText("Optimistic updates")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /^student$/i }));
+    switchAuthenticatedRole("student");
     fireEvent.click(screen.getByRole("link", { name: /^Courses$/i }));
     fireEvent.click(screen.getByRole("button", { name: /request course acceleration/i }));
     expect(await screen.findByText(/mentor review requested/i)).toBeInTheDocument();
@@ -8451,9 +8480,7 @@ describe("App", () => {
     expect(apiFirstBackendApiEvidence.flatMap((item) => item.endpoints)).toContain("/api/staff/{role}/workbench");
     expect(apiFirstBackendApiEvidence.flatMap((item) => item.endpoints)).toContain("/api/admin/integrations");
 
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
-    fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
+    renderAppAtPath("/admin/platform-health");
     expect(await screen.findByRole("region", { name: /REQ-034 API-first backend API evidence/i })).toBeInTheDocument();
     expect(screen.getByText("Web app: Student workspace API")).toBeInTheDocument();
     expect(screen.getByText("Mobile app: Student workspace API")).toBeInTheDocument();
@@ -8479,9 +8506,7 @@ describe("App", () => {
       /forked|inside LMS|unversioned vendor/i.test(item.avoidedCustomization)
     )).toBe(true);
 
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
-    fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
+    renderAppAtPath("/admin/platform-health");
     expect(await screen.findByRole("region", { name: /REQ-038 upgradeability guardrail evidence/i })).toBeInTheDocument();
     expect(screen.getByText(/Platform-specific behavior uses extension points/i)).toBeInTheDocument();
     expect(screen.getByText(/Courseware-specific behavior stays behind typed gateways/i)).toBeInTheDocument();
@@ -8528,9 +8553,7 @@ describe("App", () => {
     expect(academicEvents.every((event) => event.previous_state && typeof event.previous_state === "object")).toBe(true);
     expect(academicEvents.every((event) => event.new_state && typeof event.new_state === "object")).toBe(true);
 
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
-    fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
+    renderAppAtPath("/admin/platform-health");
     expect(await screen.findByRole("region", { name: /REQ-036 academic action audit evidence/i })).toBeInTheDocument();
     expect(screen.getByText("Assessment submission and results")).toBeInTheDocument();
     expect(screen.getByText("Competency and degree-plan changes")).toBeInTheDocument();
@@ -8719,9 +8742,7 @@ describe("App", () => {
       expect.arrayContaining(["student.dashboard_viewed", "assessment.result_received", "support.case_created"])
     );
 
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^admin$/i }));
-    fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
+    renderAppAtPath("/admin/platform-health");
     expect(await screen.findByRole("region", { name: /REQ-037 student journey observability evidence/i })).toBeInTheDocument();
     expect(screen.getByText("Dashboard to next best action")).toBeInTheDocument();
     expect(screen.getByText("Assessment submission to evaluator result")).toBeInTheDocument();

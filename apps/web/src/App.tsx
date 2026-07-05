@@ -463,6 +463,14 @@ type NavItem = {
   icon: typeof Home;
   description: string;
 };
+type AuthenticatedPrincipal = {
+  id: string;
+  name: string;
+  role: Role;
+};
+
+const sessionRoleStorageKey = "night-owl.authenticatedRole";
+
 const roleLabels: Record<Role, string> = {
   student: "Student",
   mentor: "Mentor",
@@ -518,6 +526,16 @@ const roleNavigation: Record<Role, NavItem[]> = {
 const defaultPathByRole = Object.fromEntries(
   Object.entries(roleNavigation).map(([role, items]) => [role, items[0].path])
 ) as Record<Role, string>;
+
+const authenticatedPrincipals: Record<Role, AuthenticatedPrincipal> = {
+  student: { id: "student:avery", name: "Avery Johnson", role: "student" },
+  mentor: { id: "mentor:morgan", name: "Morgan Lee", role: "mentor" },
+  instructor: { id: "instructor:elena", name: "Dr. Elena Park", role: "instructor" },
+  author: { id: "author:riley", name: "Riley Chen", role: "author" },
+  evaluator: { id: "evaluator:priya", name: "Priya Shah", role: "evaluator" },
+  support: { id: "support:camila", name: "Camila Nguyen", role: "support" },
+  admin: { id: "admin:jordan", name: "Jordan Smith", role: "admin" }
+};
 
 const roleSummaries: Record<Role, string> = {
   student: "Personal learning workspace",
@@ -635,6 +653,44 @@ function getRoleFromPath(path: string): Role {
   return role && role in roleLabels ? role : "student";
 }
 
+function isRole(value: string | null | undefined): value is Role {
+  return Boolean(value && value in roleLabels);
+}
+
+function getStoredSessionRole() {
+  try {
+    const queryRole = new URLSearchParams(window.location.search).get("sessionRole");
+    if (isRole(queryRole)) {
+      window.localStorage.setItem(sessionRoleStorageKey, queryRole);
+      return queryRole;
+    }
+
+    const storedRole = window.localStorage.getItem(sessionRoleStorageKey);
+    return isRole(storedRole) ? storedRole : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function getAuthenticatedPrincipal(path: string): AuthenticatedPrincipal {
+  const role = getStoredSessionRole() ?? getRoleFromPath(path);
+  return authenticatedPrincipals[role];
+}
+
+function getRouteRole(path: string): Role | undefined {
+  const [segment] = path.split("/").filter(Boolean);
+  return isRole(segment) ? segment : undefined;
+}
+
+function isDemoRolePreviewPath(path: string) {
+  return path === "/demo/roles";
+}
+
+function isAuthorizedRoute(path: string, principal: AuthenticatedPrincipal) {
+  const routeRole = getRouteRole(path);
+  return !routeRole || routeRole === principal.role;
+}
+
 function isActivePath(path: string, itemPath: string) {
   if (path === itemPath) return true;
   if (itemPath.split("/").filter(Boolean).length === 1) return false;
@@ -677,6 +733,7 @@ export function App() {
 
 function AppWorkspace() {
   const [currentPath, setCurrentPath] = useState(getInitialPath);
+  const [principal, setPrincipal] = useState(() => getAuthenticatedPrincipal(getInitialPath()));
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const queryClient = useQueryClient();
   const platformStateQuery = useQuery({
@@ -791,7 +848,7 @@ function AppWorkspace() {
       queryClient.setQueryData(platformServerStateQueryKey, updatedState);
     }
   });
-  const activeRole = getRoleFromPath(currentPath);
+  const activeRole = principal.role;
   const [approvedRetakeReadinessIds, setApprovedRetakeReadinessIds] = useState<string[]>([]);
   const activeNavItem = useMemo(
     () => roleNavigation[activeRole].find((item) => isActivePath(currentPath, item.path)) ?? roleNavigation[activeRole][0],
@@ -815,7 +872,11 @@ function AppWorkspace() {
   }, [approvedRetakeReadinessIds]);
 
   useEffect(() => {
-    const handlePopState = () => setCurrentPath(getInitialPath());
+    const handlePopState = () => {
+      const nextPath = getInitialPath();
+      setCurrentPath(nextPath);
+      setPrincipal(getAuthenticatedPrincipal(nextPath));
+    };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
@@ -861,7 +922,9 @@ function AppWorkspace() {
     });
   }, [queryClient]);
 
-  function updateRole(role: Role) {
+  function authenticatePreviewRole(role: Role) {
+    window.localStorage.setItem(sessionRoleStorageKey, role);
+    setPrincipal(authenticatedPrincipals[role]);
     navigate(defaultPathByRole[role]);
   }
 
@@ -941,13 +1004,13 @@ function AppWorkspace() {
         Skip to content
       </a>
       <div className="flex min-h-screen">
-        <Sidebar currentPath={currentPath} isOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} onNavigate={navigate} />
+        <Sidebar currentPath={currentPath} isOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} onNavigate={navigate} role={activeRole} />
         <div className="min-w-0 flex-1">
           <TopNavigation
             activeRole={activeRole}
             currentArea={activeNavItem.label}
             onMenu={() => setMobileNavOpen(true)}
-            onRoleChange={updateRole}
+            principal={principal}
           />
           <main id="main" className="px-4 py-5 sm:px-6 lg:px-8" tabIndex={-1}>
             <div className="mx-auto max-w-7xl">
@@ -958,24 +1021,16 @@ function AppWorkspace() {
                     <h1 className="text-3xl font-bold tracking-normal">{activeNavItem.label}</h1>
                     <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{activeNavItem.description}</p>
                   </div>
-                  <div className="flex flex-wrap gap-2" aria-label="Role shortcuts">
-                    {(Object.keys(roleLabels) as Role[]).map((role) => (
-                      <button
-                        aria-current={role === activeRole ? "page" : undefined}
-                        className={`rounded-md px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                          role === activeRole ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-                        }`}
-                        key={role}
-                        onClick={() => updateRole(role)}
-                        type="button"
-                      >
-                        {roleLabels[role]}
-                      </button>
-                    ))}
+                  <div className="rounded-md border border-border bg-card px-3 py-2 text-sm" aria-label="Authenticated principal">
+                    <span className="font-semibold">{principal.name}</span>
+                    <span className="ml-2 text-muted-foreground">{roleLabels[activeRole]}</span>
                   </div>
                 </div>
               </header>
-              <Workspace
+              {isDemoRolePreviewPath(currentPath) ? (
+                <DemoRolePreview activeRole={activeRole} onAuthenticate={authenticatePreviewRole} />
+              ) : isAuthorizedRoute(currentPath, principal) ? (
+                <Workspace
                 auditEvents={platformState.auditEvents}
                 adminChangeLog={platformState.adminChangeLog}
                 canonicalEvents={platformState.canonicalEvents}
@@ -1012,6 +1067,9 @@ function AppWorkspace() {
                 assessmentAccessDecisions={assessmentAccessDecisions}
                 submissions={platformState.submissions}
               />
+              ) : (
+                <AccessDenied principal={principal} requestedPath={currentPath} />
+              )}
             </div>
           </main>
         </div>
@@ -1024,17 +1082,19 @@ function Sidebar({
   currentPath,
   isOpen,
   onClose,
-  onNavigate
+  onNavigate,
+  role
 }: {
   currentPath: string;
   isOpen: boolean;
   onClose: () => void;
   onNavigate: (path: string) => void;
+  role: Role;
 }) {
   return (
     <>
       <aside aria-label="Primary" className="sticky top-0 hidden h-screen w-80 flex-col border-r border-border bg-card px-4 py-5 lg:flex">
-        <SidebarContent currentPath={currentPath} idPrefix="desktop" onNavigate={onNavigate} />
+        <SidebarContent currentPath={currentPath} idPrefix="desktop" onNavigate={onNavigate} role={role} />
       </aside>
       <Dialog onOpenChange={(open) => {
         if (!open) {
@@ -1050,9 +1110,9 @@ function Sidebar({
           >
             <DialogTitle className="sr-only" id="mobile-navigation-title">Primary navigation</DialogTitle>
             <DialogDescription className="sr-only" id="mobile-navigation-description">
-              Role-aware links for moving between student, mentor, instructor, evaluator, support, author, and admin areas.
+              Role-scoped links for the authenticated workspace.
             </DialogDescription>
-            <SidebarContent currentPath={currentPath} idPrefix="mobile" onClose={onClose} onNavigate={onNavigate} showClose />
+            <SidebarContent currentPath={currentPath} idPrefix="mobile" onClose={onClose} onNavigate={onNavigate} role={role} showClose />
           </DialogContent>
         </DialogPortal>
       </Dialog>
@@ -1065,14 +1125,18 @@ function SidebarContent({
   idPrefix,
   onClose,
   onNavigate,
+  role,
   showClose = false
 }: {
   currentPath: string;
   idPrefix: string;
   onClose?: () => void;
   onNavigate: (path: string) => void;
+  role: Role;
   showClose?: boolean;
 }) {
+  const items = roleNavigation[role];
+
   return (
     <>
       <div className="flex items-center justify-between gap-3">
@@ -1092,37 +1156,35 @@ function SidebarContent({
         ) : null}
       </div>
       <nav className="mt-7 flex-1 space-y-6 overflow-y-auto pr-1" aria-label="Role-aware navigation">
-        {(Object.keys(roleNavigation) as Role[]).map((role) => (
-          <section aria-labelledby={`${idPrefix}-${role}-nav-heading`} key={role}>
-            <h2 className="px-3 text-xs font-bold uppercase tracking-normal text-muted-foreground" id={`${idPrefix}-${role}-nav-heading`}>
-              {roleLabels[role]}
-            </h2>
-            <div className="mt-2 space-y-1">
-              {roleNavigation[role].map((item) => {
-                const Icon = item.icon;
-                const active = isActivePath(currentPath, item.path);
-                return (
-                  <a
-                    aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                      active ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                    }`}
-                    href={item.path}
-                    key={item.path}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      onNavigate(item.path);
-                      onClose?.();
-                    }}
-                  >
-                    <Icon size={18} aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </a>
-                );
-              })}
-            </div>
-          </section>
-        ))}
+        <section aria-labelledby={`${idPrefix}-${role}-nav-heading`}>
+          <h2 className="px-3 text-xs font-bold uppercase tracking-normal text-muted-foreground" id={`${idPrefix}-${role}-nav-heading`}>
+            {roleLabels[role]}
+          </h2>
+          <div className="mt-2 space-y-1">
+            {items.map((item) => {
+              const Icon = item.icon;
+              const active = isActivePath(currentPath, item.path);
+              return (
+                <a
+                  aria-current={active ? "page" : undefined}
+                  className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    active ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
+                  href={item.path}
+                  key={item.path}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onNavigate(item.path);
+                    onClose?.();
+                  }}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                  <span>{item.label}</span>
+                </a>
+              );
+            })}
+          </div>
+        </section>
       </nav>
     </>
   );
@@ -1132,12 +1194,12 @@ function TopNavigation({
   activeRole,
   currentArea,
   onMenu,
-  onRoleChange
+  principal
 }: {
   activeRole: Role;
   currentArea: string;
   onMenu: () => void;
-  onRoleChange: (role: Role) => void;
+  principal: AuthenticatedPrincipal;
 }) {
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:px-6 lg:px-8">
@@ -1157,18 +1219,10 @@ function TopNavigation({
             <Search className="pointer-events-none absolute left-3 top-2.5 text-muted-foreground" size={18} aria-hidden="true" />
             <input className="h-10 w-72 rounded-md border border-input bg-card pl-10 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" placeholder="Search courses, people, policies" />
           </label>
-          <label>
-            <span className="sr-only">Switch role</span>
-            <select
-              className="h-10 rounded-md border border-input bg-card px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              onChange={(event) => onRoleChange(event.target.value as Role)}
-              value={activeRole}
-            >
-              {(Object.keys(roleLabels) as Role[]).map((role) => (
-                <option key={role} value={role}>{roleLabels[role]}</option>
-              ))}
-            </select>
-          </label>
+          <div className="hidden rounded-md border border-border bg-card px-3 py-2 text-sm md:block" aria-label="Signed in as">
+            <span className="font-semibold">{principal.name}</span>
+            <span className="ml-2 text-muted-foreground">{roleLabels[activeRole]}</span>
+          </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button aria-label="Notifications" variant="secondary">
@@ -1196,6 +1250,89 @@ function TopNavigation({
         </div>
       </div>
     </header>
+  );
+}
+
+function AccessDenied({
+  principal,
+  requestedPath
+}: {
+  principal: AuthenticatedPrincipal;
+  requestedPath: string;
+}) {
+  return (
+    <section className="mt-5 rounded-md border border-border bg-card p-6" role="alert" aria-label="Access denied">
+      <div className="flex items-start gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-destructive/10 text-destructive">
+          <LockKeyhole aria-hidden="true" size={22} />
+        </div>
+        <div>
+          <p className="text-sm font-semibold text-destructive">Access denied</p>
+          <h2 className="mt-1 text-2xl font-bold">This route is outside your authenticated workspace.</h2>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+            {principal.name} is signed in as {roleLabels[principal.role]}. The route {requestedPath} is not available to that role.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {roleNavigation[principal.role].map((item) => (
+              <a
+                className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                href={item.path}
+                key={item.path}
+              >
+                Go to {item.label}
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function DemoRolePreview({
+  activeRole,
+  onAuthenticate
+}: {
+  activeRole: Role;
+  onAuthenticate: (role: Role) => void;
+}) {
+  const isProductionBuild = Boolean((import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD);
+
+  if (isProductionBuild) {
+    return (
+      <section className="mt-5 rounded-md border border-border bg-card p-6" role="status" aria-label="Development preview unavailable">
+        <h2 className="text-2xl font-bold">Development preview unavailable</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Role preview controls are excluded from the production app shell.</p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="mt-5 rounded-md border border-dashed border-primary bg-card p-6" aria-label="Development role preview">
+      <p className="text-sm font-semibold text-primary">Development-only preview</p>
+      <h2 className="mt-1 text-2xl font-bold">Authenticate as a demo role</h2>
+      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+        These controls are isolated from the normal app shell and store a local preview session for development and automated tests.
+      </p>
+      <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {(Object.keys(roleLabels) as Role[]).map((role) => (
+          <button
+            aria-current={role === activeRole ? "page" : undefined}
+            className={`rounded-md border px-3 py-3 text-left text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              role === activeRole ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"
+            }`}
+            key={role}
+            onClick={() => onAuthenticate(role)}
+            type="button"
+          >
+            <span className="block font-semibold">{roleLabels[role]}</span>
+            <span className={`mt-1 block text-xs ${role === activeRole ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
+              {roleSummaries[role]}
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 

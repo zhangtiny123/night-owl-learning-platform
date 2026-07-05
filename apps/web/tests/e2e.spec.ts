@@ -1,5 +1,26 @@
 import { expect, test, type Page } from "@playwright/test";
 
+type TestRole = "student" | "mentor" | "instructor" | "author" | "evaluator" | "support" | "admin";
+
+const defaultPathByTestRole: Record<TestRole, string> = {
+  student: "/student",
+  mentor: "/mentor",
+  instructor: "/instructor",
+  author: "/author",
+  evaluator: "/evaluator",
+  support: "/support",
+  admin: "/admin"
+};
+
+async function switchAuthenticatedRole(page: Page, role: TestRole, path = defaultPathByTestRole[role]) {
+  await page.evaluate(([storageKey, nextRole, nextPath]) => {
+    window.localStorage.setItem(storageKey, nextRole);
+    window.history.pushState({}, "", nextPath);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, ["night-owl.authenticatedRole", role, path]);
+  await expect(page).toHaveURL(new RegExp(`${path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
+}
+
 async function openStudentCourses(page: Page) {
   await page.goto("/student/courses");
   await expect(page).toHaveURL(/\/student\/courses$/);
@@ -12,6 +33,10 @@ async function openStudentAssessments(page: Page) {
 
 test("student can reach course and assessment actions from the shell", async ({ page }) => {
   await openStudentCourses(page);
+  await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Courses$/ })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Roster$/ })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Platform Health$/ })).toHaveCount(0);
+  await expect(page.getByLabel(/switch role/i)).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /active courses/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /upload artifacts/i })).toBeVisible();
   await expect(page.getByRole("region", { name: "student context rail" })).toContainText("Assessment and support snapshot");
@@ -504,6 +529,15 @@ test("student can reach course and assessment actions from the shell", async ({ 
   await expect(page.getByRole("heading", { name: /workflow events/i })).toBeVisible();
 });
 
+test("student session is denied on cross-role direct staff URLs", async ({ page }) => {
+  await page.goto("/student");
+  await switchAuthenticatedRole(page, "student", "/mentor/requests");
+
+  await expect(page.getByRole("alert", { name: /access denied/i })).toContainText("outside your authenticated workspace");
+  await expect(page.getByRole("heading", { name: /acceleration review/i })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Requests$/ })).toHaveCount(0);
+});
+
 test("student can review coaching reports", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: /coaching reports/i }).click();
@@ -551,7 +585,7 @@ test("student can request self-paced acceleration after proving readiness", asyn
   await expect(page.getByText(/Mentor review requested/i)).toBeVisible();
   await expect(page.getByRole("button", { name: /acceleration requested/i }).first()).toBeDisabled();
 
-  await page.getByRole("button", { name: /^admin$/i }).click();
+  await switchAuthenticatedRole(page, "admin");
   await page.getByRole("link", { name: /platform health/i }).click();
   await expect(page.getByText("degree_plan.acceleration_requested", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("student:Avery - course:cloud-operations", { exact: true }).first()).toBeVisible();
@@ -577,7 +611,7 @@ test("student can request an eligible course add after planned term work is comp
   await addRequest.getByRole("button", { name: /request course add/i }).click();
   await expect(addRequest.getByRole("button", { name: /course add requested/i })).toBeDisabled();
 
-  await page.getByRole("button", { name: /^admin$/i }).click();
+  await switchAuthenticatedRole(page, "admin");
   await expect(page.getByText("degree_plan.acceleration_requested", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("student:Avery - course:cloud-operations", { exact: true }).first()).toBeVisible();
 });
@@ -600,7 +634,7 @@ test("student self-enrollment is blocked when policy gates fail", async ({ page 
 test("mentor can approve acceleration requests", async ({ page }) => {
   await openStudentCourses(page);
   await page.getByRole("button", { name: /request course acceleration/i }).click();
-  await page.getByRole("button", { name: /^mentor$/i }).click();
+  await switchAuthenticatedRole(page, "mentor");
 
   const workbench = page.getByRole("region", { name: /REQ-128 mentor workbench/i });
   await expect(workbench).toBeVisible();
@@ -926,7 +960,7 @@ test("student can open an active course from dashboard and degree plan", async (
   const practiceAction = page.getByRole("button", { name: /attempt practice/i });
   await practiceAction.scrollIntoViewIfNeeded();
   await practiceAction.evaluate((element: HTMLElement) => element.click());
-  await page.getByRole("button", { name: /^admin$/i }).click();
+  await switchAuthenticatedRole(page, "admin");
   await page.getByRole("link", { name: /platform health/i }).click();
   const eventStream = page.getByRole("heading", { name: /canonical event stream/i }).locator("..");
   await expect(eventStream).toContainText("course.opened");
@@ -1297,7 +1331,7 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(page.getByText("REQ-109:multi-artifact-upload").first()).toBeVisible();
   await expect(page.getByText("REQ-112:evaluator-queue-assignment").first()).toBeVisible();
 
-  await page.getByRole("button", { name: /^evaluator$/i }).click();
+  await switchAuthenticatedRole(page, "evaluator");
   const workbench = page.getByRole("region", { exact: true, name: "REQ-148 evaluator workbench" });
   await expect(workbench).toBeVisible();
   await expect(workbench.getByRole("heading", { name: /evaluator workbench/i })).toBeVisible();
@@ -1370,7 +1404,7 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(reviewTracking).toContainText("2026-07-02 11:36 AM ET");
   await expect(reviewTracking).toContainText("91 minutes");
   await expect(page.getByText("assessment.evaluator_review_tracked", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: /^student$/i }).click();
+  await switchAuthenticatedRole(page, "student");
   await page.getByRole("link", { name: /^Courses$/i }).click();
   await page.getByRole("article", { name: /cloud architecture active course card/i }).getByRole("button", { name: /open course/i }).click();
   const returnedResult = page.getByRole("region", { name: /REQ-115 returned evaluation result/i });
@@ -1380,7 +1414,7 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(returnedResult).toContainText("All mapped competencies are demonstrated");
   await expect(returnedResult).toContainText("REQ-115:evaluation-result-returned");
   await expect(returnedResult).toContainText("REQ-277:available-result-visibility");
-  await page.getByRole("button", { name: /^admin$/i }).click();
+  await switchAuthenticatedRole(page, "admin");
   await page.getByRole("link", { name: /platform health/i }).click();
   await expect(page.getByText("assessment.result_received", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("assessment.coaching_report_available", { exact: true }).first()).toBeVisible();
@@ -1389,11 +1423,11 @@ test("assessment submission and evaluator rubric finalization update audit trail
 
 test("student can revise and resubmit when evaluator allows revision", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /^evaluator$/i }).click();
+  await switchAuthenticatedRole(page, "evaluator");
   await page.getByRole("link", { name: /^Rubrics$/i }).click();
   await page.getByRole("button", { name: /request revision/i }).click();
 
-  await page.getByRole("button", { name: /^student$/i }).click();
+  await switchAuthenticatedRole(page, "student");
   await page.getByRole("link", { name: /^Assessments$/i }).click();
   const revisionPermission = page.getByRole("region", { name: /REQ-116 revision resubmission permission/i }).first();
   await expect(revisionPermission).toBeVisible();
@@ -1425,7 +1459,7 @@ test("student can revise and resubmit when evaluator allows revision", async ({ 
 
 test("mentor roster and outreach routes stay focused", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /^mentor$/i }).click();
+  await switchAuthenticatedRole(page, "mentor");
   await expect(page.getByRole("heading", { name: /mentor view: avery johnson/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /mentor roster/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /risk priority/i })).toBeVisible();
@@ -1470,7 +1504,7 @@ test("mentor roster and outreach routes stay focused", async ({ page }) => {
 
 test("staff workbenches expose filters and admin-only platform controls", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /^instructor$/i }).click();
+  await switchAuthenticatedRole(page, "instructor");
   const instructorWorkbench = page.getByRole("region", { name: /REQ-139 instructor workbench/i });
   await expect(instructorWorkbench).toBeVisible();
   await expect(instructorWorkbench.getByRole("heading", { name: /instructor workbench/i })).toBeVisible();
@@ -1588,9 +1622,9 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByRole("heading", { name: /course-level metrics/i })).toBeHidden();
   await expect(page.getByRole("heading", { name: /platform health/i })).toBeHidden();
 
-  await page.getByRole("button", { name: /^curriculum author$/i }).click();
+  await switchAuthenticatedRole(page, "author");
   await expect(page.getByRole("heading", { name: /curriculum authors and course designers/i })).toBeVisible();
-  await expect(page.getByText(/riley chen/i)).toBeVisible();
+  await expect(page.getByText(/riley chen/i).first()).toBeVisible();
   await expect(page.getByText(/cloud curriculum blueprint/i).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: /course design review/i })).toBeVisible();
   await page.getByLabel(/^Program$/).selectOption("Technology college");
@@ -1600,7 +1634,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/assessment alignment/i).first()).toBeVisible();
   await expect(page.getByText(/accessibility review/i).first()).toBeVisible();
 
-  await page.getByRole("button", { name: /^support$/i }).click();
+  await switchAuthenticatedRole(page, "support");
   await expect(page.getByText(/support case command center/i)).toBeVisible();
   await expect(page.getByText("Route case", { exact: true })).toBeVisible();
   const newCaseForm = page.getByRole("region", { name: /REQ-286 new case form/i });
@@ -1695,7 +1729,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await page.getByLabel(/^Topic$/).selectOption("Accessibility resources");
   await expect(page.getByText(/accessibility accommodation request steps/i)).toBeVisible();
 
-  await page.getByRole("button", { name: /^admin$/i }).click();
+  await switchAuthenticatedRole(page, "admin");
   const adminConsole = page.getByRole("region", { name: /REQ-203 admin console/i });
   await expect(adminConsole).toBeVisible();
   await expect(adminConsole.getByRole("heading", { name: /admin console/i })).toBeVisible();
@@ -2003,7 +2037,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
 test("admin can see manual academic review for exceptional competency changes", async ({ page }) => {
   await page.goto("/");
 
-  await page.getByRole("button", { name: /^admin$/i }).click();
+  await switchAuthenticatedRole(page, "admin");
   const reviewPanel = page.getByRole("region", { name: /REQ-063 manual academic review for exceptional competency changes/i });
 
   await expect(reviewPanel).toBeVisible();
@@ -2022,7 +2056,7 @@ test("admin can see manual academic review for exceptional competency changes", 
 test("human-supported roles expose role-specific tools", async ({ page }) => {
   await page.goto("/");
 
-  await page.getByRole("button", { name: /^mentor$/i }).click();
+  await switchAuthenticatedRole(page, "mentor");
   await expect(page.getByRole("region", { name: /REQ-031 role-specific human support tools/i })).toBeVisible();
   await expect(page.getByText(/mentor intervention planner/i)).toBeVisible();
   await expect(page.getByText(/sort risk roster/i)).toBeVisible();
@@ -2034,11 +2068,11 @@ test("human-supported roles expose role-specific tools", async ({ page }) => {
   await expect(page.getByText("REQ-198:risk-signal-prioritization", { exact: true })).toBeVisible();
   await expect(page.getByText("REQ-198:risk-signal-transparency", { exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: /^evaluator$/i }).click();
+  await switchAuthenticatedRole(page, "evaluator");
   await expect(page.getByText(/evaluator decision workbench/i)).toBeVisible();
   await expect(page.getByText(/open review/i).first()).toBeVisible();
 
-  await page.getByRole("button", { name: /^support$/i }).click();
+  await switchAuthenticatedRole(page, "support");
   await expect(page.getByText(/support case command center/i)).toBeVisible();
   await expect(page.getByText("Search knowledge", { exact: true })).toBeVisible();
 });
@@ -2083,7 +2117,7 @@ test("dashboard remains usable when analytics recommendations are unavailable", 
 
 test("navigation uses paths and exposes admin role management", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: /role assignments/i }).click();
+  await switchAuthenticatedRole(page, "admin");
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole("heading", { level: 1, name: /role assignments/i })).toBeVisible();
   await page.getByRole("link", { name: /curriculum content/i }).click();
