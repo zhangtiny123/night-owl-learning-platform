@@ -220,6 +220,7 @@ import {
   openEdxDocumentedStackEvidence,
   openCaseTraceEvidence,
   openCaseWorkflows,
+  backendTechnologyTraceEvidence,
   frontendTechnologyTraceEvidence,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
@@ -8950,6 +8951,36 @@ describe("App", () => {
     expect(within(frontendStackEvidence).getByText("Frontend language")).toBeInTheDocument();
     expect(within(frontendStackEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(frontendStackEvidence).toHaveTextContent("REQ-376:target-validation");
+  });
+
+  it("traces the Python Django REST backend stack evidence for REQ-377", async () => {
+    expect(backendTechnologyTraceEvidence.map((item) => item.technology)).toEqual([
+      "Python",
+      "Django",
+      "Django REST Framework",
+      "Python + Django + DRF"
+    ]);
+    expect(backendTechnologyTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-377:python-backend-runtime",
+      "REQ-377:django-core-backend",
+      "REQ-377:django-rest-framework-api",
+      "REQ-377:target-validation"
+    ]);
+    expect(backendTechnologyTraceEvidence.every((item) => item.validation.length > 0)).toBe(true);
+    expect(backendTechnologyTraceEvidence.find((item) => item.trace === "REQ-377:target-validation")?.evidence).toContain(
+      "no core backend service has a documented exception"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const backendStackEvidence = await screen.findByRole("region", {
+      name: /REQ-377 Python Django backend evidence/i
+    });
+    expect(backendStackEvidence).toBeInTheDocument();
+    expect(within(backendStackEvidence).getByText("Backend runtime")).toBeInTheDocument();
+    expect(within(backendStackEvidence).getByText("Backend framework")).toBeInTheDocument();
+    expect(within(backendStackEvidence).getByText("API framework")).toBeInTheDocument();
+    expect(within(backendStackEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(backendStackEvidence).toHaveTextContent("REQ-377:target-validation");
   });
 
   it("traces courseware as one component and WGU-specific platform value for REQ-022", async () => {

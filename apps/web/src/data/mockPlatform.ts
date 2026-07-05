@@ -8931,6 +8931,37 @@ export const frontendTechnologyTraceEvidence = [
   }
 ];
 
+export const backendTechnologyTraceEvidence = [
+  {
+    layer: "Backend runtime",
+    technology: "Python",
+    evidence: "The core API service lives under services/api, is launched by services/api/manage.py, and declares Python package requirements in services/api/requirements.txt.",
+    validation: "Django system checks and API tests validate the Python backend service alongside the required BuildLoop targets.",
+    trace: "REQ-377:python-backend-runtime"
+  },
+  {
+    layer: "Backend framework",
+    technology: "Django",
+    evidence: "services/api/night_owl_api/settings.py configures the Django project, services/api/night_owl_api/urls.py owns the API routing boundary, and services/api/api/models.py defines the core domain models.",
+    validation: "services/api/api/tests.py exercises Django model, view, security, audit, and workflow behavior for the core backend service.",
+    trace: "REQ-377:django-core-backend"
+  },
+  {
+    layer: "API framework",
+    technology: "Django REST Framework",
+    evidence: "services/api/requirements.txt declares djangorestframework, services/api/night_owl_api/settings.py installs rest_framework, and services/api/api/views.py plus serializers.py expose the backend API contract through DRF.",
+    validation: "The API test suite verifies DRF responses, authorization, pagination, trace evidence, and OpenAPI-backed service behavior.",
+    trace: "REQ-377:django-rest-framework-api"
+  },
+  {
+    layer: "Target validation",
+    technology: "Python + Django + DRF",
+    evidence: "Core backend services use Python, Django, and Django REST Framework; no core backend service has a documented exception requiring another runtime.",
+    validation: "Target validation must pass before REQ-377 is considered complete.",
+    trace: "REQ-377:target-validation"
+  }
+];
+
 export const wguPlatformValueEvidence = [
   {
     platformArea: "Courseware",
