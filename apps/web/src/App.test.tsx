@@ -108,7 +108,9 @@ import {
   eligibleTraceEvidence,
   blockedCourses,
   blockedCoursesTraceEvidence,
+  blockedAssessmentValidations,
   blockedSelfEnrollmentRequest,
+  blockedTraceEvidence,
   canonicalEvents,
   componentDarkModeTraceEvidence,
   componentNonColorTraceEvidence,
@@ -8545,6 +8547,20 @@ describe("App", () => {
       "REQ-463:target-validation"
     ]);
     expect(eligibleTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(blockedAssessmentValidations.map((item) => [item.course, item.validationOutcome, item.targetValidation])).toEqual([
+      ["Managing Cloud Security", "Blocked", "Blocked"]
+    ]);
+    expect(blockedAssessmentValidations.every((item) =>
+      item.eligibilityStatus === "Not eligible" &&
+      item.blockedReasons.length > 0 &&
+      item.resolutionAction.length > 0 &&
+      item.trace === "REQ-464:blocked"
+    )).toBe(true);
+    expect(blockedTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-464:blocked",
+      "REQ-464:target-validation"
+    ]);
+    expect(blockedTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentAccessValidationDecisions.map((item) => [item.course, item.decision])).toEqual([
       ["Linux Foundations", "Allowed"],
       ["Managing Cloud Security", "Blocked"],
@@ -8710,6 +8726,15 @@ describe("App", () => {
     expect(eligible.getAllByText("REQ-463:eligible").length).toBeGreaterThan(0);
     expect(eligible.getByText("REQ-463:target-validation")).toBeInTheDocument();
     expect(eligible.queryByRole("article", { name: /Managing Cloud Security eligible validation/i })).not.toBeInTheDocument();
+    const blocked = within(center.getByRole("region", { name: /REQ-464 blocked/i }));
+    expect(blocked.getByRole("heading", { name: /^blocked$/i })).toBeInTheDocument();
+    expect(blocked.getByText(/blocked assessments fail target validation/i)).toBeInTheDocument();
+    expect(blocked.getByRole("article", { name: /Managing Cloud Security blocked validation/i })).toHaveTextContent(/Linux Foundations prerequisite evidence/);
+    expect(blocked.getAllByText(/Mentor blocker clearance/i).length).toBeGreaterThan(0);
+    expect(blocked.getByText("Resolve blocker with mentor support")).toBeInTheDocument();
+    expect(blocked.getAllByText("REQ-464:blocked").length).toBeGreaterThan(0);
+    expect(blocked.getByText("REQ-464:target-validation")).toBeInTheDocument();
+    expect(blocked.queryByRole("article", { name: /Linux Foundations blocked validation/i })).not.toBeInTheDocument();
     const linuxSchedulingCard = within(scheduling.getByRole("article", { name: /Linux Foundations/i }));
     fireEvent.click(linuxSchedulingCard.getByRole("button", { name: /schedule through secureexam assessment vendor/i }));
     const scheduledLinuxCard = within(scheduling.getByRole("article", { name: /Linux Foundations/i }));

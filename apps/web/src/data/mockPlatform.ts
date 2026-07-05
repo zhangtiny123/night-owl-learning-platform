@@ -290,6 +290,19 @@ export type EligibleAssessmentValidation = {
   trace: "REQ-463:eligible";
 };
 
+export type BlockedAssessmentValidation = {
+  id: string;
+  assessmentId: string;
+  course: string;
+  eligibilityStatus: "Not eligible";
+  validationOutcome: "Blocked";
+  targetValidation: "Blocked";
+  blockedReasons: string[];
+  resolutionAction: string;
+  evidence: string;
+  trace: "REQ-464:blocked";
+};
+
 export type AssessmentAccessValidationStatus = "Pass" | "Block";
 
 export type AssessmentAccessValidationInput = {
@@ -4524,6 +4537,34 @@ export const eligibleTraceEvidence = [
     capability: "Eligible target validation",
     evidence: "Eligible records expose the learner's allowed next assessment action, keeping conditional or blocked assessments out of the eligible action set.",
     trace: "REQ-463:target-validation"
+  }
+];
+
+export const blockedAssessmentValidations: BlockedAssessmentValidation[] = assessments
+  .filter((assessment) => assessment.eligibilityStatus === "Not eligible")
+  .map((assessment) => ({
+    id: `blocked-validation-${assessment.id}`,
+    assessmentId: assessment.id,
+    course: assessment.course,
+    eligibilityStatus: "Not eligible" as const,
+    validationOutcome: "Blocked" as const,
+    targetValidation: "Blocked" as const,
+    blockedReasons: assessment.missingPrerequisites,
+    resolutionAction: "Resolve blocker with mentor support",
+    evidence: `${assessment.eligibility}; blocked by ${assessment.missingPrerequisites.join(", ")}.`,
+    trace: "REQ-464:blocked" as const
+  }));
+
+export const blockedTraceEvidence = [
+  {
+    capability: "Blocked assessment validation",
+    evidence: "Assessment Center records blocked assessments when eligibility status is Not eligible and required prerequisite or policy gates prevent assessment progression.",
+    trace: "REQ-464:blocked"
+  },
+  {
+    capability: "Blocked target validation",
+    evidence: "Blocked records expose blocker reasons and a resolution action while preventing scheduling or submission from entering the allowed next-action set.",
+    trace: "REQ-464:target-validation"
   }
 ];
 
