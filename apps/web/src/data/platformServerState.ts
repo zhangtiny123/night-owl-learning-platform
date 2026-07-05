@@ -2114,6 +2114,30 @@ export const platformServerStateTraceEvidence = [
   }
 ];
 
+export const tanStackQueryTraceEvidence = [
+  {
+    layer: "Server-state dependency",
+    technology: "@tanstack/react-query",
+    evidence: "apps/web/package.json declares @tanstack/react-query and the app imports QueryClientProvider, useQuery, useMutation, and useQueryClient from the TanStack Query package.",
+    validation: "Unit tests verify the package declaration and browser-visible evidence before target validation can pass.",
+    trace: "REQ-398:tanstack-query-dependency"
+  },
+  {
+    layer: "Shared QueryClient provider",
+    technology: "QueryClientProvider",
+    evidence: "apps/web/src/queryClient.ts centralizes cache, stale-time, query retry, and mutation retry defaults, and App wraps the role-scoped workspace with QueryClientProvider.",
+    validation: "Unit tests verify QueryClient defaults and provider wiring while typecheck validates TanStack Query API usage.",
+    trace: "REQ-398:query-client-provider"
+  },
+  {
+    layer: "Target validation",
+    technology: "TanStack Query validation",
+    evidence: "REQ-398 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-398 is considered complete.",
+    trace: "REQ-398:target-validation"
+  }
+];
+
 export const degreePlanChangeLedgerTraceEvidence = [
   {
     capability: "Degree-plan change ledger",

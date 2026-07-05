@@ -341,6 +341,7 @@ import {
   sensitiveLogRedactionTraceEvidence,
   flagSubmissionIntegrityConcern,
   submitAssessmentArtifacts,
+  tanStackQueryTraceEvidence,
   updateEvaluatorFeedback,
   validateMentorFollowUpTask,
   validateMentorInteractionNote,
@@ -9736,6 +9737,36 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /request course acceleration/i }));
     expect(await screen.findByText(/mentor review requested/i)).toBeInTheDocument();
     expect((await screen.findAllByRole("button", { name: /acceleration requested/i }))[0]).toBeDisabled();
+  });
+
+  it("traces TanStack Query dependency, provider, and target validation evidence for REQ-398", async () => {
+    const webPackage = JSON.parse(readFileSync(resolve(__dirname, "../package.json"), "utf8")) as {
+      dependencies: Record<string, string>;
+    };
+    const appSource = readFileSync(resolve(__dirname, "App.tsx"), "utf8");
+    const queryClientSource = readFileSync(resolve(__dirname, "queryClient.ts"), "utf8");
+
+    expect(webPackage.dependencies["@tanstack/react-query"]).toBe("^5.51.23");
+    expect(appSource).toContain("QueryClientProvider");
+    expect(appSource).toContain("useQuery");
+    expect(appSource).toContain("useMutation");
+    expect(queryClientSource).toContain('from "@tanstack/react-query"');
+    expect(tanStackQueryTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-398:tanstack-query-dependency",
+      "REQ-398:query-client-provider",
+      "REQ-398:target-validation"
+    ]);
+    expect(tanStackQueryTraceEvidence.find((item) => item.trace === "REQ-398:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const tanStackEvidence = await screen.findByRole("region", {
+      name: /REQ-398 TanStack Query evidence/i
+    });
+    expect(tanStackEvidence).toHaveTextContent("REQ-398:tanstack-query-dependency");
+    expect(tanStackEvidence).toHaveTextContent("REQ-398:query-client-provider");
+    expect(tanStackEvidence).toHaveTextContent("REQ-398:target-validation");
   });
 
   it("traces API-first backend APIs for web, mobile, staff tools, and integrations", async () => {
