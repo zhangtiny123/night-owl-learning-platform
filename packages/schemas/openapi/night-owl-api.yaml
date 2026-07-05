@@ -10,15 +10,18 @@ x-requirement-trace:
   - REQ-353
   - REQ-355
   - REQ-363
+  - REQ-384
 x-night-owl-api-surface:
-  description: Public internal APIs exposed under the Django /api route prefix, with list endpoints returning cursor-based pagination envelopes.
+  description: Public internal APIs exposed under the Django /api route prefix, with list endpoints returning cursor-based pagination envelopes and an OpenAPI 3.1 contract for backend API consumers.
   source: services/api/api/urls.py
   trace: REQ-338:openapi-public-internal-api-documentation
+  backend_openapi_spec_trace: REQ-384:backend-openapi-spec
   pagination_trace: REQ-341:cursor-based-list-pagination
   error_trace: REQ-342:consistent-error-response-shape
   service_authentication_trace: REQ-353:service-to-service-authentication
   abac_trace: REQ-355:abac-contextual-access-decisions
   transport_security_trace: REQ-363:encrypted-transport
+  spec_artifact: packages/schemas/openapi/night-owl-api.yaml
 x-night-owl-transport-security:
   trace: REQ-363:encrypted-transport
   scheme: HTTPS

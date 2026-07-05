@@ -9141,6 +9141,30 @@ export const ciCdAutomatedValidationTraceEvidence = [
   }
 ];
 
+export const openApiSpecTraceEvidence = [
+  {
+    layer: "Backend API contract",
+    technology: "OpenAPI 3.1",
+    evidence: "packages/schemas/openapi/night-owl-api.yaml defines the backend API contract for the Django /api surface used by web, mobile, staff, and integration consumers.",
+    validation: "The spec declares OpenAPI 3.1 metadata, HTTPS and local API servers, path operations for backend APIs, and REQ-384 requirement trace metadata.",
+    trace: "REQ-384:backend-openapi-spec"
+  },
+  {
+    layer: "Spec source traceability",
+    technology: "Django route mapping",
+    evidence: "The OpenAPI artifact references services/api/api/urls.py as the source API surface and documents route-owned student, staff, admin, core REST, and integration endpoints.",
+    validation: "OpenAPI path entries are checked against backend route names during target validation review.",
+    trace: "REQ-384:backend-route-coverage"
+  },
+  {
+    layer: "Target validation",
+    technology: "OpenAPI contract evidence",
+    evidence: "REQ-384 target validation requires YAML structure validation plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-384 is considered complete.",
+    trace: "REQ-384:target-validation"
+  }
+];
+
 export const wguPlatformValueEvidence = [
   {
     platformArea: "Courseware",

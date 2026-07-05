@@ -308,6 +308,7 @@ import {
   frontendTechnologyTraceEvidence,
   infrastructureAsCodeTraceEvidence,
   kubernetesDeploymentTraceEvidence,
+  openApiSpecTraceEvidence,
   primaryTransactionalDataStoreTraceEvidence,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
@@ -15727,6 +15728,18 @@ function PlatformHealth() {
               <p className="font-semibold">{item.layer}</p>
               <p className="mt-1 text-muted-foreground">{item.technology}</p>
               <p className="sr-only">{item.evidence} {item.validation}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="sr-only" aria-label="REQ-384 OpenAPI backend API spec evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">OpenAPI backend API specs</p>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+          {openApiSpecTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.layer}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.technology} - {item.validation} - {item.trace}</p>
             </div>
           ))}
         </div>

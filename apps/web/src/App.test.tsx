@@ -227,6 +227,7 @@ import {
   frontendTechnologyTraceEvidence,
   infrastructureAsCodeTraceEvidence,
   kubernetesDeploymentTraceEvidence,
+  openApiSpecTraceEvidence,
   primaryTransactionalDataStoreTraceEvidence,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
@@ -9164,6 +9165,33 @@ describe("App", () => {
     expect(ciEvidence).toHaveTextContent("API validation");
     expect(ciEvidence).toHaveTextContent("Target validation");
     expect(ciEvidence).toHaveTextContent("REQ-383:target-validation");
+  });
+
+  it("traces OpenAPI backend API specs for REQ-384", async () => {
+    expect(openApiSpecTraceEvidence.map((item) => item.technology)).toEqual([
+      "OpenAPI 3.1",
+      "Django route mapping",
+      "OpenAPI contract evidence"
+    ]);
+    expect(openApiSpecTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-384:backend-openapi-spec",
+      "REQ-384:backend-route-coverage",
+      "REQ-384:target-validation"
+    ]);
+    expect(openApiSpecTraceEvidence.every((item) => item.validation.length > 0)).toBe(true);
+    expect(openApiSpecTraceEvidence.find((item) => item.trace === "REQ-384:backend-openapi-spec")?.evidence).toContain(
+      "packages/schemas/openapi/night-owl-api.yaml"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const openApiEvidence = await screen.findByRole("region", {
+      name: /REQ-384 OpenAPI backend API spec evidence/i
+    });
+    expect(openApiEvidence).toBeInTheDocument();
+    expect(openApiEvidence).toHaveTextContent("Backend API contract");
+    expect(openApiEvidence).toHaveTextContent("Spec source traceability");
+    expect(openApiEvidence).toHaveTextContent("Target validation");
+    expect(openApiEvidence).toHaveTextContent("REQ-384:target-validation");
   });
 
   it("traces courseware as one component and WGU-specific platform value for REQ-022", async () => {
