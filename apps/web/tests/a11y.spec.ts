@@ -264,6 +264,14 @@ test("admin audit logs expose REQ-446 accessible data table evidence and REQ-461
   await expect(readyEvidence).toContainText("REQ-472:ready-status-semantics");
   await expect(readyEvidence).toContainText("REQ-472:target-validation");
 
+  const demonstratedEvidence = page.getByRole("region", { name: /REQ-474 demonstrated requirement trace evidence/i });
+  await expect(demonstratedEvidence).toBeVisible();
+  await expect(demonstratedEvidence).toContainText("Demonstrated");
+  await expect(demonstratedEvidence).toContainText("Target validation passed");
+  await expect(demonstratedEvidence).toContainText("REQ-474:demonstrated-requirement-state");
+  await expect(demonstratedEvidence).toContainText("REQ-474:demonstrated-status-semantics");
+  await expect(demonstratedEvidence).toContainText("REQ-474:target-validation");
+
   const filterBar = page.getByRole("region", { name: /REQ-447 filter bar/i });
   await expect(filterBar).toBeVisible();
   await expect(filterBar.getByRole("searchbox", { name: /search audit logs/i })).toBeVisible();

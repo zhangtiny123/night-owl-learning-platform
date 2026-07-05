@@ -1681,6 +1681,13 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(readyEvidence).toContainText("REQ-472:ready-status-semantics");
   await expect(readyEvidence).toContainText("REQ-472:target-validation");
   await expect(readyEvidence).toContainText("Target validation passed");
+  const demonstratedEvidence = adminAuditLogs.getByRole("region", { name: /REQ-474 demonstrated requirement trace evidence/i });
+  await expect(demonstratedEvidence).toBeVisible();
+  await expect(demonstratedEvidence).toContainText("Demonstrated");
+  await expect(demonstratedEvidence).toContainText("REQ-474:demonstrated-requirement-state");
+  await expect(demonstratedEvidence).toContainText("REQ-474:demonstrated-status-semantics");
+  await expect(demonstratedEvidence).toContainText("REQ-474:target-validation");
+  await expect(demonstratedEvidence).toContainText("Target validation passed");
   const dataTable = adminAuditLogs.getByRole("region", { name: /REQ-446 data table/i });
   await expect(dataTable).toBeVisible();
   await expect(dataTable.getByRole("table")).toBeVisible();

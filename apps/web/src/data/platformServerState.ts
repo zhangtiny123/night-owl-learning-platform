@@ -2378,6 +2378,24 @@ export const readyRequirementTraceEvidence = [
   }
 ];
 
+export const demonstratedRequirementTraceEvidence = [
+  {
+    capability: "Demonstrated requirement workflow state",
+    evidence: "Admin requirement review distinguishes demonstrated requirements from ready, not-started, active, completed, waived, blocked, loading, empty, and failed states once acceptance evidence is visible.",
+    trace: "REQ-474:demonstrated-requirement-state"
+  },
+  {
+    capability: "Demonstrated status semantics",
+    evidence: "The Demonstrated requirement state is rendered as successful status evidence and remains scoped to the administrator-owned audit workflow for requirement evidence review.",
+    trace: "REQ-474:demonstrated-status-semantics"
+  },
+  {
+    capability: "Demonstrated target validation",
+    evidence: "REQ-474 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-474:target-validation"
+  }
+];
+
 export const filterBarTraceEvidence = [
   {
     capability: "Filter bar",

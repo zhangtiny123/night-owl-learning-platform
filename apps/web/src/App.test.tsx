@@ -388,6 +388,7 @@ import {
   activeWorkflowTraceEvidence,
   attemptedWorkflowTraceEvidence,
   auditLogViewerTraceEvidence,
+  demonstratedRequirementTraceEvidence,
   flagSubmissionIntegrityConcern,
   emptyStateTraceEvidence,
   errorStateTraceEvidence,
@@ -6413,6 +6414,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-472 ready requirement trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the demonstrated requirement trace evidence for REQ-474", async () => {
+    expect(demonstratedRequirementTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-474:demonstrated-requirement-state",
+      "REQ-474:demonstrated-status-semantics",
+      "REQ-474:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const demonstratedRequirementEvidence = within(auditLogs.getByRole("region", { name: /REQ-474 demonstrated requirement trace evidence/i }));
+    expect(demonstratedRequirementEvidence.getByText("Demonstrated requirement workflow state")).toBeInTheDocument();
+    expect(demonstratedRequirementEvidence.getByText("Demonstrated")).toBeInTheDocument();
+    expect(demonstratedRequirementEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(demonstratedRequirementEvidence.getByText("REQ-474:demonstrated-requirement-state")).toBeInTheDocument();
+    expect(demonstratedRequirementEvidence.getByText("REQ-474:demonstrated-status-semantics")).toBeInTheDocument();
+    expect(demonstratedRequirementEvidence.getByText("REQ-474:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-474 demonstrated requirement trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders accessible form controls for REQ-457", async () => {
