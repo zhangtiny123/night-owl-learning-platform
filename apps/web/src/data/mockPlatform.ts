@@ -9017,6 +9017,37 @@ export const awsCompatibleInfrastructureTraceEvidence = [
   }
 ];
 
+export const containerizedDeploymentTraceEvidence = [
+  {
+    layer: "Web container image",
+    technology: "Docker multi-stage Node and Nginx",
+    evidence: "infra/docker/web.Dockerfile installs the web workspace from the pnpm lockfile, builds the Vite React app, and serves the static dist output from an unprivileged Nginx runtime image.",
+    validation: "npm run build validates the same production web artifact that is copied into the Docker runtime image.",
+    trace: "REQ-380:web-container-image"
+  },
+  {
+    layer: "API container image",
+    technology: "Docker Python and Gunicorn",
+    evidence: "infra/docker/api.Dockerfile installs services/api/requirements.txt, copies the Django API service, exposes port 8000, and starts night_owl_api.wsgi with Gunicorn for container runtime.",
+    validation: "The API image uses the existing Django WSGI entrypoint and requirements file without adding a separate runtime stack.",
+    trace: "REQ-380:api-container-image"
+  },
+  {
+    layer: "Container orchestration",
+    technology: "Docker Compose",
+    evidence: "infra/docker/docker-compose.yml builds the web and API images with PostgreSQL, wires database environment variables through Compose, and publishes the web and API container ports for local deployment validation.",
+    validation: "Compose source review confirms the containers can be built together without committing secrets or generated artifacts.",
+    trace: "REQ-380:compose-deployment"
+  },
+  {
+    layer: "Target validation",
+    technology: "Docker deployment support",
+    evidence: "REQ-380 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-380 is considered complete.",
+    trace: "REQ-380:target-validation"
+  }
+];
+
 export const wguPlatformValueEvidence = [
   {
     platformArea: "Courseware",

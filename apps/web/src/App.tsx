@@ -303,6 +303,7 @@ import {
   openCaseWorkflows,
   awsCompatibleInfrastructureTraceEvidence,
   backendTechnologyTraceEvidence,
+  containerizedDeploymentTraceEvidence,
   frontendTechnologyTraceEvidence,
   primaryTransactionalDataStoreTraceEvidence,
   performanceAssessmentWorkflowSteps,
@@ -15697,6 +15698,18 @@ function PlatformHealth() {
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">AWS-compatible infrastructure</p>
         <div className="mt-3 grid gap-3 text-sm md:grid-cols-4">
           {awsCompatibleInfrastructureTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.layer}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.technology} - {item.validation} - {item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-380 Docker containerized deployment evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Docker containerized deployment</p>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-4">
+          {containerizedDeploymentTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.layer}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>

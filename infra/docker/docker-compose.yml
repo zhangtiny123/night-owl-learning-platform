@@ -4,8 +4,7 @@ services:
       context: ../..
       dockerfile: infra/docker/web.Dockerfile
     ports:
-      - "5173:5173"
-    command: pnpm --filter @night-owl/web dev
+      - "8080:8080"
   api:
     build:
       context: ../../services/api
@@ -17,7 +16,6 @@ services:
       POSTGRES_USER: night_owl
     ports:
       - "8000:8000"
-    command: python manage.py runserver 0.0.0.0:8000
     depends_on:
       - postgres
   postgres:

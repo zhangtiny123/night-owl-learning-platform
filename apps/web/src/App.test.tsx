@@ -222,6 +222,7 @@ import {
   openCaseWorkflows,
   awsCompatibleInfrastructureTraceEvidence,
   backendTechnologyTraceEvidence,
+  containerizedDeploymentTraceEvidence,
   frontendTechnologyTraceEvidence,
   primaryTransactionalDataStoreTraceEvidence,
   performanceAssessmentWorkflowSteps,
@@ -9040,6 +9041,36 @@ describe("App", () => {
     expect(within(awsEvidence).getByText("Managed data and artifacts")).toBeInTheDocument();
     expect(within(awsEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(awsEvidence).toHaveTextContent("REQ-379:target-validation");
+  });
+
+  it("traces Docker containerized deployment support for REQ-380", async () => {
+    expect(containerizedDeploymentTraceEvidence.map((item) => item.technology)).toEqual([
+      "Docker multi-stage Node and Nginx",
+      "Docker Python and Gunicorn",
+      "Docker Compose",
+      "Docker deployment support"
+    ]);
+    expect(containerizedDeploymentTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-380:web-container-image",
+      "REQ-380:api-container-image",
+      "REQ-380:compose-deployment",
+      "REQ-380:target-validation"
+    ]);
+    expect(containerizedDeploymentTraceEvidence.every((item) => item.validation.length > 0)).toBe(true);
+    expect(containerizedDeploymentTraceEvidence.find((item) => item.trace === "REQ-380:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const dockerEvidence = await screen.findByRole("region", {
+      name: /REQ-380 Docker containerized deployment evidence/i
+    });
+    expect(dockerEvidence).toBeInTheDocument();
+    expect(within(dockerEvidence).getByText("Web container image")).toBeInTheDocument();
+    expect(within(dockerEvidence).getByText("API container image")).toBeInTheDocument();
+    expect(within(dockerEvidence).getByText("Container orchestration")).toBeInTheDocument();
+    expect(within(dockerEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(dockerEvidence).toHaveTextContent("REQ-380:target-validation");
   });
 
   it("traces courseware as one component and WGU-specific platform value for REQ-022", async () => {
