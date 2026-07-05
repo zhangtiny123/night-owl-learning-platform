@@ -7487,6 +7487,60 @@ export const dataCategoryRetentionTraceEvidence = [
   }
 ];
 
+export type DataRetentionPolicyControl = {
+  policy: string;
+  dataCategory: string;
+  enforcementSurface: string;
+  retentionPeriod: string;
+  disposition: DataCategoryRetentionPolicy["disposition"];
+  legalHoldBehavior: "Pause disposition while hold is active" | "Not eligible for legal hold";
+  targetValidation: "Configured" | "Needs review";
+  trace:
+    | "REQ-373:data-retention-policy-support"
+    | "REQ-373:legal-hold-aware-disposition"
+    | "REQ-373:target-validation";
+};
+
+const DATA_RETENTION_ENFORCEMENT_SURFACES: Record<string, string> = {
+  "Academic records": "Audit exports, degree-plan history, assessment outcome retention",
+  "Assessment artifacts": "Encrypted artifact storage, evaluator review, signed access records",
+  "Support interactions": "Mentor notes, follow-up tasks, support case retention",
+  "Operational telemetry": "Integration health events, service diagnostics, platform observability"
+};
+
+export const dataRetentionPolicyControls: DataRetentionPolicyControl[] = dataCategoryRetentionPolicies.map((policy, index) => ({
+  policy: policy.policy,
+  dataCategory: policy.dataCategory,
+  enforcementSurface: DATA_RETENTION_ENFORCEMENT_SURFACES[policy.dataCategory],
+  retentionPeriod: policy.retentionPeriod,
+  disposition: policy.disposition,
+  legalHoldBehavior: policy.legalHoldSupported ? "Pause disposition while hold is active" : "Not eligible for legal hold",
+  targetValidation: "Configured",
+  trace: index === 0
+    ? "REQ-373:data-retention-policy-support"
+    : policy.legalHoldSupported
+      ? "REQ-373:legal-hold-aware-disposition"
+      : "REQ-373:target-validation"
+}));
+
+export const dataRetentionPolicyTraceEvidence = [
+  {
+    capability: "Data retention policy support",
+    evidence: "Governed data categories carry explicit retention policy identifiers, retention periods, owners, enforcement surfaces, and disposition actions for review.",
+    trace: "REQ-373:data-retention-policy-support"
+  },
+  {
+    capability: "Legal-hold-aware disposition",
+    evidence: "Retention controls identify categories where disposition must pause while a legal hold is active and distinguish telemetry that is not legal-hold eligible.",
+    trace: "REQ-373:legal-hold-aware-disposition"
+  },
+  {
+    capability: "Target validation",
+    evidence: "Target validation confirms every retention policy has a data category, configured duration, enforcement surface, disposition action, and REQ-373 trace evidence.",
+    trace: "REQ-373:target-validation"
+  }
+];
+
 export type PolicyGovernanceRecord = {
   id: string;
   domain: "Academic" | "Assessment" | "Accessibility" | "Data governance";

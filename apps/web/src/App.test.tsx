@@ -148,6 +148,8 @@ import {
   dashboardScreenTraceEvidence,
   dataCategoryRetentionPolicies,
   dataCategoryRetentionTraceEvidence,
+  dataRetentionPolicyControls,
+  dataRetentionPolicyTraceEvidence,
   degreePlanGroupingTraceEvidence,
   degreePlan,
   degreePlanTraceEvidence,
@@ -5824,6 +5826,51 @@ describe("App", () => {
     expect(retentionTrace.getByText("Retention disposition governance")).toBeInTheDocument();
   });
 
+  it("supports data retention policies for REQ-373", async () => {
+    expect(dataRetentionPolicyControls.map((policy) => policy.trace)).toEqual([
+      "REQ-373:data-retention-policy-support",
+      "REQ-373:legal-hold-aware-disposition",
+      "REQ-373:legal-hold-aware-disposition",
+      "REQ-373:target-validation"
+    ]);
+    expect(dataRetentionPolicyTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-373:data-retention-policy-support",
+      "REQ-373:legal-hold-aware-disposition",
+      "REQ-373:target-validation"
+    ]);
+    expect(dataRetentionPolicyControls.every((policy) =>
+      policy.policy.length > 0 &&
+      policy.dataCategory.length > 0 &&
+      policy.enforcementSurface.length > 0 &&
+      policy.retentionPeriod.length > 0 &&
+      policy.targetValidation === "Configured"
+    )).toBe(true);
+    expect(dataRetentionPolicyControls.map((policy) => policy.dataCategory)).toEqual(
+      dataCategoryRetentionPolicies.map((policy) => policy.dataCategory)
+    );
+    expect(dataRetentionPolicyControls.some((policy) => policy.legalHoldBehavior === "Pause disposition while hold is active")).toBe(true);
+    expect(dataRetentionPolicyControls.some((policy) => policy.legalHoldBehavior === "Not eligible for legal hold")).toBe(true);
+
+    renderAppAtPath("/admin/audit-compliance");
+
+    const compliance = within(await screen.findByRole("region", { name: /REQ-222 audit and compliance/i }));
+    const retentionControls = within(compliance.getByRole("region", { name: /REQ-373 data retention policy controls/i }));
+    expect(compliance.getByText("Retention controls")).toBeInTheDocument();
+    expect(compliance.getByText("REQ-373 policy support with disposition validation")).toBeInTheDocument();
+    expect(retentionControls.getByRole("heading", { name: /data retention policy controls/i })).toBeInTheDocument();
+    expect(retentionControls.getByText("Audit exports, degree-plan history, assessment outcome retention")).toBeInTheDocument();
+    expect(retentionControls.getByText("Encrypted artifact storage, evaluator review, signed access records")).toBeInTheDocument();
+    expect(retentionControls.getAllByText("Configured").length).toBe(dataRetentionPolicyControls.length);
+    expect(retentionControls.getByText("REQ-373:data-retention-policy-support")).toBeInTheDocument();
+    expect(retentionControls.getAllByText("REQ-373:legal-hold-aware-disposition").length).toBeGreaterThan(0);
+    expect(retentionControls.getByText("REQ-373:target-validation")).toBeInTheDocument();
+
+    const retentionTrace = within(compliance.getByRole("region", { name: /REQ-373 trace evidence/i }));
+    expect(retentionTrace.getByText("Data retention policy support")).toBeInTheDocument();
+    expect(retentionTrace.getByText("Legal-hold-aware disposition")).toBeInTheDocument();
+    expect(retentionTrace.getByText("Target validation")).toBeInTheDocument();
+  });
+
   it("shows governed policies for REQ-230", async () => {
     expect(policyGovernanceCatalog.map((policy) => policy.trace)).toEqual([
       "REQ-230:policy-catalog",
@@ -8672,6 +8719,15 @@ describe("App", () => {
     expect(fieldControlEvidence.getByText("REQ-368:assessment-support-record-controls")).toBeInTheDocument();
     expect(fieldControlEvidence.getByText("REQ-368:target-validation")).toBeInTheDocument();
     expect(fieldControlEvidence.getByText(/Mentor notes, assessment details, and support records expose controlled field-level inputs/i)).toBeInTheDocument();
+  });
+
+  it("traces data retention policies for REQ-373", async () => {
+    renderAppAtPath("/admin/platform-health");
+    const retentionEvidence = within(await screen.findByRole("region", { name: /REQ-373 data retention policies trace evidence/i }));
+    expect(retentionEvidence.getByText("REQ-373:data-retention-policy-support")).toBeInTheDocument();
+    expect(retentionEvidence.getByText("REQ-373:legal-hold-aware-disposition")).toBeInTheDocument();
+    expect(retentionEvidence.getByText("REQ-373:target-validation")).toBeInTheDocument();
+    expect(retentionEvidence.getByText(/Data retention policies define governed categories/i)).toBeInTheDocument();
   });
 
   it("propagates workflow correlation IDs for distributed tracing in REQ-340", async () => {

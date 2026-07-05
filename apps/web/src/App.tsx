@@ -175,6 +175,8 @@ import {
   degreePlanGroupingTraceEvidence,
   dataCategoryRetentionPolicies,
   dataCategoryRetentionTraceEvidence,
+  dataRetentionPolicyControls,
+  dataRetentionPolicyTraceEvidence,
   type AssessmentSubmission,
   type CompetencyDefinition,
   type CourseContentMappingVersion,
@@ -12371,6 +12373,7 @@ function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog:
   const monitoredControls = auditComplianceControls.filter((control) => control.status !== "Compliant").length;
   const legalHoldCategoryCount = dataCategoryRetentionPolicies.filter((policy) => policy.legalHoldSupported).length;
   const activePolicyCount = policyGovernanceCatalog.filter((policy) => policy.status === "Active").length;
+  const validatedRetentionPolicyCount = dataRetentionPolicyControls.filter((policy) => policy.targetValidation === "Configured").length;
 
   return (
     <Panel aria-label="REQ-222 audit and compliance">
@@ -12402,6 +12405,11 @@ function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog:
           label="Governed policies"
           value={`${policyGovernanceCatalog.length}`}
           detail={`${activePolicyCount} active policy records`}
+        />
+        <DashboardMetric
+          label="Retention controls"
+          value={`${validatedRetentionPolicyCount}`}
+          detail="REQ-373 policy support with disposition validation"
         />
       </div>
 
@@ -12478,6 +12486,44 @@ function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog:
         </table>
       </section>
 
+      <section className="mt-5 overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-373 data retention policy controls">
+        <div className="mb-3">
+          <h3 className="font-bold">Data retention policy controls</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Retention policies are tied to enforcement surfaces, legal-hold behavior, disposition actions, and target validation.
+          </p>
+        </div>
+        <table className="w-full min-w-[1040px] text-left text-sm">
+          <thead className="border-b border-border text-muted-foreground">
+            <tr>
+              <th className="py-3 pr-4 font-semibold">Policy</th>
+              <th className="py-3 pr-4 font-semibold">Category</th>
+              <th className="py-3 pr-4 font-semibold">Enforcement surface</th>
+              <th className="py-3 pr-4 font-semibold">Disposition</th>
+              <th className="py-3 pr-4 font-semibold">Validation</th>
+              <th className="py-3 font-semibold">Trace</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {dataRetentionPolicyControls.map((policy) => (
+              <tr key={`${policy.dataCategory}-${policy.policy}`}>
+                <td className="py-3 pr-4">
+                  <p className="font-semibold">{policy.policy}</p>
+                  <p className="mt-1 text-muted-foreground">{policy.retentionPeriod}</p>
+                </td>
+                <td className="py-3 pr-4 text-muted-foreground">{policy.dataCategory}</td>
+                <td className="py-3 pr-4 text-muted-foreground">{policy.enforcementSurface}</td>
+                <td className="py-3 pr-4 text-muted-foreground">
+                  {policy.disposition}; {policy.legalHoldBehavior}
+                </td>
+                <td className="py-3 pr-4"><Badge tone="success">{policy.targetValidation}</Badge></td>
+                <td className="py-3"><Badge tone="info">{policy.trace}</Badge></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
       <section className="mt-5 overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-230 policy governance catalog">
         <div className="mb-3">
           <h3 className="font-bold">Policy governance catalog</h3>
@@ -12528,6 +12574,16 @@ function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog:
 
       <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-228 trace evidence">
         {dataCategoryRetentionTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </section>
+
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-373 trace evidence">
+        {dataRetentionPolicyTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>
@@ -15701,6 +15757,21 @@ function PlatformHealth() {
         </p>
         <div className="mt-3 grid gap-3 text-sm md:grid-cols-2">
           {fieldLevelControlTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-373 data retention policies trace evidence">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Data retention policies trace evidence</h3>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Data retention policies define governed categories, enforcement surfaces, legal-hold behavior, disposition actions, and target validation.
+        </p>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+          {dataRetentionPolicyTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>
