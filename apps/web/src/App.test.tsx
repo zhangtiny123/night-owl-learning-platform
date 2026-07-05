@@ -344,6 +344,7 @@ import {
   reactHookFormTraceEvidence,
   tanStackQueryTraceEvidence,
   tanStackTableTraceEvidence,
+  zodTraceEvidence,
   updateEvaluatorFeedback,
   validateMentorFollowUpTask,
   validateMentorInteractionNote,
@@ -9829,6 +9830,33 @@ describe("App", () => {
     expect(reactHookFormEvidence).toHaveTextContent("REQ-400:react-hook-form-dependency");
     expect(reactHookFormEvidence).toHaveTextContent("REQ-400:support-intake-form-state");
     expect(reactHookFormEvidence).toHaveTextContent("REQ-400:target-validation");
+  });
+
+  it("traces Zod dependency, runtime schema parsing, and target validation evidence for REQ-401", async () => {
+    const webPackage = JSON.parse(readFileSync(resolve(__dirname, "../package.json"), "utf8")) as {
+      dependencies: Record<string, string>;
+    };
+    const platformServerStateSource = readFileSync(resolve(__dirname, "data/platformServerState.ts"), "utf8");
+
+    expect(webPackage.dependencies.zod).toBe("^3.23.8");
+    expect(platformServerStateSource).toContain('from "zod"');
+    expect(platformServerStateSource).toContain("zodTraceEvidenceSchema.parse");
+    expect(zodTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-401:zod-dependency",
+      "REQ-401:runtime-schema-parse",
+      "REQ-401:target-validation"
+    ]);
+    expect(zodTraceEvidence.find((item) => item.trace === "REQ-401:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const zodEvidence = await screen.findByRole("region", {
+      name: /REQ-401 Zod evidence/i
+    });
+    expect(zodEvidence).toHaveTextContent("REQ-401:zod-dependency");
+    expect(zodEvidence).toHaveTextContent("REQ-401:runtime-schema-parse");
+    expect(zodEvidence).toHaveTextContent("REQ-401:target-validation");
   });
 
   it("traces API-first backend APIs for web, mobile, staff tools, and integrations", async () => {

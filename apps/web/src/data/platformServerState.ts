@@ -46,6 +46,7 @@ import {
   type CanonicalEvent,
   type CanonicalEventType
 } from "../events/canonicalEvents";
+import { z } from "zod";
 
 const COACHING_REPORT_PRIVACY_TRACE = "REQ-375:assessment-item-details-redacted" as const;
 
@@ -2185,6 +2186,42 @@ export const reactHookFormTraceEvidence = [
     trace: "REQ-400:target-validation"
   }
 ];
+
+const zodTraceEvidenceSchema = z.array(z.object({
+  layer: z.string(),
+  technology: z.string(),
+  evidence: z.string(),
+  validation: z.string(),
+  trace: z.enum([
+    "REQ-401:zod-dependency",
+    "REQ-401:runtime-schema-parse",
+    "REQ-401:target-validation"
+  ])
+}));
+
+export const zodTraceEvidence = zodTraceEvidenceSchema.parse([
+  {
+    layer: "Schema validation dependency",
+    technology: "zod",
+    evidence: "apps/web/package.json declares zod and platform server-state trace evidence is validated through a Zod schema at module load.",
+    validation: "Unit tests verify the package declaration, schema source usage, and browser-visible evidence before target validation can pass.",
+    trace: "REQ-401:zod-dependency"
+  },
+  {
+    layer: "Runtime schema parsing",
+    technology: "z.object",
+    evidence: "zodTraceEvidenceSchema parses the REQ-401 evidence records so malformed trace IDs or missing fields fail fast during tests and builds.",
+    validation: "Typecheck and unit tests cover the typed parsed evidence exported to the admin platform-health workspace.",
+    trace: "REQ-401:runtime-schema-parse"
+  },
+  {
+    layer: "Target validation",
+    technology: "Zod validation",
+    evidence: "REQ-401 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-401 is considered complete.",
+    trace: "REQ-401:target-validation"
+  }
+]);
 
 export const degreePlanChangeLedgerTraceEvidence = [
   {

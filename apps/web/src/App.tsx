@@ -437,6 +437,7 @@ import {
   reactHookFormTraceEvidence,
   tanStackQueryTraceEvidence,
   tanStackTableTraceEvidence,
+  zodTraceEvidence,
   flagSubmissionIntegrityConcern as flagSubmissionIntegrityConcernOnServer,
   submitAssessmentArtifacts as submitAssessmentArtifactsOnServer,
   updateEvaluatorFeedback as updateEvaluatorFeedbackOnServer,
@@ -16010,9 +16011,9 @@ function PlatformHealth() {
           ))}
         </div>
       </section>
-      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-398 TanStack Query evidence">
+      <section className="mt-3 rounded-md border border-border p-3" aria-label="REQ-398 TanStack Query evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">TanStack Query platform dependency</p>
-        <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+        <div className="mt-2 grid gap-2 text-xs md:grid-cols-3">
           {tanStackQueryTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.layer}</p>
@@ -16026,14 +16027,23 @@ function PlatformHealth() {
           className="mt-1 block text-[10px] leading-none text-muted-foreground"
           role="region"
         >
-          <span className="font-semibold text-foreground">TanStack Table</span>:{" "}
+          <span className="font-semibold text-foreground">Table</span>:{" "}
           {tanStackTableTraceEvidence.map((item) => item.trace).join(" ")}
           <span
             aria-label="REQ-400 React Hook Form evidence"
             role="region"
           >
-            {" "}<span className="font-semibold text-foreground">React Hook Form</span>:{" "}
+            {" "}<span className="font-semibold text-foreground">RHF</span>:{" "}
             {reactHookFormTraceEvidence.map((item) => (
+              <span key={item.trace}>{item.trace} </span>
+            ))}
+          </span>
+          <span
+            aria-label="REQ-401 Zod evidence"
+            role="region"
+          >
+            {" "}<span className="font-semibold text-foreground">Zod</span>:{" "}
+            {zodTraceEvidence.map((item) => (
               <span key={item.trace}>{item.trace} </span>
             ))}
           </span>
