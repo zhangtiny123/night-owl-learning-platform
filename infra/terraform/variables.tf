@@ -78,3 +78,28 @@ variable "postgres_username" {
   type    = string
   default = "night_owl"
 }
+
+variable "redis_engine_version" {
+  type    = string
+  default = "7.1"
+}
+
+variable "redis_node_type" {
+  type    = string
+  default = "cache.t4g.micro"
+}
+
+variable "redis_num_cache_clusters" {
+  type    = number
+  default = 2
+}
+
+variable "redis_security_group_ids" {
+  type        = list(string)
+  description = "Security groups that allow API-to-ElastiCache Redis connectivity in the target AWS-compatible network."
+}
+
+variable "redis_subnet_ids" {
+  type        = list(string)
+  description = "Private subnet IDs for the ElastiCache Redis subnet group."
+}

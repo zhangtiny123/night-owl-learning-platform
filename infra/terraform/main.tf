@@ -94,6 +94,26 @@ resource "aws_rds_cluster_instance" "primary_transactional_aurora" {
   instance_class     = var.aurora_postgres_instance_class
 }
 
+resource "aws_elasticache_subnet_group" "redis" {
+  name       = "${var.project_name}-redis"
+  subnet_ids = var.redis_subnet_ids
+}
+
+resource "aws_elasticache_replication_group" "redis" {
+  automatic_failover_enabled = var.redis_num_cache_clusters > 1
+  description                = "Redis cache and workflow broker for ${var.project_name}"
+  engine                     = "redis"
+  engine_version             = var.redis_engine_version
+  node_type                  = var.redis_node_type
+  num_cache_clusters         = var.redis_num_cache_clusters
+  port                       = 6379
+  replication_group_id       = "${var.project_name}-redis"
+  security_group_ids         = var.redis_security_group_ids
+  subnet_group_name          = aws_elasticache_subnet_group.redis.name
+  transit_encryption_enabled = true
+  at_rest_encryption_enabled = true
+}
+
 resource "aws_cloudwatch_log_group" "service_logs" {
   for_each = local.service_names
 
@@ -109,6 +129,7 @@ output "aws_compatible_infrastructure_trace" {
     database_endpoint = var.database_engine == "aurora-postgresql" ? aws_rds_cluster.primary_transactional_aurora[0].endpoint : aws_db_instance.primary_transactional[0].address
     log_groups        = { for name, logs in aws_cloudwatch_log_group.service_logs : name => logs.name }
     postgres_engine   = var.database_engine
+    redis_endpoint    = aws_elasticache_replication_group.redis.primary_endpoint_address
     trace             = "REQ-379:aws-compatible-infrastructure"
   }
 }
@@ -119,6 +140,8 @@ output "infrastructure_as_code_trace" {
     resources = [
       "aws_cloudwatch_log_group.service_logs",
       "aws_db_instance.primary_transactional",
+      "aws_elasticache_replication_group.redis",
+      "aws_elasticache_subnet_group.redis",
       "aws_rds_cluster.primary_transactional_aurora",
       "aws_rds_cluster_instance.primary_transactional_aurora",
       "aws_ecr_repository.service_images",

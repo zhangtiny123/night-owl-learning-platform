@@ -16,6 +16,7 @@ services:
       POSTGRES_HOST: postgres
       POSTGRES_PASSWORD: night_owl_dev
       POSTGRES_USER: night_owl
+      REDIS_CACHE_URL: redis://redis:6379/1
     ports:
       - "8000:8000"
     depends_on:
@@ -33,6 +34,7 @@ services:
       POSTGRES_HOST: postgres
       POSTGRES_PASSWORD: night_owl_dev
       POSTGRES_USER: night_owl
+      REDIS_CACHE_URL: redis://redis:6379/1
     depends_on:
       - postgres
       - redis
@@ -48,8 +50,12 @@ services:
       - postgres-data:/var/lib/postgresql/data
   redis:
     image: redis:7-alpine
+    command: redis-server --appendonly yes
     ports:
       - "6379:6379"
+    volumes:
+      - redis-data:/data
 
 volumes:
   postgres-data:
+  redis-data:

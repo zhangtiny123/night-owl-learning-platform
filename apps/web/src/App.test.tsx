@@ -236,6 +236,7 @@ import {
   openApiSpecTraceEvidence,
   postgresqlAuroraTraceEvidence,
   primaryTransactionalDataStoreTraceEvidence,
+  redisElasticacheTraceEvidence,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
   platformEvents,
@@ -9474,6 +9475,51 @@ describe("App", () => {
     expect(within(postgresAuroraEvidence).getByText("Managed database deployment")).toBeInTheDocument();
     expect(within(postgresAuroraEvidence).getByText("Runtime connection policy")).toBeInTheDocument();
     expect(postgresAuroraEvidence).toHaveTextContent("REQ-410:target-validation");
+  });
+
+  it("traces Redis and ElastiCache support for REQ-411", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const settings = readFileSync(resolve(workspaceRoot, "services/api/night_owl_api/settings.py"), "utf8");
+    const terraformMain = readFileSync(resolve(workspaceRoot, "infra/terraform/main.tf"), "utf8");
+    const terraformVariables = readFileSync(resolve(workspaceRoot, "infra/terraform/variables.tf"), "utf8");
+    const dockerCompose = readFileSync(resolve(workspaceRoot, "infra/docker/docker-compose.yml"), "utf8");
+    const k8sConfig = readFileSync(resolve(workspaceRoot, "infra/k8s/config.yaml"), "utf8");
+    const k8sApiDeployment = readFileSync(resolve(workspaceRoot, "infra/k8s/api-deployment.yaml"), "utf8");
+    const k8sSecretsExample = readFileSync(resolve(workspaceRoot, "infra/k8s/secrets.example.yaml"), "utf8");
+
+    expect(settings).toContain('REDIS_CACHE_URL = os.getenv("REDIS_CACHE_URL", CELERY_BROKER_URL)');
+    expect(settings).toContain('"BACKEND": "django.core.cache.backends.redis.RedisCache"');
+    expect(settings).toContain('"LOCATION": REDIS_CACHE_URL');
+    expect(terraformMain).toContain('resource "aws_elasticache_subnet_group" "redis"');
+    expect(terraformMain).toContain('resource "aws_elasticache_replication_group" "redis"');
+    expect(terraformMain).toContain("transit_encryption_enabled = true");
+    expect(terraformMain).toContain("at_rest_encryption_enabled = true");
+    expect(terraformMain).toContain("redis_endpoint");
+    expect(terraformVariables).toContain('variable "redis_subnet_ids"');
+    expect(terraformVariables).toContain('variable "redis_security_group_ids"');
+    expect(dockerCompose).toContain("REDIS_CACHE_URL: redis://redis:6379/1");
+    expect(k8sConfig).toContain("redis-cache-key-prefix: night-owl");
+    expect(k8sApiDeployment).toContain("REDIS_CACHE_URL");
+    expect(k8sSecretsExample).toContain("name: night-owl-redis");
+    expect(k8sSecretsExample).toContain("rediss://night-owl-redis.example.cache.amazonaws.com:6379/1");
+    expect(redisElasticacheTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-411:redis-cache-backend",
+      "REQ-411:elasticache-redis-deployment",
+      "REQ-411:target-validation"
+    ]);
+    expect(redisElasticacheTraceEvidence.find((item) => item.trace === "REQ-411:target-validation")?.evidence).toContain(
+      "Docker Compose wires REDIS_CACHE_URL"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const redisEvidence = await screen.findByRole("region", {
+      name: /REQ-411 Redis ElastiCache evidence/i
+    });
+    expect(redisEvidence).toBeInTheDocument();
+    expect(within(redisEvidence).getByText("Django cache backend")).toBeInTheDocument();
+    expect(within(redisEvidence).getByText("Managed cache deployment")).toBeInTheDocument();
+    expect(within(redisEvidence).getByText("Runtime connection policy")).toBeInTheDocument();
+    expect(redisEvidence).toHaveTextContent("REQ-411:target-validation");
   });
 
   it("traces AWS-compatible infrastructure for REQ-379", async () => {

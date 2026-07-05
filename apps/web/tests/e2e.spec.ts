@@ -1763,6 +1763,12 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/engine aurora-postgresql/i)).toBeVisible();
   await expect(page.getByText(/POSTGRES_SSLMODE/i)).toBeVisible();
   await expect(page.getByText(/REQ-410:target-validation/i)).toBeVisible();
+  const redisElastiCacheEvidence = page.getByRole("region", { name: /REQ-411 Redis ElastiCache evidence/i });
+  await expect(redisElastiCacheEvidence).toBeVisible();
+  await expect(redisElastiCacheEvidence.getByText(/django\.core\.cache\.backends\.redis\.RedisCache/i)).toBeVisible();
+  await expect(redisElastiCacheEvidence.getByText(/aws_elasticache_replication_group\.redis/i)).toBeVisible();
+  await expect(redisElastiCacheEvidence.getByText(/REDIS_CACHE_URL environment/i)).toBeVisible();
+  await expect(redisElastiCacheEvidence.getByText(/REQ-411:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-379 AWS-compatible infrastructure evidence/i })).toBeVisible();
   await expect(page.getByText(/pins the hashicorp\/aws provider/i)).toBeVisible();
   await expect(page.getByText(/declares an ECS cluster for service orchestration/i)).toBeVisible();

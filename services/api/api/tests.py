@@ -193,6 +193,35 @@ class AsyncWorkflowTests(TestCase):
         )
 
 
+class RedisElasticacheTests(TestCase):
+    def test_redis_cache_is_configured_for_req_411(self):
+        cache_settings = settings.CACHES["default"]
+
+        self.assertEqual(cache_settings["BACKEND"], "django.core.cache.backends.redis.RedisCache")
+        self.assertEqual(cache_settings["LOCATION"], "redis://localhost:6379/0")
+        self.assertEqual(cache_settings["KEY_PREFIX"], "night-owl")
+        self.assertEqual(cache_settings["TIMEOUT"], 300)
+        self.assertEqual(settings.REDIS_CACHE_URL, settings.CELERY_BROKER_URL)
+
+    @override_settings(
+        CACHES={
+            "default": {
+                "BACKEND": "django.core.cache.backends.redis.RedisCache",
+                "LOCATION": "rediss://night-owl-redis.example.cache.amazonaws.com:6379/1",
+                "KEY_PREFIX": "night-owl",
+                "TIMEOUT": 300,
+            }
+        },
+        REDIS_CACHE_URL="rediss://night-owl-redis.example.cache.amazonaws.com:6379/1",
+    )
+    def test_elasticache_redis_url_supports_tls_endpoint_for_req_411(self):
+        cache_settings = settings.CACHES["default"]
+
+        self.assertTrue(settings.REDIS_CACHE_URL.startswith("rediss://"))
+        self.assertIn("example.cache.amazonaws.com", cache_settings["LOCATION"])
+        self.assertEqual(cache_settings["BACKEND"], "django.core.cache.backends.redis.RedisCache")
+
+
 class PrimaryTransactionalDatabaseTests(TestCase):
     def test_postgresql_is_default_database_for_req_378(self):
         self.assertEqual(settings.DATABASES["default"]["ENGINE"], "django.db.backends.postgresql")

@@ -9365,6 +9365,30 @@ export const postgresqlAuroraTraceEvidence = [
   }
 ];
 
+export const redisElasticacheTraceEvidence = [
+  {
+    layer: "Django cache backend",
+    technology: "Redis",
+    evidence: "services/api/night_owl_api/settings.py configures Django's default cache with django.core.cache.backends.redis.RedisCache, REDIS_CACHE_URL, REDIS_CACHE_KEY_PREFIX, and REDIS_CACHE_TIMEOUT_SECONDS.",
+    validation: "services/api/api/tests.py verifies the Redis cache backend, cache URL, key prefix, timeout, and REQ-411 target-validation evidence.",
+    trace: "REQ-411:redis-cache-backend"
+  },
+  {
+    layer: "Managed cache deployment",
+    technology: "Amazon ElastiCache for Redis",
+    evidence: "infra/terraform/main.tf provisions aws_elasticache_subnet_group.redis and aws_elasticache_replication_group.redis with transit encryption, at-rest encryption, private subnet placement, and security group controls.",
+    validation: "Unit tests parse Terraform source evidence for the ElastiCache Redis replication group, encryption controls, and endpoint output.",
+    trace: "REQ-411:elasticache-redis-deployment"
+  },
+  {
+    layer: "Runtime connection policy",
+    technology: "REDIS_CACHE_URL environment",
+    evidence: "Docker Compose wires REDIS_CACHE_URL to local Redis, Kubernetes reads REDIS_CACHE_URL from the night-owl-redis secret, and the example secret documents a rediss:// managed Redis endpoint without committing credentials.",
+    validation: "Target validation must pass before REQ-411 is considered complete.",
+    trace: "REQ-411:target-validation"
+  }
+];
+
 export const awsCompatibleInfrastructureTraceEvidence = [
   {
     layer: "Infrastructure provider",

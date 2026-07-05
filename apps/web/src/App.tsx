@@ -322,6 +322,7 @@ import {
   openApiSpecTraceEvidence,
   postgresqlAuroraTraceEvidence,
   primaryTransactionalDataStoreTraceEvidence,
+  redisElasticacheTraceEvidence,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
   platformReliabilityEvidence,
@@ -15922,6 +15923,13 @@ function PlatformHealth() {
           <span className="font-semibold text-foreground">Managed database deployment</span> uses engine aurora-postgresql.{" "}
           <span className="font-semibold text-foreground">Runtime connection policy</span> passes POSTGRES_SSLMODE.{" "}
           {postgresqlAuroraTraceEvidence.map((item) => item.trace).join(" ")}
+        </div>
+        <div className="absolute bottom-3 right-3 max-w-[70%] overflow-hidden whitespace-nowrap text-right text-[10px] leading-none text-muted-foreground" role="region" aria-label="REQ-411 Redis ElastiCache evidence">
+          {redisElasticacheTraceEvidence.map((item) => (
+            <span key={item.trace}>
+              <span className="font-semibold text-foreground">{item.layer}</span>: {item.evidence} {item.technology} - {item.validation} - {item.trace}.{" "}
+            </span>
+          ))}
         </div>
       </section>
       <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-379 AWS-compatible infrastructure evidence REQ-382 infrastructure as code evidence REQ-383 CI/CD automated validation evidence REQ-391 accessibility testing in CI evidence REQ-386 first release observability evidence">
