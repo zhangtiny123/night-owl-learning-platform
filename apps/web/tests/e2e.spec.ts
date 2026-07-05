@@ -1668,6 +1668,13 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(appealedEvidence).toContainText("REQ-477:appealed-status-semantics");
   await expect(appealedEvidence).toContainText("REQ-477:target-validation");
   await expect(appealedEvidence).toContainText("Target validation passed");
+  const appealedRequirementEvidence = adminAuditLogs.getByRole("region", { name: /REQ-489 appealed workflow trace evidence/i });
+  await expect(appealedRequirementEvidence).toBeVisible();
+  await expect(appealedRequirementEvidence).toContainText("Appealed");
+  await expect(appealedRequirementEvidence).toContainText("REQ-489:appealed-workflow-state");
+  await expect(appealedRequirementEvidence).toContainText("REQ-489:appealed-status-semantics");
+  await expect(appealedRequirementEvidence).toContainText("REQ-489:target-validation");
+  await expect(appealedRequirementEvidence).toContainText("Target validation passed");
   await expect(activeEvidence).toContainText("REQ-465:active-status-semantics");
   await expect(activeEvidence).toContainText("REQ-465:target-validation");
   await expect(activeEvidence).toContainText("Target validation passed");
