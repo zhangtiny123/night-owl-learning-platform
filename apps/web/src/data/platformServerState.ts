@@ -2378,6 +2378,24 @@ export const eligiblePolicyTraceEvidence = [
   }
 ];
 
+export const scheduledPolicyTraceEvidence = [
+  {
+    capability: "Scheduled policy state",
+    evidence: "Administrator policy review records scheduled requirements as explicit time-bound evidence without changing role-scoped production navigation.",
+    trace: "REQ-481:scheduled-policy-state"
+  },
+  {
+    capability: "Scheduled status semantics",
+    evidence: "The Scheduled policy state is rendered as planned status evidence inside the administrator-owned audit workflow where scheduling traceability is reviewed.",
+    trace: "REQ-481:scheduled-status-semantics"
+  },
+  {
+    capability: "Scheduled policy target validation",
+    evidence: "REQ-481 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-481:target-validation"
+  }
+];
+
 export const attemptedWorkflowTraceEvidence = [
   {
     capability: "Attempted workflow state",

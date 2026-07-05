@@ -498,6 +498,7 @@ import {
   notStartedWorkflowTraceEvidence,
   readyRequirementTraceEvidence,
   requirementNotStartedTraceEvidence,
+  scheduledPolicyTraceEvidence,
   searchInputTraceEvidence,
   sheetTraceEvidence,
   underReviewWorkflowTraceEvidence,
@@ -14534,6 +14535,19 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
             <div className="mt-2 flex flex-wrap gap-2">
               {item.trace === "REQ-480:eligible-status-semantics" ? <Badge tone="success">Eligible</Badge> : null}
               {item.trace === "REQ-480:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+              <Badge tone="info">{item.trace}</Badge>
+            </div>
+          </div>
+        ))}
+      </section>
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-481 scheduled policy trace evidence">
+        {scheduledPolicyTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {item.trace === "REQ-481:scheduled-status-semantics" ? <Badge tone="warning">Scheduled</Badge> : null}
+              {item.trace === "REQ-481:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
               <Badge tone="info">{item.trace}</Badge>
             </div>
           </div>

@@ -402,6 +402,7 @@ import {
   notStartedWorkflowTraceEvidence,
   readyRequirementTraceEvidence,
   requirementNotStartedTraceEvidence,
+  scheduledPolicyTraceEvidence,
   searchInputTraceEvidence,
   sheetTraceEvidence,
   submitAssessmentArtifacts,
@@ -6420,6 +6421,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-480 eligible policy trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the scheduled policy trace evidence for REQ-481", async () => {
+    expect(scheduledPolicyTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-481:scheduled-policy-state",
+      "REQ-481:scheduled-status-semantics",
+      "REQ-481:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const scheduledPolicyEvidence = within(auditLogs.getByRole("region", { name: /REQ-481 scheduled policy trace evidence/i }));
+    expect(scheduledPolicyEvidence.getByText("Scheduled policy state")).toBeInTheDocument();
+    expect(scheduledPolicyEvidence.getByText("Scheduled")).toBeInTheDocument();
+    expect(scheduledPolicyEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(scheduledPolicyEvidence.getByText("REQ-481:scheduled-policy-state")).toBeInTheDocument();
+    expect(scheduledPolicyEvidence.getByText("REQ-481:scheduled-status-semantics")).toBeInTheDocument();
+    expect(scheduledPolicyEvidence.getByText("REQ-481:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-481 scheduled policy trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders the attempted workflow trace evidence for REQ-473", async () => {
