@@ -2270,6 +2270,24 @@ export const notStartedWorkflowTraceEvidence = [
   }
 ];
 
+export const activeWorkflowTraceEvidence = [
+  {
+    capability: "Active workflow state",
+    evidence: "Admin workflow review distinguishes active records from not-started, loading, blocked, completed, and failed states so work-in-progress audit items remain visible.",
+    trace: "REQ-465:active-workflow-state"
+  },
+  {
+    capability: "Active status semantics",
+    evidence: "The Active state is rendered as in-progress status evidence and remains scoped to the administrator-owned audit workflow where operational review happens.",
+    trace: "REQ-465:active-status-semantics"
+  },
+  {
+    capability: "Active target validation",
+    evidence: "REQ-465 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-465:target-validation"
+  }
+];
+
 export const filterBarTraceEvidence = [
   {
     capability: "Filter bar",

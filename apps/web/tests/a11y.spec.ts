@@ -224,6 +224,14 @@ test("admin audit logs expose REQ-446 accessible data table evidence and REQ-461
   await expect(notStartedEvidence).toContainText("REQ-462:not-started-status-semantics");
   await expect(notStartedEvidence).toContainText("REQ-462:target-validation");
 
+  const activeEvidence = page.getByRole("region", { name: /REQ-465 active workflow trace evidence/i });
+  await expect(activeEvidence).toBeVisible();
+  await expect(activeEvidence).toContainText("Active");
+  await expect(activeEvidence).toContainText("Target validation passed");
+  await expect(activeEvidence).toContainText("REQ-465:active-workflow-state");
+  await expect(activeEvidence).toContainText("REQ-465:active-status-semantics");
+  await expect(activeEvidence).toContainText("REQ-465:target-validation");
+
   const filterBar = page.getByRole("region", { name: /REQ-447 filter bar/i });
   await expect(filterBar).toBeVisible();
   await expect(filterBar.getByRole("searchbox", { name: /search audit logs/i })).toBeVisible();

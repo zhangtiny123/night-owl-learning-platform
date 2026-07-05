@@ -379,6 +379,7 @@ import {
   resetPlatformServerState,
   scoreSubmissionRubric,
   sensitiveLogRedactionTraceEvidence,
+  activeWorkflowTraceEvidence,
   auditLogViewerTraceEvidence,
   flagSubmissionIntegrityConcern,
   emptyStateTraceEvidence,
@@ -6225,6 +6226,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-462 not started workflow trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the active workflow trace evidence for REQ-465", async () => {
+    expect(activeWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-465:active-workflow-state",
+      "REQ-465:active-status-semantics",
+      "REQ-465:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const activeEvidence = within(auditLogs.getByRole("region", { name: /REQ-465 active workflow trace evidence/i }));
+    expect(activeEvidence.getByText("Active workflow state")).toBeInTheDocument();
+    expect(activeEvidence.getByText("Active")).toBeInTheDocument();
+    expect(activeEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(activeEvidence.getByText("REQ-465:active-workflow-state")).toBeInTheDocument();
+    expect(activeEvidence.getByText("REQ-465:active-status-semantics")).toBeInTheDocument();
+    expect(activeEvidence.getByText("REQ-465:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-465 active workflow trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders accessible form controls for REQ-457", async () => {
