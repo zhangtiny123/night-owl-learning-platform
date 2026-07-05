@@ -333,6 +333,7 @@ import {
   addMentorInteractionNote,
   platformServerStateTraceEvidence,
   playwrightTraceEvidence,
+  pythonTraceEvidence,
   requestComplianceDataExport,
   requestDataResync,
   requestAssessmentRevision,
@@ -10003,6 +10004,36 @@ describe("App", () => {
     expect(testingLibraryEvidence).toHaveTextContent("REQ-405:testing-library-react-dependency");
     expect(testingLibraryEvidence).toHaveTextContent("REQ-405:jest-dom-matchers");
     expect(testingLibraryEvidence).toHaveTextContent("REQ-405:target-validation");
+  });
+
+  it("wires Python runtime and dependency evidence for REQ-406", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const managePy = readFileSync(resolve(workspaceRoot, "services/api/manage.py"), "utf8");
+    const pyproject = readFileSync(resolve(workspaceRoot, "services/api/pyproject.toml"), "utf8");
+    const requirements = readFileSync(resolve(workspaceRoot, "services/api/requirements.txt"), "utf8");
+
+    expect(managePy).toContain("#!/usr/bin/env python");
+    expect(pyproject).toContain('target-version = "py312"');
+    expect(pyproject).toContain('python_version = "3.12"');
+    expect(requirements).toContain("Django>=5.0,<5.2");
+    expect(requirements).toContain("djangorestframework>=3.15,<3.16");
+    expect(requirements).toContain("pytest-django>=4.8,<4.9");
+    expect(pythonTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-406:python-runtime",
+      "REQ-406:python-requirements",
+      "REQ-406:target-validation"
+    ]);
+    expect(pythonTraceEvidence.find((item) => item.trace === "REQ-406:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const pythonEvidence = await screen.findByRole("region", {
+      name: /REQ-406 Python evidence/i
+    });
+    expect(pythonEvidence).toHaveTextContent("REQ-406:python-runtime");
+    expect(pythonEvidence).toHaveTextContent("REQ-406:python-requirements");
+    expect(pythonEvidence).toHaveTextContent("REQ-406:target-validation");
   });
 
   it("traces API-first backend APIs for web, mobile, staff tools, and integrations", async () => {

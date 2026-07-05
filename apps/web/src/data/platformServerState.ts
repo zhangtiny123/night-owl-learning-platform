@@ -2319,6 +2319,30 @@ export const testingLibraryTraceEvidence = [
   }
 ];
 
+export const pythonTraceEvidence = [
+  {
+    layer: "Backend language runtime",
+    technology: "Python 3.12",
+    evidence: "services/api/manage.py is a Python entrypoint and services/api/pyproject.toml pins Python 3.12 for Ruff and mypy validation.",
+    validation: "Unit tests verify the Python entrypoint and tooling configuration before target validation can pass.",
+    trace: "REQ-406:python-runtime"
+  },
+  {
+    layer: "Python dependency boundary",
+    technology: "requirements.txt",
+    evidence: "services/api/requirements.txt declares the Python backend dependencies for Django, Django REST Framework, PostgreSQL access, Gunicorn, Ruff, mypy, pytest, and pytest-django.",
+    validation: "Dependency trace evidence stays within the existing Python backend service without adding another runtime.",
+    trace: "REQ-406:python-requirements"
+  },
+  {
+    layer: "Target validation",
+    technology: "Python validation",
+    evidence: "REQ-406 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-406 is considered complete.",
+    trace: "REQ-406:target-validation"
+  }
+];
+
 export const degreePlanChangeLedgerTraceEvidence = [
   {
     capability: "Degree-plan change ledger",

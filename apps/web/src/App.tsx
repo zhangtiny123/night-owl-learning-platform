@@ -428,6 +428,7 @@ import {
   platformServerStateQueryKey,
   platformServerStateTraceEvidence,
   playwrightTraceEvidence,
+  pythonTraceEvidence,
   recommendInstructorStudyPlanOrResource,
   requestComplianceDataExport,
   requestDataResync,
@@ -16084,6 +16085,15 @@ function PlatformHealth() {
           >
             {" "}<span className="font-semibold text-foreground">Testing Library</span>:{" "}
             {testingLibraryTraceEvidence.map((item) => (
+              <span key={item.trace}>{item.trace} </span>
+            ))}
+          </span>
+          <span
+            aria-label="REQ-406 Python evidence"
+            role="region"
+          >
+            {" "}<span className="font-semibold text-foreground">Python</span>:{" "}
+            {pythonTraceEvidence.map((item) => (
               <span key={item.trace}>{item.trace} </span>
             ))}
           </span>
