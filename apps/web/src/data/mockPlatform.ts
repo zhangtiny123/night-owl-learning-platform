@@ -9231,6 +9231,37 @@ export const radixPrimitiveTraceEvidence = [
   }
 ];
 
+export const tailwindCssTraceEvidence = [
+  {
+    layer: "Tailwind package and PostCSS pipeline",
+    technology: "Tailwind CSS 3.4",
+    evidence: "apps/web/package.json declares tailwindcss ^3.4.7 with postcss and autoprefixer, and apps/web/postcss.config.js runs the tailwindcss and autoprefixer plugins for Vite CSS builds.",
+    validation: "Unit tests parse package and PostCSS configuration; the build target exercises the Tailwind CSS pipeline.",
+    trace: "REQ-397:tailwind-package-postcss"
+  },
+  {
+    layer: "Tailwind content and theme configuration",
+    technology: "tailwind.config.ts",
+    evidence: "apps/web/tailwind.config.ts scans index.html and src/**/*.{ts,tsx}, extends the Night Owl design tokens, and preserves typed Tailwind configuration through satisfies Config.",
+    validation: "The build target loads Tailwind configuration and unit tests verify content globs plus token evidence.",
+    trace: "REQ-397:tailwind-config"
+  },
+  {
+    layer: "Tailwind stylesheet entry",
+    technology: "Tailwind directives",
+    evidence: "apps/web/src/styles.css loads @tailwind base, components, and utilities before global accessibility and reset styles, and apps/web/src/main.tsx imports that stylesheet.",
+    validation: "Unit and e2e tests verify browser-visible evidence while build validation confirms stylesheet compilation.",
+    trace: "REQ-397:tailwind-stylesheet-entry"
+  },
+  {
+    layer: "Target validation",
+    technology: "Tailwind CSS validation",
+    evidence: "REQ-397 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-397 is considered complete.",
+    trace: "REQ-397:target-validation"
+  }
+];
+
 export const typescriptTraceEvidence = [
   {
     layer: "Compiler dependency",

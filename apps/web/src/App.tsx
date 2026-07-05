@@ -324,6 +324,7 @@ import {
   reactVersionTraceEvidence,
   radixPrimitiveTraceEvidence,
   shadcnUiTraceEvidence,
+  tailwindCssTraceEvidence,
   policyRuleVersions,
   policyRuleVersionTraceEvidence,
   progressConsistencyTraceEvidence,
@@ -15743,6 +15744,13 @@ function PlatformHealth() {
           {shadcnUiTraceEvidence.find((item) => item.layer === "Component system configuration")?.trace}.{" "}
           <span className="font-semibold text-foreground">Primitive-backed UI facade</span>: apps/web/src/components/ui exports shadcn-style primitives.{" "}
           <span className="font-semibold text-foreground">shadcn target validation</span>: {shadcnUiTraceEvidence.find((item) => item.layer === "Target validation")?.trace}
+          <span aria-label="REQ-397 Tailwind CSS evidence" role="region">
+            {" "}<span className="font-semibold text-foreground">Tailwind CSS</span>: pkg/PostCSS{" "}
+            {tailwindCssTraceEvidence.find((item) => item.trace === "REQ-397:tailwind-package-postcss")?.trace}; config{" "}
+            {tailwindCssTraceEvidence.find((item) => item.trace === "REQ-397:tailwind-config")?.trace}; css import{" "}
+            {tailwindCssTraceEvidence.find((item) => item.trace === "REQ-397:tailwind-stylesheet-entry")?.trace}; validation{" "}
+            {tailwindCssTraceEvidence.find((item) => item.trace === "REQ-397:target-validation")?.trace}.
+          </span>
         </span>
         <span
           aria-label="REQ-396 Radix Primitives evidence"

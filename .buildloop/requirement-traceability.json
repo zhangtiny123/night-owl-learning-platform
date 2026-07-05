@@ -1391,6 +1391,25 @@
       ]
     },
     {
+      "id": "REQ-397",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "Tailwind CSS",
+      "coverage": [
+        "apps/web/package.json#devDependencies.tailwindcss",
+        "apps/web/postcss.config.js#plugins.tailwindcss",
+        "apps/web/tailwind.config.ts",
+        "apps/web/src/styles.css#tailwind-directives",
+        "apps/web/src/main.tsx#stylesheet-import",
+        "apps/web/src/data/mockPlatform.ts#tailwindCssTraceEvidence",
+        "apps/web/src/App.tsx#REQ-397 Tailwind CSS evidence",
+        "apps/web/src/App.test.tsx#traces Tailwind CSS package, config, stylesheet, and validation evidence for REQ-397",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-397"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

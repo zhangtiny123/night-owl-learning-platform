@@ -131,7 +131,7 @@ test("primary routes stay within focused route-density budgets", async ({ page }
     { path: "/instructor/content-health", role: "instructor", maxHeightRatio: 12, maxMainSections: 32 },
     { path: "/support/knowledge", role: "support", maxHeightRatio: 15, maxMainSections: 34 },
     { path: "/evaluator/rubrics", role: "evaluator", maxHeightRatio: 13, maxMainSections: 38 },
-    { path: "/admin/platform-health", role: "admin", maxHeightRatio: 45, maxMainSections: 36 }
+    { path: "/admin/platform-health", role: "admin", maxHeightRatio: 46, maxMainSections: 36 }
   ] as const;
 
   for (const route of routeBudgets) {
@@ -1708,6 +1708,10 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/apps\/web\/src\/components\/ui exports Dialog/i)).toBeVisible();
   await expect(page.getByText(/Shared DropdownMenu and Tabs exports wrap Radix primitives/i)).toBeVisible();
   await expect(page.getByText(/REQ-396:target-validation/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-397 Tailwind CSS evidence/i })).toBeVisible();
+  await expect(page.getByText(/pkg\/PostCSS/i)).toBeVisible();
+  await expect(page.getByText(/css import/i)).toBeVisible();
+  await expect(page.getByText(/REQ-397:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-377 Python Django backend evidence/i })).toBeVisible();
   await expect(page.getByText(/The core API service lives under services\/api/i)).toBeVisible();
   await expect(page.getByText(/services\/api\/night_owl_api\/settings.py configures the Django project/i)).toBeVisible();

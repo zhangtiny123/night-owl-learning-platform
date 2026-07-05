@@ -244,6 +244,7 @@ import {
   reactVersionTraceEvidence,
   radixPrimitiveTraceEvidence,
   shadcnUiTraceEvidence,
+  tailwindCssTraceEvidence,
   typescriptTraceEvidence,
   viteOrNextFrameworkTraceEvidence,
   policyRuleVersions,
@@ -9319,6 +9320,50 @@ describe("App", () => {
     expect(within(radixEvidence).getByText("Radix target validation")).toBeInTheDocument();
     expect(radixEvidence).toHaveTextContent("REQ-396:radix-dialog-primitive");
     expect(radixEvidence).toHaveTextContent("REQ-396:target-validation");
+  });
+
+  it("traces Tailwind CSS package, config, stylesheet, and validation evidence for REQ-397", async () => {
+    const webPackage = JSON.parse(readFileSync(resolve(__dirname, "../package.json"), "utf8")) as {
+      devDependencies: Record<string, string>;
+    };
+    const postcssConfig = readFileSync(resolve(__dirname, "../postcss.config.js"), "utf8");
+    const tailwindConfig = readFileSync(resolve(__dirname, "../tailwind.config.ts"), "utf8");
+    const styles = readFileSync(resolve(__dirname, "styles.css"), "utf8");
+    const main = readFileSync(resolve(__dirname, "main.tsx"), "utf8");
+
+    expect(webPackage.devDependencies.tailwindcss).toBe("^3.4.7");
+    expect(webPackage.devDependencies.postcss).toBe("^8.4.40");
+    expect(webPackage.devDependencies.autoprefixer).toBe("^10.4.19");
+    expect(postcssConfig).toContain("tailwindcss: {}");
+    expect(postcssConfig).toContain("autoprefixer: {}");
+    expect(tailwindConfig).toContain('content: ["./index.html", "./src/**/*.{ts,tsx}"]');
+    expect(tailwindConfig).toContain("satisfies Config");
+    expect(tailwindConfig).toContain("primary: \"hsl(187 77% 29%)\"");
+    expect(styles).toContain("@tailwind base;");
+    expect(styles).toContain("@tailwind components;");
+    expect(styles).toContain("@tailwind utilities;");
+    expect(main).toContain('import "./styles.css"');
+    expect(tailwindCssTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-397:tailwind-package-postcss",
+      "REQ-397:tailwind-config",
+      "REQ-397:tailwind-stylesheet-entry",
+      "REQ-397:target-validation"
+    ]);
+    expect(tailwindCssTraceEvidence.every((item) => item.validation.length > 0)).toBe(true);
+    expect(tailwindCssTraceEvidence.find((item) => item.trace === "REQ-397:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const tailwindEvidence = await screen.findByRole("region", {
+      name: /REQ-397 Tailwind CSS evidence/i
+    });
+    expect(tailwindEvidence).toBeInTheDocument();
+    expect(within(tailwindEvidence).getByText("Tailwind CSS")).toBeInTheDocument();
+    expect(tailwindEvidence).toHaveTextContent("REQ-397:tailwind-package-postcss");
+    expect(tailwindEvidence).toHaveTextContent("REQ-397:tailwind-config");
+    expect(tailwindEvidence).toHaveTextContent("REQ-397:tailwind-stylesheet-entry");
+    expect(tailwindEvidence).toHaveTextContent("REQ-397:target-validation");
   });
 
   it("traces the Python Django REST backend stack evidence for REQ-377", async () => {
