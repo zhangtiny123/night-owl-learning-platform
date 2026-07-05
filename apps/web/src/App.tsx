@@ -419,6 +419,7 @@ import {
   createDataResyncIdempotencyKey,
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
+  djangoRestFrameworkTraceEvidence,
   djangoTraceEvidence,
   distributedTracingCorrelationTraceEvidence,
   finalizeAssessmentResult as finalizeAssessmentResultOnServer,
@@ -16106,6 +16107,14 @@ function PlatformHealth() {
             {djangoTraceEvidence.map((item) => (
               <span key={item.trace}>{item.trace} </span>
             ))}
+          </span>
+          <span
+            aria-label="REQ-408 Django REST Framework evidence"
+            className="sr-only"
+            role="region"
+          >
+            {" "}<span className="font-semibold text-foreground">DRF</span>:{" "}
+            {djangoRestFrameworkTraceEvidence.map((item) => item.trace).join(" ")}
           </span>
         </span>
       </section>

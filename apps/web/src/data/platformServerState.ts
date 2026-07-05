@@ -2374,6 +2374,37 @@ export const djangoTraceEvidence = [
   }
 ];
 
+export const djangoRestFrameworkTraceEvidence = [
+  {
+    layer: "Django REST Framework dependency",
+    technology: "djangorestframework",
+    evidence: "services/api/requirements.txt declares djangorestframework>=3.15,<3.16 for the existing Django backend service.",
+    validation: "Unit tests verify the DRF dependency declaration before target validation can pass.",
+    trace: "REQ-408:django-rest-framework-dependency"
+  },
+  {
+    layer: "DRF project configuration",
+    technology: "REST_FRAMEWORK settings",
+    evidence: "services/api/night_owl_api/settings.py installs rest_framework and defines REST_FRAMEWORK defaults for permissions, pagination, exception handling, and page size.",
+    validation: "Django system checks can validate the installed app and settings while unit tests inspect the DRF configuration contract.",
+    trace: "REQ-408:drf-project-configuration"
+  },
+  {
+    layer: "DRF API surface",
+    technology: "APIView, generic views, serializers, Response",
+    evidence: "services/api/api/views.py uses DRF APIView, generic API views, status, and Response while services/api/api/serializers.py defines ModelSerializer-backed API contracts.",
+    validation: "Backend API tests exercise DRF serializers, responses, pagination, exceptions, and REST endpoint routing.",
+    trace: "REQ-408:drf-api-surface"
+  },
+  {
+    layer: "Target validation",
+    technology: "Django REST Framework validation",
+    evidence: "REQ-408 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-408 is considered complete.",
+    trace: "REQ-408:target-validation"
+  }
+];
+
 export const degreePlanChangeLedgerTraceEvidence = [
   {
     capability: "Degree-plan change ledger",

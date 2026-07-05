@@ -324,6 +324,7 @@ import {
   createDataResyncIdempotencyKey,
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
+  djangoRestFrameworkTraceEvidence,
   djangoTraceEvidence,
   distributedTracingCorrelationTraceEvidence,
   finalizeAssessmentResult,
@@ -10070,6 +10071,49 @@ describe("App", () => {
     expect(djangoEvidence).toHaveTextContent("REQ-407:django-project-configuration");
     expect(djangoEvidence).toHaveTextContent("REQ-407:django-application-boundary");
     expect(djangoEvidence).toHaveTextContent("REQ-407:target-validation");
+  });
+
+  it("wires Django REST Framework evidence for REQ-408", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const requirements = readFileSync(resolve(workspaceRoot, "services/api/requirements.txt"), "utf8");
+    const settings = readFileSync(resolve(workspaceRoot, "services/api/night_owl_api/settings.py"), "utf8");
+    const views = readFileSync(resolve(workspaceRoot, "services/api/api/views.py"), "utf8");
+    const serializers = readFileSync(resolve(workspaceRoot, "services/api/api/serializers.py"), "utf8");
+    const pagination = readFileSync(resolve(workspaceRoot, "services/api/api/pagination.py"), "utf8");
+    const errors = readFileSync(resolve(workspaceRoot, "services/api/api/errors.py"), "utf8");
+
+    expect(requirements).toContain("djangorestframework>=3.15,<3.16");
+    expect(settings).toContain('"rest_framework"');
+    expect(settings).toContain("REST_FRAMEWORK");
+    expect(settings).toContain('"DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticatedOrReadOnly"]');
+    expect(settings).toContain('"DEFAULT_PAGINATION_CLASS": "api.pagination.NightOwlCursorPagination"');
+    expect(settings).toContain('"EXCEPTION_HANDLER": "api.errors.night_owl_exception_handler"');
+    expect(views).toContain("from rest_framework import generics, status, views");
+    expect(views).toContain("from rest_framework.response import Response");
+    expect(views).toContain("views.APIView");
+    expect(views).toContain("generics.ListCreateAPIView");
+    expect(serializers).toContain("from rest_framework import serializers");
+    expect(serializers).toContain("serializers.ModelSerializer");
+    expect(pagination).toContain("from rest_framework.pagination import CursorPagination");
+    expect(errors).toContain("from rest_framework.views import exception_handler");
+    expect(djangoRestFrameworkTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-408:django-rest-framework-dependency",
+      "REQ-408:drf-project-configuration",
+      "REQ-408:drf-api-surface",
+      "REQ-408:target-validation"
+    ]);
+    expect(djangoRestFrameworkTraceEvidence.find((item) => item.trace === "REQ-408:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const drfEvidence = await screen.findByRole("region", {
+      name: /REQ-408 Django REST Framework evidence/i
+    });
+    expect(drfEvidence).toHaveTextContent("REQ-408:django-rest-framework-dependency");
+    expect(drfEvidence).toHaveTextContent("REQ-408:drf-project-configuration");
+    expect(drfEvidence).toHaveTextContent("REQ-408:drf-api-surface");
+    expect(drfEvidence).toHaveTextContent("REQ-408:target-validation");
   });
 
   it("traces API-first backend APIs for web, mobile, staff tools, and integrations", async () => {
