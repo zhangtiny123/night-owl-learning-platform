@@ -239,6 +239,13 @@ test("admin audit logs expose REQ-446 accessible data table evidence and REQ-461
   await expect(completedEvidence).toContainText("REQ-468:completed-workflow-state");
   await expect(completedEvidence).toContainText("REQ-468:completed-status-semantics");
   await expect(completedEvidence).toContainText("REQ-468:target-validation");
+  const waivedEvidence = page.getByRole("region", { name: /REQ-469 waived workflow trace evidence/i });
+  await expect(waivedEvidence).toBeVisible();
+  await expect(waivedEvidence).toContainText("Waived");
+  await expect(waivedEvidence).toContainText("Target validation passed");
+  await expect(waivedEvidence).toContainText("REQ-469:waived-workflow-state");
+  await expect(waivedEvidence).toContainText("REQ-469:waived-status-semantics");
+  await expect(waivedEvidence).toContainText("REQ-469:target-validation");
 
   const filterBar = page.getByRole("region", { name: /REQ-447 filter bar/i });
   await expect(filterBar).toBeVisible();

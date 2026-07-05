@@ -401,6 +401,7 @@ import {
   tanStackTableTraceEvidence,
   testingLibraryTraceEvidence,
   vitestTraceEvidence,
+  waivedWorkflowTraceEvidence,
   zodTraceEvidence,
   updateEvaluatorFeedback,
   validateMentorFollowUpTask,
@@ -6277,6 +6278,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-468 completed workflow trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the waived workflow trace evidence for REQ-469", async () => {
+    expect(waivedWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-469:waived-workflow-state",
+      "REQ-469:waived-status-semantics",
+      "REQ-469:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const waivedEvidence = within(auditLogs.getByRole("region", { name: /REQ-469 waived workflow trace evidence/i }));
+    expect(waivedEvidence.getByText("Waived workflow state")).toBeInTheDocument();
+    expect(waivedEvidence.getByText("Waived")).toBeInTheDocument();
+    expect(waivedEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(waivedEvidence.getByText("REQ-469:waived-workflow-state")).toBeInTheDocument();
+    expect(waivedEvidence.getByText("REQ-469:waived-status-semantics")).toBeInTheDocument();
+    expect(waivedEvidence.getByText("REQ-469:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-469 waived workflow trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders accessible form controls for REQ-457", async () => {

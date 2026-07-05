@@ -2306,6 +2306,24 @@ export const completedWorkflowTraceEvidence = [
   }
 ];
 
+export const waivedWorkflowTraceEvidence = [
+  {
+    capability: "Waived workflow state",
+    evidence: "Admin workflow review distinguishes waived records from not-started, active, completed, loading, blocked, and failed states so policy-exempt audit items remain reviewable.",
+    trace: "REQ-469:waived-workflow-state"
+  },
+  {
+    capability: "Waived status semantics",
+    evidence: "The Waived state is rendered as neutral status evidence and remains scoped to the administrator-owned audit workflow where waiver review happens.",
+    trace: "REQ-469:waived-status-semantics"
+  },
+  {
+    capability: "Waived target validation",
+    evidence: "REQ-469 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-469:target-validation"
+  }
+];
+
 export const filterBarTraceEvidence = [
   {
     capability: "Filter bar",
