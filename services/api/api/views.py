@@ -69,6 +69,7 @@ from .serializers import (
     SubmissionIntegrityConcernSerializer,
     SubmissionVersionSerializer,
 )
+from .workflows import async_workflow_trace_evidence
 
 
 def health(request):
@@ -477,6 +478,11 @@ class CoreRestEvidenceView(views.APIView):
                 "trace_evidence": [REQ_336_TRACE_EVIDENCE],
             }
         )
+
+
+class AsyncWorkflowEvidenceView(views.APIView):
+    def get(self, request):
+        return Response(async_workflow_trace_evidence())
 
 
 class CoreProgramListCreateView(generics.ListCreateAPIView):

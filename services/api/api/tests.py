@@ -46,6 +46,7 @@ from .models import (
     SubmissionVersion,
 )
 from .serializers import CompetencySerializer
+from .workflows import run_async_platform_workflow
 
 
 INTEGRATION_SERVICE_HEADERS = {
@@ -143,6 +144,52 @@ class HealthTests(TestCase):
                 "message": "credential=[REDACTED] token=[REDACTED]",
                 "nested": {"authorization": "[REDACTED]", "retryable": True},
             },
+        )
+
+
+class AsyncWorkflowTests(TestCase):
+    def test_celery_is_configured_for_async_workflows_req_409(self):
+        from night_owl_api.celery import app as celery_app
+
+        self.assertEqual(settings.CELERY_BROKER_URL, "redis://localhost:6379/0")
+        self.assertEqual(settings.CELERY_RESULT_BACKEND, settings.CELERY_BROKER_URL)
+        self.assertEqual(settings.CELERY_ACCEPT_CONTENT, ["json"])
+        self.assertEqual(settings.CELERY_TASK_SERIALIZER, "json")
+        self.assertEqual(settings.CELERY_RESULT_SERIALIZER, "json")
+        self.assertEqual(settings.CELERY_TASK_TRACK_STARTED, True)
+        self.assertEqual(settings.CELERY_TASK_ACKS_LATE, True)
+        self.assertEqual(settings.CELERY_WORKER_PREFETCH_MULTIPLIER, 1)
+        self.assertIn("api.workflows.run_async_platform_workflow", celery_app.tasks)
+
+    @override_settings(CELERY_TASK_ALWAYS_EAGER=True, CELERY_TASK_EAGER_PROPAGATES=True)
+    def test_async_platform_workflow_task_returns_traceable_result_req_409(self):
+        result = run_async_platform_workflow.delay(
+            workflow_type="assessment_result_ingestion",
+            correlation_id="corr-req-409",
+            subject_ref="attempt:42",
+            requested_by="svc:assessment-vendor",
+        )
+
+        self.assertTrue(result.successful())
+        payload = result.get()
+        self.assertEqual(payload["workflow_type"], "assessment_result_ingestion")
+        self.assertEqual(payload["correlation_id"], "corr-req-409")
+        self.assertEqual(payload["subject_ref"], "attempt:42")
+        self.assertEqual(payload["requested_by"], "svc:assessment-vendor")
+        self.assertEqual(payload["trace"], "REQ-409:celery-async-workflows")
+
+    def test_admin_async_workflow_evidence_exposes_req_409(self):
+        response = self.client.get(reverse("async-workflows"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["requirement"], "REQ-409")
+        self.assertEqual(payload["engine"], "Celery")
+        self.assertEqual(payload["broker"], "Redis")
+        self.assertEqual(payload["target_validation"]["status"], "Passed")
+        self.assertIn(
+            "REQ-409:celery-async-workflows",
+            [item["trace"] for item in payload["trace_evidence"]],
         )
 
 

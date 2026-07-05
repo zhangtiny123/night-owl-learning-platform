@@ -5,6 +5,7 @@ from . import views
 urlpatterns = [
     path("health/", views.health, name="health"),
     path("core", views.CoreRestEvidenceView.as_view(), name="core-rest-evidence"),
+    path("admin/async-workflows", views.AsyncWorkflowEvidenceView.as_view(), name="async-workflows"),
     path("core/programs", views.CoreProgramListCreateView.as_view(), name="core-programs"),
     path(
         "core/programs/<int:pk>",

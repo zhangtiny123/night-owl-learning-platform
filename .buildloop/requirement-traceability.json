@@ -1469,6 +1469,25 @@
       ]
     },
     {
+      "id": "REQ-409",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Celery, Temporal, or AWS Step Functions for async workflows",
+      "coverage": [
+        "services/api/requirements.txt#celery[redis]",
+        "services/api/night_owl_api/celery.py#app",
+        "services/api/night_owl_api/settings.py#CELERY_BROKER_URL",
+        "services/api/api/workflows.py#run_async_platform_workflow",
+        "services/api/api/views.py#AsyncWorkflowEvidenceView",
+        "services/api/api/urls.py#async-workflows",
+        "services/api/api/tests.py#AsyncWorkflowTests",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1admin~1async-workflows",
+        "infra/docker/docker-compose.yml#celery-worker",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-409"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",
