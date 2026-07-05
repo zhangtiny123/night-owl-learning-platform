@@ -379,7 +379,7 @@ test("student can review the dedicated Degree Plan screen", async ({ page }) => 
   await expect(page.getByRole("heading", { name: /course workspace: managing cloud security/i })).toBeVisible();
 });
 
-test("student dashboard supports desktop and mobile screenshot review", async ({ page }) => {
+test("student dashboard supports desktop and mobile screenshot review", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await openStudentCourses(page);
   await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeVisible();
@@ -410,7 +410,7 @@ test("student dashboard supports desktop and mobile screenshot review", async ({
   await expect(page.getByText("REQ-043:assessment-appointments", { exact: true })).toBeVisible();
   await expect(page.getByText("REQ-043:mentor-meetings", { exact: true })).toBeVisible();
   await expect(page.getByText("REQ-043:support-tasks", { exact: true })).toBeVisible();
-  await page.screenshot({ fullPage: true, path: "test-results/student-dashboard-desktop.png" });
+  await page.screenshot({ fullPage: true, path: testInfo.outputPath("student-dashboard-desktop.png") });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await openStudentCourses(page);
@@ -422,7 +422,7 @@ test("student dashboard supports desktop and mobile screenshot review", async ({
   await expect(page.getByRole("region", { name: /REQ-051 course visibility summary/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-044 urgent blocker priority queue/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i })).toBeVisible();
-  await page.screenshot({ fullPage: true, path: "test-results/student-dashboard-mobile.png" });
+  await page.screenshot({ fullPage: true, path: testInfo.outputPath("student-dashboard-mobile.png") });
 });
 
 test("student can open an active course from dashboard and degree plan", async ({ page }) => {
