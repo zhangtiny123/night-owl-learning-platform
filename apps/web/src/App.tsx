@@ -15746,7 +15746,7 @@ function PlatformHealth() {
           ))}
         </div>
       </section>
-      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-379 AWS-compatible infrastructure evidence REQ-382 infrastructure as code evidence REQ-383 CI/CD automated validation evidence REQ-386 first release observability evidence">
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-379 AWS-compatible infrastructure evidence REQ-382 infrastructure as code evidence REQ-383 CI/CD automated validation evidence REQ-391 accessibility testing in CI evidence REQ-386 first release observability evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           AWS-compatible infrastructure <span className="ml-2 normal-case tracking-normal">Infrastructure as code - REQ-382:target-validation</span>
         </p>

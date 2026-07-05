@@ -9330,11 +9330,25 @@ export const ciCdAutomatedValidationTraceEvidence = [
     trace: "REQ-383:api-validation"
   },
   {
+    layer: "Accessibility validation",
+    technology: "Playwright axe checks",
+    evidence: "The GitHub Actions web job runs pnpm test:a11y so accessibility testing is part of CI validation.",
+    validation: "The root test:a11y script routes to the web Playwright axe suite in apps/web/tests/a11y.spec.ts.",
+    trace: "REQ-391:ci-accessibility-testing"
+  },
+  {
     layer: "Target validation",
     technology: "Automated validation gate",
     evidence: "REQ-383 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
     validation: "Target validation must pass before REQ-383 is considered complete.",
     trace: "REQ-383:target-validation"
+  },
+  {
+    layer: "Accessibility target validation",
+    technology: "Automated accessibility gate",
+    evidence: "REQ-391 target validation includes npm run test:a11y in the required validation sequence so CI accessibility support is verified before completion.",
+    validation: "Target validation must pass before REQ-391 is considered complete.",
+    trace: "REQ-391:target-validation"
   }
 ];
 

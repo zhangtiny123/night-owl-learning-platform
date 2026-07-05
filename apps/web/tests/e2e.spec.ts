@@ -1714,7 +1714,10 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/\.github\/workflows\/ci\.yml runs automated validation/i)).toBeVisible();
   await expect(page.getByText(/pnpm typecheck, pnpm lint, pnpm test, pnpm test:a11y, pnpm test:e2e, and pnpm build/i)).toBeVisible();
   await expect(page.getByText(/python manage.py check, python manage.py test, ruff check \., and mypy \./i)).toBeVisible();
-  await expect(page.getByText(/REQ-383:target-validation/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-391 accessibility testing in CI evidence/i })).toBeVisible();
+  await expect(page.getByText(/The GitHub Actions web job runs pnpm test:a11y/i)).toBeVisible();
+  await expect(page.getByText(/REQ-391:ci-accessibility-testing/i)).toBeVisible();
+  await expect(page.getByText(/REQ-391:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-386 first release observability evidence/i })).toBeVisible();
   await expect(page.getByText(/The first release includes health checks, retained service logs, platform metrics, and distributed trace correlation/i)).toBeVisible();
   await expect(page.getByText(/services\/api\/api\/views.py returns \/api\/health\/ status with REQ-386 observability metadata/i)).toBeVisible();

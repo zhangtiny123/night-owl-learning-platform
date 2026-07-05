@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
@@ -9250,13 +9252,17 @@ describe("App", () => {
       "GitHub Actions",
       "pnpm workspace scripts",
       "Django and Python checks",
-      "Automated validation gate"
+      "Playwright axe checks",
+      "Automated validation gate",
+      "Automated accessibility gate"
     ]);
     expect(ciCdAutomatedValidationTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-383:ci-trigger",
       "REQ-383:web-validation",
       "REQ-383:api-validation",
-      "REQ-383:target-validation"
+      "REQ-391:ci-accessibility-testing",
+      "REQ-383:target-validation",
+      "REQ-391:target-validation"
     ]);
     expect(ciCdAutomatedValidationTraceEvidence.every((item) => item.validation.length > 0)).toBe(true);
     expect(ciCdAutomatedValidationTraceEvidence.find((item) => item.trace === "REQ-383:web-validation")?.evidence).toContain(
@@ -9271,8 +9277,31 @@ describe("App", () => {
     expect(ciEvidence).toHaveTextContent("CI trigger");
     expect(ciEvidence).toHaveTextContent("Web validation");
     expect(ciEvidence).toHaveTextContent("API validation");
+    expect(ciEvidence).toHaveTextContent("Accessibility validation");
     expect(ciEvidence).toHaveTextContent("Target validation");
+    expect(ciEvidence).toHaveTextContent("Accessibility target validation");
     expect(ciEvidence).toHaveTextContent("REQ-383:target-validation");
+    expect(ciEvidence).toHaveTextContent("REQ-391:ci-accessibility-testing");
+    expect(ciEvidence).toHaveTextContent("REQ-391:target-validation");
+  });
+
+  it("wires REQ-391 accessibility testing into CI and package scripts", () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const workflow = readFileSync(resolve(workspaceRoot, ".github/workflows/ci.yml"), "utf8");
+    const rootPackage = JSON.parse(readFileSync(resolve(workspaceRoot, "package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    const webPackage = JSON.parse(readFileSync(resolve(workspaceRoot, "apps/web/package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+      devDependencies: Record<string, string>;
+    };
+
+    expect(workflow).toContain("Run automated accessibility checks (REQ-220, REQ-391)");
+    expect(workflow).toContain("run: pnpm test:a11y");
+    expect(rootPackage.scripts["test:a11y"]).toBe("pnpm --filter @night-owl/web test:a11y");
+    expect(webPackage.scripts["test:a11y"]).toBe("playwright test tests/a11y.spec.ts");
+    expect(webPackage.devDependencies["@axe-core/playwright"]).toBeDefined();
+    expect(webPackage.devDependencies["@playwright/test"]).toBeDefined();
   });
 
   it("traces OpenAPI backend API specs for REQ-384", async () => {

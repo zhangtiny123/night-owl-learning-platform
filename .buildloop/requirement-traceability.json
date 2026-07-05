@@ -709,10 +709,29 @@
       "priority": "P1",
       "statement": "automated accessibility checks run in CI.",
       "coverage": [
-        ".github/workflows/ci.yml#Run automated accessibility checks (REQ-220)",
+        ".github/workflows/ci.yml#Run automated accessibility checks (REQ-220, REQ-391)",
         "package.json#scripts.test:a11y",
         "apps/web/package.json#scripts.test:a11y",
         "apps/web/tests/a11y.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
+      "id": "REQ-391",
+      "category": "workflow",
+      "priority": "P0",
+      "statement": "Must support accessibility testing in CI.",
+      "coverage": [
+        ".github/workflows/ci.yml#Run automated accessibility checks (REQ-220, REQ-391)",
+        "package.json#scripts.test:a11y",
+        "apps/web/package.json#scripts.test:a11y",
+        "apps/web/package.json#devDependencies.@axe-core/playwright",
+        "apps/web/package.json#devDependencies.@playwright/test",
+        "apps/web/tests/a11y.spec.ts",
+        "apps/web/src/data/mockPlatform.ts#ciCdAutomatedValidationTraceEvidence",
+        "apps/web/src/App.tsx#REQ-391 accessibility testing in CI evidence",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
         "README.md#Requirement Traceability"
       ]
     },
