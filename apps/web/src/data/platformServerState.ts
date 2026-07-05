@@ -2324,6 +2324,24 @@ export const waivedWorkflowTraceEvidence = [
   }
 ];
 
+export const waivedPolicyTraceEvidence = [
+  {
+    capability: "Waived policy state",
+    evidence: "Administrator policy review records waived requirements as explicit policy-exempt evidence without changing role-scoped production navigation.",
+    trace: "REQ-478:waived-policy-state"
+  },
+  {
+    capability: "Waived status semantics",
+    evidence: "The Waived policy state is rendered as neutral status evidence inside the administrator-owned audit workflow where waiver traceability is reviewed.",
+    trace: "REQ-478:waived-status-semantics"
+  },
+  {
+    capability: "Waived policy target validation",
+    evidence: "REQ-478 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-478:target-validation"
+  }
+];
+
 export const attemptedWorkflowTraceEvidence = [
   {
     capability: "Attempted workflow state",

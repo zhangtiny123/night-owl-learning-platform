@@ -1681,6 +1681,13 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(waivedEvidence).toContainText("REQ-469:waived-status-semantics");
   await expect(waivedEvidence).toContainText("REQ-469:target-validation");
   await expect(waivedEvidence).toContainText("Target validation passed");
+  const waivedPolicyEvidence = adminAuditLogs.getByRole("region", { name: /REQ-478 waived policy trace evidence/i });
+  await expect(waivedPolicyEvidence).toBeVisible();
+  await expect(waivedPolicyEvidence).toContainText("Waived");
+  await expect(waivedPolicyEvidence).toContainText("REQ-478:waived-policy-state");
+  await expect(waivedPolicyEvidence).toContainText("REQ-478:waived-status-semantics");
+  await expect(waivedPolicyEvidence).toContainText("REQ-478:target-validation");
+  await expect(waivedPolicyEvidence).toContainText("Target validation passed");
   const attemptedEvidence = adminAuditLogs.getByRole("region", { name: /REQ-473 attempted workflow trace evidence/i });
   await expect(attemptedEvidence).toBeVisible();
   await expect(attemptedEvidence).toContainText("Attempted");

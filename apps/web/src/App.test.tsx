@@ -409,6 +409,7 @@ import {
   tanStackTableTraceEvidence,
   testingLibraryTraceEvidence,
   vitestTraceEvidence,
+  waivedPolicyTraceEvidence,
   waivedWorkflowTraceEvidence,
   zodTraceEvidence,
   updateEvaluatorFeedback,
@@ -6348,6 +6349,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-469 waived workflow trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the waived policy trace evidence for REQ-478", async () => {
+    expect(waivedPolicyTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-478:waived-policy-state",
+      "REQ-478:waived-status-semantics",
+      "REQ-478:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const waivedPolicyEvidence = within(auditLogs.getByRole("region", { name: /REQ-478 waived policy trace evidence/i }));
+    expect(waivedPolicyEvidence.getByText("Waived policy state")).toBeInTheDocument();
+    expect(waivedPolicyEvidence.getByText("Waived")).toBeInTheDocument();
+    expect(waivedPolicyEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(waivedPolicyEvidence.getByText("REQ-478:waived-policy-state")).toBeInTheDocument();
+    expect(waivedPolicyEvidence.getByText("REQ-478:waived-status-semantics")).toBeInTheDocument();
+    expect(waivedPolicyEvidence.getByText("REQ-478:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-478 waived policy trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders the attempted workflow trace evidence for REQ-473", async () => {
