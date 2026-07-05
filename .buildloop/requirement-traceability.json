@@ -1430,6 +1430,24 @@
       ]
     },
     {
+      "id": "REQ-420",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Terraform",
+      "coverage": [
+        "infra/terraform/main.tf#terraform",
+        "infra/terraform/main.tf#terraform_trace",
+        "infra/terraform/main.tf#required_providers.aws",
+        "infra/terraform/variables.tf",
+        "apps/web/src/data/mockPlatform.ts#terraformTraceEvidence",
+        "apps/web/src/App.tsx#REQ-420 Terraform evidence",
+        "apps/web/src/App.test.tsx#traces Terraform support for REQ-420",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-420"
+      ]
+    },
+    {
       "id": "REQ-382",
       "category": "workflow",
       "priority": "P0",

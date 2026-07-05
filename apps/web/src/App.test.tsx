@@ -254,6 +254,7 @@ import {
   radixPrimitiveTraceEvidence,
   shadcnUiTraceEvidence,
   tailwindCssTraceEvidence,
+  terraformTraceEvidence,
   typescriptTraceEvidence,
   viteOrNextFrameworkTraceEvidence,
   policyRuleVersions,
@@ -9916,8 +9917,8 @@ describe("App", () => {
     expect(terraformMain).toContain("endpoint_public_access  = false");
     expect(terraformMain).toContain('resource "aws_eks_node_group" "application"');
     expect(terraformMain).toContain('output "kubernetes_eks_trace"');
-    expect(terraformMain).toContain('trace             = "REQ-419:kubernetes-eks"');
-    expect(terraformMain).toContain('validation_trace  = "REQ-419:target-validation"');
+    expect(terraformMain).toMatch(/trace\s*=\s*"REQ-419:kubernetes-eks"/);
+    expect(terraformMain).toMatch(/validation_trace\s*=\s*"REQ-419:target-validation"/);
     expect(kustomization).toContain("service-accounts.yaml");
     expect(serviceAccounts).toContain("eks.amazonaws.com/role-arn");
     expect(apiDeployment).toContain("serviceAccountName: night-owl-api");
@@ -9944,6 +9945,40 @@ describe("App", () => {
     expect(within(kubernetesEksEvidence).getByText("EKS deployment bundle")).toBeInTheDocument();
     expect(within(kubernetesEksEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(kubernetesEksEvidence).toHaveTextContent("REQ-419:target-validation");
+  });
+
+  it("traces Terraform support for REQ-420", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const terraformMain = readFileSync(resolve(workspaceRoot, "infra/terraform/main.tf"), "utf8");
+    const terraformVariables = readFileSync(resolve(workspaceRoot, "infra/terraform/variables.tf"), "utf8");
+
+    expect(terraformMain).toContain("terraform {");
+    expect(terraformMain).toContain('required_version = ">= 1.8.0"');
+    expect(terraformMain).toContain('source  = "hashicorp/aws"');
+    expect(terraformMain).toContain('output "terraform_trace"');
+    expect(terraformMain).toContain('trace            = "REQ-420:terraform"');
+    expect(terraformMain).toContain('validation_trace = "REQ-420:target-validation"');
+    expect(terraformVariables).toContain('variable "aws_region"');
+    expect(terraformVariables).toContain('variable "postgres_password"');
+    expect(terraformVariables).toContain("sensitive = true");
+    expect(terraformTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-420:terraform",
+      "REQ-420:variables",
+      "REQ-420:target-validation"
+    ]);
+    expect(terraformTraceEvidence.find((item) => item.trace === "REQ-420:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const terraformEvidence = await screen.findByRole("region", {
+      name: /REQ-420 Terraform evidence/i
+    });
+    expect(terraformEvidence).toBeInTheDocument();
+    expect(within(terraformEvidence).getByText("Terraform configuration")).toBeInTheDocument();
+    expect(within(terraformEvidence).getByText("Variable-driven provisioning")).toBeInTheDocument();
+    expect(within(terraformEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(terraformEvidence).toHaveTextContent("REQ-420:target-validation");
   });
 
   it("traces infrastructure as code support for REQ-382", async () => {

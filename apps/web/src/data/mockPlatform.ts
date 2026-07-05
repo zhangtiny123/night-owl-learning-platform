@@ -9658,6 +9658,30 @@ export const kubernetesEksTraceEvidence = [
   }
 ];
 
+export const terraformTraceEvidence = [
+  {
+    layer: "Terraform configuration",
+    technology: "HashiCorp Terraform",
+    evidence: "infra/terraform/main.tf declares the Terraform block, pins required_version >= 1.8.0, requires the hashicorp/aws provider, and exports terraform_trace with REQ-420 evidence.",
+    validation: "Source assertions verify Terraform configuration, provider requirements, and the REQ-420 trace output without committing backend state or credentials.",
+    trace: "REQ-420:terraform"
+  },
+  {
+    layer: "Variable-driven provisioning",
+    technology: "Terraform variables",
+    evidence: "infra/terraform/variables.tf captures environment-specific AWS region, network, database, Redis, object storage, event bus, and retention settings as typed variables.",
+    validation: "Tests verify Terraform input variables keep account-specific values and secrets out of source while preserving repeatable provisioning.",
+    trace: "REQ-420:variables"
+  },
+  {
+    layer: "Target validation",
+    technology: "Terraform",
+    evidence: "REQ-420 target validation requires Terraform source assertions plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-420 is considered complete.",
+    trace: "REQ-420:target-validation"
+  }
+];
+
 export const infrastructureAsCodeTraceEvidence = [
   {
     layer: "Provisioning source",

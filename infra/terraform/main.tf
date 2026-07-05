@@ -296,9 +296,35 @@ output "kubernetes_eks_trace" {
       instance_types = aws_eks_node_group.application.instance_types
       name           = aws_eks_node_group.application.node_group_name
     }
-    manifest_bundle   = "infra/k8s/kustomization.yaml"
-    trace             = "REQ-419:kubernetes-eks"
-    validation_trace  = "REQ-419:target-validation"
+    manifest_bundle  = "infra/k8s/kustomization.yaml"
+    trace            = "REQ-419:kubernetes-eks"
+    validation_trace = "REQ-419:target-validation"
+  }
+}
+
+output "terraform_trace" {
+  value = {
+    configuration_files = [
+      "infra/terraform/main.tf",
+      "infra/terraform/variables.tf"
+    ]
+    managed_resources = [
+      "aws_cloudwatch_log_group.service_logs",
+      "aws_db_instance.primary_transactional",
+      "aws_ecr_repository.service_images",
+      "aws_ecs_cluster.platform",
+      "aws_eks_cluster.platform",
+      "aws_eks_node_group.application",
+      "aws_elasticache_replication_group.redis",
+      "aws_rds_cluster.primary_transactional_aurora",
+      "aws_s3_bucket.learning_artifacts",
+      "aws_sns_topic.platform_events",
+      "aws_sqs_queue.platform_events"
+    ]
+    provider         = "hashicorp/aws"
+    required_version = ">= 1.8.0"
+    trace            = "REQ-420:terraform"
+    validation_trace = "REQ-420:target-validation"
   }
 }
 

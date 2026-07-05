@@ -1806,6 +1806,11 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(kubernetesEksEvidence).toContainText("Managed worker nodes");
   await expect(kubernetesEksEvidence).toContainText("EKS deployment bundle");
   await expect(kubernetesEksEvidence).toContainText("REQ-419:target-validation");
+  const terraformEvidence = page.getByRole("region", { name: /REQ-420 Terraform evidence/i });
+  await expect(terraformEvidence).toBeVisible();
+  await expect(terraformEvidence).toContainText("Terraform configuration");
+  await expect(terraformEvidence).toContainText("Variable-driven provisioning");
+  await expect(terraformEvidence).toContainText("REQ-420:target-validation");
   await expect(page.getByRole("region", { name: /REQ-382 infrastructure as code evidence/i })).toBeVisible();
   await expect(page.getByText(/REQ-382:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-383 CI\/CD automated validation evidence/i })).toBeVisible();
