@@ -386,6 +386,7 @@ import {
   scoreSubmissionRubric,
   sensitiveLogRedactionTraceEvidence,
   activeWorkflowTraceEvidence,
+  attemptedWorkflowTraceEvidence,
   auditLogViewerTraceEvidence,
   flagSubmissionIntegrityConcern,
   emptyStateTraceEvidence,
@@ -6343,6 +6344,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-469 waived workflow trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the attempted workflow trace evidence for REQ-473", async () => {
+    expect(attemptedWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-473:attempted-workflow-state",
+      "REQ-473:attempted-status-semantics",
+      "REQ-473:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const attemptedEvidence = within(auditLogs.getByRole("region", { name: /REQ-473 attempted workflow trace evidence/i }));
+    expect(attemptedEvidence.getByText("Attempted workflow state")).toBeInTheDocument();
+    expect(attemptedEvidence.getByText("Attempted")).toBeInTheDocument();
+    expect(attemptedEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(attemptedEvidence.getByText("REQ-473:attempted-workflow-state")).toBeInTheDocument();
+    expect(attemptedEvidence.getByText("REQ-473:attempted-status-semantics")).toBeInTheDocument();
+    expect(attemptedEvidence.getByText("REQ-473:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-473 attempted workflow trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders the not started requirement trace evidence for REQ-470", async () => {

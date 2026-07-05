@@ -2324,6 +2324,24 @@ export const waivedWorkflowTraceEvidence = [
   }
 ];
 
+export const attemptedWorkflowTraceEvidence = [
+  {
+    capability: "Attempted workflow state",
+    evidence: "Admin workflow review distinguishes attempted records from not-started, active, completed, waived, loading, blocked, and failed states so started-but-not-final audit items remain reviewable.",
+    trace: "REQ-473:attempted-workflow-state"
+  },
+  {
+    capability: "Attempted status semantics",
+    evidence: "The Attempted state is rendered as warning status evidence and remains scoped to the administrator-owned audit workflow where attempt review happens.",
+    trace: "REQ-473:attempted-status-semantics"
+  },
+  {
+    capability: "Attempted target validation",
+    evidence: "REQ-473 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-473:target-validation"
+  }
+];
+
 export const requirementNotStartedTraceEvidence = [
   {
     capability: "Requirement Not Started workflow state",
