@@ -322,6 +322,7 @@ import {
   policyGovernanceCatalog,
   policyGovernanceTraceEvidence,
   reactVersionTraceEvidence,
+  shadcnUiTraceEvidence,
   policyRuleVersions,
   policyRuleVersionTraceEvidence,
   progressConsistencyTraceEvidence,
@@ -15714,12 +15715,12 @@ function PlatformHealth() {
       </section>
       <section className="rounded-md border border-border p-1" aria-label="REQ-376 TypeScript React frontend evidence, REQ-393 TypeScript evidence, and REQ-394 Vite or Next.js evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">TypeScript React frontend</p>
-        <div className="grid gap-3 text-sm md:grid-cols-3">
+        <div className="grid gap-2 text-xs md:grid-cols-3">
           {frontendTechnologyTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.layer}</p>
-              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
-              <p className="mt-2 text-xs text-muted-foreground">{item.technology} - {item.validation} - {item.trace}</p>
+              <p className="mt-0.5 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-1 text-[10px] text-muted-foreground">{item.technology} - {item.validation} - {item.trace}</p>
             </div>
           ))}
         </div>
@@ -15732,6 +15733,16 @@ function PlatformHealth() {
             </span>
           ))}
         </div>
+        <span
+          aria-label="REQ-395 shadcn/ui evidence"
+          className="mt-1 block text-[10px] leading-none text-muted-foreground"
+          role="region"
+        >
+          <span className="font-semibold text-foreground">Component system configuration</span>: apps/web/components.json declares the shadcn/ui registry configuration.{" "}
+          {shadcnUiTraceEvidence.find((item) => item.layer === "Component system configuration")?.trace}.{" "}
+          <span className="font-semibold text-foreground">Primitive-backed UI facade</span>: apps/web/src/components/ui exports shadcn-style primitives.{" "}
+          <span className="font-semibold text-foreground">shadcn target validation</span>: {shadcnUiTraceEvidence.find((item) => item.layer === "Target validation")?.trace}
+        </span>
       </section>
       <section className="mt-1 rounded-md border border-border p-1" aria-label="REQ-392 React 18 or newer evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">React 18 or newer</p>

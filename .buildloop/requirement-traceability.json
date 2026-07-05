@@ -1372,6 +1372,25 @@
       ]
     },
     {
+      "id": "REQ-395",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "shadcn/ui",
+      "coverage": [
+        "apps/web/components.json",
+        "apps/web/tsconfig.json#compilerOptions.paths",
+        "apps/web/vite.config.ts#resolve.alias",
+        "apps/web/src/components/ui/index.tsx",
+        "apps/web/src/components/ui.test.tsx",
+        "apps/web/src/data/mockPlatform.ts#shadcnUiTraceEvidence",
+        "apps/web/src/App.tsx#REQ-395 shadcn/ui evidence",
+        "apps/web/src/App.test.tsx#traces shadcn/ui configuration and component evidence for REQ-395",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-395"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

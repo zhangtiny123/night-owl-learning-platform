@@ -1700,6 +1700,10 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/apps\/web\/package\.json declares vite/i)).toBeVisible();
   await expect(page.getByText(/apps\/web\/vite\.config\.ts enables the React plugin/i)).toBeVisible();
   await expect(page.getByText(/REQ-394:target-validation/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-395 shadcn\/ui evidence/i })).toBeVisible();
+  await expect(page.getByText(/apps\/web\/components\.json declares the shadcn\/ui registry configuration/i)).toBeVisible();
+  await expect(page.getByText(/apps\/web\/src\/components\/ui exports shadcn-style primitives/i)).toBeVisible();
+  await expect(page.getByText(/REQ-395:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-377 Python Django backend evidence/i })).toBeVisible();
   await expect(page.getByText(/The core API service lives under services\/api/i)).toBeVisible();
   await expect(page.getByText(/services\/api\/night_owl_api\/settings.py configures the Django project/i)).toBeVisible();

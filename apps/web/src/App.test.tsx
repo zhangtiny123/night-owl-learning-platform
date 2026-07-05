@@ -242,6 +242,7 @@ import {
   policyGovernanceCatalog,
   policyGovernanceTraceEvidence,
   reactVersionTraceEvidence,
+  shadcnUiTraceEvidence,
   typescriptTraceEvidence,
   viteOrNextFrameworkTraceEvidence,
   policyRuleVersions,
@@ -9202,6 +9203,77 @@ describe("App", () => {
     expect(within(frameworkEvidence).getByText("Vite target validation")).toBeInTheDocument();
     expect(frameworkEvidence).toHaveTextContent("REQ-394:vite-web-framework");
     expect(frameworkEvidence).toHaveTextContent("REQ-394:target-validation");
+  });
+
+  it("traces shadcn/ui configuration and component evidence for REQ-395", async () => {
+    const componentsConfig = JSON.parse(readFileSync(resolve(__dirname, "../components.json"), "utf8")) as {
+      style: string;
+      rsc: boolean;
+      tsx: boolean;
+      tailwind: {
+        config: string;
+        css: string;
+        baseColor: string;
+        cssVariables: boolean;
+      };
+      aliases: Record<string, string>;
+    };
+    const tsConfig = JSON.parse(readFileSync(resolve(__dirname, "../tsconfig.json"), "utf8")) as {
+      compilerOptions: {
+        baseUrl: string;
+        paths: Record<string, string[]>;
+      };
+    };
+    const viteConfig = readFileSync(resolve(__dirname, "../vite.config.ts"), "utf8");
+    const uiIndex = readFileSync(resolve(__dirname, "components/ui/index.tsx"), "utf8");
+
+    expect(componentsConfig.style).toBe("new-york");
+    expect(componentsConfig.rsc).toBe(false);
+    expect(componentsConfig.tsx).toBe(true);
+    expect(componentsConfig.tailwind).toMatchObject({
+      config: "tailwind.config.ts",
+      css: "src/styles.css",
+      baseColor: "slate",
+      cssVariables: false
+    });
+    expect(componentsConfig.aliases).toMatchObject({
+      components: "@/components",
+      utils: "@/lib/utils",
+      ui: "@/components/ui",
+      lib: "@/lib"
+    });
+    expect(tsConfig.compilerOptions.baseUrl).toBe(".");
+    expect(tsConfig.compilerOptions.paths["@/*"]).toEqual(["src/*"]);
+    expect(viteConfig).toContain('alias: {');
+    expect(viteConfig).toContain('"@": fileURLToPath(new URL("./src", import.meta.url))');
+    expect(uiIndex).toContain('from "@/lib/utils"');
+    expect(uiIndex).toContain("class-variance-authority");
+    expect(uiIndex).toContain("@radix-ui/react-dialog");
+    expect(shadcnUiTraceEvidence.map((item) => item.technology)).toEqual([
+      "shadcn/ui",
+      "Radix + CVA + Tailwind",
+      "shadcn/ui validation"
+    ]);
+    expect(shadcnUiTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-395:shadcn-ui-config",
+      "REQ-395:shadcn-ui-components",
+      "REQ-395:target-validation"
+    ]);
+    expect(shadcnUiTraceEvidence.every((item) => item.validation.length > 0)).toBe(true);
+    expect(shadcnUiTraceEvidence.find((item) => item.trace === "REQ-395:target-validation")?.evidence).toContain(
+      "typecheck, lint, unit, accessibility, e2e, and build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const shadcnEvidence = await screen.findByRole("region", {
+      name: /REQ-395 shadcn\/ui evidence/i
+    });
+    expect(shadcnEvidence).toBeInTheDocument();
+    expect(within(shadcnEvidence).getByText("Component system configuration")).toBeInTheDocument();
+    expect(within(shadcnEvidence).getByText("Primitive-backed UI facade")).toBeInTheDocument();
+    expect(within(shadcnEvidence).getByText("shadcn target validation")).toBeInTheDocument();
+    expect(shadcnEvidence).toHaveTextContent("REQ-395:shadcn-ui-config");
+    expect(shadcnEvidence).toHaveTextContent("REQ-395:target-validation");
   });
 
   it("traces the Python Django REST backend stack evidence for REQ-377", async () => {

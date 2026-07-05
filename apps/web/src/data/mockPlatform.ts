@@ -9176,6 +9176,30 @@ export const viteOrNextFrameworkTraceEvidence = [
   }
 ];
 
+export const shadcnUiTraceEvidence = [
+  {
+    layer: "Component system configuration",
+    technology: "shadcn/ui",
+    evidence: "apps/web/components.json declares the shadcn/ui registry configuration for the Vite React app, including TypeScript, Tailwind, and local component aliases.",
+    validation: "The shadcn/ui configuration is parsed by unit tests and covered by typecheck, lint, unit, accessibility, e2e, and build targets.",
+    trace: "REQ-395:shadcn-ui-config"
+  },
+  {
+    layer: "Primitive-backed UI facade",
+    technology: "Radix + CVA + Tailwind",
+    evidence: "apps/web/src/components/ui exports shadcn-style primitives using Radix UI, class-variance-authority variants, the cn utility, and Tailwind design tokens.",
+    validation: "apps/web/src/components/ui.test.tsx verifies accessible dialog, dropdown, tabs, popover, progress, and variant behavior.",
+    trace: "REQ-395:shadcn-ui-components"
+  },
+  {
+    layer: "Target validation",
+    technology: "shadcn/ui validation",
+    evidence: "The required BuildLoop targets cover typecheck, lint, unit, accessibility, e2e, and build validation for the shadcn/ui component system.",
+    validation: "Target validation must pass before REQ-395 is considered complete.",
+    trace: "REQ-395:target-validation"
+  }
+];
+
 export const typescriptTraceEvidence = [
   {
     layer: "Compiler dependency",
