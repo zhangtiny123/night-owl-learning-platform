@@ -393,6 +393,7 @@ import {
   formControlTraceEvidence,
   loadingSkeletonTraceEvidence,
   notStartedWorkflowTraceEvidence,
+  requirementNotStartedTraceEvidence,
   searchInputTraceEvidence,
   sheetTraceEvidence,
   submitAssessmentArtifacts,
@@ -6301,6 +6302,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-469 waived workflow trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the not started requirement trace evidence for REQ-470", async () => {
+    expect(requirementNotStartedTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-470:not-started-requirement-state",
+      "REQ-470:not-started-status-semantics",
+      "REQ-470:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const notStartedRequirementEvidence = within(auditLogs.getByRole("region", { name: /REQ-470 not started requirement trace evidence/i }));
+    expect(notStartedRequirementEvidence.getByText("Requirement Not Started workflow state")).toBeInTheDocument();
+    expect(notStartedRequirementEvidence.getByText("Not Started")).toBeInTheDocument();
+    expect(notStartedRequirementEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(notStartedRequirementEvidence.getByText("REQ-470:not-started-requirement-state")).toBeInTheDocument();
+    expect(notStartedRequirementEvidence.getByText("REQ-470:not-started-status-semantics")).toBeInTheDocument();
+    expect(notStartedRequirementEvidence.getByText("REQ-470:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-470 not started requirement trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders accessible form controls for REQ-457", async () => {

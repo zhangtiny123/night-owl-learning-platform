@@ -2324,6 +2324,24 @@ export const waivedWorkflowTraceEvidence = [
   }
 ];
 
+export const requirementNotStartedTraceEvidence = [
+  {
+    capability: "Requirement Not Started workflow state",
+    evidence: "Admin requirement review distinguishes not-started requirements from active, completed, waived, blocked, loading, empty, and failed states before implementation begins.",
+    trace: "REQ-470:not-started-requirement-state"
+  },
+  {
+    capability: "Requirement Not Started status semantics",
+    evidence: "The Not Started requirement state is rendered as neutral status evidence and remains scoped to the administrator-owned audit workflow for requirement readiness review.",
+    trace: "REQ-470:not-started-status-semantics"
+  },
+  {
+    capability: "Requirement Not Started target validation",
+    evidence: "REQ-470 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-470:target-validation"
+  }
+];
+
 export const filterBarTraceEvidence = [
   {
     capability: "Filter bar",
