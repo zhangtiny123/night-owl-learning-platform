@@ -527,7 +527,7 @@ test("student dashboard supports desktop and mobile screenshot review", async ({
   await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /next best action/i })).toBeVisible();
   await expect(page.getByText(/submit performance assessment/i)).toBeVisible();
-  await expect(page.getByRole("region", { name: /REQ-039 and REQ-229 student dashboard trace evidence/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-039, REQ-229, and REQ-491 student dashboard trace evidence/i })).toBeVisible();
   const dashboardScreenEvidence = page.getByRole("region", { name: /REQ-229 dashboard screen trace evidence/i });
   await expect(dashboardScreenEvidence).toBeVisible();
   await expect(dashboardScreenEvidence).toContainText("Dashboard screen requirement");
@@ -538,6 +538,8 @@ test("student dashboard supports desktop and mobile screenshot review", async ({
   await expect(page.getByText("REQ-039:next-best-action", { exact: true })).toBeVisible();
   await expect(page.getByText("REQ-039:course-plan-access", { exact: true })).toBeVisible();
   await expect(page.getByText("REQ-039:support-context", { exact: true })).toBeVisible();
+  await expect(page.getByText("REQ-491:student-dashboard", { exact: true })).toBeVisible();
+  await expect(page.getByText("REQ-491:target-validation", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-046 dashboard core student state performance/i })).toBeVisible();
   await expect(page.getByText("REQ-046:performance-budget", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-040 current term course summary/i })).toBeVisible();

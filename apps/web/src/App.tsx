@@ -5907,13 +5907,13 @@ function UpcomingStudentItems() {
 
 function StudentDashboardTraceEvidence() {
   return (
-    <section className="rounded-md border border-border p-4" aria-label="REQ-039 and REQ-229 student dashboard trace evidence">
+    <section className="rounded-md border border-border p-4" aria-label="REQ-039, REQ-229, and REQ-491 student dashboard trace evidence">
       <div className="flex items-center gap-2">
         <MonitorCheck className="text-primary" size={20} aria-hidden="true" />
         <h2 className="text-xl font-bold">Student dashboard trace evidence</h2>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">
-        Student home combines progress, next action, course access, and support context in one default workspace.
+        Student home combines identity, academic status, progress, next action, course access, assessment readiness, notifications, and support context in one role-scoped default workspace.
       </p>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {studentDashboardTraceEvidence.map((item) => (

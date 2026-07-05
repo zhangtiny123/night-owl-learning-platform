@@ -965,6 +965,16 @@ export const assignedMentorTraceEvidence = [
 
 export const studentDashboardTraceEvidence = [
   {
+    capability: "Student dashboard",
+    evidence: "Student home is the role-scoped dashboard and combines learner identity, academic status, degree progress, current-term priorities, next actions, courses, assessments, support, notifications, and trace evidence without exposing staff workflows.",
+    trace: "REQ-491:student-dashboard"
+  },
+  {
+    capability: "Student dashboard target validation",
+    evidence: "REQ-491 student dashboard coverage is backed by unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets.",
+    trace: "REQ-491:target-validation"
+  },
+  {
     capability: "Personal progress summary",
     evidence: "Dashboard presents program, current term, degree progress, active-course count, remaining-course count, and assessment readiness in the default student workspace.",
     trace: "REQ-039:progress-summary"
