@@ -234,6 +234,7 @@ import {
   infrastructureAsCodeTraceEvidence,
   kubernetesDeploymentTraceEvidence,
   openApiSpecTraceEvidence,
+  postgresqlAuroraTraceEvidence,
   primaryTransactionalDataStoreTraceEvidence,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
@@ -9435,6 +9436,44 @@ describe("App", () => {
     expect(within(postgresEvidence).getByText("Runtime configuration")).toBeInTheDocument();
     expect(within(postgresEvidence).getByText("Exception handling")).toBeInTheDocument();
     expect(postgresEvidence).toHaveTextContent("REQ-378:target-validation");
+  });
+
+  it("traces PostgreSQL and Aurora PostgreSQL support for REQ-410", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const settings = readFileSync(resolve(workspaceRoot, "services/api/night_owl_api/settings.py"), "utf8");
+    const terraformMain = readFileSync(resolve(workspaceRoot, "infra/terraform/main.tf"), "utf8");
+    const terraformVariables = readFileSync(resolve(workspaceRoot, "infra/terraform/variables.tf"), "utf8");
+    const k8sConfig = readFileSync(resolve(workspaceRoot, "infra/k8s/config.yaml"), "utf8");
+    const k8sApiDeployment = readFileSync(resolve(workspaceRoot, "infra/k8s/api-deployment.yaml"), "utf8");
+
+    expect(settings).toContain('DATABASE_ENGINE = os.getenv("NIGHT_OWL_DATABASE_ENGINE", "django.db.backends.postgresql")');
+    expect(settings).toContain('POSTGRES_SSLMODE = os.getenv("POSTGRES_SSLMODE", "prefer")');
+    expect(settings).toContain('"sslmode": POSTGRES_SSLMODE');
+    expect(terraformVariables).toContain('contains(["postgres", "aurora-postgresql"], var.database_engine)');
+    expect(terraformMain).toContain('engine                 = "postgres"');
+    expect(terraformMain).toContain('engine                 = "aurora-postgresql"');
+    expect(terraformMain).toContain('resource "aws_rds_cluster" "primary_transactional_aurora"');
+    expect(terraformMain).toContain('resource "aws_rds_cluster_instance" "primary_transactional_aurora"');
+    expect(k8sConfig).toContain("postgres-sslmode: require");
+    expect(k8sApiDeployment).toContain("POSTGRES_SSLMODE");
+    expect(postgresqlAuroraTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-410:postgresql-compatible-backend",
+      "REQ-410:aurora-postgresql-deployment",
+      "REQ-410:target-validation"
+    ]);
+    expect(postgresqlAuroraTraceEvidence.find((item) => item.trace === "REQ-410:target-validation")?.evidence).toContain(
+      "Docker Compose and Kubernetes pass POSTGRES_DB"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const postgresAuroraEvidence = await screen.findByRole("region", {
+      name: /REQ-410 PostgreSQL Aurora PostgreSQL evidence/i
+    });
+    expect(postgresAuroraEvidence).toBeInTheDocument();
+    expect(within(postgresAuroraEvidence).getByText("Django database backend")).toBeInTheDocument();
+    expect(within(postgresAuroraEvidence).getByText("Managed database deployment")).toBeInTheDocument();
+    expect(within(postgresAuroraEvidence).getByText("Runtime connection policy")).toBeInTheDocument();
+    expect(postgresAuroraEvidence).toHaveTextContent("REQ-410:target-validation");
   });
 
   it("traces AWS-compatible infrastructure for REQ-379", async () => {

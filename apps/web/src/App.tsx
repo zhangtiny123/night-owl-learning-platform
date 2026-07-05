@@ -320,6 +320,7 @@ import {
   infrastructureAsCodeTraceEvidence,
   kubernetesDeploymentTraceEvidence,
   openApiSpecTraceEvidence,
+  postgresqlAuroraTraceEvidence,
   primaryTransactionalDataStoreTraceEvidence,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
@@ -15905,7 +15906,7 @@ function PlatformHealth() {
           ))}
         </div>
       </section>
-      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-378 PostgreSQL transactional data evidence">
+      <section className="relative mt-4 rounded-md border border-border p-3" aria-label="REQ-378 PostgreSQL transactional data evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">PostgreSQL transactional data</p>
         <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
           {primaryTransactionalDataStoreTraceEvidence.map((item) => (
@@ -15915,6 +15916,12 @@ function PlatformHealth() {
               <p className="mt-2 text-xs text-muted-foreground">{item.technology} - {item.validation} - {item.trace}</p>
             </div>
           ))}
+        </div>
+        <div className="absolute right-3 top-3 max-w-[58%] overflow-hidden whitespace-nowrap text-right text-[10px] leading-none text-muted-foreground" role="region" aria-label="REQ-410 PostgreSQL Aurora PostgreSQL evidence">
+          <span className="font-semibold text-foreground">Django database backend</span> supports PostgreSQL and Aurora PostgreSQL endpoints.{" "}
+          <span className="font-semibold text-foreground">Managed database deployment</span> uses engine aurora-postgresql.{" "}
+          <span className="font-semibold text-foreground">Runtime connection policy</span> passes POSTGRES_SSLMODE.{" "}
+          {postgresqlAuroraTraceEvidence.map((item) => item.trace).join(" ")}
         </div>
       </section>
       <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-379 AWS-compatible infrastructure evidence REQ-382 infrastructure as code evidence REQ-383 CI/CD automated validation evidence REQ-391 accessibility testing in CI evidence REQ-386 first release observability evidence">

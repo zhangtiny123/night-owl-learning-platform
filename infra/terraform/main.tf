@@ -55,6 +55,8 @@ resource "aws_s3_bucket_public_access_block" "learning_artifacts" {
 }
 
 resource "aws_db_instance" "primary_transactional" {
+  count = var.database_engine == "postgres" ? 1 : 0
+
   allocated_storage      = 20
   db_name                = var.postgres_database_name
   deletion_protection    = var.enable_deletion_protection
@@ -68,6 +70,30 @@ resource "aws_db_instance" "primary_transactional" {
   vpc_security_group_ids = var.postgres_security_group_ids
 }
 
+resource "aws_rds_cluster" "primary_transactional_aurora" {
+  count = var.database_engine == "aurora-postgresql" ? 1 : 0
+
+  cluster_identifier     = "${var.project_name}-aurora-postgres"
+  database_name          = var.postgres_database_name
+  deletion_protection    = var.enable_deletion_protection
+  engine                 = "aurora-postgresql"
+  engine_version         = var.aurora_postgres_engine_version
+  master_password        = var.postgres_password
+  master_username        = var.postgres_username
+  skip_final_snapshot    = false
+  vpc_security_group_ids = var.postgres_security_group_ids
+}
+
+resource "aws_rds_cluster_instance" "primary_transactional_aurora" {
+  count = var.database_engine == "aurora-postgresql" ? var.aurora_cluster_instance_count : 0
+
+  cluster_identifier = aws_rds_cluster.primary_transactional_aurora[0].id
+  engine             = aws_rds_cluster.primary_transactional_aurora[0].engine
+  engine_version     = aws_rds_cluster.primary_transactional_aurora[0].engine_version
+  identifier         = "${var.project_name}-aurora-postgres-${count.index + 1}"
+  instance_class     = var.aurora_postgres_instance_class
+}
+
 resource "aws_cloudwatch_log_group" "service_logs" {
   for_each = local.service_names
 
@@ -77,12 +103,13 @@ resource "aws_cloudwatch_log_group" "service_logs" {
 
 output "aws_compatible_infrastructure_trace" {
   value = {
-    artifact_bucket = aws_s3_bucket.learning_artifacts.id
-    compute_cluster = aws_ecs_cluster.platform.name
-    container_repos = { for name, repo in aws_ecr_repository.service_images : name => repo.name }
-    log_groups      = { for name, logs in aws_cloudwatch_log_group.service_logs : name => logs.name }
-    postgres_engine = aws_db_instance.primary_transactional.engine
-    trace           = "REQ-379:aws-compatible-infrastructure"
+    artifact_bucket   = aws_s3_bucket.learning_artifacts.id
+    compute_cluster   = aws_ecs_cluster.platform.name
+    container_repos   = { for name, repo in aws_ecr_repository.service_images : name => repo.name }
+    database_endpoint = var.database_engine == "aurora-postgresql" ? aws_rds_cluster.primary_transactional_aurora[0].endpoint : aws_db_instance.primary_transactional[0].address
+    log_groups        = { for name, logs in aws_cloudwatch_log_group.service_logs : name => logs.name }
+    postgres_engine   = var.database_engine
+    trace             = "REQ-379:aws-compatible-infrastructure"
   }
 }
 
@@ -92,6 +119,8 @@ output "infrastructure_as_code_trace" {
     resources = [
       "aws_cloudwatch_log_group.service_logs",
       "aws_db_instance.primary_transactional",
+      "aws_rds_cluster.primary_transactional_aurora",
+      "aws_rds_cluster_instance.primary_transactional_aurora",
       "aws_ecr_repository.service_images",
       "aws_ecs_cluster.platform",
       "aws_s3_bucket.learning_artifacts"

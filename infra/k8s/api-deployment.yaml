@@ -44,6 +44,11 @@ spec:
                 configMapKeyRef:
                   name: night-owl-api-config
                   key: postgres-port
+            - name: POSTGRES_SSLMODE
+              valueFrom:
+                configMapKeyRef:
+                  name: night-owl-api-config
+                  key: postgres-sslmode
             - name: POSTGRES_DB
               valueFrom:
                 secretKeyRef:

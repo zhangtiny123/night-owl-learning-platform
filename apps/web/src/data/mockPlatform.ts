@@ -9341,6 +9341,30 @@ export const primaryTransactionalDataStoreTraceEvidence = [
   }
 ];
 
+export const postgresqlAuroraTraceEvidence = [
+  {
+    layer: "Django database backend",
+    technology: "PostgreSQL-compatible Django backend",
+    evidence: "services/api/night_owl_api/settings.py uses django.db.backends.postgresql for the default database, which supports PostgreSQL and Aurora PostgreSQL endpoints through the same Django backend.",
+    validation: "services/api/api/tests.py verifies the PostgreSQL backend, connection host and port, SSL mode option, and REQ-410 target-validation evidence.",
+    trace: "REQ-410:postgresql-compatible-backend"
+  },
+  {
+    layer: "Managed database deployment",
+    technology: "PostgreSQL or Aurora PostgreSQL",
+    evidence: "infra/terraform/main.tf conditionally provisions either aws_db_instance.primary_transactional with engine postgres or aws_rds_cluster.primary_transactional_aurora with engine aurora-postgresql.",
+    validation: "Unit tests parse Terraform source evidence for both the standard PostgreSQL and Aurora PostgreSQL managed database paths.",
+    trace: "REQ-410:aurora-postgresql-deployment"
+  },
+  {
+    layer: "Runtime connection policy",
+    technology: "POSTGRES_* environment",
+    evidence: "Docker Compose and Kubernetes pass POSTGRES_DB, POSTGRES_HOST, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_PORT, and POSTGRES_SSLMODE to the API so the same service can target local PostgreSQL or managed Aurora PostgreSQL without code changes.",
+    validation: "Target validation must pass before REQ-410 is considered complete.",
+    trace: "REQ-410:target-validation"
+  }
+];
+
 export const awsCompatibleInfrastructureTraceEvidence = [
   {
     layer: "Infrastructure provider",

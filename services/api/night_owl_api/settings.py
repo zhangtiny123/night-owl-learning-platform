@@ -54,6 +54,7 @@ TEMPLATES = [
 WSGI_APPLICATION = "night_owl_api.wsgi.application"
 
 DATABASE_ENGINE = os.getenv("NIGHT_OWL_DATABASE_ENGINE", "django.db.backends.postgresql")
+POSTGRES_SSLMODE = os.getenv("POSTGRES_SSLMODE", "prefer")
 
 if DATABASE_ENGINE == "django.db.backends.postgresql":
     DATABASES = {
@@ -65,6 +66,9 @@ if DATABASE_ENGINE == "django.db.backends.postgresql":
             "HOST": os.getenv("POSTGRES_HOST", "localhost"),
             "PORT": os.getenv("POSTGRES_PORT", "5432"),
             "CONN_MAX_AGE": int(os.getenv("POSTGRES_CONN_MAX_AGE", "60")),
+            "OPTIONS": {
+                "sslmode": POSTGRES_SSLMODE,
+            },
         }
     }
 else:

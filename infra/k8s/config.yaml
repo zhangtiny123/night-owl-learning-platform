@@ -9,6 +9,7 @@ metadata:
 data:
   django-allowed-hosts: api.night-owl-learning.example,night-owl-api.night-owl.svc.cluster.local
   postgres-port: "5432"
+  postgres-sslmode: require
 ---
 apiVersion: v1
 kind: ConfigMap

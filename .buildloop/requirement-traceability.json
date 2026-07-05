@@ -1488,6 +1488,28 @@
       ]
     },
     {
+      "id": "REQ-410",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "PostgreSQL / Aurora PostgreSQL",
+      "coverage": [
+        "services/api/night_owl_api/settings.py#DATABASES",
+        "services/api/night_owl_api/settings.py#POSTGRES_SSLMODE",
+        "services/api/api/tests.py#PrimaryTransactionalDatabaseTests.test_postgresql_aurora_database_support_for_req_410",
+        "infra/terraform/main.tf#aws_db_instance.primary_transactional",
+        "infra/terraform/main.tf#aws_rds_cluster.primary_transactional_aurora",
+        "infra/terraform/variables.tf#database_engine",
+        "infra/k8s/config.yaml#postgres-sslmode",
+        "infra/k8s/api-deployment.yaml#POSTGRES_SSLMODE",
+        "apps/web/src/data/mockPlatform.ts#postgresqlAuroraTraceEvidence",
+        "apps/web/src/App.tsx#REQ-410 PostgreSQL Aurora PostgreSQL evidence",
+        "apps/web/src/App.test.tsx#traces PostgreSQL and Aurora PostgreSQL support for REQ-410",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-410"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

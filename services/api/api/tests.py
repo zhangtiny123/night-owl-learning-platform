@@ -198,6 +198,7 @@ class PrimaryTransactionalDatabaseTests(TestCase):
         self.assertEqual(settings.DATABASES["default"]["ENGINE"], "django.db.backends.postgresql")
         self.assertEqual(settings.DATABASES["default"]["HOST"], "localhost")
         self.assertEqual(settings.DATABASES["default"]["PORT"], "5432")
+        self.assertEqual(settings.DATABASES["default"]["OPTIONS"]["sslmode"], "prefer")
 
     @override_settings(
         DATABASES={
@@ -210,6 +211,11 @@ class PrimaryTransactionalDatabaseTests(TestCase):
     def test_non_postgresql_database_requires_explicit_override_for_req_378(self):
         self.assertEqual(settings.DATABASES["default"]["ENGINE"], "django.db.backends.sqlite3")
         self.assertEqual(settings.DATABASES["default"]["NAME"], ":memory:")
+
+    def test_postgresql_aurora_database_support_for_req_410(self):
+        self.assertEqual(settings.DATABASES["default"]["ENGINE"], "django.db.backends.postgresql")
+        self.assertIn("sslmode", settings.DATABASES["default"]["OPTIONS"])
+        self.assertEqual(settings.DATABASES["default"]["CONN_MAX_AGE"], 60)
 
 
 class TransportSecurityTests(TestCase):

@@ -28,6 +28,32 @@ variable "postgres_database_name" {
   default = "night_owl"
 }
 
+variable "database_engine" {
+  type        = string
+  default     = "postgres"
+  description = "Primary transactional database engine. Supported values are postgres and aurora-postgresql."
+
+  validation {
+    condition     = contains(["postgres", "aurora-postgresql"], var.database_engine)
+    error_message = "database_engine must be either postgres or aurora-postgresql."
+  }
+}
+
+variable "aurora_cluster_instance_count" {
+  type    = number
+  default = 2
+}
+
+variable "aurora_postgres_engine_version" {
+  type    = string
+  default = "16.6"
+}
+
+variable "aurora_postgres_instance_class" {
+  type    = string
+  default = "db.r7g.large"
+}
+
 variable "postgres_engine_version" {
   type    = string
   default = "16"
