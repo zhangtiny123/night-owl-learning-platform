@@ -289,6 +289,21 @@
       ]
     },
     {
+      "id": "REQ-256",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Resources",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#studentResourceCollections",
+        "apps/web/src/data/mockPlatform.ts#studentResourcesTraceEvidence",
+        "apps/web/src/App.tsx#StudentResourcesScreen",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/a11y.spec.ts",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-279",
       "category": "workflow",
       "priority": "P1",

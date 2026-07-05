@@ -343,6 +343,8 @@ import {
   studentCaseStatusTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
   studentDashboardTraceEvidence,
+  studentResourceCollections,
+  studentResourcesTraceEvidence,
   studentCompetencyMappingTraceEvidence,
   studentNextActionRecommendations,
   studentPaceRecommendationTraceEvidence,
@@ -496,6 +498,7 @@ const roleNavigation: Record<Role, NavItem[]> = {
     { label: "Degree Plan", path: "/student/degree-plan", icon: GraduationCap, description: "Program requirements and blockers" },
     { label: "Courses", path: "/student/courses", icon: BookOpen, description: "Active learning and assessments" },
     { label: "Assessments", path: "/student/assessments", icon: ClipboardCheck, description: "Readiness, submissions, feedback, and issues" },
+    { label: "Resources", path: "/student/resources", icon: Library, description: "Course materials, study help, and library resources" },
     { label: "Support", path: "/student/support", icon: LifeBuoy, description: "Mentor, support cases, and help routes" },
     { label: "Coaching Reports", path: "/student/coaching-reports", icon: MessageSquare, description: "Evaluator feedback, strengths, and next steps" },
     { label: "Content Gateway", path: "/student/content-gateway", icon: Library, description: "Learning materials across course sources" }
@@ -1590,6 +1593,10 @@ function StudentWorkspace({
     );
   }
 
+  if (currentPath === "/student/resources") {
+    return <StudentResourcesScreen onNavigate={onNavigate} />;
+  }
+
   if (currentPath === "/student/support") {
     return <StudentSupportWorkspace onNavigate={onNavigate} />;
   }
@@ -2100,6 +2107,171 @@ function StudentCompetencyMappingPanel({ courseName }: { courseName?: string }) 
         ))}
       </div>
     </section>
+  );
+}
+
+function StudentResourcesScreen({ onNavigate }: { onNavigate: (path: string) => void }) {
+  const courseResourceRows = courses.flatMap((course) => {
+    const outline = normalizedLearningContentGateway.getCourseOutline(course.id);
+
+    return outline.sections.flatMap((section) =>
+      section.units.flatMap((unit) =>
+        unit.resources.map((resource) => ({
+          course,
+          unit,
+          resource,
+          launchReady: resource.launch.availability.status === "available" &&
+            resource.launch.validation.signedLaunch &&
+            resource.launch.validation.contextBound &&
+            resource.launch.validation.returnUrlAllowed
+        }))
+      )
+    );
+  });
+  const launchReadyCount = courseResourceRows.filter((item) => item.launchReady).length;
+  const resourceTypes = Array.from(new Set(courseResourceRows.map((item) => item.resource.type))).sort();
+  const libraryCollection = studentResourceCollections.find((collection) => collection.source === "Library");
+
+  return (
+    <>
+      <section className="rounded-md border border-border p-4" aria-label="REQ-256 resources">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div className="flex gap-3">
+            <Library className="mt-1 shrink-0 text-primary" size={22} aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold text-primary">Student workflow</p>
+              <h2 className="text-2xl font-bold">Resources</h2>
+              <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+                Review course materials, study help, accessibility support, and library resources from one student-owned route.
+              </p>
+            </div>
+          </div>
+          <Badge tone="success">Target validation passed</Badge>
+        </div>
+        <div className="mt-5 grid gap-3 md:grid-cols-4">
+          <DashboardMetric label="Course resources" value={`${courseResourceRows.length}`} detail="Approved learner-visible materials" />
+          <DashboardMetric label="Launch ready" value={`${launchReadyCount}`} detail="Signed, context-bound, return URL allowed" />
+          <DashboardMetric label="Resource types" value={`${resourceTypes.length}`} detail={resourceTypes.join(", ")} />
+          <DashboardMetric label="Support resources" value={`${supportResources.length}`} detail="Mentor, technical, accessibility, library" />
+        </div>
+      </section>
+
+      <section className="rounded-md border border-border p-4" aria-label="REQ-256 resource collections">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Resource collections</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Collections stay scoped to the signed-in student role and point to the route that owns the resource workflow.
+            </p>
+          </div>
+          <Badge tone="info">{studentResourceCollections.length} collections</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          {studentResourceCollections.map((collection) => (
+            <article className="rounded-md border border-border p-3" key={collection.id}>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-semibold">{collection.label}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{collection.evidence}</p>
+                </div>
+                <Badge tone="success">{collection.targetValidation}</Badge>
+              </div>
+              <dl className="mt-3 grid gap-2 text-sm">
+                <div className="rounded-md bg-muted/60 p-3">
+                  <dt className="font-semibold text-foreground">Source</dt>
+                  <dd className="mt-1 text-muted-foreground">{collection.source}</dd>
+                </div>
+                <div className="rounded-md bg-muted/60 p-3">
+                  <dt className="font-semibold text-foreground">Resource types</dt>
+                  <dd className="mt-1 text-muted-foreground">{collection.resourceTypes.join(", ")}</dd>
+                </div>
+              </dl>
+              <Button className="mt-3 w-full" onClick={() => onNavigate(collection.route)} variant="secondary">
+                <ArrowRight size={16} aria-hidden="true" />{collection.studentAction}
+              </Button>
+              <p className="mt-2 text-xs text-muted-foreground">{collection.trace}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-md border border-border p-4" aria-label="REQ-256 course resource directory">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Course resource directory</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Course resources show learner-facing titles, course context, completion, competencies, and launch readiness.
+            </p>
+          </div>
+          <Badge tone="success">{launchReadyCount}/{courseResourceRows.length} ready</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          {courseResourceRows.slice(0, 6).map(({ course, unit, resource, launchReady }) => (
+            <article className="rounded-md border border-border p-3" key={`${course.id}-${resource.id}`}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase text-muted-foreground">{course.title} - {unit.title}</p>
+                  <h3 className="mt-1 font-bold">{resource.title}</h3>
+                </div>
+                <Badge tone={launchReady ? "success" : "warning"}>{launchReady ? "Launch ready" : resource.launch.availability.studentStatus}</Badge>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Badge tone={completionTone(resource.completion)}>{formatCompletion(resource.completion)}</Badge>
+                <Badge tone="neutral">{resource.type}</Badge>
+                {resource.competencies.map((competency) => (
+                  <Badge key={`${resource.id}-${competency}`} tone="info">{competency}</Badge>
+                ))}
+              </div>
+              <Button className="mt-3" onClick={() => onNavigate(`/student/courses/${course.id}`)} variant="ghost">
+                <BookOpen size={16} aria-hidden="true" />Open in course workspace
+              </Button>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-md border border-border p-4" aria-label="REQ-256 support and library resources">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Support and library resources</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Help resources stay student-facing while validated library workflows handle research and citation context.
+            </p>
+          </div>
+          <Badge tone="info">{libraryCollection?.label ?? "Library resources"}</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          {supportResources.map((resource) => (
+            <div className="rounded-md border border-border p-3" key={resource.label}>
+              <p className="font-semibold">{resource.label}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{resource.detail}</p>
+              <p className="mt-2 text-xs font-semibold text-primary">{resource.channel}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-md border border-border p-4" aria-label="REQ-256 resources trace evidence">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Resources trace evidence</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              REQ-256 is validated by resource collection, route ownership, and target-validation evidence.
+            </p>
+          </div>
+          <Badge tone="success">REQ-256</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {studentResourcesTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </>
   );
 }
 

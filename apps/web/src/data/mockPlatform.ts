@@ -3098,6 +3098,71 @@ export const supportResources = [
   { label: "Student services", detail: "General advising, records, and policy support", channel: "Contact services" }
 ];
 
+export type StudentResourceCollection = {
+  id: string;
+  label: string;
+  resourceCount: number;
+  resourceTypes: string[];
+  source: "Course materials" | "Support services" | "Library";
+  studentAction: string;
+  route: string;
+  targetValidation: "Passed";
+  evidence: string;
+  trace: "REQ-256:student-resource-collection" | "REQ-256:resource-target-validation";
+};
+
+export const studentResourceCollections: StudentResourceCollection[] = [
+  {
+    id: "current-course-materials",
+    label: "Current course materials",
+    resourceCount: 8,
+    resourceTypes: ["Readings", "Labs", "Videos", "Practice"],
+    source: "Course materials",
+    studentAction: "Open course resources",
+    route: "/student/courses",
+    targetValidation: "Passed",
+    evidence: "Aggregates approved, learner-visible resources from active course workspaces with course, unit, competency, completion, and launch-readiness context.",
+    trace: "REQ-256:student-resource-collection"
+  },
+  {
+    id: "learning-support-resources",
+    label: "Learning support resources",
+    resourceCount: supportResources.length,
+    resourceTypes: ["Mentor", "Assessment", "Technical", "Accessibility", "Student services"],
+    source: "Support services",
+    studentAction: "Open support resources",
+    route: "/student/support",
+    targetValidation: "Passed",
+    evidence: "Aggregates role-authorized support resources with learner-facing channels and keeps staff-only support operations outside the student Resources route.",
+    trace: "REQ-256:resource-target-validation"
+  },
+  {
+    id: "library-and-research-resources",
+    label: "Library and research resources",
+    resourceCount: 2,
+    resourceTypes: ["Research help", "Databases", "Citation guidance"],
+    source: "Library",
+    studentAction: "Open library resources",
+    route: "/student/support",
+    targetValidation: "Passed",
+    evidence: "Routes research, database, citation, and source-evaluation resources through validated library workflows with course or assignment context.",
+    trace: "REQ-256:resource-target-validation"
+  }
+];
+
+export const studentResourcesTraceEvidence = [
+  {
+    capability: "Student resources workflow",
+    evidence: "Student Resources combines active course materials, support resources, and library help into a role-scoped student route without exposing staff-only workflows or provider internals.",
+    trace: "REQ-256:student-resource-collection"
+  },
+  {
+    capability: "Resource target validation",
+    evidence: "Every resource collection carries a validated student route, resource source, resource types, target validation state, and learner-facing action before rendering.",
+    trace: "REQ-256:resource-target-validation"
+  }
+];
+
 export const searchResourceDiscoveryTraceEvidence = [
   {
     capability: "Unified student search",

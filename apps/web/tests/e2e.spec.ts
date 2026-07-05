@@ -68,13 +68,14 @@ test("Home routes students to owned workflows without rendering every workflow i
     { label: "Degree Plan", path: /\/student\/degree-plan$/, heading: /^Degree Plan$/i, region: /REQ-048 degree plan screen/i },
     { label: "Courses", path: /\/student\/courses$/, heading: /^Courses$/i, region: /REQ-243 active courses/i },
     { label: "Assessments", path: /\/student\/assessments$/, heading: /^Assessments$/i, region: /REQ-085 assessment center/i },
+    { label: "Resources", path: /\/student\/resources$/, heading: /^Resources$/i, headingLevel: 1, region: /REQ-256 resources/i },
     { label: "Support", path: /\/student\/support$/, heading: /^Support$/i, region: /REQ-289 student case status tracker/i }
   ];
 
   for (const route of studentRoutes) {
     await page.getByRole("link", { name: new RegExp("^" + route.label + "$", "i") }).click();
     await expect(page).toHaveURL(route.path);
-    await expect(page.getByRole("heading", { name: route.heading })).toBeVisible();
+    await expect(page.getByRole("heading", { level: route.headingLevel ?? 1, name: route.heading })).toBeVisible();
     await expect(page.getByRole("region", { name: route.region }).first()).toBeVisible();
     await page.getByRole("link", { name: /^Home$/i }).click();
     await expect(page).toHaveURL(/\/student$/);
@@ -100,6 +101,7 @@ test("representative staff and admin routes remain reachable through role-scoped
   await page.getByRole("link", { name: /^Content Health$/i }).click();
   await expect(page).toHaveURL(/\/instructor\/content-health$/);
   await expect(page.getByRole("region", { name: /REQ-199 instructor competency gaps and assessment readiness/i })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Resources$/ })).toHaveCount(0);
 
   await switchAuthenticatedRole(page, "support");
   await page.getByRole("link", { name: /^Knowledge$/i }).click();
@@ -123,6 +125,7 @@ test("primary routes stay within focused route-density budgets", async ({ page }
     { path: "/student/degree-plan", role: "student", maxHeightRatio: 13, maxMainSections: 32 },
     { path: "/student/courses", role: "student", maxHeightRatio: 90, maxMainSections: 80 },
     { path: "/student/assessments", role: "student", maxHeightRatio: 65, maxMainSections: 90 },
+    { path: "/student/resources", role: "student", maxHeightRatio: 20, maxMainSections: 28 },
     { path: "/student/support", role: "student", maxHeightRatio: 12, maxMainSections: 35 },
     { path: "/mentor/requests", role: "mentor", maxHeightRatio: 10, maxMainSections: 28 },
     { path: "/instructor/content-health", role: "instructor", maxHeightRatio: 12, maxMainSections: 32 },
@@ -135,6 +138,34 @@ test("primary routes stay within focused route-density budgets", async ({ page }
     await switchAuthenticatedRole(page, route.role, route.path);
     await expectRouteDensityWithin(page, route.path, route.maxHeightRatio, route.maxMainSections);
   }
+});
+
+test("student resources workflow exposes target validation and route-owned actions", async ({ page }) => {
+  await page.goto("/student/resources");
+
+  await expect(page.getByRole("heading", { level: 1, name: /^Resources$/i })).toBeVisible();
+  const resources = page.getByRole("region", { name: /^REQ-256 resources$/i });
+  await expect(resources).toContainText("Target validation passed");
+  await expect(resources).toContainText("Approved learner-visible materials");
+  await expect(resources).toContainText("Signed, context-bound, return URL allowed");
+
+  const collections = page.getByRole("region", { name: /REQ-256 resource collections/i });
+  await expect(collections).toContainText("Current course materials");
+  await expect(collections).toContainText("Learning support resources");
+  await expect(collections).toContainText("Library and research resources");
+  await expect(collections).toContainText("REQ-256:student-resource-collection");
+  await expect(collections).toContainText("REQ-256:resource-target-validation");
+
+  const directory = page.getByRole("region", { name: /REQ-256 course resource directory/i });
+  await expect(directory).toContainText("Architecture resilience guide");
+  await expect(directory).toContainText("Cloud Architecture");
+
+  const supportAndLibrary = page.getByRole("region", { name: /REQ-256 support and library resources/i });
+  await expect(supportAndLibrary).toContainText("Accessibility resources");
+  await expect(supportAndLibrary).toContainText("Research help, databases, and citation guidance");
+
+  await collections.getByRole("button", { name: /open course resources/i }).click();
+  await expect(page).toHaveURL(/\/student\/courses$/);
 });
 
 test("student session is denied on cross-role direct staff URLs", async ({ page }) => {

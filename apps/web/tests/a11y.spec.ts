@@ -16,6 +16,7 @@ const coreStudentFlowRoutes = [
   { name: "degree plan", path: "/student/degree-plan" },
   { name: "course workspace", path: "/student/courses/linux-foundations" },
   { name: "assessment center", path: "/student/assessments" },
+  { name: "resources", path: "/student/resources" },
   { name: "student support", path: "/student/support" },
   { name: "coaching reports", path: "/student/coaching-reports" },
   { name: "content gateway", path: "/student/content-gateway" }

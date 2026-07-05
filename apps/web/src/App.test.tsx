@@ -258,6 +258,8 @@ import {
   studentNotificationDeliveryTraceEvidence,
   studentCaseStatusTraceEvidence,
   studentDashboardTraceEvidence,
+  studentResourceCollections,
+  studentResourcesTraceEvidence,
   studentNextActionRecommendations,
   studentPaceRecommendationTraceEvidence,
   studentPaceSummary,
@@ -478,12 +480,79 @@ describe("App", () => {
     expect(screen.queryByRole("heading", { name: /recent audit events/i })).not.toBeInTheDocument();
   });
 
+  it("exposes student resources with target validation for REQ-256", () => {
+    renderAppAtPath("/student/resources");
+
+    expect(studentResourceCollections).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          label: "Current course materials",
+          source: "Course materials",
+          targetValidation: "Passed",
+          trace: "REQ-256:student-resource-collection"
+        }),
+        expect.objectContaining({
+          label: "Learning support resources",
+          source: "Support services",
+          targetValidation: "Passed",
+          trace: "REQ-256:resource-target-validation"
+        }),
+        expect.objectContaining({
+          label: "Library and research resources",
+          source: "Library",
+          targetValidation: "Passed",
+          trace: "REQ-256:resource-target-validation"
+        })
+      ])
+    );
+    expect(studentResourceCollections.every((collection) =>
+      collection.resourceCount > 0 &&
+      collection.resourceTypes.length > 0 &&
+      collection.route.startsWith("/student/") &&
+      collection.evidence.length > 0
+    )).toBe(true);
+    expect(studentResourcesTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-256:student-resource-collection",
+      "REQ-256:resource-target-validation"
+    ]);
+
+    expect(screen.getByRole("heading", { level: 1, name: /^resources$/i })).toBeInTheDocument();
+    const resources = within(screen.getByRole("region", { name: /^REQ-256 resources$/i }));
+    expect(resources.getByRole("heading", { name: /^resources$/i })).toBeInTheDocument();
+    expect(resources.getByText(/target validation passed/i)).toBeInTheDocument();
+    expect(resources.getByText(/approved learner-visible materials/i)).toBeInTheDocument();
+    expect(resources.getByText(/signed, context-bound, return URL allowed/i)).toBeInTheDocument();
+
+    const collections = within(screen.getByRole("region", { name: /REQ-256 resource collections/i }));
+    expect(collections.getByText(/current course materials/i)).toBeInTheDocument();
+    expect(collections.getByText(/learning support resources/i)).toBeInTheDocument();
+    expect(collections.getByText(/library and research resources/i)).toBeInTheDocument();
+    expect(collections.getAllByText("Passed")).toHaveLength(3);
+    expect(collections.getByText("REQ-256:student-resource-collection")).toBeInTheDocument();
+    expect(collections.getAllByText("REQ-256:resource-target-validation")).toHaveLength(2);
+
+    const directory = within(screen.getByRole("region", { name: /REQ-256 course resource directory/i }));
+    expect(directory.getByText(/course resource directory/i)).toBeInTheDocument();
+    expect(directory.getByText(/architecture resilience guide/i)).toBeInTheDocument();
+    expect(directory.getAllByText(/cloud architecture/i).length).toBeGreaterThan(0);
+
+    const supportAndLibrary = within(screen.getByRole("region", { name: /REQ-256 support and library resources/i }));
+    expect(supportAndLibrary.getByText(/accessibility resources/i)).toBeInTheDocument();
+    expect(supportAndLibrary.getAllByText(/library resources/i).length).toBeGreaterThan(0);
+    expect(supportAndLibrary.getByText(/research help, databases, and citation guidance/i)).toBeInTheDocument();
+
+    const traceEvidence = within(screen.getByRole("region", { name: /REQ-256 resources trace evidence/i }));
+    expect(traceEvidence.getByText("REQ-256:student-resource-collection")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-256:resource-target-validation")).toBeInTheDocument();
+  });
+
   it("scopes production navigation to the authenticated student principal", () => {
     render(<App />);
 
     const navigation = within(screen.getByRole("navigation", { name: /role-aware navigation/i }));
     expect(navigation.getByRole("link", { name: /^Courses$/i })).toHaveAttribute("href", "/student/courses");
     expect(navigation.getByRole("link", { name: /^Assessments$/i })).toHaveAttribute("href", "/student/assessments");
+    expect(navigation.getByRole("link", { name: /^Resources$/i })).toHaveAttribute("href", "/student/resources");
     expect(navigation.queryByRole("link", { name: /^Roster$/i })).not.toBeInTheDocument();
     expect(navigation.queryByRole("link", { name: /^Platform Health$/i })).not.toBeInTheDocument();
     expect(navigation.queryByText("Mentor")).not.toBeInTheDocument();
@@ -500,6 +569,7 @@ describe("App", () => {
     expect(navigation.getByRole("link", { name: /^Roster$/i })).toHaveAttribute("href", "/mentor");
     expect(navigation.getByRole("link", { name: /^Requests$/i })).toHaveAttribute("href", "/mentor/requests");
     expect(navigation.queryByRole("link", { name: /^Courses$/i })).not.toBeInTheDocument();
+    expect(navigation.queryByRole("link", { name: /^Resources$/i })).not.toBeInTheDocument();
     expect(navigation.queryByRole("link", { name: /^Platform Health$/i })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /mentor roster/i })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /^active courses$/i })).not.toBeInTheDocument();
