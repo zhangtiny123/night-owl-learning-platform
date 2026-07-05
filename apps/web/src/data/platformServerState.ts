@@ -2288,6 +2288,24 @@ export const activeWorkflowTraceEvidence = [
   }
 ];
 
+export const completedWorkflowTraceEvidence = [
+  {
+    capability: "Completed workflow state",
+    evidence: "Admin workflow review distinguishes completed records from not-started, active, loading, blocked, and failed states so finished audit items remain reviewable.",
+    trace: "REQ-468:completed-workflow-state"
+  },
+  {
+    capability: "Completed status semantics",
+    evidence: "The Completed state is rendered as successful status evidence and remains scoped to the administrator-owned audit workflow where completion review happens.",
+    trace: "REQ-468:completed-status-semantics"
+  },
+  {
+    capability: "Completed target validation",
+    evidence: "REQ-468 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-468:target-validation"
+  }
+];
+
 export const filterBarTraceEvidence = [
   {
     capability: "Filter bar",

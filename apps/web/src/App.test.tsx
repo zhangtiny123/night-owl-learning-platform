@@ -369,6 +369,7 @@ import {
   finalizeAssessmentResult,
   getStudentVisibleMentorInteractionNotes,
   hasDistributedCorrelationTrace,
+  completedWorkflowTraceEvidence,
   getInitialPlatformServerState,
   addMentorFollowUpTask,
   addMentorInteractionNote,
@@ -6253,6 +6254,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-465 active workflow trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the completed workflow trace evidence for REQ-468", async () => {
+    expect(completedWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-468:completed-workflow-state",
+      "REQ-468:completed-status-semantics",
+      "REQ-468:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const completedEvidence = within(auditLogs.getByRole("region", { name: /REQ-468 completed workflow trace evidence/i }));
+    expect(completedEvidence.getByText("Completed workflow state")).toBeInTheDocument();
+    expect(completedEvidence.getByText("Completed")).toBeInTheDocument();
+    expect(completedEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(completedEvidence.getByText("REQ-468:completed-workflow-state")).toBeInTheDocument();
+    expect(completedEvidence.getByText("REQ-468:completed-status-semantics")).toBeInTheDocument();
+    expect(completedEvidence.getByText("REQ-468:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-468 completed workflow trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders accessible form controls for REQ-457", async () => {
