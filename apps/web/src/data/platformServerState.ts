@@ -2432,6 +2432,24 @@ export const submittedWorkflowTraceEvidence = [
   }
 ];
 
+export const inReviewWorkflowTraceEvidence = [
+  {
+    capability: "In Review workflow state",
+    evidence: "Admin workflow review distinguishes in-review records from submitted, in-progress, attempted, under-review, completed, waived, loading, blocked, and failed states while review work is underway.",
+    trace: "REQ-484:in-review-workflow-state"
+  },
+  {
+    capability: "In Review status semantics",
+    evidence: "The In Review state is rendered as warning status evidence and remains scoped to the administrator-owned audit workflow where active review is monitored.",
+    trace: "REQ-484:in-review-status-semantics"
+  },
+  {
+    capability: "In Review target validation",
+    evidence: "REQ-484 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-484:target-validation"
+  }
+];
+
 export const attemptedWorkflowTraceEvidence = [
   {
     capability: "Attempted workflow state",

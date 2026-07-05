@@ -397,6 +397,7 @@ import {
   filterBarTraceEvidence,
   formControlTraceEvidence,
   inProgressWorkflowTraceEvidence,
+  inReviewWorkflowTraceEvidence,
   loadingSkeletonTraceEvidence,
   needsWorkRequirementTraceEvidence,
   notEligiblePolicyTraceEvidence,
@@ -6492,6 +6493,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-483 submitted workflow trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the in review workflow trace evidence for REQ-484", async () => {
+    expect(inReviewWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-484:in-review-workflow-state",
+      "REQ-484:in-review-status-semantics",
+      "REQ-484:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const inReviewEvidence = within(auditLogs.getByRole("region", { name: /REQ-484 in review workflow trace evidence/i }));
+    expect(inReviewEvidence.getByText("In Review workflow state")).toBeInTheDocument();
+    expect(inReviewEvidence.getByText("In Review")).toBeInTheDocument();
+    expect(inReviewEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(inReviewEvidence.getByText("REQ-484:in-review-workflow-state")).toBeInTheDocument();
+    expect(inReviewEvidence.getByText("REQ-484:in-review-status-semantics")).toBeInTheDocument();
+    expect(inReviewEvidence.getByText("REQ-484:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-484 in review workflow trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders the attempted workflow trace evidence for REQ-473", async () => {
