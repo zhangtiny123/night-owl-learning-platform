@@ -3,7 +3,18 @@ import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import * as ProgressPrimitive from "@radix-ui/react-progress";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cva, type VariantProps } from "class-variance-authority";
-import type { ButtonHTMLAttributes, ComponentPropsWithoutRef, ElementRef, HTMLAttributes, KeyboardEvent, ReactNode } from "react";
+import type {
+  ButtonHTMLAttributes,
+  ComponentPropsWithoutRef,
+  ElementRef,
+  HTMLAttributes,
+  InputHTMLAttributes,
+  KeyboardEvent,
+  LabelHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes
+} from "react";
 import { forwardRef, useId, useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +55,83 @@ export const Card = forwardRef<HTMLElement, HTMLAttributes<HTMLElement>>(({ clas
 Card.displayName = "Card";
 
 export const Panel = Card;
+
+export const Label = forwardRef<HTMLLabelElement, LabelHTMLAttributes<HTMLLabelElement>>(({ className, ...props }, ref) => (
+  // eslint-disable-next-line jsx-a11y/label-has-associated-control
+  <label className={cn("text-sm font-semibold text-foreground", className)} ref={ref} {...props} />
+));
+Label.displayName = "Label";
+
+const formControlBaseClasses =
+  "min-h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm transition placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-danger aria-[invalid=true]:ring-danger/20";
+
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, type = "text", ...props }, ref) => (
+  <input className={cn(formControlBaseClasses, className)} ref={ref} type={type} {...props} />
+));
+Input.displayName = "Input";
+
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(({ className, ...props }, ref) => (
+  <textarea className={cn(formControlBaseClasses, "min-h-24 resize-y", className)} ref={ref} {...props} />
+));
+Textarea.displayName = "Textarea";
+
+export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(({ className, ...props }, ref) => (
+  <select className={cn(formControlBaseClasses, "appearance-auto", className)} ref={ref} {...props} />
+));
+Select.displayName = "Select";
+
+export const Checkbox = forwardRef<HTMLInputElement, Omit<InputHTMLAttributes<HTMLInputElement>, "type">>(({ className, ...props }, ref) => (
+  <input
+    className={cn("h-4 w-4 rounded border-input text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", className)}
+    ref={ref}
+    type="checkbox"
+    {...props}
+  />
+));
+Checkbox.displayName = "Checkbox";
+
+export const Radio = forwardRef<HTMLInputElement, Omit<InputHTMLAttributes<HTMLInputElement>, "type">>(({ className, ...props }, ref) => (
+  <input
+    className={cn("h-4 w-4 border-input text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", className)}
+    ref={ref}
+    type="radio"
+    {...props}
+  />
+));
+Radio.displayName = "Radio";
+
+export function Field({
+  children,
+  className,
+  error,
+  errorProps,
+  help,
+  helpProps,
+  label,
+  labelProps
+}: {
+  children: ReactNode;
+  className?: string;
+  error?: ReactNode;
+  errorProps?: HTMLAttributes<HTMLParagraphElement>;
+  help?: ReactNode;
+  helpProps?: HTMLAttributes<HTMLParagraphElement>;
+  label: ReactNode;
+  labelProps?: LabelHTMLAttributes<HTMLLabelElement>;
+}) {
+  return (
+    <div className={cn("space-y-2", className)}>
+      <Label {...labelProps}>{label}</Label>
+      {children}
+      {help ? <p className={cn("text-sm text-muted-foreground", helpProps?.className)} {...helpProps}>{help}</p> : null}
+      {error ? (
+        <p className={cn("text-sm font-medium text-danger", errorProps?.className)} role="alert" {...errorProps}>
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 const badgeVariants = cva("inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold", {
   variants: {

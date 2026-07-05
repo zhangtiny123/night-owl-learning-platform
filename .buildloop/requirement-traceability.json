@@ -1891,6 +1891,29 @@
       ]
     },
     {
+      "id": "REQ-457",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Form controls",
+      "coverage": [
+        "apps/web/src/components/ui/index.tsx#Label",
+        "apps/web/src/components/ui/index.tsx#Field",
+        "apps/web/src/components/ui/index.tsx#Input",
+        "apps/web/src/components/ui/index.tsx#Select",
+        "apps/web/src/components/ui/index.tsx#Textarea",
+        "apps/web/src/components/ui/index.tsx#Checkbox",
+        "apps/web/src/components/ui/index.tsx#Radio",
+        "apps/web/src/data/platformServerState.ts#formControlTraceEvidence",
+        "apps/web/src/App.tsx#AuditFormControlsDemo",
+        "apps/web/src/components/ui.test.tsx#renders accessible form controls with labels, help text, and invalid state",
+        "apps/web/src/App.test.tsx#renders accessible form controls for REQ-457",
+        "apps/web/tests/a11y.spec.ts#admin audit logs expose REQ-457 accessible form controls",
+        "apps/web/tests/e2e.spec.ts#admin audit logs expose form controls for REQ-457",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-457"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

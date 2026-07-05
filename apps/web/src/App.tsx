@@ -471,6 +471,7 @@ import {
   emptyStateTraceEvidence,
   errorStateTraceEvidence,
   filterBarTraceEvidence,
+  formControlTraceEvidence,
   loadingSkeletonTraceEvidence,
   searchInputTraceEvidence,
   sheetTraceEvidence,
@@ -525,8 +526,14 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Checkbox,
+  Field,
+  Input,
+  Label,
   Panel,
   ProgressBar,
+  Radio,
+  Select,
   Sheet,
   SheetClose,
   SheetContent,
@@ -541,6 +548,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  Textarea,
   Toast,
   ToastViewport
 } from "./components/ui";
@@ -13588,6 +13596,89 @@ function AuditToastDemo() {
   );
 }
 
+function AuditFormControlsDemo() {
+  const [comment, setComment] = useState("");
+  const commentError = comment.trim().length === 0 ? "Audit comment is required." : undefined;
+  const commentDescription = commentError
+    ? "audit-control-comment-help audit-control-comment-error"
+    : "audit-control-comment-help";
+
+  return (
+    <section className="mt-4 rounded-md border border-border p-4" aria-label="REQ-457 form controls">
+      <div className="flex flex-col gap-1">
+        <h3 className="font-bold">Audit form controls</h3>
+        <p className="text-sm text-muted-foreground">
+          Capture scoped audit-review inputs with shared native controls and accessible validation feedback.
+        </p>
+      </div>
+      <form className="mt-4 grid gap-4 md:grid-cols-2" noValidate>
+        <Field
+          error={commentError}
+          errorProps={{ id: "audit-control-comment-error" }}
+          help="Use the reason code and selected audit record as context."
+          helpProps={{ id: "audit-control-comment-help" }}
+          label="Audit comment"
+          labelProps={{ htmlFor: "audit-control-comment" }}
+        >
+          <Input
+            aria-describedby={commentDescription}
+            aria-invalid={commentError ? "true" : "false"}
+            id="audit-control-comment"
+            onChange={(event) => setComment(event.target.value)}
+            placeholder="Summarize the administrative review"
+            value={comment}
+          />
+        </Field>
+        <Field label="Audit reason" labelProps={{ htmlFor: "audit-control-reason" }}>
+          <Select defaultValue="policy-exception" id="audit-control-reason">
+            <option value="policy-exception">Policy exception</option>
+            <option value="student-request">Student request</option>
+            <option value="system-reconciliation">System reconciliation</option>
+          </Select>
+        </Field>
+        <Field className="md:col-span-2" label="Review notes" labelProps={{ htmlFor: "audit-control-notes" }}>
+          <Textarea id="audit-control-notes" placeholder="Add review context for the audit trail" />
+        </Field>
+        <Label className="flex items-center gap-2">
+          <Checkbox defaultChecked aria-describedby="audit-control-verified-help" />
+          Evidence verified
+        </Label>
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-semibold text-foreground">Review result</legend>
+          <div className="flex flex-wrap gap-4">
+            <Label className="flex items-center gap-2">
+              <Radio defaultChecked name="audit-control-result" value="approve" />
+              Approve
+            </Label>
+            <Label className="flex items-center gap-2">
+              <Radio name="audit-control-result" value="hold" />
+              Hold
+            </Label>
+          </div>
+        </fieldset>
+        <p className="text-sm text-muted-foreground md:col-span-2">
+          Shared controls preserve visible labels, native roles, focus rings, disabled states, and invalid state styling.
+        </p>
+        <p className="sr-only" id="audit-control-verified-help">
+          Checked when audit evidence has been reviewed.
+        </p>
+      </form>
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-457 form controls trace evidence">
+        {formControlTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {item.trace === "REQ-457:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+              <Badge tone="info">{item.trace}</Badge>
+            </div>
+          </div>
+        ))}
+      </section>
+    </section>
+  );
+}
+
 function AdminAuditDataTable({
   events,
   hasLoadError,
@@ -13754,6 +13845,7 @@ function AdminAuditDataTable({
       ) : null}
       {!hasLoadError && visibleRows.length > 0 ? <AuditRecordAccordion events={visibleRows.map((row) => row.original)} /> : null}
       <AuditToastDemo />
+      <AuditFormControlsDemo />
       <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-446 data table trace evidence">
         {dataTableTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>

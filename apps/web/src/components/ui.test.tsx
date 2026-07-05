@@ -13,10 +13,16 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  Checkbox,
+  Field,
+  Input,
+  Label,
   Popover,
   PopoverContent,
   PopoverTrigger,
   ProgressBar,
+  Radio,
+  Select,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -27,6 +33,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  Textarea,
   Toast,
   ToastViewport
 } from "./ui";
@@ -96,6 +103,57 @@ describe("UI component variants", () => {
     expect(screen.getByRole("status", { name: /sync notice/i })).toHaveAttribute("aria-atomic", "true");
     expect(screen.getByRole("alert", { name: /sync failed/i })).toHaveAttribute("aria-live", "assertive");
     expect(screen.getByRole("alert", { name: /sync failed/i })).toHaveAttribute("aria-atomic", "true");
+  });
+
+  it("renders accessible form controls with labels, help text, and invalid state", () => {
+    render(
+      <form>
+        <Field
+          error="Audit comment is required"
+          errorProps={{ id: "audit-comment-error" }}
+          help="Use the administrative reason code shown in the audit record."
+          helpProps={{ id: "audit-comment-help" }}
+          label="Audit comment"
+          labelProps={{ htmlFor: "audit-comment" }}
+        >
+          <Input
+            aria-describedby="audit-comment-help audit-comment-error"
+            aria-invalid="true"
+            id="audit-comment"
+            name="auditComment"
+            placeholder="Summarize the change"
+          />
+        </Field>
+        <Field label="Audit reason" labelProps={{ htmlFor: "audit-reason" }}>
+          <Select id="audit-reason" name="auditReason">
+            <option>Policy exception</option>
+            <option>Student request</option>
+          </Select>
+        </Field>
+        <Field label="Review notes" labelProps={{ htmlFor: "review-notes" }}>
+          <Textarea id="review-notes" name="reviewNotes" />
+        </Field>
+        <Label className="flex items-center gap-2">
+          <Checkbox name="verified" />
+          Evidence verified
+        </Label>
+        <fieldset>
+          <legend>Review result</legend>
+          <Label className="flex items-center gap-2">
+            <Radio name="result" value="approve" />
+            Approve
+          </Label>
+        </fieldset>
+      </form>
+    );
+
+    expect(screen.getByRole("textbox", { name: /audit comment/i })).toHaveClass("border-input");
+    expect(screen.getByRole("textbox", { name: /audit comment/i })).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent("Audit comment is required");
+    expect(screen.getByRole("combobox", { name: /audit reason/i })).toHaveValue("Policy exception");
+    expect(screen.getByRole("textbox", { name: /review notes/i })).toHaveClass("min-h-24");
+    expect(screen.getByRole("checkbox", { name: /evidence verified/i })).toHaveAttribute("type", "checkbox");
+    expect(screen.getByRole("radio", { name: /approve/i })).toHaveAttribute("type", "radio");
   });
 
   it("renders dismissible toast notifications with live-region semantics", () => {

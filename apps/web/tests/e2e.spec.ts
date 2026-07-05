@@ -1995,6 +1995,28 @@ test("admin audit logs show a toast notification for REQ-456", async ({ page }) 
   await expect(toastEvidence).toContainText("Target validation passed");
 });
 
+test("admin audit logs expose form controls for REQ-457", async ({ page }) => {
+  await switchAuthenticatedRole(page, "admin", "/admin/audit-logs");
+
+  const auditLogs = page.getByRole("region", { name: /REQ-208 admin audit logs/i });
+  const formControls = auditLogs.getByRole("region", { name: /REQ-457 form controls$/i });
+  await expect(formControls).toContainText("Audit form controls");
+  await expect(formControls.getByRole("textbox", { name: /audit comment/i })).toHaveAttribute("aria-invalid", "true");
+  await expect(formControls.getByRole("alert")).toContainText("Audit comment is required.");
+  await expect(formControls.getByRole("combobox", { name: /audit reason/i })).toHaveValue("policy-exception");
+  await expect(formControls.getByRole("checkbox", { name: /evidence verified/i })).toBeChecked();
+  await expect(formControls.getByRole("radio", { name: /approve/i })).toBeChecked();
+
+  await formControls.getByRole("textbox", { name: /audit comment/i }).fill("Reviewed policy exception and evidence source.");
+  await expect(formControls.getByRole("textbox", { name: /audit comment/i })).toHaveAttribute("aria-invalid", "false");
+
+  const formControlEvidence = auditLogs.getByRole("region", { name: /REQ-457 form controls trace evidence/i });
+  await expect(formControlEvidence).toContainText("REQ-457:form-controls");
+  await expect(formControlEvidence).toContainText("REQ-457:accessible-form-control-semantics");
+  await expect(formControlEvidence).toContainText("REQ-457:target-validation");
+  await expect(formControlEvidence).toContainText("Target validation passed");
+});
+
 test("admin can see manual academic review for exceptional competency changes", async ({ page }) => {
   await page.goto("/");
 

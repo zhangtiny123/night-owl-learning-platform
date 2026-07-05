@@ -2343,6 +2343,24 @@ export const toastTraceEvidence = [
   }
 ];
 
+export const formControlTraceEvidence = [
+  {
+    capability: "Form controls",
+    evidence: "The shared UI facade exports native Label, Field, Input, Select, Textarea, Checkbox, and Radio controls with consistent focus, disabled, and invalid-state styling.",
+    trace: "REQ-457:form-controls"
+  },
+  {
+    capability: "Accessible control semantics",
+    evidence: "The audit-log workflow renders labeled text, select, textarea, checkbox, and radio controls with help text, error announcements, and native keyboard behavior.",
+    trace: "REQ-457:accessible-form-control-semantics"
+  },
+  {
+    capability: "Form controls target validation",
+    evidence: "REQ-457 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-457:target-validation"
+  }
+];
+
 export const reactHookFormTraceEvidence = [
   {
     layer: "Form dependency",

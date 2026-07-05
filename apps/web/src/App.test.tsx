@@ -375,6 +375,7 @@ import {
   emptyStateTraceEvidence,
   errorStateTraceEvidence,
   filterBarTraceEvidence,
+  formControlTraceEvidence,
   loadingSkeletonTraceEvidence,
   searchInputTraceEvidence,
   sheetTraceEvidence,
@@ -6135,6 +6136,38 @@ describe("App", () => {
     expect(dataTableRegion.getByText("REQ-446:target-validation")).toBeInTheDocument();
     expect(table.getByText("assessment.eligibility_checked")).toBeInTheDocument();
     expect(table.queryByText("student.logged_in")).not.toBeInTheDocument();
+  });
+
+  it("renders accessible form controls for REQ-457", async () => {
+    expect(formControlTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-457:form-controls",
+      "REQ-457:accessible-form-control-semantics",
+      "REQ-457:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const formControls = within(auditLogs.getByRole("region", { name: /REQ-457 form controls$/i }));
+    expect(formControls.getByRole("heading", { name: /audit form controls/i })).toBeInTheDocument();
+    expect(formControls.getByRole("textbox", { name: /audit comment/i })).toHaveAttribute("aria-invalid", "true");
+    expect(formControls.getByRole("alert")).toHaveTextContent("Audit comment is required.");
+    expect(formControls.getByRole("combobox", { name: /audit reason/i })).toHaveValue("policy-exception");
+    expect(formControls.getByRole("textbox", { name: /review notes/i })).toBeInTheDocument();
+    expect(formControls.getByRole("checkbox", { name: /evidence verified/i })).toBeChecked();
+    expect(formControls.getByRole("radio", { name: /approve/i })).toBeChecked();
+
+    fireEvent.change(formControls.getByRole("textbox", { name: /audit comment/i }), {
+      target: { value: "Reviewed policy exception and evidence source." }
+    });
+    expect(formControls.getByRole("textbox", { name: /audit comment/i })).toHaveAttribute("aria-invalid", "false");
+    expect(formControls.queryByRole("alert")).not.toBeInTheDocument();
+
+    const formControlEvidence = within(auditLogs.getByRole("region", { name: /REQ-457 form controls trace evidence/i }));
+    expect(formControlEvidence.getByText("REQ-457:form-controls")).toBeInTheDocument();
+    expect(formControlEvidence.getByText("REQ-457:accessible-form-control-semantics")).toBeInTheDocument();
+    expect(formControlEvidence.getByText("REQ-457:target-validation")).toBeInTheDocument();
+    expect(formControlEvidence.getByText("Target validation passed")).toBeInTheDocument();
   });
 
   it("opens audit record details in a dialog for REQ-452", async () => {

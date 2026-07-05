@@ -297,6 +297,25 @@ test("admin audit logs expose REQ-456 toast evidence", async ({ page }) => {
   await expect(toastEvidence).toContainText("REQ-456:target-validation");
 });
 
+test("admin audit logs expose REQ-457 accessible form controls", async ({ page }) => {
+  await switchAuthenticatedRole(page, "admin", "/admin/audit-logs");
+
+  const auditLogs = page.getByRole("region", { name: /REQ-208 admin audit logs/i });
+  const formControls = auditLogs.getByRole("region", { name: /REQ-457 form controls$/i });
+  await expect(formControls.getByRole("textbox", { name: /audit comment/i })).toBeVisible();
+  await expect(formControls.getByRole("combobox", { name: /audit reason/i })).toBeVisible();
+  await expect(formControls.getByRole("checkbox", { name: /evidence verified/i })).toBeVisible();
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const formControlEvidence = auditLogs.getByRole("region", { name: /REQ-457 form controls trace evidence/i });
+  await expect(formControlEvidence).toContainText("Target validation passed");
+  await expect(formControlEvidence).toContainText("REQ-457:form-controls");
+  await expect(formControlEvidence).toContainText("REQ-457:accessible-form-control-semantics");
+  await expect(formControlEvidence).toContainText("REQ-457:target-validation");
+});
+
 test("student dashboard exposes inclusive navigation and reduced-motion controls", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
