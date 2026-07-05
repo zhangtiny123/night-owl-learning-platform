@@ -322,6 +322,7 @@ import {
   policyGovernanceCatalog,
   policyGovernanceTraceEvidence,
   reactVersionTraceEvidence,
+  radixPrimitiveTraceEvidence,
   shadcnUiTraceEvidence,
   policyRuleVersions,
   policyRuleVersionTraceEvidence,
@@ -15742,6 +15743,22 @@ function PlatformHealth() {
           {shadcnUiTraceEvidence.find((item) => item.layer === "Component system configuration")?.trace}.{" "}
           <span className="font-semibold text-foreground">Primitive-backed UI facade</span>: apps/web/src/components/ui exports shadcn-style primitives.{" "}
           <span className="font-semibold text-foreground">shadcn target validation</span>: {shadcnUiTraceEvidence.find((item) => item.layer === "Target validation")?.trace}
+        </span>
+        <span
+          aria-label="REQ-396 Radix Primitives evidence"
+          className="mt-1 block text-[10px] leading-none text-muted-foreground"
+          role="region"
+        >
+          {radixPrimitiveTraceEvidence.map((item) => (
+            <span key={item.trace}>
+              <span className="font-semibold text-foreground">
+                {item.trace === "REQ-396:target-validation" ? "Radix target validation" : item.layer}
+              </span>: {item.trace === "REQ-396:radix-dialog-primitive" ? "apps/web/src/components/ui exports Dialog wrappers." : null}
+              {item.trace === "REQ-396:radix-menu-tabs-primitives" ? "Shared DropdownMenu and Tabs exports wrap Radix primitives." : null}
+              {item.trace === "REQ-396:radix-progress-primitive" ? "ProgressBar wraps Radix Progress." : null}
+              {item.trace === "REQ-396:target-validation" ? "Required validation targets cover Radix primitives." : null} {item.trace}.{" "}
+            </span>
+          ))}
         </span>
       </section>
       <section className="mt-1 rounded-md border border-border p-1" aria-label="REQ-392 React 18 or newer evidence">

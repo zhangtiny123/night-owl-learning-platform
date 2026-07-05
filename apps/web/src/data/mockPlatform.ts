@@ -9200,6 +9200,37 @@ export const shadcnUiTraceEvidence = [
   }
 ];
 
+export const radixPrimitiveTraceEvidence = [
+  {
+    layer: "Dialog primitive",
+    technology: "@radix-ui/react-dialog",
+    evidence: "apps/web/src/components/ui exports Dialog, DialogPortal, DialogOverlay, DialogContent, DialogTitle, and DialogDescription from the Radix Dialog primitive for accessible modal and mobile-navigation behavior.",
+    validation: "Component tests verify dialog role, accessible name, and primitive wrapper behavior while app tests verify the Radix package declaration.",
+    trace: "REQ-396:radix-dialog-primitive"
+  },
+  {
+    layer: "Menu and tab primitives",
+    technology: "@radix-ui/react-dropdown-menu and @radix-ui/react-tabs",
+    evidence: "Shared DropdownMenu and Tabs exports wrap Radix primitives so menu triggers, menu items, tab lists, tab triggers, selected state, and tab panels use keyboard-accessible primitive semantics.",
+    validation: "Component tests verify menu, menuitem, tablist, tab, and tabpanel semantics from the shared primitive facade.",
+    trace: "REQ-396:radix-menu-tabs-primitives"
+  },
+  {
+    layer: "Progress primitive",
+    technology: "@radix-ui/react-progress",
+    evidence: "ProgressBar renders Radix Progress Root and Indicator with bounded values, visible progress text, and aria-valuetext for assistive technology.",
+    validation: "Component tests verify progressbar role, visible non-color state text, and aria-valuetext.",
+    trace: "REQ-396:radix-progress-primitive"
+  },
+  {
+    layer: "Target validation",
+    technology: "Radix primitive validation",
+    evidence: "REQ-396 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-396 is considered complete.",
+    trace: "REQ-396:target-validation"
+  }
+];
+
 export const typescriptTraceEvidence = [
   {
     layer: "Compiler dependency",

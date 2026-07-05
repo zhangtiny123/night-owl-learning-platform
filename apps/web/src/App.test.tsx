@@ -242,6 +242,7 @@ import {
   policyGovernanceCatalog,
   policyGovernanceTraceEvidence,
   reactVersionTraceEvidence,
+  radixPrimitiveTraceEvidence,
   shadcnUiTraceEvidence,
   typescriptTraceEvidence,
   viteOrNextFrameworkTraceEvidence,
@@ -9274,6 +9275,50 @@ describe("App", () => {
     expect(within(shadcnEvidence).getByText("shadcn target validation")).toBeInTheDocument();
     expect(shadcnEvidence).toHaveTextContent("REQ-395:shadcn-ui-config");
     expect(shadcnEvidence).toHaveTextContent("REQ-395:target-validation");
+  });
+
+  it("traces Radix Primitive dependencies and shared wrapper evidence for REQ-396", async () => {
+    const webPackage = JSON.parse(readFileSync(resolve(__dirname, "../package.json"), "utf8")) as {
+      dependencies: Record<string, string>;
+    };
+    const uiIndex = readFileSync(resolve(__dirname, "components/ui/index.tsx"), "utf8");
+
+    expect(webPackage.dependencies).toMatchObject({
+      "@radix-ui/react-dialog": expect.any(String),
+      "@radix-ui/react-dropdown-menu": expect.any(String),
+      "@radix-ui/react-progress": expect.any(String),
+      "@radix-ui/react-tabs": expect.any(String)
+    });
+    expect(uiIndex).toContain('import * as DialogPrimitive from "@radix-ui/react-dialog"');
+    expect(uiIndex).toContain('import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu"');
+    expect(uiIndex).toContain('import * as ProgressPrimitive from "@radix-ui/react-progress"');
+    expect(uiIndex).toContain('import * as TabsPrimitive from "@radix-ui/react-tabs"');
+    expect(uiIndex).toContain("export const Dialog = DialogPrimitive.Root");
+    expect(uiIndex).toContain("export const DropdownMenu = DropdownMenuPrimitive.Root");
+    expect(uiIndex).toContain("export const Tabs = TabsPrimitive.Root");
+    expect(uiIndex).toContain("<ProgressPrimitive.Root");
+    expect(radixPrimitiveTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-396:radix-dialog-primitive",
+      "REQ-396:radix-menu-tabs-primitives",
+      "REQ-396:radix-progress-primitive",
+      "REQ-396:target-validation"
+    ]);
+    expect(radixPrimitiveTraceEvidence.every((item) => item.validation.length > 0)).toBe(true);
+    expect(radixPrimitiveTraceEvidence.find((item) => item.trace === "REQ-396:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const radixEvidence = await screen.findByRole("region", {
+      name: /REQ-396 Radix Primitives evidence/i
+    });
+    expect(radixEvidence).toBeInTheDocument();
+    expect(within(radixEvidence).getByText("Dialog primitive")).toBeInTheDocument();
+    expect(within(radixEvidence).getByText("Menu and tab primitives")).toBeInTheDocument();
+    expect(within(radixEvidence).getByText("Progress primitive")).toBeInTheDocument();
+    expect(within(radixEvidence).getByText("Radix target validation")).toBeInTheDocument();
+    expect(radixEvidence).toHaveTextContent("REQ-396:radix-dialog-primitive");
+    expect(radixEvidence).toHaveTextContent("REQ-396:target-validation");
   });
 
   it("traces the Python Django REST backend stack evidence for REQ-377", async () => {
