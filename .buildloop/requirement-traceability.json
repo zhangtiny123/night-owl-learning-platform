@@ -1919,6 +1919,25 @@
       ]
     },
     {
+      "id": "REQ-461",
+      "category": "data_model",
+      "priority": "P1",
+      "statement": "Audit log viewer",
+      "coverage": [
+        "services/api/api/models.py#AuditEvent",
+        "services/api/api/serializers.py#AuditEventSerializer",
+        "services/api/api/views.py#AuditEventListView",
+        "services/api/api/tests.py#test_audit_events_are_admin_scoped",
+        "apps/web/src/data/platformServerState.ts#auditLogViewerTraceEvidence",
+        "apps/web/src/App.tsx#AdminAuditLogPanel",
+        "apps/web/src/App.test.tsx#renders the admin audit log viewer trace evidence for REQ-461",
+        "apps/web/tests/a11y.spec.ts#admin audit logs expose REQ-446 accessible data table evidence and REQ-461 viewer evidence",
+        "apps/web/tests/e2e.spec.ts#admin audit logs viewer assertions",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-461"
+      ]
+    },
+    {
       "id": "REQ-457",
       "category": "workflow",
       "priority": "P1",

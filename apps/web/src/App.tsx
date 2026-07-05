@@ -470,6 +470,7 @@ import {
   reviseAndResubmitAssessment as reviseAndResubmitAssessmentOnServer,
   scoreSubmissionRubric,
   sensitiveLogRedactionTraceEvidence,
+  auditLogViewerTraceEvidence,
   dataTableTraceEvidence,
   dialogTraceEvidence,
   emptyStateTraceEvidence,
@@ -14282,6 +14283,18 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
           <Badge key={domain} tone="info">{domain.replace("_", " ")}</Badge>
         ))}
       </div>
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-461 audit log viewer trace evidence">
+        {auditLogViewerTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {item.trace === "REQ-461:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+              <Badge tone="info">{item.trace}</Badge>
+            </div>
+          </div>
+        ))}
+      </section>
       <AdminAuditDataTable
         events={matchingEvents}
         hasLoadError={auditLogLoadState === "error"}

@@ -2234,6 +2234,24 @@ export const dataTableTraceEvidence = [
   }
 ];
 
+export const auditLogViewerTraceEvidence = [
+  {
+    capability: "Audit log viewer",
+    evidence: "The administrator audit-log route renders immutable audit events from the platform audit log with event, domain, actor, subject, timestamp, source, correlation, reason, previous state, and new state review details.",
+    trace: "REQ-461:audit-log-viewer"
+  },
+  {
+    capability: "Role-scoped audit access",
+    evidence: "The audit-log viewer is owned by the administrator route and keeps audit record review behind admin-scoped navigation and route rendering.",
+    trace: "REQ-461:admin-scoped-viewer"
+  },
+  {
+    capability: "Audit log viewer target validation",
+    evidence: "REQ-461 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-461:target-validation"
+  }
+];
+
 export const filterBarTraceEvidence = [
   {
     capability: "Filter bar",

@@ -203,11 +203,18 @@ test("support workspace exposes REQ-287 support path finder evidence", async ({ 
   await expect(supportPathFinder).toContainText("REQ-287:support-path-target-validation");
 });
 
-test("admin audit logs expose REQ-446 accessible data table evidence", async ({ page }) => {
+test("admin audit logs expose REQ-446 accessible data table evidence and REQ-461 viewer evidence", async ({ page }) => {
   await switchAuthenticatedRole(page, "admin", "/admin/audit-logs");
 
   const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
   expect(results.violations).toEqual([]);
+
+  const viewerEvidence = page.getByRole("region", { name: /REQ-461 audit log viewer trace evidence/i });
+  await expect(viewerEvidence).toBeVisible();
+  await expect(viewerEvidence).toContainText("REQ-461:audit-log-viewer");
+  await expect(viewerEvidence).toContainText("REQ-461:admin-scoped-viewer");
+  await expect(viewerEvidence).toContainText("REQ-461:target-validation");
+  await expect(viewerEvidence).toContainText("Target validation passed");
 
   const filterBar = page.getByRole("region", { name: /REQ-447 filter bar/i });
   await expect(filterBar).toBeVisible();

@@ -375,6 +375,7 @@ import {
   resetPlatformServerState,
   scoreSubmissionRubric,
   sensitiveLogRedactionTraceEvidence,
+  auditLogViewerTraceEvidence,
   flagSubmissionIntegrityConcern,
   emptyStateTraceEvidence,
   errorStateTraceEvidence,
@@ -6168,6 +6169,34 @@ describe("App", () => {
     expect(dataTableRegion.getByText("REQ-446:target-validation")).toBeInTheDocument();
     expect(table.getByText("assessment.eligibility_checked")).toBeInTheDocument();
     expect(table.queryByText("student.logged_in")).not.toBeInTheDocument();
+  });
+
+  it("renders the admin audit log viewer trace evidence for REQ-461", async () => {
+    expect(auditLogViewerTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-461:audit-log-viewer",
+      "REQ-461:admin-scoped-viewer",
+      "REQ-461:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const viewerEvidence = within(auditLogs.getByRole("region", { name: /REQ-461 audit log viewer trace evidence/i }));
+    expect(auditLogs.getByRole("heading", { name: /^audit logs$/i })).toBeInTheDocument();
+    expect(auditLogs.getByText(`${auditEvents.length} audit records`)).toBeInTheDocument();
+    expect(auditLogs.getByText(auditEvents[0].event)).toBeInTheDocument();
+    expect(auditLogs.getAllByText(auditEvents[0].actor).length).toBeGreaterThan(0);
+    expect(auditLogs.getByText(auditEvents[0].subject)).toBeInTheDocument();
+    expect(viewerEvidence.getByText("Audit log viewer")).toBeInTheDocument();
+    expect(viewerEvidence.getByText("REQ-461:audit-log-viewer")).toBeInTheDocument();
+    expect(viewerEvidence.getByText("REQ-461:admin-scoped-viewer")).toBeInTheDocument();
+    expect(viewerEvidence.getByText("REQ-461:target-validation")).toBeInTheDocument();
+    expect(viewerEvidence.getByText("Target validation passed")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-461 audit log viewer trace evidence/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Audit Logs$/i })).not.toBeInTheDocument();
   });
 
   it("renders accessible form controls for REQ-457", async () => {

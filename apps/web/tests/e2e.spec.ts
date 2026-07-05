@@ -1586,6 +1586,12 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(adminAuditLogs).toContainText("REQ-208:admin-audit-log-view");
   await expect(adminAuditLogs).toContainText("REQ-208:audit-event-traceability");
   await expect(adminAuditLogs).toContainText("REQ-226:authorized-admin-audit-search");
+  const viewerEvidence = adminAuditLogs.getByRole("region", { name: /REQ-461 audit log viewer trace evidence/i });
+  await expect(viewerEvidence).toBeVisible();
+  await expect(viewerEvidence).toContainText("REQ-461:audit-log-viewer");
+  await expect(viewerEvidence).toContainText("REQ-461:admin-scoped-viewer");
+  await expect(viewerEvidence).toContainText("REQ-461:target-validation");
+  await expect(viewerEvidence).toContainText("Target validation passed");
   const dataTable = adminAuditLogs.getByRole("region", { name: /REQ-446 data table/i });
   await expect(dataTable).toBeVisible();
   await expect(dataTable.getByRole("table")).toBeVisible();
