@@ -439,6 +439,7 @@ import {
   reactHookFormTraceEvidence,
   tanStackQueryTraceEvidence,
   tanStackTableTraceEvidence,
+  vitestTraceEvidence,
   zodTraceEvidence,
   flagSubmissionIntegrityConcern as flagSubmissionIntegrityConcernOnServer,
   submitAssessmentArtifacts as submitAssessmentArtifactsOnServer,
@@ -16064,6 +16065,15 @@ function PlatformHealth() {
           >
             {" "}<span className="font-semibold text-foreground">axe-core</span>:{" "}
             {axeCoreTraceEvidence.map((item) => (
+              <span key={item.trace}>{item.trace} </span>
+            ))}
+          </span>
+          <span
+            aria-label="REQ-404 Vitest evidence"
+            role="region"
+          >
+            {" "}<span className="font-semibold text-foreground">Vitest</span>:{" "}
+            {vitestTraceEvidence.map((item) => (
               <span key={item.trace}>{item.trace} </span>
             ))}
           </span>

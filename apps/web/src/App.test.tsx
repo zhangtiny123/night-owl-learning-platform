@@ -346,6 +346,7 @@ import {
   reactHookFormTraceEvidence,
   tanStackQueryTraceEvidence,
   tanStackTableTraceEvidence,
+  vitestTraceEvidence,
   zodTraceEvidence,
   updateEvaluatorFeedback,
   validateMentorFollowUpTask,
@@ -9928,6 +9929,44 @@ describe("App", () => {
     expect(axeCoreEvidence).toHaveTextContent("REQ-403:axe-core-dependency");
     expect(axeCoreEvidence).toHaveTextContent("REQ-403:wcag-axe-rule-coverage");
     expect(axeCoreEvidence).toHaveTextContent("REQ-403:target-validation");
+  });
+
+  it("wires Vitest unit test validation for REQ-404", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const rootPackage = JSON.parse(readFileSync(resolve(workspaceRoot, "package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    const webPackage = JSON.parse(readFileSync(resolve(workspaceRoot, "apps/web/package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+      devDependencies: Record<string, string>;
+    };
+    const viteConfig = readFileSync(resolve(workspaceRoot, "apps/web/vite.config.ts"), "utf8");
+    const testSetup = readFileSync(resolve(workspaceRoot, "apps/web/src/test/setup.ts"), "utf8");
+
+    expect(rootPackage.scripts.test).toBe("pnpm --filter @night-owl/web test");
+    expect(webPackage.scripts.test).toBe("vitest run");
+    expect(webPackage.devDependencies.vitest).toBe("^2.0.4");
+    expect(viteConfig).toContain('environment: "jsdom"');
+    expect(viteConfig).toContain('include: ["src/**/*.test.{ts,tsx}"]');
+    expect(viteConfig).toContain('setupFiles: "./src/test/setup.ts"');
+    expect(testSetup).toContain('import "@testing-library/jest-dom/vitest"');
+    expect(testSetup).toContain("resetPlatformServerState()");
+    expect(vitestTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-404:vitest-dependency",
+      "REQ-404:vitest-config",
+      "REQ-404:target-validation"
+    ]);
+    expect(vitestTraceEvidence.find((item) => item.trace === "REQ-404:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const vitestEvidence = await screen.findByRole("region", {
+      name: /REQ-404 Vitest evidence/i
+    });
+    expect(vitestEvidence).toHaveTextContent("REQ-404:vitest-dependency");
+    expect(vitestEvidence).toHaveTextContent("REQ-404:vitest-config");
+    expect(vitestEvidence).toHaveTextContent("REQ-404:target-validation");
   });
 
   it("traces API-first backend APIs for web, mobile, staff tools, and integrations", async () => {

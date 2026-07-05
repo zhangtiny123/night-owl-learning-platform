@@ -2271,6 +2271,30 @@ export const axeCoreTraceEvidence = [
   }
 ];
 
+export const vitestTraceEvidence = [
+  {
+    layer: "Unit test runner dependency",
+    technology: "vitest",
+    evidence: "apps/web/package.json declares vitest and the root test script delegates to the web workspace unit-test runner.",
+    validation: "Unit tests verify dependency and script wiring while npm run test executes Vitest.",
+    trace: "REQ-404:vitest-dependency"
+  },
+  {
+    layer: "Vitest configuration",
+    technology: "vite.config.ts",
+    evidence: "apps/web/vite.config.ts configures Vitest with the jsdom environment, src/**/*.test.{ts,tsx} include pattern, and apps/web/src/test/setup.ts setup file.",
+    validation: "Unit tests inspect the Vite config and setup file so browser-like test behavior is traceable.",
+    trace: "REQ-404:vitest-config"
+  },
+  {
+    layer: "Target validation",
+    technology: "Vitest validation",
+    evidence: "REQ-404 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-404 is considered complete.",
+    trace: "REQ-404:target-validation"
+  }
+];
+
 export const degreePlanChangeLedgerTraceEvidence = [
   {
     capability: "Degree-plan change ledger",

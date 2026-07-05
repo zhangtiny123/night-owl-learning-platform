@@ -838,6 +838,24 @@
       ]
     },
     {
+      "id": "REQ-404",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Vitest",
+      "coverage": [
+        "package.json#scripts.test",
+        "apps/web/package.json#scripts.test",
+        "apps/web/package.json#devDependencies.vitest",
+        "apps/web/vite.config.ts#test",
+        "apps/web/src/test/setup.ts",
+        "apps/web/src/data/platformServerState.ts#vitestTraceEvidence",
+        "apps/web/src/App.tsx#REQ-404 Vitest evidence",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-273",
       "category": "policy",
       "priority": "P1",
