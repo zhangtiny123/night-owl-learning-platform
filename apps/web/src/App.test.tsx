@@ -371,6 +371,7 @@ import {
   sensitiveLogRedactionTraceEvidence,
   flagSubmissionIntegrityConcern,
   emptyStateTraceEvidence,
+  errorStateTraceEvidence,
   filterBarTraceEvidence,
   searchInputTraceEvidence,
   submitAssessmentArtifacts,
@@ -6246,6 +6247,39 @@ describe("App", () => {
 
     fireEvent.click(filterBar.getByRole("button", { name: /clear/i }));
     expect(dataTableRegion.queryByRole("status", { name: /no audit records match the current search/i })).not.toBeInTheDocument();
+  });
+
+  it("renders a recoverable audit error state for REQ-450", async () => {
+    expect(errorStateTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-450:error-state",
+      "REQ-450:recoverable-error-workflow",
+      "REQ-450:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/audit-logs?auditLogState=error");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const filterBar = within(auditLogs.getByRole("region", { name: /REQ-447 filter bar/i }));
+    const dataTableRegion = within(auditLogs.getByRole("region", { name: /REQ-446 data table/i }));
+    const errorStateEvidence = within(auditLogs.getByRole("region", { name: /REQ-450 error state trace evidence/i }));
+    const errorStatusElement = dataTableRegion.getByRole("alert", { name: /audit records could not load/i });
+    const errorStatus = within(errorStatusElement);
+
+    expect(filterBar.getByText("Audit records are unavailable until retry succeeds.")).toBeInTheDocument();
+    expect(errorStatusElement).toHaveAttribute("data-state", "error");
+    expect(errorStatusElement).toHaveAttribute("aria-live", "assertive");
+    expect(errorStatus.getByText("Error state")).toBeInTheDocument();
+    expect(errorStatus.getByText(/sensitive diagnostics stay out of the browser-visible error message/i)).toBeInTheDocument();
+    expect(dataTableRegion.queryByRole("table")).not.toBeInTheDocument();
+    expect(errorStateEvidence.getByText("REQ-450:error-state")).toBeInTheDocument();
+    expect(errorStateEvidence.getByText("REQ-450:recoverable-error-workflow")).toBeInTheDocument();
+    expect(errorStateEvidence.getByText("REQ-450:target-validation")).toBeInTheDocument();
+    expect(errorStateEvidence.getByText("Target validation passed")).toBeInTheDocument();
+
+    fireEvent.click(errorStatus.getByRole("button", { name: /retry audit log load/i }));
+    expect(dataTableRegion.queryByRole("alert", { name: /audit records could not load/i })).not.toBeInTheDocument();
+    expect(dataTableRegion.getByRole("table")).toBeInTheDocument();
+    expect(filterBar.getByText(`Showing ${auditEvents.length} of ${auditEvents.length} audit records.`)).toBeInTheDocument();
   });
 
   it("redacts sensitive data from audit logs for REQ-227", async () => {

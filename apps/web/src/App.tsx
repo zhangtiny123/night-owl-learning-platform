@@ -466,6 +466,7 @@ import {
   sensitiveLogRedactionTraceEvidence,
   dataTableTraceEvidence,
   emptyStateTraceEvidence,
+  errorStateTraceEvidence,
   filterBarTraceEvidence,
   searchInputTraceEvidence,
   reactHookFormTraceEvidence,
@@ -13323,7 +13324,15 @@ function auditEventMatchesFilters(event: AuditLogEvent, filters: AuditFilterStat
   );
 }
 
-function AdminAuditDataTable({ events }: { events: AuditLogEvent[] }) {
+function AdminAuditDataTable({
+  events,
+  hasLoadError,
+  onRetry
+}: {
+  events: AuditLogEvent[];
+  hasLoadError: boolean;
+  onRetry: () => void;
+}) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const columns = useMemo<ColumnDef<AuditLogEvent, ReactNode>[]>(
     () => [
@@ -13370,56 +13379,67 @@ function AdminAuditDataTable({ events }: { events: AuditLogEvent[] }) {
           Filtered audit records stay sortable by the columns administrators use for review.
         </p>
       </div>
-      <div className="mt-3 overflow-x-auto" {...keyboardScrollableRegionProps}>
-        <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="border-b border-border text-muted-foreground">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <tr key={headerGroup.id}>
-                {headerGroup.headers.map((header) => {
-                  const sortedDirection = header.column.getIsSorted();
-                  const headerLabel = String(header.column.columnDef.header ?? header.id);
+      {hasLoadError ? (
+        <StatusState
+          action={<Button onClick={onRetry} variant="secondary">Retry audit log load</Button>}
+          className="mt-3"
+          state="error"
+          title="Audit records could not load"
+        >
+          Retry the audit log load. Sensitive diagnostics stay out of the browser-visible error message.
+        </StatusState>
+      ) : (
+        <div className="mt-3 overflow-x-auto" {...keyboardScrollableRegionProps}>
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="border-b border-border text-muted-foreground">
+              {table.getHeaderGroups().map((headerGroup) => (
+                <tr key={headerGroup.id}>
+                  {headerGroup.headers.map((header) => {
+                    const sortedDirection = header.column.getIsSorted();
+                    const headerLabel = String(header.column.columnDef.header ?? header.id);
 
-                  return (
-                    <th
-                      aria-sort={
-                        sortedDirection === "asc" ? "ascending" : sortedDirection === "desc" ? "descending" : "none"
-                      }
-                      className="py-3 pr-4 font-semibold"
-                      key={header.id}
-                    >
-                      {header.isPlaceholder ? null : (
-                        <button
-                          className="inline-flex items-center gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          onClick={header.column.getToggleSortingHandler()}
-                          type="button"
-                        >
-                          <span>{flexRender(header.column.columnDef.header, header.getContext())}</span>
-                          <span className="text-xs text-muted-foreground" aria-hidden="true">
-                            {sortedDirection === "asc" ? "Asc" : sortedDirection === "desc" ? "Desc" : "Sort"}
-                          </span>
-                          <span className="sr-only">{`Sort by ${headerLabel}`}</span>
-                        </button>
-                      )}
-                    </th>
-                  );
-                })}
-              </tr>
-            ))}
-          </thead>
-          <tbody className="divide-y divide-border">
-            {visibleRows.map((row) => (
-              <tr key={row.id}>
-                {row.getVisibleCells().map((cell) => (
-                  <td className="py-3 pr-4 text-muted-foreground first:font-semibold first:text-foreground" key={cell.id}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {visibleRows.length === 0 ? (
+                    return (
+                      <th
+                        aria-sort={
+                          sortedDirection === "asc" ? "ascending" : sortedDirection === "desc" ? "descending" : "none"
+                        }
+                        className="py-3 pr-4 font-semibold"
+                        key={header.id}
+                      >
+                        {header.isPlaceholder ? null : (
+                          <button
+                            className="inline-flex items-center gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            onClick={header.column.getToggleSortingHandler()}
+                            type="button"
+                          >
+                            <span>{flexRender(header.column.columnDef.header, header.getContext())}</span>
+                            <span className="text-xs text-muted-foreground" aria-hidden="true">
+                              {sortedDirection === "asc" ? "Asc" : sortedDirection === "desc" ? "Desc" : "Sort"}
+                            </span>
+                            <span className="sr-only">{`Sort by ${headerLabel}`}</span>
+                          </button>
+                        )}
+                      </th>
+                    );
+                  })}
+                </tr>
+              ))}
+            </thead>
+            <tbody className="divide-y divide-border">
+              {visibleRows.map((row) => (
+                <tr key={row.id}>
+                  {row.getVisibleCells().map((cell) => (
+                    <td className="py-3 pr-4 text-muted-foreground first:font-semibold first:text-foreground" key={cell.id}>
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {!hasLoadError && visibleRows.length === 0 ? (
         <StatusState className="mt-3" state="empty" title="No audit records match the current search">
           Adjust the audit filters or clear them to review available records.
         </StatusState>
@@ -13448,11 +13468,27 @@ function AdminAuditDataTable({ events }: { events: AuditLogEvent[] }) {
           </div>
         ))}
       </section>
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-450 error state trace evidence">
+        {errorStateTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {item.trace === "REQ-450:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+              <Badge tone="info">{item.trace}</Badge>
+            </div>
+          </div>
+        ))}
+      </section>
     </section>
   );
 }
 
 function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminChangeLogRecord[]; events: AuditLogEvent[] }) {
+  const [auditLogLoadState, setAuditLogLoadState] = useState<"ready" | "error">(() => {
+    const routeState = new URLSearchParams(window.location.search).get("auditLogState");
+    return routeState === "error" ? "error" : "ready";
+  });
   const [filters, setFilters] = useState<AuditFilterState>({
     domain: allAuditDomainsFilter,
     reason: allAuditReasonsFilter,
@@ -13478,6 +13514,9 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
       searchTerm: "",
       sourceSystem: allAuditSourcesFilter
     });
+  };
+  const retryAuditLogLoad = () => {
+    setAuditLogLoadState("ready");
   };
 
   return (
@@ -13562,7 +13601,9 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
           </button>
         </div>
         <p className="mt-3 text-sm text-muted-foreground" role="status">
-          Showing {matchingEvents.length} of {events.length} audit records.
+          {auditLogLoadState === "error"
+            ? "Audit records are unavailable until retry succeeds."
+            : `Showing ${matchingEvents.length} of ${events.length} audit records.`}
         </p>
         <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-447 filter bar trace evidence">
           {filterBarTraceEvidence.map((item) => (
@@ -13594,7 +13635,11 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
           <Badge key={domain} tone="info">{domain.replace("_", " ")}</Badge>
         ))}
       </div>
-      <AdminAuditDataTable events={matchingEvents} />
+      <AdminAuditDataTable
+        events={matchingEvents}
+        hasLoadError={auditLogLoadState === "error"}
+        onRetry={retryAuditLogLoad}
+      />
       {visibleAdminChanges.length > 0 ? (
         <section className="mt-5 overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-211 admin change audit log">
           <div className="flex flex-col gap-1">

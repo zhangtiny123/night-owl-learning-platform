@@ -2235,6 +2235,24 @@ export const emptyStateTraceEvidence = [
   }
 ];
 
+export const errorStateTraceEvidence = [
+  {
+    capability: "Error state",
+    evidence: "The admin audit-log data table renders a shared StatusState state=\"error\" when audit records cannot be loaded, with alert semantics and visible recovery guidance.",
+    trace: "REQ-450:error-state"
+  },
+  {
+    capability: "Recoverable error workflow",
+    evidence: "The audit-log error state keeps administrators on the route-owned workspace and provides a retry action that restores the filtered audit table without exposing sensitive details.",
+    trace: "REQ-450:recoverable-error-workflow"
+  },
+  {
+    capability: "Error state target validation",
+    evidence: "REQ-450 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-450:target-validation"
+  }
+];
+
 export const reactHookFormTraceEvidence = [
   {
     layer: "Form dependency",
