@@ -1446,6 +1446,9 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await dataResync.getByRole("combobox", { name: /^reason code$/i }).selectOption("vendor_incident_recovery");
   await dataResync.getByRole("button", { name: /trigger re-sync/i }).click();
   await expect(dataResync).toContainText("assessment:pa-cloud");
+  await expect(dataResync.getByRole("columnheader", { name: "Target" })).toBeVisible();
+  await expect(dataResync.getByRole("columnheader", { name: "Source system" })).toBeVisible();
+  await expect(dataResync.getByRole("columnheader", { name: "Workflow" })).toBeVisible();
   await expect(dataResync).toContainText("Assessment vendor");
   await expect(dataResync).toContainText("vendor_incident_recovery");
   await expect(dataResync).toContainText("Idempotency key");
@@ -1716,6 +1719,10 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/REQ-398:tanstack-query-dependency/i)).toBeVisible();
   await expect(page.getByText(/REQ-398:query-client-provider/i)).toBeVisible();
   await expect(page.getByText(/REQ-398:target-validation/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-399 TanStack Table evidence/i })).toBeVisible();
+  await expect(page.getByText(/REQ-399:tanstack-table-dependency/i)).toBeVisible();
+  await expect(page.getByText(/REQ-399:workflow-table-model/i)).toBeVisible();
+  await expect(page.getByText(/REQ-399:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-377 Python Django backend evidence/i })).toBeVisible();
   await expect(page.getByText(/The core API service lives under services\/api/i)).toBeVisible();
   await expect(page.getByText(/services\/api\/night_owl_api\/settings.py configures the Django project/i)).toBeVisible();

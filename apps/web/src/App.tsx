@@ -5,6 +5,12 @@ import {
   useQueryClient
 } from "@tanstack/react-query";
 import {
+  flexRender,
+  getCoreRowModel,
+  useReactTable,
+  type ColumnDef
+} from "@tanstack/react-table";
+import {
   Activity,
   AlertTriangle,
   ArrowRight,
@@ -39,7 +45,7 @@ import {
   WifiOff,
   X
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import {
   contentCompetencyMappingTraceEvidence,
   courseContentProviderTraceEvidence,
@@ -428,6 +434,7 @@ import {
   scoreSubmissionRubric,
   sensitiveLogRedactionTraceEvidence,
   tanStackQueryTraceEvidence,
+  tanStackTableTraceEvidence,
   flagSubmissionIntegrityConcern as flagSubmissionIntegrityConcernOnServer,
   submitAssessmentArtifacts as submitAssessmentArtifactsOnServer,
   updateEvaluatorFeedback as updateEvaluatorFeedbackOnServer,
@@ -440,6 +447,7 @@ import {
   type AssessmentArtifactUploadRequest,
   type ComplianceExportRequestInput,
   type CompleteRequiredReviewInput,
+  type DataResyncRequestRecord,
   type DataResyncRequestInput,
   type DegreePlanChangeRecord,
   type EvaluatorFeedbackInput,
@@ -12253,6 +12261,120 @@ function NormalizedAnalyticsModelsPanel() {
   );
 }
 
+function DataResyncRequestsTable({ requests }: { requests: DataResyncRequestRecord[] }) {
+  const columns = useMemo<ColumnDef<DataResyncRequestRecord, ReactNode>[]>(
+    () => [
+      {
+        id: "target",
+        header: "Target",
+        cell: ({ row }) => `${row.original.targetType}:${row.original.id}`
+      },
+      {
+        accessorKey: "sourceSystem",
+        header: "Source system"
+      },
+      {
+        accessorKey: "actor",
+        header: "Actor"
+      },
+      {
+        id: "elevation",
+        header: "Elevation",
+        cell: ({ row }) => (
+          <>
+            <span className="font-semibold text-foreground">{row.original.elevatedPermission}</span>
+            <br />
+            <span className="text-xs">{row.original.elevationTrace}</span>
+          </>
+        )
+      },
+      {
+        id: "reasonCode",
+        header: "Reason code",
+        cell: ({ row }) => (
+          <>
+            <span className="font-semibold text-foreground">{row.original.reasonCode}</span>
+            <br />
+            <span className="text-xs">{row.original.reasonCodeTrace}</span>
+          </>
+        )
+      },
+      {
+        accessorKey: "requestedAt",
+        header: "Requested"
+      },
+      {
+        id: "idempotencyKey",
+        header: "Idempotency key",
+        cell: ({ row }) => (
+          <>
+            <span className="font-mono text-xs">{row.original.idempotencyKey}</span>
+            <br />
+            <span className="text-xs">{row.original.idempotencyTrace}</span>
+          </>
+        )
+      },
+      {
+        id: "workflow",
+        header: "Workflow",
+        cell: ({ row }) => (
+          <>
+            <span className="font-semibold text-foreground">{row.original.workflowId}</span>
+            <br />
+            {row.original.queueName}
+            <br />
+            <span className="text-xs">{row.original.workflowTrace}</span>
+          </>
+        )
+      },
+      {
+        accessorKey: "nextEvent",
+        header: "Next event"
+      },
+      {
+        id: "status",
+        header: "Status",
+        cell: ({ row }) => <Badge tone="warning">{row.original.workflowStatus}</Badge>
+      }
+    ],
+    []
+  );
+  const table = useReactTable({
+    data: requests,
+    columns,
+    getCoreRowModel: getCoreRowModel()
+  });
+
+  return (
+    <div className="mt-4 overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="Queued data re-sync requests">
+      <table className="w-full min-w-[920px] text-left text-sm">
+        <thead className="border-b border-border text-muted-foreground">
+          {table.getHeaderGroups().map((headerGroup) => (
+            <tr key={headerGroup.id}>
+              {headerGroup.headers.map((header) => (
+                <th className="py-3 pr-4 font-semibold" key={header.id}>
+                  {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                </th>
+              ))}
+            </tr>
+          ))}
+        </thead>
+        <tbody className="divide-y divide-border">
+          {table.getRowModel().rows.map((row) => (
+            <tr key={row.id}>
+              {row.getVisibleCells().map((cell) => (
+                <td className="py-3 pr-4 text-muted-foreground first:font-semibold first:text-foreground" key={cell.id}>
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function AdminDataResyncPanel({
   dataResyncRequests,
   onRequestDataResync
@@ -12394,58 +12516,7 @@ function AdminDataResyncPanel({
         ))}
       </div>
       {dataResyncRequests.length > 0 ? (
-        <div className="mt-4 overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="Queued data re-sync requests">
-          <table className="w-full min-w-[920px] text-left text-sm">
-            <thead className="border-b border-border text-muted-foreground">
-              <tr>
-                <th className="py-3 pr-4 font-semibold">Target</th>
-                <th className="py-3 pr-4 font-semibold">Source system</th>
-                <th className="py-3 pr-4 font-semibold">Actor</th>
-                <th className="py-3 pr-4 font-semibold">Elevation</th>
-                <th className="py-3 pr-4 font-semibold">Reason code</th>
-                <th className="py-3 pr-4 font-semibold">Requested</th>
-                <th className="py-3 pr-4 font-semibold">Idempotency key</th>
-                <th className="py-3 pr-4 font-semibold">Workflow</th>
-                <th className="py-3 pr-4 font-semibold">Next event</th>
-                <th className="py-3 font-semibold">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {dataResyncRequests.map((request) => (
-                <tr key={`${request.targetType}-${request.id}-${request.requestedAt}`}>
-                  <td className="py-3 pr-4 font-semibold">{request.targetType}:{request.id}</td>
-                  <td className="py-3 pr-4 text-muted-foreground">{request.sourceSystem}</td>
-                  <td className="py-3 pr-4 text-muted-foreground">{request.actor}</td>
-                  <td className="py-3 pr-4 text-muted-foreground">
-                    <span className="font-semibold text-foreground">{request.elevatedPermission}</span>
-                    <br />
-                    <span className="text-xs">{request.elevationTrace}</span>
-                  </td>
-                  <td className="py-3 pr-4 text-muted-foreground">
-                    <span className="font-semibold text-foreground">{request.reasonCode}</span>
-                    <br />
-                    <span className="text-xs">{request.reasonCodeTrace}</span>
-                  </td>
-                  <td className="py-3 pr-4 text-muted-foreground">{request.requestedAt}</td>
-                  <td className="py-3 pr-4 text-muted-foreground">
-                    <span className="font-mono text-xs">{request.idempotencyKey}</span>
-                    <br />
-                    <span className="text-xs">{request.idempotencyTrace}</span>
-                  </td>
-                  <td className="py-3 pr-4 text-muted-foreground">
-                    <span className="font-semibold text-foreground">{request.workflowId}</span>
-                    <br />
-                    {request.queueName}
-                    <br />
-                    <span className="text-xs">{request.workflowTrace}</span>
-                  </td>
-                  <td className="py-3 pr-4 text-muted-foreground">{request.nextEvent}</td>
-                  <td className="py-3"><Badge tone="warning">{request.workflowStatus}</Badge></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataResyncRequestsTable requests={dataResyncRequests} />
       ) : null}
       {dataResyncRequests.length > 0 ? (
         <div className="mt-4 grid gap-3" aria-label="REQ-337 async workflow lifecycle">
@@ -15918,6 +15989,14 @@ function PlatformHealth() {
             </div>
           ))}
         </div>
+        <span
+          aria-label="REQ-399 TanStack Table evidence"
+          className="mt-1 block text-[10px] leading-none text-muted-foreground"
+          role="region"
+        >
+          <span className="font-semibold text-foreground">TanStack Table</span>:{" "}
+          {tanStackTableTraceEvidence.map((item) => item.trace).join(" ")}
+        </span>
       </section>
       <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-046 dashboard core student state performance evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Dashboard core state performance</p>

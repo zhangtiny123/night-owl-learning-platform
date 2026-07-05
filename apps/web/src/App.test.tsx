@@ -342,6 +342,7 @@ import {
   flagSubmissionIntegrityConcern,
   submitAssessmentArtifacts,
   tanStackQueryTraceEvidence,
+  tanStackTableTraceEvidence,
   updateEvaluatorFeedback,
   validateMentorFollowUpTask,
   validateMentorInteractionNote,
@@ -6280,6 +6281,9 @@ describe("App", () => {
     fireEvent.click(resyncPanel.getByRole("button", { name: /trigger re-sync/i }));
 
     expect(await resyncPanel.findByText("assessment:pa-cloud")).toBeInTheDocument();
+    expect(resyncPanel.getByRole("columnheader", { name: "Target" })).toBeInTheDocument();
+    expect(resyncPanel.getByRole("columnheader", { name: "Source system" })).toBeInTheDocument();
+    expect(resyncPanel.getByRole("columnheader", { name: "Workflow" })).toBeInTheDocument();
     expect(resyncPanel.getByText("Assessment vendor")).toBeInTheDocument();
     expect(resyncPanel.getAllByText(ADMIN_ACTION_ELEVATED_PERMISSION).length).toBeGreaterThan(0);
     expect(resyncPanel.getAllByText("vendor_incident_recovery").length).toBeGreaterThan(0);
@@ -9767,6 +9771,35 @@ describe("App", () => {
     expect(tanStackEvidence).toHaveTextContent("REQ-398:tanstack-query-dependency");
     expect(tanStackEvidence).toHaveTextContent("REQ-398:query-client-provider");
     expect(tanStackEvidence).toHaveTextContent("REQ-398:target-validation");
+  });
+
+  it("traces TanStack Table dependency, workflow model, and target validation evidence for REQ-399", async () => {
+    const webPackage = JSON.parse(readFileSync(resolve(__dirname, "../package.json"), "utf8")) as {
+      dependencies: Record<string, string>;
+    };
+    const appSource = readFileSync(resolve(__dirname, "App.tsx"), "utf8");
+
+    expect(webPackage.dependencies["@tanstack/react-table"]).toBe("^8.20.1");
+    expect(appSource).toContain('from "@tanstack/react-table"');
+    expect(appSource).toContain("useReactTable");
+    expect(appSource).toContain("getCoreRowModel");
+    expect(appSource).toContain("flexRender");
+    expect(tanStackTableTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-399:tanstack-table-dependency",
+      "REQ-399:workflow-table-model",
+      "REQ-399:target-validation"
+    ]);
+    expect(tanStackTableTraceEvidence.find((item) => item.trace === "REQ-399:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const tanStackEvidence = await screen.findByRole("region", {
+      name: /REQ-399 TanStack Table evidence/i
+    });
+    expect(tanStackEvidence).toHaveTextContent("REQ-399:tanstack-table-dependency");
+    expect(tanStackEvidence).toHaveTextContent("REQ-399:workflow-table-model");
+    expect(tanStackEvidence).toHaveTextContent("REQ-399:target-validation");
   });
 
   it("traces API-first backend APIs for web, mobile, staff tools, and integrations", async () => {

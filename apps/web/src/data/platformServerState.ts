@@ -2138,6 +2138,30 @@ export const tanStackQueryTraceEvidence = [
   }
 ];
 
+export const tanStackTableTraceEvidence = [
+  {
+    layer: "Table dependency",
+    technology: "@tanstack/react-table",
+    evidence: "apps/web/package.json declares @tanstack/react-table and App imports useReactTable, getCoreRowModel, flexRender, and ColumnDef from the TanStack Table package.",
+    validation: "Unit tests verify the package declaration, source imports, and browser-visible evidence before target validation can pass.",
+    trace: "REQ-399:tanstack-table-dependency"
+  },
+  {
+    layer: "Workflow table model",
+    technology: "useReactTable",
+    evidence: "The admin queued data re-sync requests workflow renders operational rows through a typed TanStack Table column model and core row model.",
+    validation: "Unit and e2e tests verify TanStack Table evidence plus rendered workflow rows in the admin platform workspace.",
+    trace: "REQ-399:workflow-table-model"
+  },
+  {
+    layer: "Target validation",
+    technology: "TanStack Table validation",
+    evidence: "REQ-399 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-399 is considered complete.",
+    trace: "REQ-399:target-validation"
+  }
+];
+
 export const degreePlanChangeLedgerTraceEvidence = [
   {
     capability: "Degree-plan change ledger",
