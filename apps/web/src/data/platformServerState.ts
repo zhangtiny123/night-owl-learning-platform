@@ -2325,6 +2325,24 @@ export const accordionTraceEvidence = [
   }
 ];
 
+export const toastTraceEvidence = [
+  {
+    capability: "Toast",
+    evidence: "The admin audit-log workspace renders a shared Toast in a fixed viewport after an administrator action, confirming the workflow result without navigating away.",
+    trace: "REQ-456:toast"
+  },
+  {
+    capability: "Accessible toast semantics",
+    evidence: "Toast notifications use status or alert live-region semantics, atomic announcements, a visible title and message, tone metadata, and an explicit dismiss control.",
+    trace: "REQ-456:accessible-toast"
+  },
+  {
+    capability: "Toast target validation",
+    evidence: "REQ-456 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-456:target-validation"
+  }
+];
+
 export const reactHookFormTraceEvidence = [
   {
     layer: "Form dependency",

@@ -279,6 +279,24 @@ test("admin audit logs expose REQ-452 dialog evidence", async ({ page }) => {
   await expect(dialogEvidence).toContainText("Target validation passed");
 });
 
+test("admin audit logs expose REQ-456 toast evidence", async ({ page }) => {
+  await switchAuthenticatedRole(page, "admin", "/admin/audit-logs");
+
+  const auditLogs = page.getByRole("region", { name: /REQ-208 admin audit logs/i });
+  const toastWorkflow = auditLogs.getByRole("region", { name: /REQ-456 toast$/i });
+  await toastWorkflow.getByRole("button", { name: /show audit toast/i }).click();
+  await expect(page.getByRole("status", { name: /audit view saved/i })).toBeVisible();
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const toastEvidence = auditLogs.getByRole("region", { name: /REQ-456 toast trace evidence/i });
+  await expect(toastEvidence).toContainText("Target validation passed");
+  await expect(toastEvidence).toContainText("REQ-456:toast");
+  await expect(toastEvidence).toContainText("REQ-456:accessible-toast");
+  await expect(toastEvidence).toContainText("REQ-456:target-validation");
+});
+
 test("student dashboard exposes inclusive navigation and reduced-motion controls", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

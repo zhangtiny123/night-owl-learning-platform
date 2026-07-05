@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   Accordion,
   Alert,
@@ -26,7 +26,9 @@ import {
   Tabs,
   TabsContent,
   TabsList,
-  TabsTrigger
+  TabsTrigger,
+  Toast,
+  ToastViewport
 } from "./ui";
 
 describe("UI component variants", () => {
@@ -94,6 +96,29 @@ describe("UI component variants", () => {
     expect(screen.getByRole("status", { name: /sync notice/i })).toHaveAttribute("aria-atomic", "true");
     expect(screen.getByRole("alert", { name: /sync failed/i })).toHaveAttribute("aria-live", "assertive");
     expect(screen.getByRole("alert", { name: /sync failed/i })).toHaveAttribute("aria-atomic", "true");
+  });
+
+  it("renders dismissible toast notifications with live-region semantics", () => {
+    const dismissToast = vi.fn();
+
+    render(
+      <ToastViewport aria-label="Notifications">
+        <Toast onDismiss={dismissToast} title="Audit view saved" tone="success">
+          Saved filter confirmation
+        </Toast>
+        <Toast title="Audit save failed" tone="danger">
+          Retry the action
+        </Toast>
+      </ToastViewport>
+    );
+
+    expect(screen.getByLabelText(/notifications/i)).toHaveClass("fixed");
+    expect(screen.getByRole("status", { name: /audit view saved/i })).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByRole("status", { name: /audit view saved/i })).toHaveAttribute("data-tone", "success");
+    expect(screen.getByRole("alert", { name: /audit save failed/i })).toHaveAttribute("aria-live", "assertive");
+
+    fireEvent.click(screen.getByRole("button", { name: /dismiss notification/i }));
+    expect(dismissToast).toHaveBeenCalledTimes(1);
   });
 
   it("wraps dialogs in accessible primitives", () => {

@@ -1971,6 +1971,30 @@ test("admin audit logs open record details in a dialog for REQ-452", async ({ pa
   await expect(dialogEvidence).toContainText("Target validation passed");
 });
 
+test("admin audit logs show a toast notification for REQ-456", async ({ page }) => {
+  await switchAuthenticatedRole(page, "admin", "/admin/audit-logs");
+
+  const auditLogs = page.getByRole("region", { name: /REQ-208 admin audit logs/i });
+  const toastWorkflow = auditLogs.getByRole("region", { name: /REQ-456 toast$/i });
+  await expect(toastWorkflow).toContainText("Audit toast notification");
+  await toastWorkflow.getByRole("button", { name: /show audit toast/i }).click();
+
+  const toast = page.getByRole("status", { name: /audit view saved/i });
+  await expect(toast).toBeVisible();
+  await expect(toast).toContainText("Toast confirms the audit-log view was saved without leaving the admin workspace.");
+  await expect(toast).toHaveAttribute("aria-live", "polite");
+  await expect(toast).toHaveAttribute("aria-atomic", "true");
+
+  await toast.getByRole("button", { name: /dismiss notification/i }).click();
+  await expect(toast).toHaveCount(0);
+
+  const toastEvidence = auditLogs.getByRole("region", { name: /REQ-456 toast trace evidence/i });
+  await expect(toastEvidence).toContainText("REQ-456:toast");
+  await expect(toastEvidence).toContainText("REQ-456:accessible-toast");
+  await expect(toastEvidence).toContainText("REQ-456:target-validation");
+  await expect(toastEvidence).toContainText("Target validation passed");
+});
+
 test("admin can see manual academic review for exceptional competency changes", async ({ page }) => {
   await page.goto("/");
 

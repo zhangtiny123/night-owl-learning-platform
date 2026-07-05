@@ -119,6 +119,82 @@ export function Alert({
   );
 }
 
+const toastVariants = cva("rounded-lg border bg-card p-4 text-sm shadow-soft", {
+  variants: {
+    tone: {
+      neutral: "border-border text-foreground",
+      success: "border-success/30 text-success",
+      warning: "border-warning/30 text-warning",
+      danger: "border-danger/30 text-danger",
+      info: "border-info/30 text-info"
+    }
+  },
+  defaultVariants: {
+    tone: "neutral"
+  }
+});
+
+export const ToastViewport = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => (
+  <div
+    className={cn("fixed bottom-4 right-4 z-50 grid w-[min(24rem,calc(100vw-2rem))] gap-2", className)}
+    ref={ref}
+    {...props}
+  />
+));
+ToastViewport.displayName = "ToastViewport";
+
+export function Toast({
+  action,
+  children,
+  className,
+  dismissLabel = "Dismiss notification",
+  onDismiss,
+  role,
+  title,
+  tone,
+  ...props
+}: HTMLAttributes<HTMLDivElement> &
+  VariantProps<typeof toastVariants> & {
+    action?: ReactNode;
+    dismissLabel?: string;
+    onDismiss?: () => void;
+    title: string;
+  }) {
+  const resolvedTone = (tone ?? "neutral") as SemanticTone;
+  const toastRole = role ?? (resolvedTone === "danger" ? "alert" : "status");
+  const liveMode = toastRole === "alert" ? "assertive" : "polite";
+
+  return (
+    <div
+      aria-atomic={props["aria-atomic"] ?? "true"}
+      aria-label={props["aria-label"] ?? title}
+      aria-live={props["aria-live"] ?? liveMode}
+      className={cn(toastVariants({ tone: resolvedTone, className }))}
+      data-tone={resolvedTone}
+      role={toastRole}
+      {...props}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="font-semibold text-foreground">{title}</p>
+          {children ? <div className="mt-1 text-muted-foreground">{children}</div> : null}
+        </div>
+        {onDismiss ? (
+          <button
+            aria-label={dismissLabel}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={onDismiss}
+            type="button"
+          >
+            <span aria-hidden="true">x</span>
+          </button>
+        ) : null}
+      </div>
+      {action ? <div className="mt-3">{action}</div> : null}
+    </div>
+  );
+}
+
 export function ProgressBar({ value, label }: { value: number; label: string }) {
   const normalizedValue = Math.max(0, Math.min(100, value));
   const progressState = normalizedValue === 0 ? "Not started" : normalizedValue === 100 ? "Complete" : "In progress";

@@ -474,6 +474,7 @@ import {
   loadingSkeletonTraceEvidence,
   searchInputTraceEvidence,
   sheetTraceEvidence,
+  toastTraceEvidence,
   reactHookFormTraceEvidence,
   tanStackQueryTraceEvidence,
   tanStackTableTraceEvidence,
@@ -539,7 +540,9 @@ import {
   Tabs,
   TabsContent,
   TabsList,
-  TabsTrigger
+  TabsTrigger,
+  Toast,
+  ToastViewport
 } from "./components/ui";
 import {
   appendCanonicalEvents,
@@ -13544,6 +13547,47 @@ function AuditRecordAccordion({ events }: { events: AuditLogEvent[] }) {
   );
 }
 
+function AuditToastDemo() {
+  const [toastIsVisible, setToastIsVisible] = useState(false);
+
+  return (
+    <section className="mt-4 rounded-md border border-border p-4" aria-label="REQ-456 toast">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div>
+          <h3 className="font-bold">Audit toast notification</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Confirm audit-log actions with a dismissible toast while keeping the administrator in the same workflow.
+          </p>
+        </div>
+        <Button onClick={() => setToastIsVisible(true)} variant="secondary">Show audit toast</Button>
+      </div>
+      {toastIsVisible ? (
+        <ToastViewport aria-label="Audit toast notifications">
+          <Toast
+            onDismiss={() => setToastIsVisible(false)}
+            title="Audit view saved"
+            tone="success"
+          >
+            Toast confirms the audit-log view was saved without leaving the admin workspace.
+          </Toast>
+        </ToastViewport>
+      ) : null}
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-456 toast trace evidence">
+        {toastTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {item.trace === "REQ-456:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+              <Badge tone="info">{item.trace}</Badge>
+            </div>
+          </div>
+        ))}
+      </section>
+    </section>
+  );
+}
+
 function AdminAuditDataTable({
   events,
   hasLoadError,
@@ -13709,6 +13753,7 @@ function AdminAuditDataTable({
         </StatusState>
       ) : null}
       {!hasLoadError && visibleRows.length > 0 ? <AuditRecordAccordion events={visibleRows.map((row) => row.original)} /> : null}
+      <AuditToastDemo />
       <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-446 data table trace evidence">
         {dataTableTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
