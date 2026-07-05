@@ -9048,6 +9048,37 @@ export const containerizedDeploymentTraceEvidence = [
   }
 ];
 
+export const kubernetesDeploymentTraceEvidence = [
+  {
+    layer: "Workload orchestration",
+    technology: "Kubernetes Deployments",
+    evidence: "infra/k8s/api-deployment.yaml and infra/k8s/web-deployment.yaml define replicated Kubernetes Deployments for the Django API and React web containers with labels, named ports, probes, and resource requests and limits.",
+    validation: "Kubernetes manifest validation confirms both application workloads can be applied through the deployment bundle.",
+    trace: "REQ-381:kubernetes-workloads"
+  },
+  {
+    layer: "Service discovery",
+    technology: "Kubernetes Services and Ingress",
+    evidence: "infra/k8s/services.yaml exposes ClusterIP services for API and web pods, while infra/k8s/ingress.yaml routes HTTPS hosts to the correct services without publishing pod ports directly.",
+    validation: "Service selectors match deployment pod labels, and ingress backends target the named service ports.",
+    trace: "REQ-381:kubernetes-networking"
+  },
+  {
+    layer: "Runtime configuration",
+    technology: "ConfigMaps and Secrets",
+    evidence: "infra/k8s/config.yaml keeps non-secret runtime settings in ConfigMaps, and infra/k8s/secrets.example.yaml documents the required PostgreSQL Secret keys without committing real credentials.",
+    validation: "The API Deployment references the same PostgreSQL secret keys used by the deployment example, preserving secret-safe Kubernetes configuration.",
+    trace: "REQ-381:kubernetes-configuration"
+  },
+  {
+    layer: "Target validation",
+    technology: "Kubernetes deployment support",
+    evidence: "REQ-381 target validation requires Kubernetes YAML structure validation plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-381 is considered complete.",
+    trace: "REQ-381:target-validation"
+  }
+];
+
 export const wguPlatformValueEvidence = [
   {
     platformArea: "Courseware",

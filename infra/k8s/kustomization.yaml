@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: night-owl
+resources:
+  - namespace.yaml
+  - config.yaml
+  - api-deployment.yaml
+  - web-deployment.yaml
+  - services.yaml
+  - ingress.yaml

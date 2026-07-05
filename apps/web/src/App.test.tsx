@@ -224,6 +224,7 @@ import {
   backendTechnologyTraceEvidence,
   containerizedDeploymentTraceEvidence,
   frontendTechnologyTraceEvidence,
+  kubernetesDeploymentTraceEvidence,
   primaryTransactionalDataStoreTraceEvidence,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
@@ -9071,6 +9072,36 @@ describe("App", () => {
     expect(within(dockerEvidence).getByText("Container orchestration")).toBeInTheDocument();
     expect(within(dockerEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(dockerEvidence).toHaveTextContent("REQ-380:target-validation");
+  });
+
+  it("traces Kubernetes deployment support for REQ-381", async () => {
+    expect(kubernetesDeploymentTraceEvidence.map((item) => item.technology)).toEqual([
+      "Kubernetes Deployments",
+      "Kubernetes Services and Ingress",
+      "ConfigMaps and Secrets",
+      "Kubernetes deployment support"
+    ]);
+    expect(kubernetesDeploymentTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-381:kubernetes-workloads",
+      "REQ-381:kubernetes-networking",
+      "REQ-381:kubernetes-configuration",
+      "REQ-381:target-validation"
+    ]);
+    expect(kubernetesDeploymentTraceEvidence.every((item) => item.validation.length > 0)).toBe(true);
+    expect(kubernetesDeploymentTraceEvidence.find((item) => item.trace === "REQ-381:target-validation")?.evidence).toContain(
+      "Kubernetes YAML structure validation"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const kubernetesEvidence = await screen.findByRole("region", {
+      name: /REQ-381 Kubernetes deployment evidence/i
+    });
+    expect(kubernetesEvidence).toBeInTheDocument();
+    expect(within(kubernetesEvidence).getByText("Workload orchestration")).toBeInTheDocument();
+    expect(within(kubernetesEvidence).getByText("Service discovery")).toBeInTheDocument();
+    expect(within(kubernetesEvidence).getByText("Runtime configuration")).toBeInTheDocument();
+    expect(within(kubernetesEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(kubernetesEvidence).toHaveTextContent("REQ-381:target-validation");
   });
 
   it("traces courseware as one component and WGU-specific platform value for REQ-022", async () => {

@@ -2,6 +2,10 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: night-owl-api
+  namespace: night-owl
+  labels:
+    app.kubernetes.io/name: night-owl-api
+    app.kubernetes.io/part-of: night-owl-learning-platform
 spec:
   replicas: 2
   selector:
@@ -11,12 +15,16 @@ spec:
     metadata:
       labels:
         app: night-owl-api
+        app.kubernetes.io/name: night-owl-api
+        app.kubernetes.io/part-of: night-owl-learning-platform
     spec:
       containers:
         - name: api
           image: night-owl-api:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
+              name: http
           env:
             - name: DJANGO_SETTINGS_MODULE
               value: night_owl_api.settings
@@ -26,6 +34,16 @@ spec:
               value: "true"
             - name: NIGHT_OWL_HSTS_SECONDS
               value: "31536000"
+            - name: DJANGO_ALLOWED_HOSTS
+              valueFrom:
+                configMapKeyRef:
+                  name: night-owl-api-config
+                  key: django-allowed-hosts
+            - name: POSTGRES_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: night-owl-api-config
+                  key: postgres-port
             - name: POSTGRES_DB
               valueFrom:
                 secretKeyRef:
@@ -46,3 +64,22 @@ spec:
                 secretKeyRef:
                   name: night-owl-postgres
                   key: username
+          livenessProbe:
+            httpGet:
+              path: /api/health/
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /api/health/
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

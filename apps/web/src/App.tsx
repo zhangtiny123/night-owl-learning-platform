@@ -305,6 +305,7 @@ import {
   backendTechnologyTraceEvidence,
   containerizedDeploymentTraceEvidence,
   frontendTechnologyTraceEvidence,
+  kubernetesDeploymentTraceEvidence,
   primaryTransactionalDataStoreTraceEvidence,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
@@ -15714,6 +15715,18 @@ function PlatformHealth() {
               <p className="font-semibold">{item.layer}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{item.technology} - {item.validation} - {item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="sr-only" aria-label="REQ-381 Kubernetes deployment evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Kubernetes deployment</p>
+        <div className="mt-2 grid gap-2 text-xs md:grid-cols-4">
+          {kubernetesDeploymentTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.layer}</p>
+              <p className="mt-1 text-muted-foreground">{item.technology} - {item.trace}</p>
+              <p className="sr-only">{item.evidence} {item.validation}</p>
             </div>
           ))}
         </div>
