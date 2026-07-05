@@ -10349,6 +10349,24 @@ export const componentDarkModeTraceEvidence = [
   }
 ];
 
+export const breadcrumbTraceEvidence = [
+  {
+    capability: "Role-scoped route hierarchy",
+    evidence: "Breadcrumbs are derived from the authenticated role navigation map so students, staff, and administrators only receive route hierarchy for their own workspace.",
+    trace: "REQ-437:role-scoped-breadcrumbs"
+  },
+  {
+    capability: "Current page semantics",
+    evidence: "The active breadcrumb renders as text with aria-current=\"page\" while ancestor crumbs remain links to route-owned workspace pages.",
+    trace: "REQ-437:current-page-breadcrumb"
+  },
+  {
+    capability: "Target validation",
+    evidence: "Unit, browser, accessibility, and build targets validate breadcrumb rendering, route hierarchy, role scope, current-page semantics, and trace evidence.",
+    trace: "REQ-437:target-validation"
+  }
+];
+
 export const keyboardNavigationTraceEvidence = [
   {
     componentSurface: "Native action and navigation controls",

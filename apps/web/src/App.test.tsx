@@ -25,6 +25,7 @@ import {
   activityHistoryTraceEvidence,
   auditComplianceControls,
   auditComplianceTraceEvidence,
+  breadcrumbTraceEvidence,
   complianceDataExportTraceEvidence,
   complianceExportPackages,
   ADMIN_ACTION_ELEVATED_PERMISSION,
@@ -495,6 +496,9 @@ describe("App", () => {
     render(<App />);
 
     expect(screen.getByRole("navigation", { name: /role-aware navigation/i })).toBeInTheDocument();
+    const breadcrumbs = within(screen.getByRole("navigation", { name: /breadcrumbs/i }));
+    expect(breadcrumbs.getByText("Student")).toBeInTheDocument();
+    expect(breadcrumbs.getByText("Courses")).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("heading", { name: /^courses$/i })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /role assignments/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /feature flags/i })).not.toBeInTheDocument();
@@ -545,6 +549,27 @@ describe("App", () => {
     expect(notifications.getByText("REQ-185:delivery-status-failure-reason")).toBeInTheDocument();
     expect(notifications.getByText("REQ-315:delivery-preferences")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /recent audit events/i })).not.toBeInTheDocument();
+  });
+
+  it("renders role-scoped breadcrumbs with current-page semantics for REQ-437", async () => {
+    renderAppAtPath("/student/courses/linux-foundations");
+
+    const breadcrumbs = within(screen.getByRole("navigation", { name: /breadcrumbs/i }));
+    expect(breadcrumbs.getByRole("link", { name: /^Student$/i })).toHaveAttribute("href", "/student");
+    expect(breadcrumbs.getByRole("link", { name: /^Courses$/i })).toHaveAttribute("href", "/student/courses");
+    expect(breadcrumbs.getByText("Linux Foundations")).toHaveAttribute("aria-current", "page");
+    expect(breadcrumbs.queryByRole("link", { name: /^Role Assignments$/i })).not.toBeInTheDocument();
+
+    const traceEvidence = within(screen.getByRole("region", { name: /REQ-437 breadcrumb trace evidence/i }));
+    for (const item of breadcrumbTraceEvidence) {
+      expect(traceEvidence.getByText(new RegExp(item.trace))).toBeInTheDocument();
+    }
+
+    switchAuthenticatedRole("admin", "/admin/platform-health");
+    const adminBreadcrumbs = within(await screen.findByRole("navigation", { name: /breadcrumbs/i }));
+    expect(adminBreadcrumbs.getByRole("link", { name: /^Admin$/i })).toHaveAttribute("href", "/admin");
+    expect(adminBreadcrumbs.getByText("Platform Health")).toHaveAttribute("aria-current", "page");
+    expect(adminBreadcrumbs.queryByRole("link", { name: /^Courses$/i })).not.toBeInTheDocument();
   });
 
   it("exposes student resources with target validation for REQ-256", () => {

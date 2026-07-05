@@ -1830,6 +1830,21 @@
       ]
     },
     {
+      "id": "REQ-437",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Breadcrumbs",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#breadcrumbTraceEvidence",
+        "apps/web/src/App.tsx#Breadcrumbs",
+        "apps/web/src/App.tsx#getBreadcrumbs",
+        "apps/web/src/App.test.tsx#renders role-scoped breadcrumbs with current-page semantics for REQ-437",
+        "apps/web/tests/e2e.spec.ts#breadcrumbs expose route hierarchy without crossing role scopes",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-437"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

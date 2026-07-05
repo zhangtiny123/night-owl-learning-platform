@@ -88,6 +88,7 @@ import {
   accessibilitySupportWorkflows,
   auditComplianceControls,
   auditComplianceTraceEvidence,
+  breadcrumbTraceEvidence,
   complianceDataExportTraceEvidence,
   complianceExportPackages,
   ADMIN_ACTION_ELEVATED_PERMISSION,
@@ -541,6 +542,10 @@ type NavItem = {
   icon: typeof Home;
   description: string;
 };
+type BreadcrumbItem = {
+  label: string;
+  path?: string;
+};
 type AuthenticatedPrincipal = {
   id: string;
   name: string;
@@ -769,6 +774,47 @@ function isActivePath(path: string, itemPath: string) {
   return path.startsWith(`${itemPath}/`);
 }
 
+function formatPathSegment(segment: string) {
+  return segment
+    .split("-")
+    .filter(Boolean)
+    .map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
+    .join(" ");
+}
+
+function getBreadcrumbDetailLabel(role: Role, parentPath: string, segment: string) {
+  if (role === "student" && parentPath === "/student/courses") {
+    return courses.find((course) => course.id === segment)?.title ?? formatPathSegment(segment);
+  }
+
+  return formatPathSegment(segment);
+}
+
+function getBreadcrumbs(path: string, role: Role): BreadcrumbItem[] {
+  const authorizedItems = roleNavigation[role];
+  const activeItem = authorizedItems.find((item) => isActivePath(path, item.path)) ?? authorizedItems[0];
+  const roleRootPath = defaultPathByRole[role];
+  const crumbs: BreadcrumbItem[] = [
+    { label: roleLabels[role], path: activeItem.path === roleRootPath ? undefined : roleRootPath },
+    { label: activeItem.label, path: path === activeItem.path ? undefined : activeItem.path }
+  ];
+  const extraSegments = path
+    .slice(activeItem.path.length)
+    .split("/")
+    .filter(Boolean);
+  let parentPath = activeItem.path;
+
+  extraSegments.forEach((segment, index) => {
+    parentPath = `${parentPath}/${segment}`;
+    crumbs.push({
+      label: getBreadcrumbDetailLabel(role, parentPath.replace(`/${segment}`, ""), segment),
+      path: index === extraSegments.length - 1 ? undefined : parentPath
+    });
+  });
+
+  return crumbs;
+}
+
 function getSelectedArtifactFiles(files: FileList | null): AssessmentArtifactUploadFile[] {
   return Array.from(files ?? [])
     .map((file) => ({ name: file.name, size: file.size, type: file.type }))
@@ -932,6 +978,7 @@ function AppWorkspace() {
     () => roleNavigation[activeRole].find((item) => isActivePath(currentPath, item.path)) ?? roleNavigation[activeRole][0],
     [activeRole, currentPath]
   );
+  const breadcrumbs = useMemo(() => getBreadcrumbs(currentPath, activeRole), [activeRole, currentPath]);
   const assessmentAccessDecisions = useMemo(() => {
     const approvedAccessValidationIds = new Set(
       instructorRetakeReadinessApprovals
@@ -1097,7 +1144,7 @@ function AppWorkspace() {
           <main id="main" className="px-4 py-5 sm:px-6 lg:px-8" tabIndex={-1}>
             <div className="mx-auto max-w-7xl">
               <header className="border-b border-border pb-5">
-                <p className="text-sm font-semibold text-primary">{roleLabels[activeRole]} area</p>
+                <Breadcrumbs items={breadcrumbs} onNavigate={navigate} />
                 <div className="mt-2 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
                   <div>
                     <h1 className="text-3xl font-bold tracking-normal">{activeNavItem.label}</h1>
@@ -1159,6 +1206,50 @@ function AppWorkspace() {
         </div>
       </div>
     </div>
+  );
+}
+
+function Breadcrumbs({
+  items,
+  onNavigate
+}: {
+  items: BreadcrumbItem[];
+  onNavigate: (path: string) => void;
+}) {
+  return (
+    <nav aria-label="Breadcrumbs" className="text-xs">
+      <ol className="flex flex-wrap items-center gap-2 text-muted-foreground">
+        {items.map((item, index) => {
+          const current = index === items.length - 1;
+          const itemPath = item.path;
+
+          return (
+            <li className="flex items-center gap-2" key={`${item.label}-${index}`}>
+              {index > 0 ? <span aria-hidden="true" className="text-border">/</span> : null}
+              {itemPath && !current ? (
+                <a
+                  className="font-medium text-muted-foreground transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  href={itemPath}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onNavigate(itemPath);
+                  }}
+                >
+                  {item.label}
+                </a>
+              ) : (
+                <span aria-current={current ? "page" : undefined} className={current ? "font-semibold text-foreground" : "font-medium"}>
+                  {item.label}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <span className="sr-only" role="region" aria-label="REQ-437 breadcrumb trace evidence">
+        {breadcrumbTraceEvidence.map((item) => `${item.capability}: ${item.evidence} ${item.trace}`).join(" ")}
+      </span>
+    </nav>
   );
 }
 

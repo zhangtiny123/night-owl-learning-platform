@@ -119,6 +119,28 @@ test("representative staff and admin routes remain reachable through role-scoped
   await expect(page.getByRole("region", { name: /REQ-209 admin data re-sync/i })).toBeVisible();
 });
 
+test("breadcrumbs expose route hierarchy without crossing role scopes", async ({ page }) => {
+  await page.goto("/student/courses/linux-foundations");
+
+  const studentBreadcrumbs = page.getByRole("navigation", { name: /breadcrumbs/i });
+  await expect(studentBreadcrumbs.getByRole("link", { name: /^Student$/i })).toHaveAttribute("href", "/student");
+  await expect(studentBreadcrumbs.getByRole("link", { name: /^Courses$/i })).toHaveAttribute("href", "/student/courses");
+  await expect(studentBreadcrumbs.getByText("Linux Foundations")).toHaveAttribute("aria-current", "page");
+  await expect(studentBreadcrumbs).toContainText("REQ-437:role-scoped-breadcrumbs");
+  await expect(studentBreadcrumbs).toContainText("REQ-437:current-page-breadcrumb");
+  await expect(studentBreadcrumbs).toContainText("REQ-437:target-validation");
+
+  await studentBreadcrumbs.getByRole("link", { name: /^Courses$/i }).click();
+  await expect(page).toHaveURL(/\/student\/courses$/);
+  await expect(page.getByRole("navigation", { name: /breadcrumbs/i }).getByText("Courses")).toHaveAttribute("aria-current", "page");
+
+  await switchAuthenticatedRole(page, "admin", "/admin/platform-health");
+  const adminBreadcrumbs = page.getByRole("navigation", { name: /breadcrumbs/i });
+  await expect(adminBreadcrumbs.getByRole("link", { name: /^Admin$/i })).toHaveAttribute("href", "/admin");
+  await expect(adminBreadcrumbs.getByText("Platform Health")).toHaveAttribute("aria-current", "page");
+  await expect(adminBreadcrumbs.getByRole("link", { name: /^Courses$/i })).toHaveCount(0);
+});
+
 test("primary routes stay within focused route-density budgets", async ({ page }) => {
   const routeBudgets = [
     { path: "/student", role: "student", maxHeightRatio: 14, maxMainSections: 18 },
