@@ -290,6 +290,20 @@ export type EligibleAssessmentValidation = {
   trace: "REQ-463:eligible";
 };
 
+export type ReadyForAssessmentValidation = {
+  id: string;
+  assessmentId: string;
+  course: string;
+  courseStatus: "Ready for Assessment";
+  assessmentStatus: AssessmentStatus;
+  validationOutcome: "Ready for Assessment";
+  targetValidation: "Passed";
+  readinessPercent: number;
+  allowedNextActions: string[];
+  evidence: string;
+  trace: "REQ-466:ready-for-assessment";
+};
+
 export type BlockedAssessmentValidation = {
   id: string;
   assessmentId: string;
@@ -4537,6 +4551,39 @@ export const eligibleTraceEvidence = [
     capability: "Eligible target validation",
     evidence: "Eligible records expose the learner's allowed next assessment action, keeping conditional or blocked assessments out of the eligible action set.",
     trace: "REQ-463:target-validation"
+  }
+];
+
+export const readyForAssessmentValidations: ReadyForAssessmentValidation[] = courses
+  .filter((course) => course.status === "Ready for Assessment")
+  .flatMap((course) => assessments
+    .filter((assessment) => assessment.course === course.title && assessment.eligibilityStatus === "Eligible")
+    .map((assessment) => ({
+      id: `ready-for-assessment-${assessment.id}`,
+      assessmentId: assessment.id,
+      course: course.title,
+      courseStatus: "Ready for Assessment" as const,
+      assessmentStatus: course.assessmentStatus,
+      validationOutcome: "Ready for Assessment" as const,
+      targetValidation: "Passed" as const,
+      readinessPercent: course.readiness,
+      allowedNextActions: assessment.type === "Objective"
+        ? ["Schedule objective assessment"]
+        : ["Continue performance assessment submission workflow"],
+      evidence: `${course.title} is in Ready for Assessment status with ${course.readiness}% readiness, eligible assessment status, and no prerequisite gates blocking the next assessment workflow action.`,
+      trace: "REQ-466:ready-for-assessment" as const
+    })));
+
+export const readyForAssessmentTraceEvidence = [
+  {
+    capability: "Ready for Assessment validation",
+    evidence: "Assessment Center records Ready for Assessment only for courses carrying the canonical Ready for Assessment status, an eligible assessment, and a passed target validation result.",
+    trace: "REQ-466:ready-for-assessment"
+  },
+  {
+    capability: "Ready for Assessment target validation",
+    evidence: "Ready for Assessment evidence exposes readiness percentage, current assessment status, and allowed next assessment actions while excluding blocked courses from the ready set.",
+    trace: "REQ-466:target-validation"
   }
 ];
 

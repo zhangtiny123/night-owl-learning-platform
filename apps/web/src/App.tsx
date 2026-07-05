@@ -278,6 +278,8 @@ import {
   signedArtifactUrlTraceEvidence,
   eligibleAssessmentValidations,
   eligibleTraceEvidence,
+  readyForAssessmentTraceEvidence,
+  readyForAssessmentValidations,
   eligibilityStatusTraceEvidence,
   facultyEvidenceDetails,
   facultyEvidenceTraceEvidence,
@@ -15766,6 +15768,62 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-466 ready for assessment">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Ready for Assessment</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Ready for Assessment courses have passed target validation and keep only eligible assessment workflow actions available.
+            </p>
+          </div>
+          <Badge tone="success">REQ-466</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {readyForAssessmentValidations.map((item) => (
+            <article className="rounded-md bg-muted/60 p-3" key={item.id} aria-label={`${item.course} ready for assessment validation`}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h4 className="font-semibold">{item.course}</h4>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                </div>
+                <Badge tone="success">{item.validationOutcome}</Badge>
+              </div>
+              <dl className="mt-3 grid gap-2 text-sm">
+                <div>
+                  <dt className="font-semibold">Course status</dt>
+                  <dd className="text-muted-foreground">{item.courseStatus}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Assessment status</dt>
+                  <dd className="text-muted-foreground">{item.assessmentStatus}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Target validation</dt>
+                  <dd className="text-muted-foreground">{item.targetValidation}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Readiness</dt>
+                  <dd className="text-muted-foreground">{item.readinessPercent}%</dd>
+                </div>
+                <div className="md:col-span-2">
+                  <dt className="font-semibold">Allowed next actions</dt>
+                  <dd className="text-muted-foreground">{item.allowedNextActions.join("; ")}</dd>
+                </div>
+              </dl>
+              <Badge className="mt-3" tone="info">{item.trace}</Badge>
+            </article>
+          ))}
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2" aria-label="REQ-466 ready for assessment trace evidence">
+          {readyForAssessmentTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-258 assessment readiness">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -16378,6 +16436,7 @@ function AssessmentCenter({
             ...eligibilityStatusTraceEvidence,
             ...eligibleTraceEvidence,
             ...blockedTraceEvidence,
+            ...readyForAssessmentTraceEvidence,
             ...assessmentReadinessTraceEvidence,
             ...assessmentPrerequisiteTraceEvidence,
             ...studentEligibleAssessmentActionTraceEvidence,
