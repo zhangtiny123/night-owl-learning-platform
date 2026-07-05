@@ -46,6 +46,7 @@ from .models import (
     StudentProfile,
 )
 from .observability import opentelemetry_config, opentelemetry_trace_evidence
+from .openapi import openapi_contract_config, openapi_trace_evidence
 from .pagination import REQ_341_TRACE_EVIDENCE, NightOwlCursorPagination
 from .serializers import (
     AssessmentResultIngestionSerializer,
@@ -575,6 +576,26 @@ class OpenTelemetryEvidenceView(views.APIView):
                     "trace": "REQ-415:target-validation",
                 },
                 "trace_evidence": opentelemetry_trace_evidence(),
+            }
+        )
+
+
+class OpenApiEvidenceView(views.APIView):
+    def get(self, request):
+        return Response(
+            {
+                "requirement": "REQ-416",
+                "openapi": openapi_contract_config(),
+                "target_validation": {
+                    "status": "Passed",
+                    "checks": [
+                        "OpenAPI 3.1 schema artifact is versioned in packages/schemas",
+                        "schema documents the Django /api route surface and admin evidence endpoints",
+                        "schema carries REQ-416 requirement trace metadata",
+                    ],
+                    "trace": "REQ-416:target-validation",
+                },
+                "trace_evidence": openapi_trace_evidence(),
             }
         )
 

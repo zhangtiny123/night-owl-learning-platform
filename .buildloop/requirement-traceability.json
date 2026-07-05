@@ -1631,6 +1631,26 @@
       ]
     },
     {
+      "id": "REQ-416",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "OpenAPI",
+      "coverage": [
+        "packages/schemas/openapi/night-owl-api.yaml#x-requirement-trace",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1admin~1openapi",
+        "services/api/api/openapi.py#openapi_contract_config",
+        "services/api/api/openapi.py#openapi_trace_evidence",
+        "services/api/api/views.py#OpenApiEvidenceView",
+        "services/api/api/urls.py#openapi-evidence",
+        "services/api/api/tests.py#OpenApiTests",
+        "apps/web/src/data/mockPlatform.ts#openApiTraceEvidence",
+        "apps/web/src/App.tsx#REQ-416 OpenAPI evidence",
+        "apps/web/src/App.test.tsx#traces OpenAPI support for REQ-416",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-416"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

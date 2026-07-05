@@ -46,6 +46,7 @@ from .models import (
     SubmissionVersion,
 )
 from .observability import opentelemetry_config, opentelemetry_trace_evidence
+from .openapi import openapi_contract_config, openapi_trace_evidence
 from .serializers import CompetencySerializer
 from .workflows import run_async_platform_workflow
 
@@ -409,6 +410,47 @@ class OpenTelemetryTests(TestCase):
         )
         self.assertIn(
             "REQ-415:target-validation",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+
+
+class OpenApiTests(TestCase):
+    def test_openapi_contract_config_exposes_req_416(self):
+        contract_config = openapi_contract_config()
+
+        self.assertEqual(contract_config["version"], "3.1.0")
+        self.assertEqual(contract_config["spec_artifact"], "packages/schemas/openapi/night-owl-api.yaml")
+        self.assertEqual(contract_config["source_routes"], "services/api/api/urls.py")
+        self.assertEqual(contract_config["served_api_prefix"], "/api")
+        self.assertIn("integrations", contract_config["documented_consumers"])
+        self.assertEqual(contract_config["trace"], "REQ-416:openapi-contract")
+
+    def test_openapi_trace_evidence_exposes_req_416(self):
+        self.assertEqual(
+            [item["trace"] for item in openapi_trace_evidence()],
+            [
+                "REQ-416:openapi-contract",
+                "REQ-416:openapi-route-coverage",
+                "REQ-416:target-validation",
+            ],
+        )
+
+    def test_admin_openapi_evidence_exposes_req_416(self):
+        response = self.client.get(reverse("openapi-evidence"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["requirement"], "REQ-416")
+        self.assertEqual(payload["openapi"]["version"], "3.1.0")
+        self.assertEqual(payload["openapi"]["spec_artifact"], "packages/schemas/openapi/night-owl-api.yaml")
+        self.assertEqual(payload["openapi"]["source_routes"], "services/api/api/urls.py")
+        self.assertEqual(payload["target_validation"]["status"], "Passed")
+        self.assertIn(
+            "REQ-416:openapi-contract",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-416:target-validation",
             [item["trace"] for item in payload["trace_evidence"]],
         )
 

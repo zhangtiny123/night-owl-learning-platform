@@ -9672,6 +9672,30 @@ export const openApiSpecTraceEvidence = [
   }
 ];
 
+export const openApiTraceEvidence = [
+  {
+    layer: "OpenAPI contract",
+    technology: "OpenAPI 3.1",
+    evidence: "packages/schemas/openapi/night-owl-api.yaml declares the Night Owl backend API contract with versioned OpenAPI 3.1 metadata for web, mobile, staff, and integration clients.",
+    validation: "services/api/api/tests.py verifies the OpenAPI evidence helper, admin evidence endpoint, and REQ-416 target-validation trace evidence.",
+    trace: "REQ-416:openapi-contract"
+  },
+  {
+    layer: "Route-owned API documentation",
+    technology: "Django route mapping",
+    evidence: "services/api/api/urls.py owns the Django /api route surface and packages/schemas/openapi/night-owl-api.yaml documents core REST, student, staff, admin, and integration paths.",
+    validation: "The OpenAPI schema records REQ-416 trace metadata and documents the /admin/openapi evidence endpoint.",
+    trace: "REQ-416:openapi-route-coverage"
+  },
+  {
+    layer: "Target validation",
+    technology: "OpenAPI evidence gate",
+    evidence: "REQ-416 target validation requires YAML structure validation plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-416 is considered complete.",
+    trace: "REQ-416:target-validation"
+  }
+];
+
 export const firstReleaseObservabilityTraceEvidence = [
   {
     layer: "Runtime health",

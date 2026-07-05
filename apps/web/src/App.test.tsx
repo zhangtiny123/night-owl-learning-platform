@@ -226,6 +226,7 @@ import {
   openEdxDocumentedStackEvidence,
   openCaseTraceEvidence,
   opentelemetryTraceEvidence,
+  openApiTraceEvidence,
   openCaseWorkflows,
   awsCompatibleInfrastructureTraceEvidence,
   backendTechnologyTraceEvidence,
@@ -9919,6 +9920,41 @@ describe("App", () => {
     expect(openApiEvidence).toHaveTextContent("Spec source traceability");
     expect(openApiEvidence).toHaveTextContent("Target validation");
     expect(openApiEvidence).toHaveTextContent("REQ-384:target-validation");
+  });
+
+  it("traces OpenAPI support for REQ-416", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const openApi = readFileSync(resolve(workspaceRoot, "packages/schemas/openapi/night-owl-api.yaml"), "utf8");
+    const apiOpenApi = readFileSync(resolve(workspaceRoot, "services/api/api/openapi.py"), "utf8");
+    const apiViews = readFileSync(resolve(workspaceRoot, "services/api/api/views.py"), "utf8");
+    const apiUrls = readFileSync(resolve(workspaceRoot, "services/api/api/urls.py"), "utf8");
+
+    expect(openApi).toContain("openapi: 3.1.0");
+    expect(openApi).toContain("REQ-416");
+    expect(openApi).toContain("openapi_trace: REQ-416:openapi-contract");
+    expect(openApi).toContain("/admin/openapi:");
+    expect(apiOpenApi).toContain('REQ_416_OPENAPI_CONTRACT_TRACE = "REQ-416:openapi-contract"');
+    expect(apiOpenApi).toContain("def openapi_trace_evidence()");
+    expect(apiViews).toContain("class OpenApiEvidenceView");
+    expect(apiUrls).toContain('path("admin/openapi", views.OpenApiEvidenceView.as_view(), name="openapi-evidence")');
+    expect(openApiTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-416:openapi-contract",
+      "REQ-416:openapi-route-coverage",
+      "REQ-416:target-validation"
+    ]);
+    expect(openApiTraceEvidence.find((item) => item.trace === "REQ-416:target-validation")?.evidence).toContain(
+      "npm run typecheck"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const openApiEvidence = await screen.findByRole("region", {
+      name: /REQ-416 OpenAPI evidence/i
+    });
+    expect(openApiEvidence).toBeInTheDocument();
+    expect(openApiEvidence).toHaveTextContent("OpenAPI contract");
+    expect(openApiEvidence).toHaveTextContent("Route-owned API documentation");
+    expect(openApiEvidence).toHaveTextContent("Target validation");
+    expect(openApiEvidence).toHaveTextContent("REQ-416:target-validation");
   });
 
   it("traces first-release observability for REQ-386", async () => {

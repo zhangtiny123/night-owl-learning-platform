@@ -15,10 +15,12 @@ x-requirement-trace:
   - REQ-413
   - REQ-414
   - REQ-415
+  - REQ-416
 x-night-owl-api-surface:
   description: Public internal APIs exposed under the Django /api route prefix, with list endpoints returning cursor-based pagination envelopes and an OpenAPI 3.1 contract for backend API consumers.
   source: services/api/api/urls.py
   trace: REQ-338:openapi-public-internal-api-documentation
+  openapi_trace: REQ-416:openapi-contract
   backend_openapi_spec_trace: REQ-384:backend-openapi-spec
   pagination_trace: REQ-341:cursor-based-list-pagination
   error_trace: REQ-342:consistent-error-response-shape
@@ -1476,6 +1478,23 @@ paths:
           description: OpenTelemetry service name, OTLP endpoint, exporter configuration, propagation settings, target-validation status, and REQ-415 trace evidence
         "403":
           description: Role cannot access OpenTelemetry evidence
+  /admin/openapi:
+    get:
+      summary: Get OpenAPI contract and target-validation evidence
+      tags:
+        - Operations
+        - Admin
+      x-night-owl-consumers:
+        - staff
+        - integrations
+      x-requirement-trace:
+        - REQ-338
+        - REQ-416
+      responses:
+        "200":
+          description: OpenAPI 3.1 contract artifact, source route mapping, documented consumers, target-validation status, and REQ-416 trace evidence
+        "403":
+          description: Role cannot access OpenAPI evidence
   /admin/audit-events:
     get:
       summary: Search audit events
