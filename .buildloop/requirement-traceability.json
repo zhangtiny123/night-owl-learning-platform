@@ -1845,6 +1845,22 @@
       ]
     },
     {
+      "id": "REQ-438",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "Student status card",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#studentStatusCard",
+        "apps/web/src/data/mockPlatform.ts#studentStatusCardTraceEvidence",
+        "apps/web/src/App.tsx#StudentStatusCardPanel",
+        "apps/web/src/App.test.tsx#traces the student status card for REQ-438",
+        "apps/web/tests/a11y.spec.ts#student dashboard exposes REQ-438 student status card evidence",
+        "apps/web/tests/e2e.spec.ts#Home routes students to owned workflows without rendering every workflow inline",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-438"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

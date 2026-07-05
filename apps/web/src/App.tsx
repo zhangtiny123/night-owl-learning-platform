@@ -75,6 +75,8 @@ import {
   activeCourseAssessmentTraceEvidence,
   studentAnnouncements,
   studentAnnouncementsTraceEvidence,
+  studentStatusCard,
+  studentStatusCardTraceEvidence,
   accessibleComponentDefaultTraceEvidence,
   accessibilityInclusiveDesignTraceEvidence,
   accessiblePrimitiveTraceEvidence,
@@ -2078,12 +2080,63 @@ function CurrentAcademicStatusPanel() {
           </div>
         ))}
       </dl>
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
+      <StudentStatusCardPanel />
+      <div className="sr-only">
         {currentAcademicStatusTraceEvidence.map((item) => (
-          <div className="rounded-md border border-border p-3" key={item.trace}>
+          <div key={item.trace}>
+            <p>{item.capability}</p>
+            <p>{item.evidence}</p>
+            <p>{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function StudentStatusCardPanel() {
+  const statusSignals = [
+    { label: "Standing", value: studentStatusCard.standing },
+    { label: "Term pace", value: studentStatusCard.termPace },
+    { label: "Assessment readiness", value: studentStatusCard.assessmentReadiness },
+    { label: "Support status", value: studentStatusCard.supportStatus }
+  ];
+
+  return (
+    <section className="mt-3 rounded-md border border-border p-3" aria-label="REQ-438 student status card">
+      <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="shrink-0 text-primary" size={20} aria-hidden="true" />
+            <h3 className="font-bold">Student status</h3>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Current academic, assessment, support, and mentor signals for {student.name}.
+          </p>
+        </div>
+        <div className="flex flex-col items-start gap-1 md:items-end">
+          <Badge tone={statusTone(studentStatusCard.headline)}>{studentStatusCard.headline}</Badge>
+          <p className="text-xs text-muted-foreground">{studentStatusCard.updatedAt}</p>
+        </div>
+      </div>
+      <dl className="mt-3 grid gap-x-4 gap-y-2 md:grid-cols-4">
+        {statusSignals.map((signal) => (
+          <div key={signal.label}>
+            <dt className="text-xs font-semibold text-muted-foreground">{signal.label}</dt>
+            <dd className="text-sm font-bold">{signal.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-3 flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-xs font-semibold text-muted-foreground">Next mentor check-in</p>
+          <p className="text-sm font-bold">{studentStatusCard.nextCheckIn}</p>
+        </div>
+        {studentStatusCardTraceEvidence.map((item) => (
+          <div className="text-sm" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
-            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            <p className="sr-only">{item.evidence}</p>
+            <p className="text-xs text-muted-foreground">{item.trace}</p>
           </div>
         ))}
       </div>

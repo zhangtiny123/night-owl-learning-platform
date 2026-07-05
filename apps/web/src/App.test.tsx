@@ -16,6 +16,8 @@ import {
   accessiblePrimitiveTraceEvidence,
   studentAnnouncements,
   studentAnnouncementsTraceEvidence,
+  studentStatusCard,
+  studentStatusCardTraceEvidence,
   formErrorAnnouncementTraceEvidence,
   keyboardNavigationTraceEvidence,
   academicReviewTraceEvidence,
@@ -511,19 +513,27 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /access scope/i })).toBeInTheDocument();
     const academicStatus = within(screen.getByRole("region", { name: /REQ-235 current academic status within 10 seconds/i }));
     expect(academicStatus.getByRole("heading", { name: /understand your standing in 10 seconds/i })).toBeInTheDocument();
-    expect(academicStatus.getByText("Watch")).toBeInTheDocument();
+    expect(academicStatus.getAllByText("Watch")).toHaveLength(2);
     expect(academicStatus.getByText("Program progress")).toBeInTheDocument();
-    expect(academicStatus.getByText(currentAcademicStatusSummary.programProgress)).toBeInTheDocument();
+    expect(academicStatus.getAllByText(currentAcademicStatusSummary.programProgress)).toHaveLength(2);
     expect(academicStatus.getByText("Current term")).toBeInTheDocument();
-    expect(academicStatus.getByText(currentAcademicStatusSummary.termProgress)).toBeInTheDocument();
+    expect(academicStatus.getAllByText(currentAcademicStatusSummary.termProgress)).toHaveLength(2);
     expect(academicStatus.getByText("Assessments")).toBeInTheDocument();
-    expect(academicStatus.getByText(currentAcademicStatusSummary.assessmentStatus)).toBeInTheDocument();
+    expect(academicStatus.getAllByText(currentAcademicStatusSummary.assessmentStatus)).toHaveLength(2);
     expect(academicStatus.getByText("Blockers")).toBeInTheDocument();
-    expect(academicStatus.getByText(currentAcademicStatusSummary.blockerStatus)).toBeInTheDocument();
+    expect(academicStatus.getAllByText(currentAcademicStatusSummary.blockerStatus)).toHaveLength(2);
     expect(academicStatus.getByText("Next action")).toBeInTheDocument();
     expect(academicStatus.getByText(currentAcademicStatusSummary.nextAction)).toBeInTheDocument();
     expect(academicStatus.getByText("REQ-235:ten-second-status-summary")).toBeInTheDocument();
     expect(academicStatus.getByText("REQ-235:status-scan-target")).toBeInTheDocument();
+    const studentStatus = within(screen.getByRole("region", { name: /REQ-438 student status card/i }));
+    expect(studentStatus.getByRole("heading", { name: /^student status$/i })).toBeInTheDocument();
+    expect(studentStatus.getByText(studentStatusCard.standing)).toBeInTheDocument();
+    expect(studentStatus.getByText(studentStatusCard.termPace)).toBeInTheDocument();
+    expect(studentStatus.getByText(studentStatusCard.assessmentReadiness)).toBeInTheDocument();
+    expect(studentStatus.getByText(studentStatusCard.supportStatus)).toBeInTheDocument();
+    expect(studentStatus.getByText(studentStatusCard.nextCheckIn)).toBeInTheDocument();
+    expect(studentStatus.getByText("REQ-438:target-validation")).toBeInTheDocument();
     const nextBestAction = within(screen.getByRole("region", { name: /REQ-233 next best action card/i }));
     expect(nextBestAction.getByRole("heading", { name: /next best action/i })).toBeInTheDocument();
     expect(nextBestAction.getByText("Submit performance assessment")).toBeInTheDocument();
@@ -4695,6 +4705,26 @@ describe("App", () => {
     expect(academicStatus.getByText(/limited to five labeled signals and an explicit 10-second scan target/i)).toBeInTheDocument();
     expect(academicStatus.getByText("REQ-235:ten-second-status-summary")).toBeInTheDocument();
     expect(academicStatus.getByText("REQ-235:status-scan-target")).toBeInTheDocument();
+  });
+
+  it("traces the student status card for REQ-438", () => {
+    expect(studentStatusCard.trace).toBe("REQ-438:student-status-card");
+    expect(studentStatusCardTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-438:student-status-card",
+      "REQ-438:role-scoped-status-signals",
+      "REQ-438:target-validation"
+    ]);
+    expect(studentStatusCardTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const statusCard = within(screen.getByRole("region", { name: /REQ-438 student status card/i }));
+    expect(statusCard.getByText(/dedicated status card with current standing/i)).toBeInTheDocument();
+    expect(statusCard.getByText(/without exposing staff-only data or cross-role navigation/i)).toBeInTheDocument();
+    expect(statusCard.getByText(/unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets/i)).toBeInTheDocument();
+    expect(statusCard.getByText("REQ-438:student-status-card")).toBeInTheDocument();
+    expect(statusCard.getByText("REQ-438:role-scoped-status-signals")).toBeInTheDocument();
+    expect(statusCard.getByText("REQ-438:target-validation")).toBeInTheDocument();
   });
 
   it("traces upcoming appointments, mentor meetings, and support tasks for REQ-043", () => {

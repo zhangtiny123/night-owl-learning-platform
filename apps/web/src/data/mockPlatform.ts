@@ -3689,6 +3689,46 @@ export const currentAcademicStatusTraceEvidence = [
   }
 ];
 
+export type StudentStatusCard = {
+  headline: "On track" | "Watch" | "Needs attention";
+  standing: string;
+  termPace: string;
+  assessmentReadiness: string;
+  supportStatus: string;
+  nextCheckIn: string;
+  updatedAt: string;
+  trace: "REQ-438:student-status-card";
+};
+
+export const studentStatusCard: StudentStatusCard = {
+  headline: "Watch",
+  standing: currentAcademicStatusSummary.programProgress,
+  termPace: currentAcademicStatusSummary.termProgress,
+  assessmentReadiness: currentAcademicStatusSummary.assessmentStatus,
+  supportStatus: currentAcademicStatusSummary.blockerStatus,
+  nextCheckIn: assignedMentor.nextCheckIn,
+  updatedAt: "Updated today at 8:15 AM ET",
+  trace: "REQ-438:student-status-card"
+};
+
+export const studentStatusCardTraceEvidence = [
+  {
+    capability: "Student status card",
+    evidence: "Student dashboard renders a dedicated status card with current standing, term pace, assessment readiness, support state, mentor check-in, and last-updated context.",
+    trace: "REQ-438:student-status-card"
+  },
+  {
+    capability: "Actionable status signals",
+    evidence: "The status card consolidates academic, assessment, support, and mentor signals without exposing staff-only data or cross-role navigation.",
+    trace: "REQ-438:role-scoped-status-signals"
+  },
+  {
+    capability: "Target validation",
+    evidence: "REQ-438 is covered by unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets.",
+    trace: "REQ-438:target-validation"
+  }
+];
+
 export const restrictedAssessmentContentExclusion = {
   sourceRecordCount: assessmentSourceRecords.length,
   visibleRecordCount: assessments.length,

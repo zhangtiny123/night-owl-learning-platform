@@ -78,6 +78,18 @@ test("student dashboard exposes REQ-221 required manual accessibility testing ev
   await expect(manualTesting).toContainText("REQ-221:manual-a11y-mentor-communication");
 });
 
+test("student dashboard exposes REQ-438 student status card evidence", async ({ page }) => {
+  await page.goto("/");
+
+  const studentStatus = page.getByRole("region", { name: /REQ-438 student status card/i });
+  await expect(studentStatus).toBeVisible();
+  await expect(studentStatus).toContainText("Student status");
+  await expect(studentStatus).toContainText("Next mentor check-in");
+  await expect(studentStatus).toContainText("REQ-438:student-status-card");
+  await expect(studentStatus).toContainText("REQ-438:role-scoped-status-signals");
+  await expect(studentStatus).toContainText("REQ-438:target-validation");
+});
+
 test("support workspace exposes REQ-283 accessibility support evidence", async ({ page }) => {
   await page.goto("/support/knowledge");
 
