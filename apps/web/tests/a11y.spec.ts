@@ -16,6 +16,7 @@ const coreStudentFlowRoutes = [
   { name: "degree plan", path: "/student/degree-plan" },
   { name: "course workspace", path: "/student/courses/linux-foundations" },
   { name: "assessment center", path: "/student/assessments" },
+  { name: "notification center", path: "/student/notifications" },
   { name: "resources", path: "/student/resources" },
   { name: "student support", path: "/student/support" },
   { name: "coaching reports", path: "/student/coaching-reports" },
@@ -400,7 +401,7 @@ test("student dashboard exposes REQ-216 accessible primitive evidence", async ({
 
   await page.getByRole("button", { name: /notifications/i }).click();
   await expect(page.getByRole("menu", { name: /notifications/i })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: /assessment readiness updated/i })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /assessment appointment confirmed/i })).toBeVisible();
 });
 
 test("student dashboard exposes REQ-427 accessible component defaults evidence", async ({ page }) => {
@@ -475,9 +476,9 @@ test("components support REQ-428 keyboard navigation", async ({ page }) => {
   await notifications.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("menu", { name: /notifications/i })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: /assessment readiness updated/i })).toBeFocused();
+  await expect(page.getByRole("menuitem", { name: /assessment appointment confirmed/i })).toBeFocused();
   await page.keyboard.press("ArrowDown");
-  await expect(page.getByRole("menuitem", { name: /mentor check-in available/i })).toBeFocused();
+  await expect(page.getByRole("menuitem", { name: /assessment result available/i })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(notifications).toBeFocused();
 

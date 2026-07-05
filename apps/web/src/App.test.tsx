@@ -92,6 +92,7 @@ import {
   authorizedKnowledgeSearchTraceEvidence,
   authorizedCoachingReportTraceEvidence,
   notificationDeliveryStatusTraceEvidence,
+  notificationCenterTraceEvidence,
   revisionResubmissionTraceEvidence,
   roleBasedSearchAccessTraceEvidence,
   structuredRubricScoringTraceEvidence,
@@ -307,6 +308,7 @@ import {
   studentCompetencyMappingTraceEvidence,
   studentDeliveryPreferences,
   studentDeliveryPreferenceTraceEvidence,
+  studentNotificationCenterItems,
   studentNotificationDeliveries,
   studentNotificationDeliveryTraceEvidence,
   studentCaseStatusTraceEvidence,
@@ -667,6 +669,7 @@ describe("App", () => {
     const navigation = within(screen.getByRole("navigation", { name: /role-aware navigation/i }));
     expect(navigation.getByRole("link", { name: /^Courses$/i })).toHaveAttribute("href", "/student/courses");
     expect(navigation.getByRole("link", { name: /^Assessments$/i })).toHaveAttribute("href", "/student/assessments");
+    expect(navigation.getByRole("link", { name: /^Notifications$/i })).toHaveAttribute("href", "/student/notifications");
     expect(navigation.getByRole("link", { name: /^Resources$/i })).toHaveAttribute("href", "/student/resources");
     expect(navigation.queryByRole("link", { name: /^Roster$/i })).not.toBeInTheDocument();
     expect(navigation.queryByRole("link", { name: /^Platform Health$/i })).not.toBeInTheDocument();
@@ -684,6 +687,7 @@ describe("App", () => {
     expect(navigation.getByRole("link", { name: /^Roster$/i })).toHaveAttribute("href", "/mentor");
     expect(navigation.getByRole("link", { name: /^Requests$/i })).toHaveAttribute("href", "/mentor/requests");
     expect(navigation.queryByRole("link", { name: /^Courses$/i })).not.toBeInTheDocument();
+    expect(navigation.queryByRole("link", { name: /^Notifications$/i })).not.toBeInTheDocument();
     expect(navigation.queryByRole("link", { name: /^Resources$/i })).not.toBeInTheDocument();
     expect(navigation.queryByRole("link", { name: /^Platform Health$/i })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /mentor roster/i })).toBeInTheDocument();
@@ -700,6 +704,32 @@ describe("App", () => {
     expect(screen.queryByRole("heading", { name: /acceleration review/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Requests$/i })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /go to courses/i })).toHaveAttribute("href", "/student/courses");
+  });
+
+  it("renders the student notification center and traces REQ-460", () => {
+    renderAppAtPath("/student/notifications");
+
+    const notificationCenter = within(screen.getByRole("region", { name: /REQ-460 notification center/i }));
+    expect(notificationCenter.getByRole("heading", { name: /^Notification center$/i })).toBeInTheDocument();
+    expect(notificationCenter.getByText("Target validation passed")).toBeInTheDocument();
+    expect(notificationCenter.getByText("SMS provider rejected the destination number.")).toBeInTheDocument();
+    expect(notificationCenter.getAllByText("REQ-460:notification-center").length).toBeGreaterThan(0);
+    expect(notificationCenter.getByText("REQ-460:target-validation")).toBeInTheDocument();
+    expect(notificationCenter.getByRole("button", { name: /resolve blocker/i })).toBeInTheDocument();
+  });
+
+  it("surfaces notification count in the student header without exposing it to staff navigation", () => {
+    renderAppAtPath("/student/courses");
+
+    expect(screen.getByRole("button", { name: /notifications, 1 unread/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: /^Notifications$/i }));
+    expect(window.location.pathname).toBe("/student/notifications");
+    expect(screen.getByRole("heading", { name: /^Notification center$/i })).toBeInTheDocument();
+
+    switchAuthenticatedRole("mentor");
+
+    expect(screen.getByRole("button", { name: /^notifications$/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Notifications$/i })).not.toBeInTheDocument();
   });
 
   it("keeps mentor roster and outreach sibling route content distinct", () => {
@@ -8111,6 +8141,24 @@ describe("App", () => {
       "REQ-183:student-notification-delivery"
     ]);
     expect(studentNotificationDeliveryTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(studentNotificationCenterItems).toHaveLength(studentNotificationDeliveries.length);
+    expect(studentNotificationCenterItems.every((item) =>
+      item.trace === "REQ-460:notification-center" &&
+      item.targetValidation === "Passed" &&
+      item.actionRoute.startsWith("/student/") &&
+      item.subject.length > 0 &&
+      item.message.length > 0
+    )).toBe(true);
+    expect(studentNotificationCenterItems.map((item) => [item.kind, item.readState, item.actionRoute])).toContainEqual([
+      "approaching_deadline",
+      "Unread",
+      "/student/courses/cloud-architecture"
+    ]);
+    expect(notificationCenterTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-460:notification-center",
+      "REQ-460:target-validation"
+    ]);
+    expect(notificationCenterTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentNotificationSecurityTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-184:sensitive-assessment-notification-guard"
     ]);

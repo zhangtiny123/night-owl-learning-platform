@@ -76,6 +76,7 @@ test("Home routes students to owned workflows without rendering every workflow i
     { label: "Degree Plan", path: /\/student\/degree-plan$/, heading: /^Degree Plan$/i, region: /REQ-048 degree plan screen/i },
     { label: "Courses", path: /\/student\/courses$/, heading: /^Courses$/i, region: /REQ-243 active courses/i },
     { label: "Assessments", path: /\/student\/assessments$/, heading: /^Assessments$/i, region: /REQ-085 assessment center/i },
+    { label: "Notifications", path: /\/student\/notifications$/, heading: /^Notifications$/i, region: /REQ-460 notification center/i },
     { label: "Resources", path: /\/student\/resources$/, heading: /^Resources$/i, headingLevel: 1, region: /REQ-256 resources/i },
     { label: "Support", path: /\/student\/support$/, heading: /^Support$/i, region: /REQ-289 student case status tracker/i }
   ];
@@ -107,6 +108,24 @@ test("student courses expose REQ-439 course card evidence", async ({ page }) => 
   await expect(courseCards).toContainText("Review evaluator rubric");
   await expect(courseCards).toContainText("REQ-439:course-card");
   await expect(courseCards).toContainText("REQ-439:target-validation");
+});
+
+test("student notification center exposes REQ-460 inbox and target validation", async ({ page }) => {
+  await page.goto("/student");
+
+  await page.getByRole("button", { name: /notifications, 1 unread/i }).click();
+  const menu = page.getByRole("menu", { name: /notifications/i });
+  await expect(menu).toContainText("Notification center");
+  await expect(menu).toContainText("Assessment appointment confirmed");
+  await menu.getByText("Open notification center").click();
+
+  await expect(page).toHaveURL(/\/student\/notifications$/);
+  const center = page.getByRole("region", { name: /REQ-460 notification center/i });
+  await expect(center).toContainText("Notification center");
+  await expect(center).toContainText("Target validation passed");
+  await expect(center).toContainText("SMS provider rejected the destination number.");
+  await expect(center).toContainText("REQ-460:notification-center");
+  await expect(center).toContainText("REQ-460:target-validation");
 });
 
 test("representative staff and admin routes remain reachable through role-scoped navigation", async ({ page }) => {
@@ -167,6 +186,7 @@ test("primary routes stay within focused route-density budgets", async ({ page }
     { path: "/student/degree-plan", role: "student", maxHeightRatio: 13, maxMainSections: 32 },
     { path: "/student/courses", role: "student", maxHeightRatio: 90, maxMainSections: 80 },
     { path: "/student/assessments", role: "student", maxHeightRatio: 65, maxMainSections: 90 },
+    { path: "/student/notifications", role: "student", maxHeightRatio: 10, maxMainSections: 18 },
     { path: "/student/resources", role: "student", maxHeightRatio: 20, maxMainSections: 28 },
     { path: "/student/support", role: "student", maxHeightRatio: 12, maxMainSections: 35 },
     { path: "/mentor/requests", role: "mentor", maxHeightRatio: 10, maxMainSections: 28 },

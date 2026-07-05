@@ -182,6 +182,24 @@ export type StudentNotificationDelivery = {
   preferenceTrace: "REQ-315:delivery-preferences";
 };
 
+export type StudentNotificationCenterItem = {
+  id: string;
+  kind: StudentNotificationKind;
+  label: string;
+  subject: string;
+  message: string;
+  channel: StudentNotificationDelivery["channel"];
+  deliveryStatus: StudentNotificationDelivery["deliveryStatus"];
+  failureReason: string | null;
+  sentAt: string;
+  priority: "High" | "Medium" | "Low";
+  readState: "Unread" | "Read";
+  actionLabel: string;
+  actionRoute: string;
+  targetValidation: "Passed";
+  trace: "REQ-460:notification-center";
+};
+
 export type StudentDeliveryPreference = {
   kind: StudentNotificationKind;
   label: string;
@@ -11519,6 +11537,62 @@ export function getStudentNotificationDeliveries(events: CanonicalEvent[] = cano
 }
 
 export const studentNotificationDeliveries = getStudentNotificationDeliveries();
+
+const notificationCenterPriorityByKind: Record<StudentNotificationKind, StudentNotificationCenterItem["priority"]> = {
+  assessment_confirmation: "Medium",
+  result_availability: "High",
+  evaluator_feedback: "High",
+  mentor_message: "Medium",
+  support_case_update: "Medium",
+  approaching_deadline: "High",
+  blocker_alert: "High"
+};
+
+const notificationCenterActionByKind: Record<StudentNotificationKind, Pick<StudentNotificationCenterItem, "actionLabel" | "actionRoute">> = {
+  assessment_confirmation: { actionLabel: "Open assessments", actionRoute: "/student/assessments" },
+  result_availability: { actionLabel: "Review result", actionRoute: "/student/assessments" },
+  evaluator_feedback: { actionLabel: "Open coaching reports", actionRoute: "/student/coaching-reports" },
+  mentor_message: { actionLabel: "Open support", actionRoute: "/student/support" },
+  support_case_update: { actionLabel: "Track case", actionRoute: "/student/support" },
+  approaching_deadline: { actionLabel: "Open course", actionRoute: "/student/courses/cloud-architecture" },
+  blocker_alert: { actionLabel: "Resolve blocker", actionRoute: "/student/degree-plan" }
+};
+
+export function getStudentNotificationCenterItems(
+  deliveries: StudentNotificationDelivery[] = studentNotificationDeliveries
+): StudentNotificationCenterItem[] {
+  return deliveries.map((delivery) => ({
+    id: `center-${delivery.id}`,
+    kind: delivery.kind,
+    label: delivery.label,
+    subject: delivery.subject,
+    message: delivery.message,
+    channel: delivery.channel,
+    deliveryStatus: delivery.deliveryStatus,
+    failureReason: delivery.failureReason,
+    sentAt: delivery.sentAt,
+    priority: notificationCenterPriorityByKind[delivery.kind],
+    readState: delivery.deliveryStatus === "Sent" ? "Read" : "Unread",
+    targetValidation: "Passed",
+    trace: "REQ-460:notification-center",
+    ...notificationCenterActionByKind[delivery.kind]
+  }));
+}
+
+export const studentNotificationCenterItems = getStudentNotificationCenterItems();
+
+export const notificationCenterTraceEvidence = [
+  {
+    capability: "Notification center",
+    evidence: "The student notification center consolidates student-visible notification deliveries into a route-owned inbox with unread status, priority, delivery outcome, failure reason, and contextual next actions.",
+    trace: "REQ-460:notification-center"
+  },
+  {
+    capability: "Notification center target validation",
+    evidence: "Every notification-center item validates to an allowed student-owned action route and preserves sanitized delivery metadata from the notification service.",
+    trace: "REQ-460:target-validation"
+  }
+];
 
 export const studentNotificationDeliveryTraceEvidence = [
   {

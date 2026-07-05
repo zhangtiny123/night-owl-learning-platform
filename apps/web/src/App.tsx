@@ -142,6 +142,7 @@ import {
   assessmentPolicyRuleTraceEvidence,
   assessmentNotificationSecurityTraceEvidence,
   notificationDeliveryStatusTraceEvidence,
+  notificationCenterTraceEvidence,
   assessmentOutcomeSignalCatalog,
   assessmentOutcomeSignalTraceEvidence,
   assessmentPrerequisiteChecklist,
@@ -399,6 +400,7 @@ import {
   studentFeedbackTraceEvidence,
   studentResultsFeedbackAvailabilityTraceEvidence,
   studentDeliveryPreferenceTraceEvidence,
+  studentNotificationCenterItems,
   studentNotificationDeliveries,
   studentNotificationDeliveryTraceEvidence,
   studentCaseStatusTraceEvidence,
@@ -609,6 +611,7 @@ const roleNavigation: Record<Role, NavItem[]> = {
     { label: "Degree Plan", path: "/student/degree-plan", icon: GraduationCap, description: "Program requirements and blockers" },
     { label: "Courses", path: "/student/courses", icon: BookOpen, description: "Active learning and assessments" },
     { label: "Assessments", path: "/student/assessments", icon: ClipboardCheck, description: "Readiness, submissions, feedback, and issues" },
+    { label: "Notifications", path: "/student/notifications", icon: Bell, description: "Unread alerts, delivery outcomes, and next actions" },
     { label: "Resources", path: "/student/resources", icon: Library, description: "Course materials, study help, and library resources" },
     { label: "Support", path: "/student/support", icon: LifeBuoy, description: "Mentor, support cases, and help routes" },
     { label: "Coaching Reports", path: "/student/coaching-reports", icon: MessageSquare, description: "Evaluator feedback, strengths, and next steps" },
@@ -811,6 +814,30 @@ function isActivePath(path: string, itemPath: string) {
   if (path === itemPath) return true;
   if (itemPath.split("/").filter(Boolean).length === 1) return false;
   return path.startsWith(`${itemPath}/`);
+}
+
+function notificationStatusTone(status: string): BadgeTone {
+  if (status === "Sent" || status === "Read") return "success";
+  if (status === "Failed" || status === "Unread") return "danger";
+  if (status === "Pending") return "warning";
+  return "info";
+}
+
+function NotificationKindIcon({ kind }: { kind: (typeof studentNotificationCenterItems)[number]["kind"] }) {
+  if (kind === "assessment_confirmation" || kind === "result_availability") {
+    return <ClipboardCheck className="mt-0.5 shrink-0 text-primary" size={16} aria-hidden="true" />;
+  }
+  if (kind === "evaluator_feedback" || kind === "mentor_message") {
+    return <MessageSquare className="mt-0.5 shrink-0 text-primary" size={16} aria-hidden="true" />;
+  }
+  if (kind === "support_case_update") {
+    return <LifeBuoy className="mt-0.5 shrink-0 text-primary" size={16} aria-hidden="true" />;
+  }
+  if (kind === "approaching_deadline") {
+    return <CalendarCheck className="mt-0.5 shrink-0 text-primary" size={16} aria-hidden="true" />;
+  }
+
+  return <AlertTriangle className="mt-0.5 shrink-0 text-danger" size={16} aria-hidden="true" />;
 }
 
 function formatPathSegment(segment: string) {
@@ -1251,6 +1278,7 @@ function AppWorkspace() {
             activeRole={activeRole}
             currentArea={activeNavItem.label}
             onMenu={() => setMobileNavOpen(true)}
+            onNavigate={navigate}
             principal={principal}
           />
           <main id="main" className="px-4 py-5 sm:px-6 lg:px-8" tabIndex={-1}>
@@ -1481,13 +1509,20 @@ function TopNavigation({
   activeRole,
   currentArea,
   onMenu,
+  onNavigate,
   principal
 }: {
   activeRole: Role;
   currentArea: string;
   onMenu: () => void;
+  onNavigate: (path: string) => void;
   principal: AuthenticatedPrincipal;
 }) {
+  const unreadCount = activeRole === "student"
+    ? studentNotificationCenterItems.filter((item) => item.readState === "Unread").length
+    : 0;
+  const previewItems = activeRole === "student" ? studentNotificationCenterItems.slice(0, 3) : [];
+
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:px-6 lg:px-8">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
@@ -1512,26 +1547,44 @@ function TopNavigation({
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button aria-label="Notifications" variant="secondary">
+              <Button aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"} variant="secondary">
                 <Bell size={16} aria-hidden="true" />
                 <span className="hidden sm:inline">Notifications</span>
+                {unreadCount > 0 ? <Badge tone="danger">{unreadCount}</Badge> : null}
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" aria-label="Notifications menu">
-              <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+            <DropdownMenuContent align="end" aria-label="Notifications menu" className="w-[min(24rem,calc(100vw-2rem))]">
+              <DropdownMenuLabel>
+                {activeRole === "student" ? "Notification center" : `${roleLabels[activeRole]} notifications`}
+              </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>
-                <CheckCircle2 size={16} aria-hidden="true" />
-                Assessment readiness updated
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <MessageSquare size={16} aria-hidden="true" />
-                Mentor check-in available
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <LifeBuoy size={16} aria-hidden="true" />
-                Support task due today
-              </DropdownMenuItem>
+              {previewItems.length > 0 ? previewItems.map((item) => (
+                <DropdownMenuItem
+                  className="items-start"
+                  key={item.id}
+                  onSelect={() => onNavigate(item.actionRoute)}
+                >
+                  <NotificationKindIcon kind={item.kind} />
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{item.subject}</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">{item.label} - {item.readState}</span>
+                  </span>
+                </DropdownMenuItem>
+              )) : (
+                <DropdownMenuItem disabled>
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                  No role-scoped notifications
+                </DropdownMenuItem>
+              )}
+              {activeRole === "student" ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => onNavigate("/student/notifications")}>
+                    <Bell size={16} aria-hidden="true" />
+                    Open notification center
+                  </DropdownMenuItem>
+                </>
+              ) : null}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -1872,6 +1925,10 @@ function StudentWorkspace({
         submissions={submissions}
       />
     );
+  }
+
+  if (currentPath === "/student/notifications") {
+    return <StudentNotificationCenter onNavigate={onNavigate} />;
   }
 
   if (currentPath === "/student/resources") {
@@ -14635,6 +14692,122 @@ function CourseCard({
         <BookOpen size={16} aria-hidden="true" />Open course
       </Button>
     </article>
+  );
+}
+
+function StudentNotificationCenter({ onNavigate }: { onNavigate: (path: string) => void }) {
+  const unreadItems = studentNotificationCenterItems.filter((item) => item.readState === "Unread");
+  const highPriorityItems = studentNotificationCenterItems.filter((item) => item.priority === "High");
+  const failedItems = studentNotificationCenterItems.filter((item) => item.deliveryStatus === "Failed");
+
+  return (
+    <section className="space-y-5" aria-label="REQ-460 notification center">
+      <Panel>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">Student inbox</p>
+            <h2 className="mt-1 text-2xl font-bold">Notification center</h2>
+            <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+              Student-visible alerts, delivery outcomes, and next actions stay in one route owned by the student workspace.
+            </p>
+          </div>
+          <Badge tone={unreadItems.length > 0 ? "danger" : "success"}>{unreadItems.length} unread</Badge>
+        </div>
+        <div className="mt-5 grid gap-3 md:grid-cols-4">
+          <DashboardMetric label="Total" value={`${studentNotificationCenterItems.length}`} detail="Student notifications" />
+          <DashboardMetric label="Unread" value={`${unreadItems.length}`} detail="Needs attention" />
+          <DashboardMetric label="High priority" value={`${highPriorityItems.length}`} detail="Assessment, deadline, and blocker items" />
+          <DashboardMetric label="Delivery issues" value={`${failedItems.length}`} detail="Failed delivery attempts" />
+        </div>
+      </Panel>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <Panel aria-label="Notification inbox">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-xl font-bold">Inbox</h3>
+            <Badge tone="info">Target validation passed</Badge>
+          </div>
+          <div className="mt-4 divide-y divide-border">
+            {studentNotificationCenterItems.map((item) => (
+              <article className="py-4 first:pt-0 last:pb-0" key={item.id}>
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                  <div className="flex min-w-0 gap-3">
+                    <NotificationKindIcon kind={item.kind} />
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold uppercase text-muted-foreground">{item.label}</p>
+                      <h4 className="mt-1 font-semibold">{item.subject}</h4>
+                      <p className="mt-1 text-sm text-muted-foreground">{item.message}</p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    <Badge tone={notificationStatusTone(item.readState)}>{item.readState}</Badge>
+                    <Badge tone={item.priority === "High" ? "danger" : item.priority === "Medium" ? "warning" : "info"}>
+                      {item.priority}
+                    </Badge>
+                  </div>
+                </div>
+                <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                  <div>
+                    <dt className="font-semibold">Channel</dt>
+                    <dd className="text-muted-foreground">{item.channel}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Delivery</dt>
+                    <dd><Badge tone={notificationStatusTone(item.deliveryStatus)}>{item.deliveryStatus}</Badge></dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Sent</dt>
+                    <dd className="text-muted-foreground">{item.sentAt}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Target validation</dt>
+                    <dd className="text-muted-foreground">{item.targetValidation}</dd>
+                  </div>
+                </dl>
+                {item.failureReason ? (
+                  <Alert className="mt-3" tone="warning">
+                    <span className="font-semibold">Delivery issue:</span> {item.failureReason}
+                  </Alert>
+                ) : null}
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Button onClick={() => onNavigate(item.actionRoute)} variant="secondary">
+                    <ArrowRight size={16} aria-hidden="true" />{item.actionLabel}
+                  </Button>
+                  <Badge tone="info">{item.trace}</Badge>
+                </div>
+              </article>
+            ))}
+          </div>
+        </Panel>
+
+        <aside className="space-y-5" aria-label="Notification center supporting evidence">
+          <Panel aria-label="Unread notification summary">
+            <h3 className="text-lg font-bold">Unread</h3>
+            <div className="mt-3 space-y-3">
+              {unreadItems.map((item) => (
+                <div className="rounded-md border border-border p-3" key={item.id}>
+                  <p className="font-semibold">{item.subject}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.actionLabel}</p>
+                  <Badge className="mt-2" tone={notificationStatusTone(item.deliveryStatus)}>{item.deliveryStatus}</Badge>
+                </div>
+              ))}
+            </div>
+          </Panel>
+          <Panel aria-label="REQ-460 trace evidence">
+            <h3 className="text-lg font-bold">Trace evidence</h3>
+            <div className="mt-3 space-y-3">
+              {notificationCenterTraceEvidence.map((item) => (
+                <div className="rounded-md border border-border p-3" key={item.trace}>
+                  <p className="font-semibold">{item.capability}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+                </div>
+              ))}
+            </div>
+          </Panel>
+        </aside>
+      </div>
+    </section>
   );
 }
 
