@@ -1769,6 +1769,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-352:refresh-token-rotation",
                 "REQ-331:data-warehouse-adapter",
                 "REQ-332:adapter-resilience-behavior",
+                "REQ-389:open-edx-internal-db-decoupling",
                 "REQ-388:vendor-credentials-not-in-source",
             ],
         )
@@ -1786,6 +1787,36 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("Data warehouse", trace_evidence[8]["integration_coverage"])
         self.assertIn("circuit_breaker", trace_evidence[9]["integration_coverage"])
         self.assertIn("target_validation", trace_evidence[10]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[11]["integration_coverage"])
+
+    def test_admin_integration_catalog_exposes_open_edx_internal_database_decoupling(self):
+        response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        trace_evidence = response.json()["integration_requirement_trace_evidence"]
+        decoupling_evidence = next(
+            item
+            for item in trace_evidence
+            if item["trace"] == "REQ-389:open-edx-internal-db-decoupling"
+        )
+        self.assertEqual(
+            decoupling_evidence["capability"],
+            "open_edx_internal_database_decoupling",
+        )
+        self.assertEqual(
+            decoupling_evidence["integration_coverage"],
+            [
+                "Open edX",
+                "LearningContentGateway",
+                "course_outline_api",
+                "content_metadata_api",
+                "launch_api",
+                "no_internal_lms_database_tables",
+                "target_validation",
+            ],
+        )
+        self.assertIn("versioned_gateway_contracts", decoupling_evidence["evidence"])
+        self.assertIn("without_direct", decoupling_evidence["evidence"])
 
     def test_admin_integration_catalog_does_not_store_vendor_credentials_in_source(self):
         response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})

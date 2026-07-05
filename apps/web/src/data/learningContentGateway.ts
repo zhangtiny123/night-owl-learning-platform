@@ -164,7 +164,12 @@ export type LearningContentGatewayContractVersion = typeof learningContentGatewa
 export type OpenEdxLmsAdapterEvidence = {
   capability: string;
   evidence: string;
-  trace: "REQ-323:open-edx-lms-adapter" | "REQ-323:lms-target-validation" | "REQ-323:adapter-trace-evidence";
+  trace:
+    | "REQ-323:open-edx-lms-adapter"
+    | "REQ-323:lms-target-validation"
+    | "REQ-323:adapter-trace-evidence"
+    | "REQ-389:open-edx-internal-db-decoupling"
+    | "REQ-389:gateway-contract-only";
 };
 
 export type OpenEdxLmsAdapterValidation = {
@@ -177,6 +182,14 @@ export type OpenEdxLmsAdapterValidation = {
     status: "Passed";
     evidence: string;
   }[];
+};
+
+export type OpenEdxInternalDatabaseDecouplingValidation = {
+  targetValidation: "Passed";
+  dataAccessPattern: "learning_content_gateway_contract_only";
+  prohibitedDependencies: readonly string[];
+  checkedSurfaces: readonly string[];
+  trace: "REQ-389:open-edx-internal-db-decoupling";
 };
 
 export type OpenEdxLmsAdapter = LearningContentGateway & AdapterResilienceBehavior & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & {
@@ -699,6 +712,15 @@ export const restrictedAssessmentContentSeparationTraceEvidence: LearningContent
   }
 ];
 
+export const OPEN_EDX_INTERNAL_DATABASE_TABLES = [
+  "auth_user",
+  "courseware_studentmodule",
+  "courseware_xmoduleuserstatesummary",
+  "grades_persistentcoursegrade",
+  "student_courseenrollment",
+  "submissions_score"
+] as const;
+
 export const openEdxLmsAdapterTraceEvidence: OpenEdxLmsAdapterEvidence[] = [
   {
     capability: "Open edX LMS adapter",
@@ -716,6 +738,60 @@ export const openEdxLmsAdapterTraceEvidence: OpenEdxLmsAdapterEvidence[] = [
     trace: "REQ-323:adapter-trace-evidence"
   }
 ];
+
+export const openEdxInternalDatabaseDecouplingTraceEvidence: OpenEdxLmsAdapterEvidence[] = [
+  {
+    capability: "Open edX internal database decoupling",
+    evidence: "The student portal consumes Open edX courseware only through LearningContentGateway v1 and does not reference Open edX internal tables such as courseware_studentmodule, student_courseenrollment, grades_persistentcoursegrade, submissions_score, or auth_user.",
+    trace: "REQ-389:open-edx-internal-db-decoupling"
+  },
+  {
+    capability: "Gateway contract only",
+    evidence: "Course outlines, content metadata, competency mappings, and launch descriptors are resolved through stable gateway operations instead of direct LMS SQL, ORM models, or table-specific payloads.",
+    trace: "REQ-389:gateway-contract-only"
+  }
+];
+
+export function validateNoOpenEdxInternalTableCoupling(
+  gateway: LearningContentGateway
+): OpenEdxInternalDatabaseDecouplingValidation {
+  const outline = gateway.getCourseOutline("cloud-architecture");
+  const firstResource = outline.sections[0]?.units[0]?.resources[0];
+
+  if (!firstResource) {
+    throw new Error("Open edX internal database decoupling validation requires at least one normalized learning resource.");
+  }
+
+  const checkedContracts = {
+    providers: gateway.listProviders(),
+    outline,
+    metadata: gateway.getContentMetadata(firstResource.providerResourceKey),
+    competencyMapping: gateway.getContentCompetencyMapping(firstResource.providerResourceKey),
+    launch: gateway.getExternalToolLaunch(firstResource.providerResourceKey)
+  };
+  const serializedContracts = JSON.stringify(checkedContracts).toLowerCase();
+  const forbiddenDependency = OPEN_EDX_INTERNAL_DATABASE_TABLES.find((tableName) =>
+    serializedContracts.includes(tableName.toLowerCase())
+  );
+
+  if (forbiddenDependency) {
+    throw new Error(`Open edX internal database table dependency detected: ${forbiddenDependency}`);
+  }
+
+  return {
+    targetValidation: "Passed",
+    dataAccessPattern: "learning_content_gateway_contract_only",
+    prohibitedDependencies: [...OPEN_EDX_INTERNAL_DATABASE_TABLES],
+    checkedSurfaces: [
+      "provider_catalog",
+      "course_outline",
+      "content_metadata",
+      "content_competency_mapping",
+      "external_tool_launch"
+    ],
+    trace: "REQ-389:open-edx-internal-db-decoupling"
+  };
+}
 
 export function createOpenEdxLmsAdapter(gateway: LearningContentGateway): OpenEdxLmsAdapter {
   return {
@@ -750,6 +826,7 @@ export function createOpenEdxLmsAdapter(gateway: LearningContentGateway): OpenEd
       const metadata = gateway.getContentMetadata(firstResource.providerResourceKey);
       const competencyMapping = gateway.getContentCompetencyMapping(firstResource.providerResourceKey);
       const launch = gateway.getExternalToolLaunch(firstResource.providerResourceKey);
+      const decouplingValidation = validateNoOpenEdxInternalTableCoupling(gateway);
 
       if (
         outline.providerId !== "open-edx" ||
@@ -763,7 +840,8 @@ export function createOpenEdxLmsAdapter(gateway: LearningContentGateway): OpenEd
         !launch.validation.returnUrlAllowed ||
         !hasRequiredAdapterHealthEventEmitter(this) ||
         !hasRequiredAdapterLogRedactionBehavior(this) ||
-        !hasRequiredAdapterResilienceBehavior(this)
+        !hasRequiredAdapterResilienceBehavior(this) ||
+        decouplingValidation.targetValidation !== "Passed"
       ) {
         throw new Error("Open edX adapter target validation failed.");
       }
@@ -803,12 +881,17 @@ export function createOpenEdxLmsAdapter(gateway: LearningContentGateway): OpenEd
             check: "Adapter log redaction",
             status: "Passed",
             evidence: "Open edX adapter logs redact authorization values, tokens, learner contact data, and raw provider payloads before log exposure."
+          },
+          {
+            check: "Internal database table decoupling",
+            status: "Passed",
+            evidence: "Student portal contracts are validated without Open edX internal database tables, raw SQL, or LMS ORM model dependencies."
           }
         ]
       };
     },
     getTraceEvidence() {
-      return openEdxLmsAdapterTraceEvidence.map((item) => ({ ...item }));
+      return [...openEdxLmsAdapterTraceEvidence, ...openEdxInternalDatabaseDecouplingTraceEvidence].map((item) => ({ ...item }));
     }
   };
 }

@@ -394,6 +394,8 @@ import {
   normalizedLearningContentGateway,
   normalizeThirdPartyContentMetadata,
   normalizedThirdPartyContentMetadata,
+  OPEN_EDX_INTERNAL_DATABASE_TABLES,
+  openEdxInternalDatabaseDecouplingTraceEvidence,
   openEdxLmsAdapter,
   openEdxLmsAdapterTraceEvidence,
   portalImplementationDetailTraceEvidence,
@@ -403,6 +405,7 @@ import {
   serviceLaunchExperienceTraceEvidence,
   studentCoursewareLaunchTraceEvidence,
   thirdPartyContentMetadataTraceEvidence,
+  validateNoOpenEdxInternalTableCoupling,
   vendorToolUnavailableTraceEvidence,
   verifyCoursewarePlatformUpgrade
 } from "./data/learningContentGateway";
@@ -2477,7 +2480,10 @@ describe("App", () => {
       "REQ-323:lms-target-validation",
       "REQ-323:adapter-trace-evidence"
     ]);
-    expect(openEdxLmsAdapter.getTraceEvidence()).toEqual(openEdxLmsAdapterTraceEvidence);
+    expect(openEdxLmsAdapter.getTraceEvidence()).toEqual([
+      ...openEdxLmsAdapterTraceEvidence,
+      ...openEdxInternalDatabaseDecouplingTraceEvidence
+    ]);
     expect(openEdxLmsAdapter).toEqual(
       expect.objectContaining({
         adapterId: "open-edx",
@@ -2498,7 +2504,9 @@ describe("App", () => {
     const validation = openEdxLmsAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
     expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
-    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction"]));
+    expect(validation.checks.map((check) => check.check)).toEqual(
+      expect.arrayContaining(["Adapter log redaction", "Internal database table decoupling"])
+    );
 
     const outline = openEdxLmsAdapter.getCourseOutline("cloud-architecture");
     const firstResource = outline.sections[0].units[0].resources[0];
@@ -2531,6 +2539,43 @@ describe("App", () => {
     expect(openEdxIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
       expect.arrayContaining(["Open edX target validation"])
     );
+  });
+
+  it("keeps the student portal decoupled from Open edX internal database tables for REQ-389", () => {
+    expect(openEdxInternalDatabaseDecouplingTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-389:open-edx-internal-db-decoupling",
+      "REQ-389:gateway-contract-only"
+    ]);
+    expect(openEdxInternalDatabaseDecouplingTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    const validation = validateNoOpenEdxInternalTableCoupling(normalizedLearningContentGateway);
+    expect(validation).toEqual({
+      targetValidation: "Passed",
+      dataAccessPattern: "learning_content_gateway_contract_only",
+      prohibitedDependencies: [...OPEN_EDX_INTERNAL_DATABASE_TABLES],
+      checkedSurfaces: [
+        "provider_catalog",
+        "course_outline",
+        "content_metadata",
+        "content_competency_mapping",
+        "external_tool_launch"
+      ],
+      trace: "REQ-389:open-edx-internal-db-decoupling"
+    });
+
+    const outline = normalizedLearningContentGateway.getCourseOutline("cloud-architecture");
+    const firstResource = outline.sections[0].units[0].resources[0];
+    const portalContracts = JSON.stringify({
+      providers: normalizedLearningContentGateway.listProviders(),
+      outline,
+      metadata: normalizedLearningContentGateway.getContentMetadata(firstResource.providerResourceKey),
+      competencyMapping: normalizedLearningContentGateway.getContentCompetencyMapping(firstResource.providerResourceKey),
+      launch: normalizedLearningContentGateway.getExternalToolLaunch(firstResource.providerResourceKey)
+    }).toLowerCase();
+
+    for (const tableName of OPEN_EDX_INTERNAL_DATABASE_TABLES) {
+      expect(portalContracts).not.toContain(tableName.toLowerCase());
+    }
   });
 
   it("implements the LTI tool adapter for REQ-324", () => {

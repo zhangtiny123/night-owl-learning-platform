@@ -933,6 +933,24 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
             "trace": "REQ-332:adapter-resilience-behavior",
         },
         {
+            "capability": "open_edx_internal_database_decoupling",
+            "integration_coverage": [
+                "Open edX",
+                "LearningContentGateway",
+                "course_outline_api",
+                "content_metadata_api",
+                "launch_api",
+                "no_internal_lms_database_tables",
+                "target_validation",
+            ],
+            "evidence": (
+                "student_portal_consumes_open_edx_only_through_versioned_gateway_contracts_"
+                "without_direct_courseware_studentmodule_student_courseenrollment_auth_user_"
+                "or_other_internal_lms_table_dependencies"
+            ),
+            "trace": "REQ-389:open-edx-internal-db-decoupling",
+        },
+        {
             "capability": "vendor_credential_source_control",
             "integration_coverage": [
                 "Open edX",

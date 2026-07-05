@@ -1339,6 +1339,20 @@
       ]
     },
     {
+      "id": "REQ-389",
+      "category": "integration",
+      "priority": "P0",
+      "statement": "Must not couple the student portal directly to Open edX internal database tables.",
+      "coverage": [
+        "apps/web/src/data/learningContentGateway.ts#validateNoOpenEdxInternalTableCoupling",
+        "apps/web/src/data/learningContentGateway.ts#openEdxInternalDatabaseDecouplingTraceEvidence",
+        "apps/web/src/App.test.tsx#keeps the student portal decoupled from Open edX internal database tables for REQ-389",
+        "services/api/api/integrations.py#integration_requirement_trace_evidence",
+        "services/api/api/tests.py#IntegrationCatalogTests.test_admin_integration_catalog_exposes_open_edx_internal_database_decoupling",
+        ".buildloop/requirement-traceability.json#REQ-389"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",
