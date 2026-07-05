@@ -1650,6 +1650,13 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(activeEvidence).toBeVisible();
   await expect(activeEvidence).toContainText("Active");
   await expect(activeEvidence).toContainText("REQ-465:active-workflow-state");
+  const underReviewEvidence = adminAuditLogs.getByRole("region", { name: /REQ-476 under review workflow trace evidence/i });
+  await expect(underReviewEvidence).toBeVisible();
+  await expect(underReviewEvidence).toContainText("Under Review");
+  await expect(underReviewEvidence).toContainText("REQ-476:under-review-workflow-state");
+  await expect(underReviewEvidence).toContainText("REQ-476:under-review-status-semantics");
+  await expect(underReviewEvidence).toContainText("REQ-476:target-validation");
+  await expect(underReviewEvidence).toContainText("Target validation passed");
   await expect(activeEvidence).toContainText("REQ-465:active-status-semantics");
   await expect(activeEvidence).toContainText("REQ-465:target-validation");
   await expect(activeEvidence).toContainText("Target validation passed");

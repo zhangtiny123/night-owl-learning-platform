@@ -402,6 +402,7 @@ import {
   searchInputTraceEvidence,
   sheetTraceEvidence,
   submitAssessmentArtifacts,
+  underReviewWorkflowTraceEvidence,
   reactHookFormTraceEvidence,
   tanStackQueryTraceEvidence,
   tanStackTableTraceEvidence,
@@ -6369,6 +6370,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-473 attempted workflow trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the under review workflow trace evidence for REQ-476", async () => {
+    expect(underReviewWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-476:under-review-workflow-state",
+      "REQ-476:under-review-status-semantics",
+      "REQ-476:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const underReviewEvidence = within(auditLogs.getByRole("region", { name: /REQ-476 under review workflow trace evidence/i }));
+    expect(underReviewEvidence.getByText("Under Review workflow state")).toBeInTheDocument();
+    expect(underReviewEvidence.getByText("Under Review")).toBeInTheDocument();
+    expect(underReviewEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(underReviewEvidence.getByText("REQ-476:under-review-workflow-state")).toBeInTheDocument();
+    expect(underReviewEvidence.getByText("REQ-476:under-review-status-semantics")).toBeInTheDocument();
+    expect(underReviewEvidence.getByText("REQ-476:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-476 under review workflow trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders the not started requirement trace evidence for REQ-470", async () => {

@@ -2342,6 +2342,24 @@ export const attemptedWorkflowTraceEvidence = [
   }
 ];
 
+export const underReviewWorkflowTraceEvidence = [
+  {
+    capability: "Under Review workflow state",
+    evidence: "Admin workflow review distinguishes under-review records from not-started, active, attempted, completed, waived, loading, blocked, and failed states while a decision is pending.",
+    trace: "REQ-476:under-review-workflow-state"
+  },
+  {
+    capability: "Under Review status semantics",
+    evidence: "The Under Review state is rendered as warning status evidence and remains scoped to the administrator-owned audit workflow where pending review is monitored.",
+    trace: "REQ-476:under-review-status-semantics"
+  },
+  {
+    capability: "Under Review target validation",
+    evidence: "REQ-476 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-476:target-validation"
+  }
+];
+
 export const requirementNotStartedTraceEvidence = [
   {
     capability: "Requirement Not Started workflow state",
