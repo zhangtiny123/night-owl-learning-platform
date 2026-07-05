@@ -324,6 +324,7 @@ import {
   createDataResyncIdempotencyKey,
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
+  djangoTraceEvidence,
   distributedTracingCorrelationTraceEvidence,
   finalizeAssessmentResult,
   getStudentVisibleMentorInteractionNotes,
@@ -10034,6 +10035,41 @@ describe("App", () => {
     expect(pythonEvidence).toHaveTextContent("REQ-406:python-runtime");
     expect(pythonEvidence).toHaveTextContent("REQ-406:python-requirements");
     expect(pythonEvidence).toHaveTextContent("REQ-406:target-validation");
+  });
+
+  it("wires Django framework evidence for REQ-407", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const requirements = readFileSync(resolve(workspaceRoot, "services/api/requirements.txt"), "utf8");
+    const settings = readFileSync(resolve(workspaceRoot, "services/api/night_owl_api/settings.py"), "utf8");
+    const urls = readFileSync(resolve(workspaceRoot, "services/api/night_owl_api/urls.py"), "utf8");
+    const apps = readFileSync(resolve(workspaceRoot, "services/api/api/apps.py"), "utf8");
+
+    expect(requirements).toContain("Django>=5.0,<5.2");
+    expect(settings).toContain("INSTALLED_APPS");
+    expect(settings).toContain("MIDDLEWARE");
+    expect(settings).toContain('ROOT_URLCONF = "night_owl_api.urls"');
+    expect(settings).toContain('WSGI_APPLICATION = "night_owl_api.wsgi.application"');
+    expect(settings).toContain("REST_FRAMEWORK");
+    expect(urls).toContain('path("api/", include("api.urls"))');
+    expect(apps).toContain('name = "api"');
+    expect(djangoTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-407:django-dependency",
+      "REQ-407:django-project-configuration",
+      "REQ-407:django-application-boundary",
+      "REQ-407:target-validation"
+    ]);
+    expect(djangoTraceEvidence.find((item) => item.trace === "REQ-407:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const djangoEvidence = await screen.findByRole("region", {
+      name: /REQ-407 Django evidence/i
+    });
+    expect(djangoEvidence).toHaveTextContent("REQ-407:django-dependency");
+    expect(djangoEvidence).toHaveTextContent("REQ-407:django-project-configuration");
+    expect(djangoEvidence).toHaveTextContent("REQ-407:django-application-boundary");
+    expect(djangoEvidence).toHaveTextContent("REQ-407:target-validation");
   });
 
   it("traces API-first backend APIs for web, mobile, staff tools, and integrations", async () => {

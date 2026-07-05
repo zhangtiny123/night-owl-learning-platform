@@ -872,6 +872,31 @@
       ]
     },
     {
+      "id": "REQ-407",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Django",
+      "coverage": [
+        "services/api/requirements.txt#Django",
+        "services/api/night_owl_api/settings.py#INSTALLED_APPS",
+        "services/api/night_owl_api/settings.py#MIDDLEWARE",
+        "services/api/night_owl_api/settings.py#ROOT_URLCONF",
+        "services/api/night_owl_api/urls.py#urlpatterns",
+        "services/api/api/apps.py#ApiConfig",
+        "services/api/api/models.py",
+        "services/api/api/views.py",
+        "services/api/api/serializers.py",
+        "services/api/api/urls.py",
+        "services/api/api/migrations",
+        "apps/web/src/data/platformServerState.ts#djangoTraceEvidence",
+        "apps/web/src/App.tsx#REQ-407 Django evidence",
+        "apps/web/src/App.test.tsx#wires Django framework evidence for REQ-407",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-407"
+      ]
+    },
+    {
       "id": "REQ-273",
       "category": "policy",
       "priority": "P1",

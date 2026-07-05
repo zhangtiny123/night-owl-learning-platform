@@ -1743,6 +1743,11 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/REQ-406:python-runtime/i)).toBeVisible();
   await expect(page.getByText(/REQ-406:python-requirements/i)).toBeVisible();
   await expect(page.getByText(/REQ-406:target-validation/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-407 Django evidence/i })).toBeVisible();
+  await expect(page.getByText(/REQ-407:django-dependency/i)).toBeVisible();
+  await expect(page.getByText(/REQ-407:django-project-configuration/i)).toBeVisible();
+  await expect(page.getByText(/REQ-407:django-application-boundary/i)).toBeVisible();
+  await expect(page.getByText(/REQ-407:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-377 Python Django backend evidence/i })).toBeVisible();
   await expect(page.getByText(/The core API service lives under services\/api/i)).toBeVisible();
   await expect(page.getByText(/services\/api\/night_owl_api\/settings.py configures the Django project/i)).toBeVisible();

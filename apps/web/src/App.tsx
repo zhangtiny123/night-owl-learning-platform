@@ -419,6 +419,7 @@ import {
   createDataResyncIdempotencyKey,
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
+  djangoTraceEvidence,
   distributedTracingCorrelationTraceEvidence,
   finalizeAssessmentResult as finalizeAssessmentResultOnServer,
   getStudentVisibleMentorInteractionNotes,
@@ -16094,6 +16095,15 @@ function PlatformHealth() {
           >
             {" "}<span className="font-semibold text-foreground">Python</span>:{" "}
             {pythonTraceEvidence.map((item) => (
+              <span key={item.trace}>{item.trace} </span>
+            ))}
+          </span>
+          <span
+            aria-label="REQ-407 Django evidence"
+            role="region"
+          >
+            {" "}<span className="font-semibold text-foreground">Django</span>:{" "}
+            {djangoTraceEvidence.map((item) => (
               <span key={item.trace}>{item.trace} </span>
             ))}
           </span>

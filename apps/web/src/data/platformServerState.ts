@@ -2343,6 +2343,37 @@ export const pythonTraceEvidence = [
   }
 ];
 
+export const djangoTraceEvidence = [
+  {
+    layer: "Django dependency",
+    technology: "Django 5",
+    evidence: "services/api/requirements.txt declares Django>=5.0,<5.2 for the existing backend service.",
+    validation: "Unit tests verify the Django dependency declaration before target validation can pass.",
+    trace: "REQ-407:django-dependency"
+  },
+  {
+    layer: "Django project configuration",
+    technology: "Django settings and URLs",
+    evidence: "services/api/night_owl_api/settings.py defines INSTALLED_APPS, MIDDLEWARE, ROOT_URLCONF, WSGI_APPLICATION, DATABASES, and REST_FRAMEWORK for the Django project.",
+    validation: "Django system checks can validate the configured project and URL boundary without adding another backend framework.",
+    trace: "REQ-407:django-project-configuration"
+  },
+  {
+    layer: "Django application boundary",
+    technology: "Django app",
+    evidence: "services/api/api/apps.py registers the API app while services/api/api/models.py, views.py, serializers.py, urls.py, and migrations implement the Django application surface.",
+    validation: "Backend API tests exercise Django models, migrations, URL routing, serializers, and views for the application boundary.",
+    trace: "REQ-407:django-application-boundary"
+  },
+  {
+    layer: "Target validation",
+    technology: "Django validation",
+    evidence: "REQ-407 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-407 is considered complete.",
+    trace: "REQ-407:target-validation"
+  }
+];
+
 export const degreePlanChangeLedgerTraceEvidence = [
   {
     capability: "Degree-plan change ledger",
