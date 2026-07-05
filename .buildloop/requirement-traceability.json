@@ -1998,6 +1998,21 @@
       ]
     },
     {
+      "id": "REQ-472",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Ready",
+      "coverage": [
+        "apps/web/src/data/platformServerState.ts#readyRequirementTraceEvidence",
+        "apps/web/src/App.tsx#AdminAuditLogPanel",
+        "apps/web/src/App.test.tsx#renders the ready requirement trace evidence for REQ-472",
+        "apps/web/tests/a11y.spec.ts#admin audit logs expose REQ-446 accessible data table evidence and REQ-461 viewer evidence",
+        "apps/web/tests/e2e.spec.ts#admin audit logs viewer assertions",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-472"
+      ]
+    },
+    {
       "id": "REQ-457",
       "category": "workflow",
       "priority": "P1",

@@ -2342,6 +2342,24 @@ export const requirementNotStartedTraceEvidence = [
   }
 ];
 
+export const readyRequirementTraceEvidence = [
+  {
+    capability: "Ready requirement workflow state",
+    evidence: "Admin requirement review distinguishes ready requirements from not-started, active, completed, waived, blocked, loading, empty, and failed states once implementation can begin.",
+    trace: "REQ-472:ready-requirement-state"
+  },
+  {
+    capability: "Ready status semantics",
+    evidence: "The Ready requirement state is rendered as positive status evidence and remains scoped to the administrator-owned audit workflow for requirement readiness review.",
+    trace: "REQ-472:ready-status-semantics"
+  },
+  {
+    capability: "Ready target validation",
+    evidence: "REQ-472 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-472:target-validation"
+  }
+];
+
 export const filterBarTraceEvidence = [
   {
     capability: "Filter bar",

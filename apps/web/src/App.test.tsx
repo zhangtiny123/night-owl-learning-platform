@@ -394,6 +394,7 @@ import {
   formControlTraceEvidence,
   loadingSkeletonTraceEvidence,
   notStartedWorkflowTraceEvidence,
+  readyRequirementTraceEvidence,
   requirementNotStartedTraceEvidence,
   searchInputTraceEvidence,
   sheetTraceEvidence,
@@ -6365,6 +6366,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-470 not started requirement trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the ready requirement trace evidence for REQ-472", async () => {
+    expect(readyRequirementTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-472:ready-requirement-state",
+      "REQ-472:ready-status-semantics",
+      "REQ-472:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const readyRequirementEvidence = within(auditLogs.getByRole("region", { name: /REQ-472 ready requirement trace evidence/i }));
+    expect(readyRequirementEvidence.getByText("Ready requirement workflow state")).toBeInTheDocument();
+    expect(readyRequirementEvidence.getByText("Ready")).toBeInTheDocument();
+    expect(readyRequirementEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(readyRequirementEvidence.getByText("REQ-472:ready-requirement-state")).toBeInTheDocument();
+    expect(readyRequirementEvidence.getByText("REQ-472:ready-status-semantics")).toBeInTheDocument();
+    expect(readyRequirementEvidence.getByText("REQ-472:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-472 ready requirement trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders accessible form controls for REQ-457", async () => {
