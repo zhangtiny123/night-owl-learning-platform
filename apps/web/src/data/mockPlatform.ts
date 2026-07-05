@@ -9116,14 +9116,14 @@ export const frontendTechnologyTraceEvidence = [
     layer: "Frontend language",
     technology: "TypeScript",
     evidence: "The web frontend compiles .ts and .tsx sources with strict TypeScript settings, no JavaScript source allowance, and the react-jsx JSX transform.",
-    validation: "apps/web/tsconfig.json and the root validation scripts enforce TypeScript checking before completion.",
+    validation: "apps/web/tsconfig.json and the root validation scripts enforce TypeScript checking before completion; REQ-393:strict-typescript-source.",
     trace: "REQ-376:typescript-web-frontend"
   },
   {
     layer: "Target validation",
     technology: "React + TypeScript",
     evidence: "The BuildLoop workspace metadata marks frontend typecheck, lint, unit, accessibility, e2e, and build targets as required for feature completion.",
-    validation: "Target validation must pass before REQ-376 is considered complete.",
+    validation: "Target validation must pass before REQ-376 and REQ-393 are considered complete; REQ-393:target-validation.",
     trace: "REQ-376:target-validation"
   }
 ];
@@ -9149,6 +9149,30 @@ export const reactVersionTraceEvidence = [
     evidence: "React 18.3.1 and React DOM 18.3.1 are covered by the required typecheck, lint, unit, accessibility, e2e, and build validation targets.",
     validation: "Target validation must pass before REQ-392 is considered complete.",
     trace: "REQ-392:target-validation"
+  }
+];
+
+export const typescriptTraceEvidence = [
+  {
+    layer: "Compiler dependency",
+    technology: "TypeScript 5.5",
+    evidence: "The root package and web workspace declare TypeScript ^5.5.4 so the monorepo and web app share a TypeScript compiler baseline.",
+    validation: "npm run typecheck routes to the web workspace TypeScript compiler with no emit.",
+    trace: "REQ-393:typescript-compiler"
+  },
+  {
+    layer: "Typed source boundary",
+    technology: "TypeScript source only",
+    evidence: "apps/web/tsconfig.json includes src, tests, and vite.config.ts while setting allowJs to false and strict to true for .ts and .tsx sources.",
+    validation: "TypeScript validation rejects JavaScript source inclusion and non-strict typed source changes.",
+    trace: "REQ-393:strict-typescript-source"
+  },
+  {
+    layer: "Target validation",
+    technology: "TypeScript validation",
+    evidence: "The required BuildLoop targets include typecheck before lint, tests, accessibility, e2e, and build completion.",
+    validation: "Target validation must pass before REQ-393 is considered complete.",
+    trace: "REQ-393:target-validation"
   }
 ];
 

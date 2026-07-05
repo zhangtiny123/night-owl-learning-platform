@@ -15711,7 +15711,7 @@ function PlatformHealth() {
           ))}
         </div>
       </section>
-      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-376 TypeScript React frontend evidence">
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-376 TypeScript React frontend evidence and REQ-393 TypeScript evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">TypeScript React frontend</p>
         <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
           {frontendTechnologyTraceEvidence.map((item) => (

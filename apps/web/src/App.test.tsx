@@ -242,6 +242,7 @@ import {
   policyGovernanceCatalog,
   policyGovernanceTraceEvidence,
   reactVersionTraceEvidence,
+  typescriptTraceEvidence,
   policyRuleVersions,
   policyRuleVersionTraceEvidence,
   progressConsistencyTraceEvidence,
@@ -9102,6 +9103,60 @@ describe("App", () => {
     expect(within(reactVersionEvidence).getByText("React DOM runtime")).toBeInTheDocument();
     expect(within(reactVersionEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(reactVersionEvidence).toHaveTextContent("REQ-392:target-validation");
+  });
+
+  it("traces TypeScript compiler and strict source evidence for REQ-393", async () => {
+    const rootPackageJson = JSON.parse(
+      readFileSync(resolve(__dirname, "../../../package.json"), "utf8")
+    ) as { devDependencies: Record<string, string> };
+    const webPackageJson = JSON.parse(
+      readFileSync(resolve(__dirname, "../package.json"), "utf8")
+    ) as {
+      scripts: Record<string, string>;
+      devDependencies: Record<string, string>;
+    };
+    const tsConfig = JSON.parse(readFileSync(resolve(__dirname, "../tsconfig.json"), "utf8")) as {
+      compilerOptions: {
+        allowJs: boolean;
+        strict: boolean;
+        noEmit: boolean;
+        jsx: string;
+      };
+      include: string[];
+    };
+
+    expect(rootPackageJson.devDependencies.typescript).toBe("^5.5.4");
+    expect(webPackageJson.devDependencies.typescript).toBe("^5.5.4");
+    expect(webPackageJson.scripts.typecheck).toBe("tsc -p tsconfig.json --noEmit");
+    expect(tsConfig.compilerOptions.allowJs).toBe(false);
+    expect(tsConfig.compilerOptions.strict).toBe(true);
+    expect(tsConfig.compilerOptions.noEmit).toBe(true);
+    expect(tsConfig.compilerOptions.jsx).toBe("react-jsx");
+    expect(tsConfig.include).toEqual(["src", "tests", "vite.config.ts"]);
+    expect(typescriptTraceEvidence.map((item) => item.technology)).toEqual([
+      "TypeScript 5.5",
+      "TypeScript source only",
+      "TypeScript validation"
+    ]);
+    expect(typescriptTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-393:typescript-compiler",
+      "REQ-393:strict-typescript-source",
+      "REQ-393:target-validation"
+    ]);
+    expect(typescriptTraceEvidence.every((item) => item.validation.length > 0)).toBe(true);
+    expect(typescriptTraceEvidence.find((item) => item.trace === "REQ-393:target-validation")?.evidence).toContain(
+      "typecheck before lint, tests, accessibility, e2e, and build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const typescriptEvidence = await screen.findByRole("region", {
+      name: /REQ-393 TypeScript evidence/i
+    });
+    expect(typescriptEvidence).toBeInTheDocument();
+    expect(within(typescriptEvidence).getByText("Frontend language")).toBeInTheDocument();
+    expect(within(typescriptEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(typescriptEvidence).toHaveTextContent("REQ-393:strict-typescript-source");
+    expect(typescriptEvidence).toHaveTextContent("REQ-393:target-validation");
   });
 
   it("traces the Python Django REST backend stack evidence for REQ-377", async () => {
