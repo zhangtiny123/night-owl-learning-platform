@@ -156,6 +156,23 @@ describe("UI component variants", () => {
     expect(screen.getByRole("dialog", { name: /more context/i })).toHaveAttribute("popover", "auto");
   });
 
+  it("exposes accessible tab triggers and panels", () => {
+    render(
+      <Tabs defaultValue="ready">
+        <TabsList aria-label="Assessment queues">
+          <TabsTrigger value="ready">Ready</TabsTrigger>
+          <TabsTrigger value="submitted">Submitted</TabsTrigger>
+        </TabsList>
+        <TabsContent value="ready">Ready queue</TabsContent>
+        <TabsContent value="submitted">Submitted queue</TabsContent>
+      </Tabs>
+    );
+
+    expect(screen.getByRole("tab", { name: /ready/i })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /submitted/i })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent(/ready queue/i);
+  });
+
   it("communicates progress state with non-color text and ARIA value text", () => {
     render(<ProgressBar value={42} label="Course progress" />);
 

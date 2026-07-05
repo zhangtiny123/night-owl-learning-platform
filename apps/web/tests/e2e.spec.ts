@@ -2087,6 +2087,28 @@ test("student dashboard exposes accessible component defaults for REQ-427", asyn
   await expect(componentDefaults).toContainText("REQ-427:target-validation");
 });
 
+test("student assessment center supports tabs for REQ-454", async ({ page }) => {
+  await page.goto("/student/assessments");
+
+  const centerTraceEvidence = page.getByRole("region", { name: /REQ-085 assessment center trace evidence/i });
+  await expect(centerTraceEvidence).toContainText("Target validation");
+  await expect(centerTraceEvidence).toContainText("REQ-454:assessment-queue-tabs");
+  await expect(centerTraceEvidence).toContainText("REQ-454:accessible-tabs");
+  await expect(centerTraceEvidence).toContainText("REQ-454:target-validation");
+
+  const assessmentQueues = page.getByRole("tablist", { name: /assessment queues/i });
+  await expect(assessmentQueues).toBeVisible();
+  await expect(assessmentQueues.getByRole("tab", { name: /ready/i })).toHaveAttribute("aria-selected", "true");
+
+  await assessmentQueues.getByRole("tab", { name: /submitted/i }).click();
+  await expect(assessmentQueues.getByRole("tab", { name: /submitted/i })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel")).toContainText("Ready for Evaluation");
+
+  await assessmentQueues.getByRole("tab", { name: /issues/i }).click();
+  await expect(assessmentQueues.getByRole("tab", { name: /issues/i })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel")).toContainText("One rubric revision needs review");
+});
+
 test("student dashboard exposes component states for REQ-430", async ({ page }) => {
   await page.goto("/");
 

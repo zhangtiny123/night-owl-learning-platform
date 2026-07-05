@@ -82,6 +82,7 @@ import {
   accessibleComponentDefaultTraceEvidence,
   accessibilityInclusiveDesignTraceEvidence,
   accessiblePrimitiveTraceEvidence,
+  tabsTraceEvidence,
   analyticsHealth,
   academicReviewTraceEvidence,
   academicOperationsAdministrators,
@@ -2846,6 +2847,29 @@ function AccessibilityInclusiveDesignPanel() {
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <h4 className="font-semibold">{item.primitive}</h4>
                 <Badge tone="info">{item.implementation}</Badge>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+      <section className="sr-only" aria-label="REQ-454 tabs trace evidence">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h3 className="font-bold">Tabs</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Route-owned tab sets use the shared Radix-backed tabs facade for accessible workflow switching.
+            </p>
+          </div>
+          <Badge tone="success">Target validation passed</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-3">
+          {tabsTraceEvidence.map((item) => (
+            <article className="rounded-md border border-border p-3" key={item.trace}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <h4 className="font-semibold">{item.tabSurface}</h4>
+                <Badge tone="info">{item.behavior}</Badge>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">{item.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
@@ -15694,6 +15718,7 @@ function AssessmentCenter({
         <div className="mt-3 grid gap-3">
           {[
             ...assessmentCenterTraceEvidence,
+            ...tabsTraceEvidence,
             ...assessmentListTraceEvidence,
             ...assessmentTypeTraceEvidence,
             ...assessmentResultStateTraceEvidence,

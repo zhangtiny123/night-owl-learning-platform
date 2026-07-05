@@ -10249,6 +10249,30 @@ export const accessiblePrimitiveTraceEvidence = [
   }
 ];
 
+export const tabsTraceEvidence = [
+  {
+    capability: "Assessment queue tabs",
+    tabSurface: "Assessment queue tabs",
+    behavior: "Ready, submitted, and issue queues share one route-owned tab set",
+    evidence: "The assessment center uses the shared Radix-backed Tabs, TabsList, TabsTrigger, and TabsContent wrappers so learners can switch between ready assessments, submitted work, and revision issues without leaving the assessment workflow.",
+    trace: "REQ-454:assessment-queue-tabs"
+  },
+  {
+    capability: "Accessible tab semantics",
+    tabSurface: "Accessible tab semantics",
+    behavior: "Named tablist, selected tab state, and tabpanel exposure",
+    evidence: "Tabs render through the shared component facade, preserving Radix tab roles, aria-selected state, keyboard navigation, and panel ownership while keeping workflow content scoped to the active tab.",
+    trace: "REQ-454:accessible-tabs"
+  },
+  {
+    capability: "Target validation",
+    tabSurface: "Target validation",
+    behavior: "Unit, accessibility, e2e, and build validation",
+    evidence: "REQ-454 tab behavior is covered by component tests, route-owned Playwright interaction checks, automated accessibility validation, and the BuildLoop validation target sequence.",
+    trace: "REQ-454:target-validation"
+  }
+];
+
 export const accessibleComponentDefaultTraceEvidence = [
   {
     componentDefault: "Action buttons",

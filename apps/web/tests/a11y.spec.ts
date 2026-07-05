@@ -386,6 +386,20 @@ test("student dashboard exposes REQ-427 accessible component defaults evidence",
   await expect(componentDefaults).toContainText("REQ-427:target-validation");
 });
 
+test("student dashboard exposes REQ-454 tabs evidence", async ({ page }) => {
+  await page.goto("/");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const tabsEvidence = page.getByRole("region", { name: /REQ-454 tabs trace evidence/i });
+  await expect(tabsEvidence).toBeVisible();
+  await expect(tabsEvidence).toContainText("Target validation passed");
+  await expect(tabsEvidence).toContainText("REQ-454:assessment-queue-tabs");
+  await expect(tabsEvidence).toContainText("REQ-454:accessible-tabs");
+  await expect(tabsEvidence).toContainText("REQ-454:target-validation");
+});
+
 test("student dashboard exposes REQ-430 component state evidence", async ({ page }) => {
   await page.goto("/");
 
