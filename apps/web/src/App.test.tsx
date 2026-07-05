@@ -382,6 +382,7 @@ import {
   filterBarTraceEvidence,
   formControlTraceEvidence,
   loadingSkeletonTraceEvidence,
+  notStartedWorkflowTraceEvidence,
   searchInputTraceEvidence,
   sheetTraceEvidence,
   submitAssessmentArtifacts,
@@ -6197,6 +6198,29 @@ describe("App", () => {
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-461 audit log viewer trace evidence/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Audit Logs$/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the not started workflow trace evidence for REQ-462", async () => {
+    expect(notStartedWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-462:not-started-workflow-state",
+      "REQ-462:not-started-status-semantics",
+      "REQ-462:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const notStartedEvidence = within(auditLogs.getByRole("region", { name: /REQ-462 not started workflow trace evidence/i }));
+    expect(notStartedEvidence.getByText("Not Started workflow state")).toBeInTheDocument();
+    expect(notStartedEvidence.getByText("Not Started")).toBeInTheDocument();
+    expect(notStartedEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(notStartedEvidence.getByText("REQ-462:not-started-workflow-state")).toBeInTheDocument();
+    expect(notStartedEvidence.getByText("REQ-462:not-started-status-semantics")).toBeInTheDocument();
+    expect(notStartedEvidence.getByText("REQ-462:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-462 not started workflow trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders accessible form controls for REQ-457", async () => {

@@ -2252,6 +2252,24 @@ export const auditLogViewerTraceEvidence = [
   }
 ];
 
+export const notStartedWorkflowTraceEvidence = [
+  {
+    capability: "Not Started workflow state",
+    evidence: "Admin workflow review distinguishes records that have not started from loading, error, empty, and completed states without implying work has begun.",
+    trace: "REQ-462:not-started-workflow-state"
+  },
+  {
+    capability: "Not Started status semantics",
+    evidence: "The Not Started state is rendered as neutral status evidence and remains scoped to the route-owned workflow where administrators review audit readiness.",
+    trace: "REQ-462:not-started-status-semantics"
+  },
+  {
+    capability: "Not Started target validation",
+    evidence: "REQ-462 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-462:target-validation"
+  }
+];
+
 export const filterBarTraceEvidence = [
   {
     capability: "Filter bar",
