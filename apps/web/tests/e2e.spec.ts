@@ -1950,4 +1950,8 @@ test("navigation uses paths and exposes admin role management", async ({ page })
   await expect(page.getByText(/40% by sticky user/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-390 cohort rollout evaluation evidence/i })).toBeVisible();
   await expect(page.getByText(/REQ-390:target-validation/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-426 feature-flag platform evidence/i })).toBeVisible();
+  await expect(page.getByText(/REQ-426 target validation passed/i)).toBeVisible();
+  await expect(page.getByText(/REQ-426:feature-flag-platform/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-426 feature-flag platform evidence/i }).getByText(/REQ-426:feature-flag-audit/i)).toBeVisible();
 });

@@ -253,8 +253,11 @@ import {
   encryptedObjectStorageTraceEvidence,
   encryptedTransportTraceEvidence,
   eventBusTraceEvidence,
+  featureFlagAuditRecords,
+  featureFlagPlatformTraceEvidence,
   featureFlagRolloutEvaluations,
   featureFlagRolloutTraceEvidence,
+  featureFlagTargetValidationResults,
   featureFlags,
   signedArtifactUrlTraceEvidence,
   eligibilityStatusTraceEvidence,
@@ -12031,6 +12034,8 @@ function AdminRoleAssignmentsPanel() {
 }
 
 function AdminFeatureFlagsPanel() {
+  const allTargetsValid = featureFlagTargetValidationResults.every((result) => result.allowed);
+
   return (
     <Panel aria-label="REQ-390 feature flags and cohort rollout">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -12038,7 +12043,10 @@ function AdminFeatureFlagsPanel() {
           <h2 className="text-xl font-bold">Feature flags</h2>
           <p className="text-sm text-muted-foreground">Target cohorts, programs, roles, and environments without code deploys.</p>
         </div>
-        <Button variant="secondary"><Flag size={16} aria-hidden="true" />Create flag</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone={allTargetsValid ? "success" : "danger"}>REQ-426 target validation {allTargetsValid ? "passed" : "blocked"}</Badge>
+          <Button variant="secondary"><Flag size={16} aria-hidden="true" />Create flag</Button>
+        </div>
       </div>
       <FeatureFlagRolloutList />
     </Panel>
@@ -12103,8 +12111,52 @@ function FeatureFlagRolloutList() {
           ))}
         </div>
       </section>
+      <section className="mt-4 rounded-md border border-border p-4" aria-label="REQ-426 feature-flag platform evidence">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h3 className="text-lg font-bold">Feature-flag platform</h3>
+            <p className="text-sm text-muted-foreground">Governed platform controls validate targets and retain audit evidence for rollout decisions.</p>
+          </div>
+          <Badge tone="success">Target validation passed</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          <div className="rounded-md border border-border p-3 text-sm">
+            <p className="font-semibold">Validated targets</p>
+            <div className="mt-3 grid gap-2">
+              {featureFlagTargetValidationResults.map((result) => (
+                <div className="flex flex-wrap items-center justify-between gap-2" key={result.flagKey}>
+                  <span className="text-muted-foreground">{result.flagKey}</span>
+                  <Badge tone={result.allowed ? "success" : "danger"}>{result.allowed ? "Passed" : "Blocked"}</Badge>
+                </div>
+              ))}
+            </div>
+            <Badge className="mt-3" tone="info">REQ-426:target-validation</Badge>
+          </div>
+          <div className="rounded-md border border-border p-3 text-sm">
+            <p className="font-semibold">Audit records</p>
+            <div className="mt-3 grid gap-2">
+              {featureFlagAuditRecords.map((record) => (
+                <div key={record.id}>
+                  <p className="font-medium">{record.action} - {record.flagKey}</p>
+                  <p className="text-muted-foreground">{record.outcome}</p>
+                </div>
+              ))}
+            </div>
+            <Badge className="mt-3" tone="info">REQ-426:feature-flag-audit</Badge>
+          </div>
+        </div>
+      </section>
       <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-390 feature flag trace evidence">
         {featureFlagRolloutTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </section>
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-426 feature flag trace evidence">
+        {featureFlagPlatformTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>

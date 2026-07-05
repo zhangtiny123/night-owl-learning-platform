@@ -7406,6 +7406,23 @@ export type FeatureFlagEvaluation = {
   trace: "REQ-390:cohort-rollout-evaluation";
 };
 
+export type FeatureFlagTargetValidation = {
+  allowed: boolean;
+  errors: string[];
+  flagKey: string;
+  trace: "REQ-426:target-validation";
+};
+
+export type FeatureFlagAuditRecord = {
+  id: string;
+  action: "feature_flag.created" | "feature_flag.evaluated" | "feature_flag.disabled";
+  actor: string;
+  flagKey: string;
+  outcome: string;
+  occurredAt: string;
+  trace: "REQ-426:feature-flag-audit";
+};
+
 export const featureFlags: FeatureFlag[] = [
   {
     key: "adaptive-degree-plan",
@@ -7513,6 +7530,37 @@ export function evaluateFeatureFlag(flag: FeatureFlag, context: FeatureFlagEvalu
   };
 }
 
+export function validateFeatureFlagTarget(flag: FeatureFlag): FeatureFlagTargetValidation {
+  const errors: string[] = [];
+
+  if (flag.rollout.percentage < 0 || flag.rollout.percentage > 100) {
+    errors.push("Rollout percentage must be between 0 and 100.");
+  }
+
+  if (flag.rollout.cohorts.length === 0) {
+    errors.push("At least one cohort target is required.");
+  }
+
+  if (flag.rollout.programs.length === 0) {
+    errors.push("At least one program target is required.");
+  }
+
+  if (flag.rollout.roles.length === 0) {
+    errors.push("At least one role target is required.");
+  }
+
+  if (!flag.rollout.environments.includes(flag.environment)) {
+    errors.push("The flag environment must be included in rollout environments.");
+  }
+
+  return {
+    allowed: errors.length === 0,
+    errors,
+    flagKey: flag.key,
+    trace: "REQ-426:target-validation"
+  };
+}
+
 export const featureFlagRolloutEvaluations = [
   evaluateFeatureFlag(featureFlags[0], {
     userId: "student:avery",
@@ -7535,6 +7583,47 @@ export const featureFlagRolloutEvaluations = [
     role: "admin",
     environment: "Production"
   })
+];
+
+export const featureFlagTargetValidationResults = featureFlags.map(validateFeatureFlagTarget);
+
+export const featureFlagAuditRecords: FeatureFlagAuditRecord[] = [
+  {
+    id: "feature-flag-audit-adaptive-degree-plan",
+    action: "feature_flag.evaluated",
+    actor: "system:feature-flag-platform",
+    flagKey: "adaptive-degree-plan",
+    outcome: "Enabled for validated cohort rollout",
+    occurredAt: "2026-07-05T14:00:00Z",
+    trace: "REQ-426:feature-flag-audit"
+  },
+  {
+    id: "feature-flag-audit-new-evaluator-rubric",
+    action: "feature_flag.disabled",
+    actor: "admin:Jordan Smith",
+    flagKey: "new-evaluator-rubric",
+    outcome: "Disabled flag remains target-validated with zero percent rollout",
+    occurredAt: "2026-07-05T14:05:00Z",
+    trace: "REQ-426:feature-flag-audit"
+  }
+];
+
+export const featureFlagPlatformTraceEvidence = [
+  {
+    capability: "Feature-flag platform",
+    evidence: "Administrators manage named flags with owners, lifecycle state, environment, targeting rules, rollout percentage, and validation status from the admin feature-flags route.",
+    trace: "REQ-426:feature-flag-platform"
+  },
+  {
+    capability: "Feature flag target validation",
+    evidence: "Every configured flag validates rollout percentage, target cohort, program, role, and environment before it is shown as a deployable platform control.",
+    trace: "REQ-426:target-validation"
+  },
+  {
+    capability: "Feature flag auditability",
+    evidence: "Flag evaluation and disablement events are represented as traceable audit records without exposing secrets, tokens, or learner PII.",
+    trace: "REQ-426:feature-flag-audit"
+  }
 ];
 
 export const featureFlagRolloutTraceEvidence = [

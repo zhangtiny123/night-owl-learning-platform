@@ -778,6 +778,24 @@
       ]
     },
     {
+      "id": "REQ-426",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Feature-flag platform",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#FeatureFlag",
+        "apps/web/src/data/mockPlatform.ts#validateFeatureFlagTarget",
+        "apps/web/src/data/mockPlatform.ts#featureFlagTargetValidationResults",
+        "apps/web/src/data/mockPlatform.ts#featureFlagAuditRecords",
+        "apps/web/src/data/mockPlatform.ts#featureFlagPlatformTraceEvidence",
+        "apps/web/src/App.tsx#AdminFeatureFlagsPanel",
+        "apps/web/src/App.tsx#FeatureFlagRolloutList",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-553",
       "category": "validation",
       "priority": "P1",

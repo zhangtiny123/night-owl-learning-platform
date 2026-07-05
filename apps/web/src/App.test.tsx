@@ -182,9 +182,12 @@ import {
   encryptedTransportTraceEvidence,
   eventBusTraceEvidence,
   evaluateFeatureFlag,
+  featureFlagPlatformTraceEvidence,
   featureFlagRolloutTraceEvidence,
+  featureFlagTargetValidationResults,
   featureFlags,
   signedArtifactUrlTraceEvidence,
+  validateFeatureFlagTarget,
   instructorAssignedStudents,
   instructorAssignedStudentsTraceEvidence,
   instructorCompetencyGapReportTraceEvidence,
@@ -5560,8 +5563,13 @@ describe("App", () => {
     expect(screen.getByRole("region", { name: /REQ-390 feature flags and cohort rollout/i })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /REQ-390 cohort rollout evaluation evidence/i })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /REQ-390 feature flag trace evidence/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-426 feature-flag platform evidence/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-426 feature flag trace evidence/i })).toBeInTheDocument();
     expect(screen.getByText(/40% by sticky user/i)).toBeInTheDocument();
     expect(screen.getByText("REQ-390:target-validation", { exact: true })).toBeInTheDocument();
+    expect(screen.getAllByText("REQ-426:target-validation", { exact: true }).length).toBeGreaterThan(0);
+    expect(screen.getByText("REQ-426:feature-flag-platform", { exact: true })).toBeInTheDocument();
+    expect(screen.getAllByText("REQ-426:feature-flag-audit", { exact: true }).length).toBeGreaterThan(0);
     expect(screen.queryByRole("heading", { name: /^role assignments$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /REQ-159 curriculum and content admin/i })).not.toBeInTheDocument();
     featureFlagsRoute.unmount();
@@ -5604,6 +5612,38 @@ describe("App", () => {
       "REQ-390:feature-flag-rollout",
       "REQ-390:cohort-rollout-evaluation",
       "REQ-390:target-validation"
+    ]);
+  });
+
+  it("validates feature flag platform targets and REQ-426 trace evidence", () => {
+    expect(featureFlagTargetValidationResults).toHaveLength(featureFlags.length);
+    expect(featureFlagTargetValidationResults.every((result) => result.allowed)).toBe(true);
+    expect(featureFlagPlatformTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-426:feature-flag-platform",
+      "REQ-426:target-validation",
+      "REQ-426:feature-flag-audit"
+    ]);
+
+    const invalidTarget = validateFeatureFlagTarget({
+      ...featureFlags[0],
+      environment: "Production",
+      rollout: {
+        ...featureFlags[0].rollout,
+        cohorts: [],
+        environments: ["Staging"],
+        percentage: 120
+      }
+    });
+
+    expect(invalidTarget).toMatchObject({
+      allowed: false,
+      flagKey: "adaptive-degree-plan",
+      trace: "REQ-426:target-validation"
+    });
+    expect(invalidTarget.errors).toEqual([
+      "Rollout percentage must be between 0 and 100.",
+      "At least one cohort target is required.",
+      "The flag environment must be included in rollout environments."
     ]);
   });
 
