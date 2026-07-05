@@ -235,6 +235,24 @@ test("admin audit logs expose REQ-446 accessible data table evidence", async ({ 
   await expect(dataTable).toContainText("REQ-446:target-validation");
 });
 
+test("admin audit logs expose REQ-451 accessible loading skeleton evidence", async ({ page }) => {
+  await switchAuthenticatedRole(page, "admin", "/admin/audit-logs?auditLogState=loading");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const dataTable = page.getByRole("region", { name: /REQ-446 data table/i });
+  await expect(dataTable.getByRole("status", { name: /audit records are loading/i })).toHaveAttribute("aria-busy", "true");
+  await expect(dataTable.getByTestId("audit-loading-skeleton")).toBeVisible();
+  await expect(dataTable.getByRole("table")).toHaveCount(0);
+  const loadingSkeletonEvidence = page.getByRole("region", { name: /REQ-451 loading skeleton trace evidence/i });
+  await expect(loadingSkeletonEvidence).toBeVisible();
+  await expect(loadingSkeletonEvidence).toContainText("REQ-451:loading-skeleton");
+  await expect(loadingSkeletonEvidence).toContainText("REQ-451:accessible-loading-state");
+  await expect(loadingSkeletonEvidence).toContainText("REQ-451:target-validation");
+  await expect(loadingSkeletonEvidence).toContainText("Target validation passed");
+});
+
 test("student dashboard exposes inclusive navigation and reduced-motion controls", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

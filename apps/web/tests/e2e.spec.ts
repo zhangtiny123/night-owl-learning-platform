@@ -1930,6 +1930,24 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByRole("heading", { name: /normalized analytics models/i })).toBeVisible();
 });
 
+test("admin audit logs expose a loading skeleton for REQ-451", async ({ page }) => {
+  await switchAuthenticatedRole(page, "admin", "/admin/audit-logs");
+  await page.goto("/admin/audit-logs?auditLogState=loading");
+  await expect(page).toHaveURL(/\/admin\/audit-logs\?auditLogState=loading$/);
+
+  const auditLogs = page.getByRole("region", { name: /REQ-208 admin audit logs/i });
+  const dataTable = auditLogs.getByRole("region", { name: /REQ-446 data table/i });
+  await expect(auditLogs.getByRole("region", { name: /REQ-447 filter bar/i })).toContainText("Audit records are loading.");
+  await expect(dataTable.getByRole("status", { name: /audit records are loading/i })).toHaveAttribute("aria-busy", "true");
+  await expect(dataTable.getByTestId("audit-loading-skeleton")).toBeVisible();
+  await expect(dataTable.getByRole("table")).toHaveCount(0);
+  const loadingSkeletonEvidence = auditLogs.getByRole("region", { name: /REQ-451 loading skeleton trace evidence/i });
+  await expect(loadingSkeletonEvidence).toContainText("REQ-451:loading-skeleton");
+  await expect(loadingSkeletonEvidence).toContainText("REQ-451:accessible-loading-state");
+  await expect(loadingSkeletonEvidence).toContainText("REQ-451:target-validation");
+  await expect(loadingSkeletonEvidence).toContainText("Target validation passed");
+});
+
 test("admin can see manual academic review for exceptional competency changes", async ({ page }) => {
   await page.goto("/");
 

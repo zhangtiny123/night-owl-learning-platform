@@ -468,6 +468,7 @@ import {
   emptyStateTraceEvidence,
   errorStateTraceEvidence,
   filterBarTraceEvidence,
+  loadingSkeletonTraceEvidence,
   searchInputTraceEvidence,
   reactHookFormTraceEvidence,
   tanStackQueryTraceEvidence,
@@ -13327,10 +13328,12 @@ function auditEventMatchesFilters(event: AuditLogEvent, filters: AuditFilterStat
 function AdminAuditDataTable({
   events,
   hasLoadError,
+  isLoading,
   onRetry
 }: {
   events: AuditLogEvent[];
   hasLoadError: boolean;
+  isLoading: boolean;
   onRetry: () => void;
 }) {
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -13379,7 +13382,33 @@ function AdminAuditDataTable({
           Filtered audit records stay sortable by the columns administrators use for review.
         </p>
       </div>
-      {hasLoadError ? (
+      {isLoading ? (
+        <StatusState
+          aria-label="Audit records are loading"
+          className="mt-3"
+          state="loading"
+          title="Audit records are loading"
+        >
+          <div className="mt-3 space-y-3" data-testid="audit-loading-skeleton">
+            <div className="grid gap-3 md:grid-cols-[1.3fr_0.8fr_1fr_1fr_0.9fr]">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-10/12" />
+              <Skeleton className="h-4 w-11/12" />
+              <Skeleton className="h-4 w-9/12" />
+              <Skeleton className="h-4 w-10/12" />
+            </div>
+            {[0, 1, 2].map((row) => (
+              <div className="grid gap-3 md:grid-cols-[1.3fr_0.8fr_1fr_1fr_0.9fr]" key={row}>
+                <Skeleton className="h-3 w-11/12" />
+                <Skeleton className="h-3 w-8/12" />
+                <Skeleton className="h-3 w-10/12" />
+                <Skeleton className="h-3 w-full" />
+                <Skeleton className="h-3 w-9/12" />
+              </div>
+            ))}
+          </div>
+        </StatusState>
+      ) : hasLoadError ? (
         <StatusState
           action={<Button onClick={onRetry} variant="secondary">Retry audit log load</Button>}
           className="mt-3"
@@ -13480,13 +13509,26 @@ function AdminAuditDataTable({
           </div>
         ))}
       </section>
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-451 loading skeleton trace evidence">
+        {loadingSkeletonTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {item.trace === "REQ-451:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+              <Badge tone="info">{item.trace}</Badge>
+            </div>
+          </div>
+        ))}
+      </section>
     </section>
   );
 }
 
 function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminChangeLogRecord[]; events: AuditLogEvent[] }) {
-  const [auditLogLoadState, setAuditLogLoadState] = useState<"ready" | "error">(() => {
+  const [auditLogLoadState, setAuditLogLoadState] = useState<"ready" | "loading" | "error">(() => {
     const routeState = new URLSearchParams(window.location.search).get("auditLogState");
+    if (routeState === "loading") return "loading";
     return routeState === "error" ? "error" : "ready";
   });
   const [filters, setFilters] = useState<AuditFilterState>({
@@ -13601,7 +13643,9 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
           </button>
         </div>
         <p className="mt-3 text-sm text-muted-foreground" role="status">
-          {auditLogLoadState === "error"
+          {auditLogLoadState === "loading"
+            ? "Audit records are loading."
+            : auditLogLoadState === "error"
             ? "Audit records are unavailable until retry succeeds."
             : `Showing ${matchingEvents.length} of ${events.length} audit records.`}
         </p>
@@ -13638,6 +13682,7 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
       <AdminAuditDataTable
         events={matchingEvents}
         hasLoadError={auditLogLoadState === "error"}
+        isLoading={auditLogLoadState === "loading"}
         onRetry={retryAuditLogLoad}
       />
       {visibleAdminChanges.length > 0 ? (

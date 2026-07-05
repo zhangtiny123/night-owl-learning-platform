@@ -373,6 +373,7 @@ import {
   emptyStateTraceEvidence,
   errorStateTraceEvidence,
   filterBarTraceEvidence,
+  loadingSkeletonTraceEvidence,
   searchInputTraceEvidence,
   submitAssessmentArtifacts,
   reactHookFormTraceEvidence,
@@ -6280,6 +6281,34 @@ describe("App", () => {
     expect(dataTableRegion.queryByRole("alert", { name: /audit records could not load/i })).not.toBeInTheDocument();
     expect(dataTableRegion.getByRole("table")).toBeInTheDocument();
     expect(filterBar.getByText(`Showing ${auditEvents.length} of ${auditEvents.length} audit records.`)).toBeInTheDocument();
+  });
+
+  it("renders an accessible audit loading skeleton for REQ-451", async () => {
+    expect(loadingSkeletonTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-451:loading-skeleton",
+      "REQ-451:accessible-loading-state",
+      "REQ-451:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/audit-logs?auditLogState=loading");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const filterBar = within(auditLogs.getByRole("region", { name: /REQ-447 filter bar/i }));
+    const dataTableRegion = within(auditLogs.getByRole("region", { name: /REQ-446 data table/i }));
+    const loadingSkeletonEvidence = within(auditLogs.getByRole("region", { name: /REQ-451 loading skeleton trace evidence/i }));
+    const loadingStatusElement = dataTableRegion.getByRole("status", { name: /audit records are loading/i });
+    const loadingStatus = within(loadingStatusElement);
+
+    expect(filterBar.getByText("Audit records are loading.")).toBeInTheDocument();
+    expect(loadingStatusElement).toHaveAttribute("data-state", "loading");
+    expect(loadingStatusElement).toHaveAttribute("aria-busy", "true");
+    expect(loadingStatus.getByText("Loading state")).toBeInTheDocument();
+    expect(loadingStatus.getByTestId("audit-loading-skeleton")).toBeInTheDocument();
+    expect(dataTableRegion.queryByRole("table")).not.toBeInTheDocument();
+    expect(loadingSkeletonEvidence.getByText("REQ-451:loading-skeleton")).toBeInTheDocument();
+    expect(loadingSkeletonEvidence.getByText("REQ-451:accessible-loading-state")).toBeInTheDocument();
+    expect(loadingSkeletonEvidence.getByText("REQ-451:target-validation")).toBeInTheDocument();
+    expect(loadingSkeletonEvidence.getByText("Target validation passed")).toBeInTheDocument();
   });
 
   it("redacts sensitive data from audit logs for REQ-227", async () => {

@@ -2253,6 +2253,24 @@ export const errorStateTraceEvidence = [
   }
 ];
 
+export const loadingSkeletonTraceEvidence = [
+  {
+    capability: "Loading skeleton",
+    evidence: "The admin audit-log data table renders a shared StatusState state=\"loading\" with skeleton placeholders while audit records are loading, preserving the table footprint without exposing stale rows.",
+    trace: "REQ-451:loading-skeleton"
+  },
+  {
+    capability: "Accessible loading semantics",
+    evidence: "The loading skeleton uses aria-busy status semantics and hidden decorative skeleton blocks so assistive technology receives a concise loading announcement.",
+    trace: "REQ-451:accessible-loading-state"
+  },
+  {
+    capability: "Loading skeleton target validation",
+    evidence: "REQ-451 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-451:target-validation"
+  }
+];
+
 export const reactHookFormTraceEvidence = [
   {
     layer: "Form dependency",
