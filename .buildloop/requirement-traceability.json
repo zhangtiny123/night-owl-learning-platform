@@ -1601,6 +1601,36 @@
       ]
     },
     {
+      "id": "REQ-415",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "OpenTelemetry",
+      "coverage": [
+        "services/api/requirements.txt#opentelemetry-api",
+        "services/api/requirements.txt#opentelemetry-exporter-otlp",
+        "services/api/requirements.txt#opentelemetry-instrumentation-django",
+        "services/api/night_owl_api/settings.py#OTEL_SERVICE_NAME",
+        "services/api/night_owl_api/settings.py#OTEL_EXPORTER_OTLP_ENDPOINT",
+        "services/api/api/observability.py#opentelemetry_config",
+        "services/api/api/observability.py#opentelemetry_trace_evidence",
+        "services/api/api/views.py#OpenTelemetryEvidenceView",
+        "services/api/api/urls.py#opentelemetry",
+        "services/api/api/tests.py#OpenTelemetryTests",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1admin~1opentelemetry",
+        "infra/docker/docker-compose.yml#otel-collector",
+        "infra/docker/otel-collector.yaml#otlp",
+        "infra/k8s/config.yaml#otel-service-name",
+        "infra/k8s/api-deployment.yaml#OTEL_EXPORTER_OTLP_ENDPOINT",
+        "infra/k8s/secrets.example.yaml#night-owl-observability",
+        "apps/web/src/data/mockPlatform.ts#opentelemetryTraceEvidence",
+        "apps/web/src/App.tsx#REQ-415 OpenTelemetry evidence",
+        "apps/web/src/App.test.tsx#traces OpenTelemetry support for REQ-415",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-415"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

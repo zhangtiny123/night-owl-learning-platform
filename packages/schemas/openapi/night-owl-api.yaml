@@ -14,6 +14,7 @@ x-requirement-trace:
   - REQ-409
   - REQ-413
   - REQ-414
+  - REQ-415
 x-night-owl-api-surface:
   description: Public internal APIs exposed under the Django /api route prefix, with list endpoints returning cursor-based pagination envelopes and an OpenAPI 3.1 contract for backend API consumers.
   source: services/api/api/urls.py
@@ -1458,6 +1459,23 @@ paths:
           description: SNS/SQS-compatible event bus provider, topic, queue, endpoint, target-validation status, and REQ-414 trace evidence
         "403":
           description: Role cannot access event bus evidence
+  /admin/opentelemetry:
+    get:
+      summary: Get OpenTelemetry and target-validation evidence
+      tags:
+        - Operations
+        - Admin
+      x-night-owl-consumers:
+        - staff
+        - integrations
+      x-requirement-trace:
+        - REQ-338
+        - REQ-415
+      responses:
+        "200":
+          description: OpenTelemetry service name, OTLP endpoint, exporter configuration, propagation settings, target-validation status, and REQ-415 trace evidence
+        "403":
+          description: Role cannot access OpenTelemetry evidence
   /admin/audit-events:
     get:
       summary: Search audit events

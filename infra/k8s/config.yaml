@@ -12,6 +12,10 @@ data:
   django-allowed-hosts: api.night-owl-learning.example,night-owl-api.night-owl.svc.cluster.local
   event-bus-provider: sns-sqs
   event-bus-region: us-east-1
+  otel-metrics-exporter: otlp
+  otel-propagators: tracecontext,baggage
+  otel-service-name: night-owl-api
+  otel-traces-exporter: otlp
   postgres-port: "5432"
   postgres-sslmode: require
   redis-cache-key-prefix: night-owl

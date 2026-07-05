@@ -45,6 +45,7 @@ from .models import (
     SubmissionIntegrityConcern,
     SubmissionVersion,
 )
+from .observability import opentelemetry_config, opentelemetry_trace_evidence
 from .serializers import CompetencySerializer
 from .workflows import run_async_platform_workflow
 
@@ -342,6 +343,72 @@ class EventBusTests(TestCase):
         )
         self.assertIn(
             "REQ-414:target-validation",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+
+
+class OpenTelemetryTests(TestCase):
+    def test_opentelemetry_defaults_are_configured_for_req_415(self):
+        self.assertEqual(settings.OTEL_SERVICE_NAME, "night-owl-api")
+        self.assertEqual(settings.OTEL_EXPORTER_OTLP_ENDPOINT, "http://otel-collector:4317")
+        self.assertEqual(settings.OTEL_TRACES_EXPORTER, "otlp")
+        self.assertEqual(settings.OTEL_METRICS_EXPORTER, "otlp")
+        self.assertEqual(settings.OTEL_PROPAGATORS, "tracecontext,baggage")
+        self.assertEqual(settings.OTEL_PYTHON_LOG_CORRELATION, True)
+
+    @override_settings(
+        OTEL_SERVICE_NAME="night-owl-campus-api",
+        OTEL_EXPORTER_OTLP_ENDPOINT="https://otel.example.edu:4317",
+        OTEL_TRACES_EXPORTER="otlp",
+        OTEL_METRICS_EXPORTER="none",
+        OTEL_PROPAGATORS="tracecontext,baggage",
+    )
+    def test_opentelemetry_config_reads_deployment_settings_for_req_415(self):
+        telemetry_config = opentelemetry_config()
+
+        self.assertEqual(telemetry_config["service_name"], "night-owl-campus-api")
+        self.assertEqual(telemetry_config["exporter_otlp_endpoint"], "https://otel.example.edu:4317")
+        self.assertEqual(telemetry_config["traces_exporter"], "otlp")
+        self.assertEqual(telemetry_config["metrics_exporter"], "none")
+        self.assertEqual(telemetry_config["propagators"], "tracecontext,baggage")
+        self.assertEqual(telemetry_config["credential_policy"], "deployment-secret-only")
+        self.assertEqual(telemetry_config["trace"], "REQ-415:opentelemetry-instrumentation")
+
+    def test_opentelemetry_trace_evidence_exposes_req_415(self):
+        self.assertEqual(
+            [item["trace"] for item in opentelemetry_trace_evidence()],
+            [
+                "REQ-415:opentelemetry-instrumentation",
+                "REQ-415:otlp-exporter-configuration",
+                "REQ-415:target-validation",
+            ],
+        )
+
+    @override_settings(
+        OTEL_SERVICE_NAME="night-owl-campus-api",
+        OTEL_EXPORTER_OTLP_ENDPOINT="https://otel.example.edu:4317",
+        OTEL_TRACES_EXPORTER="otlp",
+        OTEL_METRICS_EXPORTER="otlp",
+        OTEL_PROPAGATORS="tracecontext,baggage",
+    )
+    def test_admin_opentelemetry_evidence_exposes_req_415(self):
+        response = self.client.get(reverse("opentelemetry"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["requirement"], "REQ-415")
+        self.assertEqual(payload["opentelemetry"]["service_name"], "night-owl-campus-api")
+        self.assertEqual(payload["opentelemetry"]["exporter_otlp_endpoint"], "https://otel.example.edu:4317")
+        self.assertEqual(payload["opentelemetry"]["traces_exporter"], "otlp")
+        self.assertEqual(payload["opentelemetry"]["metrics_exporter"], "otlp")
+        self.assertEqual(payload["opentelemetry"]["credential_policy"], "deployment-secret-only")
+        self.assertEqual(payload["target_validation"]["status"], "Passed")
+        self.assertIn(
+            "REQ-415:opentelemetry-instrumentation",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-415:target-validation",
             [item["trace"] for item in payload["trace_evidence"]],
         )
 

@@ -134,6 +134,31 @@ spec:
                 secretKeyRef:
                   name: night-owl-event-bus
                   key: endpoint-url
+            - name: OTEL_SERVICE_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: night-owl-api-config
+                  key: otel-service-name
+            - name: OTEL_TRACES_EXPORTER
+              valueFrom:
+                configMapKeyRef:
+                  name: night-owl-api-config
+                  key: otel-traces-exporter
+            - name: OTEL_METRICS_EXPORTER
+              valueFrom:
+                configMapKeyRef:
+                  name: night-owl-api-config
+                  key: otel-metrics-exporter
+            - name: OTEL_PROPAGATORS
+              valueFrom:
+                configMapKeyRef:
+                  name: night-owl-api-config
+                  key: otel-propagators
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: night-owl-observability
+                  key: otlp-endpoint
           livenessProbe:
             httpGet:
               path: /api/health/

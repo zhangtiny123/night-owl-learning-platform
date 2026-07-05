@@ -21,6 +21,11 @@ services:
       EVENT_BUS_QUEUE_NAME: night-owl-platform-events-consumer
       EVENT_BUS_REGION: us-east-1
       EVENT_BUS_TOPIC_NAME: night-owl-platform-events
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_PROPAGATORS: tracecontext,baggage
+      OTEL_SERVICE_NAME: night-owl-api
+      OTEL_TRACES_EXPORTER: otlp
       POSTGRES_DB: night_owl
       POSTGRES_HOST: postgres
       POSTGRES_PASSWORD: night_owl_dev
@@ -31,6 +36,7 @@ services:
     depends_on:
       - event-bus
       - object-storage
+      - otel-collector
       - postgres
       - redis
   celery-worker:
@@ -50,6 +56,11 @@ services:
       EVENT_BUS_QUEUE_NAME: night-owl-platform-events-consumer
       EVENT_BUS_REGION: us-east-1
       EVENT_BUS_TOPIC_NAME: night-owl-platform-events
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_PROPAGATORS: tracecontext,baggage
+      OTEL_SERVICE_NAME: night-owl-celery-worker
+      OTEL_TRACES_EXPORTER: otlp
       POSTGRES_DB: night_owl
       POSTGRES_HOST: postgres
       POSTGRES_PASSWORD: night_owl_dev
@@ -58,6 +69,7 @@ services:
     depends_on:
       - event-bus
       - object-storage
+      - otel-collector
       - postgres
       - redis
   postgres:
@@ -97,6 +109,14 @@ services:
       - "4566:4566"
     volumes:
       - event-bus-data:/var/lib/localstack
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.104.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - ./otel-collector.yaml:/etc/otelcol/config.yaml:ro
 
 volumes:
   event-bus-data:

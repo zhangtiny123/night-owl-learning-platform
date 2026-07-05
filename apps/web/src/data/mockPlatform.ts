@@ -9455,6 +9455,30 @@ export const eventBusTraceEvidence = [
   }
 ];
 
+export const opentelemetryTraceEvidence = [
+  {
+    layer: "Backend instrumentation",
+    technology: "OpenTelemetry Python instrumentation",
+    evidence: "services/api/requirements.txt declares OpenTelemetry API, SDK, OTLP exporter, and Django, requests, psycopg, Celery, and logging instrumentation packages for backend request, database, workflow, and log trace context.",
+    validation: "services/api/api/tests.py verifies OpenTelemetry dependencies, Django settings, admin evidence, and REQ-415 target-validation trace evidence.",
+    trace: "REQ-415:opentelemetry-instrumentation"
+  },
+  {
+    layer: "OTLP exporter configuration",
+    technology: "OpenTelemetry Protocol",
+    evidence: "services/api/night_owl_api/settings.py reads OTEL_SERVICE_NAME, OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_TRACES_EXPORTER, OTEL_METRICS_EXPORTER, and OTEL_PROPAGATORS from deployment environment settings.",
+    validation: "Docker Compose wires a local OpenTelemetry Collector and Kubernetes passes the OTLP endpoint through the night-owl-observability secret without committing collector credentials.",
+    trace: "REQ-415:otlp-exporter-configuration"
+  },
+  {
+    layer: "Target validation",
+    technology: "OpenTelemetry",
+    evidence: "Target validation must pass before REQ-415 is considered complete.",
+    validation: "Required BuildLoop validation targets are npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build.",
+    trace: "REQ-415:target-validation"
+  }
+];
+
 export const awsCompatibleInfrastructureTraceEvidence = [
   {
     layer: "Infrastructure provider",

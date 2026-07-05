@@ -225,6 +225,7 @@ import {
   newCaseFormWorkflows,
   openEdxDocumentedStackEvidence,
   openCaseTraceEvidence,
+  opentelemetryTraceEvidence,
   openCaseWorkflows,
   awsCompatibleInfrastructureTraceEvidence,
   backendTechnologyTraceEvidence,
@@ -9660,6 +9661,60 @@ describe("App", () => {
     expect(within(eventBusEvidence).getByText("Durable event consumption")).toBeInTheDocument();
     expect(within(eventBusEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(eventBusEvidence).toHaveTextContent("REQ-414:target-validation");
+  });
+
+  it("traces OpenTelemetry support for REQ-415", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const requirements = readFileSync(resolve(workspaceRoot, "services/api/requirements.txt"), "utf8");
+    const settings = readFileSync(resolve(workspaceRoot, "services/api/night_owl_api/settings.py"), "utf8");
+    const observability = readFileSync(resolve(workspaceRoot, "services/api/api/observability.py"), "utf8");
+    const apiViews = readFileSync(resolve(workspaceRoot, "services/api/api/views.py"), "utf8");
+    const apiUrls = readFileSync(resolve(workspaceRoot, "services/api/api/urls.py"), "utf8");
+    const openApi = readFileSync(resolve(workspaceRoot, "packages/schemas/openapi/night-owl-api.yaml"), "utf8");
+    const dockerCompose = readFileSync(resolve(workspaceRoot, "infra/docker/docker-compose.yml"), "utf8");
+    const collectorConfig = readFileSync(resolve(workspaceRoot, "infra/docker/otel-collector.yaml"), "utf8");
+    const k8sConfig = readFileSync(resolve(workspaceRoot, "infra/k8s/config.yaml"), "utf8");
+    const k8sApiDeployment = readFileSync(resolve(workspaceRoot, "infra/k8s/api-deployment.yaml"), "utf8");
+    const k8sSecretsExample = readFileSync(resolve(workspaceRoot, "infra/k8s/secrets.example.yaml"), "utf8");
+
+    expect(requirements).toContain("opentelemetry-api>=1.25,<1.26");
+    expect(requirements).toContain("opentelemetry-sdk>=1.25,<1.26");
+    expect(requirements).toContain("opentelemetry-exporter-otlp>=1.25,<1.26");
+    expect(requirements).toContain("opentelemetry-instrumentation-django>=0.46b0,<0.47b0");
+    expect(requirements).toContain("opentelemetry-instrumentation-celery>=0.46b0,<0.47b0");
+    expect(settings).toContain('OTEL_SERVICE_NAME = os.getenv("OTEL_SERVICE_NAME", "night-owl-api")');
+    expect(settings).toContain('OTEL_EXPORTER_OTLP_ENDPOINT = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://otel-collector:4317")');
+    expect(settings).toContain('OTEL_PROPAGATORS = os.getenv("OTEL_PROPAGATORS", "tracecontext,baggage")');
+    expect(observability).toContain('REQ_415_OTEL_INSTRUMENTATION_TRACE = "REQ-415:opentelemetry-instrumentation"');
+    expect(observability).toContain("def opentelemetry_config()");
+    expect(apiViews).toContain("class OpenTelemetryEvidenceView");
+    expect(apiUrls).toContain('path("admin/opentelemetry", views.OpenTelemetryEvidenceView.as_view(), name="opentelemetry")');
+    expect(openApi).toContain("/admin/opentelemetry:");
+    expect(openApi).toContain("REQ-415");
+    expect(dockerCompose).toContain("otel-collector:");
+    expect(dockerCompose).toContain("OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317");
+    expect(collectorConfig).toContain("receivers:");
+    expect(collectorConfig).toContain("exporters:");
+    expect(k8sConfig).toContain("otel-service-name: night-owl-api");
+    expect(k8sApiDeployment).toContain("OTEL_EXPORTER_OTLP_ENDPOINT");
+    expect(k8sSecretsExample).toContain("name: night-owl-observability");
+    expect(opentelemetryTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-415:opentelemetry-instrumentation",
+      "REQ-415:otlp-exporter-configuration",
+      "REQ-415:target-validation"
+    ]);
+    expect(opentelemetryTraceEvidence.find((item) => item.trace === "REQ-415:target-validation")?.validation).toContain(
+      "npm run typecheck"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const otelEvidence = await screen.findByRole("region", {
+      name: /REQ-415 OpenTelemetry evidence/i
+    });
+    expect(otelEvidence).toBeInTheDocument();
+    expect(within(otelEvidence).getByText(/Backend instrumentation/i)).toBeInTheDocument();
+    expect(within(otelEvidence).getByText(/OTLP exporter configuration/i)).toBeInTheDocument();
+    expect(otelEvidence).toHaveTextContent("REQ-415:target-validation");
   });
 
   it("traces AWS-compatible infrastructure for REQ-379", async () => {

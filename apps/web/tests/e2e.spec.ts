@@ -1779,6 +1779,11 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(eventBusEvidence.getByText(/Amazon SNS-compatible topic/i)).toBeVisible();
   await expect(eventBusEvidence.getByText(/Amazon SQS-compatible queue/i)).toBeVisible();
   await expect(eventBusEvidence.getByText(/REQ-414:target-validation/i)).toBeVisible();
+  const openTelemetryEvidence = page.getByRole("region", { name: /REQ-415 OpenTelemetry evidence/i });
+  await expect(openTelemetryEvidence).toBeVisible();
+  await expect(openTelemetryEvidence.getByText(/OpenTelemetry Python instrumentation/i)).toBeVisible();
+  await expect(openTelemetryEvidence.getByText(/OTEL_EXPORTER_OTLP_ENDPOINT/i)).toBeVisible();
+  await expect(openTelemetryEvidence.getByText(/REQ-415:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-379 AWS-compatible infrastructure evidence/i })).toBeVisible();
   await expect(page.getByText(/pins the hashicorp\/aws provider/i)).toBeVisible();
   await expect(page.getByText(/declares an ECS cluster for service orchestration/i)).toBeVisible();
