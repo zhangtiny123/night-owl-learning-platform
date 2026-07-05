@@ -2342,6 +2342,24 @@ export const waivedPolicyTraceEvidence = [
   }
 ];
 
+export const notEligiblePolicyTraceEvidence = [
+  {
+    capability: "Not Eligible policy state",
+    evidence: "Administrator policy review records not-eligible requirements as explicit ineligible evidence without changing role-scoped production navigation.",
+    trace: "REQ-479:not-eligible-policy-state"
+  },
+  {
+    capability: "Not Eligible status semantics",
+    evidence: "The Not Eligible policy state is rendered as restrictive status evidence inside the administrator-owned audit workflow where eligibility traceability is reviewed.",
+    trace: "REQ-479:not-eligible-status-semantics"
+  },
+  {
+    capability: "Not Eligible policy target validation",
+    evidence: "REQ-479 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-479:target-validation"
+  }
+];
+
 export const attemptedWorkflowTraceEvidence = [
   {
     capability: "Attempted workflow state",

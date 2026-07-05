@@ -493,6 +493,7 @@ import {
   formControlTraceEvidence,
   loadingSkeletonTraceEvidence,
   needsWorkRequirementTraceEvidence,
+  notEligiblePolicyTraceEvidence,
   notStartedWorkflowTraceEvidence,
   readyRequirementTraceEvidence,
   requirementNotStartedTraceEvidence,
@@ -713,7 +714,7 @@ type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info";
 
 function statusTone(status: string): BadgeTone {
   if (["Active", "Approved", "Available", "Complete", "Completed", "Compliant", "Demonstrated", "Enabled", "Passed", "On track", "Published", "Ready", "Ready for Assessment", "Ready to assess", "Resolved"].includes(status)) return "success";
-  if (["Blocked", "Denied", "Disabled", "Needs intervention", "Needs outreach", "Not Demonstrated", "Revision Needed", "Unavailable"].includes(status)) return "danger";
+  if (["Blocked", "Denied", "Disabled", "Needs intervention", "Needs outreach", "Not Demonstrated", "Not Eligible", "Revision Needed", "Unavailable"].includes(status)) return "danger";
   if (["Appealed", "Assessment in Progress", "Attempted", "Draft", "Evidence under review", "In Review", "Needs Review", "Open", "Pending", "Planned", "Ready for Evaluation", "Review", "Scheduled", "Submitted", "Testing", "Under Review", "Watch"].includes(status)) return "warning";
   if (["Learning", "Not Started", "Remaining", "Waived"].includes(status)) return "neutral";
   return "info";
@@ -14506,6 +14507,19 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
             <div className="mt-2 flex flex-wrap gap-2">
               {item.trace === "REQ-478:waived-status-semantics" ? <Badge tone="neutral">Waived</Badge> : null}
               {item.trace === "REQ-478:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+              <Badge tone="info">{item.trace}</Badge>
+            </div>
+          </div>
+        ))}
+      </section>
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-479 not eligible policy trace evidence">
+        {notEligiblePolicyTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {item.trace === "REQ-479:not-eligible-status-semantics" ? <Badge tone="danger">Not Eligible</Badge> : null}
+              {item.trace === "REQ-479:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
               <Badge tone="info">{item.trace}</Badge>
             </div>
           </div>

@@ -397,6 +397,7 @@ import {
   formControlTraceEvidence,
   loadingSkeletonTraceEvidence,
   needsWorkRequirementTraceEvidence,
+  notEligiblePolicyTraceEvidence,
   notStartedWorkflowTraceEvidence,
   readyRequirementTraceEvidence,
   requirementNotStartedTraceEvidence,
@@ -6372,6 +6373,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-478 waived policy trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the not eligible policy trace evidence for REQ-479", async () => {
+    expect(notEligiblePolicyTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-479:not-eligible-policy-state",
+      "REQ-479:not-eligible-status-semantics",
+      "REQ-479:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const notEligiblePolicyEvidence = within(auditLogs.getByRole("region", { name: /REQ-479 not eligible policy trace evidence/i }));
+    expect(notEligiblePolicyEvidence.getByText("Not Eligible policy state")).toBeInTheDocument();
+    expect(notEligiblePolicyEvidence.getByText("Not Eligible")).toBeInTheDocument();
+    expect(notEligiblePolicyEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(notEligiblePolicyEvidence.getByText("REQ-479:not-eligible-policy-state")).toBeInTheDocument();
+    expect(notEligiblePolicyEvidence.getByText("REQ-479:not-eligible-status-semantics")).toBeInTheDocument();
+    expect(notEligiblePolicyEvidence.getByText("REQ-479:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-479 not eligible policy trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders the attempted workflow trace evidence for REQ-473", async () => {
