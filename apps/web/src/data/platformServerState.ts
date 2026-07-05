@@ -2199,6 +2199,24 @@ export const filterBarTraceEvidence = [
   }
 ];
 
+export const searchInputTraceEvidence = [
+  {
+    capability: "Search input",
+    evidence: "The audit-log workflow exposes a native search input with a visible label, search role semantics, placeholder guidance, and controlled value updates.",
+    trace: "REQ-448:search-input"
+  },
+  {
+    capability: "Search result filtering",
+    evidence: "Search input changes immediately filter the audit table by event, domain, actor, subject, timestamp, source, correlation, reason, previous state, or new state.",
+    trace: "REQ-448:search-input-filtering"
+  },
+  {
+    capability: "Search input target validation",
+    evidence: "REQ-448 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-448:target-validation"
+  }
+];
+
 export const reactHookFormTraceEvidence = [
   {
     layer: "Form dependency",

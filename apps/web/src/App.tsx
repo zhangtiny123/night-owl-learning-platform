@@ -466,6 +466,7 @@ import {
   sensitiveLogRedactionTraceEvidence,
   dataTableTraceEvidence,
   filterBarTraceEvidence,
+  searchInputTraceEvidence,
   reactHookFormTraceEvidence,
   tanStackQueryTraceEvidence,
   tanStackTableTraceEvidence,
@@ -13560,6 +13561,18 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
             </div>
           ))}
         </div>
+        <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-448 search input trace evidence">
+          {searchInputTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {item.trace === "REQ-448:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+                <Badge tone="info">{item.trace}</Badge>
+              </div>
+            </div>
+          ))}
+        </section>
       </section>
       <div className="mt-4 flex flex-wrap gap-2" aria-label="Admin audit log domains">
         {domains.map((domain) => (

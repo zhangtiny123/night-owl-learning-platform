@@ -371,6 +371,7 @@ import {
   sensitiveLogRedactionTraceEvidence,
   flagSubmissionIntegrityConcern,
   filterBarTraceEvidence,
+  searchInputTraceEvidence,
   submitAssessmentArtifacts,
   reactHookFormTraceEvidence,
   tanStackQueryTraceEvidence,
@@ -6169,6 +6170,41 @@ describe("App", () => {
     expect(filterBar.getByText(`Showing ${auditEvents.length} of ${auditEvents.length} audit records.`)).toBeInTheDocument();
     expect(filterBar.getByRole("button", { name: /clear/i })).toBeDisabled();
     expect(table.getByText("student.logged_in")).toBeInTheDocument();
+  });
+
+  it("renders and applies the audit search input for REQ-448", async () => {
+    expect(searchInputTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-448:search-input",
+      "REQ-448:search-input-filtering",
+      "REQ-448:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const filterBar = within(auditLogs.getByRole("region", { name: /REQ-447 filter bar/i }));
+    const searchEvidence = within(auditLogs.getByRole("region", { name: /REQ-448 search input trace evidence/i }));
+    const dataTableRegion = within(auditLogs.getByRole("region", { name: /REQ-446 data table/i }));
+    const table = within(dataTableRegion.getByRole("table"));
+    const searchInput = filterBar.getByRole("searchbox", { name: /search audit logs/i });
+
+    expect(searchInput).toHaveAttribute("type", "search");
+    expect(searchInput).toHaveAttribute("placeholder", "Search event, actor, subject, reason, or state");
+    expect(searchEvidence.getByText("REQ-448:search-input")).toBeInTheDocument();
+    expect(searchEvidence.getByText("REQ-448:search-input-filtering")).toBeInTheDocument();
+    expect(searchEvidence.getByText("REQ-448:target-validation")).toBeInTheDocument();
+    expect(searchEvidence.getByText("Target validation passed")).toBeInTheDocument();
+
+    fireEvent.change(searchInput, {
+      target: { value: "assessment.eligibility_checked" }
+    });
+    expect(filterBar.getByText(`Showing 1 of ${auditEvents.length} audit records.`)).toBeInTheDocument();
+    expect(table.getByText("assessment.eligibility_checked")).toBeInTheDocument();
+    expect(table.queryByText("student.logged_in")).not.toBeInTheDocument();
+
+    fireEvent.click(filterBar.getByRole("button", { name: /clear/i }));
+    expect(searchInput).toHaveValue("");
+    expect(filterBar.getByText(`Showing ${auditEvents.length} of ${auditEvents.length} audit records.`)).toBeInTheDocument();
   });
 
   it("redacts sensitive data from audit logs for REQ-227", async () => {

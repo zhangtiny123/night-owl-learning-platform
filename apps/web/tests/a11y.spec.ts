@@ -218,6 +218,12 @@ test("admin audit logs expose REQ-446 accessible data table evidence", async ({ 
   await expect(filterBar).toContainText("REQ-447:filter-bar");
   await expect(filterBar).toContainText("REQ-447:filtered-table-workflow");
   await expect(filterBar).toContainText("REQ-447:target-validation");
+  const searchInputEvidence = filterBar.getByRole("region", { name: /REQ-448 search input trace evidence/i });
+  await expect(searchInputEvidence).toBeVisible();
+  await expect(searchInputEvidence).toContainText("REQ-448:search-input");
+  await expect(searchInputEvidence).toContainText("REQ-448:search-input-filtering");
+  await expect(searchInputEvidence).toContainText("REQ-448:target-validation");
+  await expect(searchInputEvidence).toContainText("Target validation passed");
 
   const dataTable = page.getByRole("region", { name: /REQ-446 data table/i });
   await expect(dataTable).toBeVisible();
