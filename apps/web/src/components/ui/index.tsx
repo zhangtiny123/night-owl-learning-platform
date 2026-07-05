@@ -26,11 +26,12 @@ const buttonVariants = cva(
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & VariantProps<typeof buttonVariants>;
 
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({ className, variant, ...props }, ref) => {
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({ className, type = "button", variant, ...props }, ref) => {
   return (
     <button
       className={cn(buttonVariants({ variant, className }))}
       ref={ref}
+      type={type}
       {...props}
     />
   );
@@ -88,10 +89,24 @@ const alertVariants = cva("rounded-lg border p-4 text-sm", {
 export function Alert({
   children,
   className,
+  role,
   tone,
   ...props
 }: HTMLAttributes<HTMLDivElement> & VariantProps<typeof alertVariants>) {
-  return <div className={cn(alertVariants({ tone, className }))} role="status" {...props}>{children}</div>;
+  const alertRole = role ?? (tone === "danger" ? "alert" : "status");
+  const liveMode = alertRole === "alert" ? "assertive" : "polite";
+
+  return (
+    <div
+      aria-atomic={props["aria-atomic"] ?? "true"}
+      aria-live={props["aria-live"] ?? liveMode}
+      className={cn(alertVariants({ tone, className }))}
+      role={alertRole}
+      {...props}
+    >
+      {children}
+    </div>
+  );
 }
 
 export function ProgressBar({ value, label }: { value: number; label: string }) {

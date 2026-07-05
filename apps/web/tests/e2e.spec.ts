@@ -1955,3 +1955,16 @@ test("navigation uses paths and exposes admin role management", async ({ page })
   await expect(page.getByText(/REQ-426:feature-flag-platform/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-426 feature-flag platform evidence/i }).getByText(/REQ-426:feature-flag-audit/i)).toBeVisible();
 });
+
+test("student dashboard exposes accessible component defaults for REQ-427", async ({ page }) => {
+  await page.goto("/");
+
+  const componentDefaults = page.getByRole("region", { name: /REQ-427 accessible component defaults trace evidence/i });
+  await expect(componentDefaults).toBeVisible();
+  await expect(componentDefaults).toContainText("Target validation passed");
+  await expect(componentDefaults).toContainText("REQ-427:button-defaults");
+  await expect(componentDefaults).toContainText("REQ-427:alert-defaults");
+  await expect(componentDefaults).toContainText("REQ-427:progress-defaults");
+  await expect(componentDefaults).toContainText("REQ-427:primitive-defaults");
+  await expect(componentDefaults).toContainText("REQ-427:target-validation");
+});

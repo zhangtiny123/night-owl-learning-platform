@@ -796,6 +796,28 @@
       ]
     },
     {
+      "id": "REQ-427",
+      "category": "nonfunctional",
+      "priority": "P0",
+      "statement": "Components must be accessible by default.",
+      "coverage": [
+        "apps/web/src/components/ui/index.tsx#Button",
+        "apps/web/src/components/ui/index.tsx#Alert",
+        "apps/web/src/components/ui/index.tsx#ProgressBar",
+        "apps/web/src/components/ui/index.tsx#Dialog",
+        "apps/web/src/components/ui/index.tsx#DropdownMenu",
+        "apps/web/src/components/ui/index.tsx#Tabs",
+        "apps/web/src/components/ui/index.tsx#Popover",
+        "apps/web/src/data/mockPlatform.ts#accessibleComponentDefaultTraceEvidence",
+        "apps/web/src/App.tsx#REQ-427 accessible component defaults trace evidence",
+        "apps/web/src/components/ui.test.tsx",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/a11y.spec.ts",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-553",
       "category": "validation",
       "priority": "P1",

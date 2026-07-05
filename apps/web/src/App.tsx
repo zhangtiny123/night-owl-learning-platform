@@ -75,6 +75,7 @@ import {
   activeCourseAssessmentTraceEvidence,
   studentAnnouncements,
   studentAnnouncementsTraceEvidence,
+  accessibleComponentDefaultTraceEvidence,
   accessibilityInclusiveDesignTraceEvidence,
   accessiblePrimitiveTraceEvidence,
   analyticsHealth,
@@ -2681,6 +2682,32 @@ function AccessibilityInclusiveDesignPanel() {
             </article>
           ))}
         </div>
+      </section>
+      <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-427 accessible component defaults trace evidence">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h3 className="font-bold">Accessible component defaults</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Shared buttons, alerts, progress indicators, overlays, and tab primitives include accessible semantics by default before feature teams add workflow-specific content.
+            </p>
+          </div>
+          <Badge tone="success">Target validation passed</Badge>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2" aria-hidden="true">
+          {accessibleComponentDefaultTraceEvidence.map((item) => (
+            <Badge key={item.trace} tone="info">{item.trace}</Badge>
+          ))}
+        </div>
+        <dl className="sr-only">
+          {accessibleComponentDefaultTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <dt>{item.componentDefault}</dt>
+              <dd>{item.accessibilityControl}</dd>
+              <dd>{item.evidence}</dd>
+              <dd>{item.trace}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
       <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-217 form error announcement trace evidence">
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">

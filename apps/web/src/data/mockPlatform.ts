@@ -10196,6 +10196,39 @@ export const accessiblePrimitiveTraceEvidence = [
   }
 ];
 
+export const accessibleComponentDefaultTraceEvidence = [
+  {
+    componentDefault: "Action buttons",
+    accessibilityControl: "Keyboard-focusable native button with safe default type",
+    evidence: "The shared Button renders a native button, preserves accessible names from children or aria-label, and defaults to type=\"button\" so reusable actions do not accidentally submit forms.",
+    trace: "REQ-427:button-defaults"
+  },
+  {
+    componentDefault: "Status and error messaging",
+    accessibilityControl: "Live-region roles and atomic announcements",
+    evidence: "The shared Alert defaults to role=\"status\" with polite announcements and escalates danger alerts to role=\"alert\" with assertive announcements unless a caller explicitly overrides the role.",
+    trace: "REQ-427:alert-defaults"
+  },
+  {
+    componentDefault: "Progress indicators",
+    accessibilityControl: "Named progressbar with visible non-color state",
+    evidence: "The shared ProgressBar clamps values, exposes an accessible name and aria-valuetext, and renders visible percent plus plain-language state text by default.",
+    trace: "REQ-427:progress-defaults"
+  },
+  {
+    componentDefault: "Overlay and tab primitives",
+    accessibilityControl: "Accessible primitive wrappers",
+    evidence: "Shared Dialog, DropdownMenu, Tabs, and Popover exports route teams through accessible primitives instead of requiring custom ARIA interaction code for each workflow.",
+    trace: "REQ-427:primitive-defaults"
+  },
+  {
+    componentDefault: "Target validation",
+    accessibilityControl: "Unit, axe, and browser route checks",
+    evidence: "Component defaults are covered by unit assertions, route-owned Playwright checks, automated axe scans, and the BuildLoop validation target sequence.",
+    trace: "REQ-427:target-validation"
+  }
+];
+
 export const formErrorAnnouncementTraceEvidence = [
   {
     formControl: "Mentor follow-up task form",

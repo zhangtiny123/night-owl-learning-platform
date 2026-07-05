@@ -47,6 +47,24 @@ describe("UI component variants", () => {
     expect(screen.getByRole("tab", { name: /ready/i })).toHaveClass("data-[state=active]:bg-card");
   });
 
+  it("sets accessible defaults for reusable actions and alerts", () => {
+    render(
+      <div>
+        <Button>Open details</Button>
+        <Button type="submit">Save details</Button>
+        <Alert aria-label="Sync notice">Progress saved</Alert>
+        <Alert aria-label="Sync failed" tone="danger">Progress could not be saved</Alert>
+      </div>
+    );
+
+    expect(screen.getByRole("button", { name: /open details/i })).toHaveAttribute("type", "button");
+    expect(screen.getByRole("button", { name: /save details/i })).toHaveAttribute("type", "submit");
+    expect(screen.getByRole("status", { name: /sync notice/i })).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByRole("status", { name: /sync notice/i })).toHaveAttribute("aria-atomic", "true");
+    expect(screen.getByRole("alert", { name: /sync failed/i })).toHaveAttribute("aria-live", "assertive");
+    expect(screen.getByRole("alert", { name: /sync failed/i })).toHaveAttribute("aria-atomic", "true");
+  });
+
   it("wraps dialogs in accessible primitives", () => {
     render(
       <Dialog open>

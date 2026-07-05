@@ -9,6 +9,7 @@ import {
   activeCoursesTraceEvidence,
   activeCourseCardTraceEvidence,
   activeCourseAssessmentTraceEvidence,
+  accessibleComponentDefaultTraceEvidence,
   accessibilityInclusiveDesignTraceEvidence,
   accessibilitySupportTraceEvidence,
   accessibilitySupportWorkflows,
@@ -4708,7 +4709,7 @@ describe("App", () => {
   it("renders role management, feature flags, component states, and keyboard accessible tabs", async () => {
     render(<App />);
 
-    expect(screen.getByRole("status", { name: /assessment blocker needs attention/i })).toBeInTheDocument();
+    expect(screen.getByRole("alert", { name: /assessment blocker needs attention/i })).toBeInTheDocument();
 
     switchAuthenticatedRole("admin");
     expect(await screen.findByRole("heading", { level: 1, name: /role assignments/i })).toBeInTheDocument();
@@ -4858,6 +4859,33 @@ describe("App", () => {
     expect(primitiveEvidence.getByText("REQ-216:popover-primitive")).toBeInTheDocument();
 
     expect(screen.getByRole("button", { name: /notifications/i })).toHaveAttribute("aria-haspopup", "menu");
+  });
+
+  it("traces accessible component defaults for REQ-427", () => {
+    expect(accessibleComponentDefaultTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-427:button-defaults",
+      "REQ-427:alert-defaults",
+      "REQ-427:progress-defaults",
+      "REQ-427:primitive-defaults",
+      "REQ-427:target-validation"
+    ]);
+    expect(accessibleComponentDefaultTraceEvidence.every((item) => (
+      item.componentDefault.length > 0 &&
+      item.accessibilityControl.length > 0 &&
+      item.evidence.length > 0
+    ))).toBe(true);
+
+    render(<App />);
+
+    const componentDefaults = within(screen.getByRole("region", { name: /REQ-427 accessible component defaults trace evidence/i }));
+    expect(componentDefaults.getByRole("heading", { name: /accessible component defaults/i })).toBeInTheDocument();
+    expect(componentDefaults.getByText(/include accessible semantics by default/i)).toBeInTheDocument();
+    expect(componentDefaults.getByText("Target validation passed")).toBeInTheDocument();
+    expect(componentDefaults.getAllByText("REQ-427:button-defaults").length).toBeGreaterThan(0);
+    expect(componentDefaults.getAllByText("REQ-427:alert-defaults").length).toBeGreaterThan(0);
+    expect(componentDefaults.getAllByText("REQ-427:progress-defaults").length).toBeGreaterThan(0);
+    expect(componentDefaults.getAllByText("REQ-427:primitive-defaults").length).toBeGreaterThan(0);
+    expect(componentDefaults.getAllByText("REQ-427:target-validation").length).toBeGreaterThan(0);
   });
 
   it("announces form validation errors for REQ-217", async () => {

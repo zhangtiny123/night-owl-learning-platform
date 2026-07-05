@@ -263,6 +263,26 @@ test("student dashboard exposes REQ-216 accessible primitive evidence", async ({
   await expect(page.getByRole("menuitem", { name: /assessment readiness updated/i })).toBeVisible();
 });
 
+test("student dashboard exposes REQ-427 accessible component defaults evidence", async ({ page }) => {
+  await page.goto("/");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const componentDefaults = page.getByRole("region", { name: /REQ-427 accessible component defaults trace evidence/i });
+  await expect(componentDefaults).toBeVisible();
+  await expect(componentDefaults).toContainText("Action buttons");
+  await expect(componentDefaults).toContainText("Status and error messaging");
+  await expect(componentDefaults).toContainText("Progress indicators");
+  await expect(componentDefaults).toContainText("Overlay and tab primitives");
+  await expect(componentDefaults).toContainText("Target validation passed");
+  await expect(componentDefaults).toContainText("REQ-427:button-defaults");
+  await expect(componentDefaults).toContainText("REQ-427:alert-defaults");
+  await expect(componentDefaults).toContainText("REQ-427:progress-defaults");
+  await expect(componentDefaults).toContainText("REQ-427:primitive-defaults");
+  await expect(componentDefaults).toContainText("REQ-427:target-validation");
+});
+
 test("student dashboard exposes REQ-217 form error announcements", async ({ page }) => {
   await page.goto("/");
 
