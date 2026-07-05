@@ -1996,3 +1996,16 @@ test("student dashboard exposes non-color component communication for REQ-432", 
   await expect(componentNonColor).toContainText("REQ-432:progress-non-color-cues");
   await expect(componentNonColor).toContainText("REQ-432:target-validation");
 });
+
+test("student dashboard exposes dark mode deferral for REQ-433", async ({ page }) => {
+  await page.goto("/");
+
+  const componentDarkMode = page.getByRole("region", {
+    includeHidden: true,
+    name: /REQ-433 dark mode deferral trace evidence/i
+  });
+  await expect(componentDarkMode).toContainText("REQ-433 target validation passed");
+  await expect(componentDarkMode).toContainText("REQ-433:dark-mode-deferred");
+  await expect(componentDarkMode).toContainText("REQ-433:no-theme-toggle");
+  await expect(componentDarkMode).toContainText("REQ-433:target-validation");
+});

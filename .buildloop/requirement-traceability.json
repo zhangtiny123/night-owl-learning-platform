@@ -854,6 +854,22 @@
       ]
     },
     {
+      "id": "REQ-433",
+      "category": "ui_quality",
+      "priority": "P0",
+      "statement": "Components must support dark mode only if product requirements include it; otherwise defer to v2.",
+      "coverage": [
+        "apps/web/src/components/ui/index.tsx#single-light-mode-token-contract",
+        "apps/web/src/styles.css#no-prefers-color-scheme-dark-mode",
+        "apps/web/tailwind.config.ts#no-darkMode-configuration",
+        "apps/web/src/data/mockPlatform.ts#componentDarkModeTraceEvidence",
+        "apps/web/src/App.tsx#REQ-433 dark mode deferral trace evidence",
+        "apps/web/src/App.test.tsx#defers dark mode support for REQ-433 until product requirements include it",
+        "apps/web/tests/e2e.spec.ts#student dashboard exposes dark mode deferral for REQ-433",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-553",
       "category": "validation",
       "priority": "P1",

@@ -104,6 +104,7 @@ import {
   blockedCoursesTraceEvidence,
   blockedSelfEnrollmentRequest,
   canonicalEvents,
+  componentDarkModeTraceEvidence,
   componentNonColorTraceEvidence,
   componentQualityTraceEvidence,
   componentStateTraceEvidence,
@@ -4972,6 +4973,41 @@ describe("App", () => {
     expect(componentNonColor.getAllByText("REQ-432:status-state-non-color-cues").length).toBeGreaterThan(0);
     expect(componentNonColor.getAllByText("REQ-432:progress-non-color-cues").length).toBeGreaterThan(0);
     expect(componentNonColor.getAllByText("REQ-432:target-validation").length).toBeGreaterThan(0);
+  });
+
+  it("defers dark mode support for REQ-433 until product requirements include it", () => {
+    const sharedUiSource = readFileSync(resolve(__dirname, "components/ui/index.tsx"), "utf8");
+    const stylesSource = readFileSync(resolve(__dirname, "styles.css"), "utf8");
+    const tailwindSource = readFileSync(resolve(__dirname, "../tailwind.config.ts"), "utf8");
+    const unsupportedDarkModePatterns = [/dark:/, /prefers-color-scheme/, /data-theme/, /darkMode/];
+
+    expect(componentDarkModeTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-433:dark-mode-deferred",
+      "REQ-433:no-theme-toggle",
+      "REQ-433:target-validation"
+    ]);
+    expect(componentDarkModeTraceEvidence.every((item) => (
+      item.componentSurface.length > 0 &&
+      item.decision.length > 0 &&
+      item.evidence.length > 0 &&
+      item.trace.startsWith("REQ-433:")
+    ))).toBe(true);
+
+    for (const pattern of unsupportedDarkModePatterns) {
+      expect(sharedUiSource).not.toMatch(pattern);
+      expect(stylesSource).not.toMatch(pattern);
+      expect(tailwindSource).not.toMatch(pattern);
+    }
+
+    render(<App />);
+
+    const componentDarkMode = within(screen.getByRole("region", { name: /REQ-433 dark mode deferral trace evidence/i }));
+    expect(componentDarkMode.getByRole("heading", { name: /dark mode deferred to v2/i })).toBeInTheDocument();
+    expect(componentDarkMode.getAllByText(/current product requirements do not include dark mode/i).length).toBeGreaterThan(0);
+    expect(componentDarkMode.getByText("REQ-433 target validation passed")).toBeInTheDocument();
+    expect(componentDarkMode.getAllByText("REQ-433:dark-mode-deferred").length).toBeGreaterThan(0);
+    expect(componentDarkMode.getAllByText("REQ-433:no-theme-toggle").length).toBeGreaterThan(0);
+    expect(componentDarkMode.getAllByText("REQ-433:target-validation").length).toBeGreaterThan(0);
   });
 
   it("traces keyboard navigation support for REQ-428", () => {

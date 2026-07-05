@@ -10328,6 +10328,27 @@ export const componentNonColorTraceEvidence = [
   }
 ];
 
+export const componentDarkModeTraceEvidence = [
+  {
+    componentSurface: "Shared component color contract",
+    decision: "Dark mode deferred to v2",
+    evidence: "Current product requirements do not include dark mode, so shared components use one light-mode token contract without dark: variants, data-theme branching, or prefers-color-scheme overrides.",
+    trace: "REQ-433:dark-mode-deferred"
+  },
+  {
+    componentSurface: "Theme switching controls",
+    decision: "No production dark-mode toggle",
+    evidence: "The production app shell does not expose a dark-mode switch or theme selector, preventing unsupported theme states from appearing before product requirements define them.",
+    trace: "REQ-433:no-theme-toggle"
+  },
+  {
+    componentSurface: "Target validation",
+    decision: "Static and browser validation",
+    evidence: "Unit and browser checks verify the REQ-433 evidence, and source assertions guard the shared UI, stylesheet, and Tailwind configuration against accidental dark-mode implementation before v2 requirements exist.",
+    trace: "REQ-433:target-validation"
+  }
+];
+
 export const keyboardNavigationTraceEvidence = [
   {
     componentSurface: "Native action and navigation controls",

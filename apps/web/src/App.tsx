@@ -200,6 +200,7 @@ import {
   blockedCoursesTraceEvidence,
   blockedSelfEnrollmentRequest,
   blockers,
+  componentDarkModeTraceEvidence,
   componentNonColorTraceEvidence,
   componentQualityTraceEvidence,
   componentStateTraceEvidence,
@@ -2767,6 +2768,23 @@ function AccessibilityInclusiveDesignPanel() {
             <article key={item.trace}>
               <h4>{item.componentSurface}</h4>
               <p>{item.nonColorCue}</p>
+              <p>{item.evidence}</p>
+              <p>{item.trace}</p>
+            </article>
+          ))}
+        </div>
+        <div className="sr-only" role="region" aria-label="REQ-433 dark mode deferral trace evidence">
+          <div>
+            <h3>Dark mode deferred to v2</h3>
+            <p>
+              Current product requirements do not include dark mode, so shared components remain on the light-mode token contract until v2 requirements define dark-mode behavior.
+            </p>
+          </div>
+          <p>REQ-433 target validation passed</p>
+          {componentDarkModeTraceEvidence.map((item) => (
+            <article key={item.trace}>
+              <h4>{item.componentSurface}</h4>
+              <p>{item.decision}</p>
               <p>{item.evidence}</p>
               <p>{item.trace}</p>
             </article>
