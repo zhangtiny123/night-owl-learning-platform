@@ -222,6 +222,7 @@ import {
   openCaseWorkflows,
   awsCompatibleInfrastructureTraceEvidence,
   backendTechnologyTraceEvidence,
+  ciCdAutomatedValidationTraceEvidence,
   containerizedDeploymentTraceEvidence,
   frontendTechnologyTraceEvidence,
   infrastructureAsCodeTraceEvidence,
@@ -9133,6 +9134,36 @@ describe("App", () => {
     expect(within(iacEvidence).getByText("Local deployment stack")).toBeInTheDocument();
     expect(within(iacEvidence).getByText("IaC target validation")).toBeInTheDocument();
     expect(iacEvidence).toHaveTextContent("REQ-382:target-validation");
+  });
+
+  it("traces CI/CD automated validation for REQ-383", async () => {
+    expect(ciCdAutomatedValidationTraceEvidence.map((item) => item.technology)).toEqual([
+      "GitHub Actions",
+      "pnpm workspace scripts",
+      "Django and Python checks",
+      "Automated validation gate"
+    ]);
+    expect(ciCdAutomatedValidationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-383:ci-trigger",
+      "REQ-383:web-validation",
+      "REQ-383:api-validation",
+      "REQ-383:target-validation"
+    ]);
+    expect(ciCdAutomatedValidationTraceEvidence.every((item) => item.validation.length > 0)).toBe(true);
+    expect(ciCdAutomatedValidationTraceEvidence.find((item) => item.trace === "REQ-383:web-validation")?.evidence).toContain(
+      "pnpm typecheck, pnpm lint, pnpm test, pnpm test:a11y, pnpm test:e2e, and pnpm build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const ciEvidence = await screen.findByRole("region", {
+      name: /REQ-383 CI\/CD automated validation evidence/i
+    });
+    expect(ciEvidence).toBeInTheDocument();
+    expect(ciEvidence).toHaveTextContent("CI trigger");
+    expect(ciEvidence).toHaveTextContent("Web validation");
+    expect(ciEvidence).toHaveTextContent("API validation");
+    expect(ciEvidence).toHaveTextContent("Target validation");
+    expect(ciEvidence).toHaveTextContent("REQ-383:target-validation");
   });
 
   it("traces courseware as one component and WGU-specific platform value for REQ-022", async () => {

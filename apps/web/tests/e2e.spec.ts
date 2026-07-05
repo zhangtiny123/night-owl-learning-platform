@@ -1710,6 +1710,11 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/REQ-379:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-382 infrastructure as code evidence/i })).toBeVisible();
   await expect(page.getByText(/REQ-382:target-validation/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-383 CI\/CD automated validation evidence/i })).toBeVisible();
+  await expect(page.getByText(/\.github\/workflows\/ci\.yml runs automated validation/i)).toBeVisible();
+  await expect(page.getByText(/pnpm typecheck, pnpm lint, pnpm test, pnpm test:a11y, pnpm test:e2e, and pnpm build/i)).toBeVisible();
+  await expect(page.getByText(/python manage.py check, python manage.py test, ruff check \., and mypy \./i)).toBeVisible();
+  await expect(page.getByText(/REQ-383:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-031 human-supported role tools evidence/i })).toBeVisible();
   await expect(page.getByText(/mentor: mentor intervention planner/i)).toBeVisible();
   await expect(page.getByText(/evaluator: evaluator decision workbench/i)).toBeVisible();

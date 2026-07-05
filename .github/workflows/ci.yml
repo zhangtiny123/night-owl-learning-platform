@@ -7,6 +7,7 @@ on:
 
 jobs:
   web:
+    name: Web automated validation (REQ-383)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,15 +19,21 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile=false
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm test
+      - name: Run TypeScript validation (REQ-383)
+        run: pnpm typecheck
+      - name: Run lint validation (REQ-383)
+        run: pnpm lint
+      - name: Run unit validation (REQ-383)
+        run: pnpm test
       - name: Run automated accessibility checks (REQ-220)
         run: pnpm test:a11y
-      - run: pnpm test:e2e
-      - run: pnpm build
+      - name: Run end-to-end validation (REQ-383)
+        run: pnpm test:e2e
+      - name: Run production build validation (REQ-383)
+        run: pnpm build
 
   api:
+    name: API automated validation (REQ-383)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -37,7 +44,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: python manage.py check
-      - run: python manage.py test
-      - run: ruff check .
-      - run: mypy .
+      - name: Run Django system validation (REQ-383)
+        run: python manage.py check
+      - name: Run API test validation (REQ-383)
+        run: python manage.py test
+      - name: Run Python lint validation (REQ-383)
+        run: ruff check .
+      - name: Run Python type validation (REQ-383)
+        run: mypy .

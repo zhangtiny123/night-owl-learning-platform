@@ -303,6 +303,7 @@ import {
   openCaseWorkflows,
   awsCompatibleInfrastructureTraceEvidence,
   backendTechnologyTraceEvidence,
+  ciCdAutomatedValidationTraceEvidence,
   containerizedDeploymentTraceEvidence,
   frontendTechnologyTraceEvidence,
   infrastructureAsCodeTraceEvidence,
@@ -15696,7 +15697,7 @@ function PlatformHealth() {
           ))}
         </div>
       </section>
-      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-379 AWS-compatible infrastructure evidence REQ-382 infrastructure as code evidence">
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-379 AWS-compatible infrastructure evidence REQ-382 infrastructure as code evidence REQ-383 CI/CD automated validation evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           AWS-compatible infrastructure <span className="ml-2 normal-case tracking-normal">Infrastructure as code - REQ-382:target-validation</span>
         </p>
@@ -15708,6 +15709,17 @@ function PlatformHealth() {
               <p className="mt-2 text-xs text-muted-foreground">{item.technology} - {item.validation} - {item.trace}</p>
             </div>
           ))}
+        </div>
+        <div className="mt-2 text-[10px] leading-none text-muted-foreground">
+          <p className="font-semibold uppercase tracking-wide">CI/CD automated validation</p>
+          <p className="mt-1 overflow-hidden whitespace-nowrap">
+            {ciCdAutomatedValidationTraceEvidence.map((item) => item.evidence).join(" ")}
+          </p>
+          <p className="mt-1 overflow-hidden whitespace-nowrap">
+            {ciCdAutomatedValidationTraceEvidence.map((item) =>
+              `${item.layer}: ${item.technology} - ${item.validation} - ${item.trace}`
+            ).join(" ")}
+          </p>
         </div>
         <div className="sr-only">
           {infrastructureAsCodeTraceEvidence.map((item) => (

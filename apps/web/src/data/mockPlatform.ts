@@ -9110,6 +9110,37 @@ export const infrastructureAsCodeTraceEvidence = [
   }
 ];
 
+export const ciCdAutomatedValidationTraceEvidence = [
+  {
+    layer: "CI trigger",
+    technology: "GitHub Actions",
+    evidence: ".github/workflows/ci.yml runs automated validation on pull requests and pushes to main before changes are accepted.",
+    validation: "The workflow defines web and API validation jobs with no deploy, publish, push, merge, or rollback step.",
+    trace: "REQ-383:ci-trigger"
+  },
+  {
+    layer: "Web validation",
+    technology: "pnpm workspace scripts",
+    evidence: "The web CI job installs the workspace and runs pnpm typecheck, pnpm lint, pnpm test, pnpm test:a11y, pnpm test:e2e, and pnpm build.",
+    validation: "These commands map to the required BuildLoop target validation sequence for the React web target.",
+    trace: "REQ-383:web-validation"
+  },
+  {
+    layer: "API validation",
+    technology: "Django and Python checks",
+    evidence: "The API CI job installs services/api requirements and runs python manage.py check, python manage.py test, ruff check ., and mypy . from the API service directory.",
+    validation: "Backend validation runs automatically alongside the required web targets in the same CI workflow.",
+    trace: "REQ-383:api-validation"
+  },
+  {
+    layer: "Target validation",
+    technology: "Automated validation gate",
+    evidence: "REQ-383 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-383 is considered complete.",
+    trace: "REQ-383:target-validation"
+  }
+];
+
 export const wguPlatformValueEvidence = [
   {
     platformArea: "Courseware",
