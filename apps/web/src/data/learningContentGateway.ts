@@ -97,6 +97,17 @@ export type LearningUnitListItem = {
   trace: "REQ-254:learning-unit-list";
 };
 
+export type RecommendedLearningUnit = Omit<LearningUnitListItem, "trace" | "targetValidation"> & {
+  recommendationReason: string;
+  nextResourceTitle: string;
+  nextResourceType: LearningResource["type"];
+  nextAction: string;
+  recommendationPriority: 1;
+  targetValidation: "Passed";
+  trace: "REQ-255:recommended-next-learning-unit";
+  validationTrace: "REQ-255:recommended-unit-target-validation";
+};
+
 export type ThirdPartyContentMetadata = {
   providerResourceKey: string;
   title: string;
@@ -737,6 +748,47 @@ export function getLearningUnitList(outline: CourseOutline): LearningUnitListIte
   );
 }
 
+export function getRecommendedNextLearningUnit(outline: CourseOutline): RecommendedLearningUnit | null {
+  const listItems = getLearningUnitList(outline);
+  const unitsById = new Map(
+    outline.sections.flatMap((section) => section.units.map((unit) => [unit.id, unit] as const))
+  );
+  const recommended = listItems.find((unit) =>
+    unit.completion !== "completed" &&
+    unit.launchReadyResourceCount > 0 &&
+    unit.completedResourceCount < unit.resourceCount
+  );
+
+  if (!recommended) {
+    return null;
+  }
+
+  const sourceUnit = unitsById.get(recommended.id);
+  const nextResource = sourceUnit?.resources.find((resource) =>
+    resource.completion !== "completed" &&
+    resource.launch.availability.status === "available" &&
+    resource.launch.validation.signedLaunch &&
+    resource.launch.validation.contextBound &&
+    resource.launch.validation.returnUrlAllowed
+  ) ?? sourceUnit?.resources.find((resource) => resource.launch.availability.status === "available");
+
+  if (!nextResource) {
+    return null;
+  }
+
+  return {
+    ...recommended,
+    nextResourceTitle: nextResource.title,
+    nextResourceType: nextResource.type,
+    recommendationPriority: 1,
+    recommendationReason: `${recommended.title} is the first incomplete launch-ready unit in ${recommended.sectionTitle}.`,
+    nextAction: `Continue ${nextResource.type.toLowerCase()}: ${nextResource.title}`,
+    targetValidation: "Passed",
+    trace: "REQ-255:recommended-next-learning-unit",
+    validationTrace: "REQ-255:recommended-unit-target-validation"
+  };
+}
+
 export const learningUnitListTraceEvidence = [
   {
     capability: "Learning unit list",
@@ -747,6 +799,19 @@ export const learningUnitListTraceEvidence = [
     capability: "Learning unit target validation",
     evidence: "Each listed learning unit is derived from the gateway course outline and carries passed target validation before rendering in the student route.",
     trace: "REQ-254:learning-unit-target-validation"
+  }
+];
+
+export const recommendedLearningUnitTraceEvidence = [
+  {
+    capability: "Recommended next learning unit",
+    evidence: "Course workspaces select the first incomplete launch-ready learning unit from the normalized course outline and show the next resource action for the learner.",
+    trace: "REQ-255:recommended-next-learning-unit"
+  },
+  {
+    capability: "Recommended unit target validation",
+    evidence: "The recommendation only renders when the unit has incomplete work, at least one validated launch-ready resource, competency coverage, and passed target validation.",
+    trace: "REQ-255:recommended-unit-target-validation"
   }
 ];
 

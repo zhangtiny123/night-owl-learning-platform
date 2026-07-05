@@ -455,6 +455,15 @@ test("student can open an active course from dashboard and degree plan", async (
   await expect(learningUnitList).toContainText("Passed");
   await expect(learningUnitList).toContainText("REQ-254:learning-unit-list");
   await expect(learningUnitList).toContainText("REQ-254:learning-unit-target-validation");
+  const recommendedUnit = page.getByRole("region", { name: /REQ-255 recommended next learning unit/i });
+  await expect(recommendedUnit).toBeVisible();
+  await expect(recommendedUnit).toContainText("Recommended next learning unit");
+  await expect(recommendedUnit).toContainText("Cost, reliability, and operations tradeoffs");
+  await expect(recommendedUnit).toContainText("Architecture assessment rubric");
+  await expect(recommendedUnit).toContainText("Target validation");
+  await expect(recommendedUnit).toContainText("Passed");
+  await expect(recommendedUnit).toContainText("REQ-255:recommended-next-learning-unit");
+  await expect(recommendedUnit).toContainText("REQ-255:recommended-unit-target-validation");
   const portalShielding = page.getByRole("region", { name: /REQ-075 portal implementation detail shielding/i });
   await expect(portalShielding).toBeVisible();
   await expect(portalShielding).toContainText("REQ-075:provider-neutral-portal");

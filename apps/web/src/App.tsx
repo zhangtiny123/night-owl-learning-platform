@@ -46,10 +46,12 @@ import {
   coursewarePlatformUpgradeTraceEvidence,
   externalToolLaunchTraceEvidence,
   getLearningUnitList,
+  getRecommendedNextLearningUnit,
   learningContentGatewayTraceEvidence,
   learningUnitListTraceEvidence,
   normalizedLearningContentGateway,
   portalImplementationDetailTraceEvidence,
+  recommendedLearningUnitTraceEvidence,
   serviceLaunchExperienceTraceEvidence,
   studentCoursewareLaunchTraceEvidence,
   thirdPartyContentMetadataTraceEvidence,
@@ -5069,6 +5071,7 @@ function StudentCourseWorkspace({
 }) {
   const resources = outline.sections.flatMap((section) => section.units.flatMap((unit) => unit.resources));
   const learningUnitList = getLearningUnitList(outline);
+  const recommendedLearningUnit = getRecommendedNextLearningUnit(outline);
   const courseAssessments = assessments.filter((assessment) => assessment.courseId === course.id);
   const courseAssessmentTypes = Array.from(new Set(courseAssessments.map((assessment) => assessment.type))).join(", ") || "No required assessments";
   const courseSubmissions = submissions.filter((submission) => submission.courseId === course.id);
@@ -5275,6 +5278,60 @@ function StudentCourseWorkspace({
         </div>
       </section>
       <StudentCompetencyMappingPanel courseName={course.title} />
+      {recommendedLearningUnit ? (
+        <section className="rounded-md border border-border p-4" aria-label="REQ-255 recommended next learning unit">
+          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+            <div>
+              <h2 className="text-xl font-bold">Recommended next learning unit</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {recommendedLearningUnit.recommendationReason}
+              </p>
+            </div>
+            <Badge tone="success">Priority {recommendedLearningUnit.recommendationPriority}</Badge>
+          </div>
+          <article className="mt-4 rounded-md border border-border p-3" aria-label={`${recommendedLearningUnit.title} recommended learning unit`}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase text-muted-foreground">{recommendedLearningUnit.sectionTitle}</p>
+                <h3 className="mt-1 font-bold">{recommendedLearningUnit.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{recommendedLearningUnit.nextAction}</p>
+              </div>
+              <Badge tone={completionTone(recommendedLearningUnit.completion)}>{formatCompletion(recommendedLearningUnit.completion)}</Badge>
+            </div>
+            <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+              <div className="rounded-md bg-muted/60 p-3">
+                <dt className="font-semibold text-foreground">Next resource</dt>
+                <dd className="mt-1 text-muted-foreground">{recommendedLearningUnit.nextResourceTitle}</dd>
+              </div>
+              <div className="rounded-md bg-muted/60 p-3">
+                <dt className="font-semibold text-foreground">Progress</dt>
+                <dd className="mt-1 text-muted-foreground">{recommendedLearningUnit.completedResourceCount}/{recommendedLearningUnit.resourceCount} complete</dd>
+              </div>
+              <div className="rounded-md bg-muted/60 p-3">
+                <dt className="font-semibold text-foreground">Target validation</dt>
+                <dd className="mt-1 text-muted-foreground">{recommendedLearningUnit.targetValidation}</dd>
+              </div>
+            </dl>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Badge tone="neutral">{recommendedLearningUnit.nextResourceType}</Badge>
+              {recommendedLearningUnit.competencies.map((competency) => (
+                <Badge key={`${recommendedLearningUnit.id}-${competency}`} tone="info">{competency}</Badge>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">{recommendedLearningUnit.trace}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{recommendedLearningUnit.validationTrace}</p>
+          </article>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            {recommendedLearningUnitTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border p-3" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
       <section className="rounded-md border border-border p-4" aria-label="REQ-254 learning unit list">
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div>

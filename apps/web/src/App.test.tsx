@@ -366,6 +366,7 @@ import {
   coursewarePlatformUpgradePlan,
   externalToolLaunchTraceEvidence,
   getLearningUnitList,
+  getRecommendedNextLearningUnit,
   learningContentGatewayContractVersion,
   learningContentGatewayTraceEvidence,
   learningUnitListTraceEvidence,
@@ -375,6 +376,7 @@ import {
   openEdxLmsAdapter,
   openEdxLmsAdapterTraceEvidence,
   portalImplementationDetailTraceEvidence,
+  recommendedLearningUnitTraceEvidence,
   serviceLaunchExperienceTraceEvidence,
   studentCoursewareLaunchTraceEvidence,
   thirdPartyContentMetadataTraceEvidence,
@@ -2301,6 +2303,42 @@ describe("App", () => {
     expect(unitList.getAllByText("Target validation").length).toBeGreaterThan(0);
     expect(unitList.getAllByText("REQ-254:learning-unit-list").length).toBeGreaterThan(0);
     expect(unitList.getByText("REQ-254:learning-unit-target-validation")).toBeInTheDocument();
+  });
+
+  it("renders recommended next learning unit trace evidence for REQ-255", async () => {
+    expect(recommendedLearningUnitTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-255:recommended-next-learning-unit",
+      "REQ-255:recommended-unit-target-validation"
+    ]);
+    expect(recommendedLearningUnitTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    const recommendation = getRecommendedNextLearningUnit(normalizedLearningContentGateway.getCourseOutline("cloud-architecture"));
+    expect(recommendation).toEqual(expect.objectContaining({
+      title: "Cost, reliability, and operations tradeoffs",
+      sectionTitle: "Managed service selection",
+      completion: "in_progress",
+      completedResourceCount: 1,
+      resourceCount: 2,
+      nextResourceTitle: "Architecture assessment rubric",
+      nextResourceType: "Rubric",
+      nextAction: "Continue rubric: Architecture assessment rubric",
+      recommendationPriority: 1,
+      targetValidation: "Passed",
+      trace: "REQ-255:recommended-next-learning-unit",
+      validationTrace: "REQ-255:recommended-unit-target-validation"
+    }));
+
+    window.history.pushState({}, "", "/student/courses/cloud-architecture");
+    render(<App />);
+
+    const recommendationPanel = within(await screen.findByRole("region", { name: /REQ-255 recommended next learning unit/i }));
+    expect(recommendationPanel.getByRole("heading", { name: /^recommended next learning unit$/i })).toBeInTheDocument();
+    expect(recommendationPanel.getByText(/first incomplete launch-ready unit/i)).toBeInTheDocument();
+    expect(recommendationPanel.getByRole("article", { name: /cost, reliability, and operations tradeoffs recommended learning unit/i })).toHaveTextContent("Architecture assessment rubric");
+    expect(recommendationPanel.getByText("1/2 complete")).toBeInTheDocument();
+    expect(recommendationPanel.getByText("Passed")).toBeInTheDocument();
+    expect(recommendationPanel.getAllByText("REQ-255:recommended-next-learning-unit").length).toBeGreaterThan(0);
+    expect(recommendationPanel.getAllByText("REQ-255:recommended-unit-target-validation").length).toBeGreaterThan(0);
   });
 
   it("implements the Open edX LMS adapter for REQ-323", () => {
