@@ -3922,6 +3922,7 @@ class AuditEventListView(generics.ListAPIView):
             | Q(reason__icontains=search)
             | Q(previous_state__icontains=search)
             | Q(new_state__icontains=search)
+            | Q(trace__icontains=search)
         )
 
     def list(self, request, *args, **kwargs):

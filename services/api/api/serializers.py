@@ -1138,6 +1138,7 @@ class AuditEventSerializer(serializers.ModelSerializer):
             "previous_state",
             "new_state",
             "reason",
+            "trace",
         ]
 
 

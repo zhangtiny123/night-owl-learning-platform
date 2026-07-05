@@ -8872,6 +8872,7 @@ describe("App", () => {
       "REQ-036:progress-actions",
       "REQ-036:learning-support-actions",
       "REQ-224:audit-event-required-fields",
+      "REQ-370:immutable-academic-audit-records",
       "REQ-343:canonical-event-required-fields",
       "REQ-347:event-schema-versioning",
       "REQ-344:append-only-events",
@@ -8883,6 +8884,7 @@ describe("App", () => {
       canonicalEventRequiredFields.every((field) => item.traceFields.includes(field))
     )).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-224:audit-event-required-fields")).toBe(true);
+    expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-370:immutable-academic-audit-records")).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-343:canonical-event-required-fields")).toBe(true);
     expect(academicActionAuditEvidence.some((item) =>
       item.trace === canonicalEventSchemaContract.trace &&
@@ -8914,6 +8916,7 @@ describe("App", () => {
     expect(screen.getByText("Versioned canonical event schemas")).toBeInTheDocument();
     expect(screen.getByText("Append-only canonical events")).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason - REQ-036:assessment-actions/i)).toBeInTheDocument();
+    expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason, trace - REQ-370:immutable-academic-audit-records/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version - REQ-343:canonical-event-required-fields/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, schema_id, version_pattern, compatibility - REQ-347:event-schema-versioning/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, payload - REQ-344:append-only-events/i)).toBeInTheDocument();

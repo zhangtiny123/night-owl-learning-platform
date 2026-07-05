@@ -868,6 +868,10 @@ class AuditEvent(models.Model):
     previous_state = EncryptedJSONField(default=dict, blank=True)
     new_state = EncryptedJSONField(default=dict, blank=True)
     reason = EncryptedTextField(blank=True)
+    trace = models.CharField(
+        max_length=80,
+        default="REQ-370:immutable-academic-audit-records",
+    )
 
     def save(self, *args, **kwargs):
         if self.pk:

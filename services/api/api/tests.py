@@ -1819,6 +1819,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(event["previous_state"], {"attempt_state": "scoring"})
         self.assertEqual(event["new_state"], {"attempt_state": "passed"})
         self.assertEqual(event["reason"], "Assessment vendor result updated the attempt outcome.")
+        self.assertEqual(event["trace"], "REQ-370:immutable-academic-audit-records")
 
     def test_authorized_admin_can_search_audit_events(self):
         AuditEvent.objects.create(
@@ -1859,6 +1860,26 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["correlation_id"], "req-226-search-match")
 
+        trace_response = self.client.get(
+            reverse("audit-events"),
+            {"search": "REQ-370"},
+            headers={"X-Night-Owl-Role": "admin"},
+        )
+
+        self.assertEqual(trace_response.status_code, 200)
+        trace_events = (
+            trace_response.json()["results"]
+            if "results" in trace_response.json()
+            else trace_response.json()
+        )
+        self.assertEqual(len(trace_events), 2)
+        self.assertTrue(
+            all(
+                event["trace"] == "REQ-370:immutable-academic-audit-records"
+                for event in trace_events
+            )
+        )
+
     def test_audit_events_are_immutable_to_application_users(self):
         audit_event = AuditEvent.objects.create(
             actor_id="system:night-owl",
@@ -1872,6 +1893,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         )
 
         audit_event.reason = "changed"
+        audit_event.trace = "REQ-370:tamper-attempt"
 
         with self.assertRaisesMessage(
             ValidationError,
@@ -1882,7 +1904,10 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             ValidationError,
             "Audit events are immutable and cannot be updated by application users.",
         ):
-            AuditEvent.objects.filter(pk=audit_event.pk).update(reason="changed")
+            AuditEvent.objects.filter(pk=audit_event.pk).update(
+                reason="changed",
+                trace="REQ-370:tamper-attempt",
+            )
         with self.assertRaisesMessage(
             ValidationError,
             "Audit events are immutable and cannot be deleted by application users.",
@@ -1893,6 +1918,12 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             "Audit events are immutable and cannot be deleted by application users.",
         ):
             AuditEvent.objects.filter(pk=audit_event.pk).delete()
+
+        persisted_event = AuditEvent.objects.get(pk=audit_event.pk)
+        self.assertEqual(
+            persisted_event.trace,
+            "REQ-370:immutable-academic-audit-records",
+        )
 
 
 class CurriculumDomainObjectTests(TestCase):

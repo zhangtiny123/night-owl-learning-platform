@@ -9066,6 +9066,13 @@ export const academicActionAuditEvidence = [
     trace: "REQ-224:audit-event-required-fields"
   },
   {
+    actionGroup: "Immutable academic audit records",
+    eventTypes: ["assessment.result_received", "competency.state_changed", "degree_plan.course_completed"],
+    traceFields: [...canonicalEventRequiredFields, "previous_state", "new_state", "reason", "trace"],
+    evidence: "REQ-370 academic audit records are append-only: application writes create new audit entries with trace metadata, while update and delete paths reject changes after creation.",
+    trace: "REQ-370:immutable-academic-audit-records"
+  },
+  {
     actionGroup: "Canonical event required fields",
     eventTypes: ["student.dashboard_viewed", "assessment.submitted", "integration.request_failed"],
     traceFields: canonicalEventRequiredFields,
