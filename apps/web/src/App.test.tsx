@@ -103,7 +103,10 @@ import {
   competencyGraphTraceEvidence,
   competencyDefinitionTraceEvidence,
   competencyDefinitions,
+  competencyProgressRecords,
   competencyProgressPlainLanguage,
+  competencyProgressRequirementTraceEvidence,
+  competencyProgressSummary,
   competencyProgressTraceEvidence,
   competencyStateCatalog,
   competencyStateTraceEvidence,
@@ -4092,6 +4095,43 @@ describe("App", () => {
     expect(overview.getByRole("button", { name: /view linux foundations workspace/i })).toBeInTheDocument();
     expect(overview.getByText("REQ-252:course-overview")).toBeInTheDocument();
     expect(overview.getByText("REQ-252:overview-workspace-routing")).toBeInTheDocument();
+  });
+
+  it("renders competency progress trace evidence for REQ-253", () => {
+    expect(competencyProgressSummary).toMatchObject({
+      demonstratedCompetencies: 1,
+      requiredCompetencies: 8,
+      completionPercent: 13,
+      targetValidation: "Passed",
+      trace: "REQ-253:competency-progress"
+    });
+    expect(competencyProgressRecords.map((item) => [item.course, item.demonstratedCompetencies, item.requiredCompetencies, item.currentState, item.targetValidation])).toEqual([
+      ["Network and Security Foundations", 1, 1, "Complete", "Passed"],
+      ["Cloud Architecture", 0, 2, "Evidence under review", "Passed"],
+      ["Linux Foundations", 0, 2, "Ready to assess", "Passed"],
+      ["Managing Cloud Security", 0, 2, "Blocked", "Passed"],
+      ["Cloud Deployment and Operations", 0, 1, "Planned", "Passed"]
+    ]);
+    expect(competencyProgressRequirementTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-253:competency-progress",
+      "REQ-253:competency-target-validation"
+    ]);
+    expect(competencyProgressRequirementTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const progress = within(screen.getByRole("region", { name: /REQ-253 competency progress/i }));
+    expect(progress.getByRole("heading", { name: /^competency progress$/i })).toBeInTheDocument();
+    expect(progress.getByText(/demonstrated competencies are counted against required competencies by course/i)).toBeInTheDocument();
+    expect(progress.getByText("1 of 8 competencies demonstrated")).toBeInTheDocument();
+    expect(progress.getByRole("progressbar", { name: /REQ-253 overall competency progress/i })).toHaveAttribute("aria-valuetext", "13% in progress");
+    expect(progress.getByRole("article", { name: /network and security foundations competency progress/i })).toHaveTextContent("1 of 1 competencies demonstrated");
+    expect(progress.getByRole("article", { name: /cloud architecture competency progress/i })).toHaveTextContent("Evidence under review");
+    expect(progress.getByRole("article", { name: /linux foundations competency progress/i })).toHaveTextContent("Schedule or complete the assessment");
+    expect(progress.getByRole("article", { name: /managing cloud security competency progress/i })).toHaveTextContent("Clear prerequisite competency evidence");
+    expect(progress.getAllByText(/Target validation Passed/i).length).toBeGreaterThan(0);
+    expect(progress.getByText("REQ-253:competency-progress")).toBeInTheDocument();
+    expect(progress.getByText("REQ-253:competency-target-validation")).toBeInTheDocument();
   });
 
   it("shows consistent course status across clients for REQ-251", () => {

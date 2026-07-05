@@ -359,6 +359,14 @@ test("student can review the dedicated Degree Plan screen", async ({ page }) => 
   await expect(competencyGraph).toContainText("Network security foundations");
   await expect(competencyGraph).toContainText("Cloud deployment automation");
   await expect(competencyGraph).toContainText("Design resilient workloads, Select managed services, Apply least privilege, Monitor incidents");
+  const competencyProgress = competencyGraph.getByRole("region", { name: /REQ-253 competency progress/i });
+  await expect(competencyProgress).toBeVisible();
+  await expect(competencyProgress).toContainText("1 of 8 competencies demonstrated");
+  await expect(competencyProgress).toContainText("Cloud Architecture");
+  await expect(competencyProgress).toContainText("Evidence under review");
+  await expect(competencyProgress).toContainText("Target validation Passed");
+  await expect(competencyProgress.getByText("REQ-253:competency-progress", { exact: true })).toBeVisible();
+  await expect(competencyProgress.getByText("REQ-253:competency-target-validation", { exact: true })).toBeVisible();
   const plainLanguageProgress = competencyGraph.getByRole("region", { name: /REQ-065 plain-language competency progress/i });
   await expect(plainLanguageProgress).toBeVisible();
   await expect(plainLanguageProgress).toContainText("Competency progress in plain language");

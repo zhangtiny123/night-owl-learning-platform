@@ -208,7 +208,10 @@ import {
   createStudentConfirmationNotification,
   courses,
   competencyGraphNodes,
+  competencyProgressRecords,
   competencyProgressPlainLanguage,
+  competencyProgressRequirementTraceEvidence,
+  competencyProgressSummary,
   competencyProgressTraceEvidence,
   competencyStateCatalog,
   competencyStateTraceEvidence,
@@ -572,9 +575,9 @@ const roleAssignments = [
 type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info";
 
 function statusTone(status: string): BadgeTone {
-  if (["Active", "Approved", "Available", "Completed", "Compliant", "Demonstrated", "Enabled", "Passed", "On track", "Published", "Ready", "Ready for Assessment", "Resolved"].includes(status)) return "success";
+  if (["Active", "Approved", "Available", "Complete", "Completed", "Compliant", "Demonstrated", "Enabled", "Passed", "On track", "Published", "Ready", "Ready for Assessment", "Ready to assess", "Resolved"].includes(status)) return "success";
   if (["Blocked", "Denied", "Disabled", "Needs intervention", "Needs outreach", "Not Demonstrated", "Revision Needed", "Unavailable"].includes(status)) return "danger";
-  if (["Appealed", "Assessment in Progress", "Attempted", "Draft", "In Review", "Needs Review", "Open", "Pending", "Planned", "Ready for Evaluation", "Review", "Scheduled", "Submitted", "Testing", "Under Review", "Watch"].includes(status)) return "warning";
+  if (["Appealed", "Assessment in Progress", "Attempted", "Draft", "Evidence under review", "In Review", "Needs Review", "Open", "Pending", "Planned", "Ready for Evaluation", "Review", "Scheduled", "Submitted", "Testing", "Under Review", "Watch"].includes(status)) return "warning";
   if (["Learning", "Not Started", "Remaining", "Waived"].includes(status)) return "neutral";
   return "info";
 }
@@ -3870,6 +3873,54 @@ function CompetencyGraph({ compact = false, showTraceEvidence = false }: { compa
           </div>
         ))}
       </div>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-253 competency progress">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Competency progress</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Demonstrated competencies are counted against required competencies by course so progress remains tied to mastery evidence.
+            </p>
+          </div>
+          <Badge tone="success">Target validation {competencyProgressSummary.targetValidation}</Badge>
+        </div>
+        <div className="mt-3 rounded-md border border-border p-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold">Overall competency progress</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {competencyProgressSummary.demonstratedCompetencies} of {competencyProgressSummary.requiredCompetencies} competencies demonstrated
+              </p>
+            </div>
+            <Badge tone="info">{competencyProgressSummary.completionPercent}% complete</Badge>
+          </div>
+          <div className="mt-3">
+            <ProgressBar value={competencyProgressSummary.completionPercent} label="REQ-253 overall competency progress" />
+          </div>
+        </div>
+        <div className="mt-3 grid gap-2 lg:grid-cols-5">
+          {competencyProgressRecords.map((record) => (
+            <article className="rounded-md border border-border p-2" key={record.courseId} aria-label={`${record.course} competency progress`}>
+              <p className="text-sm font-semibold">{record.course}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {record.demonstratedCompetencies} of {record.requiredCompetencies} competencies demonstrated
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Badge tone={statusTone(record.currentState)}>{record.currentState}</Badge>
+                <Badge tone="info">{record.completionPercent}%</Badge>
+              </div>
+              <p className="mt-2 text-xs">{record.nextAction}</p>
+              <p className="mt-2 text-xs text-muted-foreground">Target validation {record.targetValidation}</p>
+            </article>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground">
+          {competencyProgressRequirementTraceEvidence.map((item) => (
+            <span className="rounded-md border border-border px-2 py-1" key={item.trace} title={`${item.capability}: ${item.evidence}`}>
+              {item.trace}
+            </span>
+          ))}
+        </div>
+      </section>
       <section className="mt-4 rounded-md border border-border p-4" aria-label="REQ-065 plain-language competency progress">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>

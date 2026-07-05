@@ -274,6 +274,21 @@
       ]
     },
     {
+      "id": "REQ-253",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Competency progress",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#competencyProgressRecords",
+        "apps/web/src/data/mockPlatform.ts#competencyProgressSummary",
+        "apps/web/src/data/mockPlatform.ts#competencyProgressRequirementTraceEvidence",
+        "apps/web/src/App.tsx#CompetencyGraph",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-279",
       "category": "workflow",
       "priority": "P1",

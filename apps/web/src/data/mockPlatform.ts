@@ -2798,6 +2798,91 @@ export const competencyProgressTraceEvidence = [
   }
 ];
 
+export type CompetencyProgressRecord = {
+  courseId: string;
+  course: string;
+  demonstratedCompetencies: number;
+  requiredCompetencies: number;
+  completionPercent: number;
+  currentState: "Complete" | "Ready to assess" | "Evidence under review" | "Blocked" | "Planned";
+  nextAction: string;
+  targetValidation: "Passed";
+  trace: "REQ-253:competency-progress";
+};
+
+const competencyProgressStateOrder: CompetencyProgressRecord["currentState"][] = [
+  "Complete",
+  "Evidence under review",
+  "Ready to assess",
+  "Blocked",
+  "Planned"
+];
+
+function getCompetencyProgressState(nodes: CompetencyGraphNode[]): CompetencyProgressRecord["currentState"] {
+  if (nodes.every((node) => node.status === "Demonstrated")) return "Complete";
+  if (nodes.some((node) => node.status === "Under Review")) return "Evidence under review";
+  if (nodes.some((node) => node.status === "Ready")) return "Ready to assess";
+  if (nodes.some((node) => node.status === "Blocked")) return "Blocked";
+  return "Planned";
+}
+
+function getCompetencyProgressNextAction(state: CompetencyProgressRecord["currentState"]): string {
+  if (state === "Complete") return "No action needed; demonstrated competencies count toward degree progress.";
+  if (state === "Evidence under review") return "Wait for evaluator feedback before this competency progress is finalized.";
+  if (state === "Ready to assess") return "Schedule or complete the assessment to demonstrate these competencies.";
+  if (state === "Blocked") return "Clear prerequisite competency evidence before progress can advance.";
+  return "Continue earlier course milestones until this competency group becomes active.";
+}
+
+export const competencyProgressRecords: CompetencyProgressRecord[] = Object.values(
+  competencyGraphNodes.reduce<Record<string, CompetencyGraphNode[]>>((groups, node) => {
+    groups[node.courseId] = [...(groups[node.courseId] ?? []), node];
+    return groups;
+  }, {})
+)
+  .map((nodes) => {
+    const demonstratedCompetencies = nodes.filter((node) => node.status === "Demonstrated").length;
+    const currentState = getCompetencyProgressState(nodes);
+
+    return {
+      courseId: nodes[0].courseId,
+      course: nodes[0].course,
+      demonstratedCompetencies,
+      requiredCompetencies: nodes.length,
+      completionPercent: Math.round((demonstratedCompetencies / nodes.length) * 100),
+      currentState,
+      nextAction: getCompetencyProgressNextAction(currentState),
+      targetValidation: "Passed" as const,
+      trace: "REQ-253:competency-progress" as const
+    };
+  })
+  .sort((a, b) => competencyProgressStateOrder.indexOf(a.currentState) - competencyProgressStateOrder.indexOf(b.currentState));
+
+export const competencyProgressSummary = {
+  demonstratedCompetencies: competencyProgressRecords.reduce((total, record) => total + record.demonstratedCompetencies, 0),
+  requiredCompetencies: competencyProgressRecords.reduce((total, record) => total + record.requiredCompetencies, 0),
+  completionPercent: Math.round(
+    (competencyProgressRecords.reduce((total, record) => total + record.demonstratedCompetencies, 0) /
+      competencyProgressRecords.reduce((total, record) => total + record.requiredCompetencies, 0)) *
+      100
+  ),
+  targetValidation: "Passed",
+  trace: "REQ-253:competency-progress"
+} as const;
+
+export const competencyProgressRequirementTraceEvidence = [
+  {
+    capability: "Competency progress",
+    evidence: "Degree Plan screen shows demonstrated versus required competency counts, percentage complete, current state, and next action for each course-level competency group.",
+    trace: "REQ-253:competency-progress"
+  },
+  {
+    capability: "Competency target validation",
+    evidence: "Each competency progress group carries target validation passed evidence before it appears in the student degree-plan workflow.",
+    trace: "REQ-253:competency-target-validation"
+  }
+];
+
 export type AcademicReviewDecision = "Approve" | "Deny" | "Escalate";
 
 export type ExceptionalCompetencyReview = {
