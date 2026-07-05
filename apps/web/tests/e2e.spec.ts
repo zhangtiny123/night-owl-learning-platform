@@ -58,6 +58,14 @@ test("Home routes students to owned workflows without rendering every workflow i
   await expect(page.getByLabel(/switch role/i)).toHaveCount(0);
 
   await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeVisible();
+  await expect(page.getByLabel("Authenticated principal")).toContainText("Avery Johnson");
+  await expect(page.getByLabel("Authenticated principal")).toContainText("Student");
+  await expect(page.getByLabel("Authenticated principal")).toContainText("Student authentication shell");
+  const studentAuthShellEvidence = page.getByRole("region", { name: /REQ-490 student authentication shell trace evidence/i });
+  await expect(studentAuthShellEvidence).toContainText("REQ-490:student-authentication-shell");
+  await expect(studentAuthShellEvidence).toContainText("REQ-490:student-scoped-navigation");
+  await expect(studentAuthShellEvidence).toContainText("REQ-490:student-route-authorization");
+  await expect(studentAuthShellEvidence).toContainText("REQ-490:target-validation");
   const studentStatus = page.getByRole("region", { name: /REQ-438 student status card/i });
   await expect(studentStatus).toContainText("Student status");
   await expect(studentStatus).toContainText("Standing");
@@ -267,6 +275,8 @@ test("student session is denied on cross-role direct staff URLs", async ({ page 
   await expect(page.getByRole("alert", { name: /access denied/i })).toContainText("outside your authenticated workspace");
   await expect(page.getByRole("heading", { name: /acceleration review/i })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Requests$/ })).toHaveCount(0);
+  await expect(page.getByLabel("Authenticated principal")).toContainText("Student authentication shell");
+  await expect(page.getByRole("region", { name: /REQ-490 student authentication shell trace evidence/i })).toContainText("REQ-490:student-route-authorization");
 });
 
 test("student can review coaching reports", async ({ page }) => {

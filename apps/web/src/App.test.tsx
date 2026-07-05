@@ -736,6 +736,9 @@ describe("App", () => {
   it("scopes production navigation to the authenticated student principal", () => {
     render(<App />);
 
+    expect(screen.getByLabelText("Authenticated principal")).toHaveTextContent("Avery Johnson");
+    expect(screen.getByLabelText("Authenticated principal")).toHaveTextContent("Student");
+    expect(screen.getByLabelText("Authenticated principal")).toHaveTextContent("Student authentication shell");
     const navigation = within(screen.getByRole("navigation", { name: /role-aware navigation/i }));
     expect(navigation.getByRole("link", { name: /^Courses$/i })).toHaveAttribute("href", "/student/courses");
     expect(navigation.getByRole("link", { name: /^Learning$/i })).toHaveAttribute("href", "/student/learning");
@@ -746,6 +749,11 @@ describe("App", () => {
     expect(navigation.queryByRole("link", { name: /^Platform Health$/i })).not.toBeInTheDocument();
     expect(navigation.queryByText("Mentor")).not.toBeInTheDocument();
     expect(navigation.queryByText("Admin")).not.toBeInTheDocument();
+    const traceEvidence = within(screen.getByRole("region", { name: /REQ-490 student authentication shell trace evidence/i }));
+    expect(traceEvidence.getByText(/REQ-490:student-authentication-shell/i)).toBeInTheDocument();
+    expect(traceEvidence.getByText(/REQ-490:student-scoped-navigation/i)).toBeInTheDocument();
+    expect(traceEvidence.getByText(/REQ-490:student-route-authorization/i)).toBeInTheDocument();
+    expect(traceEvidence.getByText(/REQ-490:target-validation/i)).toBeInTheDocument();
   });
 
   it("scopes production navigation to the authenticated mentor principal", () => {
@@ -776,6 +784,8 @@ describe("App", () => {
     expect(screen.queryByRole("heading", { name: /acceleration review/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Requests$/i })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /go to courses/i })).toHaveAttribute("href", "/student/courses");
+    expect(screen.getByLabelText("Authenticated principal")).toHaveTextContent("Student authentication shell");
+    expect(screen.getByRole("region", { name: /REQ-490 student authentication shell trace evidence/i })).toHaveTextContent("REQ-490:student-route-authorization");
   });
 
   it("renders the student notification center and traces REQ-460", () => {

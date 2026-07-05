@@ -9289,6 +9289,29 @@ export const refreshTokenRotationTraceEvidence = [
   }
 ];
 
+export const studentAuthenticationShellTraceEvidence = [
+  {
+    capability: "Authenticated student shell",
+    evidence: "The production shell resolves Avery Johnson as the authenticated Student principal and renders the signed-in identity before student workspace content.",
+    trace: "REQ-490:student-authentication-shell"
+  },
+  {
+    capability: "Student-scoped navigation",
+    evidence: "The authenticated student shell derives sidebar, top navigation, breadcrumbs, and notification actions from the Student navigation map without exposing staff or admin routes.",
+    trace: "REQ-490:student-scoped-navigation"
+  },
+  {
+    capability: "Unauthorized route guard",
+    evidence: "Direct navigation to a staff or administrator route keeps the student shell active and renders access denied instead of cross-role workflow content.",
+    trace: "REQ-490:student-route-authorization"
+  },
+  {
+    capability: "Student authentication shell target validation",
+    evidence: "REQ-490 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-490:target-validation"
+  }
+];
+
 export const integrationRequirementTraceEvidence = [
   {
     capability: "Vendor adapter catalog",

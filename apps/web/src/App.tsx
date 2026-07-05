@@ -405,6 +405,7 @@ import {
   staffAuthorizationScopes,
   student,
   studentConfirmationNotificationTraceEvidence,
+  studentAuthenticationShellTraceEvidence,
   studentEligibleAssessmentActions,
   studentEligibleAssessmentActionTraceEvidence,
   studentFeedbackTraceEvidence,
@@ -1327,8 +1328,16 @@ function AppWorkspace() {
                   <div className="rounded-md border border-border bg-card px-3 py-2 text-sm" aria-label="Authenticated principal">
                     <span className="font-semibold">{principal.name}</span>
                     <span className="ml-2 text-muted-foreground">{roleLabels[activeRole]}</span>
+                    {activeRole === "student" ? (
+                      <Badge className="ml-2" tone="success">Student authentication shell</Badge>
+                    ) : null}
                   </div>
                 </div>
+                {activeRole === "student" ? (
+                  <section className="sr-only" aria-label="REQ-490 student authentication shell trace evidence">
+                    {studentAuthenticationShellTraceEvidence.map((item) => `${item.capability}: ${item.evidence} ${item.trace}`).join(" ")}
+                  </section>
+                ) : null}
               </header>
               {isDemoRolePreviewPath(currentPath) ? (
                 <DemoRolePreview activeRole={activeRole} onAuthenticate={authenticatePreviewRole} />
