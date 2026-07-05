@@ -10,10 +10,10 @@ export type LogRecord = Record<string, LogValue>;
 
 export const REDACTED_LOG_VALUE = "[REDACTED]";
 
-const sensitiveLogFieldPattern = /(^|_)(authorization|password|passcode|secret|token|api_?key|access_?key|session_?id|ssn|social_?security|email|phone|birth_?date|date_?of_?birth|address)(_|$)/i;
+const sensitiveLogFieldPattern = /(^|_)(authorization|password|passcode|secret|credential|token|api_?key|access_?key|private_?key|session_?id|ssn|social_?security|email|phone|birth_?date|date_?of_?birth|address)(_|$)/i;
 const directPiiFieldPattern = /(^|_)(email|phone|mobile|address|birth_?date|date_?of_?birth|ssn|social_?security|first_?name|last_?name|full_?name|legal_?name|preferred_?name|display_?name|student_?name|mentor_?name|user_?name|username|ip_?address|user_?agent)(_|$)/i;
 const bearerTokenPattern = /\bbearer\s+[a-z0-9._~+/-]+=*/gi;
-const credentialAssignmentPattern = /\b(password|passcode|secret|token|api[_-]?key|authorization|auth[_-]?token|access[_-]?token|refresh[_-]?token|session[_-]?id)\b\s*[:=]\s*(?:bearer\s+)?[^,\s|;]+/gi;
+const credentialAssignmentPattern = /\b(password|passcode|secret|credential|token|api[_-]?key|authorization|auth[_-]?token|access[_-]?token|refresh[_-]?token|private[_-]?key|session[_-]?id)\b\s*[:=]\s*(?:bearer\s+)?[^,\s|;]+/gi;
 const emailAddressPattern = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
 const socialSecurityNumberPattern = /\b\d{3}-\d{2}-\d{4}\b/g;
 const phoneNumberPattern = /(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b/g;

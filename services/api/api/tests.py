@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+import logging
 import uuid
 from copy import deepcopy
 from datetime import datetime, timedelta
@@ -15,6 +16,7 @@ from django.utils import timezone
 
 from . import views
 from .encryption import decrypt_text, encrypt_text, is_encrypted_value
+from .logging import SecretRedactionFilter, redact_log_record
 from .models import (
     Assessment,
     AssessmentAttempt,
@@ -72,8 +74,76 @@ class HealthTests(TestCase):
 
     def test_logging_is_configured_for_first_release_observability_req_386(self):
         self.assertEqual(settings.LOGGING["handlers"]["console"]["class"], "logging.StreamHandler")
+        self.assertEqual(settings.LOGGING["handlers"]["console"]["filters"], ["secret_redaction"])
+        self.assertEqual(
+            settings.LOGGING["filters"]["secret_redaction"]["()"],
+            "api.logging.SecretRedactionFilter",
+        )
         self.assertEqual(settings.LOGGING["root"]["handlers"], ["console"])
         self.assertEqual(settings.LOGGING["loggers"]["api"]["handlers"], ["console"])
+
+    def test_logging_filter_redacts_secrets_for_req_387(self):
+        record = logging.LogRecord(
+            name="api",
+            level=logging.INFO,
+            pathname=__file__,
+            lineno=1,
+            msg=(
+                "Vendor rejected authorization: Bearer raw-access-token "
+                "password=hunter2 private_key=raw-private-key %(request)s"
+            ),
+            args={
+                "apiKey": "raw-api-key",
+                "credential": "raw-credential",
+                "request": {
+                    "refreshToken": "raw-refresh-token",
+                    "reason": "token=raw-token learner@example.edu 555-123-4567",
+                },
+                "statusCode": 401,
+            },
+            exc_info=None,
+        )
+
+        SecretRedactionFilter().filter(record)
+
+        rendered = record.getMessage()
+        self.assertIn("authorization=[REDACTED]", rendered)
+        self.assertIn("password=[REDACTED]", rendered)
+        self.assertIn("private_key=[REDACTED]", rendered)
+        self.assertNotIn("raw-access-token", rendered)
+        self.assertNotIn("hunter2", rendered)
+        self.assertNotIn("raw-private-key", rendered)
+        self.assertNotIn("raw-api-key", rendered)
+        self.assertNotIn("raw-credential", rendered)
+        self.assertNotIn("raw-refresh-token", rendered)
+        self.assertNotIn("raw-token", rendered)
+        self.assertNotIn("learner@example.edu", rendered)
+        self.assertNotIn("555-123-4567", rendered)
+        self.assertIn("'statusCode': 401", rendered)
+
+    def test_structured_log_redaction_preserves_safe_metadata_for_req_387(self):
+        redacted = redact_log_record(
+            {
+                "event": "integration.request_failed",
+                "correlationId": "corr-req-387",
+                "clientSecret": "raw-client-secret",
+                "privateKey": "raw-private-key",
+                "message": "credential=raw-credential token=raw-token",
+                "nested": {"authorization": "Bearer raw-token", "retryable": True},
+            }
+        )
+
+        self.assertEqual(
+            redacted,
+            {
+                "event": "integration.request_failed",
+                "correlationId": "corr-req-387",
+                "clientSecret": "[REDACTED]",
+                "privateKey": "[REDACTED]",
+                "message": "credential=[REDACTED] token=[REDACTED]",
+                "nested": {"authorization": "[REDACTED]", "retryable": True},
+            },
+        )
 
 
 class PrimaryTransactionalDatabaseTests(TestCase):

@@ -2142,9 +2142,14 @@ export const sensitiveLogRedactionTraceEvidence = [
     trace: "REQ-367:sensitive-field-log-redaction"
   },
   {
+    capability: "Secret-free logs",
+    evidence: "Frontend audit-log projection and backend Django console logging both redact secret-bearing fields, bearer tokens, credential assignments, API keys, private keys, and nested token metadata before records reach log output.",
+    trace: "REQ-387:secret-free-logs"
+  },
+  {
     capability: "Sensitive log redaction target validation",
-    evidence: "Target validation verifies passwords, tokens, API keys, authorization values, contact fields, emails, phone numbers, SSNs, and nested request fields are redacted while safe operational metadata remains visible.",
-    trace: "REQ-367:target-validation"
+    evidence: "Target validation verifies passwords, credentials, tokens, API keys, private keys, authorization values, contact fields, emails, phone numbers, SSNs, and nested request fields are redacted while safe operational metadata remains visible.",
+    trace: "REQ-387:target-validation"
   }
 ];
 

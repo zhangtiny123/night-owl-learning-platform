@@ -5683,7 +5683,8 @@ describe("App", () => {
     expect(sensitiveLogRedactionTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-227:sensitive-log-redaction",
       "REQ-367:sensitive-field-log-redaction",
-      "REQ-367:target-validation"
+      "REQ-387:secret-free-logs",
+      "REQ-387:target-validation"
     ]);
 
     const auditLog = canonicalEventToAuditLog(createCanonicalEvent({
@@ -5721,16 +5722,20 @@ describe("App", () => {
     const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
     expect(auditLogs.getByText("REQ-227:sensitive-log-redaction")).toBeInTheDocument();
     expect(auditLogs.getByText("REQ-367:sensitive-field-log-redaction")).toBeInTheDocument();
+    expect(auditLogs.getByText("REQ-387:secret-free-logs")).toBeInTheDocument();
+    expect(auditLogs.getByText("REQ-387:target-validation")).toBeInTheDocument();
     expect(auditLogs.getByText(/Canonical audit events are projected through shared redaction/i)).toBeInTheDocument();
   });
 
-  it("redacts sensitive fields from structured logs for REQ-367", () => {
+  it("redacts sensitive fields from structured logs for REQ-367 and REQ-387", () => {
     const redacted = redactLogRecord({
       event: "integration.request_failed",
       correlationId: "corr-req-367",
       statusCode: 401,
       authorization: "Bearer raw-token-123",
       apiKey: "raw-api-key-123",
+      credential: "raw-credential-123",
+      privateKey: "raw-private-key-123",
       request: {
         password: "hunter2",
         learnerEmail: "learner@example.edu",
@@ -5738,6 +5743,8 @@ describe("App", () => {
       },
       messages: [
         "token=abc123",
+        "credential=raw-credential",
+        "private_key=raw-private-key",
         "contact learner@example.edu at 555-123-4567",
         "ssn 123-45-6789"
       ]
@@ -5748,6 +5755,8 @@ describe("App", () => {
     expect(redacted.statusCode).toBe(401);
     expect(redacted.authorization).toBe("[REDACTED]");
     expect(redacted.apiKey).toBe("[REDACTED]");
+    expect(redacted.credential).toBe("[REDACTED]");
+    expect(redacted.privateKey).toBe("[REDACTED]");
     expect(redacted.request).toEqual({
       password: "[REDACTED]",
       learnerEmail: "[REDACTED]",
@@ -5755,6 +5764,8 @@ describe("App", () => {
     });
     expect(redacted.messages).toEqual([
       "token=[REDACTED]",
+      "credential=[REDACTED]",
+      "private_key=[REDACTED]",
       "contact [REDACTED] at [REDACTED]",
       "ssn [REDACTED]"
     ]);

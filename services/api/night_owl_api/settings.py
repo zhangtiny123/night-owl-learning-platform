@@ -111,9 +111,15 @@ LOGGING = {
             "format": "%(asctime)s %(levelname)s %(name)s %(message)s"
         }
     },
+    "filters": {
+        "secret_redaction": {
+            "()": "api.logging.SecretRedactionFilter",
+        }
+    },
     "handlers": {
         "console": {
             "class": "logging.StreamHandler",
+            "filters": ["secret_redaction"],
             "formatter": "observability",
         }
     },

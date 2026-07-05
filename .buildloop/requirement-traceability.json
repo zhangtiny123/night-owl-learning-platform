@@ -1118,7 +1118,7 @@
         "apps/web/src/events/logRedaction.ts#redactSensitiveLogValue",
         "apps/web/src/events/canonicalEvents.ts#redactSensitiveLogRecord",
         "apps/web/src/data/platformServerState.ts#sensitiveLogRedactionTraceEvidence",
-        "apps/web/src/App.test.tsx#redacts sensitive fields from structured logs for REQ-367",
+        "apps/web/src/App.test.tsx#redacts sensitive fields from structured logs for REQ-367 and REQ-387",
         "README.md#Requirement Traceability",
         ".buildloop/requirement-traceability.json#REQ-367"
       ]
@@ -1318,6 +1318,24 @@
         "apps/web/src/App.test.tsx",
         "apps/web/tests/e2e.spec.ts",
         "README.md#Requirement Traceability"
+      ]
+    },
+    {
+      "id": "REQ-387",
+      "category": "nonfunctional",
+      "priority": "P0",
+      "statement": "Must not log secrets.",
+      "coverage": [
+        "services/api/api/logging.py#SecretRedactionFilter",
+        "services/api/api/logging.py#redact_log_record",
+        "services/api/night_owl_api/settings.py#LOGGING.filters.secret_redaction",
+        "services/api/api/tests.py#HealthTests.test_logging_filter_redacts_secrets_for_req_387",
+        "services/api/api/tests.py#HealthTests.test_structured_log_redaction_preserves_safe_metadata_for_req_387",
+        "apps/web/src/events/logRedaction.ts#redactLogRecord",
+        "apps/web/src/data/platformServerState.ts#sensitiveLogRedactionTraceEvidence",
+        "apps/web/src/App.test.tsx#redacts sensitive fields from structured logs for REQ-367",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-387"
       ]
     },
     {
