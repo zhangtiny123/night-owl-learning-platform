@@ -267,6 +267,8 @@ import {
   integrationHealth,
   integrationRequirementTraceEvidence,
   integrationHealthTraceEvidence,
+  fieldLevelControls,
+  fieldLevelControlTraceEvidence,
   lastActivityResume,
   lastActivityResumeTraceEvidence,
   learningUnitCompetencyMaps,
@@ -3075,6 +3077,8 @@ function StudentSupportShortcutPanel({ onNavigate }: { onNavigate: (path: string
 }
 
 function StudentCaseStatusTrackerPanel({ compact = false }: { compact?: boolean }) {
+  const supportRecordControls = fieldLevelControls.filter((control) => control.target === "support_records");
+
   return (
     <section className="rounded-md border border-border bg-card p-4 shadow-soft" aria-label="REQ-289 student case status tracker">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -3145,6 +3149,15 @@ function StudentCaseStatusTrackerPanel({ compact = false }: { compact?: boolean 
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>
             <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-3" role="group" aria-label="REQ-368 support record field-level controls">
+        {supportRecordControls.map((control) => (
+          <div className="rounded-md bg-muted/60 p-3 text-sm" key={`${control.target}-${control.field}`}>
+            <p className="font-semibold">{control.label}</p>
+            <p className="mt-1 text-muted-foreground">{control.control} - {control.validation}</p>
+            <Badge className="mt-2" tone="info">{control.trace}</Badge>
           </div>
         ))}
       </div>
@@ -6847,6 +6860,9 @@ function MentorRequestsWorkspace({
 }
 
 function MentorStudent360Workspace({ mentorTermPlan }: { mentorTermPlan: PlatformServerState["mentorTermPlan"] }) {
+  const assessmentDetailControls = fieldLevelControls.filter((control) => control.target === "assessment_details");
+  const supportRecordControls = fieldLevelControls.filter((control) => control.target === "support_records");
+
   return (
     <>
       <Panel aria-label="REQ-131 360-degree student view">
@@ -6895,10 +6911,37 @@ function MentorStudent360Workspace({ mentorTermPlan }: { mentorTermPlan: Platfor
               {assessmentSubmissions.slice(0, 2).map((submission) => (
                 <article key={`${submission.id}-360-assessment`}>
                   <p className="font-semibold">{submission.course}</p>
-                  <p className="text-sm text-muted-foreground">{submission.id} - {submission.status} - {submission.type}</p>
+                  <dl className="mt-2 grid gap-2 text-sm">
+                    <div>
+                      <dt className="font-semibold">Submission</dt>
+                      <dd className="text-muted-foreground">{submission.id}</dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold">Status</dt>
+                      <dd><Badge tone={submission.status === "Passed" ? "success" : "info"}>{submission.status}</Badge></dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold">Assessment type</dt>
+                      <dd className="text-muted-foreground">{submission.type}</dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold">Submitted</dt>
+                      <dd className="text-muted-foreground">{submission.submittedAt}</dd>
+                    </div>
+                  </dl>
                 </article>
               ))}
             </div>
+            <section className="mt-3 rounded-md bg-muted/60 p-3 text-sm" aria-label="REQ-368 assessment detail field-level controls">
+              <p className="font-semibold">Assessment detail controls</p>
+              <ul className="mt-2 space-y-2">
+                {assessmentDetailControls.map((control) => (
+                  <li key={`${control.target}-${control.field}`}>
+                    {control.label}: {control.control} - {control.validation} - {control.trace}
+                  </li>
+                ))}
+              </ul>
+            </section>
           </section>
           <section className="rounded-md border border-border p-4" aria-label="Support cases">
             <h3 className="font-bold">Support cases</h3>
@@ -6906,10 +6949,33 @@ function MentorStudent360Workspace({ mentorTermPlan }: { mentorTermPlan: Platfor
               {supportCases.slice(0, 2).map((supportCase) => (
                 <article key={`${supportCase.id}-360-support`}>
                   <p className="font-semibold">{supportCase.topic}</p>
-                  <p className="text-sm text-muted-foreground">{supportCase.status} - {supportCase.owner}</p>
+                  <dl className="mt-2 grid gap-2 text-sm">
+                    <div>
+                      <dt className="font-semibold">Status</dt>
+                      <dd><Badge tone={statusTone(supportCase.status)}>{supportCase.status}</Badge></dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold">Assigned team</dt>
+                      <dd className="text-muted-foreground">{supportCase.team}</dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold">Owner</dt>
+                      <dd className="text-muted-foreground">{supportCase.owner}</dd>
+                    </div>
+                  </dl>
                 </article>
               ))}
             </div>
+            <section className="mt-3 rounded-md bg-muted/60 p-3 text-sm" aria-label="REQ-368 support record field-level controls">
+              <p className="font-semibold">Support record controls</p>
+              <ul className="mt-2 space-y-2">
+                {supportRecordControls.map((control) => (
+                  <li key={`${control.target}-${control.field}`}>
+                    {control.label}: {control.control} - {control.validation} - {control.trace}
+                  </li>
+                ))}
+              </ul>
+            </section>
           </section>
           <section className="rounded-md border border-border p-4" aria-label="Current blockers">
             <h3 className="font-bold">Current blockers</h3>
@@ -6998,6 +7064,7 @@ function MentorWorkspace({
   const visibleInteractionNotes = interactionNotes.slice(0, 3);
   const visibleFollowUpTasks = followUpTasks.slice(0, 4);
   const visibleMentorActionAuditLog = mentorActionAuditLog.slice(0, 5);
+  const mentorNoteFieldControls = fieldLevelControls.filter((control) => control.target === "mentor_notes");
   const riskSignalOptions = Array.from(new Set(mentorRoster.flatMap((row) => row.riskSignals.map((signal) => signal.label)))).sort();
   const prioritizedRiskRoster = [...mentorRoster].sort((a, b) => b.priorityScore - a.priorityScore);
   const filteredRoster = [...mentorRoster]
@@ -7377,6 +7444,18 @@ function MentorWorkspace({
                 </article>
               ))}
             </div>
+          </section>
+          <section className="rounded-md border border-border p-3" aria-label="REQ-368 mentor note field-level controls">
+            <h3 className="font-bold">Field-level controls</h3>
+            <dl className="mt-3 grid gap-3 text-sm">
+              {mentorNoteFieldControls.map((control) => (
+                <div className="rounded-md bg-muted/60 p-3" key={`${control.target}-${control.field}`}>
+                  <dt className="font-semibold">{control.label}</dt>
+                  <dd className="mt-1 text-muted-foreground">{control.control} - {control.validation}</dd>
+                  <dd className="mt-1 text-xs text-muted-foreground">{control.accessScope} - {control.trace}</dd>
+                </div>
+              ))}
+            </dl>
           </section>
           <section className="rounded-md border border-border p-3" aria-label="REQ-134 trace evidence">
             <h3 className="font-bold">Trace evidence</h3>
@@ -15548,6 +15627,21 @@ function PlatformHealth() {
         </p>
         <div className="mt-3 grid gap-3 text-sm md:grid-cols-2">
           {signedArtifactUrlTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-368 field-level controls trace evidence">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Field-level controls trace evidence</h3>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Mentor notes, assessment details, and support records expose controlled field-level inputs or read-only fields with target validation.
+        </p>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-2">
+          {fieldLevelControlTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>

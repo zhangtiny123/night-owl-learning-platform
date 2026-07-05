@@ -169,6 +169,8 @@ import {
   integrationHealth,
   integrationRequirementTraceEvidence,
   integrationHealthTraceEvidence,
+  fieldLevelControls,
+  fieldLevelControlTraceEvidence,
   encryptedDataAtRestTraceEvidence,
   encryptedObjectStorageTraceEvidence,
   encryptedTransportTraceEvidence,
@@ -4990,6 +4992,10 @@ describe("App", () => {
     const supportCaseList = within(supportCaseListElement as HTMLElement);
     expect(supportCaseList.getByText(/case-287: linux lab connection/i)).toBeInTheDocument();
     expect(supportCaseList.queryByText(/case-312: assessment access/i)).not.toBeInTheDocument();
+    const supportRecordControls = within(screen.getByRole("group", { name: /REQ-368 support record field-level controls/i }));
+    expect(supportRecordControls.getByText("Assigned team")).toBeInTheDocument();
+    expect(supportRecordControls.getByText("Owner")).toBeInTheDocument();
+    expect(supportRecordControls.getByText("Next action")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: /^Knowledge$/i }));
     fireEvent.change(screen.getByLabelText(/^topic$/i), { target: { value: "Accessibility resources" } });
     expect(screen.getByText(/accessibility accommodation request steps/i)).toBeInTheDocument();
@@ -6798,6 +6804,34 @@ describe("App", () => {
     expect(studentCaseStatusTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
   });
 
+  it("defines field-level controls for mentor notes, assessment details, and support records for REQ-368", () => {
+    expect(fieldLevelControls.map((control) => control.target)).toEqual(
+      expect.arrayContaining(["mentor_notes", "assessment_details", "support_records"])
+    );
+    expect(fieldLevelControls.filter((control) => control.target === "mentor_notes").map((control) => control.field)).toEqual(
+      expect.arrayContaining(["studentName", "interactionType", "visibility", "note"])
+    );
+    expect(fieldLevelControls.filter((control) => control.target === "assessment_details").map((control) => control.field)).toEqual(
+      expect.arrayContaining(["status", "type", "submittedAt"])
+    );
+    expect(fieldLevelControls.filter((control) => control.target === "support_records").map((control) => control.field)).toEqual(
+      expect.arrayContaining(["team", "owner", "nextAction"])
+    );
+    expect(fieldLevelControls.every((control) =>
+      control.label.length > 0 &&
+      control.validation.length > 0 &&
+      control.accessScope.length > 0 &&
+      control.trace.startsWith("REQ-368:")
+    )).toBe(true);
+    expect(fieldLevelControlTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-368:field-level-controls",
+      "REQ-368:mentor-note-field-controls",
+      "REQ-368:assessment-support-record-controls",
+      "REQ-368:target-validation"
+    ]);
+    expect(fieldLevelControlTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+  });
+
   it("defines student support path identification with target validation for REQ-287", () => {
     expect(studentSupportPathOptions).toEqual(
       expect.arrayContaining([
@@ -8124,6 +8158,12 @@ describe("App", () => {
     expect(notes.getByText("REQ-134:privacy-guardrails")).toBeInTheDocument();
     expect(notes.getByText("REQ-134:retention-policy")).toBeInTheDocument();
     expect(notes.getAllByText(/retain until 2033-07-03/i).length).toBeGreaterThan(0);
+    const noteFieldControls = within(notes.getByRole("region", { name: /REQ-368 mentor note field-level controls/i }));
+    expect(noteFieldControls.getByText("Student")).toBeInTheDocument();
+    expect(noteFieldControls.getByText("Interaction")).toBeInTheDocument();
+    expect(noteFieldControls.getByText("Visibility")).toBeInTheDocument();
+    expect(noteFieldControls.getByText("Note")).toBeInTheDocument();
+    expect(noteFieldControls.getAllByText(/REQ-368:mentor-note-field-controls/i).length).toBeGreaterThan(0);
 
     fireEvent.change(notes.getByLabelText(/^student$/i), { target: { value: "Taylor Kim" } });
     fireEvent.change(notes.getByRole("combobox", { name: /^interaction$/i }), { target: { value: "Outreach" } });
@@ -8344,6 +8384,8 @@ describe("App", () => {
     expect(student360.getByRole("heading", { name: /term planning/i })).toBeInTheDocument();
     expect(student360.getByRole("heading", { name: /assessment attempts/i })).toBeInTheDocument();
     expect(student360.getByRole("heading", { name: /support cases/i })).toBeInTheDocument();
+    expect(within(student360.getByRole("region", { name: /REQ-368 assessment detail field-level controls/i })).getAllByText(/REQ-368:assessment-detail-field-controls/i).length).toBeGreaterThan(0);
+    expect(within(student360.getByRole("region", { name: /REQ-368 support record field-level controls/i })).getAllByText(/REQ-368:support-record-field-controls/i).length).toBeGreaterThan(0);
     expect(screen.getByRole("region", { name: /REQ-125 mentor authorized coaching reports/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: /^Roster$/i }));
     expect(screen.queryByRole("region", { name: /REQ-131 360-degree student view/i })).not.toBeInTheDocument();
@@ -8551,6 +8593,16 @@ describe("App", () => {
     expect(signedUrlEvidence.getByText("REQ-366:signed-artifact-url")).toBeInTheDocument();
     expect(signedUrlEvidence.getByText("REQ-366:short-expiration")).toBeInTheDocument();
     expect(signedUrlEvidence.getAllByText(/expire after 15 minutes/i).length).toBeGreaterThan(0);
+  });
+
+  it("traces field-level controls for mentor notes, assessment details, and support records for REQ-368", async () => {
+    renderAppAtPath("/admin/platform-health");
+    const fieldControlEvidence = within(await screen.findByRole("region", { name: /REQ-368 field-level controls trace evidence/i }));
+    expect(fieldControlEvidence.getByText("REQ-368:field-level-controls")).toBeInTheDocument();
+    expect(fieldControlEvidence.getByText("REQ-368:mentor-note-field-controls")).toBeInTheDocument();
+    expect(fieldControlEvidence.getByText("REQ-368:assessment-support-record-controls")).toBeInTheDocument();
+    expect(fieldControlEvidence.getByText("REQ-368:target-validation")).toBeInTheDocument();
+    expect(fieldControlEvidence.getByText(/Mentor notes, assessment details, and support records expose controlled field-level inputs/i)).toBeInTheDocument();
   });
 
   it("propagates workflow correlation IDs for distributed tracing in REQ-340", async () => {

@@ -6238,6 +6238,137 @@ export type SupportCaseStatusHistoryItem = {
   trace: "REQ-289:case-status-tracking";
 };
 
+export type FieldLevelControlTarget = "mentor_notes" | "assessment_details" | "support_records";
+
+export type FieldLevelControl = {
+  target: FieldLevelControlTarget;
+  field: string;
+  label: string;
+  control: "select" | "textarea" | "readonly-field" | "status-badge" | "date-field";
+  validation: string;
+  accessScope: string;
+  trace:
+    | "REQ-368:mentor-note-field-controls"
+    | "REQ-368:assessment-detail-field-controls"
+    | "REQ-368:support-record-field-controls";
+};
+
+export const fieldLevelControls: FieldLevelControl[] = [
+  {
+    target: "mentor_notes",
+    field: "studentName",
+    label: "Student",
+    control: "select",
+    validation: "Required assigned-roster learner selection.",
+    accessScope: "assigned mentor roster",
+    trace: "REQ-368:mentor-note-field-controls"
+  },
+  {
+    target: "mentor_notes",
+    field: "interactionType",
+    label: "Interaction",
+    control: "select",
+    validation: "Allowed interaction type from the mentor note policy.",
+    accessScope: "assigned mentor",
+    trace: "REQ-368:mentor-note-field-controls"
+  },
+  {
+    target: "mentor_notes",
+    field: "visibility",
+    label: "Visibility",
+    control: "select",
+    validation: "Allowed visibility scope from the mentor note policy.",
+    accessScope: "assigned mentor and authorized support",
+    trace: "REQ-368:mentor-note-field-controls"
+  },
+  {
+    target: "mentor_notes",
+    field: "note",
+    label: "Note",
+    control: "textarea",
+    validation: "Required, 500 characters or fewer, restricted content blocked.",
+    accessScope: "assigned mentor and authorized support",
+    trace: "REQ-368:mentor-note-field-controls"
+  },
+  {
+    target: "assessment_details",
+    field: "status",
+    label: "Status",
+    control: "status-badge",
+    validation: "Read-only assessment status from the assessment submission record.",
+    accessScope: "assigned mentor student context",
+    trace: "REQ-368:assessment-detail-field-controls"
+  },
+  {
+    target: "assessment_details",
+    field: "type",
+    label: "Assessment type",
+    control: "readonly-field",
+    validation: "Read-only assessment type from the assessment submission record.",
+    accessScope: "assigned mentor student context",
+    trace: "REQ-368:assessment-detail-field-controls"
+  },
+  {
+    target: "assessment_details",
+    field: "submittedAt",
+    label: "Submitted",
+    control: "date-field",
+    validation: "Read-only submission timestamp from the assessment submission record.",
+    accessScope: "assigned mentor student context",
+    trace: "REQ-368:assessment-detail-field-controls"
+  },
+  {
+    target: "support_records",
+    field: "team",
+    label: "Assigned team",
+    control: "readonly-field",
+    validation: "Read-only support routing team from the support case record.",
+    accessScope: "student-visible support case",
+    trace: "REQ-368:support-record-field-controls"
+  },
+  {
+    target: "support_records",
+    field: "owner",
+    label: "Owner",
+    control: "readonly-field",
+    validation: "Read-only support case owner from the support case record.",
+    accessScope: "student-visible support case",
+    trace: "REQ-368:support-record-field-controls"
+  },
+  {
+    target: "support_records",
+    field: "nextAction",
+    label: "Next action",
+    control: "readonly-field",
+    validation: "Required student-visible next action from the support case record.",
+    accessScope: "student-visible support case",
+    trace: "REQ-368:support-record-field-controls"
+  }
+];
+
+export const fieldLevelControlTraceEvidence = [
+  {
+    capability: "Field-level workflow controls",
+    evidence: "Mentor notes, assessment details, and support records expose controls at the individual field level instead of only record-level summaries.",
+    trace: "REQ-368:field-level-controls"
+  },
+  {
+    capability: "Mentor note field controls",
+    evidence: "The mentor note workflow uses student, interaction, visibility, and note controls with per-field required, length, scope, and restricted-content validation.",
+    trace: "REQ-368:mentor-note-field-controls"
+  },
+  {
+    capability: "Assessment and support field controls",
+    evidence: "Assessment details and support records render status, type, submission, team, owner, and next-action fields with read-only or status controls tied to role-scoped source records.",
+    trace: "REQ-368:assessment-support-record-controls"
+  },
+  {
+    capability: "Field-level controls target validation",
+    evidence: "Target validation covers the REQ-368 control catalog, visible mentor note controls, assessment-detail fields, support-record fields, and platform-health trace evidence.",
+    trace: "REQ-368:target-validation"
+  }
+];
+
 export const supportCases: SupportCase[] = [
   {
     id: "CASE-312",
