@@ -1689,6 +1689,10 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/Open edX documents Django as the primary backend services framework/i)).toBeVisible();
   await expect(page.getByText(/Open edX documents frontend applications as React apps/i)).toBeVisible();
   await expect(page.getByText(/Python\/Django\/React target stack/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-376 TypeScript React frontend evidence/i })).toBeVisible();
+  await expect(page.getByText(/The web frontend declares react and react-dom dependencies/i)).toBeVisible();
+  await expect(page.getByText(/strict TypeScript settings/i)).toBeVisible();
+  await expect(page.getByText(/REQ-376:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-031 human-supported role tools evidence/i })).toBeVisible();
   await expect(page.getByText(/mentor: mentor intervention planner/i)).toBeVisible();
   await expect(page.getByText(/evaluator: evaluator decision workbench/i)).toBeVisible();

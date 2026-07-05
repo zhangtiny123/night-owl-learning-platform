@@ -1249,6 +1249,25 @@
       ]
     },
     {
+      "id": "REQ-376",
+      "category": "workflow",
+      "priority": "P0",
+      "statement": "Must use TypeScript and React for web frontend.",
+      "coverage": [
+        "apps/web/package.json#dependencies.react",
+        "apps/web/package.json#dependencies.react-dom",
+        "apps/web/package.json#devDependencies.typescript",
+        "apps/web/vite.config.ts#react-plugin",
+        "apps/web/tsconfig.json#compilerOptions",
+        "apps/web/src/main.tsx#ReactDOM.createRoot",
+        "apps/web/src/data/mockPlatform.ts#frontendTechnologyTraceEvidence",
+        "apps/web/src/App.tsx#REQ-376 TypeScript React frontend evidence",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

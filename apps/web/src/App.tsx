@@ -301,6 +301,7 @@ import {
   openEdxDocumentedStackEvidence,
   openCaseTraceEvidence,
   openCaseWorkflows,
+  frontendTechnologyTraceEvidence,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
   platformReliabilityEvidence,
@@ -15649,6 +15650,18 @@ function PlatformHealth() {
               <p className="font-semibold">{item.layer}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{item.documentedTechnology} - {item.stackAlignment} - {item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-376 TypeScript React frontend evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">TypeScript React frontend</p>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+          {frontendTechnologyTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.layer}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.technology} - {item.validation} - {item.trace}</p>
             </div>
           ))}
         </div>

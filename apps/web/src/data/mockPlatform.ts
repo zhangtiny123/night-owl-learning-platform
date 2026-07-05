@@ -8907,6 +8907,30 @@ export const openEdxDocumentedStackEvidence = [
   }
 ];
 
+export const frontendTechnologyTraceEvidence = [
+  {
+    layer: "Frontend framework",
+    technology: "React",
+    evidence: "The web frontend declares react and react-dom dependencies, uses the Vite React plugin, and mounts the application through the React root in apps/web/src/main.tsx.",
+    validation: "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build validate the React web target.",
+    trace: "REQ-376:react-web-frontend"
+  },
+  {
+    layer: "Frontend language",
+    technology: "TypeScript",
+    evidence: "The web frontend compiles .ts and .tsx sources with strict TypeScript settings, no JavaScript source allowance, and the react-jsx JSX transform.",
+    validation: "apps/web/tsconfig.json and the root validation scripts enforce TypeScript checking before completion.",
+    trace: "REQ-376:typescript-web-frontend"
+  },
+  {
+    layer: "Target validation",
+    technology: "React + TypeScript",
+    evidence: "The BuildLoop workspace metadata marks frontend typecheck, lint, unit, accessibility, e2e, and build targets as required for feature completion.",
+    validation: "Target validation must pass before REQ-376 is considered complete.",
+    trace: "REQ-376:target-validation"
+  }
+];
+
 export const wguPlatformValueEvidence = [
   {
     platformArea: "Courseware",

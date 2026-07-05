@@ -220,6 +220,7 @@ import {
   openEdxDocumentedStackEvidence,
   openCaseTraceEvidence,
   openCaseWorkflows,
+  frontendTechnologyTraceEvidence,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
   platformEvents,
@@ -8922,6 +8923,33 @@ describe("App", () => {
     expect(screen.getByText("Backend services")).toBeInTheDocument();
     expect(screen.getByText("Frontend applications")).toBeInTheDocument();
     expect(screen.getByText("Engineering stack fit")).toBeInTheDocument();
+  });
+
+  it("traces the TypeScript and React frontend stack evidence for REQ-376", async () => {
+    expect(frontendTechnologyTraceEvidence.map((item) => item.technology)).toEqual([
+      "React",
+      "TypeScript",
+      "React + TypeScript"
+    ]);
+    expect(frontendTechnologyTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-376:react-web-frontend",
+      "REQ-376:typescript-web-frontend",
+      "REQ-376:target-validation"
+    ]);
+    expect(frontendTechnologyTraceEvidence.every((item) => item.validation.length > 0)).toBe(true);
+    expect(frontendTechnologyTraceEvidence.find((item) => item.trace === "REQ-376:target-validation")?.evidence).toContain(
+      "typecheck, lint, unit, accessibility, e2e, and build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const frontendStackEvidence = await screen.findByRole("region", {
+      name: /REQ-376 TypeScript React frontend evidence/i
+    });
+    expect(frontendStackEvidence).toBeInTheDocument();
+    expect(within(frontendStackEvidence).getByText("Frontend framework")).toBeInTheDocument();
+    expect(within(frontendStackEvidence).getByText("Frontend language")).toBeInTheDocument();
+    expect(within(frontendStackEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(frontendStackEvidence).toHaveTextContent("REQ-376:target-validation");
   });
 
   it("traces courseware as one component and WGU-specific platform value for REQ-022", async () => {
