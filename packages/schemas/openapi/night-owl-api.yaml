@@ -13,6 +13,7 @@ x-requirement-trace:
   - REQ-384
   - REQ-409
   - REQ-413
+  - REQ-414
 x-night-owl-api-surface:
   description: Public internal APIs exposed under the Django /api route prefix, with list endpoints returning cursor-based pagination envelopes and an OpenAPI 3.1 contract for backend API consumers.
   source: services/api/api/urls.py
@@ -1440,6 +1441,23 @@ paths:
           description: S3-compatible artifact object storage provider, endpoint, bucket, addressing style, encryption metadata, target-validation status, and REQ-413 trace evidence
         "403":
           description: Role cannot access object storage evidence
+  /admin/event-bus:
+    get:
+      summary: Get SNS/SQS event bus and target-validation evidence
+      tags:
+        - Operations
+        - Admin
+      x-night-owl-consumers:
+        - staff
+        - integrations
+      x-requirement-trace:
+        - REQ-338
+        - REQ-414
+      responses:
+        "200":
+          description: SNS/SQS-compatible event bus provider, topic, queue, endpoint, target-validation status, and REQ-414 trace evidence
+        "403":
+          description: Role cannot access event bus evidence
   /admin/audit-events:
     get:
       summary: Search audit events

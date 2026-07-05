@@ -109,6 +109,31 @@ spec:
                 secretKeyRef:
                   name: night-owl-object-storage
                   key: kms-key-ref
+            - name: EVENT_BUS_PROVIDER
+              valueFrom:
+                configMapKeyRef:
+                  name: night-owl-api-config
+                  key: event-bus-provider
+            - name: EVENT_BUS_REGION
+              valueFrom:
+                configMapKeyRef:
+                  name: night-owl-api-config
+                  key: event-bus-region
+            - name: EVENT_BUS_TOPIC_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: night-owl-event-bus
+                  key: topic-name
+            - name: EVENT_BUS_QUEUE_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: night-owl-event-bus
+                  key: queue-name
+            - name: EVENT_BUS_ENDPOINT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: night-owl-event-bus
+                  key: endpoint-url
           livenessProbe:
             httpGet:
               path: /api/health/

@@ -133,6 +133,12 @@ ARTIFACT_OBJECT_STORAGE_KMS_KEY_REF = os.getenv(
     "alias/night-owl-artifact-storage",
 )
 
+EVENT_BUS_PROVIDER = os.getenv("EVENT_BUS_PROVIDER", "sns-sqs")
+EVENT_BUS_TOPIC_NAME = os.getenv("EVENT_BUS_TOPIC_NAME", "night-owl-platform-events")
+EVENT_BUS_QUEUE_NAME = os.getenv("EVENT_BUS_QUEUE_NAME", "night-owl-platform-events-consumer")
+EVENT_BUS_REGION = os.getenv("EVENT_BUS_REGION", "us-east-1")
+EVENT_BUS_ENDPOINT_URL = os.getenv("EVENT_BUS_ENDPOINT_URL", "https://sns.us-east-1.amazonaws.com")
+
 ASSESSMENT_RESULT_SIGNING_KEYS = {}
 DATA_AT_REST_ENCRYPTION_KEY = os.getenv("NIGHT_OWL_DATA_AT_REST_ENCRYPTION_KEY", "")
 

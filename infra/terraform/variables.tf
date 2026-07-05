@@ -35,6 +35,23 @@ variable "artifact_object_storage_addressing_style" {
   }
 }
 
+variable "event_bus_topic_name" {
+  type        = string
+  default     = "night-owl-platform-events"
+  description = "SNS-compatible topic name for platform domain event publication."
+}
+
+variable "event_bus_queue_name" {
+  type        = string
+  default     = "night-owl-platform-events-consumer"
+  description = "SQS-compatible durable queue name subscribed to platform domain events."
+}
+
+variable "event_bus_message_retention_seconds" {
+  type    = number
+  default = 345600
+}
+
 variable "enable_deletion_protection" {
   type    = bool
   default = true

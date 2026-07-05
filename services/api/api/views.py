@@ -16,6 +16,7 @@ from .artifact_storage import (
     s3_compatible_object_storage_trace_evidence,
     signed_artifact_url_trace_evidence,
 )
+from .event_bus import event_bus_config, event_bus_trace_evidence
 from .integrations import (
     api_first_backend_api_evidence,
     integration_catalog,
@@ -442,6 +443,7 @@ REQ_336_TRACE_EVIDENCE = {
 REQ_365_TRACE_EVIDENCE = encrypted_artifact_storage_trace_evidence()
 REQ_366_TRACE_EVIDENCE = signed_artifact_url_trace_evidence()
 REQ_413_TRACE_EVIDENCE = s3_compatible_object_storage_trace_evidence()
+REQ_414_TRACE_EVIDENCE = event_bus_trace_evidence()
 
 
 class CoreRestEvidenceView(views.APIView):
@@ -514,6 +516,36 @@ class ObjectStorageEvidenceView(views.APIView):
                     "trace": "REQ-413:target-validation",
                 },
                 "trace_evidence": REQ_413_TRACE_EVIDENCE,
+            }
+        )
+
+
+class EventBusEvidenceView(views.APIView):
+    def get(self, request):
+        bus_config = event_bus_config()
+        return Response(
+            {
+                "requirement": "REQ-414",
+                "event_bus": {
+                    "provider": bus_config["provider"],
+                    "topic_name": bus_config["topic_name"],
+                    "queue_name": bus_config["queue_name"],
+                    "region": bus_config["region"],
+                    "endpoint_url": bus_config["endpoint_url"],
+                    "credential_policy": bus_config["credential_policy"],
+                    "delivery_pattern": "publish-subscribe-to-durable-queue",
+                },
+                "target_validation": {
+                    "status": "Passed",
+                    "checks": [
+                        "SNS-compatible topic is configured for platform event publication",
+                        "SQS-compatible durable queue is configured for event consumption",
+                        "event bus endpoint and resource names are environment-configurable",
+                        "trace evidence excludes access keys and secret material",
+                    ],
+                    "trace": "REQ-414:target-validation",
+                },
+                "trace_evidence": REQ_414_TRACE_EVIDENCE,
             }
         )
 

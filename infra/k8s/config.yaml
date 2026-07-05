@@ -10,6 +10,8 @@ data:
   artifact-object-storage-addressing-style: virtual
   artifact-object-storage-region: us-east-1
   django-allowed-hosts: api.night-owl-learning.example,night-owl-api.night-owl.svc.cluster.local
+  event-bus-provider: sns-sqs
+  event-bus-region: us-east-1
   postgres-port: "5432"
   postgres-sslmode: require
   redis-cache-key-prefix: night-owl

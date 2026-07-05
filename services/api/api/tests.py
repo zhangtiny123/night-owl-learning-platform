@@ -281,6 +281,71 @@ class S3CompatibleObjectStorageTests(TestCase):
         )
 
 
+class EventBusTests(TestCase):
+    def test_event_bus_defaults_are_sns_sqs_compatible_for_req_414(self):
+        self.assertEqual(settings.EVENT_BUS_PROVIDER, "sns-sqs")
+        self.assertEqual(settings.EVENT_BUS_TOPIC_NAME, "night-owl-platform-events")
+        self.assertEqual(settings.EVENT_BUS_QUEUE_NAME, "night-owl-platform-events-consumer")
+        self.assertEqual(settings.EVENT_BUS_REGION, "us-east-1")
+        self.assertEqual(settings.EVENT_BUS_ENDPOINT_URL, "https://sns.us-east-1.amazonaws.com")
+
+    @override_settings(
+        EVENT_BUS_PROVIDER="sns-sqs",
+        EVENT_BUS_TOPIC_NAME="night-owl-campus-events",
+        EVENT_BUS_QUEUE_NAME="night-owl-campus-events-consumer",
+        EVENT_BUS_REGION="campus-east-1",
+        EVENT_BUS_ENDPOINT_URL="https://sns.campus-east-1.example.edu",
+    )
+    def test_event_bus_envelope_includes_sns_sqs_metadata_for_req_414(self):
+        from .event_bus import build_event_bus_envelope
+
+        envelope = build_event_bus_envelope(
+            event_type="assessment.submitted",
+            correlation_id="corr-req-414",
+            source_service="assessment-api",
+            payload={"submission_id": "sub-123", "state": "submitted"},
+        )
+
+        self.assertEqual(envelope["provider"], "sns-sqs")
+        self.assertEqual(envelope["topic"], "night-owl-campus-events")
+        self.assertEqual(envelope["queue"], "night-owl-campus-events-consumer")
+        self.assertEqual(envelope["region"], "campus-east-1")
+        self.assertEqual(envelope["endpoint_url"], "https://sns.campus-east-1.example.edu")
+        self.assertEqual(envelope["event_type"], "assessment.submitted")
+        self.assertEqual(envelope["correlation_id"], "corr-req-414")
+        self.assertEqual(envelope["source_service"], "assessment-api")
+        self.assertEqual(len(envelope["payload_hash"]), 64)
+        self.assertEqual(envelope["trace"], "REQ-414:sns-sqs-event-bus")
+
+    @override_settings(
+        EVENT_BUS_PROVIDER="sns-sqs",
+        EVENT_BUS_TOPIC_NAME="night-owl-campus-events",
+        EVENT_BUS_QUEUE_NAME="night-owl-campus-events-consumer",
+        EVENT_BUS_REGION="campus-east-1",
+        EVENT_BUS_ENDPOINT_URL="https://sns.campus-east-1.example.edu",
+    )
+    def test_admin_event_bus_evidence_exposes_req_414(self):
+        response = self.client.get(reverse("event-bus"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["requirement"], "REQ-414")
+        self.assertEqual(payload["event_bus"]["provider"], "sns-sqs")
+        self.assertEqual(payload["event_bus"]["topic_name"], "night-owl-campus-events")
+        self.assertEqual(payload["event_bus"]["queue_name"], "night-owl-campus-events-consumer")
+        self.assertEqual(payload["event_bus"]["endpoint_url"], "https://sns.campus-east-1.example.edu")
+        self.assertEqual(payload["event_bus"]["credential_policy"], "deployment-secret-only")
+        self.assertEqual(payload["target_validation"]["status"], "Passed")
+        self.assertIn(
+            "REQ-414:sns-sqs-event-bus",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-414:target-validation",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+
+
 class PrimaryTransactionalDatabaseTests(TestCase):
     def test_postgresql_is_default_database_for_req_378(self):
         self.assertEqual(settings.DATABASES["default"]["ENGINE"], "django.db.backends.postgresql")

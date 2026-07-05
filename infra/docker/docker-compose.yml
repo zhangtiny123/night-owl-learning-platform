@@ -16,6 +16,11 @@ services:
       ARTIFACT_OBJECT_STORAGE_REGION: us-east-1
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
+      EVENT_BUS_ENDPOINT_URL: http://event-bus:4566
+      EVENT_BUS_PROVIDER: sns-sqs
+      EVENT_BUS_QUEUE_NAME: night-owl-platform-events-consumer
+      EVENT_BUS_REGION: us-east-1
+      EVENT_BUS_TOPIC_NAME: night-owl-platform-events
       POSTGRES_DB: night_owl
       POSTGRES_HOST: postgres
       POSTGRES_PASSWORD: night_owl_dev
@@ -24,6 +29,7 @@ services:
     ports:
       - "8000:8000"
     depends_on:
+      - event-bus
       - object-storage
       - postgres
       - redis
@@ -39,12 +45,18 @@ services:
       ARTIFACT_OBJECT_STORAGE_REGION: us-east-1
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
+      EVENT_BUS_ENDPOINT_URL: http://event-bus:4566
+      EVENT_BUS_PROVIDER: sns-sqs
+      EVENT_BUS_QUEUE_NAME: night-owl-platform-events-consumer
+      EVENT_BUS_REGION: us-east-1
+      EVENT_BUS_TOPIC_NAME: night-owl-platform-events
       POSTGRES_DB: night_owl
       POSTGRES_HOST: postgres
       POSTGRES_PASSWORD: night_owl_dev
       POSTGRES_USER: night_owl
       REDIS_CACHE_URL: redis://redis:6379/1
     depends_on:
+      - event-bus
       - object-storage
       - postgres
       - redis
@@ -76,8 +88,18 @@ services:
       - "9001:9001"
     volumes:
       - object-storage-data:/data
+  event-bus:
+    image: localstack/localstack:latest
+    environment:
+      SERVICES: sns,sqs
+      AWS_DEFAULT_REGION: us-east-1
+    ports:
+      - "4566:4566"
+    volumes:
+      - event-bus-data:/var/lib/localstack
 
 volumes:
+  event-bus-data:
   object-storage-data:
   postgres-data:
   redis-data:

@@ -9431,6 +9431,30 @@ export const s3CompatibleObjectStorageTraceEvidence = [
   }
 ];
 
+export const eventBusTraceEvidence = [
+  {
+    layer: "Event publication",
+    technology: "Amazon SNS-compatible topic",
+    evidence: "services/api/api/event_bus.py builds provider-neutral event envelopes for platform domain events and binds them to the configured SNS-compatible topic, correlation ID, source service, schema version, and REQ-414 trace.",
+    validation: "services/api/api/tests.py verifies event envelope metadata, payload hash generation, and REQ-414 trace evidence.",
+    trace: "REQ-414:sns-sqs-event-bus"
+  },
+  {
+    layer: "Durable event consumption",
+    technology: "Amazon SQS-compatible queue",
+    evidence: "infra/terraform/main.tf provisions aws_sns_topic.platform_events, aws_sqs_queue.platform_events, and aws_sns_topic_subscription.platform_events_queue so published events flow through a durable queue.",
+    validation: "Docker Compose wires a local LocalStack SNS/SQS endpoint; Kubernetes passes topic, queue, endpoint, provider, and region settings to the API.",
+    trace: "REQ-414:endpoint-configuration"
+  },
+  {
+    layer: "Target validation",
+    technology: "SNS/SQS event bus",
+    evidence: "Target validation must pass before REQ-414 is considered complete.",
+    validation: "Required BuildLoop validation targets are npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build.",
+    trace: "REQ-414:target-validation"
+  }
+];
+
 export const awsCompatibleInfrastructureTraceEvidence = [
   {
     layer: "Infrastructure provider",

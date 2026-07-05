@@ -180,6 +180,7 @@ import {
   encryptedDataAtRestTraceEvidence,
   encryptedObjectStorageTraceEvidence,
   encryptedTransportTraceEvidence,
+  eventBusTraceEvidence,
   evaluateFeatureFlag,
   featureFlagRolloutTraceEvidence,
   featureFlags,
@@ -9603,6 +9604,62 @@ describe("App", () => {
     expect(within(objectStorageEvidence).getByText("Runtime endpoint configuration")).toBeInTheDocument();
     expect(within(objectStorageEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(objectStorageEvidence).toHaveTextContent("REQ-413:target-validation");
+  });
+
+  it("traces SNS/SQS event bus support for REQ-414", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const settings = readFileSync(resolve(workspaceRoot, "services/api/night_owl_api/settings.py"), "utf8");
+    const eventBus = readFileSync(resolve(workspaceRoot, "services/api/api/event_bus.py"), "utf8");
+    const apiViews = readFileSync(resolve(workspaceRoot, "services/api/api/views.py"), "utf8");
+    const apiUrls = readFileSync(resolve(workspaceRoot, "services/api/api/urls.py"), "utf8");
+    const openApi = readFileSync(resolve(workspaceRoot, "packages/schemas/openapi/night-owl-api.yaml"), "utf8");
+    const terraformMain = readFileSync(resolve(workspaceRoot, "infra/terraform/main.tf"), "utf8");
+    const terraformVariables = readFileSync(resolve(workspaceRoot, "infra/terraform/variables.tf"), "utf8");
+    const dockerCompose = readFileSync(resolve(workspaceRoot, "infra/docker/docker-compose.yml"), "utf8");
+    const k8sConfig = readFileSync(resolve(workspaceRoot, "infra/k8s/config.yaml"), "utf8");
+    const k8sApiDeployment = readFileSync(resolve(workspaceRoot, "infra/k8s/api-deployment.yaml"), "utf8");
+    const k8sSecretsExample = readFileSync(resolve(workspaceRoot, "infra/k8s/secrets.example.yaml"), "utf8");
+
+    expect(settings).toContain('EVENT_BUS_PROVIDER = os.getenv("EVENT_BUS_PROVIDER", "sns-sqs")');
+    expect(settings).toContain('EVENT_BUS_TOPIC_NAME = os.getenv("EVENT_BUS_TOPIC_NAME", "night-owl-platform-events")');
+    expect(eventBus).toContain('REQ_414_SNS_SQS_EVENT_BUS_TRACE = "REQ-414:sns-sqs-event-bus"');
+    expect(eventBus).toContain('"provider": getattr(settings, "EVENT_BUS_PROVIDER", DEFAULT_EVENT_BUS_PROVIDER)');
+    expect(eventBus).toContain('"payload_hash": _payload_hash(payload)');
+    expect(apiViews).toContain("class EventBusEvidenceView");
+    expect(apiUrls).toContain('path("admin/event-bus", views.EventBusEvidenceView.as_view(), name="event-bus")');
+    expect(openApi).toContain("/admin/event-bus:");
+    expect(openApi).toContain("REQ-414");
+    expect(terraformVariables).toContain('variable "event_bus_topic_name"');
+    expect(terraformVariables).toContain('variable "event_bus_queue_name"');
+    expect(terraformMain).toContain('resource "aws_sns_topic" "platform_events"');
+    expect(terraformMain).toContain('resource "aws_sqs_queue" "platform_events"');
+    expect(terraformMain).toContain('resource "aws_sns_topic_subscription" "platform_events_queue"');
+    expect(terraformMain).toContain('output "sns_sqs_event_bus_trace"');
+    expect(dockerCompose).toContain("event-bus:");
+    expect(dockerCompose).toContain("SERVICES: sns,sqs");
+    expect(dockerCompose).toContain("EVENT_BUS_ENDPOINT_URL: http://event-bus:4566");
+    expect(k8sConfig).toContain("event-bus-provider: sns-sqs");
+    expect(k8sApiDeployment).toContain("EVENT_BUS_TOPIC_NAME");
+    expect(k8sApiDeployment).toContain("EVENT_BUS_QUEUE_NAME");
+    expect(k8sSecretsExample).toContain("name: night-owl-event-bus");
+    expect(eventBusTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-414:sns-sqs-event-bus",
+      "REQ-414:endpoint-configuration",
+      "REQ-414:target-validation"
+    ]);
+    expect(eventBusTraceEvidence.find((item) => item.trace === "REQ-414:target-validation")?.validation).toContain(
+      "npm run typecheck"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const eventBusEvidence = await screen.findByRole("region", {
+      name: /REQ-414 SNS SQS event bus evidence/i
+    });
+    expect(eventBusEvidence).toBeInTheDocument();
+    expect(within(eventBusEvidence).getByText("Event publication")).toBeInTheDocument();
+    expect(within(eventBusEvidence).getByText("Durable event consumption")).toBeInTheDocument();
+    expect(within(eventBusEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(eventBusEvidence).toHaveTextContent("REQ-414:target-validation");
   });
 
   it("traces AWS-compatible infrastructure for REQ-379", async () => {

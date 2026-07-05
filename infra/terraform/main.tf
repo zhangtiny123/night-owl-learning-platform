@@ -54,6 +54,46 @@ resource "aws_s3_bucket_public_access_block" "learning_artifacts" {
   restrict_public_buckets = true
 }
 
+resource "aws_sns_topic" "platform_events" {
+  name = var.event_bus_topic_name
+}
+
+resource "aws_sqs_queue" "platform_events" {
+  name                      = var.event_bus_queue_name
+  message_retention_seconds = var.event_bus_message_retention_seconds
+}
+
+resource "aws_sns_topic_subscription" "platform_events_queue" {
+  topic_arn = aws_sns_topic.platform_events.arn
+  protocol  = "sqs"
+  endpoint  = aws_sqs_queue.platform_events.arn
+}
+
+data "aws_iam_policy_document" "platform_events_queue" {
+  statement {
+    actions = ["sqs:SendMessage"]
+    effect  = "Allow"
+
+    principals {
+      type        = "Service"
+      identifiers = ["sns.amazonaws.com"]
+    }
+
+    resources = [aws_sqs_queue.platform_events.arn]
+
+    condition {
+      test     = "ArnEquals"
+      variable = "aws:SourceArn"
+      values   = [aws_sns_topic.platform_events.arn]
+    }
+  }
+}
+
+resource "aws_sqs_queue_policy" "platform_events" {
+  queue_url = aws_sqs_queue.platform_events.id
+  policy    = data.aws_iam_policy_document.platform_events_queue.json
+}
+
 resource "aws_db_instance" "primary_transactional" {
   count = var.database_engine == "postgres" ? 1 : 0
 
@@ -127,6 +167,8 @@ output "aws_compatible_infrastructure_trace" {
     compute_cluster   = aws_ecs_cluster.platform.name
     container_repos   = { for name, repo in aws_ecr_repository.service_images : name => repo.name }
     database_endpoint = var.database_engine == "aurora-postgresql" ? aws_rds_cluster.primary_transactional_aurora[0].endpoint : aws_db_instance.primary_transactional[0].address
+    event_bus_topic   = aws_sns_topic.platform_events.name
+    event_queue       = aws_sqs_queue.platform_events.name
     log_groups        = { for name, logs in aws_cloudwatch_log_group.service_logs : name => logs.name }
     postgres_engine   = var.database_engine
     redis_endpoint    = aws_elasticache_replication_group.redis.primary_endpoint_address
@@ -145,6 +187,18 @@ output "s3_compatible_object_storage_trace" {
   }
 }
 
+output "sns_sqs_event_bus_trace" {
+  value = {
+    provider         = "sns-sqs"
+    queue_name       = aws_sqs_queue.platform_events.name
+    region           = var.aws_region
+    subscription_arn = aws_sns_topic_subscription.platform_events_queue.arn
+    topic_name       = aws_sns_topic.platform_events.name
+    trace            = "REQ-414:sns-sqs-event-bus"
+    validation_trace = "REQ-414:target-validation"
+  }
+}
+
 output "infrastructure_as_code_trace" {
   value = {
     managed_by = "terraform"
@@ -153,6 +207,10 @@ output "infrastructure_as_code_trace" {
       "aws_db_instance.primary_transactional",
       "aws_elasticache_replication_group.redis",
       "aws_elasticache_subnet_group.redis",
+      "aws_sns_topic.platform_events",
+      "aws_sns_topic_subscription.platform_events_queue",
+      "aws_sqs_queue.platform_events",
+      "aws_sqs_queue_policy.platform_events",
       "aws_rds_cluster.primary_transactional_aurora",
       "aws_rds_cluster_instance.primary_transactional_aurora",
       "aws_ecr_repository.service_images",

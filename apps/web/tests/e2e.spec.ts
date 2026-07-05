@@ -1774,6 +1774,11 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(s3ObjectStorageEvidence.getByText(/storage_provider, S3 bucket, object key/i)).toBeVisible();
   await expect(s3ObjectStorageEvidence.getByText(/ARTIFACT_OBJECT_STORAGE_ENDPOINT_URL/i)).toBeVisible();
   await expect(s3ObjectStorageEvidence.getByText(/REQ-413:target-validation/i)).toBeVisible();
+  const eventBusEvidence = page.getByRole("region", { name: /REQ-414 SNS SQS event bus evidence/i });
+  await expect(eventBusEvidence).toBeVisible();
+  await expect(eventBusEvidence.getByText(/Amazon SNS-compatible topic/i)).toBeVisible();
+  await expect(eventBusEvidence.getByText(/Amazon SQS-compatible queue/i)).toBeVisible();
+  await expect(eventBusEvidence.getByText(/REQ-414:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-379 AWS-compatible infrastructure evidence/i })).toBeVisible();
   await expect(page.getByText(/pins the hashicorp\/aws provider/i)).toBeVisible();
   await expect(page.getByText(/declares an ECS cluster for service orchestration/i)).toBeVisible();

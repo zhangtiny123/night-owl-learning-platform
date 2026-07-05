@@ -7,6 +7,7 @@ urlpatterns = [
     path("core", views.CoreRestEvidenceView.as_view(), name="core-rest-evidence"),
     path("admin/async-workflows", views.AsyncWorkflowEvidenceView.as_view(), name="async-workflows"),
     path("admin/object-storage", views.ObjectStorageEvidenceView.as_view(), name="object-storage"),
+    path("admin/event-bus", views.EventBusEvidenceView.as_view(), name="event-bus"),
     path("core/programs", views.CoreProgramListCreateView.as_view(), name="core-programs"),
     path(
         "core/programs/<int:pk>",
