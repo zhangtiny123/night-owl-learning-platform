@@ -47,6 +47,7 @@ from .serializers import (
     AssessmentResultIngestionSerializer,
     AssessmentSerializer,
     AuditEventSerializer,
+    CoachingReportSerializer,
     CoreAssessmentAppealRequestSerializer,
     CoreAssessmentAttemptSerializer,
     CoreAssessmentRetakeRequestSerializer,
@@ -4149,6 +4150,7 @@ class AssessmentResultIngestionView(views.APIView):
         attempt = result["attempt"]
         evidence = result["evidence"]
         coaching_report = result["coaching_report"]
+        coaching_report_data = CoachingReportSerializer(coaching_report).data
         submission_version = result["submission_version"]
         attempt_history_entry = result["attempt_history_entry"]
         raw_event = result["raw_event"]
@@ -4172,18 +4174,7 @@ class AssessmentResultIngestionView(views.APIView):
                 "authenticity_method": result["authenticity"]["method"],
                 "authenticity_source": result["authenticity"]["source"],
                 "course_completion": result["course_completion"],
-                "coaching_report": {
-                    "id": coaching_report.pk,
-                    "source_attempt_id": coaching_report.attempt_id,
-                    "summary": coaching_report.summary,
-                    "strengths": coaching_report.strengths,
-                    "improvement_areas": coaching_report.improvement_areas,
-                    "next_steps": coaching_report.next_steps,
-                    "recommendations": coaching_report.recommendations,
-                    "generated_at": coaching_report.generated_at.isoformat(),
-                    "trace": coaching_report.trace,
-                    "updated_at": coaching_report.updated_at.isoformat(),
-                },
+                "coaching_report": coaching_report_data,
                 "unsuccessful_result_workflow": result["unsuccessful_result_workflow"],
                 "mastery_trail_entries": len(result["mastery_entries"]),
                 "competency_evidence_update": result["competency_evidence_update"],
@@ -4223,6 +4214,15 @@ class AssessmentResultIngestionView(views.APIView):
                     REQ_353_TRACE_EVIDENCE,
                     REQ_354_TRACE_EVIDENCE,
                     REQ_355_TRACE_EVIDENCE,
+                    {
+                        "capability": "Assessment item detail redaction",
+                        "evidence": (
+                            "Assessment result ingestion returns coaching report data through "
+                            "the reporting serializer so secure test items, answer keys, item "
+                            "banks, restricted prompts, and assessment item details are redacted."
+                        ),
+                        "trace": "REQ-375:assessment-item-details-redacted",
+                    },
                     *REQ_365_TRACE_EVIDENCE,
                     *REQ_366_TRACE_EVIDENCE,
                     *([REQ_361_TRACE_EVIDENCE] if admin_elevation_decision else []),

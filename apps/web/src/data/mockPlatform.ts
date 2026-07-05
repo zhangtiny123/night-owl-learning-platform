@@ -417,6 +417,7 @@ export type RubricAnalyticsResult = {
   scoredAt: string;
   sourceEvent: "assessment.rubric_scored" | "assessment.result_received";
   trace: "REQ-158:rubric-results-analytics";
+  privacyTrace: "REQ-375:assessment-item-details-redacted";
 };
 
 export type EvaluatorStructuredFeedbackItem = {
@@ -5756,13 +5757,18 @@ export const assessmentArtifactSubmissionTraceEvidence = [
 export const rubricAnalyticsResultTraceEvidence = [
   {
     capability: "Rubric analytics result model",
-    evidence: "Each rubric criterion result is stored as a structured analytics record with submission, assessment, course, student, rubric, criterion, competency, score, status, result state, source event, and trace metadata.",
+    evidence: "Each rubric criterion result is stored as a structured analytics record with submission, assessment, course, student, generic criterion, competency, score, status, result state, source event, and trace metadata.",
     trace: "REQ-158:rubric-results-analytics"
   },
   {
     capability: "Rubric analytics synchronization",
     evidence: "Rubric score changes and finalized results keep the analytics result records aligned with the current criterion scores and evaluator outcome.",
     trace: "REQ-158:rubric-results-analytics-sync"
+  },
+  {
+    capability: "Assessment item detail redaction",
+    evidence: "Rubric analytics records use generic rubric and criterion labels so coaching analytics do not expose assessment item prompts, answer keys, item banks, or restricted assessment details.",
+    trace: "REQ-375:assessment-item-details-redacted"
   }
 ];
 
@@ -5835,6 +5841,11 @@ export const coachingReportTraceEvidence = [
     capability: "Restricted content guard",
     evidence: "The report screen uses student-facing summary, rubric feedback, competency states, audit events, and next actions without secure test items, answer keys, or restricted prompts.",
     trace: "REQ-120:restricted-content-guard"
+  },
+  {
+    capability: "Assessment item detail redaction",
+    evidence: "Student coaching reports use competency summaries, generic evidence guidance, and redacted recommendations instead of assessment item prompts, answer keys, item banks, or restricted assessment details.",
+    trace: "REQ-375:assessment-item-details-redacted"
   }
 ];
 
@@ -5853,6 +5864,11 @@ export const authorizedCoachingReportTraceEvidence = [
     capability: "Role-scoped report API",
     evidence: "The evidence review API authorizes instructor and mentor roles and serializes the related coaching report when one is available.",
     trace: "REQ-125:role-scoped-coaching-report-api"
+  },
+  {
+    capability: "Assessment item detail redaction",
+    evidence: "Authorized coaching reports retain summary, competency, next-step, and recommendation value while excluding assessment item prompts, answer keys, item banks, and restricted assessment details.",
+    trace: "REQ-375:assessment-item-details-redacted"
   }
 ];
 
@@ -9455,14 +9471,14 @@ function createRubricAnalyticsResults(input: {
   studentName: string;
   submissionId: string;
 }): RubricAnalyticsResult[] {
-  return input.criteria.map((criterion) => ({
+  return input.criteria.map((criterion, index) => ({
     submissionId: input.submissionId,
     assessmentId: input.assessmentId,
     courseId: input.courseId,
     studentName: input.studentName,
-    rubric: input.rubric,
-    criterionId: criterion.id,
-    criterionLabel: criterion.label,
+    rubric: "Assessment rubric",
+    criterionId: `criterion-${index + 1}`,
+    criterionLabel: "Assessment criterion",
     competency: criterion.competency,
     score: criterion.score,
     maxScore: criterion.maxScore,
@@ -9470,7 +9486,8 @@ function createRubricAnalyticsResults(input: {
     resultState: input.resultState,
     scoredAt: input.scoredAt,
     sourceEvent: input.sourceEvent,
-    trace: "REQ-158:rubric-results-analytics"
+    trace: "REQ-158:rubric-results-analytics",
+    privacyTrace: "REQ-375:assessment-item-details-redacted"
   }));
 }
 
@@ -9636,8 +9653,8 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
         },
         {
           type: "resource",
-          title: "Architecture assessment rubric",
-          detail: "Use the rubric resource to link each tradeoff to the required competency evidence."
+          title: "Competency evidence review guide",
+          detail: "Use the evidence guide to link each revision to the required competency evidence."
         },
         {
           type: "instructor_support",

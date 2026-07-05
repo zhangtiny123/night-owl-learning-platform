@@ -47,6 +47,33 @@ import {
   type CanonicalEventType
 } from "../events/canonicalEvents";
 
+const COACHING_REPORT_PRIVACY_TRACE = "REQ-375:assessment-item-details-redacted" as const;
+
+function sanitizeCoachingReportText(value: string): string {
+  return value
+    .replace(/\bsecure test item\b[^.!\n]*/gi, "restricted assessment detail")
+    .replace(/\banswer key\b[^.!\n]*/gi, "restricted assessment detail")
+    .replace(/\brestricted prompt\b[^.!\n]*/gi, "restricted assessment detail")
+    .replace(/\bitem bank\b[^.!\n]*/gi, "restricted assessment detail")
+    .replace(/\bassessment rubric\b/gi, "competency evidence guide")
+    .replace(/\brubric (?:resource|evidence|requirement|notes?)\b/gi, "competency evidence guidance");
+}
+
+function sanitizeCoachingReport<T extends NonNullable<AssessmentSubmission["coachingReport"]>>(report: T): T {
+  return {
+    ...report,
+    summary: sanitizeCoachingReportText(report.summary),
+    nextSteps: report.nextSteps.map(sanitizeCoachingReportText),
+    strengths: report.strengths.map(sanitizeCoachingReportText),
+    improvementAreas: report.improvementAreas.map(sanitizeCoachingReportText),
+    recommendations: report.recommendations.map((recommendation) => ({
+      ...recommendation,
+      title: sanitizeCoachingReportText(recommendation.title),
+      detail: sanitizeCoachingReportText(recommendation.detail)
+    }))
+  };
+}
+
 export type AccelerationDecision = "approve" | "deny" | "modify";
 export type AccelerationRequestStatus = "Pending" | "Approved" | "Denied" | "Modified";
 export type AccelerationRequest = {
@@ -440,13 +467,7 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
           }
         : undefined,
       coachingReport: submission.coachingReport
-        ? {
-            ...submission.coachingReport,
-            nextSteps: [...submission.coachingReport.nextSteps],
-            strengths: [...submission.coachingReport.strengths],
-            improvementAreas: [...submission.coachingReport.improvementAreas],
-            recommendations: submission.coachingReport.recommendations.map((recommendation) => ({ ...recommendation }))
-          }
+        ? sanitizeCoachingReport(submission.coachingReport)
         : undefined,
       evaluatorFeedback: submission.evaluatorFeedback
         ? {
@@ -562,14 +583,14 @@ function createRubricAnalyticsResults(
     sourceEvent: RubricAnalyticsResult["sourceEvent"];
   }
 ): RubricAnalyticsResult[] {
-  return record.rubricCriteria.map((criterion) => ({
+  return record.rubricCriteria.map((criterion, index) => ({
     submissionId: record.id,
     assessmentId: record.assessmentId,
     courseId: record.courseId,
     studentName: record.studentName,
-    rubric: record.rubric,
-    criterionId: criterion.id,
-    criterionLabel: criterion.label,
+    rubric: "Assessment rubric",
+    criterionId: `criterion-${index + 1}`,
+    criterionLabel: "Assessment criterion",
     competency: criterion.competency,
     score: criterion.score,
     maxScore: criterion.maxScore,
@@ -577,7 +598,8 @@ function createRubricAnalyticsResults(
     resultState: input.resultState ?? record.status,
     scoredAt: input.scoredAt,
     sourceEvent: input.sourceEvent,
-    trace: "REQ-158:rubric-results-analytics"
+    trace: "REQ-158:rubric-results-analytics",
+    privacyTrace: COACHING_REPORT_PRIVACY_TRACE
   }));
 }
 
@@ -1888,8 +1910,8 @@ export async function requestAssessmentRevision(submissionId: string) {
                   },
                   {
                     type: "resource",
-                    title: "Architecture assessment rubric",
-                    detail: "Use the rubric resource to link each tradeoff to the required competency evidence."
+                    title: "Competency evidence review guide",
+                    detail: "Use the evidence guide to link each tradeoff to the required competency evidence."
                   },
                   {
                     type: "instructor_support",

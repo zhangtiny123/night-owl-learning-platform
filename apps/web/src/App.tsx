@@ -6426,7 +6426,7 @@ function CoachingReportsScreen({
             <section className="mt-5 rounded-md border border-border p-4" aria-label="Coaching report audit and content controls">
               <h4 className="font-semibold">Audit and content controls</h4>
               <p className="mt-1 text-sm text-muted-foreground">
-                Report evidence uses summary, rubric feedback, competency states, and next actions only. Secure test items, answer keys, and restricted prompts are excluded.
+                Report evidence uses summary, competency feedback, competency states, and next actions only. Secure test items, answer keys, and restricted prompts are excluded.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {selectedReport.auditTrail.map((event) => (

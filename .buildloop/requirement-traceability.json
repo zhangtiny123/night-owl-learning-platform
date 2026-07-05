@@ -880,6 +880,28 @@
       ]
     },
     {
+      "id": "REQ-375",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Do not expose assessment item details in coaching reports or analytics.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#coachingReportTraceEvidence",
+        "apps/web/src/data/mockPlatform.ts#rubricAnalyticsResultTraceEvidence",
+        "apps/web/src/data/platformServerState.ts#sanitizeCoachingReport",
+        "apps/web/src/data/platformServerState.ts#createRubricAnalyticsResults",
+        "apps/web/src/App.tsx#CoachingReportsScreen",
+        "apps/web/src/App.test.tsx#renders coaching reports for student assessment feedback",
+        "apps/web/src/App.test.tsx#stores rubric results as structured analytics data for REQ-158",
+        "apps/web/tests/e2e.spec.ts#student can review coaching reports",
+        "services/api/api/serializers.py#CoachingReportSerializer",
+        "services/api/api/serializers.py#redact_assessment_item_details_for_reporting",
+        "services/api/api/views.py#AssessmentResultIngestionView",
+        "services/api/api/tests.py#EvidenceReviewTests.test_instructor_and_mentor_can_view_coaching_report_when_authorized",
+        "services/api/api/tests.py#AssessmentResultIngestionTests.test_ingestion_records_result_metadata_and_updates_competency_state",
+        ".buildloop/requirement-traceability.json#REQ-375"
+      ]
+    },
+    {
       "id": "REQ-292",
       "category": "workflow",
       "priority": "P1",

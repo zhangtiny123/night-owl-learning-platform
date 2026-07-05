@@ -826,7 +826,8 @@ describe("App", () => {
       "REQ-120:competency-impact",
       "REQ-122:competency-improvement-areas",
       "REQ-123:coaching-report-recommendations",
-      "REQ-120:restricted-content-guard"
+      "REQ-120:restricted-content-guard",
+      "REQ-375:assessment-item-details-redacted"
     ]);
 
     render(<App />);
@@ -858,7 +859,7 @@ describe("App", () => {
     const recommendations = within(detail.getByRole("region", { name: /coaching report recommendations/i }));
     expect(recommendations.getByRole("heading", { name: /recommended actions/i })).toBeInTheDocument();
     expect(recommendations.getByText(/cost, reliability, and operations tradeoffs/i)).toBeInTheDocument();
-    expect(recommendations.getByText(/architecture assessment rubric/i)).toBeInTheDocument();
+    expect(recommendations.getByText(/competency evidence review guide/i)).toBeInTheDocument();
     expect(recommendations.getByText(/cloud architecture instructor review/i)).toBeInTheDocument();
     expect(recommendations.getByText(/focused revision block/i)).toBeInTheDocument();
     expect(detail.getByText(/clarify data-tier failure modes/i)).toBeInTheDocument();
@@ -870,6 +871,7 @@ describe("App", () => {
     expect(screen.getByText("REQ-122:competency-improvement-areas")).toBeInTheDocument();
     expect(screen.getByText("REQ-123:coaching-report-recommendations")).toBeInTheDocument();
     expect(screen.getByText("REQ-120:restricted-content-guard")).toBeInTheDocument();
+    expect(screen.getByText("REQ-375:assessment-item-details-redacted")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /open course workspace/i }));
     expect(await screen.findByRole("heading", { name: /course workspace: cloud architecture/i })).toBeInTheDocument();
@@ -880,7 +882,8 @@ describe("App", () => {
     expect(authorizedCoachingReportTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-125:instructor-authorized-coaching-report",
       "REQ-125:mentor-authorized-coaching-report",
-      "REQ-125:role-scoped-coaching-report-api"
+      "REQ-125:role-scoped-coaching-report-api",
+      "REQ-375:assessment-item-details-redacted"
     ]);
 
     render(<App />);
@@ -6474,7 +6477,8 @@ describe("App", () => {
   it("stores rubric results as structured analytics data for REQ-158", async () => {
     expect(rubricAnalyticsResultTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-158:rubric-results-analytics",
-      "REQ-158:rubric-results-analytics-sync"
+      "REQ-158:rubric-results-analytics-sync",
+      "REQ-375:assessment-item-details-redacted"
     ]);
 
     const initialSubmission = getInitialPlatformServerState().submissions.find((record) => record.id === "SUB-1042");
@@ -6485,16 +6489,17 @@ describe("App", () => {
       assessmentId: "pa-cloud",
       courseId: "cloud-architecture",
       studentName: "Avery Johnson",
-      rubric: "Architecture design task",
-      criterionId: "resilient-workloads",
-      criterionLabel: "Design resilient workloads",
+      rubric: "Assessment rubric",
+      criterionId: "criterion-1",
+      criterionLabel: "Assessment criterion",
       competency: "cloud.resilience",
       score: 3,
       maxScore: 4,
       status: "Meets",
       resultState: "Ready for Evaluation",
       sourceEvent: "assessment.rubric_scored",
-      trace: "REQ-158:rubric-results-analytics"
+      trace: "REQ-158:rubric-results-analytics",
+      privacyTrace: "REQ-375:assessment-item-details-redacted"
     });
 
     const scoredState = await scoreSubmissionRubric({
@@ -6503,12 +6508,15 @@ describe("App", () => {
       submissionId: "SUB-1042"
     });
     const scoredSubmission = scoredState.submissions.find((record) => record.id === "SUB-1042");
-    expect(scoredSubmission?.rubricAnalyticsResults.find((result) => result.criterionId === "tradeoffs")).toMatchObject({
+    expect(scoredSubmission?.rubricAnalyticsResults.find((result) => result.criterionId === "criterion-3")).toMatchObject({
+      criterionId: "criterion-3",
+      criterionLabel: "Assessment criterion",
       score: 4,
       status: "Exceeds",
       resultState: "In Review",
       scoredAt: "2026-07-02T15:18:00Z",
-      sourceEvent: "assessment.rubric_scored"
+      sourceEvent: "assessment.rubric_scored",
+      privacyTrace: "REQ-375:assessment-item-details-redacted"
     });
 
     await completeRequiredAssessmentReview({ decision: "Concur", submissionId: "SUB-1042" });

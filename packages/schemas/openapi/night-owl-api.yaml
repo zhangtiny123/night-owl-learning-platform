@@ -927,6 +927,7 @@ paths:
         - REQ-305
         - REQ-353
         - REQ-355
+        - REQ-375
       x-night-owl-service-authentication:
         required: true
         trace: REQ-353:service-to-service-authentication
@@ -1025,7 +1026,7 @@ paths:
                       type: object
       responses:
         "201":
-          description: Service-to-service authentication and assessment result authenticity were verified before attempt, competency evidence, course completion state, audit, mastery records, REQ-104 result metadata, REQ-105 coaching report with competency improvement areas for REQ-122, recommendations for REQ-123, REQ-126 report generation timestamp and source attempt, REQ-107 unsuccessful-result workflow trigger, REQ-195 raw event storage, REQ-301 competency state-change events, and REQ-305 assessment lifecycle events were updated
+          description: Service-to-service authentication and assessment result authenticity were verified before attempt, competency evidence, course completion state, audit, mastery records, REQ-104 result metadata, REQ-105 coaching report with competency improvement areas for REQ-122, recommendations for REQ-123, REQ-126 report generation timestamp and source attempt, REQ-107 unsuccessful-result workflow trigger, REQ-195 raw event storage, REQ-301 competency state-change events, REQ-305 assessment lifecycle events, and REQ-375 assessment item detail redaction were updated
         "400":
           description: Result payload is invalid, duplicate, or an elevated admin academic outcome change is missing a supported reason code
         "403":

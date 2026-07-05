@@ -83,6 +83,21 @@ SENSITIVE_ACADEMIC_DETAIL_PATTERNS = (
 )
 
 REDACTED_ACADEMIC_DETAIL = "[REDACTED ACADEMIC DETAIL]"
+REDACTED_ASSESSMENT_ITEM_DETAIL = "[REDACTED ASSESSMENT ITEM DETAIL]"
+ASSESSMENT_ITEM_DETAIL_PATTERNS = (
+    ("secure_test_item", re.compile(r"\bsecure test item\b[^.!\n]*", re.IGNORECASE)),
+    ("answer_key", re.compile(r"\banswer key\b[^.!\n]*", re.IGNORECASE)),
+    ("restricted_prompt", re.compile(r"\brestricted prompt\b[^.!\n]*", re.IGNORECASE)),
+    ("item_bank", re.compile(r"\bitem bank\b[^.!\n]*", re.IGNORECASE)),
+    (
+        "assessment_rubric",
+        re.compile(r"\b(?:architecture\s+)?assessment rubric\b", re.IGNORECASE),
+    ),
+    (
+        "rubric_detail",
+        re.compile(r"\brubric (?:resource|evidence|requirement|notes?)\b", re.IGNORECASE),
+    ),
+)
 DIRECT_EVENT_PII_FIELD_PATTERN = re.compile(
     r"(^|_)(email|phone|mobile|address|birth_?date|date_?of_?birth|ssn|social_?security|"
     r"first_?name|last_?name|full_?name|legal_?name|preferred_?name|display_?name|"
@@ -117,6 +132,33 @@ def redact_sensitive_academic_details_for_channel(
             redacted_details.append(detail)
 
     return redacted_content, sorted(set(redacted_details))
+
+
+def redact_assessment_item_detail_text(value: str) -> str:
+    redacted_value = value
+    for detail, pattern in ASSESSMENT_ITEM_DETAIL_PATTERNS:
+        replacement = (
+            "competency evidence guide"
+            if detail == "assessment_rubric"
+            else "competency evidence guidance"
+            if detail == "rubric_detail"
+            else REDACTED_ASSESSMENT_ITEM_DETAIL
+        )
+        redacted_value = pattern.sub(replacement, redacted_value)
+    return redacted_value
+
+
+def redact_assessment_item_details_for_reporting(value):
+    if isinstance(value, str):
+        return redact_assessment_item_detail_text(value)
+    if isinstance(value, list):
+        return [redact_assessment_item_details_for_reporting(item) for item in value]
+    if isinstance(value, dict):
+        return {
+            key: redact_assessment_item_details_for_reporting(item)
+            for key, item in value.items()
+        }
+    return value
 
 
 def event_field_is_direct_pii(field_name: str) -> bool:
@@ -569,6 +611,11 @@ class AssessmentRubricDimensionSerializer(serializers.ModelSerializer):
 
 class CoachingReportSerializer(serializers.ModelSerializer):
     source_attempt_id = serializers.IntegerField(source="attempt_id", read_only=True)
+    summary = serializers.SerializerMethodField()
+    strengths = serializers.SerializerMethodField()
+    improvement_areas = serializers.SerializerMethodField()
+    next_steps = serializers.SerializerMethodField()
+    recommendations = serializers.SerializerMethodField()
 
     class Meta:
         model = CoachingReport
@@ -588,6 +635,21 @@ class CoachingReportSerializer(serializers.ModelSerializer):
             "trace",
             "updated_at",
         ]
+
+    def get_summary(self, report: CoachingReport) -> str:
+        return redact_assessment_item_detail_text(report.summary)
+
+    def get_strengths(self, report: CoachingReport) -> list[object]:
+        return redact_assessment_item_details_for_reporting(report.strengths)
+
+    def get_improvement_areas(self, report: CoachingReport) -> list[object]:
+        return redact_assessment_item_details_for_reporting(report.improvement_areas)
+
+    def get_next_steps(self, report: CoachingReport) -> list[object]:
+        return redact_assessment_item_details_for_reporting(report.next_steps)
+
+    def get_recommendations(self, report: CoachingReport) -> list[object]:
+        return redact_assessment_item_details_for_reporting(report.recommendations)
 
 
 class AssessmentAttemptSerializer(serializers.ModelSerializer):
@@ -2083,13 +2145,13 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         competency_text = ", ".join(competencies)
         score_text = f" with a normalized score of {score}" if score else ""
         artifact_text = " Submitted artifacts were reviewed." if artifact_refs else ""
-        rubric_text = " Rubric evidence is attached." if rubric_snapshot else ""
+        evidence_text = " Competency evidence guidance is available." if rubric_snapshot else ""
 
         if result_state == "passed":
             return {
                 "summary": (
                     f"{course_title} assessment passed{score_text}. Demonstrated competencies: "
-                    f"{competency_text}.{artifact_text}{rubric_text}"
+                    f"{competency_text}.{artifact_text}{evidence_text}"
                 ),
                 "strengths": competencies,
                 "improvement_areas": [],
@@ -2101,7 +2163,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                     {
                         "type": "study_action",
                         "title": "Archive portfolio evidence",
-                        "detail": "Save final artifacts and rubric evidence for future portfolio review.",
+                        "detail": "Save final artifacts and competency evidence guidance for future portfolio review.",
                     },
                     {
                         "type": "instructor_support",
@@ -2114,7 +2176,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             return {
                 "summary": (
                     f"{course_title} assessment needs revision{score_text}. Coaching focuses on: "
-                    f"{competency_text}.{artifact_text}{rubric_text}"
+                    f"{competency_text}.{artifact_text}{evidence_text}"
                 ),
                 "strengths": competencies,
                 "improvement_areas": competencies,
@@ -2130,8 +2192,8 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                     },
                     {
                         "type": "resource",
-                        "title": "Assessment rubric review",
-                        "detail": "Use the rubric resource to map each revision to the expected competency evidence.",
+                        "title": "Competency evidence review",
+                        "detail": "Use competency evidence guidance to map each revision to expected competency evidence.",
                     },
                     {
                         "type": "instructor_support",
@@ -2144,7 +2206,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             return {
                 "summary": (
                     f"{course_title} assessment was escalated for additional review{score_text}. "
-                    f"Review focuses on: {competency_text}.{artifact_text}{rubric_text}"
+                    f"Review focuses on: {competency_text}.{artifact_text}{evidence_text}"
                 ),
                 "strengths": competencies,
                 "improvement_areas": competencies,
@@ -2174,7 +2236,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         return {
             "summary": (
                 f"{course_title} assessment was not passed{score_text}. Coaching focuses on: "
-                f"{competency_text}.{artifact_text}{rubric_text}"
+                f"{competency_text}.{artifact_text}{evidence_text}"
             ),
             "strengths": competencies,
             "improvement_areas": competencies,
@@ -2212,8 +2274,12 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "source_ref": report.source_ref,
             "correlation_id": report.correlation_id,
             "generated_at": report.generated_at.isoformat(),
-            "improvement_areas": report.improvement_areas,
-            "recommendations": report.recommendations,
+            "improvement_areas": redact_assessment_item_details_for_reporting(
+                report.improvement_areas
+            ),
+            "recommendations": redact_assessment_item_details_for_reporting(
+                report.recommendations
+            ),
             "trace": report.trace,
         }
 

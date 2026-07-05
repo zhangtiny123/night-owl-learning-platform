@@ -3857,15 +3857,15 @@ class EvidenceReviewTests(TestCase):
             attempt=self.attempt,
             student=self.student,
             result_state=AssessmentAttemptState.REVISION_NEEDED,
-            summary="Revise the architecture tradeoff evidence.",
+            summary="Revise the architecture tradeoff evidence without the secure test item details.",
             strengths=["Document tradeoffs"],
             improvement_areas=["Document tradeoffs"],
-            next_steps=["Resubmit updated architecture evidence."],
+            next_steps=["Resubmit updated architecture evidence without the answer key details."],
             recommendations=[
                 {
                     "type": "learning_unit",
-                    "title": "Architecture tradeoff revision workshop",
-                    "detail": "Review the tradeoff unit before resubmission.",
+                    "title": "Architecture assessment rubric",
+                    "detail": "Review the item bank and restricted prompt before resubmission.",
                 }
             ],
             source_system="internal-scoring",
@@ -3882,11 +3882,26 @@ class EvidenceReviewTests(TestCase):
 
                 self.assertEqual(response.status_code, 200)
                 coaching_report = response.json()["results"][0]["attempt"]["coaching_report"]
-                self.assertEqual(coaching_report["summary"], "Revise the architecture tradeoff evidence.")
+                self.assertNotIn("secure test item", str(coaching_report).lower())
+                self.assertNotIn("answer key", str(coaching_report).lower())
+                self.assertNotIn("item bank", str(coaching_report).lower())
+                self.assertNotIn("restricted prompt", str(coaching_report).lower())
+                self.assertEqual(
+                    coaching_report["summary"],
+                    "Revise the architecture tradeoff evidence without the [REDACTED ASSESSMENT ITEM DETAIL].",
+                )
                 self.assertEqual(coaching_report["strengths"], ["Document tradeoffs"])
                 self.assertEqual(coaching_report["improvement_areas"], ["Document tradeoffs"])
-                self.assertEqual(coaching_report["next_steps"], ["Resubmit updated architecture evidence."])
+                self.assertEqual(
+                    coaching_report["next_steps"],
+                    ["Resubmit updated architecture evidence without the [REDACTED ASSESSMENT ITEM DETAIL]."],
+                )
                 self.assertEqual(coaching_report["recommendations"][0]["type"], "learning_unit")
+                self.assertEqual(coaching_report["recommendations"][0]["title"], "competency evidence guide")
+                self.assertEqual(
+                    coaching_report["recommendations"][0]["detail"],
+                    "Review the [REDACTED ASSESSMENT ITEM DETAIL].",
+                )
                 self.assertEqual(coaching_report["source_attempt_id"], self.attempt.pk)
                 self.assertIsNotNone(coaching_report["generated_at"])
                 self.assertEqual(coaching_report["trace"], "REQ-105:coaching-report-upsert")
@@ -4438,6 +4453,8 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(response.json()["coaching_report"]["source_attempt_id"], self.attempt.pk)
         self.assertIsNotNone(response.json()["coaching_report"]["generated_at"])
         self.assertIn("assessment passed", response.json()["coaching_report"]["summary"])
+        self.assertNotIn("rubric", str(response.json()["coaching_report"]).lower())
+        self.assertNotIn("assessment rubric", str(response.json()["coaching_report"]).lower())
         self.assertEqual(response.json()["coaching_report"]["strengths"], ["Document tradeoffs"])
         self.assertEqual(response.json()["coaching_report"]["improvement_areas"], [])
         self.assertEqual(
@@ -5085,6 +5102,8 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(response.json()["coaching_report"]["source_attempt_id"], self.attempt.pk)
         self.assertEqual(response.json()["coaching_report"]["generated_at"], existing_report.generated_at.isoformat())
         self.assertIn("normalized score of 91.00", existing_report.summary)
+        self.assertNotIn("rubric", existing_report.summary.lower())
+        self.assertNotIn("rubric", str(response.json()["coaching_report"]).lower())
         self.assertEqual([item["type"] for item in existing_report.recommendations], ["study_action", "instructor_support"])
 
         audit_event = AuditEvent.objects.get(correlation_id="vendor-result-update")

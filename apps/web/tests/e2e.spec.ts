@@ -194,7 +194,7 @@ test("student can review coaching reports", async ({ page }) => {
   await expect(detail).toContainText("Resilient architecture pattern is clearly justified");
   await expect(detail).toContainText("Clarify data-tier failure modes");
   await expect(detail).toContainText("Cost, reliability, and operations tradeoffs");
-  await expect(detail).toContainText("Architecture assessment rubric");
+  await expect(detail).toContainText("Competency evidence review guide");
   await expect(detail).toContainText("Cloud architecture instructor review");
   await expect(detail).toContainText("Focused revision block");
   await expect(detail).toContainText("Document tradeoffs");
