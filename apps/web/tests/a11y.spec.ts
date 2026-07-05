@@ -202,6 +202,22 @@ test("support workspace exposes REQ-287 support path finder evidence", async ({ 
   await expect(supportPathFinder).toContainText("REQ-287:support-path-target-validation");
 });
 
+test("admin audit logs expose REQ-446 accessible data table evidence", async ({ page }) => {
+  await switchAuthenticatedRole(page, "admin", "/admin/audit-logs");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const dataTable = page.getByRole("region", { name: /REQ-446 data table/i });
+  await expect(dataTable).toBeVisible();
+  await expect(dataTable.getByRole("table")).toBeVisible();
+  await expect(dataTable.getByRole("button", { name: /sort by event/i })).toBeVisible();
+  await expect(dataTable).toContainText("Target validation");
+  await expect(dataTable).toContainText("REQ-446:data-table-structure");
+  await expect(dataTable).toContainText("REQ-446:data-table-filter-sort");
+  await expect(dataTable).toContainText("REQ-446:target-validation");
+});
+
 test("student dashboard exposes inclusive navigation and reduced-motion controls", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

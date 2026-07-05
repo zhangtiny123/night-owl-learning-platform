@@ -346,6 +346,7 @@ import {
   adminChangeLogTraceEvidence,
   axeCoreTraceEvidence,
   createDataResyncIdempotencyKey,
+  dataTableTraceEvidence,
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
   djangoRestFrameworkTraceEvidence,
@@ -6095,6 +6096,37 @@ describe("App", () => {
     expect(auditLogs.getByText("1 search matches")).toBeInTheDocument();
     expect(auditLogs.getByText("assessment.eligibility_checked")).toBeInTheDocument();
     expect(auditLogs.queryByText(auditEvents[0].event)).not.toBeInTheDocument();
+  });
+
+  it("renders a filterable and sortable data table for REQ-446", async () => {
+    expect(dataTableTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-446:data-table-structure",
+      "REQ-446:data-table-filter-sort",
+      "REQ-446:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const dataTableRegion = within(auditLogs.getByRole("region", { name: /REQ-446 data table/i }));
+    const table = within(dataTableRegion.getByRole("table"));
+    expect(dataTableRegion.getByRole("heading", { name: /audit data table/i })).toBeInTheDocument();
+    expect(table.getByRole("columnheader", { name: /event/i })).toHaveAttribute("aria-sort", "none");
+    expect(table.getByRole("columnheader", { name: /timestamp/i })).toHaveAttribute("aria-sort", "none");
+
+    fireEvent.click(table.getByRole("button", { name: /sort by timestamp/i }));
+    expect(table.getByRole("columnheader", { name: /timestamp/i })).toHaveAttribute("aria-sort", "ascending");
+    fireEvent.click(table.getByRole("button", { name: /sort by timestamp/i }));
+    expect(table.getByRole("columnheader", { name: /timestamp/i })).toHaveAttribute("aria-sort", "descending");
+
+    fireEvent.change(auditLogs.getByRole("searchbox", { name: /search audit logs/i }), {
+      target: { value: "assessment.eligibility_checked" }
+    });
+    expect(dataTableRegion.getByText("REQ-446:data-table-structure")).toBeInTheDocument();
+    expect(dataTableRegion.getByText("REQ-446:data-table-filter-sort")).toBeInTheDocument();
+    expect(dataTableRegion.getByText("REQ-446:target-validation")).toBeInTheDocument();
+    expect(table.getByText("assessment.eligibility_checked")).toBeInTheDocument();
+    expect(table.queryByText("student.logged_in")).not.toBeInTheDocument();
   });
 
   it("redacts sensitive data from audit logs for REQ-227", async () => {

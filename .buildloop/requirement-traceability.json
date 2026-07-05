@@ -1876,6 +1876,21 @@
       ]
     },
     {
+      "id": "REQ-446",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Data table",
+      "coverage": [
+        "apps/web/src/data/platformServerState.ts#dataTableTraceEvidence",
+        "apps/web/src/App.tsx#AdminAuditDataTable",
+        "apps/web/src/App.tsx#AdminAuditLogPanel",
+        "apps/web/src/App.test.tsx#renders a filterable and sortable data table for REQ-446",
+        "apps/web/tests/a11y.spec.ts#admin audit logs expose REQ-446 accessible data table evidence",
+        "apps/web/tests/e2e.spec.ts#admin audit logs data table assertions",
+        ".buildloop/requirement-traceability.json#REQ-446"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

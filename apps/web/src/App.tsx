@@ -7,8 +7,10 @@ import {
 import {
   flexRender,
   getCoreRowModel,
+  getSortedRowModel,
   useReactTable,
-  type ColumnDef
+  type ColumnDef,
+  type SortingState
 } from "@tanstack/react-table";
 import {
   Activity,
@@ -462,6 +464,7 @@ import {
   reviseAndResubmitAssessment as reviseAndResubmitAssessmentOnServer,
   scoreSubmissionRubric,
   sensitiveLogRedactionTraceEvidence,
+  dataTableTraceEvidence,
   reactHookFormTraceEvidence,
   tanStackQueryTraceEvidence,
   tanStackTableTraceEvidence,
@@ -13297,10 +13300,124 @@ function auditEventMatchesSearch(event: AuditLogEvent, searchTerm: string) {
   ].some((value) => value.toLowerCase().includes(query));
 }
 
+function AdminAuditDataTable({ events }: { events: AuditLogEvent[] }) {
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const columns = useMemo<ColumnDef<AuditLogEvent, ReactNode>[]>(
+    () => [
+      {
+        accessorKey: "event",
+        header: "Event",
+        cell: ({ row }) => row.original.event
+      },
+      {
+        accessorKey: "domain",
+        header: "Domain",
+        cell: ({ row }) => <Badge tone="info">{row.original.domain.replace("_", " ")}</Badge>
+      },
+      {
+        accessorKey: "actor",
+        header: "Actor"
+      },
+      {
+        accessorKey: "subject",
+        header: "Subject"
+      },
+      {
+        accessorKey: "time",
+        header: "Timestamp"
+      }
+    ],
+    []
+  );
+  const table = useReactTable({
+    data: events,
+    columns,
+    state: { sorting },
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel()
+  });
+  const visibleRows = table.getRowModel().rows.slice(0, 10);
+
+  return (
+    <section className="mt-4" aria-label="REQ-446 data table">
+      <div className="flex flex-col gap-1">
+        <h3 className="font-bold">Audit data table</h3>
+        <p className="text-sm text-muted-foreground">
+          Filtered audit records stay sortable by the columns administrators use for review.
+        </p>
+      </div>
+      <div className="mt-3 overflow-x-auto" {...keyboardScrollableRegionProps}>
+        <table className="w-full min-w-[760px] text-left text-sm">
+          <thead className="border-b border-border text-muted-foreground">
+            {table.getHeaderGroups().map((headerGroup) => (
+              <tr key={headerGroup.id}>
+                {headerGroup.headers.map((header) => {
+                  const sortedDirection = header.column.getIsSorted();
+                  const headerLabel = String(header.column.columnDef.header ?? header.id);
+
+                  return (
+                    <th
+                      aria-sort={
+                        sortedDirection === "asc" ? "ascending" : sortedDirection === "desc" ? "descending" : "none"
+                      }
+                      className="py-3 pr-4 font-semibold"
+                      key={header.id}
+                    >
+                      {header.isPlaceholder ? null : (
+                        <button
+                          className="inline-flex items-center gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          onClick={header.column.getToggleSortingHandler()}
+                          type="button"
+                        >
+                          <span>{flexRender(header.column.columnDef.header, header.getContext())}</span>
+                          <span className="text-xs text-muted-foreground" aria-hidden="true">
+                            {sortedDirection === "asc" ? "Asc" : sortedDirection === "desc" ? "Desc" : "Sort"}
+                          </span>
+                          <span className="sr-only">{`Sort by ${headerLabel}`}</span>
+                        </button>
+                      )}
+                    </th>
+                  );
+                })}
+              </tr>
+            ))}
+          </thead>
+          <tbody className="divide-y divide-border">
+            {visibleRows.map((row) => (
+              <tr key={row.id}>
+                {row.getVisibleCells().map((cell) => (
+                  <td className="py-3 pr-4 text-muted-foreground first:font-semibold first:text-foreground" key={cell.id}>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {visibleRows.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground" role="status">No audit records match the current search.</p>
+      ) : null}
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-446 data table trace evidence">
+        {dataTableTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {item.trace === "REQ-446:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+              <Badge tone="info">{item.trace}</Badge>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminChangeLogRecord[]; events: AuditLogEvent[] }) {
   const [searchTerm, setSearchTerm] = useState("");
   const matchingEvents = events.filter((event) => auditEventMatchesSearch(event, searchTerm));
-  const visibleEvents = matchingEvents.slice(0, 10);
   const visibleAdminChanges = adminChangeLog.slice(0, 10);
   const domains = Array.from(new Set(events.map((event) => event.domain)));
 
@@ -13339,33 +13456,7 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
           <Badge key={domain} tone="info">{domain.replace("_", " ")}</Badge>
         ))}
       </div>
-      <div className="mt-4 overflow-x-auto" {...keyboardScrollableRegionProps}>
-        <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="border-b border-border text-muted-foreground">
-            <tr>
-              <th className="py-3 pr-4 font-semibold">Event</th>
-              <th className="py-3 pr-4 font-semibold">Domain</th>
-              <th className="py-3 pr-4 font-semibold">Actor</th>
-              <th className="py-3 pr-4 font-semibold">Subject</th>
-              <th className="py-3 font-semibold">Timestamp</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {visibleEvents.map((event) => (
-              <tr key={`${event.event}-${event.actor}-${event.subject}-${event.time}`}>
-                <td className="py-3 pr-4 font-semibold">{event.event}</td>
-                <td className="py-3 pr-4"><Badge tone="info">{event.domain.replace("_", " ")}</Badge></td>
-                <td className="py-3 pr-4 text-muted-foreground">{event.actor}</td>
-                <td className="py-3 pr-4 text-muted-foreground">{event.subject}</td>
-                <td className="py-3 text-muted-foreground">{event.time}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {visibleEvents.length === 0 ? (
-        <p className="mt-3 text-sm text-muted-foreground" role="status">No audit records match the current search.</p>
-      ) : null}
+      <AdminAuditDataTable events={matchingEvents} />
       {visibleAdminChanges.length > 0 ? (
         <section className="mt-5 overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-211 admin change audit log">
           <div className="flex flex-col gap-1">

@@ -2163,6 +2163,24 @@ export const tanStackTableTraceEvidence = [
   }
 ];
 
+export const dataTableTraceEvidence = [
+  {
+    capability: "Structured data table",
+    evidence: "The admin audit-log workspace renders audit records in a semantic table with typed column definitions for event, domain, actor, subject, and timestamp.",
+    trace: "REQ-446:data-table-structure"
+  },
+  {
+    capability: "Filterable and sortable rows",
+    evidence: "Authorized administrators can filter audit rows through the audit search field and sort table columns using keyboard-accessible header buttons.",
+    trace: "REQ-446:data-table-filter-sort"
+  },
+  {
+    capability: "Data table target validation",
+    evidence: "REQ-446 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-446:target-validation"
+  }
+];
+
 export const reactHookFormTraceEvidence = [
   {
     layer: "Form dependency",
