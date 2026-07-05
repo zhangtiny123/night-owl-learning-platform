@@ -2456,8 +2456,20 @@ class CurriculumDomainObjectTests(TestCase):
             "alias/night-owl-artifact-storage",
         )
         self.assertEqual(artifact_storage[0]["trace"], "REQ-365:encrypted-object-storage")
+        signed_access = artifact_storage[0]["signed_access"]
+        self.assertTrue(signed_access["url"].startswith("/api/artifacts/"))
+        self.assertIn("expires=", signed_access["url"])
+        self.assertIn("signature=", signed_access["url"])
+        self.assertEqual(signed_access["expires_in_seconds"], 900)
+        self.assertEqual(signed_access["trace"], "REQ-366:signed-artifact-url")
+        expires_at = datetime.fromisoformat(signed_access["expires_at"])
+        self.assertLessEqual(expires_at - timezone.now(), timedelta(minutes=15, seconds=1))
         self.assertIn(
             "REQ-365:encrypted-object-storage",
+            [item["trace"] for item in submission_response.json()["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-366:short-expiration",
             [item["trace"] for item in submission_response.json()["trace_evidence"]],
         )
         with connection.cursor() as cursor:
@@ -4338,6 +4350,14 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(artifact_storage[0]["encryption_mode"], "server_side")
         self.assertEqual(artifact_storage[0]["encryption_algorithm"], "aws:kms")
         self.assertEqual(artifact_storage[0]["trace"], "REQ-365:encrypted-object-storage")
+        self.assertEqual(
+            artifact_storage[0]["signed_access"]["expires_in_seconds"],
+            900,
+        )
+        self.assertEqual(
+            artifact_storage[0]["signed_access"]["trace"],
+            "REQ-366:signed-artifact-url",
+        )
         self.assertEqual(
             response.json()["submission_version"]["trace"],
             "REQ-117:submission-version-history",

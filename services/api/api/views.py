@@ -9,7 +9,11 @@ from rest_framework import generics, status, views
 from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.response import Response
 
-from .artifact_storage import encrypted_artifact_storage_trace_evidence
+from .artifact_storage import (
+    attach_signed_access_urls,
+    encrypted_artifact_storage_trace_evidence,
+    signed_artifact_url_trace_evidence,
+)
 from .integrations import (
     api_first_backend_api_evidence,
     integration_catalog,
@@ -413,6 +417,7 @@ REQ_336_TRACE_EVIDENCE = {
     "trace": "REQ-336:core-crud-workflow-rest",
 }
 REQ_365_TRACE_EVIDENCE = encrypted_artifact_storage_trace_evidence()
+REQ_366_TRACE_EVIDENCE = signed_artifact_url_trace_evidence()
 
 
 class CoreRestEvidenceView(views.APIView):
@@ -718,6 +723,7 @@ class CoreAssessmentSubmissionCreateView(views.APIView):
                     REQ_336_TRACE_EVIDENCE,
                     REQ_356_TRACE_EVIDENCE,
                     *REQ_365_TRACE_EVIDENCE,
+                    *REQ_366_TRACE_EVIDENCE,
                 ],
             },
             status=status.HTTP_201_CREATED,
@@ -4156,7 +4162,9 @@ class AssessmentResultIngestionView(views.APIView):
                     "version_number": submission_version.version_number,
                     "source_ref": submission_version.source_ref,
                     "artifact_refs": submission_version.artifact_refs,
-                    "artifact_storage": submission_version.artifact_storage,
+                    "artifact_storage": attach_signed_access_urls(
+                        submission_version.artifact_storage
+                    ),
                     "trace": submission_version.trace,
                 },
                 "attempt_history": {
@@ -4184,6 +4192,7 @@ class AssessmentResultIngestionView(views.APIView):
                     REQ_354_TRACE_EVIDENCE,
                     REQ_355_TRACE_EVIDENCE,
                     *REQ_365_TRACE_EVIDENCE,
+                    *REQ_366_TRACE_EVIDENCE,
                     *([REQ_361_TRACE_EVIDENCE] if admin_elevation_decision else []),
                 ],
                 "trace": result["trace"],

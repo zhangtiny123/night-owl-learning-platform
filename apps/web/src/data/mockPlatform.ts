@@ -335,6 +335,8 @@ export type ArtifactSecurityRecord = {
   signedAccess: {
     url: string;
     expiresAt: string;
+    expiresInSeconds: 900;
+    trace: "REQ-366:signed-artifact-url";
   };
   retention: {
     policy: "assessment-artifact-retention-v1";
@@ -8554,6 +8556,19 @@ export const encryptedObjectStorageTraceEvidence = [
   }
 ];
 
+export const signedArtifactUrlTraceEvidence = [
+  {
+    capability: "Signed artifact access URLs",
+    evidence: "Artifact access links are generated as signed URLs that include an expiration timestamp and request signature instead of exposing public object URLs.",
+    trace: "REQ-366:signed-artifact-url"
+  },
+  {
+    capability: "Short signed URL expiration",
+    evidence: "Artifact signed URLs expire after 15 minutes, and target validation records the TTL with each issued access URL.",
+    trace: "REQ-366:short-expiration"
+  }
+];
+
 export const platformReliabilityEvidence = {
   baseline: "Tightly coupled LMS-only architecture",
   reliability: "Adapter fallbacks, degraded-state reporting, queue metrics, and failure telemetry isolate vendor outages.",
@@ -9134,7 +9149,9 @@ function artifactSecurityRecord(submissionId: string, artifactName: string): Art
     },
     signedAccess: {
       url: `/api/artifacts/${submissionId}/${safeName}?access=signed`,
-      expiresAt: "2026-07-02T16:04:00Z"
+      expiresAt: "2026-07-02T16:04:00Z",
+      expiresInSeconds: 900,
+      trace: "REQ-366:signed-artifact-url"
     },
     retention: {
       policy: "assessment-artifact-retention-v1",

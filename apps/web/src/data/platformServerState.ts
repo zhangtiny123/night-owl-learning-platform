@@ -458,7 +458,9 @@ function createArtifactSecurityRecord(submissionId: string, artifactName: string
     },
     signedAccess: {
       url: `/api/artifacts/${submissionId}/${safeName}?access=signed`,
-      expiresAt: "2026-07-02T16:04:00Z"
+      expiresAt: "2026-07-02T16:04:00Z",
+      expiresInSeconds: 900,
+      trace: "REQ-366:signed-artifact-url"
     },
     retention: {
       policy: "assessment-artifact-retention-v1",

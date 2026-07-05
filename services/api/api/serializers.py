@@ -9,7 +9,7 @@ from django.conf import settings
 from django.utils import timezone
 from rest_framework import serializers
 
-from .artifact_storage import build_encrypted_artifact_storage_records
+from .artifact_storage import attach_signed_access_urls, build_encrypted_artifact_storage_records
 from .models import (
     Assessment,
     AssessmentAttempt,
@@ -643,6 +643,13 @@ class SubmissionVersionSerializer(serializers.ModelSerializer):
             "trace",
             "created_at",
         ]
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation["artifact_storage"] = attach_signed_access_urls(
+            representation.get("artifact_storage", [])
+        )
+        return representation
 
 
 class CoreAssessmentSubmissionSerializer(serializers.Serializer):

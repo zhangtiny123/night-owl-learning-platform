@@ -172,6 +172,7 @@ import {
   encryptedDataAtRestTraceEvidence,
   encryptedObjectStorageTraceEvidence,
   encryptedTransportTraceEvidence,
+  signedArtifactUrlTraceEvidence,
   instructorAssignedStudents,
   instructorAssignedStudentsTraceEvidence,
   instructorCompetencyGapReportTraceEvidence,
@@ -6504,7 +6505,9 @@ describe("App", () => {
             algorithm: "AES-256-GCM envelope encryption"
           }),
           signedAccess: expect.objectContaining({
-            url: "/api/artifacts/SUB-1042/implementation-evidence.zip?access=signed"
+            url: "/api/artifacts/SUB-1042/implementation-evidence.zip?access=signed",
+            expiresInSeconds: 900,
+            trace: "REQ-366:signed-artifact-url"
           }),
           retention: expect.objectContaining({
             policy: "assessment-artifact-retention-v1",
@@ -8486,6 +8489,28 @@ describe("App", () => {
     expect(objectStorageEvidence.getByText("REQ-365:encrypted-object-storage")).toBeInTheDocument();
     expect(objectStorageEvidence.getByText("REQ-365:target-validation")).toBeInTheDocument();
     expect(objectStorageEvidence.getByText(/Uploaded assessment artifacts are placed in encrypted object storage/i)).toBeInTheDocument();
+  });
+
+  it("traces short-lived signed artifact URLs for REQ-366", async () => {
+    expect(signedArtifactUrlTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-366:signed-artifact-url",
+      "REQ-366:short-expiration"
+    ]);
+    expect(signedArtifactUrlTraceEvidence.map((item) => item.evidence).join(" ")).toMatch(/15 minutes/i);
+
+    const state = await submitAssessmentArtifacts({
+      artifactNames: ["implementation-evidence.zip", "deployment-notes.pdf"],
+      submissionId: "SUB-1042"
+    });
+    const submission = state.submissions.find((record) => record.id === "SUB-1042");
+    expect(submission?.artifactSecurity.every((artifact) => artifact.signedAccess.expiresInSeconds === 900)).toBe(true);
+    expect(submission?.artifactSecurity.every((artifact) => artifact.signedAccess.trace === "REQ-366:signed-artifact-url")).toBe(true);
+
+    renderAppAtPath("/admin/platform-health");
+    const signedUrlEvidence = within(await screen.findByRole("region", { name: /REQ-366 signed artifact URL trace evidence/i }));
+    expect(signedUrlEvidence.getByText("REQ-366:signed-artifact-url")).toBeInTheDocument();
+    expect(signedUrlEvidence.getByText("REQ-366:short-expiration")).toBeInTheDocument();
+    expect(signedUrlEvidence.getAllByText(/expire after 15 minutes/i).length).toBeGreaterThan(0);
   });
 
   it("propagates workflow correlation IDs for distributed tracing in REQ-340", async () => {
