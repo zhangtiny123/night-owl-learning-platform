@@ -3,6 +3,7 @@ import {
   canonicalEventPiiMinimizationControls,
   canonicalEventReplayControls,
   canonicalEventSchemaContract,
+  canonicalEventSchemaDefinitions,
   canonicalEventRequiredFields,
   canonicalEventToAuditLog,
   createCanonicalEvent,
@@ -9495,9 +9496,16 @@ export const academicActionAuditEvidence = [
   {
     actionGroup: "Versioned canonical event schemas",
     eventTypes: ["student.dashboard_viewed", "assessment.submitted", "integration.request_failed"],
-    traceFields: [...canonicalEventRequiredFields, "schema_id", "version_pattern", "compatibility"],
-    evidence: `REQ-347 canonical events use ${canonicalEventSchemaContract.schemaId} version ${canonicalEventSchemaContract.version} with semantic major.minor.patch schema versions and documented compatibility rules for future event migrations.`,
+    traceFields: [...canonicalEventRequiredFields, "schema_id", "version_pattern", "compatibility", "definition_root"],
+    evidence: `REQ-347 canonical events use ${canonicalEventSchemaContract.schemaId} version ${canonicalEventSchemaContract.version} with semantic major.minor.patch schema versions, ${canonicalEventSchemaContract.definitionRoot}, and documented compatibility rules for future event migrations.`,
     trace: canonicalEventSchemaContract.trace
+  },
+  {
+    actionGroup: "Canonical event schema definitions",
+    eventTypes: ["student.dashboard_viewed", "assessment.submitted", "integration.request_failed"],
+    traceFields: [...canonicalEventRequiredFields, "event_domain", "previous_state", "new_state", "reason", "payload", "schema_definitions"],
+    evidence: `REQ-385 canonical event schema definitions are published as ${canonicalEventSchemaDefinitions.map((definition) => `${definition.name} at ${definition.schemaPath}`).join("; ")} and cover identity metadata, transition state, reason, and payload contracts.`,
+    trace: "REQ-385:event-schema-definitions"
   },
   {
     actionGroup: "Append-only canonical events",

@@ -121,8 +121,40 @@ export const canonicalEventSchemaContract = Object.freeze({
   version: canonicalEventSchemaVersion,
   versionPattern: "major.minor.patch",
   compatibility: "Additive changes require a minor version; breaking field or semantic changes require a major version.",
+  definitionRoot: "packages/schemas/events/canonical-event.schema.json#/$defs",
   trace: "REQ-347:event-schema-versioning"
 });
+
+export const canonicalEventSchemaDefinitions = Object.freeze([
+  {
+    name: "EventIdentity",
+    schemaPath: "packages/schemas/events/canonical-event.schema.json#/$defs/EventIdentity",
+    fields: [
+      "event_id",
+      "event_type",
+      "event_domain",
+      "actor_id",
+      "subject_id",
+      "timestamp",
+      "source_service",
+      "correlation_id",
+      "schema_version"
+    ],
+    trace: "REQ-385:event-identity-schema-definition"
+  },
+  {
+    name: "EventState",
+    schemaPath: "packages/schemas/events/canonical-event.schema.json#/$defs/EventState",
+    fields: ["previous_state", "new_state"],
+    trace: "REQ-385:event-state-schema-definition"
+  },
+  {
+    name: "EventPayload",
+    schemaPath: "packages/schemas/events/canonical-event.schema.json#/$defs/EventPayload",
+    fields: ["payload", "reason"],
+    trace: "REQ-385:event-payload-schema-definition"
+  }
+] as const);
 
 export type CanonicalEvent = Readonly<{
   event_id: string;

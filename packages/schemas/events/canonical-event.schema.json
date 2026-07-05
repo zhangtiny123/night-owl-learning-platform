@@ -3,24 +3,39 @@
   "$id": "https://night-owl.example/schemas/canonical-event.schema.json",
   "title": "CanonicalEvent",
   "x-schema-version": "1.0.0",
-  "x-requirement-trace": "REQ-347:event-schema-versioning",
-  "type": "object",
-  "required": [
-    "event_id",
-    "event_type",
-    "event_domain",
-    "actor_id",
-    "subject_id",
-    "timestamp",
-    "source_service",
-    "correlation_id",
-    "previous_state",
-    "new_state",
-    "schema_version"
+  "x-requirement-trace": [
+    "REQ-347:event-schema-versioning",
+    "REQ-385:event-schema-definitions"
   ],
-  "properties": {
-    "event_id": { "type": "string", "format": "uuid" },
-    "event_type": {
+  "$defs": {
+    "EventIdentity": {
+      "type": "object",
+      "description": "Stable event identity, source, and correlation metadata.",
+      "required": [
+        "event_id",
+        "event_type",
+        "event_domain",
+        "actor_id",
+        "subject_id",
+        "timestamp",
+        "source_service",
+        "correlation_id",
+        "schema_version"
+      ],
+      "properties": {
+        "event_id": { "type": "string", "format": "uuid" },
+        "event_type": { "$ref": "#/$defs/EventType" },
+        "event_domain": { "$ref": "#/$defs/EventDomain" },
+        "actor_id": { "type": "string", "minLength": 1 },
+        "subject_id": { "type": "string", "minLength": 1 },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "source_service": { "type": "string", "minLength": 1 },
+        "correlation_id": { "type": "string", "minLength": 1 },
+        "schema_version": { "$ref": "#/$defs/SchemaVersion" }
+      },
+      "additionalProperties": false
+    },
+    "EventType": {
       "type": "string",
       "enum": [
         "student.logged_in",
@@ -64,7 +79,7 @@
         "integration.request_failed"
       ]
     },
-    "event_domain": {
+    "EventDomain": {
       "type": "string",
       "enum": [
         "learning_activity",
@@ -77,14 +92,12 @@
         "integration"
       ]
     },
-    "actor_id": { "type": "string", "minLength": 1 },
-    "subject_id": { "type": "string", "minLength": 1 },
-    "timestamp": { "type": "string", "format": "date-time" },
-    "source_service": { "type": "string", "minLength": 1 },
-    "correlation_id": { "type": "string", "minLength": 1 },
-    "previous_state": { "type": "object", "additionalProperties": true },
-    "new_state": { "type": "object", "additionalProperties": true },
-    "reason": {
+    "EventState": {
+      "type": "object",
+      "description": "Redacted previous or new state captured by a canonical event.",
+      "additionalProperties": true
+    },
+    "EventReason": {
       "type": "string",
       "minLength": 1,
       "not": {
@@ -97,8 +110,45 @@
         ]
       }
     },
-    "schema_version": { "type": "string", "const": "1.0.0", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
-    "payload": { "type": "object", "additionalProperties": true }
+    "SchemaVersion": {
+      "type": "string",
+      "const": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "EventPayload": {
+      "type": "object",
+      "description": "Redacted non-identity event metadata for consumers.",
+      "additionalProperties": true
+    }
+  },
+  "type": "object",
+  "required": [
+    "event_id",
+    "event_type",
+    "event_domain",
+    "actor_id",
+    "subject_id",
+    "timestamp",
+    "source_service",
+    "correlation_id",
+    "previous_state",
+    "new_state",
+    "schema_version"
+  ],
+  "properties": {
+    "event_id": { "$ref": "#/$defs/EventIdentity/properties/event_id" },
+    "event_type": { "$ref": "#/$defs/EventType" },
+    "event_domain": { "$ref": "#/$defs/EventDomain" },
+    "actor_id": { "$ref": "#/$defs/EventIdentity/properties/actor_id" },
+    "subject_id": { "$ref": "#/$defs/EventIdentity/properties/subject_id" },
+    "timestamp": { "$ref": "#/$defs/EventIdentity/properties/timestamp" },
+    "source_service": { "$ref": "#/$defs/EventIdentity/properties/source_service" },
+    "correlation_id": { "$ref": "#/$defs/EventIdentity/properties/correlation_id" },
+    "previous_state": { "$ref": "#/$defs/EventState" },
+    "new_state": { "$ref": "#/$defs/EventState" },
+    "reason": { "$ref": "#/$defs/EventReason" },
+    "schema_version": { "$ref": "#/$defs/SchemaVersion" },
+    "payload": { "$ref": "#/$defs/EventPayload" }
   },
   "patternProperties": {
     "(^|_)(authorization|password|passcode|secret|token|api_?key|access_?key|session_?id|ssn|social_?security|email|phone|mobile|address|birth_?date|date_?of_?birth|first_?name|last_?name|full_?name|legal_?name|preferred_?name|display_?name|student_?name|mentor_?name|user_?name|username|ip_?address|user_?agent)(_|$)": false

@@ -1722,7 +1722,9 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/assessment submission and results/i)).toBeVisible();
   await expect(page.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason - REQ-036:assessment-actions/i)).toBeVisible();
   await expect(page.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version - REQ-343:canonical-event-required-fields/i)).toBeVisible();
-  await expect(page.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, schema_id, version_pattern, compatibility - REQ-347:event-schema-versioning/i)).toBeVisible();
+  await expect(page.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, schema_id, version_pattern, compatibility, definition_root - REQ-347:event-schema-versioning/i)).toBeVisible();
+  await expect(page.getByText("Canonical event schema definitions", { exact: true })).toBeVisible();
+  await expect(page.getByText(/REQ-385:event-schema-definitions/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-037 student journey observability evidence/i })).toBeVisible();
   await expect(page.getByText(/student-impacting journey monitors/i)).toBeVisible();
   await expect(page.getByText(/dashboard to next best action/i)).toBeVisible();

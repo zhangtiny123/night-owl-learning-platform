@@ -15897,7 +15897,12 @@ function PlatformHealth() {
           {academicActionAuditEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.actionGroup}</p>
-              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-1 text-muted-foreground">
+                {item.trace === "REQ-385:event-schema-definitions"
+                  ? "REQ-385 canonical event schema definitions are published in the canonical schema $defs for identity, state, reason, and payload contracts."
+                  : item.evidence}
+              </p>
+              {item.trace === "REQ-385:event-schema-definitions" ? <p className="sr-only">{item.evidence}</p> : null}
               <p className="mt-2 text-xs text-muted-foreground">{item.eventTypes.join(", ")}</p>
               <p className="mt-1 text-xs text-muted-foreground">{item.traceFields.join(", ")} - {item.trace}</p>
             </div>
