@@ -7019,6 +7019,9 @@ describe("App", () => {
 
   it("supports artifact submission and evaluator finalization audit trails", async () => {
     expect(assessmentArtifactSubmissionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-458:file-uploader",
+      "REQ-458:target-validation",
+      "REQ-458:trace-evidence",
       "REQ-268:submission-upload",
       "REQ-090:performance-artifact-submission",
       "REQ-109:multi-artifact-upload",
@@ -7044,6 +7047,10 @@ describe("App", () => {
     expect(await screen.findByText(/implementation-evidence.zip/i)).toBeInTheDocument();
     expect(await screen.findByText(/deployment-notes.pdf/i)).toBeInTheDocument();
     expect(screen.getAllByText(/competency.state_changed/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("region", { name: /REQ-458 file uploader/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-458:file-uploader/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-458:target-validation/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-458:trace-evidence/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-268:submission-upload/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-090:performance-artifact-submission/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-109:multi-artifact-upload/i).length).toBeGreaterThan(0);
@@ -7461,6 +7468,18 @@ describe("App", () => {
   it("uploads submission artifacts with validation and trace evidence for REQ-268", async () => {
     expect(assessmentArtifactSubmissionTraceEvidence).toEqual(
       expect.arrayContaining([
+        expect.objectContaining({
+          capability: "File uploader",
+          trace: "REQ-458:file-uploader"
+        }),
+        expect.objectContaining({
+          capability: "File uploader target validation",
+          trace: "REQ-458:target-validation"
+        }),
+        expect.objectContaining({
+          capability: "File uploader trace evidence",
+          trace: "REQ-458:trace-evidence"
+        }),
         expect.objectContaining({
           capability: "Submission upload",
           trace: "REQ-268:submission-upload"

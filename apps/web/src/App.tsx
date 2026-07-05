@@ -876,6 +876,79 @@ function artifactSecuritySummary(artifactSecurity: AssessmentSubmission["artifac
   ].join("; ");
 }
 
+function AssessmentArtifactFileUploader({
+  buttonLabel,
+  disabled,
+  inputId,
+  isSubmitted,
+  onSubmit,
+  selectedArtifactNames,
+  setSelectedArtifactFiles,
+  setSelectedArtifactNames,
+  submittedLabel,
+  validationErrors
+}: {
+  buttonLabel: string;
+  disabled: boolean;
+  inputId: string;
+  isSubmitted: boolean;
+  onSubmit: () => void;
+  selectedArtifactNames: string[];
+  setSelectedArtifactFiles: (files: AssessmentArtifactUploadFile[]) => void;
+  setSelectedArtifactNames: (artifactNames: string[]) => void;
+  submittedLabel: string;
+  validationErrors: string[];
+}) {
+  const hasSelectedArtifacts = selectedArtifactNames.length > 0;
+  const uploadHelpId = `${inputId}-help`;
+  const uploadErrorId = `${inputId}-error`;
+  const uploadTraceId = `${inputId}-trace`;
+  const uploadDescriptionIds = validationErrors.length > 0
+    ? `${uploadHelpId} ${uploadErrorId} ${uploadTraceId}`
+    : `${uploadHelpId} ${uploadTraceId}`;
+
+  return (
+    <section className="mt-3 grid gap-2" aria-label="REQ-458 file uploader">
+      <label className="text-sm font-semibold" htmlFor={inputId}>Assessment artifacts</label>
+      <input
+        aria-describedby={uploadDescriptionIds}
+        aria-invalid={validationErrors.length > 0 || undefined}
+        className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        id={inputId}
+        multiple
+        onChange={(event) => {
+          const files = getSelectedArtifactFiles(event.target.files);
+          setSelectedArtifactFiles(files);
+          setSelectedArtifactNames(getSelectedArtifactNames(files));
+        }}
+        type="file"
+      />
+      <p className="text-sm text-muted-foreground" id={uploadHelpId}>
+        Supported types: .pdf, .doc, .docx, .zip, .png, .jpg, .jpeg. Max size: 25 MB per file. Complete submissions require at least 2 artifacts.
+      </p>
+      {hasSelectedArtifacts ? (
+        <p className="text-sm text-muted-foreground">Selected: {selectedArtifactNames.join(", ")}</p>
+      ) : null}
+      {validationErrors.length > 0 ? (
+        <FormErrorAnnouncement id={uploadErrorId} label="Artifact validation" message={validationErrors.join(" ")} />
+      ) : null}
+      <div className="flex flex-wrap gap-2 text-xs" id={uploadTraceId}>
+        <Badge tone="info">REQ-458:file-uploader</Badge>
+        <Badge tone="info">REQ-458:target-validation</Badge>
+      </div>
+      <Button
+        className="w-full"
+        disabled={disabled}
+        onClick={onSubmit}
+        variant={isSubmitted ? "secondary" : "primary"}
+      >
+        <ClipboardCheck size={16} aria-hidden="true" />
+        {isSubmitted ? submittedLabel : buttonLabel}
+      </Button>
+    </section>
+  );
+}
+
 export function App() {
   const queryClient = useMemo(() => createNightOwlQueryClient(), []);
 
@@ -15973,9 +16046,6 @@ function PerformanceAssessmentWorkflowStepCard({
   );
   const status = isSubmitted && isSubmitStep ? "Routed" : step.status;
   const uploadInputId = `${step.id}-artifact-upload`;
-  const uploadHelpId = `${step.id}-artifact-upload-help`;
-  const uploadErrorId = `${step.id}-artifact-upload-error`;
-  const uploadDescriptionIds = validationErrors.length > 0 ? `${uploadHelpId} ${uploadErrorId}` : uploadHelpId;
 
   return (
     <article className="rounded-md bg-muted/60 p-3" aria-labelledby={`${step.id}-heading`}>
@@ -16021,47 +16091,25 @@ function PerformanceAssessmentWorkflowStepCard({
       <p className="mt-3 text-sm text-muted-foreground">{step.evidence}</p>
       <Badge className="mt-3" tone="info">{step.trace}</Badge>
       {isSubmitStep && submission ? (
-        <div className="mt-3 grid gap-2">
-          <label className="text-sm font-semibold" htmlFor={uploadInputId}>Assessment artifacts</label>
-          <input
-            aria-describedby={uploadDescriptionIds}
-            aria-invalid={validationErrors.length > 0 || undefined}
-            className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            id={uploadInputId}
-            multiple
-            onChange={(event) => {
-              const files = getSelectedArtifactFiles(event.target.files);
-              setSelectedArtifactFiles(files);
-              setSelectedArtifactNames(getSelectedArtifactNames(files));
-            }}
-            type="file"
-          />
-          <p className="text-sm text-muted-foreground" id={uploadHelpId}>
-            Supported types: .pdf, .doc, .docx, .zip, .png, .jpg, .jpeg. Max size: 25 MB per file. Complete submissions require at least 2 artifacts.
-          </p>
-          {hasSelectedArtifacts ? (
-            <p className="text-sm text-muted-foreground">Selected: {selectedArtifactNames.join(", ")}</p>
-          ) : null}
-          {validationErrors.length > 0 ? (
-            <FormErrorAnnouncement id={uploadErrorId} label="Artifact validation" message={validationErrors.join(" ")} />
-          ) : null}
-          <Button
-            className="w-full"
-            disabled={!hasSelectedArtifacts || isSubmitted || Boolean(validationErrors.length)}
-            onClick={() => {
-              const request = { artifactFiles: selectedArtifactFiles, artifactNames: selectedArtifactNames, submissionId: submission.id };
-              if (canResubmitRevision) {
-                onResubmitAssessmentRevision(request);
-              } else {
-                onSubmitAssessment(request);
-              }
-            }}
-            variant={isSubmitted ? "secondary" : "primary"}
-          >
-            <ClipboardCheck size={16} aria-hidden="true" />
-            {isSubmitted ? `Artifact package submitted (${artifactCount})` : canResubmitRevision ? "Resubmit revised artifacts" : "Submit performance artifacts"}
-          </Button>
-        </div>
+        <AssessmentArtifactFileUploader
+          buttonLabel={canResubmitRevision ? "Resubmit revised artifacts" : "Submit performance artifacts"}
+          disabled={!hasSelectedArtifacts || isSubmitted || Boolean(validationErrors.length)}
+          inputId={uploadInputId}
+          isSubmitted={isSubmitted}
+          onSubmit={() => {
+            const request = { artifactFiles: selectedArtifactFiles, artifactNames: selectedArtifactNames, submissionId: submission.id };
+            if (canResubmitRevision) {
+              onResubmitAssessmentRevision(request);
+            } else {
+              onSubmitAssessment(request);
+            }
+          }}
+          selectedArtifactNames={selectedArtifactNames}
+          setSelectedArtifactFiles={setSelectedArtifactFiles}
+          setSelectedArtifactNames={setSelectedArtifactNames}
+          submittedLabel={`Artifact package submitted (${artifactCount})`}
+          validationErrors={validationErrors}
+        />
       ) : null}
     </article>
   );
@@ -16601,9 +16649,6 @@ function StudentSubmissionCard({
   const isSubmitted = hasSelectedArtifacts && selectedArtifactNames.every((artifactName) => submission.artifacts.includes(artifactName));
   const canResubmitRevision = submission.status === "Revision Needed" && submission.revisionResubmission?.allowed === true;
   const uploadInputId = `${submission.id}-${instanceId}-artifact-upload`;
-  const uploadHelpId = `${submission.id}-${instanceId}-artifact-upload-help`;
-  const uploadErrorId = `${submission.id}-${instanceId}-artifact-upload-error`;
-  const uploadDescriptionIds = validationErrors.length > 0 ? `${uploadHelpId} ${uploadErrorId}` : uploadHelpId;
 
   return (
     <article className="rounded-md border border-border p-3" aria-labelledby={`${submission.id}-center-heading`}>
@@ -16698,44 +16743,26 @@ function StudentSubmissionCard({
           </div>
         </section>
       ) : null}
+      <AssessmentArtifactFileUploader
+        buttonLabel={canResubmitRevision ? "Resubmit revision" : "Submit artifacts"}
+        disabled={!hasSelectedArtifacts || isSubmitted || validationErrors.length > 0}
+        inputId={uploadInputId}
+        isSubmitted={isSubmitted}
+        onSubmit={() => {
+          const request = { artifactFiles: selectedArtifactFiles, artifactNames: selectedArtifactNames, submissionId: submission.id };
+          if (canResubmitRevision) {
+            onResubmitAssessmentRevision(request);
+          } else {
+            onSubmitAssessment(request);
+          }
+        }}
+        selectedArtifactNames={selectedArtifactNames}
+        setSelectedArtifactFiles={setSelectedArtifactFiles}
+        setSelectedArtifactNames={setSelectedArtifactNames}
+        submittedLabel="Artifacts submitted"
+        validationErrors={validationErrors}
+      />
       <div className="mt-3 grid gap-2">
-        <label className="text-sm font-semibold" htmlFor={uploadInputId}>Assessment artifacts</label>
-        <input
-          aria-describedby={uploadDescriptionIds}
-          aria-invalid={validationErrors.length > 0 || undefined}
-          className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          id={uploadInputId}
-          multiple
-          onChange={(event) => {
-            const files = getSelectedArtifactFiles(event.target.files);
-            setSelectedArtifactFiles(files);
-            setSelectedArtifactNames(getSelectedArtifactNames(files));
-          }}
-          type="file"
-        />
-        <p className="text-sm text-muted-foreground" id={uploadHelpId}>
-          Supported types: .pdf, .doc, .docx, .zip, .png, .jpg, .jpeg. Max size: 25 MB per file. Complete submissions require at least 2 artifacts.
-        </p>
-        {hasSelectedArtifacts ? (
-          <p className="text-sm text-muted-foreground">Selected: {selectedArtifactNames.join(", ")}</p>
-        ) : null}
-        {validationErrors.length > 0 ? (
-          <FormErrorAnnouncement id={uploadErrorId} label="Artifact validation" message={validationErrors.join(" ")} />
-        ) : null}
-        <Button
-          disabled={!hasSelectedArtifacts || isSubmitted || validationErrors.length > 0}
-          onClick={() => {
-            const request = { artifactFiles: selectedArtifactFiles, artifactNames: selectedArtifactNames, submissionId: submission.id };
-            if (canResubmitRevision) {
-              onResubmitAssessmentRevision(request);
-            } else {
-              onSubmitAssessment(request);
-            }
-          }}
-          variant={isSubmitted ? "secondary" : "primary"}
-        >
-          <ClipboardCheck size={16} aria-hidden="true" />{isSubmitted ? "Artifacts submitted" : canResubmitRevision ? "Resubmit revision" : "Submit artifacts"}
-        </Button>
         <Button variant="secondary">
           <FileText size={16} aria-hidden="true" />View feedback
         </Button>

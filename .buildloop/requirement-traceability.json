@@ -459,6 +459,20 @@
       ]
     },
     {
+      "id": "REQ-458",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "File uploader",
+      "coverage": [
+        "apps/web/src/App.tsx#AssessmentArtifactFileUploader",
+        "apps/web/src/data/mockPlatform.ts#assessmentArtifactSubmissionTraceEvidence",
+        "apps/web/src/data/platformServerState.ts#validateAssessmentArtifactUpload",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-115",
       "category": "workflow",
       "priority": "P1",

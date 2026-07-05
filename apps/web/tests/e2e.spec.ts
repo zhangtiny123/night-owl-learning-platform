@@ -866,6 +866,9 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(performanceWorkflow).toContainText("REQ-108:evaluator-routing");
   await expect(performanceWorkflow).toContainText("REQ-108:rubric-review");
   await expect(performanceWorkflow).toContainText("REQ-108:result-posting");
+  await expect(performanceWorkflow.getByRole("region", { name: /REQ-458 file uploader/i })).toBeVisible();
+  await expect(performanceWorkflow).toContainText("REQ-458:file-uploader");
+  await expect(performanceWorkflow).toContainText("REQ-458:target-validation");
   await performanceWorkflow.getByLabel(/assessment artifacts/i).setInputFiles([
     {
       buffer: Buffer.from("diagram"),
@@ -922,6 +925,9 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-097:objective-assessment-audit-linkage");
   await expect(center).toContainText("REQ-108:performance-assessment-workflow");
   await expect(center).toContainText("REQ-108:performance-assessment-audit-linkage");
+  await expect(center).toContainText("REQ-458:file-uploader");
+  await expect(center).toContainText("REQ-458:target-validation");
+  await expect(center).toContainText("REQ-458:trace-evidence");
   await expect(center).toContainText("REQ-268:submission-upload");
   await expect(center).toContainText("REQ-109:multi-artifact-upload");
   await expect(center).toContainText("REQ-093:policy-permitted-retake");
@@ -1013,6 +1019,9 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("implementation-evidence.zip");
   await expect(center).toContainText("deployment-notes.pdf");
   await expect(center).toContainText("competency.state_changed");
+  await expect(center.getByRole("region", { name: /REQ-458 file uploader/i }).first()).toBeVisible();
+  await expect(center).toContainText("REQ-458:file-uploader");
+  await expect(center).toContainText("REQ-458:target-validation");
   await expect(center).toContainText("REQ-268:submission-upload");
   await expect(center).toContainText("REQ-090:performance-artifact-submission");
   await expect(center).toContainText("REQ-109:multi-artifact-upload");

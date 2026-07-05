@@ -5790,6 +5790,21 @@ export const assessmentAppealReviewTraceEvidence = [
 
 export const assessmentArtifactSubmissionTraceEvidence = [
   {
+    capability: "File uploader",
+    evidence: "Assessment Center provides a keyboard-accessible multi-file uploader with selected-file feedback, validation messaging, and submit controls bound to assessment artifact submissions.",
+    trace: "REQ-458:file-uploader"
+  },
+  {
+    capability: "File uploader target validation",
+    evidence: "The uploader reuses assessment artifact validation for supported file types, per-file size limits, required submission ID, and complete artifact packages before enabling submission.",
+    trace: "REQ-458:target-validation"
+  },
+  {
+    capability: "File uploader trace evidence",
+    evidence: "Uploader controls render REQ-458 trace evidence in the Assessment Center alongside submitted artifact state and validation results.",
+    trace: "REQ-458:trace-evidence"
+  },
+  {
     capability: "Submission upload",
     evidence: "Assessment Center submission upload accepts validated artifact files, persists the uploaded artifact names on the submission, and routes accepted submissions into evaluator review.",
     trace: "REQ-268:submission-upload"
