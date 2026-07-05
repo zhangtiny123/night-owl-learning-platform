@@ -445,6 +445,16 @@ test("student can open an active course from dashboard and degree plan", async (
   await expect(normalizedContent).toContainText("Course materials render through the same course, section, unit, resource, launch, and completion experience");
   await expect(normalizedContent).toContainText("REQ-074:normalized-course-content-api");
   await expect(normalizedContent).toContainText("REQ-074:multiple-provider-content");
+  const learningUnitList = page.getByRole("region", { name: /REQ-254 learning unit list/i });
+  await expect(learningUnitList).toBeVisible();
+  await expect(learningUnitList).toContainText("Learning unit list");
+  await expect(learningUnitList).toContainText("Fault domains and recovery objectives");
+  await expect(learningUnitList).toContainText("Cost, reliability, and operations tradeoffs");
+  await expect(learningUnitList).toContainText("2 units validated");
+  await expect(learningUnitList).toContainText("Target validation");
+  await expect(learningUnitList).toContainText("Passed");
+  await expect(learningUnitList).toContainText("REQ-254:learning-unit-list");
+  await expect(learningUnitList).toContainText("REQ-254:learning-unit-target-validation");
   const portalShielding = page.getByRole("region", { name: /REQ-075 portal implementation detail shielding/i });
   await expect(portalShielding).toBeVisible();
   await expect(portalShielding).toContainText("REQ-075:provider-neutral-portal");

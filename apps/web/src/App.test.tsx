@@ -365,8 +365,10 @@ import {
   coursewarePlatformUpgradeTraceEvidence,
   coursewarePlatformUpgradePlan,
   externalToolLaunchTraceEvidence,
+  getLearningUnitList,
   learningContentGatewayContractVersion,
   learningContentGatewayTraceEvidence,
+  learningUnitListTraceEvidence,
   normalizedLearningContentGateway,
   normalizeThirdPartyContentMetadata,
   normalizedThirdPartyContentMetadata,
@@ -2251,6 +2253,54 @@ describe("App", () => {
     expect(screen.queryByText("tool-resource:cloud-security-lab:incident-scenario")).not.toBeInTheDocument();
     const toolEvidence = within(screen.getByRole("region", { name: /REQ-074 normalized course-content API/i }));
     expect(toolEvidence.getByText(/course materials render through the same course, section, unit, resource, launch, and completion experience/i)).toBeInTheDocument();
+  });
+
+  it("renders learning unit list trace evidence for REQ-254", async () => {
+    expect(learningUnitListTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-254:learning-unit-list",
+      "REQ-254:learning-unit-target-validation"
+    ]);
+    expect(learningUnitListTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    const cloudUnits = getLearningUnitList(normalizedLearningContentGateway.getCourseOutline("cloud-architecture"));
+    expect(cloudUnits).toEqual([
+      expect.objectContaining({
+        title: "Fault domains and recovery objectives",
+        sectionTitle: "Resilient workloads",
+        completion: "completed",
+        resourceCount: 2,
+        completedResourceCount: 2,
+        launchReadyResourceCount: 2,
+        competencies: ["Design resilient workloads"],
+        targetValidation: "Passed",
+        trace: "REQ-254:learning-unit-list"
+      }),
+      expect.objectContaining({
+        title: "Cost, reliability, and operations tradeoffs",
+        sectionTitle: "Managed service selection",
+        completion: "in_progress",
+        resourceCount: 2,
+        completedResourceCount: 1,
+        launchReadyResourceCount: 2,
+        competencies: ["Design resilient workloads", "Select managed services"],
+        targetValidation: "Passed",
+        trace: "REQ-254:learning-unit-list"
+      })
+    ]);
+
+    window.history.pushState({}, "", "/student/courses/cloud-architecture");
+    render(<App />);
+
+    const unitList = within(await screen.findByRole("region", { name: /REQ-254 learning unit list/i }));
+    expect(unitList.getByRole("heading", { name: /^learning unit list$/i })).toBeInTheDocument();
+    expect(unitList.getByText(/Cloud Architecture units are listed with section, completion, resource coverage, competency alignment, and launch readiness/i)).toBeInTheDocument();
+    expect(unitList.getByText("2 units validated")).toBeInTheDocument();
+    expect(unitList.getByRole("article", { name: /fault domains and recovery objectives learning unit/i })).toHaveTextContent("2/2 complete");
+    expect(unitList.getByRole("article", { name: /cost, reliability, and operations tradeoffs learning unit/i })).toHaveTextContent("1/2 complete");
+    expect(unitList.getByRole("article", { name: /cost, reliability, and operations tradeoffs learning unit/i })).toHaveTextContent("2/2 resources");
+    expect(unitList.getAllByText("Target validation").length).toBeGreaterThan(0);
+    expect(unitList.getAllByText("REQ-254:learning-unit-list").length).toBeGreaterThan(0);
+    expect(unitList.getByText("REQ-254:learning-unit-target-validation")).toBeInTheDocument();
   });
 
   it("implements the Open edX LMS adapter for REQ-323", () => {

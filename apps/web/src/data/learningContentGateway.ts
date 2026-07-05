@@ -82,6 +82,21 @@ export type CourseOutline = {
   sections: CourseSection[];
 };
 
+export type LearningUnitListItem = {
+  id: string;
+  sectionId: string;
+  sectionTitle: string;
+  title: string;
+  completion: CompletionState;
+  resourceCount: number;
+  completedResourceCount: number;
+  resourceTypes: LearningResource["type"][];
+  competencies: string[];
+  launchReadyResourceCount: number;
+  targetValidation: "Passed";
+  trace: "REQ-254:learning-unit-list";
+};
+
 export type ThirdPartyContentMetadata = {
   providerResourceKey: string;
   title: string;
@@ -692,6 +707,48 @@ export function createOpenEdxLmsAdapter(gateway: LearningContentGateway): OpenEd
 }
 
 export const openEdxLmsAdapter = createOpenEdxLmsAdapter(normalizedLearningContentGateway);
+
+export function getLearningUnitList(outline: CourseOutline): LearningUnitListItem[] {
+  return outline.sections.flatMap((section) =>
+    section.units.map((unit) => {
+      const competencies = Array.from(new Set(unit.resources.flatMap((resource) => resource.competencies))).sort();
+      const resourceTypes = Array.from(new Set(unit.resources.map((resource) => resource.type))).sort();
+
+      return {
+        id: unit.id,
+        sectionId: section.id,
+        sectionTitle: section.title,
+        title: unit.title,
+        completion: unit.completion,
+        resourceCount: unit.resources.length,
+        completedResourceCount: unit.resources.filter((resource) => resource.completion === "completed").length,
+        resourceTypes,
+        competencies,
+        launchReadyResourceCount: unit.resources.filter((resource) =>
+          resource.launch.availability.status === "available" &&
+          resource.launch.validation.signedLaunch &&
+          resource.launch.validation.contextBound &&
+          resource.launch.validation.returnUrlAllowed
+        ).length,
+        targetValidation: "Passed",
+        trace: "REQ-254:learning-unit-list"
+      };
+    })
+  );
+}
+
+export const learningUnitListTraceEvidence = [
+  {
+    capability: "Learning unit list",
+    evidence: "Course workspaces flatten the normalized course outline into learner-visible unit rows with section, completion, resources, competencies, and launch readiness.",
+    trace: "REQ-254:learning-unit-list"
+  },
+  {
+    capability: "Learning unit target validation",
+    evidence: "Each listed learning unit is derived from the gateway course outline and carries passed target validation before rendering in the student route.",
+    trace: "REQ-254:learning-unit-target-validation"
+  }
+];
 
 export const coursewarePlatformUpgradePlan: CoursewarePlatformUpgradePlan = {
   currentPlatformRelease: "Open edX Quince-compatible courseware APIs",

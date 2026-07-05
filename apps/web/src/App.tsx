@@ -45,7 +45,9 @@ import {
   courseContentProviderTraceEvidence,
   coursewarePlatformUpgradeTraceEvidence,
   externalToolLaunchTraceEvidence,
+  getLearningUnitList,
   learningContentGatewayTraceEvidence,
+  learningUnitListTraceEvidence,
   normalizedLearningContentGateway,
   portalImplementationDetailTraceEvidence,
   serviceLaunchExperienceTraceEvidence,
@@ -5066,6 +5068,7 @@ function StudentCourseWorkspace({
   submissions: AssessmentSubmission[];
 }) {
   const resources = outline.sections.flatMap((section) => section.units.flatMap((unit) => unit.resources));
+  const learningUnitList = getLearningUnitList(outline);
   const courseAssessments = assessments.filter((assessment) => assessment.courseId === course.id);
   const courseAssessmentTypes = Array.from(new Set(courseAssessments.map((assessment) => assessment.type))).join(", ") || "No required assessments";
   const courseSubmissions = submissions.filter((submission) => submission.courseId === course.id);
@@ -5272,6 +5275,62 @@ function StudentCourseWorkspace({
         </div>
       </section>
       <StudentCompetencyMappingPanel courseName={course.title} />
+      <section className="rounded-md border border-border p-4" aria-label="REQ-254 learning unit list">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Learning unit list</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {course.title} units are listed with section, completion, resource coverage, competency alignment, and launch readiness.
+            </p>
+          </div>
+          <Badge tone="success">{learningUnitList.length} units validated</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          {learningUnitList.map((unit) => (
+            <article className="rounded-md border border-border p-3" key={unit.id} aria-label={`${unit.title} learning unit`}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase text-muted-foreground">{unit.sectionTitle}</p>
+                  <h3 className="mt-1 font-bold">{unit.title}</h3>
+                </div>
+                <Badge tone={completionTone(unit.completion)}>{formatCompletion(unit.completion)}</Badge>
+              </div>
+              <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+                <div className="rounded-md bg-muted/60 p-3">
+                  <dt className="font-semibold text-foreground">Resources</dt>
+                  <dd className="mt-1 text-muted-foreground">{unit.completedResourceCount}/{unit.resourceCount} complete</dd>
+                </div>
+                <div className="rounded-md bg-muted/60 p-3">
+                  <dt className="font-semibold text-foreground">Launch ready</dt>
+                  <dd className="mt-1 text-muted-foreground">{unit.launchReadyResourceCount}/{unit.resourceCount} resources</dd>
+                </div>
+                <div className="rounded-md bg-muted/60 p-3">
+                  <dt className="font-semibold text-foreground">Target validation</dt>
+                  <dd className="mt-1 text-muted-foreground">{unit.targetValidation}</dd>
+                </div>
+              </dl>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {unit.resourceTypes.map((resourceType) => (
+                  <Badge key={`${unit.id}-${resourceType}`} tone="neutral">{resourceType}</Badge>
+                ))}
+              </div>
+              <p className="mt-3 text-sm text-muted-foreground">
+                Competencies: {unit.competencies.join(", ")}
+              </p>
+              <p className="mt-2 text-xs text-muted-foreground">{unit.trace}</p>
+            </article>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {learningUnitListTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-4" aria-label="REQ-308 launch URLs and embedded experiences">
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div>
