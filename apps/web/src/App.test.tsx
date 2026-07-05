@@ -382,6 +382,8 @@ import {
   openEdxLmsAdapterTraceEvidence,
   portalImplementationDetailTraceEvidence,
   recommendedLearningUnitTraceEvidence,
+  restrictedAssessmentContentSeparation,
+  restrictedAssessmentContentSeparationTraceEvidence,
   serviceLaunchExperienceTraceEvidence,
   studentCoursewareLaunchTraceEvidence,
   thirdPartyContentMetadataTraceEvidence,
@@ -2302,9 +2304,13 @@ describe("App", () => {
 
     const openEdxOutline = normalizedLearningContentGateway.getCourseOutline("cloud-architecture");
     const toolOutline = normalizedLearningContentGateway.getCourseOutline("security");
+    const openEdxResources = openEdxOutline.sections.flatMap((section) => section.units.flatMap((unit) => unit.resources));
 
     expect(openEdxOutline.providerName).toBe("Open edX");
     expect(toolOutline.providerName).toBe("Cloud Security Lab Tool");
+    expect(openEdxResources).toHaveLength(4);
+    expect(openEdxResources.every((resource) => resource.contentAccess === "normal_course_content")).toBe(true);
+    expect(openEdxResources.map((resource) => resource.title)).not.toContain("Cloud Architecture secure item bank");
     expect(openEdxOutline.sections[0].units[0].resources[0]).toEqual(
       expect.objectContaining({ providerResourceKey: expect.stringMatching(/^block-v1:/) })
     );
@@ -2319,6 +2325,13 @@ describe("App", () => {
     expect(openEdxEvidence.getByText(/course materials render through the same course, section, unit, resource, launch, and completion experience/i)).toBeInTheDocument();
     expect(openEdxEvidence.getByText("REQ-074:normalized-course-content-api")).toBeInTheDocument();
     expect(openEdxEvidence.getByText("REQ-074:multiple-provider-content")).toBeInTheDocument();
+    const contentSeparation = within(screen.getByRole("region", { name: /REQ-369 restricted assessment content separation/i }));
+    expect(contentSeparation.getByRole("heading", { name: /assessment content separation/i })).toBeInTheDocument();
+    expect(contentSeparation.getByText("Normal course content only")).toBeInTheDocument();
+    expect(contentSeparation.getByText("Target validation Passed")).toBeInTheDocument();
+    expect(contentSeparation.getByText("REQ-369:restricted-assessment-content-separated")).toBeInTheDocument();
+    expect(contentSeparation.getByText("REQ-369:normal-course-content-only")).toBeInTheDocument();
+    expect(screen.queryByText("Cloud Architecture secure item bank")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /back to dashboard/i }));
     fireEvent.click(screen.getByRole("button", { name: /open managing cloud security/i }));
@@ -2329,6 +2342,30 @@ describe("App", () => {
     expect(screen.queryByText("tool-resource:cloud-security-lab:incident-scenario")).not.toBeInTheDocument();
     const toolEvidence = within(screen.getByRole("region", { name: /REQ-074 normalized course-content API/i }));
     expect(toolEvidence.getByText(/course materials render through the same course, section, unit, resource, launch, and completion experience/i)).toBeInTheDocument();
+  });
+
+  it("separates restricted assessment content from normal course content for REQ-369", () => {
+    expect(restrictedAssessmentContentSeparation).toMatchObject({
+      sourceResourceCount: 9,
+      visibleCourseResourceCount: 8,
+      restrictedAssessmentResourceCount: 1,
+      targetValidation: "Passed",
+      trace: "REQ-369:restricted-assessment-content-separated"
+    });
+    expect(restrictedAssessmentContentSeparation.restrictedContentKinds).toEqual([
+      "answer key",
+      "restricted prompt",
+      "secure test item"
+    ]);
+    expect(restrictedAssessmentContentSeparationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-369:restricted-assessment-content-separated",
+      "REQ-369:normal-course-content-only"
+    ]);
+
+    const restrictedProviderKey = "block-v1:WGU+D338+2026_T2+type@problem+block@secure-item-bank";
+    expect(() => normalizedLearningContentGateway.getContentMetadata(restrictedProviderKey)).toThrow("Unknown content metadata key");
+    expect(() => normalizedLearningContentGateway.getContentCompetencyMapping(restrictedProviderKey)).toThrow("Unknown content metadata key");
+    expect(() => normalizedLearningContentGateway.getExternalToolLaunch(restrictedProviderKey)).toThrow("Unknown external launch key");
   });
 
   it("renders learning unit list trace evidence for REQ-254", async () => {
@@ -7095,10 +7132,10 @@ describe("App", () => {
       sourceRecordCount: 5,
       visibleRecordCount: 4,
       excludedRecordCount: 1,
-      trace: "REQ-191:restricted-assessment-content-excluded"
+      trace: "REQ-369:assessment-records-separated"
     });
     expect(restrictedAssessmentContentTraceEvidence.map((item) => item.trace)).toEqual([
-      "REQ-191:restricted-assessment-content-excluded"
+      "REQ-369:assessment-records-separated"
     ]);
     expect(restrictedAssessmentContentTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentReadinessRecords.map((item) => [item.course, item.readinessState])).toEqual([
@@ -7462,13 +7499,13 @@ describe("App", () => {
     expect(outcomeSignals.getByText(/pre-assessment outcomes guide scheduling and preparation/i)).toBeInTheDocument();
     expect(outcomeSignals.getByText(/practice activity can support readiness and recommendations/i)).toBeInTheDocument();
     expect(outcomeSignals.getAllByText("REQ-124:official-result-readiness-distinction").length).toBe(4);
-    const restrictedContent = within(center.getByRole("region", { name: /REQ-191 restricted assessment content exclusion/i }));
+    const restrictedContent = within(center.getByRole("region", { name: /REQ-369 restricted assessment content exclusion/i }));
     expect(restrictedContent.getByRole("heading", { name: /restricted content exclusion/i })).toBeInTheDocument();
     expect(restrictedContent.getByText(/excluding restricted assessment content/i)).toBeInTheDocument();
     expect(restrictedContent.getByText("Source records")).toBeInTheDocument();
     expect(restrictedContent.getByText("Visible records")).toBeInTheDocument();
     expect(restrictedContent.getByText("Excluded records")).toBeInTheDocument();
-    expect(restrictedContent.getByText("REQ-191:restricted-assessment-content-excluded")).toBeInTheDocument();
+    expect(restrictedContent.getByText("REQ-369:assessment-records-separated")).toBeInTheDocument();
     expect(center.queryByText(/secure item bank/i)).not.toBeInTheDocument();
     expect(center.queryByText(/answer key/i)).not.toBeInTheDocument();
     const assessmentSupport = within(center.getByRole("region", { name: /REQ-281 assessment support/i }));
@@ -7706,7 +7743,7 @@ describe("App", () => {
     expect(center.getByText("REQ-087:assessment-type-catalog")).toBeInTheDocument();
     expect(center.getByText("REQ-091:assessment-result-states")).toBeInTheDocument();
     expect(center.getAllByText("REQ-269:result-status").length).toBeGreaterThan(0);
-    expect(center.getAllByText("REQ-191:restricted-assessment-content-excluded").length).toBeGreaterThan(0);
+    expect(center.getAllByText("REQ-369:assessment-records-separated").length).toBeGreaterThan(0);
     expect(center.getByText("REQ-088:eligibility-status")).toBeInTheDocument();
     expect(center.getByText("REQ-088:missing-prerequisites")).toBeInTheDocument();
     expect(center.getAllByText("REQ-266:eligibility-status").length).toBeGreaterThan(0);

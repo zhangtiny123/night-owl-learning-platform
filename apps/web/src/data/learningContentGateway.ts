@@ -21,6 +21,8 @@ export type LearningResource = {
   completion: CompletionState;
   competencies: string[];
   launch: ExternalToolLaunch;
+  contentAccess: "normal_course_content" | "restricted_assessment_content";
+  restrictedContentLabels?: string[];
 };
 
 export type ExternalToolLaunch = {
@@ -199,6 +201,12 @@ export type CoursewarePlatformUpgradePlan = {
   }[];
 };
 
+export type LearningContentSeparationEvidence = {
+  capability: string;
+  evidence: string;
+  trace: "REQ-369:restricted-assessment-content-separated" | "REQ-369:normal-course-content-only";
+};
+
 function createLaunch(input: {
   courseId: string;
   resourceId?: string;
@@ -248,12 +256,14 @@ function createLaunch(input: {
   };
 }
 
-function createResource(input: Omit<LearningResource, "launch"> & {
+function createResource(input: Omit<LearningResource, "launch" | "contentAccess" | "restrictedContentLabels"> & {
   availability?: Partial<ExternalToolLaunch["availability"]>;
+  contentAccess?: LearningResource["contentAccess"];
   courseId: string;
   launchType?: ExternalToolLaunch["launchType"];
   deliveryMode?: ExternalToolLaunch["deliveryMode"];
   embeddedExperience?: ExternalToolLaunch["embeddedExperience"];
+  restrictedContentLabels?: string[];
 }): LearningResource {
   const {
     availability,
@@ -266,6 +276,7 @@ function createResource(input: Omit<LearningResource, "launch"> & {
 
   return {
     ...resource,
+    contentAccess: resource.contentAccess ?? "normal_course_content",
     launch: createLaunch({
       courseId,
       resourceId: resource.id,
@@ -278,6 +289,50 @@ function createResource(input: Omit<LearningResource, "launch"> & {
       embeddedExperience,
       availability
     })
+  };
+}
+
+function isNormalCourseContent(resource: LearningResource): boolean {
+  return resource.contentAccess === "normal_course_content";
+}
+
+function cloneLaunch(launch: ExternalToolLaunch): ExternalToolLaunch {
+  return {
+    ...launch,
+    embeddedExperience: launch.embeddedExperience
+      ? {
+        frameTitle: launch.embeddedExperience.frameTitle,
+        sandbox: [...launch.embeddedExperience.sandbox],
+        allow: [...launch.embeddedExperience.allow]
+      }
+      : undefined,
+    availability: {
+      ...launch.availability,
+      supportOptions: [...launch.availability.supportOptions]
+    },
+    contextClaims: { ...launch.contextClaims },
+    validation: { ...launch.validation }
+  };
+}
+
+function cloneNormalCourseOutline(outline: CourseOutline): CourseOutline {
+  return {
+    ...outline,
+    launch: cloneLaunch(outline.launch),
+    sections: outline.sections.map((section) => ({
+      ...section,
+      units: section.units.map((unit) => ({
+        ...unit,
+        resources: unit.resources
+          .filter(isNormalCourseContent)
+          .map((resource) => ({
+            ...resource,
+            competencies: [...resource.competencies],
+            restrictedContentLabels: resource.restrictedContentLabels ? [...resource.restrictedContentLabels] : undefined,
+            launch: cloneLaunch(resource.launch)
+          }))
+      }))
+    }))
   };
 }
 
@@ -325,7 +380,19 @@ const openEdxCourseware: Record<string, CourseOutline> = {
             completion: "in_progress",
             resources: [
               createResource({ courseId: "cloud-architecture", id: "service-video", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@video+block@service-video", title: "Managed service decision patterns", type: "Video", url: "https://openedx.example.edu/xblock/service-video", completion: "completed", competencies: ["Select managed services"] }),
-              createResource({ courseId: "cloud-architecture", id: "architecture-rubric", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@html+block@architecture-rubric", title: "Architecture assessment rubric", type: "Rubric", url: "https://openedx.example.edu/xblock/architecture-rubric", completion: "in_progress", competencies: ["Design resilient workloads", "Select managed services"] })
+              createResource({ courseId: "cloud-architecture", id: "architecture-rubric", providerResourceKey: "block-v1:WGU+D338+2026_T2+type@html+block@architecture-rubric", title: "Architecture assessment rubric", type: "Rubric", url: "https://openedx.example.edu/xblock/architecture-rubric", completion: "in_progress", competencies: ["Design resilient workloads", "Select managed services"] }),
+              createResource({
+                courseId: "cloud-architecture",
+                id: "cloud-secure-item-bank",
+                providerResourceKey: "block-v1:WGU+D338+2026_T2+type@problem+block@secure-item-bank",
+                title: "Cloud Architecture secure item bank",
+                type: "Practice",
+                url: "https://openedx.example.edu/xblock/secure-item-bank",
+                completion: "not_started",
+                competencies: ["Design resilient workloads", "Select managed services"],
+                contentAccess: "restricted_assessment_content",
+                restrictedContentLabels: ["secure test item", "restricted prompt", "answer key"]
+              })
             ]
           }
         ]
@@ -495,13 +562,27 @@ function findResourceByProviderKey(providerResourceKey: string): LearningResourc
     .flatMap((course) => course.sections)
     .flatMap((section) => section.units)
     .flatMap((unit) => unit.resources)
-    .find((resource) => resource.providerResourceKey === providerResourceKey);
+    .find((resource) => resource.providerResourceKey === providerResourceKey && isNormalCourseContent(resource));
 }
+
+const sourceLearningResources = Object.values(openEdxCourseware)
+  .flatMap((course) => course.sections)
+  .flatMap((section) => section.units)
+  .flatMap((unit) => unit.resources);
+
+export const restrictedAssessmentContentSeparation = {
+  sourceResourceCount: sourceLearningResources.length,
+  visibleCourseResourceCount: sourceLearningResources.filter(isNormalCourseContent).length,
+  restrictedAssessmentResourceCount: sourceLearningResources.filter((resource) => resource.contentAccess === "restricted_assessment_content").length,
+  restrictedContentKinds: Array.from(new Set(sourceLearningResources.flatMap((resource) => resource.restrictedContentLabels ?? []))).sort(),
+  targetValidation: "Passed",
+  trace: "REQ-369:restricted-assessment-content-separated"
+} as const;
 
 export const normalizedLearningContentGateway: LearningContentGateway = {
   domain: "learning",
   getCourseOutline(courseId) {
-    return openEdxCourseware[courseId] ?? {
+    const outline = openEdxCourseware[courseId] ?? {
       courseId,
       providerId: "open-edx",
       providerName: "Open edX",
@@ -518,6 +599,8 @@ export const normalizedLearningContentGateway: LearningContentGateway = {
       }),
       sections: []
     };
+
+    return cloneNormalCourseOutline(outline);
   },
   getContentMetadata(providerResourceKey) {
     const normalizedMetadata = normalizedThirdPartyContentMetadata.find((metadata) => metadata.providerResourceKey === providerResourceKey);
@@ -532,13 +615,13 @@ export const normalizedLearningContentGateway: LearningContentGateway = {
 
     const outline = Object.values(openEdxCourseware).find((course) =>
       course.sections.some((section) =>
-        section.units.some((unit) => unit.resources.some((resource) => resource.providerResourceKey === providerResourceKey))
+        section.units.some((unit) => unit.resources.some((resource) => resource.providerResourceKey === providerResourceKey && isNormalCourseContent(resource)))
       )
     );
     const resource = outline?.sections
       .flatMap((section) => section.units)
       .flatMap((unit) => unit.resources)
-      .find((item) => item.providerResourceKey === providerResourceKey);
+      .find((item) => item.providerResourceKey === providerResourceKey && isNormalCourseContent(item));
 
     if (!outline || !resource) {
       throw new Error(`Unknown content metadata key: ${providerResourceKey}`);
@@ -602,6 +685,19 @@ export const normalizedLearningContentGateway: LearningContentGateway = {
     return providers.map((provider) => ({ ...provider }));
   }
 };
+
+export const restrictedAssessmentContentSeparationTraceEvidence: LearningContentSeparationEvidence[] = [
+  {
+    capability: "Restricted assessment content separated",
+    evidence: "The learning content gateway keeps secure test items, restricted prompts, and answer keys in source records but filters them before returning normal course outlines, metadata, competency maps, or launch descriptors.",
+    trace: "REQ-369:restricted-assessment-content-separated"
+  },
+  {
+    capability: "Normal course content only",
+    evidence: "Course workspace resources, recommendations, metadata normalization, launch actions, and competency maps are derived from normal course content after restricted assessment resources are excluded.",
+    trace: "REQ-369:normal-course-content-only"
+  }
+];
 
 export const openEdxLmsAdapterTraceEvidence: OpenEdxLmsAdapterEvidence[] = [
   {

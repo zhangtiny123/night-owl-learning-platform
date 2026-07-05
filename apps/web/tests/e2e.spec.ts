@@ -476,6 +476,14 @@ test("student can open an active course from dashboard and degree plan", async (
   await expect(normalizedContent).toContainText("Course materials render through the same course, section, unit, resource, launch, and completion experience");
   await expect(normalizedContent).toContainText("REQ-074:normalized-course-content-api");
   await expect(normalizedContent).toContainText("REQ-074:multiple-provider-content");
+  const contentSeparation = page.getByRole("region", { name: /REQ-369 restricted assessment content separation/i });
+  await expect(contentSeparation).toBeVisible();
+  await expect(contentSeparation).toContainText("Assessment content separation");
+  await expect(contentSeparation).toContainText("normal course content only");
+  await expect(contentSeparation).toContainText("Target validation Passed");
+  await expect(contentSeparation).toContainText("REQ-369:restricted-assessment-content-separated");
+  await expect(contentSeparation).toContainText("REQ-369:normal-course-content-only");
+  await expect(page.getByText("Cloud Architecture secure item bank")).not.toBeVisible();
   const learningUnitList = page.getByRole("region", { name: /REQ-254 learning unit list/i });
   await expect(learningUnitList).toBeVisible();
   await expect(learningUnitList).toContainText("Learning unit list");

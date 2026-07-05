@@ -3673,7 +3673,7 @@ export const restrictedAssessmentContentExclusion = {
   visibleRecordCount: assessments.length,
   excludedRecordCount: assessmentSourceRecords.length - assessments.length,
   excludedContentKinds: ["secure test item", "restricted prompt", "answer key"],
-  trace: "REQ-191:restricted-assessment-content-excluded"
+  trace: "REQ-369:assessment-records-separated"
 } as const;
 
 export const assessmentTypeCatalog: {
@@ -4341,7 +4341,7 @@ export const restrictedAssessmentContentTraceEvidence = [
   {
     capability: "Restricted assessment content exclusion",
     evidence: "Assessment Center derives visible assessment records from source records only after excluding restricted assessment material from student workflows.",
-    trace: "REQ-191:restricted-assessment-content-excluded"
+    trace: "REQ-369:assessment-records-separated"
   }
 ];
 

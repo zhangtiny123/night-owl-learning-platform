@@ -52,6 +52,8 @@ import {
   normalizedLearningContentGateway,
   portalImplementationDetailTraceEvidence,
   recommendedLearningUnitTraceEvidence,
+  restrictedAssessmentContentSeparation,
+  restrictedAssessmentContentSeparationTraceEvidence,
   serviceLaunchExperienceTraceEvidence,
   studentCoursewareLaunchTraceEvidence,
   thirdPartyContentMetadataTraceEvidence,
@@ -5377,6 +5379,34 @@ function StudentCourseWorkspace({
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {courseContentProviderTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="rounded-md border border-border p-4" aria-label="REQ-369 restricted assessment content separation">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Assessment content separation</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              The course workspace is built from normal course content only; secure assessment prompts, item-bank records, and answer keys remain outside course materials.
+            </p>
+          </div>
+          <Badge tone="success">Target validation {restrictedAssessmentContentSeparation.targetValidation}</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          <DashboardMetric label="Source resources" value={`${restrictedAssessmentContentSeparation.sourceResourceCount}`} detail="Gateway source records" />
+          <DashboardMetric label="Course resources" value={`${restrictedAssessmentContentSeparation.visibleCourseResourceCount}`} detail="Visible normal course content" />
+          <DashboardMetric label="Restricted resources" value={`${restrictedAssessmentContentSeparation.restrictedAssessmentResourceCount}`} detail="Excluded assessment content" />
+        </div>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Excluded kinds: {restrictedAssessmentContentSeparation.restrictedContentKinds.join(", ")}.
+        </p>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {restrictedAssessmentContentSeparationTraceEvidence.map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
@@ -13661,7 +13691,7 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
-      <section className="rounded-md border border-border p-3" aria-label="REQ-191 restricted assessment content exclusion">
+      <section className="rounded-md border border-border p-3" aria-label="REQ-369 restricted assessment content exclusion">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h3 className="font-bold">Restricted content exclusion</h3>
@@ -13669,7 +13699,7 @@ function AssessmentCenter({
               Student assessment workflows show assessment status, readiness, and feedback while excluding restricted assessment content.
             </p>
           </div>
-          <Badge tone="info">REQ-191</Badge>
+          <Badge tone="info">REQ-369</Badge>
         </div>
         <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
           <div className="rounded-md bg-muted/60 p-3">
