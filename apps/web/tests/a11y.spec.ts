@@ -90,6 +90,20 @@ test("student dashboard exposes REQ-438 student status card evidence", async ({ 
   await expect(studentStatus).toContainText("REQ-438:target-validation");
 });
 
+test("student courses expose REQ-439 course card evidence", async ({ page }) => {
+  await page.goto("/student/courses");
+
+  const courseCards = page.getByRole("region", { name: /REQ-234 active course cards/i });
+  await expect(courseCards).toBeVisible();
+  await expect(courseCards.getByRole("article", { name: /cloud architecture active course card/i })).toBeVisible();
+  await expect(courseCards).toContainText("Cloud Architecture");
+  await expect(courseCards).toContainText("Last activity");
+  await expect(courseCards).toContainText("Assessment");
+  await expect(courseCards).toContainText("Next action");
+  await expect(courseCards).toContainText("REQ-439:course-card");
+  await expect(courseCards).toContainText("REQ-439:target-validation");
+});
+
 test("support workspace exposes REQ-283 accessibility support evidence", async ({ page }) => {
   await page.goto("/support/knowledge");
 
@@ -333,8 +347,9 @@ test("components support REQ-428 keyboard navigation", async ({ page }) => {
   await notifications.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("menu", { name: /notifications/i })).toBeVisible();
-  await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("menuitem", { name: /assessment readiness updated/i })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("menuitem", { name: /mentor check-in available/i })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(notifications).toBeFocused();
 

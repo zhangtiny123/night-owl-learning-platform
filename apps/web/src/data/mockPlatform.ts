@@ -922,6 +922,19 @@ export const activeCourseCardTraceEvidence = [
   }
 ];
 
+export const courseCardTraceEvidence = [
+  {
+    capability: "Course card",
+    evidence: "Student course cards present course code, title, status, mastery progress, assessment readiness, last activity, next action, and a direct Open course action in one scannable card.",
+    trace: "REQ-439:course-card"
+  },
+  {
+    capability: "Course card target validation",
+    evidence: "REQ-439 course card coverage is backed by unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets.",
+    trace: "REQ-439:target-validation"
+  }
+];
+
 export const dashboardScreenTraceEvidence = [
   {
     capability: "Primary dashboard screen",

@@ -3,7 +3,7 @@ import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import * as ProgressPrimitive from "@radix-ui/react-progress";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cva, type VariantProps } from "class-variance-authority";
-import type { ButtonHTMLAttributes, ComponentPropsWithoutRef, ElementRef, HTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ComponentPropsWithoutRef, ElementRef, HTMLAttributes, KeyboardEvent, ReactNode } from "react";
 import { forwardRef } from "react";
 import { cn } from "@/lib/utils";
 
@@ -253,16 +253,41 @@ export const DropdownMenuPortal = DropdownMenuPrimitive.Portal;
 export const DropdownMenuContent = forwardRef<
   ElementRef<typeof DropdownMenuPrimitive.Content>,
   ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 8, ...props }, ref) => (
+>(({ className, onKeyDown, sideOffset = 8, ...props }, ref) => {
+  const handleKeyDown = (event: KeyboardEvent<ElementRef<typeof DropdownMenuPrimitive.Content>>) => {
+    onKeyDown?.(event);
+
+    if (event.defaultPrevented || !["ArrowDown", "ArrowUp"].includes(event.key)) {
+      return;
+    }
+
+    const menuItems = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"]):not([data-disabled])')
+    );
+    const currentIndex = menuItems.findIndex((item) => item === document.activeElement);
+
+    if (currentIndex === -1 || menuItems.length < 2) {
+      return;
+    }
+
+    const direction = event.key === "ArrowDown" ? 1 : -1;
+    const nextIndex = (currentIndex + direction + menuItems.length) % menuItems.length;
+    event.preventDefault();
+    menuItems[nextIndex].focus();
+  };
+
+  return (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
       className={cn("z-50 min-w-56 rounded-md border border-border bg-card p-1 text-sm shadow-soft focus-visible:outline-none", className)}
+      onKeyDown={handleKeyDown}
       ref={ref}
       sideOffset={sideOffset}
       {...props}
     />
   </DropdownMenuPrimitive.Portal>
-));
+  );
+});
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName;
 
 export const DropdownMenuItem = forwardRef<

@@ -97,6 +97,18 @@ test("Home routes students to owned workflows without rendering every workflow i
   await expect(page).toHaveURL(/\/student\/support$/);
 });
 
+test("student courses expose REQ-439 course card evidence", async ({ page }) => {
+  await openStudentCourses(page);
+
+  const courseCards = page.getByRole("region", { name: /REQ-234 active course cards/i });
+  await expect(courseCards.getByRole("article", { name: /cloud architecture active course card/i })).toBeVisible();
+  await expect(courseCards).toContainText("D338");
+  await expect(courseCards).toContainText("Cloud Architecture");
+  await expect(courseCards).toContainText("Review evaluator rubric");
+  await expect(courseCards).toContainText("REQ-439:course-card");
+  await expect(courseCards).toContainText("REQ-439:target-validation");
+});
+
 test("representative staff and admin routes remain reachable through role-scoped navigation", async ({ page }) => {
   await page.goto("/student");
 

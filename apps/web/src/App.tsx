@@ -218,6 +218,7 @@ import {
   courseContentMappingVersionTraceEvidence,
   courseOverview,
   courseOverviewTraceEvidence,
+  courseCardTraceEvidence,
   courseVisibilityTraceEvidence,
   courseWorkspaceTraceEvidence,
   courseProgramCompletionTraceEvidence,
@@ -13459,42 +13460,11 @@ function CourseAndPlan({
         </div>
         <div className="grid gap-4 lg:grid-cols-3">
           {activeCourseCards.map((course) => (
-            <article key={course.id} className="space-y-4 rounded-md border border-border bg-card p-4 shadow-soft" aria-label={`${course.title} active course card`}>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-muted-foreground">{course.code}</p>
-                  <h3 className="text-lg font-bold">{course.title}</h3>
-                </div>
-                <Badge tone={statusTone(course.status)}>{course.status}</Badge>
-              </div>
-              <ProgressBar value={course.progress} label={`${course.title} mastery progress`} />
-              <ProgressBar value={course.readiness} label={`${course.title} assessment readiness`} />
-              <dl className="grid gap-2 text-sm">
-                <div className="grid gap-1 rounded-md border border-border p-3 sm:grid-cols-[120px_minmax(0,1fr)]">
-                  <dt className="text-muted-foreground">Last activity</dt>
-                  <dd className="font-semibold">{course.lastActivity}</dd>
-                </div>
-                <div className="grid gap-1 rounded-md border border-border p-3 sm:grid-cols-[120px_minmax(0,1fr)]">
-                  <dt className="text-muted-foreground">Assessment</dt>
-                  <dd><Badge tone={statusTone(course.assessmentStatus)}>{course.assessmentStatus}</Badge></dd>
-                </div>
-                <div className="grid gap-1 rounded-md border border-border p-3 sm:grid-cols-[120px_minmax(0,1fr)]">
-                  <dt className="text-muted-foreground">Next action</dt>
-                  <dd className="font-semibold">{course.nextActions[0]}</dd>
-                </div>
-              </dl>
-              <Button
-                className="w-full"
-                onClick={() => onNavigate?.(`/student/courses/${course.id}`)}
-                variant="secondary"
-              >
-                <BookOpen size={16} aria-hidden="true" />Open course
-              </Button>
-            </article>
+            <CourseCard course={course} key={course.id} onOpenCourse={onNavigate} />
           ))}
         </div>
         <div className="grid gap-3 md:grid-cols-2">
-          {activeCourseCardTraceEvidence.map((item) => (
+          {[...activeCourseCardTraceEvidence, ...courseCardTraceEvidence].map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
@@ -13757,6 +13727,49 @@ function CourseAndPlan({
         </div>
       </Panel>
     </>
+  );
+}
+
+function CourseCard({
+  course,
+  onOpenCourse
+}: {
+  course: (typeof courses)[number];
+  onOpenCourse?: (path: string) => void;
+}) {
+  return (
+    <article className="space-y-4 rounded-md border border-border bg-card p-4 shadow-soft" aria-label={`${course.title} active course card`}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold text-muted-foreground">{course.code}</p>
+          <h3 className="text-lg font-bold">{course.title}</h3>
+        </div>
+        <Badge tone={statusTone(course.status)}>{course.status}</Badge>
+      </div>
+      <ProgressBar value={course.progress} label={`${course.title} mastery progress`} />
+      <ProgressBar value={course.readiness} label={`${course.title} assessment readiness`} />
+      <dl className="grid gap-2 text-sm">
+        <div className="grid gap-1 rounded-md border border-border p-3 sm:grid-cols-[120px_minmax(0,1fr)]">
+          <dt className="text-muted-foreground">Last activity</dt>
+          <dd className="font-semibold">{course.lastActivity}</dd>
+        </div>
+        <div className="grid gap-1 rounded-md border border-border p-3 sm:grid-cols-[120px_minmax(0,1fr)]">
+          <dt className="text-muted-foreground">Assessment</dt>
+          <dd><Badge tone={statusTone(course.assessmentStatus)}>{course.assessmentStatus}</Badge></dd>
+        </div>
+        <div className="grid gap-1 rounded-md border border-border p-3 sm:grid-cols-[120px_minmax(0,1fr)]">
+          <dt className="text-muted-foreground">Next action</dt>
+          <dd className="font-semibold">{course.nextActions[0]}</dd>
+        </div>
+      </dl>
+      <Button
+        className="w-full"
+        onClick={() => onOpenCourse?.(`/student/courses/${course.id}`)}
+        variant="secondary"
+      >
+        <BookOpen size={16} aria-hidden="true" />Open course
+      </Button>
+    </article>
   );
 }
 

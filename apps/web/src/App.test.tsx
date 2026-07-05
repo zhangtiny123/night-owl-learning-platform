@@ -135,6 +135,7 @@ import {
   courseContentMappingVersionTraceEvidence,
   courseOverview,
   courseOverviewTraceEvidence,
+  courseCardTraceEvidence,
   courseSequence,
   courseInstructorContactTraceEvidence,
   courseSequenceTraceEvidence,
@@ -1094,6 +1095,8 @@ describe("App", () => {
     expect(activeCourseCards.getByText("Finish shell workflow lab")).toBeInTheDocument();
     expect(activeCourseCards.getByText("REQ-234:active-course-cards")).toBeInTheDocument();
     expect(activeCourseCards.getByText("REQ-234:actionable-active-course-scope")).toBeInTheDocument();
+    expect(activeCourseCards.getByText("REQ-439:course-card")).toBeInTheDocument();
+    expect(activeCourseCards.getByText("REQ-439:target-validation")).toBeInTheDocument();
     const termSummary = within(screen.getByRole("region", { name: /REQ-040 current term course summary/i }));
     expect(termSummary.getByRole("heading", { name: /current term course summary/i })).toBeInTheDocument();
     expect(termSummary.getByText("Term start date")).toBeInTheDocument();
@@ -4688,6 +4691,32 @@ describe("App", () => {
     expect(cards.getByText(/active course cards include courses that are active or ready for assessment/i)).toBeInTheDocument();
     expect(cards.getByText("REQ-234:active-course-cards")).toBeInTheDocument();
     expect(cards.getByText("REQ-234:actionable-active-course-scope")).toBeInTheDocument();
+  });
+
+  it("traces the course card for REQ-439", () => {
+    expect(courseCardTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-439:course-card",
+      "REQ-439:target-validation"
+    ]);
+    expect(courseCardTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const cards = within(screen.getByRole("region", { name: /REQ-234 active course cards/i }));
+    const cloudCard = within(cards.getByRole("article", { name: /cloud architecture active course card/i }));
+    expect(cloudCard.getByText("D338")).toBeInTheDocument();
+    expect(cloudCard.getByText("Cloud Architecture")).toBeInTheDocument();
+    expect(cloudCard.getByText("Ready for Assessment")).toBeInTheDocument();
+    expect(cloudCard.getByRole("progressbar", { name: /cloud architecture mastery progress/i })).toHaveAttribute("aria-valuetext", "82% in progress");
+    expect(cloudCard.getByRole("progressbar", { name: /cloud architecture assessment readiness/i })).toHaveAttribute("aria-valuetext", "91% in progress");
+    expect(cloudCard.getByText("Last activity")).toBeInTheDocument();
+    expect(cloudCard.getByText("Assessment")).toBeInTheDocument();
+    expect(cloudCard.getByText("Next action")).toBeInTheDocument();
+    expect(cloudCard.getByRole("button", { name: /open course/i })).toBeInTheDocument();
+    expect(cards.getByText(/student course cards present course code, title, status/i)).toBeInTheDocument();
+    expect(cards.getByText(/unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets/i)).toBeInTheDocument();
+    expect(cards.getByText("REQ-439:course-card")).toBeInTheDocument();
+    expect(cards.getByText("REQ-439:target-validation")).toBeInTheDocument();
   });
 
   it("traces current academic status comprehension for REQ-235", () => {

@@ -1861,6 +1861,21 @@
       ]
     },
     {
+      "id": "REQ-439",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "Course card",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#courseCardTraceEvidence",
+        "apps/web/src/App.tsx#CourseCard",
+        "apps/web/src/App.test.tsx#traces the course card for REQ-439",
+        "apps/web/tests/a11y.spec.ts#student courses expose REQ-439 course card evidence",
+        "apps/web/tests/e2e.spec.ts#student courses expose REQ-439 course card evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-439"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",
