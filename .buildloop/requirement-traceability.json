@@ -1361,6 +1361,32 @@
       ]
     },
     {
+      "id": "REQ-417",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "AWS",
+      "coverage": [
+        "infra/terraform/main.tf#aws_trace",
+        "infra/terraform/main.tf#provider.aws",
+        "infra/terraform/main.tf#aws_ecs_cluster.platform",
+        "infra/terraform/main.tf#aws_ecr_repository.service_images",
+        "infra/terraform/main.tf#aws_db_instance.primary_transactional",
+        "infra/terraform/main.tf#aws_rds_cluster.primary_transactional_aurora",
+        "infra/terraform/main.tf#aws_elasticache_replication_group.redis",
+        "infra/terraform/main.tf#aws_s3_bucket.learning_artifacts",
+        "infra/terraform/main.tf#aws_sns_topic.platform_events",
+        "infra/terraform/main.tf#aws_sqs_queue.platform_events",
+        "infra/terraform/main.tf#aws_cloudwatch_log_group.service_logs",
+        "infra/terraform/variables.tf#aws_region",
+        "apps/web/src/data/mockPlatform.ts#awsTraceEvidence",
+        "apps/web/src/App.tsx#REQ-417 AWS evidence",
+        "apps/web/src/App.test.tsx#traces AWS platform support for REQ-417",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-417"
+      ]
+    },
+    {
       "id": "REQ-382",
       "category": "workflow",
       "priority": "P0",

@@ -176,6 +176,27 @@ output "aws_compatible_infrastructure_trace" {
   }
 }
 
+output "aws_trace" {
+  value = {
+    provider        = "hashicorp/aws"
+    region          = var.aws_region
+    compute_cluster = aws_ecs_cluster.platform.name
+    container_repos = { for name, repo in aws_ecr_repository.service_images : name => repo.name }
+    data_services = [
+      var.database_engine == "aurora-postgresql" ? "Amazon Aurora PostgreSQL" : "Amazon RDS PostgreSQL",
+      "Amazon ElastiCache for Redis",
+      "Amazon S3"
+    ]
+    event_services = [
+      aws_sns_topic.platform_events.name,
+      aws_sqs_queue.platform_events.name
+    ]
+    observability_log_groups = { for name, logs in aws_cloudwatch_log_group.service_logs : name => logs.name }
+    trace                    = "REQ-417:aws"
+    validation_trace         = "REQ-417:target-validation"
+  }
+}
+
 output "s3_compatible_object_storage_trace" {
   value = {
     addressing_style = var.artifact_object_storage_addressing_style

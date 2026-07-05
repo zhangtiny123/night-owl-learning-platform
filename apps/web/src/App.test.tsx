@@ -229,6 +229,7 @@ import {
   openApiTraceEvidence,
   openCaseWorkflows,
   awsCompatibleInfrastructureTraceEvidence,
+  awsTraceEvidence,
   backendTechnologyTraceEvidence,
   ciCdAutomatedValidationTraceEvidence,
   containerizedDeploymentTraceEvidence,
@@ -9746,6 +9747,45 @@ describe("App", () => {
     expect(within(awsEvidence).getByText("Managed data and artifacts")).toBeInTheDocument();
     expect(within(awsEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(awsEvidence).toHaveTextContent("REQ-379:target-validation");
+  });
+
+  it("traces AWS platform support for REQ-417", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const terraformMain = readFileSync(resolve(workspaceRoot, "infra/terraform/main.tf"), "utf8");
+    const terraformVariables = readFileSync(resolve(workspaceRoot, "infra/terraform/variables.tf"), "utf8");
+
+    expect(terraformMain).toContain('source  = "hashicorp/aws"');
+    expect(terraformMain).toContain('provider "aws"');
+    expect(terraformVariables).toContain('variable "aws_region"');
+    expect(terraformMain).toContain('output "aws_trace"');
+    expect(terraformMain).toContain('trace                    = "REQ-417:aws"');
+    expect(terraformMain).toContain('validation_trace         = "REQ-417:target-validation"');
+    expect(terraformMain).toContain('resource "aws_ecs_cluster" "platform"');
+    expect(terraformMain).toContain('resource "aws_ecr_repository" "service_images"');
+    expect(terraformMain).toContain('resource "aws_db_instance" "primary_transactional"');
+    expect(terraformMain).toContain('resource "aws_elasticache_replication_group" "redis"');
+    expect(terraformMain).toContain('resource "aws_s3_bucket" "learning_artifacts"');
+    expect(terraformMain).toContain('resource "aws_sns_topic" "platform_events"');
+    expect(terraformMain).toContain('resource "aws_sqs_queue" "platform_events"');
+    expect(terraformMain).toContain('resource "aws_cloudwatch_log_group" "service_logs"');
+    expect(awsTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-417:aws",
+      "REQ-417:aws-services",
+      "REQ-417:target-validation"
+    ]);
+    expect(awsTraceEvidence.find((item) => item.trace === "REQ-417:target-validation")?.evidence).toContain(
+      "npm run typecheck"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const awsEvidence = await screen.findByRole("region", {
+      name: /REQ-417 AWS evidence/i
+    });
+    expect(awsEvidence).toBeInTheDocument();
+    expect(within(awsEvidence).getByText(/AWS provider and region/i)).toBeInTheDocument();
+    expect(within(awsEvidence).getByText(/AWS service footprint/i)).toBeInTheDocument();
+    expect(within(awsEvidence).getByText(/Target validation/i)).toBeInTheDocument();
+    expect(awsEvidence).toHaveTextContent("REQ-417:target-validation");
   });
 
   it("traces Docker containerized deployment support for REQ-380", async () => {

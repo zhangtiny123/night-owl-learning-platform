@@ -9510,6 +9510,30 @@ export const awsCompatibleInfrastructureTraceEvidence = [
   }
 ];
 
+export const awsTraceEvidence = [
+  {
+    layer: "AWS provider and region",
+    technology: "HashiCorp AWS provider",
+    evidence: "infra/terraform/main.tf declares the hashicorp/aws provider, configures provider region from var.aws_region, and exports aws_trace with REQ-417 evidence.",
+    validation: "Unit tests parse Terraform provider and output evidence so AWS usage stays traceable without exposing account credentials.",
+    trace: "REQ-417:aws"
+  },
+  {
+    layer: "AWS service footprint",
+    technology: "ECS, ECR, RDS, ElastiCache, S3, SNS, SQS, and CloudWatch",
+    evidence: "The AWS Terraform module provisions ECS compute, immutable ECR repositories, managed PostgreSQL or Aurora PostgreSQL, ElastiCache Redis, encrypted S3 artifacts, SNS/SQS event transport, and CloudWatch log groups.",
+    validation: "REQ-417 source assertions verify the AWS provider-managed resources that support the platform runtime, data, events, and observability tiers.",
+    trace: "REQ-417:aws-services"
+  },
+  {
+    layer: "Target validation",
+    technology: "AWS",
+    evidence: "REQ-417 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-417 is considered complete.",
+    trace: "REQ-417:target-validation"
+  }
+];
+
 export const containerizedDeploymentTraceEvidence = [
   {
     layer: "Web container image",

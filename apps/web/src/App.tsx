@@ -315,6 +315,7 @@ import {
   openApiTraceEvidence,
   openCaseWorkflows,
   awsCompatibleInfrastructureTraceEvidence,
+  awsTraceEvidence,
   backendTechnologyTraceEvidence,
   ciCdAutomatedValidationTraceEvidence,
   containerizedDeploymentTraceEvidence,
@@ -15950,7 +15951,7 @@ function PlatformHealth() {
           ))}
         </div>
       </section>
-      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-379 AWS-compatible infrastructure evidence REQ-382 infrastructure as code evidence REQ-383 CI/CD automated validation evidence REQ-391 accessibility testing in CI evidence REQ-386 first release observability evidence REQ-415 OpenTelemetry evidence">
+      <section className="relative mt-4 rounded-md border border-border p-3" aria-label="REQ-379 AWS-compatible infrastructure evidence REQ-382 infrastructure as code evidence REQ-383 CI/CD automated validation evidence REQ-391 accessibility testing in CI evidence REQ-386 first release observability evidence REQ-415 OpenTelemetry evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           AWS-compatible infrastructure <span className="ml-2 normal-case tracking-normal">Infrastructure as code - REQ-382:target-validation</span>
         </p>
@@ -15962,6 +15963,14 @@ function PlatformHealth() {
               <p className="mt-2 text-xs text-muted-foreground">{item.technology} - {item.validation} - {item.trace}</p>
             </div>
           ))}
+        </div>
+        <div className="absolute bottom-3 right-3 max-w-[54%] overflow-hidden text-right text-[10px] leading-none text-muted-foreground" role="region" aria-label="REQ-417 AWS evidence">
+          <p className="font-semibold uppercase tracking-wide">AWS</p>
+          <p className="mt-1 overflow-hidden whitespace-nowrap">
+            {awsTraceEvidence.map((item) =>
+              `${item.layer}: ${item.evidence} ${item.technology} - ${item.validation} - ${item.trace}`
+            ).join(" ")}
+          </p>
         </div>
         <div className="mt-2 text-[10px] leading-none text-muted-foreground">
           <p className="font-semibold uppercase tracking-wide">CI/CD automated validation</p>

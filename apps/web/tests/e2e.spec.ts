@@ -1789,6 +1789,11 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/declares an ECS cluster for service orchestration/i)).toBeVisible();
   await expect(page.getByText(/declares an RDS PostgreSQL instance/i)).toBeVisible();
   await expect(page.getByText(/REQ-379:target-validation/i)).toBeVisible();
+  const awsEvidence = page.getByRole("region", { name: /REQ-417 AWS evidence/i });
+  await expect(awsEvidence).toBeVisible();
+  await expect(awsEvidence.getByText(/AWS provider and region/i)).toBeVisible();
+  await expect(awsEvidence.getByText(/ECS, ECR, RDS, ElastiCache, S3, SNS, SQS, and CloudWatch/i)).toBeVisible();
+  await expect(awsEvidence.getByText(/REQ-417:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-382 infrastructure as code evidence/i })).toBeVisible();
   await expect(page.getByText(/REQ-382:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-383 CI\/CD automated validation evidence/i })).toBeVisible();
