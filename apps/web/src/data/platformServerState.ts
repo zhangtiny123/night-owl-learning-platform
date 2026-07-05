@@ -2360,6 +2360,24 @@ export const underReviewWorkflowTraceEvidence = [
   }
 ];
 
+export const appealedWorkflowTraceEvidence = [
+  {
+    capability: "Appealed workflow state",
+    evidence: "Admin workflow review distinguishes appealed records from not-started, active, attempted, under-review, completed, waived, loading, blocked, and failed states while appeal handling is pending.",
+    trace: "REQ-477:appealed-workflow-state"
+  },
+  {
+    capability: "Appealed status semantics",
+    evidence: "The Appealed state is rendered as warning status evidence and remains scoped to the administrator-owned audit workflow where appeal activity is monitored.",
+    trace: "REQ-477:appealed-status-semantics"
+  },
+  {
+    capability: "Appealed target validation",
+    evidence: "REQ-477 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-477:target-validation"
+  }
+];
+
 export const requirementNotStartedTraceEvidence = [
   {
     capability: "Requirement Not Started workflow state",

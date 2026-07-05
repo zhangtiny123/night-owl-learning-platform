@@ -386,6 +386,7 @@ import {
   scoreSubmissionRubric,
   sensitiveLogRedactionTraceEvidence,
   activeWorkflowTraceEvidence,
+  appealedWorkflowTraceEvidence,
   attemptedWorkflowTraceEvidence,
   auditLogViewerTraceEvidence,
   demonstratedRequirementTraceEvidence,
@@ -6393,6 +6394,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-476 under review workflow trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the appealed workflow trace evidence for REQ-477", async () => {
+    expect(appealedWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-477:appealed-workflow-state",
+      "REQ-477:appealed-status-semantics",
+      "REQ-477:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const appealedEvidence = within(auditLogs.getByRole("region", { name: /REQ-477 appealed workflow trace evidence/i }));
+    expect(appealedEvidence.getByText("Appealed workflow state")).toBeInTheDocument();
+    expect(appealedEvidence.getByText("Appealed")).toBeInTheDocument();
+    expect(appealedEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(appealedEvidence.getByText("REQ-477:appealed-workflow-state")).toBeInTheDocument();
+    expect(appealedEvidence.getByText("REQ-477:appealed-status-semantics")).toBeInTheDocument();
+    expect(appealedEvidence.getByText("REQ-477:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-477 appealed workflow trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders the not started requirement trace evidence for REQ-470", async () => {

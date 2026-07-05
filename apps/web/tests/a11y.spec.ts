@@ -241,6 +241,14 @@ test("admin audit logs expose REQ-446 accessible data table evidence and REQ-461
   await expect(underReviewEvidence).toContainText("REQ-476:under-review-status-semantics");
   await expect(underReviewEvidence).toContainText("REQ-476:target-validation");
 
+  const appealedEvidence = page.getByRole("region", { name: /REQ-477 appealed workflow trace evidence/i });
+  await expect(appealedEvidence).toBeVisible();
+  await expect(appealedEvidence).toContainText("Appealed");
+  await expect(appealedEvidence).toContainText("Target validation passed");
+  await expect(appealedEvidence).toContainText("REQ-477:appealed-workflow-state");
+  await expect(appealedEvidence).toContainText("REQ-477:appealed-status-semantics");
+  await expect(appealedEvidence).toContainText("REQ-477:target-validation");
+
   const completedEvidence = page.getByRole("region", { name: /REQ-468 completed workflow trace evidence/i });
   await expect(completedEvidence).toBeVisible();
   await expect(completedEvidence).toContainText("Completed");

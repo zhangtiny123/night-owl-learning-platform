@@ -2028,6 +2028,21 @@
       ]
     },
     {
+      "id": "REQ-477",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Appealed",
+      "coverage": [
+        "apps/web/src/data/platformServerState.ts#appealedWorkflowTraceEvidence",
+        "apps/web/src/App.tsx#AdminAuditLogPanel",
+        "apps/web/src/App.test.tsx#renders the appealed workflow trace evidence for REQ-477",
+        "apps/web/tests/a11y.spec.ts#admin audit logs expose REQ-446 accessible data table evidence and REQ-461 viewer evidence",
+        "apps/web/tests/e2e.spec.ts#admin audit logs viewer assertions",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-477"
+      ]
+    },
+    {
       "id": "REQ-474",
       "category": "workflow",
       "priority": "P1",
