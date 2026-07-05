@@ -159,6 +159,7 @@ import {
   coachingReportTraceEvidence,
   structuredRubricScoringTraceEvidence,
   rubricAnalyticsResultTraceEvidence,
+  rubricEvaluatorTraceEvidence,
   objectiveAssessmentSchedulingEligibilityChecks,
   objectiveAssessmentSchedulingEligibilityTraceEvidence,
   objectiveAssessmentWorkflowSteps,
@@ -449,6 +450,7 @@ import {
   djangoRestFrameworkTraceEvidence,
   djangoTraceEvidence,
   distributedTracingCorrelationTraceEvidence,
+  evaluateSubmissionRubric,
   finalizeAssessmentResult as finalizeAssessmentResultOnServer,
   getStudentVisibleMentorInteractionNotes,
   getInitialPlatformServerState,
@@ -8990,6 +8992,7 @@ function EvaluatorWorkspace({
     return statusMatches && typeMatches;
   });
   const activeSubmission = reviewQueue[0] ?? submissions[0];
+  const rubricEvaluatorResult = activeSubmission ? evaluateSubmissionRubric(activeSubmission) : null;
   const rubricTotal = activeSubmission?.rubricCriteria.reduce((total, criterion) => total + criterion.score, 0) ?? 0;
   const rubricMax = activeSubmission?.rubricCriteria.reduce((total, criterion) => total + criterion.maxScore, 0) ?? 0;
   const readyReviews = submissions.filter((submission) => submission.status === "Ready for Evaluation");
@@ -9194,6 +9197,79 @@ function EvaluatorWorkspace({
               <p className="mt-1 text-sm text-muted-foreground">Finalize only after every rubric criterion has a score, feedback, competency mapping, and audit trail entry.</p>
             </div>
           </div>
+          {rubricEvaluatorResult ? (
+            <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-459 rubric evaluator">
+              <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+                <div>
+                  <h3 className="font-semibold">Rubric evaluator</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Deterministic evaluation summarizes score completion, decision recommendation, target validation, and required blockers for the active review.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Badge tone={statusTone(rubricEvaluatorResult.decision)}>{rubricEvaluatorResult.decision}</Badge>
+                  <Badge tone={rubricEvaluatorResult.targetValidation === "Passed" ? "success" : "warning"}>
+                    Target validation {rubricEvaluatorResult.targetValidation}
+                  </Badge>
+                  <Badge tone="info">{rubricEvaluatorResult.trace}</Badge>
+                  <Badge tone="info">{rubricEvaluatorResult.validationTrace}</Badge>
+                </div>
+              </div>
+              <dl className="mt-4 grid gap-3 text-sm md:grid-cols-4">
+                <div className="rounded-md border border-border p-3">
+                  <dt className="font-semibold">Score</dt>
+                  <dd className="mt-1 text-muted-foreground">
+                    {rubricEvaluatorResult.totalScore}/{rubricEvaluatorResult.maxScore} points
+                  </dd>
+                </div>
+                <div className="rounded-md border border-border p-3">
+                  <dt className="font-semibold">Completion</dt>
+                  <dd className="mt-1 text-muted-foreground">{rubricEvaluatorResult.completionPercent}%</dd>
+                </div>
+                <div className="rounded-md border border-border p-3">
+                  <dt className="font-semibold">Criteria evaluated</dt>
+                  <dd className="mt-1 text-muted-foreground">
+                    {rubricEvaluatorResult.criteriaEvaluated}/{rubricEvaluatorResult.criteriaTotal}
+                  </dd>
+                </div>
+                <div className="rounded-md border border-border p-3">
+                  <dt className="font-semibold">Evaluator</dt>
+                  <dd className="mt-1 text-muted-foreground">{rubricEvaluatorResult.evaluator}</dd>
+                </div>
+              </dl>
+              <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                <div>
+                  <p className="text-sm font-semibold">Evaluator evidence</p>
+                  <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+                    {rubricEvaluatorResult.evidence.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">Validation blockers</p>
+                  {rubricEvaluatorResult.blockers.length > 0 ? (
+                    <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+                      {rubricEvaluatorResult.blockers.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-2 text-sm text-muted-foreground">No rubric evaluator blockers remain.</p>
+                  )}
+                </div>
+              </div>
+              <div className="mt-4 grid gap-3 md:grid-cols-3">
+                {rubricEvaluatorTraceEvidence.map((item) => (
+                  <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+                    <p className="font-semibold">{item.capability}</p>
+                    <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+                    <Badge tone="info">{item.trace}</Badge>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
           <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-156 evaluator review tracking">
             <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
               <div>

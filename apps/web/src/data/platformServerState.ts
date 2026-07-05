@@ -26,6 +26,7 @@ import {
   type DataResyncTargetType,
   type AdminSensitiveActionReasonCode,
   type EvaluatorFeedback,
+  type RubricEvaluatorResult,
   type RubricAnalyticsResult,
   type SubmissionIntegrityConcern,
   type InstructorRecommendation,
@@ -574,6 +575,58 @@ function getRubricCriterionStatus(score: number, maxScore: number): RubricCriter
   if (ratio >= 0.75) return "Meets";
   if (ratio >= 0.5) return "Approaching";
   return "Not Evident";
+}
+
+export function evaluateSubmissionRubric(record: AssessmentSubmission): RubricEvaluatorResult {
+  const totalScore = record.rubricCriteria.reduce((total, criterion) => total + criterion.score, 0);
+  const maxScore = record.rubricCriteria.reduce((total, criterion) => total + criterion.maxScore, 0);
+  const completionPercent = maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0;
+  const blockers = [
+    ...record.rubricCriteria
+      .filter((criterion) => !criterion.competency.trim())
+      .map((criterion) => `${criterion.label} is missing competency mapping.`),
+    ...record.rubricCriteria
+      .filter((criterion) => !criterion.feedback.trim())
+      .map((criterion) => `${criterion.label} is missing evaluator feedback.`)
+  ];
+  const qualityReviewOpen = Boolean(record.requiredReview?.required && record.requiredReview.status !== "Completed");
+
+  if (qualityReviewOpen) {
+    blockers.push(`${record.requiredReview?.reviewType ?? "Required review"} must be completed before final result delivery.`);
+  }
+
+  const hasHighIntegrityConcern = record.integrityConcerns.some(
+    (concern) => concern.severity === "High" && concern.status !== "Resolved"
+  );
+  const decision: RubricEvaluatorResult["decision"] =
+    hasHighIntegrityConcern
+      ? "Escalated"
+      : blockers.length > 0
+        ? "Revision Needed"
+        : completionPercent >= 75
+          ? "Passed"
+          : "Not Passed";
+
+  return {
+    submissionId: record.id,
+    evaluator: record.assignedEvaluator,
+    rubric: record.rubric,
+    totalScore,
+    maxScore,
+    completionPercent,
+    criteriaEvaluated: record.rubricCriteria.filter((criterion) => criterion.feedback.trim()).length,
+    criteriaTotal: record.rubricCriteria.length,
+    decision,
+    targetValidation: blockers.length === 0 ? "Passed" : "Blocked",
+    blockers,
+    evidence: [
+      `${record.rubricCriteria.length} rubric criteria evaluated for ${record.course}.`,
+      `${totalScore}/${maxScore} rubric points produce ${completionPercent}% completion.`,
+      `${record.competencyEvidence.length} competency evidence records remain linked to the evaluator decision.`
+    ],
+    trace: "REQ-459:rubric-evaluator",
+    validationTrace: "REQ-459:target-validation"
+  };
 }
 
 function createRubricAnalyticsResults(

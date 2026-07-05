@@ -473,6 +473,20 @@
       ]
     },
     {
+      "id": "REQ-459",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Rubric evaluator",
+      "coverage": [
+        "apps/web/src/data/platformServerState.ts#evaluateSubmissionRubric",
+        "apps/web/src/data/mockPlatform.ts#rubricEvaluatorTraceEvidence",
+        "apps/web/src/App.tsx#EvaluatorWorkspace",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-115",
       "category": "workflow",
       "priority": "P1",

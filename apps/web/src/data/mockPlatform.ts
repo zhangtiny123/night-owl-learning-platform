@@ -421,6 +421,23 @@ export type RubricAnalyticsResult = {
   privacyTrace: "REQ-375:assessment-item-details-redacted";
 };
 
+export type RubricEvaluatorResult = {
+  submissionId: string;
+  evaluator: string;
+  rubric: string;
+  totalScore: number;
+  maxScore: number;
+  completionPercent: number;
+  criteriaEvaluated: number;
+  criteriaTotal: number;
+  decision: EvaluatorReviewTracking["outcome"];
+  targetValidation: "Passed" | "Blocked";
+  blockers: string[];
+  evidence: string[];
+  trace: "REQ-459:rubric-evaluator";
+  validationTrace: "REQ-459:target-validation";
+};
+
 export type EvaluatorStructuredFeedbackItem = {
   id: "strengths" | "improvement_areas" | "competency_impact" | "next_steps";
   label: string;
@@ -10738,6 +10755,24 @@ export const evaluatorSubmissionIntegrityTraceEvidence = [
     capability: "Integrity review audit",
     evidence: "Flagging a concern stores evaluator, category, severity, reason, required action, status, timestamp, and assessment.integrity_concern_flagged audit evidence.",
     trace: "REQ-153:integrity-review-audit"
+  }
+];
+
+export const rubricEvaluatorTraceEvidence = [
+  {
+    capability: "Rubric evaluator",
+    evidence: "Evaluator workflow calculates rubric totals, completion, decision recommendation, validation status, blockers, and evidence from the current criterion scores.",
+    trace: "REQ-459:rubric-evaluator"
+  },
+  {
+    capability: "Rubric evaluator target validation",
+    evidence: "Rubric evaluation passes only when every criterion has a score, feedback, competency mapping, and a complete quality-review gate when one is required.",
+    trace: "REQ-459:target-validation"
+  },
+  {
+    capability: "Rubric evaluator trace evidence",
+    evidence: "The evaluator rubric route renders REQ-459 trace evidence alongside the active submission decision summary.",
+    trace: "REQ-459:trace-evidence"
   }
 ];
 

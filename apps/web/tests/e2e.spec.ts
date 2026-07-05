@@ -1074,6 +1074,13 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(page.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i })).toContainText("REQ-149:assigned-submission-queue");
   await page.getByRole("link", { name: /^Rubrics$/i }).click();
   await expect(page.getByRole("heading", { name: /performance assessment rubric review/i })).toBeVisible();
+  const rubricEvaluator = page.getByRole("region", { name: /REQ-459 rubric evaluator/i });
+  await expect(rubricEvaluator).toBeVisible();
+  await expect(rubricEvaluator).toContainText("Rubric evaluator");
+  await expect(rubricEvaluator).toContainText("Target validation Blocked");
+  await expect(rubricEvaluator).toContainText("REQ-459:rubric-evaluator");
+  await expect(rubricEvaluator).toContainText("REQ-459:target-validation");
+  await expect(rubricEvaluator).toContainText("REQ-459:trace-evidence");
   await expect(page.getByText("Secure artifact access")).toBeVisible();
   const artifactLink = page.getByRole("link", { name: /open implementation-evidence\.zip securely/i });
   await expect(artifactLink).toHaveAttribute("href", "/api/artifacts/SUB-1042/implementation-evidence.zip?access=signed");

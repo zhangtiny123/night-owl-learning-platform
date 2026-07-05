@@ -287,6 +287,7 @@ import {
   recommendedLearningUnitsTraceEvidence,
   rubricAnalyticsResultTraceEvidence,
   rubricDimensionScoringTraceEvidence,
+  rubricEvaluatorTraceEvidence,
   searchResourceDiscoveryTraceEvidence,
   searchTelemetryTraceEvidence,
   scheduleAssessmentAction,
@@ -354,6 +355,7 @@ import {
   djangoRestFrameworkTraceEvidence,
   djangoTraceEvidence,
   distributedTracingCorrelationTraceEvidence,
+  evaluateSubmissionRubric,
   finalizeAssessmentResult,
   getStudentVisibleMentorInteractionNotes,
   hasDistributedCorrelationTrace,
@@ -7276,6 +7278,73 @@ describe("App", () => {
       feedback: "Select managed services scored 1/4 (Not Evident) through structured rubric review."
     });
     expect(submission?.auditTrail).toEqual(expect.arrayContaining(["assessment.rubric_scored"]));
+  });
+
+  it("evaluates rubric scores and target validation for REQ-459", async () => {
+    expect(rubricEvaluatorTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-459:rubric-evaluator",
+      "REQ-459:target-validation",
+      "REQ-459:trace-evidence"
+    ]);
+
+    const initialSubmission = getInitialPlatformServerState().submissions.find((record) => record.id === "SUB-1042");
+    expect(initialSubmission).toBeDefined();
+
+    const initialEvaluation = evaluateSubmissionRubric(initialSubmission!);
+    expect(initialEvaluation).toMatchObject({
+      submissionId: "SUB-1042",
+      evaluator: "Priya Shah",
+      rubric: "Architecture design task",
+      totalScore: 8,
+      maxScore: 12,
+      completionPercent: 67,
+      criteriaEvaluated: 3,
+      criteriaTotal: 3,
+      decision: "Revision Needed",
+      targetValidation: "Blocked",
+      trace: "REQ-459:rubric-evaluator",
+      validationTrace: "REQ-459:target-validation"
+    });
+    expect(initialEvaluation.blockers).toEqual([
+      "Quality review must be completed before final result delivery."
+    ]);
+    expect(initialEvaluation.evidence).toEqual(
+      expect.arrayContaining([
+        "3 rubric criteria evaluated for Cloud Architecture.",
+        "8/12 rubric points produce 67% completion."
+      ])
+    );
+
+    await scoreSubmissionRubric({ criterionId: "tradeoffs", score: 4, submissionId: "SUB-1042" });
+    const reviewedState = await completeRequiredAssessmentReview({ decision: "Concur", submissionId: "SUB-1042" });
+    const reviewedSubmission = reviewedState.submissions.find((record) => record.id === "SUB-1042");
+    expect(reviewedSubmission).toBeDefined();
+
+    const passedEvaluation = evaluateSubmissionRubric(reviewedSubmission!);
+    expect(passedEvaluation).toMatchObject({
+      totalScore: 10,
+      maxScore: 12,
+      completionPercent: 83,
+      decision: "Passed",
+      targetValidation: "Passed"
+    });
+    expect(passedEvaluation.blockers).toEqual([]);
+  });
+
+  it("renders the rubric evaluator result and trace evidence for REQ-459", async () => {
+    renderAppAtPath("/evaluator/rubrics");
+
+    const evaluator = await screen.findByRole("region", { name: /REQ-459 rubric evaluator/i });
+    expect(within(evaluator).getByRole("heading", { name: /rubric evaluator/i })).toBeInTheDocument();
+    expect(within(evaluator).getByText("Revision Needed")).toBeInTheDocument();
+    expect(within(evaluator).getByText("Target validation Blocked")).toBeInTheDocument();
+    expect(within(evaluator).getByText("8/12 points")).toBeInTheDocument();
+    expect(within(evaluator).getByText("67%")).toBeInTheDocument();
+    expect(within(evaluator).getByText("3/3")).toBeInTheDocument();
+    expect(within(evaluator).getByText("Quality review must be completed before final result delivery.")).toBeInTheDocument();
+    expect(within(evaluator).getAllByText("REQ-459:rubric-evaluator")).toHaveLength(2);
+    expect(within(evaluator).getAllByText("REQ-459:target-validation")).toHaveLength(2);
+    expect(within(evaluator).getByText("REQ-459:trace-evidence")).toBeInTheDocument();
   });
 
   it("stores rubric results as structured analytics data for REQ-158", async () => {
