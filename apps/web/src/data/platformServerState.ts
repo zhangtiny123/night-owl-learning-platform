@@ -2307,6 +2307,24 @@ export const sheetTraceEvidence = [
   }
 ];
 
+export const accordionTraceEvidence = [
+  {
+    capability: "Accordion",
+    evidence: "The admin audit-log workspace renders selected audit records in a shared Accordion so administrators can expand one record summary at a time without leaving the route-owned workflow.",
+    trace: "REQ-455:accordion"
+  },
+  {
+    capability: "Accessible accordion semantics",
+    evidence: "Accordion triggers are native buttons with aria-expanded and aria-controls relationships, region panels, and arrow/Home/End keyboard navigation across enabled triggers.",
+    trace: "REQ-455:accessible-accordion"
+  },
+  {
+    capability: "Accordion target validation",
+    evidence: "REQ-455 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-455:target-validation"
+  }
+];
+
 export const reactHookFormTraceEvidence = [
   {
     layer: "Form dependency",

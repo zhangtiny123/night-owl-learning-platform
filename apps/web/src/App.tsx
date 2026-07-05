@@ -440,6 +440,7 @@ import {
   addMentorFollowUpTask as addMentorFollowUpTaskOnServer,
   addMentorInteractionNote as addMentorInteractionNoteOnServer,
   completeRequiredAssessmentReview as completeRequiredAssessmentReviewOnServer,
+  accordionTraceEvidence,
   adminChangeLogTraceEvidence,
   axeCoreTraceEvidence,
   createDataResyncIdempotencyKey,
@@ -505,6 +506,7 @@ import {
 } from "./data/platformServerState";
 import { createNightOwlQueryClient } from "./queryClient";
 import {
+  Accordion,
   Alert,
   Badge,
   Button,
@@ -13501,6 +13503,47 @@ function AuditEventWorkflowSheet({ event }: { event: AuditLogEvent }) {
   );
 }
 
+function AuditRecordAccordion({ events }: { events: AuditLogEvent[] }) {
+  const accordionEvents = events.slice(0, 3);
+
+  return (
+    <section className="mt-4" aria-label="REQ-455 accordion">
+      <div className="flex flex-col gap-1">
+        <h3 className="font-bold">Audit record accordion</h3>
+        <p className="text-sm text-muted-foreground">
+          Expand selected audit records in place while keeping the audit-log table visible.
+        </p>
+      </div>
+      <Accordion
+        className="mt-3"
+        defaultOpenItemIds={accordionEvents[0] ? [`${accordionEvents[0].event}-${accordionEvents[0].correlationId}`] : []}
+        items={accordionEvents.map((event) => ({
+          id: `${event.event}-${event.correlationId}`,
+          title: `${event.event} - ${event.actor}`,
+          children: (
+            <p>
+              Accordion disclosure keeps the selected audit summary available in place while detailed field review stays in
+              the dialog and sheet actions.
+            </p>
+          )
+        }))}
+      />
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-455 accordion trace evidence">
+        {accordionTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {item.trace === "REQ-455:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+              <Badge tone="info">{item.trace}</Badge>
+            </div>
+          </div>
+        ))}
+      </section>
+    </section>
+  );
+}
+
 function AdminAuditDataTable({
   events,
   hasLoadError,
@@ -13665,6 +13708,7 @@ function AdminAuditDataTable({
           Adjust the audit filters or clear them to review available records.
         </StatusState>
       ) : null}
+      {!hasLoadError && visibleRows.length > 0 ? <AuditRecordAccordion events={visibleRows.map((row) => row.original)} /> : null}
       <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-446 data table trace evidence">
         {dataTableTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>

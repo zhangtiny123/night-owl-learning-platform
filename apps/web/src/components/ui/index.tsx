@@ -4,7 +4,7 @@ import * as ProgressPrimitive from "@radix-ui/react-progress";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ButtonHTMLAttributes, ComponentPropsWithoutRef, ElementRef, HTMLAttributes, KeyboardEvent, ReactNode } from "react";
-import { forwardRef } from "react";
+import { forwardRef, useId, useState } from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
@@ -406,6 +406,110 @@ export const TabsContent = forwardRef<
   />
 ));
 TabsContent.displayName = TabsPrimitive.Content.displayName;
+
+export type AccordionItemData = {
+  id: string;
+  title: ReactNode;
+  children: ReactNode;
+  disabled?: boolean;
+};
+
+export function Accordion({
+  allowMultiple = false,
+  className,
+  defaultOpenItemIds = [],
+  items,
+  ...props
+}: HTMLAttributes<HTMLDivElement> & {
+  allowMultiple?: boolean;
+  defaultOpenItemIds?: string[];
+  items: AccordionItemData[];
+}) {
+  const instanceId = useId();
+  const [openItemIds, setOpenItemIds] = useState(() => new Set(defaultOpenItemIds));
+
+  const handleTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+      return;
+    }
+
+    const triggers = Array.from(
+      event.currentTarget
+        .closest("[data-accordion-root]")
+        ?.querySelectorAll<HTMLButtonElement>("[data-accordion-trigger]:not(:disabled)") ?? []
+    );
+    const currentIndex = triggers.findIndex((trigger) => trigger === event.currentTarget);
+
+    if (currentIndex === -1 || triggers.length < 2) {
+      return;
+    }
+
+    event.preventDefault();
+    const nextIndex =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? triggers.length - 1
+          : (currentIndex + (event.key === "ArrowDown" ? 1 : -1) + triggers.length) % triggers.length;
+    triggers[nextIndex].focus();
+  };
+
+  const toggleItem = (itemId: string) => {
+    setOpenItemIds((currentOpenItemIds) => {
+      const nextOpenItemIds = new Set(allowMultiple ? currentOpenItemIds : []);
+
+      if (currentOpenItemIds.has(itemId)) {
+        nextOpenItemIds.delete(itemId);
+      } else {
+        nextOpenItemIds.add(itemId);
+      }
+
+      return nextOpenItemIds;
+    });
+  };
+
+  return (
+    <div className={cn("divide-y divide-border rounded-md border border-border bg-card", className)} data-accordion-root {...props}>
+      {items.map((item) => {
+        const isOpen = openItemIds.has(item.id);
+        const triggerId = `${instanceId}-${item.id}-trigger`;
+        const contentId = `${instanceId}-${item.id}-content`;
+
+        return (
+          <div key={item.id}>
+            <h3>
+              <button
+                aria-controls={contentId}
+                aria-expanded={isOpen}
+                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                data-accordion-trigger
+                disabled={item.disabled}
+                id={triggerId}
+                onClick={() => toggleItem(item.id)}
+                onKeyDown={handleTriggerKeyDown}
+                type="button"
+              >
+                <span>{item.title}</span>
+                <span className="text-xs text-muted-foreground" aria-hidden="true">
+                  {isOpen ? "Hide" : "Show"}
+                </span>
+              </button>
+            </h3>
+            <div
+              aria-labelledby={triggerId}
+              className="px-4 pb-4 pt-1 text-sm text-muted-foreground"
+              hidden={!isOpen}
+              id={contentId}
+              role="region"
+            >
+              {item.children}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export const Popover = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => (
   <div className={cn("relative inline-block", className)} ref={ref} {...props} />

@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
+  Accordion,
   Alert,
   Badge,
   Button,
@@ -171,6 +172,51 @@ describe("UI component variants", () => {
     expect(screen.getByRole("tab", { name: /ready/i })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: /submitted/i })).toHaveAttribute("aria-selected", "false");
     expect(screen.getByRole("tabpanel")).toHaveTextContent(/ready queue/i);
+  });
+
+  it("renders an accessible accordion with controlled disclosure state", () => {
+    render(
+      <Accordion
+        items={[
+          { id: "summary", title: "Record summary", children: "Summary details" },
+          { id: "workflow", title: "Workflow context", children: "Workflow details" }
+        ]}
+      />
+    );
+
+    const summaryTrigger = screen.getByRole("button", { name: /record summary/i });
+    const workflowTrigger = screen.getByRole("button", { name: /workflow context/i });
+    expect(summaryTrigger).toHaveAttribute("aria-expanded", "false");
+    expect(summaryTrigger).toHaveAttribute("aria-controls");
+
+    fireEvent.click(summaryTrigger);
+    expect(summaryTrigger).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("region", { name: /record summary/i })).toHaveTextContent("Summary details");
+
+    fireEvent.click(workflowTrigger);
+    expect(summaryTrigger).toHaveAttribute("aria-expanded", "false");
+    expect(workflowTrigger).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("region", { name: /workflow context/i })).toHaveTextContent("Workflow details");
+  });
+
+  it("moves focus between enabled accordion triggers with arrow keys", () => {
+    render(
+      <Accordion
+        items={[
+          { id: "first", title: "First panel", children: "First details" },
+          { id: "second", title: "Second panel", children: "Second details" },
+          { id: "disabled", title: "Disabled panel", children: "Disabled details", disabled: true }
+        ]}
+      />
+    );
+
+    const firstTrigger = screen.getByRole("button", { name: /first panel/i });
+    const secondTrigger = screen.getByRole("button", { name: /second panel/i });
+    firstTrigger.focus();
+    fireEvent.keyDown(firstTrigger, { key: "ArrowDown" });
+    expect(secondTrigger).toHaveFocus();
+    fireEvent.keyDown(secondTrigger, { key: "ArrowDown" });
+    expect(firstTrigger).toHaveFocus();
   });
 
   it("communicates progress state with non-color text and ARIA value text", () => {

@@ -343,6 +343,7 @@ import {
 } from "./data/mockPlatform";
 import {
   completeRequiredAssessmentReview,
+  accordionTraceEvidence,
   adminChangeLogTraceEvidence,
   axeCoreTraceEvidence,
   createDataResyncIdempotencyKey,
@@ -6206,6 +6207,39 @@ describe("App", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: /audit workflow sheet/i })).not.toBeInTheDocument();
     });
+  });
+
+  it("renders an expandable audit record accordion for REQ-455", async () => {
+    expect(accordionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-455:accordion",
+      "REQ-455:accessible-accordion",
+      "REQ-455:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const accordionRegion = within(auditLogs.getByRole("region", { name: "REQ-455 accordion" }));
+    const accordionEvidence = within(auditLogs.getByRole("region", { name: /REQ-455 accordion trace evidence/i }));
+    const firstTrigger = accordionRegion.getByRole("button", {
+      name: new RegExp(auditEvents[0].event.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")
+    });
+    const secondTrigger = accordionRegion.getByRole("button", {
+      name: new RegExp(auditEvents[1].event.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")
+    });
+
+    expect(accordionRegion.getByRole("heading", { name: /audit record accordion/i })).toBeInTheDocument();
+    expect(firstTrigger).toHaveAttribute("aria-expanded", "true");
+    expect(accordionRegion.getByRole("region", { name: new RegExp(auditEvents[0].event.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") })).toHaveTextContent(/selected audit summary/i);
+
+    fireEvent.click(secondTrigger);
+    expect(firstTrigger).toHaveAttribute("aria-expanded", "false");
+    expect(secondTrigger).toHaveAttribute("aria-expanded", "true");
+    expect(accordionRegion.getByRole("region", { name: new RegExp(auditEvents[1].event.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") })).toHaveTextContent(/dialog and sheet actions/i);
+    expect(accordionEvidence.getByText("REQ-455:accordion")).toBeInTheDocument();
+    expect(accordionEvidence.getByText("REQ-455:accessible-accordion")).toBeInTheDocument();
+    expect(accordionEvidence.getByText("REQ-455:target-validation")).toBeInTheDocument();
+    expect(accordionEvidence.getByText("Target validation passed")).toBeInTheDocument();
   });
 
   it("renders an audit filter bar for REQ-447", async () => {
