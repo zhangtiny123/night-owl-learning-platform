@@ -320,6 +320,14 @@ test("admin audit logs expose REQ-446 accessible data table evidence and REQ-461
   await expect(inReviewEvidence).toContainText("REQ-484:in-review-status-semantics");
   await expect(inReviewEvidence).toContainText("REQ-484:target-validation");
 
+  const passedEvidence = page.getByRole("region", { name: /REQ-485 passed workflow trace evidence/i });
+  await expect(passedEvidence).toBeVisible();
+  await expect(passedEvidence).toContainText("Passed");
+  await expect(passedEvidence).toContainText("Target validation passed");
+  await expect(passedEvidence).toContainText("REQ-485:passed-workflow-state");
+  await expect(passedEvidence).toContainText("REQ-485:passed-status-semantics");
+  await expect(passedEvidence).toContainText("REQ-485:target-validation");
+
   const attemptedEvidence = page.getByRole("region", { name: /REQ-473 attempted workflow trace evidence/i });
   await expect(attemptedEvidence).toBeVisible();
   await expect(attemptedEvidence).toContainText("Attempted");

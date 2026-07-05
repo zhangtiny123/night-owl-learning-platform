@@ -1730,6 +1730,13 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(inReviewEvidence).toContainText("REQ-484:in-review-status-semantics");
   await expect(inReviewEvidence).toContainText("REQ-484:target-validation");
   await expect(inReviewEvidence).toContainText("Target validation passed");
+  const passedEvidence = adminAuditLogs.getByRole("region", { name: /REQ-485 passed workflow trace evidence/i });
+  await expect(passedEvidence).toBeVisible();
+  await expect(passedEvidence).toContainText("Passed");
+  await expect(passedEvidence).toContainText("REQ-485:passed-workflow-state");
+  await expect(passedEvidence).toContainText("REQ-485:passed-status-semantics");
+  await expect(passedEvidence).toContainText("REQ-485:target-validation");
+  await expect(passedEvidence).toContainText("Target validation passed");
   const attemptedEvidence = adminAuditLogs.getByRole("region", { name: /REQ-473 attempted workflow trace evidence/i });
   await expect(attemptedEvidence).toBeVisible();
   await expect(attemptedEvidence).toContainText("Attempted");

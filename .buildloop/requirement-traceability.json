@@ -2118,6 +2118,21 @@
       ]
     },
     {
+      "id": "REQ-485",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Passed",
+      "coverage": [
+        "apps/web/src/data/platformServerState.ts#passedWorkflowTraceEvidence",
+        "apps/web/src/App.tsx#AdminAuditLogPanel",
+        "apps/web/src/App.test.tsx#renders the passed workflow trace evidence for REQ-485",
+        "apps/web/tests/a11y.spec.ts#admin audit logs expose REQ-446 accessible data table evidence and REQ-461 viewer evidence",
+        "apps/web/tests/e2e.spec.ts#admin audit logs viewer assertions",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-485"
+      ]
+    },
+    {
       "id": "REQ-476",
       "category": "workflow",
       "priority": "P1",

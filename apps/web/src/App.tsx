@@ -498,6 +498,7 @@ import {
   needsWorkRequirementTraceEvidence,
   notEligiblePolicyTraceEvidence,
   notStartedWorkflowTraceEvidence,
+  passedWorkflowTraceEvidence,
   readyRequirementTraceEvidence,
   requirementNotStartedTraceEvidence,
   scheduledPolicyTraceEvidence,
@@ -14590,6 +14591,19 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
             <div className="mt-2 flex flex-wrap gap-2">
               {item.trace === "REQ-484:in-review-status-semantics" ? <Badge tone="warning">In Review</Badge> : null}
               {item.trace === "REQ-484:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+              <Badge tone="info">{item.trace}</Badge>
+            </div>
+          </div>
+        ))}
+      </section>
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-485 passed workflow trace evidence">
+        {passedWorkflowTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {item.trace === "REQ-485:passed-status-semantics" ? <Badge tone="success">Passed</Badge> : null}
+              {item.trace === "REQ-485:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
               <Badge tone="info">{item.trace}</Badge>
             </div>
           </div>

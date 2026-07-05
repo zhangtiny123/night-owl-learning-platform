@@ -402,6 +402,7 @@ import {
   needsWorkRequirementTraceEvidence,
   notEligiblePolicyTraceEvidence,
   notStartedWorkflowTraceEvidence,
+  passedWorkflowTraceEvidence,
   readyRequirementTraceEvidence,
   requirementNotStartedTraceEvidence,
   scheduledPolicyTraceEvidence,
@@ -6516,6 +6517,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-484 in review workflow trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the passed workflow trace evidence for REQ-485", async () => {
+    expect(passedWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-485:passed-workflow-state",
+      "REQ-485:passed-status-semantics",
+      "REQ-485:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const passedEvidence = within(auditLogs.getByRole("region", { name: /REQ-485 passed workflow trace evidence/i }));
+    expect(passedEvidence.getByText("Passed workflow state")).toBeInTheDocument();
+    expect(passedEvidence.getByText("Passed")).toBeInTheDocument();
+    expect(passedEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(passedEvidence.getByText("REQ-485:passed-workflow-state")).toBeInTheDocument();
+    expect(passedEvidence.getByText("REQ-485:passed-status-semantics")).toBeInTheDocument();
+    expect(passedEvidence.getByText("REQ-485:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-485 passed workflow trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders the attempted workflow trace evidence for REQ-473", async () => {

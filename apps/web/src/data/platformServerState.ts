@@ -2450,6 +2450,24 @@ export const inReviewWorkflowTraceEvidence = [
   }
 ];
 
+export const passedWorkflowTraceEvidence = [
+  {
+    capability: "Passed workflow state",
+    evidence: "Admin workflow review distinguishes passed records from in-review, submitted, in-progress, attempted, not-passed, revision-needed, loading, blocked, and failed states after a successful outcome is recorded.",
+    trace: "REQ-485:passed-workflow-state"
+  },
+  {
+    capability: "Passed status semantics",
+    evidence: "The Passed state is rendered as successful status evidence and remains scoped to the administrator-owned audit workflow where successful outcomes are monitored.",
+    trace: "REQ-485:passed-status-semantics"
+  },
+  {
+    capability: "Passed target validation",
+    evidence: "REQ-485 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-485:target-validation"
+  }
+];
+
 export const attemptedWorkflowTraceEvidence = [
   {
     capability: "Attempted workflow state",
