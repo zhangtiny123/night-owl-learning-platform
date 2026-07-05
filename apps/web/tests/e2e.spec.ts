@@ -964,6 +964,10 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(policyRequests.getByRole("button", { name: /appeal flow started/i })).toBeDisabled();
   await expect(policyRequests.getByRole("button", { name: /appeal unavailable/i })).toBeDisabled();
   await expect(policyRequests).toContainText("Policy window closed");
+  const retakeRequest = center.getByRole("region", { name: /REQ-272 retake request/i });
+  await expect(retakeRequest).toContainText("Retake Available");
+  await expect(retakeRequest).toContainText("Retake Available after target validation passed");
+  await expect(center).toContainText("REQ-488:retake-available");
   await expect(center).toContainText("Cloud Architecture");
   await expect(center).toContainText("architecture-diagram.pdf, tradeoff-analysis.docx");
   await expect(center).toContainText("REQ-085:assessment-readiness-queue");

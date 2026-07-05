@@ -302,6 +302,7 @@ import {
   searchTelemetryTraceEvidence,
   scheduleAssessmentAction,
   startAssessmentPolicyFlow,
+  isAssessmentRetakeAvailable,
   requestAssessmentRetake,
   objectiveAssessmentSchedulingEligibilityChecks,
   objectiveAssessmentSchedulingEligibilityTraceEvidence,
@@ -8920,9 +8921,9 @@ describe("App", () => {
       "REQ-278:policy-appeal-flow-start"
     ]);
     expect(assessmentPolicyFlowStartTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
-    expect(assessmentRetakeRequests.map((item) => [item.resultState, item.missingEvidence.length])).toEqual([
-      ["Not Passed", 0],
-      ["Not Passed", 3]
+    expect(assessmentRetakeRequests.map((item) => [item.resultState, item.availabilityStatus, isAssessmentRetakeAvailable(item)])).toEqual([
+      ["Not Passed", "Retake Available", true],
+      ["Not Passed", "Retake Unavailable", false]
     ]);
     expect(requestAssessmentRetake("retake-request-linux-oa")).toEqual(
       expect.objectContaining({
@@ -8939,6 +8940,7 @@ describe("App", () => {
         status: "Blocked",
         targetValidation: "Blocked",
         validationErrors: expect.arrayContaining([
+          "Retake is not available for the current attempt.",
           "Attempt 3 exceeds retake limit 2.",
           "Missing retake evidence: Instructor remediation plan, Retake wait period elapsed, Mentor retake approval."
         ])
@@ -8946,6 +8948,7 @@ describe("App", () => {
     );
     expect(assessmentRetakeRequestTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-272:retake-request",
+      "REQ-488:retake-available",
       "REQ-272:target-validation"
     ]);
     expect(assessmentRetakeRequestTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
@@ -9396,15 +9399,19 @@ describe("App", () => {
     expect(retakeRequest.getByText(/result state, attempt limit, and readiness evidence/i)).toBeInTheDocument();
     expect(retakeRequest.getByText(/retake policy allows the student to request the next objective assessment attempt/i)).toBeInTheDocument();
     expect(retakeRequest.getByText(/retake policy blocks the request until remediation/i)).toBeInTheDocument();
-    expect(retakeRequest.getByText(/target validation passed/i)).toBeInTheDocument();
+    expect(retakeRequest.getByText("Retake Available")).toBeInTheDocument();
+    expect(retakeRequest.getByText(/Retake Available after target validation passed/i)).toBeInTheDocument();
+    expect(retakeRequest.getAllByText(/target validation passed/i).length).toBeGreaterThan(0);
     expect(retakeRequest.getByText(/Retake request submitted for assessment operations review/i)).toBeInTheDocument();
     expect(retakeRequest.getByText(/assessment\.retake_requested; audit event: assessment\.retake_requested/i)).toBeInTheDocument();
     expect(retakeRequest.getByRole("button", { name: /retake requested/i })).toBeDisabled();
     fireEvent.click(retakeRequest.getAllByRole("button", { name: /^request retake$/i })[0]);
     expect(retakeRequest.getByText(/target validation blocked/i)).toBeInTheDocument();
+    expect(retakeRequest.getByText(/Retake is not available for the current attempt/i)).toBeInTheDocument();
     expect(retakeRequest.getByText(/Attempt 3 exceeds retake limit 2/i)).toBeInTheDocument();
     expect(retakeRequest.getByText(/Missing retake evidence: Instructor remediation plan, Retake wait period elapsed, Mentor retake approval/i)).toBeInTheDocument();
     expect(center.getAllByText("REQ-272:retake-request").length).toBeGreaterThan(0);
+    expect(center.getAllByText("REQ-488:retake-available").length).toBeGreaterThan(0);
     expect(center.getByText("REQ-272:target-validation")).toBeInTheDocument();
     const appealRequest = within(center.getByRole("region", { name: /REQ-273 appeal request/i }));
     expect(appealRequest.getByRole("heading", { name: /^appeal request$/i })).toBeInTheDocument();

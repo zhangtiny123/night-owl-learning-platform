@@ -397,6 +397,7 @@ import {
   searchResourceDiscoveryTraceEvidence,
   searchTelemetryTraceEvidence,
   scheduleAssessmentAction,
+  isAssessmentRetakeAvailable,
   requestAssessmentAppeal,
   requestAssessmentRetake,
   startAssessmentPolicyFlow,
@@ -17166,6 +17167,7 @@ function AssessmentRetakeRequestCard({
 }) {
   const hasBlockingResult = result?.targetValidation === "Blocked";
   const buttonText = isRequested ? "Retake requested" : hasBlockingResult ? "Retake blocked" : request.studentAction;
+  const retakeAvailable = isAssessmentRetakeAvailable(request);
 
   return (
     <article className="rounded-md bg-muted/60 p-3" aria-labelledby={`${request.id}-heading`}>
@@ -17174,8 +17176,8 @@ function AssessmentRetakeRequestCard({
           <h4 className="font-semibold" id={`${request.id}-heading`}>{request.course}</h4>
           <p className="mt-1 text-sm text-muted-foreground">{request.assessment}</p>
         </div>
-        <Badge tone={request.missingEvidence.length === 0 ? "success" : "warning"}>
-          {request.missingEvidence.length === 0 ? "Ready to request" : "Evidence required"}
+        <Badge tone={retakeAvailable ? "success" : "warning"}>
+          {request.availabilityStatus}
         </Badge>
       </div>
       <dl className="mt-3 grid gap-2 text-sm">
@@ -17187,6 +17189,12 @@ function AssessmentRetakeRequestCard({
           <dt className="font-semibold">Attempt window</dt>
           <dd className="text-muted-foreground">
             Attempt {request.attemptNumber} of {request.maxAttempts}; next eligible {request.nextEligibleAt}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Retake availability</dt>
+          <dd className="text-muted-foreground">
+            {retakeAvailable ? "Retake Available after target validation passed" : "Retake unavailable until target validation passes"}
           </dd>
         </div>
         <div>
@@ -17228,6 +17236,7 @@ function AssessmentRetakeRequestCard({
         {buttonText}
       </Button>
       <Badge className="mt-3" tone="info">{request.trace}</Badge>
+      {retakeAvailable ? <Badge className="mt-2" tone="info">REQ-488:retake-available</Badge> : null}
     </article>
   );
 }

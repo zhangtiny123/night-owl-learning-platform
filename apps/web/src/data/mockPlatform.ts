@@ -711,6 +711,7 @@ export type AssessmentRetakeRequest = {
   course: string;
   assessment: string;
   resultState: Extract<AssessmentResultState, "Not Passed">;
+  availabilityStatus: "Retake Available" | "Retake Unavailable";
   attemptNumber: number;
   maxAttempts: number;
   nextEligibleAt: string;
@@ -719,7 +720,7 @@ export type AssessmentRetakeRequest = {
   missingEvidence: string[];
   policyBasis: string;
   studentAction: "Request retake";
-  trace: "REQ-272:retake-request";
+  trace: "REQ-272:retake-request" | "REQ-488:retake-available";
 };
 
 export type AssessmentRetakeRequestValidationResult = {
@@ -5486,6 +5487,7 @@ export const assessmentRetakeRequests: AssessmentRetakeRequest[] = [
     course: "Linux Foundations",
     assessment: "Objective assessment attempt 1",
     resultState: "Not Passed",
+    availabilityStatus: "Retake Available",
     attemptNumber: 1,
     maxAttempts: 2,
     nextEligibleAt: "2026-07-03",
@@ -5502,6 +5504,7 @@ export const assessmentRetakeRequests: AssessmentRetakeRequest[] = [
     course: "Managing Cloud Security",
     assessment: "Objective assessment retake",
     resultState: "Not Passed",
+    availabilityStatus: "Retake Unavailable",
     attemptNumber: 3,
     maxAttempts: 2,
     nextEligibleAt: "2026-07-09",
@@ -5521,17 +5524,30 @@ export const assessmentRetakeRequestTraceEvidence = [
     trace: "REQ-272:retake-request"
   },
   {
+    capability: "Retake Available",
+    evidence: "Assessment Center marks a not-passed attempt as Retake Available only when the result state, attempt limit, wait period, and readiness evidence all pass target validation.",
+    trace: "REQ-488:retake-available"
+  },
+  {
     capability: "Retake target validation",
     evidence: "Retake requests return target validation status, validation errors, confirmation text, and audit-event intent before any retake request state changes.",
     trace: "REQ-272:target-validation"
   }
 ];
 
+export function isAssessmentRetakeAvailable(request: AssessmentRetakeRequest): boolean {
+  return request.availabilityStatus === "Retake Available" &&
+    request.resultState === "Not Passed" &&
+    request.attemptNumber <= request.maxAttempts &&
+    request.missingEvidence.length === 0;
+}
+
 export function requestAssessmentRetake(requestId: string): AssessmentRetakeRequestValidationResult {
   const request = assessmentRetakeRequests.find((item) => item.id === requestId);
   const validationErrors = [
     request ? null : "Target retake request was not found.",
     request && request.resultState !== "Not Passed" ? "Only not-passed assessment results can request a retake." : null,
+    request && !isAssessmentRetakeAvailable(request) ? "Retake is not available for the current attempt." : null,
     request && request.attemptNumber > request.maxAttempts ? `Attempt ${request.attemptNumber} exceeds retake limit ${request.maxAttempts}.` : null,
     request && request.missingEvidence.length > 0 ? `Missing retake evidence: ${request.missingEvidence.join(", ")}.` : null
   ].filter((error): error is string => error !== null);

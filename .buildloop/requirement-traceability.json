@@ -2246,6 +2246,22 @@
       ]
     },
     {
+      "id": "REQ-488",
+      "category": "policy",
+      "priority": "P1",
+      "statement": "Retake Available",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#assessmentRetakeRequests",
+        "apps/web/src/data/mockPlatform.ts#isAssessmentRetakeAvailable",
+        "apps/web/src/data/mockPlatform.ts#assessmentRetakeRequestTraceEvidence",
+        "apps/web/src/App.tsx#AssessmentRetakeRequestCard",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-488"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",
