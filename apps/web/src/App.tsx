@@ -305,6 +305,7 @@ import {
   backendTechnologyTraceEvidence,
   ciCdAutomatedValidationTraceEvidence,
   containerizedDeploymentTraceEvidence,
+  firstReleaseObservabilityTraceEvidence,
   frontendTechnologyTraceEvidence,
   infrastructureAsCodeTraceEvidence,
   kubernetesDeploymentTraceEvidence,
@@ -15698,7 +15699,7 @@ function PlatformHealth() {
           ))}
         </div>
       </section>
-      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-379 AWS-compatible infrastructure evidence REQ-382 infrastructure as code evidence REQ-383 CI/CD automated validation evidence">
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-379 AWS-compatible infrastructure evidence REQ-382 infrastructure as code evidence REQ-383 CI/CD automated validation evidence REQ-386 first release observability evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           AWS-compatible infrastructure <span className="ml-2 normal-case tracking-normal">Infrastructure as code - REQ-382:target-validation</span>
         </p>
@@ -15715,6 +15716,10 @@ function PlatformHealth() {
           <p className="font-semibold uppercase tracking-wide">CI/CD automated validation</p>
           <p className="mt-1 overflow-hidden whitespace-nowrap">
             {ciCdAutomatedValidationTraceEvidence.map((item) => item.evidence).join(" ")}
+            {" "}First release observability: The first release includes health checks, retained service logs, platform metrics, and distributed trace correlation before target validation can complete.{" "}
+            {firstReleaseObservabilityTraceEvidence.map((item) =>
+              `${item.layer}: ${item.evidence} ${item.technology} - ${item.validation} - ${item.trace}`
+            ).join(" ")}
           </p>
           <p className="mt-1 overflow-hidden whitespace-nowrap">
             {ciCdAutomatedValidationTraceEvidence.map((item) =>

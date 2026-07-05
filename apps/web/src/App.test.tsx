@@ -224,6 +224,7 @@ import {
   backendTechnologyTraceEvidence,
   ciCdAutomatedValidationTraceEvidence,
   containerizedDeploymentTraceEvidence,
+  firstReleaseObservabilityTraceEvidence,
   frontendTechnologyTraceEvidence,
   infrastructureAsCodeTraceEvidence,
   kubernetesDeploymentTraceEvidence,
@@ -9192,6 +9193,44 @@ describe("App", () => {
     expect(openApiEvidence).toHaveTextContent("Spec source traceability");
     expect(openApiEvidence).toHaveTextContent("Target validation");
     expect(openApiEvidence).toHaveTextContent("REQ-384:target-validation");
+  });
+
+  it("traces first-release observability for REQ-386", async () => {
+    expect(firstReleaseObservabilityTraceEvidence.map((item) => item.layer)).toEqual([
+      "Runtime health",
+      "Service logs",
+      "Metrics and dashboards",
+      "Distributed traces",
+      "Target validation"
+    ]);
+    expect(firstReleaseObservabilityTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-386:runtime-health",
+      "REQ-386:first-release-logs",
+      "REQ-386:platform-health-metrics",
+      "REQ-386:distributed-trace-correlation",
+      "REQ-386:target-validation"
+    ]);
+    expect(firstReleaseObservabilityTraceEvidence.every((item) => item.validation.length > 0)).toBe(true);
+    expect(firstReleaseObservabilityTraceEvidence.find((item) => item.trace === "REQ-386:runtime-health")?.evidence).toContain(
+      "/api/health/"
+    );
+    expect(firstReleaseObservabilityTraceEvidence.find((item) => item.trace === "REQ-386:first-release-logs")?.evidence).toContain(
+      "CloudWatch log groups"
+    );
+    expect(firstReleaseObservabilityTraceEvidence.find((item) => item.trace === "REQ-386:distributed-trace-correlation")?.evidence).toContain(
+      "correlation IDs"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const observabilityEvidence = await screen.findByRole("region", {
+      name: /REQ-386 first release observability evidence/i
+    });
+    expect(observabilityEvidence).toBeInTheDocument();
+    expect(observabilityEvidence).toHaveTextContent("Runtime health");
+    expect(observabilityEvidence).toHaveTextContent("Service logs");
+    expect(observabilityEvidence).toHaveTextContent("Metrics and dashboards");
+    expect(observabilityEvidence).toHaveTextContent("Distributed traces");
+    expect(observabilityEvidence).toHaveTextContent("REQ-386:target-validation");
   });
 
   it("traces courseware as one component and WGU-specific platform value for REQ-022", async () => {

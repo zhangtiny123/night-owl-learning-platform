@@ -72,7 +72,16 @@ from .serializers import (
 
 
 def health(request):
-    return JsonResponse({"status": "ok", "service": "night-owl-api"})
+    return JsonResponse({
+        "status": "ok",
+        "service": "night-owl-api",
+        "observability": {
+            "health_check": "/api/health/",
+            "log_stream": "stdout",
+            "metrics_surface": "admin platform-health",
+            "trace": "REQ-386:api-health-observability",
+        },
+    })
 
 
 DEGREE_PLAN_REQUIREMENTS = (

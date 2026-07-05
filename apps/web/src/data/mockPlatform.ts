@@ -9166,6 +9166,44 @@ export const openApiSpecTraceEvidence = [
   }
 ];
 
+export const firstReleaseObservabilityTraceEvidence = [
+  {
+    layer: "Runtime health",
+    technology: "Django health endpoint and Kubernetes probes",
+    evidence: "services/api/api/views.py returns /api/health/ status with REQ-386 observability metadata, and infra/k8s/api-deployment.yaml plus web-deployment.yaml wire liveness and readiness probes for first-release services.",
+    validation: "API health tests verify the observability payload; Kubernetes deployment evidence verifies probe-backed runtime health.",
+    trace: "REQ-386:runtime-health"
+  },
+  {
+    layer: "Service logs",
+    technology: "Django stdout logging and CloudWatch retention",
+    evidence: "services/api/night_owl_api/settings.py configures console logging without secrets or PII fields, and infra/terraform/main.tf creates CloudWatch log groups for api and web with retention controlled by log_retention_days.",
+    validation: "API tests verify console logging configuration and Terraform source evidence ties logs to first-release infrastructure.",
+    trace: "REQ-386:first-release-logs"
+  },
+  {
+    layer: "Metrics and dashboards",
+    technology: "Admin platform-health telemetry",
+    evidence: "The admin platform-health workspace exposes integration health, reliability controls, service degradation, target validation, and journey telemetry before release completion.",
+    validation: "Unit and e2e tests verify browser-visible platform-health observability evidence alongside required target validation.",
+    trace: "REQ-386:platform-health-metrics"
+  },
+  {
+    layer: "Distributed traces",
+    technology: "Canonical event correlation IDs",
+    evidence: "Workflow requests propagate correlation IDs through queued work, canonical events, audit evidence, and admin trace reconstruction so first-release incidents can be followed across services.",
+    validation: "REQ-340 distributed tracing tests verify correlation ID propagation and trace evidence in the admin platform-health workspace.",
+    trace: "REQ-386:distributed-trace-correlation"
+  },
+  {
+    layer: "Target validation",
+    technology: "Observability release gate",
+    evidence: "REQ-386 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-386 is considered complete.",
+    trace: "REQ-386:target-validation"
+  }
+];
+
 export const wguPlatformValueEvidence = [
   {
     platformArea: "Courseware",

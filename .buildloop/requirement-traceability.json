@@ -1302,6 +1302,25 @@
       ]
     },
     {
+      "id": "REQ-386",
+      "category": "workflow",
+      "priority": "P0",
+      "statement": "Must include observability from the first release.",
+      "coverage": [
+        "services/api/api/views.py#health",
+        "services/api/night_owl_api/settings.py#LOGGING",
+        "services/api/api/tests.py#HealthTests",
+        "infra/k8s/api-deployment.yaml#livenessProbe",
+        "infra/k8s/web-deployment.yaml#livenessProbe",
+        "infra/terraform/main.tf#aws_cloudwatch_log_group.service_logs",
+        "apps/web/src/data/mockPlatform.ts#firstReleaseObservabilityTraceEvidence",
+        "apps/web/src/App.tsx#REQ-386 first release observability evidence",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

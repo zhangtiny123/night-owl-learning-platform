@@ -60,6 +60,20 @@ class HealthTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "ok")
+        self.assertEqual(
+            response.json()["observability"],
+            {
+                "health_check": "/api/health/",
+                "log_stream": "stdout",
+                "metrics_surface": "admin platform-health",
+                "trace": "REQ-386:api-health-observability",
+            },
+        )
+
+    def test_logging_is_configured_for_first_release_observability_req_386(self):
+        self.assertEqual(settings.LOGGING["handlers"]["console"]["class"], "logging.StreamHandler")
+        self.assertEqual(settings.LOGGING["root"]["handlers"], ["console"])
+        self.assertEqual(settings.LOGGING["loggers"]["api"]["handlers"], ["console"])
 
 
 class PrimaryTransactionalDatabaseTests(TestCase):
