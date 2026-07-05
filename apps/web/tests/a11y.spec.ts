@@ -4,6 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 const wcagAaTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function switchAuthenticatedRole(page: Page, role: string, path: string) {
+  await page.goto(path);
   await page.evaluate(([storageKey, nextRole]) => {
     window.localStorage.setItem(storageKey, nextRole);
   }, ["night-owl.authenticatedRole", role]);
@@ -15,6 +16,7 @@ const coreStudentFlowRoutes = [
   { name: "degree plan", path: "/student/degree-plan" },
   { name: "course workspace", path: "/student/courses/linux-foundations" },
   { name: "assessment center", path: "/student/assessments" },
+  { name: "student support", path: "/student/support" },
   { name: "coaching reports", path: "/student/coaching-reports" },
   { name: "content gateway", path: "/student/content-gateway" }
 ];
@@ -22,6 +24,22 @@ const coreStudentFlowRoutes = [
 for (const route of coreStudentFlowRoutes) {
   test(`core student ${route.name} flow meets WCAG A/AA axe rules`, async ({ page }) => {
     await page.goto(route.path);
+    const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+    expect(results.violations).toEqual([]);
+  });
+}
+
+const representativeStaffAndAdminRoutes = [
+  { name: "mentor requests", path: "/mentor/requests", role: "mentor" },
+  { name: "instructor content health", path: "/instructor/content-health", role: "instructor" },
+  { name: "support knowledge", path: "/support/knowledge", role: "support" },
+  { name: "evaluator rubrics", path: "/evaluator/rubrics", role: "evaluator" },
+  { name: "admin platform health", path: "/admin/platform-health", role: "admin" }
+];
+
+for (const route of representativeStaffAndAdminRoutes) {
+  test(`representative ${route.name} route meets WCAG A/AA axe rules`, async ({ page }) => {
+    await switchAuthenticatedRole(page, route.role, route.path);
     const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
     expect(results.violations).toEqual([]);
   });

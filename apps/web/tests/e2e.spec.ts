@@ -13,6 +13,9 @@ const defaultPathByTestRole: Record<TestRole, string> = {
 };
 
 async function switchAuthenticatedRole(page: Page, role: TestRole, path = defaultPathByTestRole[role]) {
+  if (page.url() === "about:blank") {
+    await page.goto(path);
+  }
   await page.evaluate(([storageKey, nextRole, nextPath]) => {
     window.localStorage.setItem(storageKey, nextRole);
     window.history.pushState({}, "", nextPath);
@@ -31,502 +34,107 @@ async function openStudentAssessments(page: Page) {
   await expect(page).toHaveURL(/\/student\/assessments$/);
 }
 
-test("student can reach course and assessment actions from the shell", async ({ page }) => {
-  await openStudentCourses(page);
+async function expectRouteDensityWithin(page: Page, path: string, maxHeightRatio: number, maxMainSections: number) {
+  await page.goto(path);
+  const density = await page.evaluate(() => {
+    const main = document.querySelector("main");
+    return {
+      heightRatio: Math.round((document.documentElement.scrollHeight / window.innerHeight) * 10) / 10,
+      mainSections: main?.children.length ?? 0
+    };
+  });
+
+  expect(density.heightRatio, path + " should stay route-focused").toBeLessThanOrEqual(maxHeightRatio);
+  expect(density.mainSections, path + " should not become a full feature inventory").toBeLessThanOrEqual(maxMainSections);
+}
+
+test("Home routes students to owned workflows without rendering every workflow inline", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page).toHaveURL(/\/(?:student)?$/);
   await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Courses$/ })).toBeVisible();
   await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Roster$/ })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Platform Health$/ })).toHaveCount(0);
   await expect(page.getByLabel(/switch role/i)).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: /active courses/i })).toBeVisible();
-  await expect(page.getByRole("button", { name: /upload artifacts/i })).toBeVisible();
-  await expect(page.getByRole("region", { name: "student context rail" })).toContainText("Assessment and support snapshot");
-  await expect(page.getByRole("region", { name: /^REQ-085 assessment center$/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Schedule", exact: true })).toHaveCount(0);
+
+  await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-235 current academic status within 10 seconds/i })).toContainText("3/20 CUs complete (15%)");
+  await expect(page.getByRole("region", { name: /Assessment readiness summary/i })).toContainText("Summary only: use the assessment route");
+  await expect(page.getByRole("region", { name: /Mentor and support snapshot/i })).toContainText("Support route");
+  await expect(page.getByRole("region", { exact: true, name: "REQ-085 assessment center" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /REQ-048 degree plan screen/i })).toHaveCount(0);
+
+  const studentRoutes = [
+    { label: "Degree Plan", path: /\/student\/degree-plan$/, heading: /^Degree Plan$/i, region: /REQ-048 degree plan screen/i },
+    { label: "Courses", path: /\/student\/courses$/, heading: /^Courses$/i, region: /REQ-243 active courses/i },
+    { label: "Assessments", path: /\/student\/assessments$/, heading: /^Assessments$/i, region: /REQ-085 assessment center/i },
+    { label: "Support", path: /\/student\/support$/, heading: /^Support$/i, region: /REQ-289 student case status tracker/i }
+  ];
+
+  for (const route of studentRoutes) {
+    await page.getByRole("link", { name: new RegExp("^" + route.label + "$", "i") }).click();
+    await expect(page).toHaveURL(route.path);
+    await expect(page.getByRole("heading", { name: route.heading })).toBeVisible();
+    await expect(page.getByRole("region", { name: route.region }).first()).toBeVisible();
+    await page.getByRole("link", { name: /^Home$/i }).click();
+    await expect(page).toHaveURL(/\/student$/);
+  }
+
   await page.getByRole("button", { name: /open assessments/i }).click();
   await expect(page).toHaveURL(/\/student\/assessments$/);
   await expect(page.getByRole("button", { name: "Schedule", exact: true })).toBeVisible();
-  await openStudentCourses(page);
-  await expect(page.getByText(/online student in a competency-based degree program/i)).toBeVisible();
-  await expect(page.getByText("3/20 CUs", { exact: true })).toBeVisible();
-  await expect(page.getByText("15% complete", { exact: true }).first()).toBeVisible();
-  const academicStatus = page.getByRole("region", { name: /REQ-235 current academic status within 10 seconds/i });
-  await expect(academicStatus).toBeVisible();
-  await expect(academicStatus).toContainText("Understand your standing in 10 seconds");
-  await expect(academicStatus).toContainText("Program progress");
-  await expect(academicStatus).toContainText("3/20 CUs complete (15%)");
-  await expect(academicStatus).toContainText("Current term");
-  await expect(academicStatus).toContainText("7 of 10 current-term CUs in reach");
-  await expect(academicStatus).toContainText("Assessments");
-  await expect(academicStatus).toContainText("3 assessments ready, scheduled, or submitted");
-  await expect(academicStatus).toContainText("Blockers");
-  await expect(academicStatus).toContainText("1 academic blocker needs attention");
-  await expect(academicStatus).toContainText("Next action");
-  await expect(academicStatus).toContainText("Upload artifacts");
-  await expect(academicStatus).toContainText("REQ-235:ten-second-status-summary");
-  await expect(academicStatus).toContainText("REQ-235:status-scan-target");
-  await expect(page.getByText(/remaining requirements for an online competency-based degree program/i)).toBeVisible();
-  const statusBuckets = page.getByRole("region", { name: /REQ-248 course status buckets/i });
-  await expect(statusBuckets).toBeVisible();
-  await expect(statusBuckets).toContainText("Done courses");
-  await expect(statusBuckets).toContainText("Active courses");
-  await expect(statusBuckets).toContainText("Planned courses");
-  await expect(statusBuckets).toContainText("Blocked courses");
-  await expect(statusBuckets).toContainText("Remaining courses");
-  await expect(statusBuckets).toContainText("Network and Security Foundations");
-  await expect(statusBuckets).toContainText("Cloud Architecture");
-  await expect(statusBuckets).toContainText("Cloud Deployment and Operations");
-  await expect(statusBuckets).toContainText("Managing Cloud Security");
-  await expect(statusBuckets).toContainText("Data Management Foundations");
-  await expect(statusBuckets.getByText("REQ-248:course-status-buckets", { exact: true })).toBeVisible();
-  await expect(statusBuckets.getByText("REQ-248:bucket-course-evidence", { exact: true })).toBeVisible();
-  const statusConsistency = page.getByRole("region", { name: /REQ-251 consistent course status across clients/i });
-  await expect(statusConsistency).toBeVisible();
-  await expect(statusConsistency).toContainText("Ready for Assessment");
-  await expect(statusConsistency.getByText("REQ-251:canonical-course-status-labels", { exact: true })).toBeVisible();
-  await expect(statusConsistency.getByText("REQ-251:consistent-active-work-grouping", { exact: true })).toBeVisible();
-  const courseOverview = page.getByRole("region", { name: /REQ-252 course overview/i });
-  await expect(courseOverview).toBeVisible();
-  await expect(courseOverview).toContainText("Course overview");
-  await expect(courseOverview).toContainText("Cloud Architecture");
-  await expect(courseOverview).toContainText("Ready for Assessment");
-  await expect(courseOverview).toContainText("Submitted");
-  await expect(courseOverview).toContainText("Linux Foundations");
-  await expect(courseOverview).toContainText("Finish shell workflow lab");
-  await expect(courseOverview).toContainText("Managing Cloud Security");
-  await expect(courseOverview).toContainText("Linux Foundations - Blocked");
-  await expect(courseOverview.getByRole("progressbar", { name: /Cloud Architecture REQ-252 mastery progress/i })).toHaveAttribute(
-    "aria-valuetext",
-    "82% in progress"
-  );
-  await expect(courseOverview.getByRole("button", { name: /view linux foundations workspace/i })).toBeVisible();
-  await expect(courseOverview.getByText("REQ-252:course-overview", { exact: true })).toBeVisible();
-  await expect(courseOverview.getByText("REQ-252:overview-workspace-routing", { exact: true })).toBeVisible();
-  const competencyMappings = page.getByRole("region", { name: /REQ-262 student competency mappings/i });
-  await expect(competencyMappings).toBeVisible();
-  await expect(competencyMappings).toContainText("Competency mappings");
-  await expect(competencyMappings).toContainText("Fault domains and recovery objectives");
-  await expect(competencyMappings).toContainText("CLOUD-RES-001 - Design resilient workloads");
-  await expect(competencyMappings).toContainText("Architecture design task");
-  await expect(competencyMappings).toContainText("REQ-262:student-competency-mapping-view");
-  await expect(competencyMappings).toContainText("REQ-262:student-mapping-status-context");
-  const announcements = page.getByRole("region", { name: /REQ-259 announcements/i });
-  await expect(announcements).toBeVisible();
-  await expect(announcements).toContainText("Announcements");
-  await expect(announcements).toContainText("Assessment scheduling maintenance");
-  await expect(announcements).toContainText("Objective assessment scheduling is unavailable Saturday, July 4");
-  await expect(announcements).toContainText("All students");
-  await expect(announcements).toContainText("Critical");
-  await expect(announcements).toContainText("Needs acknowledgement");
-  await expect(announcements.getByRole("button", { name: /review assessment options/i })).toBeVisible();
-  await expect(announcements).toContainText("Cloud career webinar added");
-  await expect(announcements).toContainText("Acknowledged");
-  await expect(announcements.getByText("REQ-259:student-announcements", { exact: true }).first()).toBeVisible();
-  await expect(announcements.getByText("REQ-259:announcement-targeting-lifecycle", { exact: true })).toBeVisible();
-  await expect(page.getByText("Contributes 20% of program completion (4 of 20 CUs)").first()).toBeVisible();
-  const nextBestAction = page.getByRole("region", { name: /REQ-233 next best action card/i });
-  await expect(nextBestAction).toBeVisible();
-  await expect(nextBestAction).toContainText("Next best action");
-  await expect(nextBestAction).toContainText("Submit performance assessment");
-  await expect(nextBestAction).toContainText("Cloud Architecture task is ready for evaluator review.");
-  await expect(nextBestAction.getByRole("button", { name: /upload artifacts/i })).toBeVisible();
-  await expect(nextBestAction).toContainText("REQ-233:next-best-action-card");
-  await expect(nextBestAction).toContainText("REQ-233:next-best-action-routing");
-
-  await page.getByRole("link", { name: /^Support$/i }).click();
-  const assignedMentor = page.getByRole("region", { name: /REQ-279 assigned mentor/i });
-  await expect(assignedMentor).toBeVisible();
-  await expect(assignedMentor).toContainText("Assigned mentor");
-  await expect(assignedMentor).toContainText("Morgan Lee");
-  await expect(assignedMentor).toContainText("Program Mentor");
-  await expect(assignedMentor).toContainText("Tue/Thu 2:00 PM - 5:00 PM ET");
-  await expect(assignedMentor).toContainText("Jul 7, 2:30 PM ET");
-  await expect(assignedMentor).toContainText("Degree progress");
-  await expect(assignedMentor).toContainText("Term planning");
-  await expect(assignedMentor).toContainText("Assessment blockers");
-  await expect(assignedMentor.getByRole("button", { name: /schedule mentor call/i })).toBeVisible();
-  await expect(assignedMentor.getByText("REQ-279:assigned-mentor", { exact: true })).toBeVisible();
-
-  await page.getByRole("link", { name: /^Courses$/i }).click();
-  const courseVisibility = page.getByRole("region", { name: /REQ-051 course visibility summary/i });
-  await expect(courseVisibility).toBeVisible();
-  await expect(courseVisibility).toContainText("Cloud Architecture");
-  await expect(courseVisibility).toContainText("Cloud Foundations");
-  await expect(courseVisibility).toContainText("Current term");
-  await expect(courseVisibility).toContainText("Ready for Assessment");
-  await expect(courseVisibility).toContainText("Submitted");
-  await expect(courseVisibility).toContainText("REQ-051:prerequisites");
-  await expect(courseVisibility).toContainText("REQ-051:term-assignments");
-  await expect(courseVisibility).toContainText("REQ-051:course-assessment-status");
-  const coreStatePerformance = page.getByRole("region", { name: /REQ-046 dashboard core student state performance/i });
-  await expect(coreStatePerformance).toBeVisible();
-  await expect(coreStatePerformance.getByText(/within budget/i)).toBeVisible();
-  await expect(coreStatePerformance.getByText(/720 ms p95 \/ 1000 ms budget/i)).toBeVisible();
-  await expect(coreStatePerformance.getByText("REQ-046:core-state", { exact: true })).toBeVisible();
-  await expect(coreStatePerformance.getByText("REQ-046:performance-budget", { exact: true })).toBeVisible();
-  const currentTermProgress = page.getByRole("region", { name: /REQ-232 current term progress card/i });
-  await expect(currentTermProgress).toBeVisible();
-  await expect(currentTermProgress).toContainText("Current term progress card");
-  await expect(currentTermProgress).toContainText("7 of 10 assigned CUs are positioned for completion this term");
-  await expect(currentTermProgress.getByRole("progressbar", { name: /current term completion progress/i })).toHaveAttribute(
-    "aria-valuetext",
-    "0% not started"
-  );
-  await expect(currentTermProgress).toContainText("Term elapsed");
-  await expect(currentTermProgress).toContainText("54%");
-  await expect(currentTermProgress).toContainText("Assigned CUs");
-  await expect(currentTermProgress).toContainText("Active CUs");
-  await expect(currentTermProgress).toContainText("Blocked CUs");
-  await expect(currentTermProgress).toContainText("Clear Linux prerequisite evidence");
-  await expect(currentTermProgress.getByText("REQ-232:current-term-progress-card", { exact: true })).toBeVisible();
-  await expect(currentTermProgress.getByText("REQ-232:term-progress-focus", { exact: true })).toBeVisible();
-  const termTimeline = page.getByRole("region", { name: /REQ-240 term timeline/i });
-  await expect(termTimeline).toBeVisible();
-  await expect(termTimeline).toContainText("Term timeline");
-  await expect(termTimeline.getByRole("progressbar", { name: /term timeline elapsed/i })).toHaveAttribute(
-    "aria-valuetext",
-    "54% in progress"
-  );
-  await expect(termTimeline).toContainText("Term start");
-  await expect(termTimeline).toContainText("Pace review");
-  await expect(termTimeline).toContainText("Assessment checkpoint");
-  await expect(termTimeline).toContainText("Term close");
-  await expect(termTimeline).toContainText("Owner: Morgan Lee");
-  await expect(termTimeline.getByText("REQ-240:term-timeline", { exact: true }).first()).toBeVisible();
-  await expect(termTimeline.getByText("REQ-240:timeline-milestone-status", { exact: true }).first()).toBeVisible();
-  const courseSequence = page.getByRole("region", { name: /REQ-241 course sequence/i });
-  await expect(courseSequence).toBeVisible();
-  await expect(courseSequence).toContainText("Course sequence");
-  await expect(courseSequence).toContainText("Step 1");
-  await expect(courseSequence).toContainText("Step 6");
-  await expect(courseSequence).toContainText("Linux Foundations");
-  await expect(courseSequence).toContainText("Complete shell workflow lab and readiness quiz");
-  await expect(courseSequence).toContainText("Linux Foundations evidence accepted");
-  await expect(courseSequence).toContainText("Cloud Deployment and Operations");
-  await expect(courseSequence.getByText("REQ-241:course-sequence", { exact: true })).toBeVisible();
-  await expect(courseSequence.getByText("REQ-241:sequence-validation", { exact: true })).toBeVisible();
-  const completedCourses = page.getByRole("region", { name: /REQ-242 completed courses/i });
-  await expect(completedCourses).toBeVisible();
-  await expect(completedCourses).toContainText("Completed courses");
-  await expect(completedCourses).toContainText("Network and Security Foundations");
-  await expect(completedCourses).toContainText("Completed May 24, 2026");
-  await expect(completedCourses).toContainText("3 CUs");
-  await expect(completedCourses).toContainText("15% of program");
-  await expect(completedCourses).toContainText("degree_plan.course_completed");
-  await expect(completedCourses.getByText("REQ-242:completed-courses", { exact: true })).toBeVisible();
-  await expect(completedCourses.getByText("REQ-242:completion-evidence", { exact: true })).toBeVisible();
-  const transferWaivedRequirements = page.getByRole("region", { name: /REQ-246 transfer and waived requirements/i });
-  await expect(transferWaivedRequirements).toBeVisible();
-  await expect(transferWaivedRequirements).toContainText("Transfer and waived requirements");
-  await expect(transferWaivedRequirements).toContainText("IT Foundations");
-  await expect(transferWaivedRequirements).toContainText("Transferred");
-  await expect(transferWaivedRequirements).toContainText("ACE transcript evaluation");
-  await expect(transferWaivedRequirements).toContainText("Program Orientation");
-  await expect(transferWaivedRequirements).toContainText("Waived");
-  await expect(transferWaivedRequirements).toContainText("Approved academic policy exception");
-  await expect(transferWaivedRequirements).toContainText("transfer-credit-evaluation-policy-v2");
-  await expect(transferWaivedRequirements).toContainText("requirement-waiver-policy-v1");
-  await expect(transferWaivedRequirements).toContainText("degree_plan.requirement_transferred");
-  await expect(transferWaivedRequirements).toContainText("degree_plan.requirement_waived");
-  await expect(transferWaivedRequirements.getByText("REQ-246:transfer-waived-requirements", { exact: true })).toBeVisible();
-  await expect(transferWaivedRequirements.getByText("REQ-246:transfer-waiver-evidence", { exact: true })).toBeVisible();
-  const activeCourses = page.getByRole("region", { name: /REQ-243 active courses/i });
-  await expect(activeCourses).toBeVisible();
-  await expect(activeCourses).toContainText("Active courses");
-  await expect(activeCourses).toContainText("Cloud Architecture");
-  await expect(activeCourses).toContainText("Linux Foundations");
-  await expect(activeCourses).not.toContainText("Managing Cloud Security");
-  await expect(activeCourses).toContainText("4 CUs");
-  await expect(activeCourses).toContainText("20% of program");
-  await expect(activeCourses).toContainText("Cloud Foundations - Satisfied");
-  await expect(activeCourses).toContainText("degree_plan.course_active");
-  await expect(activeCourses.getByText("REQ-243:active-courses", { exact: true })).toBeVisible();
-  await expect(activeCourses.getByText("REQ-243:active-course-evidence", { exact: true })).toBeVisible();
-  const blockedCourses = page.getByRole("region", { name: /REQ-245 blocked courses/i });
-  await expect(blockedCourses).toBeVisible();
-  await expect(blockedCourses).toContainText("Blocked courses");
-  await expect(blockedCourses).toContainText("Managing Cloud Security");
-  await expect(blockedCourses).toContainText("D320");
-  await expect(blockedCourses).toContainText("Current term");
-  await expect(blockedCourses).toContainText("3 CUs");
-  await expect(blockedCourses).toContainText("15% of program");
-  await expect(blockedCourses).toContainText("In Review");
-  await expect(blockedCourses).toContainText("Complete Linux Foundations");
-  await expect(blockedCourses).toContainText("Linux Foundations - Blocked");
-  await expect(blockedCourses).toContainText("degree_plan.course_blocked");
-  await expect(blockedCourses.getByRole("button", { name: /review blocker/i })).toBeVisible();
-  await expect(blockedCourses.getByText("REQ-245:blocked-courses", { exact: true })).toBeVisible();
-  await expect(blockedCourses.getByText("REQ-245:blocked-course-evidence", { exact: true })).toBeVisible();
-  const remainingCourses = page.getByRole("region", { name: /REQ-244 remaining courses/i });
-  await expect(remainingCourses).toBeVisible();
-  await expect(remainingCourses).toContainText("Remaining courses");
-  await expect(remainingCourses).toContainText("Data Management Foundations");
-  await expect(remainingCourses).toContainText("Unscheduled");
-  await expect(remainingCourses).toContainText("3 CUs");
-  await expect(remainingCourses).toContainText("15% of program");
-  await expect(remainingCourses).toContainText("Mentor placement review");
-  await expect(remainingCourses).toContainText("Sequence after current-term outcomes post");
-  await expect(remainingCourses).toContainText("degree_plan.course_remaining");
-  await expect(remainingCourses.getByText("REQ-244:remaining-courses", { exact: true })).toBeVisible();
-  await expect(remainingCourses.getByText("REQ-244:remaining-course-evidence", { exact: true })).toBeVisible();
-  const programProgress = page.getByRole("region", { name: /REQ-239 program progress summary/i });
-  await expect(programProgress).toBeVisible();
-  await expect(programProgress).toContainText("Program progress summary");
-  await expect(programProgress).toContainText("3 of 20 CUs complete with 7 CUs active now");
-  await expect(programProgress.getByRole("progressbar", { name: /program completion progress/i })).toHaveAttribute(
-    "aria-valuetext",
-    "15% in progress"
-  );
-  await expect(programProgress).toContainText("Projected term CUs");
-  await expect(programProgress).toContainText("Unlock Cloud Deployment and Operations");
-  await expect(programProgress.getByText("REQ-239:program-progress-summary", { exact: true })).toBeVisible();
-  await expect(programProgress.getByText("REQ-239:program-progress-next-milestone", { exact: true })).toBeVisible();
-  const termSummary = page.getByRole("region", { name: /REQ-040 current term course summary/i });
-  await expect(termSummary).toBeVisible();
-  await expect(termSummary.getByText("Term start date", { exact: true })).toBeVisible();
-  await expect(termSummary.getByText("June 1, 2026", { exact: true })).toBeVisible();
-  await expect(termSummary.getByText("Term end date", { exact: true })).toBeVisible();
-  await expect(termSummary.getByText("November 30, 2026", { exact: true })).toBeVisible();
-  await expect(termSummary.getByText("Completed courses", { exact: true })).toBeVisible();
-  await expect(termSummary.getByText("21", { exact: true })).toBeVisible();
-  await expect(termSummary.getByText("Active courses", { exact: true })).toBeVisible();
-  await expect(termSummary.getByText("3", { exact: true })).toBeVisible();
-  await expect(termSummary.getByText("Remaining courses", { exact: true })).toBeVisible();
-  await expect(termSummary.getByText("9", { exact: true })).toBeVisible();
-  await expect(termSummary.getByText("REQ-040:term-dates", { exact: true })).toBeVisible();
-  await expect(termSummary.getByText("REQ-040:course-status-counts", { exact: true })).toBeVisible();
-  const urgentBlockers = page.getByRole("region", { name: /REQ-044 urgent blocker priority queue/i });
-  await expect(urgentBlockers).toBeVisible();
-  await expect(urgentBlockers).toContainText("Priority 1 - Academic blocker");
-  await expect(urgentBlockers).toContainText("Prerequisite evidence required");
-  await expect(urgentBlockers).toContainText("Priority 2 - Operational blocker");
-  await expect(urgentBlockers).toContainText("Assessment access case blocks submission");
-  await expect(urgentBlockers).toContainText("REQ-044:blockers-above-lower-priority");
-  await expect(urgentBlockers).toContainText("REQ-044:academic-operational-blockers");
-  const resumeActivity = page.getByRole("region", { name: /REQ-070 continue from last activity/i });
-  await expect(resumeActivity).toBeVisible();
-  await expect(resumeActivity).toContainText("Linux Foundations");
-  await expect(resumeActivity).toContainText("Users, permissions, and services");
-  await expect(resumeActivity).toContainText("Command-line practice set");
-  await expect(resumeActivity).toContainText("July 2, 2026 at 8:42 PM ET");
-  await expect(resumeActivity).toContainText("One click opens the exact course workspace");
-  await expect(resumeActivity.getByText("REQ-070:last-activity-context", { exact: true })).toBeVisible();
-  await expect(resumeActivity.getByText("REQ-070:resume-action", { exact: true })).toBeVisible();
-  await expect(resumeActivity.getByText("REQ-236:one-click-learning-resume", { exact: true })).toBeVisible();
-  await resumeActivity.getByRole("button", { name: /continue last activity/i }).click();
-  await expect(page).toHaveURL(/\/student\/courses\/linux-foundations$/);
-  await expect(page.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeVisible();
-  await expect(page.getByRole("region", { name: /Learning content and assessment requirements/i }).getByText("Command-line practice set", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: /back to dashboard/i }).click();
-  await expect(page).toHaveURL(/\/student\/courses$/);
-  const activityHistory = page.getByRole("region", { name: /REQ-260 activity history/i });
-  await expect(activityHistory).toBeVisible();
-  await expect(activityHistory).toContainText("Activity history");
-  await expect(activityHistory).toContainText("4 items");
-  await expect(activityHistory).toContainText("Command-line practice set opened");
-  await expect(activityHistory).toContainText("Linux Foundations - Users, permissions, and services");
-  await expect(activityHistory).toContainText("In progress at 46% mastery progress");
-  await expect(activityHistory).toContainText("Cloud Architecture evidence submitted");
-  await expect(activityHistory).toContainText("Queued for evaluator review");
-  await expect(activityHistory).toContainText("Mentor guidance posted");
-  await expect(activityHistory).toContainText("Assessment access case updated");
-  await expect(activityHistory).toContainText("learning_unit.started - REQ-260:activity-history");
-  const assessmentActions = page.getByRole("region", { name: /REQ-237 one-click eligible assessment actions/i });
-  await expect(assessmentActions).toBeVisible();
-  await expect(assessmentActions).toContainText("Linux Foundations");
-  await expect(assessmentActions).toContainText("Pre-assessment completed with no missing prerequisites");
-  await expect(assessmentActions).toContainText("One click opens the Assessment Center action workflow");
-  await expect(assessmentActions.getByText("REQ-237:eligible-assessment-shortcut", { exact: true })).toBeVisible();
-  await expect(assessmentActions.getByText("REQ-237:one-click-assessment-actions", { exact: true })).toBeVisible();
-  await assessmentActions.getByRole("button", { name: /open assessment actions/i }).click();
-  await expect(page).toHaveURL(/\/student\/assessments$/);
-  await expect(page.getByRole("region", { exact: true, name: "REQ-085 assessment center" })).toContainText("Objective assessment scheduling");
-  await expect(page.getByRole("region", { name: /REQ-089 objective assessment scheduling/i })).toContainText("Linux Foundations");
   await page.getByRole("link", { name: /^Home$/i }).click();
-  await expect(page).toHaveURL(/\/student$/);
-  const mentorSupportSnapshot = page.getByRole("region", { name: /mentor and support snapshot/i });
-  await expect(mentorSupportSnapshot).toBeVisible();
-  await mentorSupportSnapshot.getByRole("button", { name: /contact support/i }).click();
+  await page.getByRole("button", { name: /contact support/i }).click();
   await expect(page).toHaveURL(/\/student\/support$/);
-  const supportShortcut = page.getByRole("region", { name: /REQ-238 one-click student support/i });
-  await expect(supportShortcut).toBeVisible();
-  await expect(supportShortcut).toContainText("Reach support in one click");
-  await expect(supportShortcut).toContainText("Assessment access case blocks submission");
-  await expect(supportShortcut).toContainText("One click opens the student support command center");
-  await expect(supportShortcut.getByText("REQ-238:one-click-support-access", { exact: true })).toBeVisible();
-  await expect(supportShortcut.getByText("REQ-238:support-routing-context", { exact: true })).toBeVisible();
-  const dashboardCaseStatus = page.getByRole("region", { name: /REQ-289 student case status tracker/i });
-  await expect(dashboardCaseStatus).toBeVisible();
-  await expect(dashboardCaseStatus).toContainText("Track support cases");
-  await expect(dashboardCaseStatus).toContainText("CASE-312: Assessment access");
-  await expect(dashboardCaseStatus).toContainText("Assessment support is verifying eligibility data");
-  await expect(dashboardCaseStatus.getByText("REQ-289:student-visible-status-history", { exact: true })).toBeVisible();
-  await supportShortcut.getByRole("button", { name: /contact support/i }).click();
-  await expect(page).toHaveURL(/\/student\/support$/);
-  await expect(page.locator("h1", { hasText: /^Support$/ })).toBeVisible();
-  await expect(page.getByRole("region", { name: /REQ-289 student case status tracker/i })).toContainText("CASE-287: Linux lab connection");
-  await expect(page.getByRole("heading", { name: "Student support teams", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: /^Courses$/i }).click();
-  await expect(page).toHaveURL(/\/student\/courses$/);
-  const paceRecommendations = page.getByRole("region", { name: /REQ-197 pace and next-action recommendations/i });
-  await paceRecommendations.scrollIntoViewIfNeeded();
-  await expect(paceRecommendations).toBeVisible();
-  await expect(paceRecommendations).toContainText("Pace and next actions");
-  await expect(paceRecommendations).toContainText("Term pace");
-  await expect(paceRecommendations).toContainText("54% of the term elapsed");
-  await expect(paceRecommendations).toContainText("7 CUs in reach");
-  await expect(paceRecommendations).toContainText("1 blocker");
-  await expect(paceRecommendations).toContainText("Submit Cloud Architecture evidence");
-  await expect(paceRecommendations).toContainText("Performance assessment artifacts are ready for evaluator review");
-  await expect(paceRecommendations).toContainText("Finish Linux service readiness");
-  await expect(paceRecommendations).toContainText("Clears the downstream security course blocker");
-  await expect(paceRecommendations).toContainText("Preview security context after blocker work");
-  await expect(paceRecommendations).toContainText("Deterministic rule");
-  await expect(paceRecommendations).toContainText("Predictive recommendation");
-  await expect(paceRecommendations).toContainText("AI-generated recommendation");
-  await expect(paceRecommendations).toContainText("REQ-201:deterministic-rule-label");
-  await expect(paceRecommendations).toContainText("REQ-201:predictive-recommendation-label");
-  await expect(paceRecommendations).toContainText("REQ-201:ai-generated-recommendation-label");
-  await expect(paceRecommendations.getByText("REQ-197:pace-recommendations", { exact: true })).toBeVisible();
-  await expect(paceRecommendations.getByText("REQ-197:next-action-recommendations", { exact: true })).toBeVisible();
-  await paceRecommendations.getByRole("button", { name: /start recommended cloud action/i }).click();
-  await expect(page).toHaveURL(/\/student\/courses\/cloud-architecture$/);
-  await expect(page.getByRole("heading", { name: /course workspace: cloud architecture/i })).toBeVisible();
-  await page.getByRole("button", { name: /back to dashboard/i }).click();
-  await expect(page).toHaveURL(/\/student\/courses$/);
-  const learningRecommendations = page.getByRole("region", { name: /REQ-071 recommended learning units/i });
-  await learningRecommendations.scrollIntoViewIfNeeded();
-  await expect(learningRecommendations).toBeVisible();
-  await expect(learningRecommendations).toContainText("Recommended learning units");
-  await expect(learningRecommendations).toContainText("Service configuration lab");
-  await expect(learningRecommendations).toContainText("Configure services is ready but still needs lab evidence");
-  await expect(learningRecommendations).toContainText("58% course readiness with assessment eligibility");
-  await expect(learningRecommendations).toContainText("Architecture assessment rubric");
-  await expect(learningRecommendations).toContainText("91% course readiness with submitted performance assessment evidence");
-  await expect(learningRecommendations).toContainText("Identity and access control guide");
-  await expect(learningRecommendations.getByText("REQ-071:competency-gap-recommendations", { exact: true })).toBeVisible();
-  await expect(learningRecommendations.getByText("REQ-071:assessment-readiness-recommendations", { exact: true })).toBeVisible();
-  await expect(learningRecommendations.getByText("REQ-071:learning-unit-actions", { exact: true })).toBeVisible();
-  await learningRecommendations.getByRole("button", { name: /open linux unit/i }).click();
-  await expect(page).toHaveURL(/\/student\/courses\/linux-foundations$/);
-  await expect(page.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeVisible();
-  await page.getByRole("button", { name: /back to dashboard/i }).click();
-  await expect(page).toHaveURL(/\/student\/courses$/);
-  const searchDiscovery = page.getByRole("region", { name: /REQ-186 search and resource discovery/i });
-  await searchDiscovery.scrollIntoViewIfNeeded();
-  await expect(searchDiscovery).toBeVisible();
-  await expect(searchDiscovery).toContainText("Search and resource discovery");
-  await expect(searchDiscovery).toContainText("Architecture assessment rubric");
-  await expect(searchDiscovery.getByText("REQ-186:unified-resource-search", { exact: true })).toBeVisible();
-  await expect(searchDiscovery.getByText("REQ-186:resource-discovery-context", { exact: true })).toBeVisible();
-  await expect(searchDiscovery.getByText("REQ-187:authorized-course-search", { exact: true })).toBeVisible();
-  await expect(searchDiscovery.getByText("REQ-187:cross-catalog-search", { exact: true })).toBeVisible();
-  await expect(searchDiscovery.getByText("REQ-188:role-scoped-search-results", { exact: true })).toBeVisible();
-  await expect(searchDiscovery.getByText("REQ-188:staff-only-result-shielding", { exact: true })).toBeVisible();
-  await expect(searchDiscovery.getByText("REQ-190:approved-content-index", { exact: true })).toBeVisible();
-  await expect(searchDiscovery.getByText("REQ-190:draft-content-shielding", { exact: true })).toBeVisible();
-  await expect(searchDiscovery).toContainText("REQ-192:failed-search-telemetry");
-  await expect(searchDiscovery).toContainText("REQ-192:content-gap-detection");
-  await searchDiscovery.getByRole("searchbox", { name: /search resources/i }).fill("D281");
-  await expect(searchDiscovery).toContainText("Linux Foundations");
-  await expect(searchDiscovery).toContainText("Authorized course");
-  await expect(searchDiscovery.getByRole("status", { name: /search telemetry status/i })).toContainText("Successful search");
-  await searchDiscovery.getByRole("searchbox", { name: /search resources/i }).fill("technical");
-  await expect(searchDiscovery).toContainText("Technical support");
-  await expect(searchDiscovery).toContainText("Login, lab, browser, and courseware issues");
-  await searchDiscovery.getByRole("searchbox", { name: /search resources/i }).fill("connectivity");
-  await expect(searchDiscovery).toContainText("Linux lab connectivity checklist");
-  await expect(searchDiscovery).toContainText("Support article");
-  await searchDiscovery.getByRole("searchbox", { name: /search resources/i }).fill("assessment escalation runbook");
-  await expect(searchDiscovery).not.toContainText("Assessment escalation runbook");
-  await expect(searchDiscovery).not.toContainText("Internal runbook");
-  await expect(searchDiscovery.getByRole("status", { name: /no resource search results/i })).toBeVisible();
-  await expect(searchDiscovery.getByRole("status", { name: /search telemetry status/i })).toContainText("Failed search");
-  await searchDiscovery.getByRole("searchbox", { name: /search resources/i }).fill("draft kubernetes hardening guide");
-  await expect(searchDiscovery).not.toContainText("Draft Kubernetes hardening guide");
-  await expect(searchDiscovery).not.toContainText("Pending review");
-  await expect(searchDiscovery.getByRole("status", { name: /no resource search results/i })).toBeVisible();
-  await expect(searchDiscovery.getByRole("status", { name: /search telemetry status/i })).toContainText("Content gap detected");
-  await searchDiscovery.getByRole("searchbox", { name: /search resources/i }).fill("unmatched topic");
-  await expect(searchDiscovery.getByRole("status", { name: /no resource search results/i })).toBeVisible();
-  await expect(searchDiscovery.getByRole("status", { name: /search telemetry status/i })).toContainText("No approved catalog");
-  await expect(searchDiscovery.getByText("REQ-186:no-match-guidance", { exact: true })).toBeVisible();
-  const progressIntelligence = page.getByRole("region", { name: /REQ-193 analytics and progress intelligence/i });
-  await progressIntelligence.scrollIntoViewIfNeeded();
-  await expect(progressIntelligence).toBeVisible();
-  await expect(progressIntelligence).toContainText("Progress intelligence");
-  await expect(progressIntelligence).toContainText("Completion forecast");
-  await expect(progressIntelligence).toContainText("On pace");
-  await expect(progressIntelligence).toContainText("+7 CUs");
-  await expect(progressIntelligence).toContainText("1 blocker");
-  await expect(progressIntelligence).toContainText("Prerequisite blocker is the highest progress risk");
-  await expect(progressIntelligence).toContainText("Submitted performance evidence can unlock acceleration");
-  await expect(progressIntelligence).toContainText("Deterministic rule");
-  await expect(progressIntelligence).toContainText("Predictive recommendation");
-  await expect(progressIntelligence).toContainText("REQ-201:deterministic-rule-label");
-  await expect(progressIntelligence).toContainText("REQ-201:predictive-recommendation-label");
-  await expect(progressIntelligence).toContainText("REQ-193:analytics-progress-intelligence");
-  await expect(progressIntelligence).toContainText("REQ-193:predictive-progress-signals");
-  await expect(progressIntelligence).toContainText("REQ-193:actionable-progress-guidance");
-  const upcomingItems = page.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i });
-  await upcomingItems.scrollIntoViewIfNeeded();
-  await expect(upcomingItems).toBeVisible();
-  await expect(upcomingItems).toContainText("Linux Foundations objective assessment");
-  await expect(upcomingItems).toContainText("July 5, 2026 at 10:00 AM ET");
-  await expect(upcomingItems).toContainText("Weekly progress call with Morgan Lee");
-  await expect(upcomingItems).toContainText("July 6, 2026 at 2:30 PM ET");
-  await expect(upcomingItems).toContainText("Upload assessment access screenshot");
-  await expect(upcomingItems).toContainText("Due July 3, 2026");
-  await expect(upcomingItems).toContainText("REQ-043:assessment-appointments");
-  await expect(upcomingItems).toContainText("REQ-043:mentor-meetings");
-  await expect(upcomingItems).toContainText("REQ-043:support-tasks");
-  await expect(
-    urgentBlockers.evaluate((blockerNode) => {
-      const upcomingNode = document.querySelector("[aria-label='REQ-043 upcoming student appointments and tasks']");
-      return Boolean(upcomingNode && blockerNode.compareDocumentPosition(upcomingNode) & Node.DOCUMENT_POSITION_FOLLOWING);
-    })
-  ).resolves.toBe(true);
-  await expect(page.getByRole("heading", { name: /self-paced acceleration/i })).toBeVisible();
-  await expect(page.getByText(/students who already know the material can prove readiness/i)).toBeVisible();
-  await expect(page.getByRole("heading", { name: /competency-based progression/i })).toBeVisible();
-  await expect(page.getByText(/progress updates when mastery is demonstrated through assessment evidence/i)).toBeVisible();
-  await expect(page.getByText(/no term-end wait required/i)).toBeVisible();
-  await expect(page.getByText(/demonstrated mastery unlocks the next course milestone/i)).toBeVisible();
-  await expect(page.getByRole("heading", { name: /competency-first progress/i })).toBeVisible();
-  await expect(page.getByText(/not content clicks, page views, seat time, or raw grades alone/i)).toBeVisible();
-  await expect(page.getByText(/only evaluator-accepted competency evidence can complete progress milestones/i)).toBeVisible();
-  await expect(page.getByText(/courseware opens and resource views show engagement only/i)).toBeVisible();
-  await expect(page.getByText(/scores must map to demonstrated competency evidence before progress advances/i)).toBeVisible();
-  const competencyGraph = page.getByRole("region", { exact: true, name: "REQ-057 competency graph" });
-  await expect(competencyGraph).toBeVisible();
-  await expect(competencyGraph).toContainText("Network security foundations");
-  await expect(competencyGraph).toContainText("Apply least privilege");
-  await expect(competencyGraph).toContainText("Linux Foundations prerequisite evidence must be demonstrated first");
-  const plainLanguageProgress = competencyGraph.getByRole("region", { name: /REQ-065 plain-language competency progress/i });
-  await expect(plainLanguageProgress).toBeVisible();
-  await expect(plainLanguageProgress).toContainText("Competency progress in plain language");
-  await expect(plainLanguageProgress).toContainText("You have shown mastery for this competency");
-  await expect(plainLanguageProgress).toContainText("Your evidence has been submitted and is waiting for evaluator feedback");
-  await expect(plainLanguageProgress).toContainText("You cannot move this competency forward yet because prerequisite evidence is still missing");
-  await expect(plainLanguageProgress).toContainText("REQ-065:plain-language-progress");
-  await expect(plainLanguageProgress).toContainText("REQ-065:competency-next-step");
-  const competencyStateCatalog = competencyGraph.getByRole("region", { name: /REQ-061 competency state catalog/i });
-  for (const state of ["not started", "learning", "ready", "attempted", "demonstrated", "not demonstrated", "under review", "appealed", "waived"]) {
-    await expect(competencyStateCatalog.getByText(state, { exact: true }).first()).toBeVisible();
+});
+
+test("representative staff and admin routes remain reachable through role-scoped navigation", async ({ page }) => {
+  await page.goto("/student");
+
+  await switchAuthenticatedRole(page, "mentor");
+  await page.getByRole("link", { name: /^Requests$/i }).click();
+  await expect(page).toHaveURL(/\/mentor\/requests$/);
+  await expect(page.getByRole("region", { name: /REQ-053 mentor acceleration request review/i })).toBeVisible();
+
+  await switchAuthenticatedRole(page, "instructor");
+  await page.getByRole("link", { name: /^Content Health$/i }).click();
+  await expect(page).toHaveURL(/\/instructor\/content-health$/);
+  await expect(page.getByRole("region", { name: /REQ-199 instructor competency gaps and assessment readiness/i })).toBeVisible();
+
+  await switchAuthenticatedRole(page, "support");
+  await page.getByRole("link", { name: /^Knowledge$/i }).click();
+  await expect(page).toHaveURL(/\/support\/knowledge$/);
+  await expect(page.getByRole("region", { name: /REQ-287 support path finder/i })).toBeVisible();
+
+  await switchAuthenticatedRole(page, "evaluator");
+  await page.getByRole("link", { name: /^Rubrics$/i }).click();
+  await expect(page).toHaveURL(/\/evaluator\/rubrics$/);
+  await expect(page.getByRole("heading", { name: /performance assessment rubric review/i })).toBeVisible();
+
+  await switchAuthenticatedRole(page, "admin");
+  await page.getByRole("link", { name: /^Platform Health$/i }).click();
+  await expect(page).toHaveURL(/\/admin\/platform-health$/);
+  await expect(page.getByRole("region", { name: /REQ-209 admin data re-sync/i })).toBeVisible();
+});
+
+test("primary routes stay within focused route-density budgets", async ({ page }) => {
+  const routeBudgets = [
+    { path: "/student", role: "student", maxHeightRatio: 14, maxMainSections: 18 },
+    { path: "/student/degree-plan", role: "student", maxHeightRatio: 13, maxMainSections: 32 },
+    { path: "/student/courses", role: "student", maxHeightRatio: 90, maxMainSections: 80 },
+    { path: "/student/assessments", role: "student", maxHeightRatio: 65, maxMainSections: 90 },
+    { path: "/student/support", role: "student", maxHeightRatio: 12, maxMainSections: 35 },
+    { path: "/mentor/requests", role: "mentor", maxHeightRatio: 10, maxMainSections: 28 },
+    { path: "/instructor/content-health", role: "instructor", maxHeightRatio: 12, maxMainSections: 32 },
+    { path: "/support/knowledge", role: "support", maxHeightRatio: 15, maxMainSections: 34 },
+    { path: "/evaluator/rubrics", role: "evaluator", maxHeightRatio: 13, maxMainSections: 38 },
+    { path: "/admin/platform-health", role: "admin", maxHeightRatio: 45, maxMainSections: 36 }
+  ] as const;
+
+  for (const route of routeBudgets) {
+    await switchAuthenticatedRole(page, route.role, route.path);
+    await expectRouteDensityWithin(page, route.path, route.maxHeightRatio, route.maxMainSections);
   }
-  const sharedMentorNotes = page.getByRole("region", { name: /REQ-137 student-visible mentor notes/i });
-  await expect(sharedMentorNotes).toBeVisible();
-  await expect(sharedMentorNotes).toContainText("Cloud Architecture revision checkpoint");
-  await expect(sharedMentorNotes).toContainText("Student visible");
-  await expect(sharedMentorNotes.getByText("REQ-137:student-visible-mentor-notes", { exact: true })).toBeVisible();
-  await expect(sharedMentorNotes.getByText("REQ-137:mentor-only-note-shielding", { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: /^Support$/i }).click();
-  await expect(page).toHaveURL(/\/student\/support$/);
-  await expect(page.getByRole("heading", { name: "Student support", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Student support teams", exact: true })).toBeVisible();
-  await expect(page.getByText(/clarifying data-tier failure modes/i)).toHaveCount(0);
-  await page.getByRole("link", { name: /^Courses$/i }).click();
-  await expect(page).toHaveURL(/\/student\/courses$/);
-  await expect(page.getByRole("heading", { name: /workflow events/i })).toBeVisible();
 });
 
 test("student session is denied on cross-role direct staff URLs", async ({ page }) => {

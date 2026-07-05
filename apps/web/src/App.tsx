@@ -448,6 +448,8 @@ import {
 } from "./events/canonicalEvents";
 
 type Role = "student" | "mentor" | "instructor" | "author" | "evaluator" | "support" | "admin";
+const keyboardScrollableRegionProps = { tabIndex: 0 };
+
 type LearningActivityEventType = Extract<
   CanonicalEventType,
   "course.opened" | "learning_unit.started" | "learning_unit.completed" | "resource.viewed" | "practice_activity.attempted"
@@ -9381,7 +9383,7 @@ function CurriculumContentAdminPanel() {
         <DashboardMetric label="Blocked" value={`${blockedCount}`} detail="Publishing gate unresolved" />
       </div>
 
-      <section className="mt-5 overflow-x-auto" aria-label="REQ-159 curriculum content inventory">
+      <section className="mt-5 overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-159 curriculum content inventory">
         <table className="w-full min-w-[960px] text-left text-sm">
           <thead className="border-b border-border text-muted-foreground">
             <tr>
@@ -9586,7 +9588,7 @@ function CompetencyDefinitionAdminPanel() {
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
-        <section className="overflow-x-auto" aria-label="REQ-160 competency definition catalog">
+        <section className="overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-160 competency definition catalog">
           <table className="w-full min-w-[840px] text-left text-sm">
             <thead className="border-b border-border text-muted-foreground">
               <tr>
@@ -9800,7 +9802,7 @@ function LearningUnitCompetencyMappingPanel() {
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
-        <section className="overflow-x-auto" aria-label="REQ-161 learning unit mapping catalog">
+        <section className="overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-161 learning unit mapping catalog">
           <table className="w-full min-w-[860px] text-left text-sm">
             <thead className="border-b border-border text-muted-foreground">
               <tr>
@@ -10001,7 +10003,7 @@ function AssessmentCompetencyMappingPanel() {
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
-        <section className="overflow-x-auto" aria-label="REQ-162 assessment mapping catalog">
+        <section className="overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-162 assessment mapping catalog">
           <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="border-b border-border text-muted-foreground">
               <tr>
@@ -10274,7 +10276,7 @@ function AssessmentPolicyRuleConfigurationPanel() {
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
-        <section className="overflow-x-auto" aria-label="REQ-205 assessment policy rule catalog">
+        <section className="overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-205 assessment policy rule catalog">
           <table className="w-full min-w-[980px] text-left text-sm">
             <thead className="border-b border-border text-muted-foreground">
               <tr>
@@ -10481,7 +10483,7 @@ function AssessmentPolicyRuleConfigurationPanel() {
         </section>
       </div>
 
-      <section className="mt-5 overflow-x-auto" aria-label="REQ-321 policy rule version history">
+      <section className="mt-5 overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-321 policy rule version history">
         <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h3 className="font-semibold">Policy rule version history</h3>
@@ -10647,7 +10649,7 @@ function CourseContentMappingVersionPanel() {
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
-        <section className="overflow-x-auto" aria-label="REQ-164 course-content mapping version catalog">
+        <section className="overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-164 course-content mapping version catalog">
           <table className="w-full min-w-[980px] text-left text-sm">
             <thead className="border-b border-border text-muted-foreground">
               <tr>
@@ -10828,7 +10830,7 @@ function ContentEffectivenessMetricsPanel() {
         <DashboardMetric label="Needs intervention" value={`${interventionCount}`} detail="Admin review priority" />
       </div>
 
-      <section className="mt-5 overflow-x-auto" aria-label="REQ-163 content effectiveness metric table">
+      <section className="mt-5 overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-163 content effectiveness metric table">
         <table className="w-full min-w-[1040px] text-left text-sm">
           <thead className="border-b border-border text-muted-foreground">
             <tr>
@@ -10914,7 +10916,7 @@ function CurriculumDashboardAssessmentPatternsPanel() {
         <DashboardMetric label="Revision rate" value={`${averageRevisionRate}%`} detail={`${assessmentInterventionCount} intervention priority`} />
       </div>
 
-      <section className="mt-5 overflow-x-auto" aria-label="REQ-200 assessment pattern table">
+      <section className="mt-5 overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-200 assessment pattern table">
         <table className="w-full min-w-[1040px] text-left text-sm">
           <thead className="border-b border-border text-muted-foreground">
             <tr>
@@ -11271,7 +11273,7 @@ function AdminWorkspace({
           </div>
           <Button><LockKeyhole size={16} aria-hidden="true" />Assign role</Button>
         </div>
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-4 overflow-x-auto" {...keyboardScrollableRegionProps}>
           <table className="w-full min-w-[620px] text-left text-sm">
             <thead className="border-b border-border text-muted-foreground">
               <tr>
@@ -11333,7 +11335,7 @@ function AdminWorkspace({
       <Panel>
         <h2 className="text-xl font-bold">Normalized analytics models</h2>
         <p className="text-sm text-muted-foreground">Progress, engagement, competency, assessment, and support models used by staff workbenches.</p>
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-4 overflow-x-auto" {...keyboardScrollableRegionProps}>
           <table className="w-full min-w-[680px] text-left text-sm">
             <thead className="border-b border-border text-muted-foreground">
               <tr>
@@ -11424,7 +11426,7 @@ function AdminRoleAssignmentsPanel() {
         </div>
         <Button><LockKeyhole size={16} aria-hidden="true" />Assign role</Button>
       </div>
-      <div className="mt-4 overflow-x-auto">
+      <div className="mt-4 overflow-x-auto" {...keyboardScrollableRegionProps}>
         <table className="w-full min-w-[620px] text-left text-sm">
           <thead className="border-b border-border text-muted-foreground">
             <tr>
@@ -11644,7 +11646,7 @@ function NormalizedAnalyticsModelsPanel() {
     <Panel>
       <h2 className="text-xl font-bold">Normalized analytics models</h2>
       <p className="text-sm text-muted-foreground">Progress, engagement, competency, assessment, and support models used by staff workbenches.</p>
-      <div className="mt-4 overflow-x-auto">
+      <div className="mt-4 overflow-x-auto" {...keyboardScrollableRegionProps}>
         <table className="w-full min-w-[680px] text-left text-sm">
           <thead className="border-b border-border text-muted-foreground">
             <tr>
@@ -11811,7 +11813,7 @@ function AdminDataResyncPanel({
         ))}
       </div>
       {dataResyncRequests.length > 0 ? (
-        <div className="mt-4 overflow-x-auto" aria-label="Queued data re-sync requests">
+        <div className="mt-4 overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="Queued data re-sync requests">
           <table className="w-full min-w-[920px] text-left text-sm">
             <thead className="border-b border-border text-muted-foreground">
               <tr>
@@ -11931,7 +11933,7 @@ function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog:
         ))}
       </div>
 
-      <div className="mt-5 overflow-x-auto">
+      <div className="mt-5 overflow-x-auto" {...keyboardScrollableRegionProps}>
         <table className="w-full min-w-[880px] text-left text-sm">
           <thead className="border-b border-border text-muted-foreground">
             <tr>
@@ -11960,7 +11962,7 @@ function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog:
         </table>
       </div>
 
-      <section className="mt-5 overflow-x-auto" aria-label="REQ-228 data category retention policies">
+      <section className="mt-5 overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-228 data category retention policies">
         <div className="mb-3">
           <h3 className="font-bold">Data category retention policies</h3>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -11998,7 +12000,7 @@ function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog:
         </table>
       </section>
 
-      <section className="mt-5 overflow-x-auto" aria-label="REQ-230 policy governance catalog">
+      <section className="mt-5 overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-230 policy governance catalog">
         <div className="mb-3">
           <h3 className="font-bold">Policy governance catalog</h3>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -12137,7 +12139,7 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
           <Badge key={domain} tone="info">{domain.replace("_", " ")}</Badge>
         ))}
       </div>
-      <div className="mt-4 overflow-x-auto">
+      <div className="mt-4 overflow-x-auto" {...keyboardScrollableRegionProps}>
         <table className="w-full min-w-[760px] text-left text-sm">
           <thead className="border-b border-border text-muted-foreground">
             <tr>
@@ -12165,7 +12167,7 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
         <p className="mt-3 text-sm text-muted-foreground" role="status">No audit records match the current search.</p>
       ) : null}
       {visibleAdminChanges.length > 0 ? (
-        <section className="mt-5 overflow-x-auto" aria-label="REQ-211 admin change audit log">
+        <section className="mt-5 overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-211 admin change audit log">
           <div className="flex flex-col gap-1">
             <h3 className="font-bold">Admin change log</h3>
             <p className="text-sm text-muted-foreground">
