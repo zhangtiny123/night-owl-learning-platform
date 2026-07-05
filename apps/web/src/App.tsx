@@ -122,6 +122,8 @@ import {
   assessmentSupportChannels,
   assessmentSupportTraceEvidence,
   assessmentEligibilityStatusCatalog,
+  assessmentInProgressTraceEvidence,
+  assessmentInProgressValidations,
   assessmentCompetencyMaps,
   assessmentCompetencyMapTraceEvidence,
   assessmentEligibilityTraceEvidence,
@@ -15824,6 +15826,66 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-3" aria-label="REQ-467 assessment in progress">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Assessment in Progress</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Assessment in Progress records have active submission evidence, evaluator workflow context, and passed target validation.
+            </p>
+          </div>
+          <Badge tone="warning">REQ-467</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {assessmentInProgressValidations.map((item) => (
+            <article className="rounded-md bg-muted/60 p-3" key={item.id} aria-label={`${item.course} assessment in progress validation`}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h4 className="font-semibold">{item.course}</h4>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                </div>
+                <Badge tone="warning">{item.validationOutcome}</Badge>
+              </div>
+              <dl className="mt-3 grid gap-2 text-sm">
+                <div>
+                  <dt className="font-semibold">Course state</dt>
+                  <dd className="text-muted-foreground">{item.courseState}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Assessment status</dt>
+                  <dd className="text-muted-foreground">{item.assessmentStatus}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Submission</dt>
+                  <dd className="text-muted-foreground">{item.submissionId}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Target validation</dt>
+                  <dd className="text-muted-foreground">{item.targetValidation}</dd>
+                </div>
+                <div className="md:col-span-2">
+                  <dt className="font-semibold">Active workflow signals</dt>
+                  <dd className="text-muted-foreground">{item.activeWorkflowSignals.join("; ")}</dd>
+                </div>
+                <div className="md:col-span-2">
+                  <dt className="font-semibold">Current student action</dt>
+                  <dd className="text-muted-foreground">{item.currentStudentAction}</dd>
+                </div>
+              </dl>
+              <Badge className="mt-3" tone="info">{item.trace}</Badge>
+            </article>
+          ))}
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2" aria-label="REQ-467 assessment in progress trace evidence">
+          {assessmentInProgressTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-258 assessment readiness">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -16437,6 +16499,7 @@ function AssessmentCenter({
             ...eligibleTraceEvidence,
             ...blockedTraceEvidence,
             ...readyForAssessmentTraceEvidence,
+            ...assessmentInProgressTraceEvidence,
             ...assessmentReadinessTraceEvidence,
             ...assessmentPrerequisiteTraceEvidence,
             ...studentEligibleAssessmentActionTraceEvidence,

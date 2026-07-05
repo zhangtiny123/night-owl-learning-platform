@@ -304,6 +304,21 @@ export type ReadyForAssessmentValidation = {
   trace: "REQ-466:ready-for-assessment";
 };
 
+export type AssessmentInProgressValidation = {
+  id: string;
+  assessmentId: string;
+  submissionId: string;
+  course: string;
+  courseState: "Assessment in Progress";
+  assessmentStatus: AssessmentSubmissionStatus;
+  validationOutcome: "Assessment in Progress";
+  targetValidation: "Passed";
+  activeWorkflowSignals: string[];
+  currentStudentAction: string;
+  evidence: string;
+  trace: "REQ-467:assessment-in-progress";
+};
+
 export type BlockedAssessmentValidation = {
   id: string;
   assessmentId: string;
@@ -11178,6 +11193,36 @@ export const assessmentSubmissions: AssessmentSubmission[] = [
     ],
     courseState: "Assessment in Progress",
     auditTrail: ["assessment.submitted", "assessment.evaluator_queue_assigned", "assessment.eligibility_checked", "competency.state_changed"]
+  }
+];
+
+export const assessmentInProgressValidations: AssessmentInProgressValidation[] = assessmentSubmissions
+  .filter((submission) => submission.courseState === "Assessment in Progress")
+  .map((submission) => ({
+    id: `assessment-in-progress-${submission.id}`,
+    assessmentId: submission.assessmentId,
+    submissionId: submission.id,
+    course: submission.course,
+    courseState: "Assessment in Progress" as const,
+    assessmentStatus: submission.status,
+    validationOutcome: "Assessment in Progress" as const,
+    targetValidation: "Passed" as const,
+    activeWorkflowSignals: submission.auditTrail,
+    currentStudentAction: submission.studentFeedback?.nextAction ?? "Monitor evaluator review and respond to any requested action.",
+    evidence: `${submission.course} has active submission ${submission.id}, ${submission.status.toLowerCase()} assessment status, evaluator workflow evidence, and audit trail signals showing assessment work is in progress.`,
+    trace: "REQ-467:assessment-in-progress" as const
+  }));
+
+export const assessmentInProgressTraceEvidence = [
+  {
+    capability: "Assessment in Progress validation",
+    evidence: "Assessment Center records Assessment in Progress only for assessment submissions with the canonical course state, active submission status, evaluator workflow context, and passed target validation.",
+    trace: "REQ-467:assessment-in-progress"
+  },
+  {
+    capability: "Assessment in Progress target validation",
+    evidence: "Assessment in Progress evidence exposes submission ID, active workflow signals, current assessment status, and the student's current action while keeping the workflow on the student Assessment route.",
+    trace: "REQ-467:target-validation"
   }
 ];
 

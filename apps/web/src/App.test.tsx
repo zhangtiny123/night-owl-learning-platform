@@ -58,6 +58,8 @@ import {
   assessmentSupportTraceEvidence,
   assessmentEligibilityStatusCatalog,
   assessmentEligibilityTraceEvidence,
+  assessmentInProgressTraceEvidence,
+  assessmentInProgressValidations,
   assessmentListTraceEvidence,
   eligibleAssessmentActionShortcut,
   eligibleAssessmentActionTraceEvidence,
@@ -8587,6 +8589,21 @@ describe("App", () => {
       "REQ-466:target-validation"
     ]);
     expect(readyForAssessmentTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentInProgressValidations.map((item) => [item.course, item.validationOutcome, item.targetValidation])).toEqual([
+      ["Cloud Architecture", "Assessment in Progress", "Passed"]
+    ]);
+    expect(assessmentInProgressValidations.every((item) =>
+      item.courseState === "Assessment in Progress" &&
+      item.submissionId.length > 0 &&
+      item.activeWorkflowSignals.length > 0 &&
+      item.currentStudentAction.length > 0 &&
+      item.trace === "REQ-467:assessment-in-progress"
+    )).toBe(true);
+    expect(assessmentInProgressTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-467:assessment-in-progress",
+      "REQ-467:target-validation"
+    ]);
+    expect(assessmentInProgressTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(blockedAssessmentValidations.map((item) => [item.course, item.validationOutcome, item.targetValidation])).toEqual([
       ["Managing Cloud Security", "Blocked", "Blocked"]
     ]);
@@ -8776,6 +8793,16 @@ describe("App", () => {
     expect(readyForAssessment.getAllByText("REQ-466:ready-for-assessment").length).toBeGreaterThan(0);
     expect(readyForAssessment.getByText("REQ-466:target-validation")).toBeInTheDocument();
     expect(readyForAssessment.queryByRole("article", { name: /Managing Cloud Security ready for assessment validation/i })).not.toBeInTheDocument();
+    const assessmentInProgress = within(center.getByRole("region", { name: /REQ-467 assessment in progress/i }));
+    expect(assessmentInProgress.getByRole("heading", { name: /^assessment in progress$/i })).toBeInTheDocument();
+    expect(assessmentInProgress.getByText(/active submission evidence, evaluator workflow context/i)).toBeInTheDocument();
+    expect(assessmentInProgress.getByRole("article", { name: /Cloud Architecture assessment in progress validation/i })).toHaveTextContent(/Assessment in Progress/i);
+    expect(assessmentInProgress.getByText("SUB-1042")).toBeInTheDocument();
+    expect(assessmentInProgress.getByText("Ready for Evaluation")).toBeInTheDocument();
+    expect(assessmentInProgress.getByText(/assessment.submitted; assessment.evaluator_queue_assigned/i)).toBeInTheDocument();
+    expect(assessmentInProgress.getAllByText("REQ-467:assessment-in-progress").length).toBeGreaterThan(0);
+    expect(assessmentInProgress.getByText("REQ-467:target-validation")).toBeInTheDocument();
+    expect(assessmentInProgress.queryByRole("article", { name: /Managing Cloud Security assessment in progress validation/i })).not.toBeInTheDocument();
     const blocked = within(center.getByRole("region", { name: /REQ-464 blocked/i }));
     expect(blocked.getByRole("heading", { name: /^blocked$/i })).toBeInTheDocument();
     expect(blocked.getByText(/blocked assessments fail target validation/i)).toBeInTheDocument();

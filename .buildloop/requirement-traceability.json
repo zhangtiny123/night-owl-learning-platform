@@ -1991,6 +1991,21 @@
       ]
     },
     {
+      "id": "REQ-467",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Assessment in Progress",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#assessmentInProgressValidations",
+        "apps/web/src/data/mockPlatform.ts#assessmentInProgressTraceEvidence",
+        "apps/web/src/App.tsx#AssessmentCenter",
+        "apps/web/src/App.test.tsx#renders the Assessment in Progress workflow evidence for REQ-467",
+        "apps/web/tests/a11y.spec.ts#student assessments accessibility coverage",
+        "apps/web/tests/e2e.spec.ts#student assessments workflow coverage",
+        ".buildloop/requirement-traceability.json#REQ-467"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",
