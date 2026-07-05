@@ -401,6 +401,7 @@ import {
   loadingSkeletonTraceEvidence,
   needsWorkRequirementTraceEvidence,
   notEligiblePolicyTraceEvidence,
+  notPassedWorkflowTraceEvidence,
   notStartedWorkflowTraceEvidence,
   passedWorkflowTraceEvidence,
   readyRequirementTraceEvidence,
@@ -6540,6 +6541,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-485 passed workflow trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the not passed workflow trace evidence for REQ-486", async () => {
+    expect(notPassedWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-486:not-passed-workflow-state",
+      "REQ-486:not-passed-status-semantics",
+      "REQ-486:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const notPassedEvidence = within(auditLogs.getByRole("region", { name: /REQ-486 not passed workflow trace evidence/i }));
+    expect(notPassedEvidence.getByText("Not Passed workflow state")).toBeInTheDocument();
+    expect(notPassedEvidence.getByText("Not Passed")).toBeInTheDocument();
+    expect(notPassedEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(notPassedEvidence.getByText("REQ-486:not-passed-workflow-state")).toBeInTheDocument();
+    expect(notPassedEvidence.getByText("REQ-486:not-passed-status-semantics")).toBeInTheDocument();
+    expect(notPassedEvidence.getByText("REQ-486:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-486 not passed workflow trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders the attempted workflow trace evidence for REQ-473", async () => {

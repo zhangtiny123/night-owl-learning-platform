@@ -2468,6 +2468,24 @@ export const passedWorkflowTraceEvidence = [
   }
 ];
 
+export const notPassedWorkflowTraceEvidence = [
+  {
+    capability: "Not Passed workflow state",
+    evidence: "Admin workflow review distinguishes not-passed records from passed, in-review, submitted, in-progress, attempted, revision-needed, loading, blocked, and failed states after an unsuccessful outcome is recorded.",
+    trace: "REQ-486:not-passed-workflow-state"
+  },
+  {
+    capability: "Not Passed status semantics",
+    evidence: "The Not Passed state is rendered as unsuccessful status evidence and remains scoped to the administrator-owned audit workflow where outcome follow-up is monitored.",
+    trace: "REQ-486:not-passed-status-semantics"
+  },
+  {
+    capability: "Not Passed target validation",
+    evidence: "REQ-486 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-486:target-validation"
+  }
+];
+
 export const attemptedWorkflowTraceEvidence = [
   {
     capability: "Attempted workflow state",
