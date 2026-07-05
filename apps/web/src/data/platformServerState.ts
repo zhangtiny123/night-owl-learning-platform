@@ -2396,6 +2396,24 @@ export const demonstratedRequirementTraceEvidence = [
   }
 ];
 
+export const needsWorkRequirementTraceEvidence = [
+  {
+    capability: "Needs Work requirement workflow state",
+    evidence: "Admin requirement review distinguishes needs-work requirements from demonstrated, ready, not-started, active, completed, waived, blocked, loading, empty, and failed states when acceptance evidence requires follow-up.",
+    trace: "REQ-475:needs-work-requirement-state"
+  },
+  {
+    capability: "Needs Work status semantics",
+    evidence: "The Needs Work requirement state is rendered as warning status evidence and remains scoped to the administrator-owned audit workflow for requirement follow-up review.",
+    trace: "REQ-475:needs-work-status-semantics"
+  },
+  {
+    capability: "Needs Work target validation",
+    evidence: "REQ-475 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-475:target-validation"
+  }
+];
+
 export const filterBarTraceEvidence = [
   {
     capability: "Filter bar",

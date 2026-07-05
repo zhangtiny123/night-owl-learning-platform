@@ -491,6 +491,7 @@ import {
   filterBarTraceEvidence,
   formControlTraceEvidence,
   loadingSkeletonTraceEvidence,
+  needsWorkRequirementTraceEvidence,
   notStartedWorkflowTraceEvidence,
   readyRequirementTraceEvidence,
   requirementNotStartedTraceEvidence,
@@ -14541,6 +14542,19 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
             <div className="mt-2 flex flex-wrap gap-2">
               {item.trace === "REQ-474:demonstrated-status-semantics" ? <Badge tone="success">Demonstrated</Badge> : null}
               {item.trace === "REQ-474:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+              <Badge tone="info">{item.trace}</Badge>
+            </div>
+          </div>
+        ))}
+      </section>
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-475 needs work requirement trace evidence">
+        {needsWorkRequirementTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {item.trace === "REQ-475:needs-work-status-semantics" ? <Badge tone="warning">Needs Work</Badge> : null}
+              {item.trace === "REQ-475:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
               <Badge tone="info">{item.trace}</Badge>
             </div>
           </div>
