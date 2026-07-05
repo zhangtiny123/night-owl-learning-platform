@@ -208,6 +208,17 @@ test("admin audit logs expose REQ-446 accessible data table evidence", async ({ 
   const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
   expect(results.violations).toEqual([]);
 
+  const filterBar = page.getByRole("region", { name: /REQ-447 filter bar/i });
+  await expect(filterBar).toBeVisible();
+  await expect(filterBar.getByRole("searchbox", { name: /search audit logs/i })).toBeVisible();
+  await expect(filterBar.getByRole("combobox", { name: /domain/i })).toBeVisible();
+  await expect(filterBar.getByRole("combobox", { name: /source/i })).toBeVisible();
+  await expect(filterBar.getByRole("combobox", { name: /reason/i })).toBeVisible();
+  await expect(filterBar.getByRole("button", { name: /clear/i })).toBeDisabled();
+  await expect(filterBar).toContainText("REQ-447:filter-bar");
+  await expect(filterBar).toContainText("REQ-447:filtered-table-workflow");
+  await expect(filterBar).toContainText("REQ-447:target-validation");
+
   const dataTable = page.getByRole("region", { name: /REQ-446 data table/i });
   await expect(dataTable).toBeVisible();
   await expect(dataTable.getByRole("table")).toBeVisible();

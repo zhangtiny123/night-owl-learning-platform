@@ -2181,6 +2181,24 @@ export const dataTableTraceEvidence = [
   }
 ];
 
+export const filterBarTraceEvidence = [
+  {
+    capability: "Filter bar",
+    evidence: "The admin audit-log workspace provides a single filter bar with search, domain, source-system, reason-code, and clear-filter controls before the audit data table.",
+    trace: "REQ-447:filter-bar"
+  },
+  {
+    capability: "Filtered table workflow",
+    evidence: "Audit filter-bar state is applied before rows are passed into the sortable TanStack audit data table, preserving the existing admin-only route ownership.",
+    trace: "REQ-447:filtered-table-workflow"
+  },
+  {
+    capability: "Filter bar target validation",
+    evidence: "REQ-447 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-447:target-validation"
+  }
+];
+
 export const reactHookFormTraceEvidence = [
   {
     layer: "Form dependency",

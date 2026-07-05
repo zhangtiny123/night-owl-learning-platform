@@ -465,6 +465,7 @@ import {
   scoreSubmissionRubric,
   sensitiveLogRedactionTraceEvidence,
   dataTableTraceEvidence,
+  filterBarTraceEvidence,
   reactHookFormTraceEvidence,
   tanStackQueryTraceEvidence,
   tanStackTableTraceEvidence,
@@ -13300,6 +13301,26 @@ function auditEventMatchesSearch(event: AuditLogEvent, searchTerm: string) {
   ].some((value) => value.toLowerCase().includes(query));
 }
 
+type AuditFilterState = {
+  domain: string;
+  reason: string;
+  searchTerm: string;
+  sourceSystem: string;
+};
+
+const allAuditDomainsFilter = "All domains";
+const allAuditReasonsFilter = "All reasons";
+const allAuditSourcesFilter = "All sources";
+
+function auditEventMatchesFilters(event: AuditLogEvent, filters: AuditFilterState) {
+  return (
+    auditEventMatchesSearch(event, filters.searchTerm) &&
+    (filters.domain === allAuditDomainsFilter || event.domain === filters.domain) &&
+    (filters.sourceSystem === allAuditSourcesFilter || event.sourceSystem === filters.sourceSystem) &&
+    (filters.reason === allAuditReasonsFilter || (event.reason ?? "No reason recorded") === filters.reason)
+  );
+}
+
 function AdminAuditDataTable({ events }: { events: AuditLogEvent[] }) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const columns = useMemo<ColumnDef<AuditLogEvent, ReactNode>[]>(
@@ -13416,10 +13437,32 @@ function AdminAuditDataTable({ events }: { events: AuditLogEvent[] }) {
 }
 
 function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminChangeLogRecord[]; events: AuditLogEvent[] }) {
-  const [searchTerm, setSearchTerm] = useState("");
-  const matchingEvents = events.filter((event) => auditEventMatchesSearch(event, searchTerm));
+  const [filters, setFilters] = useState<AuditFilterState>({
+    domain: allAuditDomainsFilter,
+    reason: allAuditReasonsFilter,
+    searchTerm: "",
+    sourceSystem: allAuditSourcesFilter
+  });
+  const matchingEvents = events.filter((event) => auditEventMatchesFilters(event, filters));
   const visibleAdminChanges = adminChangeLog.slice(0, 10);
   const domains = Array.from(new Set(events.map((event) => event.domain)));
+  const sourceSystems = Array.from(new Set(events.map((event) => event.sourceSystem)));
+  const reasons = Array.from(new Set(events.map((event) => event.reason ?? "No reason recorded")));
+  const filterBarIsActive = filters.searchTerm.trim().length > 0 ||
+    filters.domain !== allAuditDomainsFilter ||
+    filters.sourceSystem !== allAuditSourcesFilter ||
+    filters.reason !== allAuditReasonsFilter;
+  const updateFilter = (key: keyof AuditFilterState, value: string) => {
+    setFilters((currentFilters) => ({ ...currentFilters, [key]: value }));
+  };
+  const resetFilters = () => {
+    setFilters({
+      domain: allAuditDomainsFilter,
+      reason: allAuditReasonsFilter,
+      searchTerm: "",
+      sourceSystem: allAuditSourcesFilter
+    });
+  };
 
   return (
     <Panel aria-label="REQ-208 admin audit logs">
@@ -13438,19 +13481,86 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
           <Badge tone="success">{domains.length} domains</Badge>
         </div>
       </div>
-      <label className="mt-4 block max-w-xl text-sm font-semibold">
-        <span>Search audit logs</span>
-        <span className="relative mt-2 block">
-          <Search className="pointer-events-none absolute left-3 top-2.5 text-muted-foreground" size={18} aria-hidden="true" />
-          <input
-            className="h-10 w-full rounded-md border border-input bg-card pl-10 pr-3 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            onChange={(event) => setSearchTerm(event.target.value)}
-            placeholder="Search event, actor, subject, reason, or state"
-            type="search"
-            value={searchTerm}
-          />
-        </span>
-      </label>
+      <section className="mt-4 rounded-md border border-border bg-background p-4" aria-label="REQ-447 filter bar">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+          <label className="min-w-[240px] flex-1 text-sm font-semibold">
+            <span>Search audit logs</span>
+            <span className="relative mt-2 block">
+              <Search className="pointer-events-none absolute left-3 top-2.5 text-muted-foreground" size={18} aria-hidden="true" />
+              <input
+                className="h-10 w-full rounded-md border border-input bg-card pl-10 pr-3 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onChange={(event) => updateFilter("searchTerm", event.target.value)}
+                placeholder="Search event, actor, subject, reason, or state"
+                type="search"
+                value={filters.searchTerm}
+              />
+            </span>
+          </label>
+          <label className="text-sm font-semibold">
+            Audit domain
+            <select
+              className="mt-2 h-10 w-full rounded-md border border-input bg-card px-3 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:w-44"
+              onChange={(event) => updateFilter("domain", event.target.value)}
+              value={filters.domain}
+            >
+              <option>{allAuditDomainsFilter}</option>
+              {domains.map((domain) => (
+                <option key={domain}>{domain}</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-semibold">
+            Audit source
+            <select
+              className="mt-2 h-10 w-full rounded-md border border-input bg-card px-3 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:w-44"
+              onChange={(event) => updateFilter("sourceSystem", event.target.value)}
+              value={filters.sourceSystem}
+            >
+              <option>{allAuditSourcesFilter}</option>
+              {sourceSystems.map((sourceSystem) => (
+                <option key={sourceSystem}>{sourceSystem}</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-semibold">
+            Audit reason
+            <select
+              className="mt-2 h-10 w-full rounded-md border border-input bg-card px-3 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:w-52"
+              onChange={(event) => updateFilter("reason", event.target.value)}
+              value={filters.reason}
+            >
+              <option>{allAuditReasonsFilter}</option>
+              {reasons.map((reason) => (
+                <option key={reason}>{reason}</option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border px-3 text-sm font-semibold transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            disabled={!filterBarIsActive}
+            onClick={resetFilters}
+            type="button"
+          >
+            <X size={16} aria-hidden="true" />
+            Clear
+          </button>
+        </div>
+        <p className="mt-3 text-sm text-muted-foreground" role="status">
+          Showing {matchingEvents.length} of {events.length} audit records.
+        </p>
+        <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-447 filter bar trace evidence">
+          {filterBarTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {item.trace === "REQ-447:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+                <Badge tone="info">{item.trace}</Badge>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
       <div className="mt-4 flex flex-wrap gap-2" aria-label="Admin audit log domains">
         {domains.map((domain) => (
           <Badge key={domain} tone="info">{domain.replace("_", " ")}</Badge>

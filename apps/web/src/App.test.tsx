@@ -370,6 +370,7 @@ import {
   scoreSubmissionRubric,
   sensitiveLogRedactionTraceEvidence,
   flagSubmissionIntegrityConcern,
+  filterBarTraceEvidence,
   submitAssessmentArtifacts,
   reactHookFormTraceEvidence,
   tanStackQueryTraceEvidence,
@@ -6127,6 +6128,47 @@ describe("App", () => {
     expect(dataTableRegion.getByText("REQ-446:target-validation")).toBeInTheDocument();
     expect(table.getByText("assessment.eligibility_checked")).toBeInTheDocument();
     expect(table.queryByText("student.logged_in")).not.toBeInTheDocument();
+  });
+
+  it("renders an audit filter bar for REQ-447", async () => {
+    expect(filterBarTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-447:filter-bar",
+      "REQ-447:filtered-table-workflow",
+      "REQ-447:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const filterBar = within(auditLogs.getByRole("region", { name: /REQ-447 filter bar/i }));
+    const dataTableRegion = within(auditLogs.getByRole("region", { name: /REQ-446 data table/i }));
+    const table = within(dataTableRegion.getByRole("table"));
+
+    expect(filterBar.getByRole("searchbox", { name: /search audit logs/i })).toBeInTheDocument();
+    expect(filterBar.getByRole("combobox", { name: /domain/i })).toHaveValue("All domains");
+    expect(filterBar.getByRole("combobox", { name: /source/i })).toHaveValue("All sources");
+    expect(filterBar.getByRole("combobox", { name: /reason/i })).toHaveValue("All reasons");
+    expect(filterBar.getByText("REQ-447:filter-bar")).toBeInTheDocument();
+    expect(filterBar.getByText("REQ-447:filtered-table-workflow")).toBeInTheDocument();
+    expect(filterBar.getByText("REQ-447:target-validation")).toBeInTheDocument();
+
+    fireEvent.change(filterBar.getByRole("combobox", { name: /domain/i }), {
+      target: { value: "assessment_result" }
+    });
+    expect(filterBar.getByText(new RegExp(`Showing [1-9]\\d* of ${auditEvents.length} audit records\\.`))).toBeInTheDocument();
+    expect(table.getByText("assessment.eligibility_checked")).toBeInTheDocument();
+    expect(table.queryByText("student.logged_in")).not.toBeInTheDocument();
+
+    fireEvent.change(filterBar.getByRole("combobox", { name: /source/i }), {
+      target: { value: "night-owl-web" }
+    });
+    expect(filterBar.getByText(`Showing 0 of ${auditEvents.length} audit records.`)).toBeInTheDocument();
+    expect(dataTableRegion.getByText("No audit records match the current search.")).toBeInTheDocument();
+
+    fireEvent.click(filterBar.getByRole("button", { name: /clear/i }));
+    expect(filterBar.getByText(`Showing ${auditEvents.length} of ${auditEvents.length} audit records.`)).toBeInTheDocument();
+    expect(filterBar.getByRole("button", { name: /clear/i })).toBeDisabled();
+    expect(table.getByText("student.logged_in")).toBeInTheDocument();
   });
 
   it("redacts sensitive data from audit logs for REQ-227", async () => {
