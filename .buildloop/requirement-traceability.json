@@ -1387,6 +1387,25 @@
       ]
     },
     {
+      "id": "REQ-418",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Docker",
+      "coverage": [
+        "infra/docker/web.Dockerfile",
+        "infra/docker/api.Dockerfile",
+        "infra/docker/docker-compose.yml",
+        ".dockerignore",
+        "services/api/.dockerignore",
+        "apps/web/src/data/mockPlatform.ts#dockerTraceEvidence",
+        "apps/web/src/App.tsx#REQ-418 Docker evidence",
+        "apps/web/src/App.test.tsx#traces Docker support for REQ-418",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-418"
+      ]
+    },
+    {
       "id": "REQ-382",
       "category": "workflow",
       "priority": "P0",

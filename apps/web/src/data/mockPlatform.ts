@@ -9565,6 +9565,37 @@ export const containerizedDeploymentTraceEvidence = [
   }
 ];
 
+export const dockerTraceEvidence = [
+  {
+    layer: "Web Dockerfile",
+    technology: "Docker multi-stage Node and Nginx",
+    evidence: "infra/docker/web.Dockerfile builds the Vite React workspace from the pnpm lockfile and copies the production dist artifact into an unprivileged Nginx runtime image.",
+    validation: "npm run build validates the web artifact that feeds the Docker image, and source assertions verify the Dockerfile build and runtime stages.",
+    trace: "REQ-418:web-dockerfile"
+  },
+  {
+    layer: "API Dockerfile",
+    technology: "Docker Python and Gunicorn",
+    evidence: "infra/docker/api.Dockerfile installs services/api/requirements.txt, copies the Django service, switches to a non-root app user, exposes port 8000, and starts Gunicorn.",
+    validation: "Source assertions verify the API Dockerfile uses the existing Django WSGI entrypoint without introducing another runtime or committed secrets.",
+    trace: "REQ-418:api-dockerfile"
+  },
+  {
+    layer: "Compose stack",
+    technology: "Docker Compose",
+    evidence: "infra/docker/docker-compose.yml builds the web, API, and Celery images and wires PostgreSQL, Redis, MinIO-compatible object storage, LocalStack event bus, and OpenTelemetry Collector services for local Docker validation.",
+    validation: "Compose source assertions verify Docker service definitions, build contexts, ports, dependencies, and local-only development credentials.",
+    trace: "REQ-418:compose-stack"
+  },
+  {
+    layer: "Target validation",
+    technology: "Docker",
+    evidence: "REQ-418 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-418 is considered complete.",
+    trace: "REQ-418:target-validation"
+  }
+];
+
 export const kubernetesDeploymentTraceEvidence = [
   {
     layer: "Workload orchestration",

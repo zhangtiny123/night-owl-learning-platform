@@ -233,6 +233,7 @@ import {
   backendTechnologyTraceEvidence,
   ciCdAutomatedValidationTraceEvidence,
   containerizedDeploymentTraceEvidence,
+  dockerTraceEvidence,
   firstReleaseObservabilityTraceEvidence,
   frontendTechnologyTraceEvidence,
   infrastructureAsCodeTraceEvidence,
@@ -9816,6 +9817,55 @@ describe("App", () => {
     expect(within(dockerEvidence).getByText("Container orchestration")).toBeInTheDocument();
     expect(within(dockerEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(dockerEvidence).toHaveTextContent("REQ-380:target-validation");
+  });
+
+  it("traces Docker support for REQ-418", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const webDockerfile = readFileSync(resolve(workspaceRoot, "infra/docker/web.Dockerfile"), "utf8");
+    const apiDockerfile = readFileSync(resolve(workspaceRoot, "infra/docker/api.Dockerfile"), "utf8");
+    const dockerCompose = readFileSync(resolve(workspaceRoot, "infra/docker/docker-compose.yml"), "utf8");
+    const rootDockerignore = readFileSync(resolve(workspaceRoot, ".dockerignore"), "utf8");
+    const apiDockerignore = readFileSync(resolve(workspaceRoot, "services/api/.dockerignore"), "utf8");
+
+    expect(webDockerfile).toContain("FROM node:22-bookworm-slim AS build");
+    expect(webDockerfile).toContain("RUN pnpm --filter @night-owl/web build");
+    expect(webDockerfile).toContain("FROM nginxinc/nginx-unprivileged:1.27-alpine");
+    expect(apiDockerfile).toContain("FROM python:3.12-slim");
+    expect(apiDockerfile).toContain("RUN pip install --no-cache-dir -r requirements.txt");
+    expect(apiDockerfile).toContain("USER appuser");
+    expect(apiDockerfile).toContain("CMD [\"gunicorn\", \"night_owl_api.wsgi:application\"");
+    expect(dockerCompose).toContain("web:");
+    expect(dockerCompose).toContain("api:");
+    expect(dockerCompose).toContain("celery-worker:");
+    expect(dockerCompose).toContain("postgres:");
+    expect(dockerCompose).toContain("redis:");
+    expect(dockerCompose).toContain("object-storage:");
+    expect(dockerCompose).toContain("event-bus:");
+    expect(dockerCompose).toContain("otel-collector:");
+    expect(rootDockerignore).toContain("node_modules");
+    expect(rootDockerignore).toContain("apps/web/dist");
+    expect(apiDockerignore).toContain("__pycache__");
+    expect(apiDockerignore).toContain(".venv");
+    expect(dockerTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-418:web-dockerfile",
+      "REQ-418:api-dockerfile",
+      "REQ-418:compose-stack",
+      "REQ-418:target-validation"
+    ]);
+    expect(dockerTraceEvidence.find((item) => item.trace === "REQ-418:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const dockerEvidence = await screen.findByRole("region", {
+      name: /REQ-418 Docker evidence/i
+    });
+    expect(dockerEvidence).toBeInTheDocument();
+    expect(within(dockerEvidence).getByText("Web Dockerfile")).toBeInTheDocument();
+    expect(within(dockerEvidence).getByText("API Dockerfile")).toBeInTheDocument();
+    expect(within(dockerEvidence).getByText("Compose stack")).toBeInTheDocument();
+    expect(within(dockerEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(dockerEvidence).toHaveTextContent("REQ-418:target-validation");
   });
 
   it("traces Kubernetes deployment support for REQ-381", async () => {

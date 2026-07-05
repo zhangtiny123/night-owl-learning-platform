@@ -1794,6 +1794,12 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(awsEvidence.getByText(/AWS provider and region/i)).toBeVisible();
   await expect(awsEvidence.getByText(/ECS, ECR, RDS, ElastiCache, S3, SNS, SQS, and CloudWatch/i)).toBeVisible();
   await expect(awsEvidence.getByText(/REQ-417:target-validation/i)).toBeVisible();
+  const dockerEvidence = page.getByRole("region", { name: /REQ-418 Docker evidence/i });
+  await expect(dockerEvidence).toBeVisible();
+  await expect(dockerEvidence).toContainText("Web Dockerfile");
+  await expect(dockerEvidence).toContainText("API Dockerfile");
+  await expect(dockerEvidence).toContainText("Compose stack");
+  await expect(dockerEvidence).toContainText("REQ-418:target-validation");
   await expect(page.getByRole("region", { name: /REQ-382 infrastructure as code evidence/i })).toBeVisible();
   await expect(page.getByText(/REQ-382:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-383 CI\/CD automated validation evidence/i })).toBeVisible();
