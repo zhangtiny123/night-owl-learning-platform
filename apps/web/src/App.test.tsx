@@ -406,6 +406,7 @@ import {
   passedWorkflowTraceEvidence,
   readyRequirementTraceEvidence,
   requirementNotStartedTraceEvidence,
+  revisionNeededWorkflowTraceEvidence,
   scheduledPolicyTraceEvidence,
   searchInputTraceEvidence,
   sheetTraceEvidence,
@@ -6564,6 +6565,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-486 not passed workflow trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the revision needed workflow trace evidence for REQ-487", async () => {
+    expect(revisionNeededWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-487:revision-needed-workflow-state",
+      "REQ-487:revision-needed-status-semantics",
+      "REQ-487:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const revisionNeededEvidence = within(auditLogs.getByRole("region", { name: /REQ-487 revision needed workflow trace evidence/i }));
+    expect(revisionNeededEvidence.getByText("Revision Needed workflow state")).toBeInTheDocument();
+    expect(revisionNeededEvidence.getByText("Revision Needed")).toBeInTheDocument();
+    expect(revisionNeededEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(revisionNeededEvidence.getByText("REQ-487:revision-needed-workflow-state")).toBeInTheDocument();
+    expect(revisionNeededEvidence.getByText("REQ-487:revision-needed-status-semantics")).toBeInTheDocument();
+    expect(revisionNeededEvidence.getByText("REQ-487:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-487 revision needed workflow trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders the attempted workflow trace evidence for REQ-473", async () => {

@@ -2486,6 +2486,24 @@ export const notPassedWorkflowTraceEvidence = [
   }
 ];
 
+export const revisionNeededWorkflowTraceEvidence = [
+  {
+    capability: "Revision Needed workflow state",
+    evidence: "Admin workflow review distinguishes revision-needed records from passed, not-passed, in-review, submitted, in-progress, attempted, loading, blocked, and failed states when evaluator feedback requires student revision.",
+    trace: "REQ-487:revision-needed-workflow-state"
+  },
+  {
+    capability: "Revision Needed status semantics",
+    evidence: "The Revision Needed state is rendered as action-required status evidence and remains scoped to the administrator-owned audit workflow where evaluator feedback follow-up is monitored.",
+    trace: "REQ-487:revision-needed-status-semantics"
+  },
+  {
+    capability: "Revision Needed target validation",
+    evidence: "REQ-487 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-487:target-validation"
+  }
+];
+
 export const attemptedWorkflowTraceEvidence = [
   {
     capability: "Attempted workflow state",
