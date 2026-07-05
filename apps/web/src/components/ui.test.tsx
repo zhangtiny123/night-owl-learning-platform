@@ -108,6 +108,7 @@ describe("UI component variants", () => {
     expect(screen.getByRole("tablist", { name: /primitive tabs/i })).toBeInTheDocument();
     expect(screen.getByRole("tabpanel")).toHaveTextContent(/ready panel/i);
     expect(screen.getByRole("button", { name: /more context/i })).toHaveAttribute("aria-haspopup", "dialog");
+    expect(screen.getByRole("button", { name: /more context/i })).toHaveAttribute("aria-controls", "primitive-popover");
     expect(screen.getByRole("button", { name: /more context/i })).toHaveAttribute("popovertarget", "primitive-popover");
     expect(screen.getByRole("dialog", { name: /more context/i })).toHaveAttribute("popover", "auto");
   });

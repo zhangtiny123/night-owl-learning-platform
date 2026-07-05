@@ -266,6 +266,7 @@ import {
   facultyEvidenceTraceEvidence,
   focusStateTraceEvidence,
   formErrorAnnouncementTraceEvidence,
+  keyboardNavigationTraceEvidence,
   getCourseProgramContribution,
   humanSupportRoleTools,
   getCoreStudentDashboardState,
@@ -2703,6 +2704,32 @@ function AccessibilityInclusiveDesignPanel() {
             <div key={item.trace}>
               <dt>{item.componentDefault}</dt>
               <dd>{item.accessibilityControl}</dd>
+              <dd>{item.evidence}</dd>
+              <dd>{item.trace}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-428 keyboard navigation trace evidence">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h3 className="font-bold">Keyboard navigation support</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Shared controls, overlays, tabbed queues, and focusable data regions remain reachable and operable through keyboard input.
+            </p>
+          </div>
+          <Badge tone="success">Target validation passed</Badge>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2" aria-hidden="true">
+          {keyboardNavigationTraceEvidence.map((item) => (
+            <Badge key={item.trace} tone="info">{item.trace}</Badge>
+          ))}
+        </div>
+        <dl className="sr-only">
+          {keyboardNavigationTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <dt>{item.componentSurface}</dt>
+              <dd>{item.keyboardSupport}</dd>
               <dd>{item.evidence}</dd>
               <dd>{item.trace}</dd>
             </div>

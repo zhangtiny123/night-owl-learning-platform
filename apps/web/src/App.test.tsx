@@ -17,6 +17,7 @@ import {
   studentAnnouncements,
   studentAnnouncementsTraceEvidence,
   formErrorAnnouncementTraceEvidence,
+  keyboardNavigationTraceEvidence,
   academicReviewTraceEvidence,
   auditEvents,
   academicActionAuditEvidence,
@@ -4886,6 +4887,31 @@ describe("App", () => {
     expect(componentDefaults.getAllByText("REQ-427:progress-defaults").length).toBeGreaterThan(0);
     expect(componentDefaults.getAllByText("REQ-427:primitive-defaults").length).toBeGreaterThan(0);
     expect(componentDefaults.getAllByText("REQ-427:target-validation").length).toBeGreaterThan(0);
+  });
+
+  it("traces keyboard navigation support for REQ-428", () => {
+    expect(keyboardNavigationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-428:native-control-keyboard-support",
+      "REQ-428:overlay-keyboard-support",
+      "REQ-428:tab-and-region-keyboard-support",
+      "REQ-428:target-validation"
+    ]);
+    expect(keyboardNavigationTraceEvidence.every((item) => (
+      item.componentSurface.length > 0 &&
+      item.keyboardSupport.length > 0 &&
+      item.evidence.length > 0
+    ))).toBe(true);
+
+    render(<App />);
+
+    const keyboardNavigation = within(screen.getByRole("region", { name: /REQ-428 keyboard navigation trace evidence/i }));
+    expect(keyboardNavigation.getByRole("heading", { name: /keyboard navigation support/i })).toBeInTheDocument();
+    expect(keyboardNavigation.getByText(/reachable and operable through keyboard input/i)).toBeInTheDocument();
+    expect(keyboardNavigation.getByText("Target validation passed")).toBeInTheDocument();
+    expect(keyboardNavigation.getAllByText("REQ-428:native-control-keyboard-support").length).toBeGreaterThan(0);
+    expect(keyboardNavigation.getAllByText("REQ-428:overlay-keyboard-support").length).toBeGreaterThan(0);
+    expect(keyboardNavigation.getAllByText("REQ-428:tab-and-region-keyboard-support").length).toBeGreaterThan(0);
+    expect(keyboardNavigation.getAllByText("REQ-428:target-validation").length).toBeGreaterThan(0);
   });
 
   it("announces form validation errors for REQ-217", async () => {

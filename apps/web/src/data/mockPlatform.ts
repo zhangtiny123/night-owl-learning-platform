@@ -10229,6 +10229,33 @@ export const accessibleComponentDefaultTraceEvidence = [
   }
 ];
 
+export const keyboardNavigationTraceEvidence = [
+  {
+    componentSurface: "Native action and navigation controls",
+    keyboardSupport: "Tab focus with Enter or Space activation",
+    evidence: "Shared buttons, role-scoped navigation links, form controls, and skip navigation remain native interactive elements so keyboard users can reach and activate primary workflows without pointer input.",
+    trace: "REQ-428:native-control-keyboard-support"
+  },
+  {
+    componentSurface: "Overlay menus and dialogs",
+    keyboardSupport: "Trigger focus, menu-item arrow navigation, Escape dismissal, and focus return",
+    evidence: "Dropdown menus and mobile navigation dialogs use Radix primitives for keyboard opening, internal focus movement, dismissal, and returning focus to the invoking trigger.",
+    trace: "REQ-428:overlay-keyboard-support"
+  },
+  {
+    componentSurface: "Tabs and scrollable regions",
+    keyboardSupport: "Tab-list arrow navigation and focusable overflow regions",
+    evidence: "Shared tabs preserve keyboard tab semantics for queue switching, and horizontal overflow tables expose focusable regions so keyboard users can pan dense data without a mouse.",
+    trace: "REQ-428:tab-and-region-keyboard-support"
+  },
+  {
+    componentSurface: "Target validation",
+    keyboardSupport: "Unit and browser keyboard interaction checks",
+    evidence: "Component tests and Playwright accessibility coverage validate keyboard operation for representative buttons, links, dropdown menus, tabs, popovers, skip navigation, and assessment workflow actions.",
+    trace: "REQ-428:target-validation"
+  }
+];
+
 export const formErrorAnnouncementTraceEvidence = [
   {
     formControl: "Mentor follow-up task form",

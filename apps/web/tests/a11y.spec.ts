@@ -283,6 +283,41 @@ test("student dashboard exposes REQ-427 accessible component defaults evidence",
   await expect(componentDefaults).toContainText("REQ-427:target-validation");
 });
 
+test("components support REQ-428 keyboard navigation", async ({ page }) => {
+  await page.goto("/");
+
+  const keyboardNavigation = page.getByRole("region", { name: /REQ-428 keyboard navigation trace evidence/i });
+  await expect(keyboardNavigation).toBeVisible();
+  await expect(keyboardNavigation).toContainText("Native action and navigation controls");
+  await expect(keyboardNavigation).toContainText("Overlay menus and dialogs");
+  await expect(keyboardNavigation).toContainText("Tabs and scrollable regions");
+  await expect(keyboardNavigation).toContainText("Target validation passed");
+  await expect(keyboardNavigation).toContainText("REQ-428:native-control-keyboard-support");
+  await expect(keyboardNavigation).toContainText("REQ-428:overlay-keyboard-support");
+  await expect(keyboardNavigation).toContainText("REQ-428:tab-and-region-keyboard-support");
+  await expect(keyboardNavigation).toContainText("REQ-428:target-validation");
+
+  const notifications = page.getByRole("button", { name: /notifications/i });
+  await notifications.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menu", { name: /notifications/i })).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("menuitem", { name: /assessment readiness updated/i })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(notifications).toBeFocused();
+
+  await page.getByRole("link", { name: /^Assessments$/i }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/student\/assessments$/);
+
+  const readyTab = page.getByRole("tab", { name: /^Ready$/i });
+  const submittedTab = page.getByRole("tab", { name: /^Submitted$/i });
+  await readyTab.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(submittedTab).toBeFocused();
+  await expect(submittedTab).toHaveAttribute("aria-selected", "true");
+});
+
 test("student dashboard exposes REQ-217 form error announcements", async ({ page }) => {
   await page.goto("/");
 

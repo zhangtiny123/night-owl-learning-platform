@@ -328,6 +328,7 @@ export const PopoverTrigger = forwardRef<
   ButtonHTMLAttributes<HTMLButtonElement> & { popoverTarget: string }
 >(({ className, popoverTarget, type = "button", ...props }, ref) => (
   <button
+    aria-controls={props["aria-controls"] ?? popoverTarget}
     aria-haspopup="dialog"
     className={cn(buttonVariants({ variant: "secondary", className }))}
     ref={ref}

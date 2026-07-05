@@ -818,6 +818,24 @@
       ]
     },
     {
+      "id": "REQ-428",
+      "category": "ui_quality",
+      "priority": "P0",
+      "statement": "Components must support keyboard navigation.",
+      "coverage": [
+        "apps/web/src/components/ui/index.tsx#Button",
+        "apps/web/src/components/ui/index.tsx#DropdownMenu",
+        "apps/web/src/components/ui/index.tsx#Tabs",
+        "apps/web/src/components/ui/index.tsx#PopoverTrigger",
+        "apps/web/src/data/mockPlatform.ts#keyboardNavigationTraceEvidence",
+        "apps/web/src/App.tsx#REQ-428 keyboard navigation trace evidence",
+        "apps/web/src/components/ui.test.tsx",
+        "apps/web/src/App.test.tsx#traces keyboard navigation support for REQ-428",
+        "apps/web/tests/a11y.spec.ts#components support REQ-428 keyboard navigation",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-553",
       "category": "validation",
       "priority": "P1",
