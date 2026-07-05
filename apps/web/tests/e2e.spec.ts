@@ -1968,3 +1968,16 @@ test("student dashboard exposes accessible component defaults for REQ-427", asyn
   await expect(componentDefaults).toContainText("REQ-427:primitive-defaults");
   await expect(componentDefaults).toContainText("REQ-427:target-validation");
 });
+
+test("student dashboard exposes component states for REQ-430", async ({ page }) => {
+  await page.goto("/");
+
+  const componentStates = page.getByRole("region", { name: /REQ-430 component state trace evidence/i });
+  await expect(componentStates).toBeVisible();
+  await expect(componentStates).toContainText("Target validation passed");
+  await expect(componentStates).toContainText("REQ-430:loading-state");
+  await expect(componentStates).toContainText("REQ-430:empty-state");
+  await expect(componentStates).toContainText("REQ-430:error-state");
+  await expect(componentStates).toContainText("REQ-430:success-state");
+  await expect(componentStates).toContainText("REQ-430:target-validation");
+});

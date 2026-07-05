@@ -283,6 +283,26 @@ test("student dashboard exposes REQ-427 accessible component defaults evidence",
   await expect(componentDefaults).toContainText("REQ-427:target-validation");
 });
 
+test("student dashboard exposes REQ-430 component state evidence", async ({ page }) => {
+  await page.goto("/");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const componentStates = page.getByRole("region", { name: /REQ-430 component state trace evidence/i });
+  await expect(componentStates).toBeVisible();
+  await expect(componentStates).toContainText("Loading");
+  await expect(componentStates).toContainText("Empty");
+  await expect(componentStates).toContainText("Error");
+  await expect(componentStates).toContainText("Success");
+  await expect(componentStates).toContainText("Target validation passed");
+  await expect(componentStates).toContainText("REQ-430:loading-state");
+  await expect(componentStates).toContainText("REQ-430:empty-state");
+  await expect(componentStates).toContainText("REQ-430:error-state");
+  await expect(componentStates).toContainText("REQ-430:success-state");
+  await expect(componentStates).toContainText("REQ-430:target-validation");
+});
+
 test("components support REQ-428 keyboard navigation", async ({ page }) => {
   await page.goto("/");
 

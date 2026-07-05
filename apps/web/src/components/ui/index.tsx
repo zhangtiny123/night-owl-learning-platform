@@ -157,23 +157,34 @@ const stateVariants = cva("rounded-lg border p-5", {
   }
 });
 
+export const statusStateKinds = ["loading", "empty", "error", "success"] as const;
+export type StatusStateKind = (typeof statusStateKinds)[number];
+
 export function StatusState({
   action,
   children,
   className,
-  state,
+  state = "empty",
   title,
   ...props
 }: HTMLAttributes<HTMLDivElement> &
-  VariantProps<typeof stateVariants> & {
+  Omit<VariantProps<typeof stateVariants>, "state"> & {
     action?: ReactNode;
+    state?: StatusStateKind;
     title: string;
   }) {
+  const statusRole = props.role ?? (state === "error" ? "alert" : "status");
+  const liveMode = statusRole === "alert" ? "assertive" : "polite";
+
   return (
     <div
+      aria-atomic={props["aria-atomic"] ?? "true"}
+      aria-busy={props["aria-busy"] ?? (state === "loading" ? "true" : undefined)}
       aria-label={props["aria-label"] ?? title}
+      aria-live={props["aria-live"] ?? liveMode}
       className={cn(stateVariants({ state, className }))}
-      role={state === "error" ? "alert" : "status"}
+      data-state={state}
+      role={statusRole}
       {...props}
     >
       <p className="font-semibold text-foreground">{title}</p>

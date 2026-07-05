@@ -17,6 +17,7 @@ import {
   PopoverTrigger,
   ProgressBar,
   StatusState,
+  statusStateKinds,
   Tabs,
   TabsContent,
   TabsList,
@@ -45,6 +46,25 @@ describe("UI component variants", () => {
     expect(screen.getByRole("status", { name: /analytics degraded/i })).toHaveClass("border-warning/30");
     expect(screen.getByRole("alert", { name: /dashboard could not load/i })).toHaveClass("border-danger/30");
     expect(screen.getByRole("tab", { name: /ready/i })).toHaveClass("data-[state=active]:bg-card");
+  });
+
+  it("exposes loading, empty, error, and success status states", () => {
+    render(
+      <div>
+        <StatusState state="loading" title="Loading dashboard data" />
+        <StatusState state="empty" title="No dashboard data" />
+        <StatusState state="error" title="Dashboard failed" />
+        <StatusState state="success" title="Dashboard loaded" />
+      </div>
+    );
+
+    expect(statusStateKinds).toEqual(["loading", "empty", "error", "success"]);
+    expect(screen.getByRole("status", { name: /loading dashboard data/i })).toHaveAttribute("data-state", "loading");
+    expect(screen.getByRole("status", { name: /loading dashboard data/i })).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("status", { name: /no dashboard data/i })).toHaveAttribute("data-state", "empty");
+    expect(screen.getByRole("alert", { name: /dashboard failed/i })).toHaveAttribute("data-state", "error");
+    expect(screen.getByRole("alert", { name: /dashboard failed/i })).toHaveAttribute("aria-live", "assertive");
+    expect(screen.getByRole("status", { name: /dashboard loaded/i })).toHaveAttribute("data-state", "success");
   });
 
   it("sets accessible defaults for reusable actions and alerts", () => {

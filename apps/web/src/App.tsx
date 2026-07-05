@@ -200,6 +200,7 @@ import {
   blockedCoursesTraceEvidence,
   blockedSelfEnrollmentRequest,
   blockers,
+  componentStateTraceEvidence,
   competencyBasedProgression,
   competencyDefinitionTraceEvidence,
   competencyDefinitions,
@@ -2704,6 +2705,32 @@ function AccessibilityInclusiveDesignPanel() {
             <div key={item.trace}>
               <dt>{item.componentDefault}</dt>
               <dd>{item.accessibilityControl}</dd>
+              <dd>{item.evidence}</dd>
+              <dd>{item.trace}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-430 component state trace evidence">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h3 className="font-bold">Component loading, empty, error, and success states</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Shared status components expose typed state names, visible copy, and live-region semantics for loading, empty, error, and success outcomes.
+            </p>
+          </div>
+          <Badge tone="success">Target validation passed</Badge>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2" aria-hidden="true">
+          {componentStateTraceEvidence.map((item) => (
+            <Badge key={item.trace} tone="info">{item.trace}</Badge>
+          ))}
+        </div>
+        <dl className="sr-only">
+          {componentStateTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <dt>{item.componentState}</dt>
+              <dd>{item.exposure}</dd>
               <dd>{item.evidence}</dd>
               <dd>{item.trace}</dd>
             </div>

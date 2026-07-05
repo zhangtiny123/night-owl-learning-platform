@@ -104,6 +104,7 @@ import {
   blockedCoursesTraceEvidence,
   blockedSelfEnrollmentRequest,
   canonicalEvents,
+  componentStateTraceEvidence,
   coachingReportTraceEvidence,
   competencyGraphNodes,
   competencyGraphTraceEvidence,
@@ -4887,6 +4888,33 @@ describe("App", () => {
     expect(componentDefaults.getAllByText("REQ-427:progress-defaults").length).toBeGreaterThan(0);
     expect(componentDefaults.getAllByText("REQ-427:primitive-defaults").length).toBeGreaterThan(0);
     expect(componentDefaults.getAllByText("REQ-427:target-validation").length).toBeGreaterThan(0);
+  });
+
+  it("traces component loading empty error and success states for REQ-430", () => {
+    expect(componentStateTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-430:loading-state",
+      "REQ-430:empty-state",
+      "REQ-430:error-state",
+      "REQ-430:success-state",
+      "REQ-430:target-validation"
+    ]);
+    expect(componentStateTraceEvidence.every((item) => (
+      item.componentState.length > 0 &&
+      item.exposure.length > 0 &&
+      item.evidence.length > 0
+    ))).toBe(true);
+
+    render(<App />);
+
+    const componentStates = within(screen.getByRole("region", { name: /REQ-430 component state trace evidence/i }));
+    expect(componentStates.getByRole("heading", { name: /component loading, empty, error, and success states/i })).toBeInTheDocument();
+    expect(componentStates.getByText(/expose typed state names/i)).toBeInTheDocument();
+    expect(componentStates.getByText("Target validation passed")).toBeInTheDocument();
+    expect(componentStates.getAllByText("REQ-430:loading-state").length).toBeGreaterThan(0);
+    expect(componentStates.getAllByText("REQ-430:empty-state").length).toBeGreaterThan(0);
+    expect(componentStates.getAllByText("REQ-430:error-state").length).toBeGreaterThan(0);
+    expect(componentStates.getAllByText("REQ-430:success-state").length).toBeGreaterThan(0);
+    expect(componentStates.getAllByText("REQ-430:target-validation").length).toBeGreaterThan(0);
   });
 
   it("traces keyboard navigation support for REQ-428", () => {

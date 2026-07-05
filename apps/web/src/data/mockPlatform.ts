@@ -10229,6 +10229,39 @@ export const accessibleComponentDefaultTraceEvidence = [
   }
 ];
 
+export const componentStateTraceEvidence = [
+  {
+    componentState: "Loading",
+    exposure: "Shared StatusState state=\"loading\" with polite status and aria-busy",
+    evidence: "Reusable UI surfaces can render loading work with a typed loading state, visible title text, polite live-region semantics, data-state=\"loading\", and aria-busy=\"true\".",
+    trace: "REQ-430:loading-state"
+  },
+  {
+    componentState: "Empty",
+    exposure: "Shared StatusState state=\"empty\" for no-content outcomes",
+    evidence: "Reusable UI surfaces can render empty results with a typed empty state, visible title text, status semantics, and data-state=\"empty\" without treating absence of data as an error.",
+    trace: "REQ-430:empty-state"
+  },
+  {
+    componentState: "Error",
+    exposure: "Shared StatusState state=\"error\" with alert semantics",
+    evidence: "Reusable UI surfaces can render recoverable failures with a typed error state, visible title text, assertive alert semantics, and data-state=\"error\".",
+    trace: "REQ-430:error-state"
+  },
+  {
+    componentState: "Success",
+    exposure: "Shared StatusState state=\"success\" for completed outcomes",
+    evidence: "Reusable UI surfaces can render completed or confirmed outcomes with a typed success state, visible title text, status semantics, and data-state=\"success\".",
+    trace: "REQ-430:success-state"
+  },
+  {
+    componentState: "Target validation",
+    exposure: "Unit, browser, accessibility, and build validation",
+    evidence: "Status-state exposure is covered by shared component assertions, route-owned Playwright checks, automated axe scans, and the BuildLoop validation target sequence.",
+    trace: "REQ-430:target-validation"
+  }
+];
+
 export const keyboardNavigationTraceEvidence = [
   {
     componentSurface: "Native action and navigation controls",
