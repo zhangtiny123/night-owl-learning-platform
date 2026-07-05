@@ -856,6 +856,22 @@
       ]
     },
     {
+      "id": "REQ-405",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Testing Library",
+      "coverage": [
+        "apps/web/package.json#devDependencies.@testing-library/react",
+        "apps/web/package.json#devDependencies.@testing-library/jest-dom",
+        "apps/web/src/test/setup.ts",
+        "apps/web/src/data/platformServerState.ts#testingLibraryTraceEvidence",
+        "apps/web/src/App.tsx#REQ-405 Testing Library evidence",
+        "apps/web/src/App.test.tsx",
+        "apps/web/src/components/ui.test.tsx",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-273",
       "category": "policy",
       "priority": "P1",

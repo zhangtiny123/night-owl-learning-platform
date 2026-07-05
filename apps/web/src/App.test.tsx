@@ -346,6 +346,7 @@ import {
   reactHookFormTraceEvidence,
   tanStackQueryTraceEvidence,
   tanStackTableTraceEvidence,
+  testingLibraryTraceEvidence,
   vitestTraceEvidence,
   zodTraceEvidence,
   updateEvaluatorFeedback,
@@ -9967,6 +9968,41 @@ describe("App", () => {
     expect(vitestEvidence).toHaveTextContent("REQ-404:vitest-dependency");
     expect(vitestEvidence).toHaveTextContent("REQ-404:vitest-config");
     expect(vitestEvidence).toHaveTextContent("REQ-404:target-validation");
+  });
+
+  it("wires Testing Library component validation for REQ-405", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const webPackage = JSON.parse(readFileSync(resolve(workspaceRoot, "apps/web/package.json"), "utf8")) as {
+      devDependencies: Record<string, string>;
+    };
+    const appTest = readFileSync(resolve(workspaceRoot, "apps/web/src/App.test.tsx"), "utf8");
+    const uiTest = readFileSync(resolve(workspaceRoot, "apps/web/src/components/ui.test.tsx"), "utf8");
+    const testSetup = readFileSync(resolve(workspaceRoot, "apps/web/src/test/setup.ts"), "utf8");
+
+    expect(webPackage.devDependencies["@testing-library/react"]).toBe("^16.0.0");
+    expect(webPackage.devDependencies["@testing-library/jest-dom"]).toBe("^6.4.8");
+    expect(appTest).toContain('from "@testing-library/react"');
+    expect(appTest).toContain("render(");
+    expect(appTest).toContain("screen.findByRole");
+    expect(uiTest).toContain('from "@testing-library/react"');
+    expect(uiTest).toContain("toBeInTheDocument()");
+    expect(testSetup).toContain('import "@testing-library/jest-dom/vitest"');
+    expect(testingLibraryTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-405:testing-library-react-dependency",
+      "REQ-405:jest-dom-matchers",
+      "REQ-405:target-validation"
+    ]);
+    expect(testingLibraryTraceEvidence.find((item) => item.trace === "REQ-405:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const testingLibraryEvidence = await screen.findByRole("region", {
+      name: /REQ-405 Testing Library evidence/i
+    });
+    expect(testingLibraryEvidence).toHaveTextContent("REQ-405:testing-library-react-dependency");
+    expect(testingLibraryEvidence).toHaveTextContent("REQ-405:jest-dom-matchers");
+    expect(testingLibraryEvidence).toHaveTextContent("REQ-405:target-validation");
   });
 
   it("traces API-first backend APIs for web, mobile, staff tools, and integrations", async () => {

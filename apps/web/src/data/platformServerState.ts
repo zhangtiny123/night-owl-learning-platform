@@ -2295,6 +2295,30 @@ export const vitestTraceEvidence = [
   }
 ];
 
+export const testingLibraryTraceEvidence = [
+  {
+    layer: "Component testing dependency",
+    technology: "@testing-library/react",
+    evidence: "apps/web/package.json declares @testing-library/react and component tests import render, screen, within, fireEvent, and waitFor from Testing Library.",
+    validation: "Unit tests verify package declaration, source imports, and browser-visible evidence before target validation can pass.",
+    trace: "REQ-405:testing-library-react-dependency"
+  },
+  {
+    layer: "DOM matcher setup",
+    technology: "@testing-library/jest-dom",
+    evidence: "apps/web/package.json declares @testing-library/jest-dom and apps/web/src/test/setup.ts imports the Vitest matcher integration.",
+    validation: "Unit tests verify Testing Library setup and matcher usage while npm run test executes the component suite.",
+    trace: "REQ-405:jest-dom-matchers"
+  },
+  {
+    layer: "Target validation",
+    technology: "Testing Library validation",
+    evidence: "REQ-405 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-405 is considered complete.",
+    trace: "REQ-405:target-validation"
+  }
+];
+
 export const degreePlanChangeLedgerTraceEvidence = [
   {
     capability: "Degree-plan change ledger",

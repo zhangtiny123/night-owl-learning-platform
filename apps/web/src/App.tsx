@@ -439,6 +439,7 @@ import {
   reactHookFormTraceEvidence,
   tanStackQueryTraceEvidence,
   tanStackTableTraceEvidence,
+  testingLibraryTraceEvidence,
   vitestTraceEvidence,
   zodTraceEvidence,
   flagSubmissionIntegrityConcern as flagSubmissionIntegrityConcernOnServer,
@@ -16074,6 +16075,15 @@ function PlatformHealth() {
           >
             {" "}<span className="font-semibold text-foreground">Vitest</span>:{" "}
             {vitestTraceEvidence.map((item) => (
+              <span key={item.trace}>{item.trace} </span>
+            ))}
+          </span>
+          <span
+            aria-label="REQ-405 Testing Library evidence"
+            role="region"
+          >
+            {" "}<span className="font-semibold text-foreground">Testing Library</span>:{" "}
+            {testingLibraryTraceEvidence.map((item) => (
               <span key={item.trace}>{item.trace} </span>
             ))}
           </span>
