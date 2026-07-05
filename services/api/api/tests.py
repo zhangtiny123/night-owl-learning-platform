@@ -3961,6 +3961,10 @@ class LearningActivityEventTests(TestCase):
         self.assertEqual(event.payload["completion_percent"], 100)
         self.assertEqual(event.payload["trace"], "REQ-309:completion-activity-events")
         self.assertEqual(event.payload["pii_minimization_trace"], "REQ-346:events-minimize-pii")
+        self.assertEqual(
+            event.payload["pii_minimization_requirement_trace"],
+            "REQ-371:events-minimize-pii",
+        )
 
     def test_integration_received_event_minimizes_pii(self):
         payload = {
@@ -3993,7 +3997,7 @@ class LearningActivityEventTests(TestCase):
 
         self.assertEqual(response.status_code, 201)
         self.assertIn(
-            "REQ-346:events-minimize-pii",
+            "REQ-371:events-minimize-pii",
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
         event = LearningEvent.objects.get(correlation_id="req-346-events-minimize-pii")
@@ -4007,6 +4011,10 @@ class LearningActivityEventTests(TestCase):
         self.assertEqual(event.payload["diagnostic"], "Login for [REDACTED] from [REDACTED]")
         self.assertEqual(event.payload["completion_percent"], 100)
         self.assertEqual(event.payload["pii_minimization_trace"], "REQ-346:events-minimize-pii")
+        self.assertEqual(
+            event.payload["pii_minimization_requirement_trace"],
+            "REQ-371:events-minimize-pii",
+        )
         self.assertNotRegex(
             str(event.payload),
             r"avery\.student@example\.edu|206[-\s]555[-\s]0188|Avery Student|203\.0\.113\.10",
@@ -4060,6 +4068,10 @@ class LearningActivityEventTests(TestCase):
         )
         self.assertIn(
             "REQ-309:completion-activity-events",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-371:events-minimize-pii",
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
         self.assertEqual(len(response.json()["events"]), 1)

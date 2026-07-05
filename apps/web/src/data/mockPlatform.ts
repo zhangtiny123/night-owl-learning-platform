@@ -1,5 +1,6 @@
 import { openEdxLmsAdapter } from "./learningContentGateway";
 import {
+  canonicalEventPiiMinimizationControls,
   canonicalEventReplayControls,
   canonicalEventSchemaContract,
   canonicalEventRequiredFields,
@@ -9104,8 +9105,8 @@ export const academicActionAuditEvidence = [
     actionGroup: "PII-minimized canonical events",
     eventTypes: ["student.logged_in", "mentor.student_contacted", "notification.sent"],
     traceFields: [...canonicalEventRequiredFields, "previous_state", "new_state", "reason", "payload"],
-    evidence: "REQ-346 canonical events preserve governed actor and subject references while redacting or omitting direct PII such as contact details, names, birth dates, IP addresses, and user agents at the shared event factory.",
-    trace: "REQ-346:events-minimize-pii"
+    evidence: "REQ-371 canonical events preserve governed actor and subject references while redacting or omitting direct PII such as contact details, names, birth dates, IP addresses, and user agents at the shared event factory.",
+    trace: canonicalEventPiiMinimizationControls.trace
   },
   {
     actionGroup: "Replay-safe canonical event consumers",

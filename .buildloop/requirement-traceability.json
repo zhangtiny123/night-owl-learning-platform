@@ -845,6 +845,22 @@
       ]
     },
     {
+      "id": "REQ-371",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Minimize PII in events.",
+      "coverage": [
+        "services/api/api/serializers.py#LearningActivityEventIngestionSerializer",
+        "services/api/api/views.py#LearningActivityEventView",
+        "services/api/api/tests.py#LearningActivityEventTests.test_integration_received_event_minimizes_pii",
+        "apps/web/src/events/canonicalEvents.ts#canonicalEventPiiMinimizationControls",
+        "apps/web/src/data/mockPlatform.ts#academicActionAuditEvidence",
+        "apps/web/src/App.test.tsx",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-371"
+      ]
+    },
+    {
       "id": "REQ-292",
       "category": "workflow",
       "priority": "P1",

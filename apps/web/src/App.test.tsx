@@ -8877,7 +8877,7 @@ describe("App", () => {
       "REQ-347:event-schema-versioning",
       "REQ-344:append-only-events",
       "REQ-345:secret-free-events",
-      "REQ-346:events-minimize-pii",
+      "REQ-371:events-minimize-pii",
       "REQ-348:consumer-safe-event-replay"
     ]);
     expect(academicActionAuditEvidence.every((item) =>
@@ -8921,7 +8921,7 @@ describe("App", () => {
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, schema_id, version_pattern, compatibility - REQ-347:event-schema-versioning/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, payload - REQ-344:append-only-events/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason, payload - REQ-345:secret-free-events/i)).toBeInTheDocument();
-    expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason, payload - REQ-346:events-minimize-pii/i)).toBeInTheDocument();
+    expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason, payload - REQ-371:events-minimize-pii/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, idempotency_key, replay_order, skipped_event_ids - REQ-348:consumer-safe-event-replay/i)).toBeInTheDocument();
   });
 
@@ -8967,15 +8967,15 @@ describe("App", () => {
     expect(Object.isFrozen(event.payload)).toBe(true);
   });
 
-  it("minimizes PII in canonical events for REQ-346", () => {
+  it("minimizes PII in canonical events for REQ-371", () => {
     const event = createCanonicalEvent({
-      eventId: "00000000-0000-4000-8000-000000000346",
+      eventId: "00000000-0000-4000-8000-000000000371",
       eventType: "notification.sent",
       actorId: "student:avery.student@example.edu",
       subjectId: "notification:+1 206 555 0188",
       timestamp: "2026-07-04T12:35:00Z",
       sourceService: "night-owl-web",
-      correlationId: "req-346-events-minimize-pii",
+      correlationId: "req-371-events-minimize-pii",
       previousState: {
         status: "queued",
         student_name: "Avery Student",

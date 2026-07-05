@@ -220,7 +220,7 @@ export const canonicalEventPiiMinimizationControls = Object.freeze({
     "phone number",
     "social security number"
   ],
-  trace: "REQ-346:events-minimize-pii"
+  trace: "REQ-371:events-minimize-pii"
 });
 
 export const canonicalEventReplayControls = Object.freeze({

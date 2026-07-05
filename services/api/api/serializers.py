@@ -45,6 +45,7 @@ REQ_307_COURSE_STRUCTURE_TRACE = "REQ-307:course-structure-normalization"
 REQ_309_COMPLETION_ACTIVITY_TRACE = "REQ-309:completion-activity-events"
 REQ_317_INSECURE_CHANNEL_REDACTION_TRACE = "REQ-317:insecure-channel-sensitive-academic-redaction"
 REQ_346_EVENTS_MINIMIZE_PII_TRACE = "REQ-346:events-minimize-pii"
+REQ_371_EVENTS_MINIMIZE_PII_TRACE = "REQ-371:events-minimize-pii"
 REDACTED_EVENT_PII = "[REDACTED]"
 
 INSECURE_MENTOR_INTERACTION_CHANNELS = {
@@ -1209,6 +1210,7 @@ class LearningActivityEventIngestionSerializer(serializers.Serializer):
         payload.setdefault("trace", REQ_309_COMPLETION_ACTIVITY_TRACE)
         payload.setdefault("event_domain", "completion_activity")
         payload.setdefault("pii_minimization_trace", REQ_346_EVENTS_MINIMIZE_PII_TRACE)
+        payload.setdefault("pii_minimization_requirement_trace", REQ_371_EVENTS_MINIMIZE_PII_TRACE)
         payload.setdefault(
             "ingestion_evidence",
             "Service received completion/activity event through the integration API.",
