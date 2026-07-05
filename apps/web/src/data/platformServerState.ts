@@ -2360,6 +2360,24 @@ export const notEligiblePolicyTraceEvidence = [
   }
 ];
 
+export const eligiblePolicyTraceEvidence = [
+  {
+    capability: "Eligible policy state",
+    evidence: "Administrator policy review records eligible requirements as explicit allowed evidence without changing role-scoped production navigation.",
+    trace: "REQ-480:eligible-policy-state"
+  },
+  {
+    capability: "Eligible status semantics",
+    evidence: "The Eligible policy state is rendered as successful status evidence inside the administrator-owned audit workflow where eligibility traceability is reviewed.",
+    trace: "REQ-480:eligible-status-semantics"
+  },
+  {
+    capability: "Eligible policy target validation",
+    evidence: "REQ-480 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-480:target-validation"
+  }
+];
+
 export const attemptedWorkflowTraceEvidence = [
   {
     capability: "Attempted workflow state",

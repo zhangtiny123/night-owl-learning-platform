@@ -1695,6 +1695,13 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(notEligiblePolicyEvidence).toContainText("REQ-479:not-eligible-status-semantics");
   await expect(notEligiblePolicyEvidence).toContainText("REQ-479:target-validation");
   await expect(notEligiblePolicyEvidence).toContainText("Target validation passed");
+  const eligiblePolicyEvidence = adminAuditLogs.getByRole("region", { name: /REQ-480 eligible policy trace evidence/i });
+  await expect(eligiblePolicyEvidence).toBeVisible();
+  await expect(eligiblePolicyEvidence).toContainText("Eligible");
+  await expect(eligiblePolicyEvidence).toContainText("REQ-480:eligible-policy-state");
+  await expect(eligiblePolicyEvidence).toContainText("REQ-480:eligible-status-semantics");
+  await expect(eligiblePolicyEvidence).toContainText("REQ-480:target-validation");
+  await expect(eligiblePolicyEvidence).toContainText("Target validation passed");
   const attemptedEvidence = adminAuditLogs.getByRole("region", { name: /REQ-473 attempted workflow trace evidence/i });
   await expect(attemptedEvidence).toBeVisible();
   await expect(attemptedEvidence).toContainText("Attempted");

@@ -390,6 +390,7 @@ import {
   attemptedWorkflowTraceEvidence,
   auditLogViewerTraceEvidence,
   demonstratedRequirementTraceEvidence,
+  eligiblePolicyTraceEvidence,
   flagSubmissionIntegrityConcern,
   emptyStateTraceEvidence,
   errorStateTraceEvidence,
@@ -6396,6 +6397,29 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-479 not eligible policy trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the eligible policy trace evidence for REQ-480", async () => {
+    expect(eligiblePolicyTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-480:eligible-policy-state",
+      "REQ-480:eligible-status-semantics",
+      "REQ-480:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const eligiblePolicyEvidence = within(auditLogs.getByRole("region", { name: /REQ-480 eligible policy trace evidence/i }));
+    expect(eligiblePolicyEvidence.getByText("Eligible policy state")).toBeInTheDocument();
+    expect(eligiblePolicyEvidence.getByText("Eligible")).toBeInTheDocument();
+    expect(eligiblePolicyEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(eligiblePolicyEvidence.getByText("REQ-480:eligible-policy-state")).toBeInTheDocument();
+    expect(eligiblePolicyEvidence.getByText("REQ-480:eligible-status-semantics")).toBeInTheDocument();
+    expect(eligiblePolicyEvidence.getByText("REQ-480:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-480 eligible policy trace evidence/i })).not.toBeInTheDocument();
   });
 
   it("renders the attempted workflow trace evidence for REQ-473", async () => {
