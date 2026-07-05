@@ -376,6 +376,7 @@ import {
   filterBarTraceEvidence,
   loadingSkeletonTraceEvidence,
   searchInputTraceEvidence,
+  sheetTraceEvidence,
   submitAssessmentArtifacts,
   reactHookFormTraceEvidence,
   tanStackQueryTraceEvidence,
@@ -6168,6 +6169,42 @@ describe("App", () => {
     fireEvent.click(detailsDialog.getByRole("button", { name: /close audit record details/i }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: /audit record details/i })).not.toBeInTheDocument();
+    });
+  });
+
+  it("opens audit workflow context in a drawer sheet for REQ-453", async () => {
+    expect(sheetTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-453:drawer-sheet",
+      "REQ-453:audit-record-sheet-workflow",
+      "REQ-453:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const dataTableRegion = within(auditLogs.getByRole("region", { name: /REQ-446 data table/i }));
+    const sheetEvidence = within(auditLogs.getByRole("region", { name: /REQ-453 drawer sheet trace evidence/i }));
+
+    fireEvent.click(dataTableRegion.getAllByRole("button", { name: /open sheet/i })[0]);
+
+    const workflowSheetElement = await screen.findByRole("dialog", { name: /audit workflow sheet/i });
+    const workflowSheet = within(workflowSheetElement);
+    expect(workflowSheetElement).toHaveClass("right-0");
+    expect(workflowSheet.getByText("Review workflow context for the selected audit event in a side sheet.")).toBeInTheDocument();
+    expect(workflowSheet.getByText(auditEvents[0].event)).toBeInTheDocument();
+    expect(workflowSheet.getByText(auditEvents[0].actor)).toBeInTheDocument();
+    expect(workflowSheet.getByText(auditEvents[0].sourceSystem)).toBeInTheDocument();
+    expect(workflowSheet.getByText(auditEvents[0].correlationId)).toBeInTheDocument();
+    expect(workflowSheet.getByText("Previous state")).toBeInTheDocument();
+    expect(workflowSheet.getByText("New state")).toBeInTheDocument();
+    expect(sheetEvidence.getByText("REQ-453:drawer-sheet")).toBeInTheDocument();
+    expect(sheetEvidence.getByText("REQ-453:audit-record-sheet-workflow")).toBeInTheDocument();
+    expect(sheetEvidence.getByText("REQ-453:target-validation")).toBeInTheDocument();
+    expect(sheetEvidence.getByText("Target validation passed")).toBeInTheDocument();
+
+    fireEvent.click(workflowSheet.getByRole("button", { name: /close audit workflow sheet/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: /audit workflow sheet/i })).not.toBeInTheDocument();
     });
   });
 

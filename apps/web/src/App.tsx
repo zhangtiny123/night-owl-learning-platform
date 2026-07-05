@@ -471,6 +471,7 @@ import {
   filterBarTraceEvidence,
   loadingSkeletonTraceEvidence,
   searchInputTraceEvidence,
+  sheetTraceEvidence,
   reactHookFormTraceEvidence,
   tanStackQueryTraceEvidence,
   tanStackTableTraceEvidence,
@@ -522,6 +523,14 @@ import {
   DropdownMenuTrigger,
   Panel,
   ProgressBar,
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetOverlay,
+  SheetPortal,
+  SheetTitle,
+  SheetTrigger,
   Skeleton,
   StatusState,
   Tabs,
@@ -13405,6 +13414,69 @@ function AuditEventDetailsDialog({ event }: { event: AuditLogEvent }) {
   );
 }
 
+function AuditEventWorkflowSheet({ event }: { event: AuditLogEvent }) {
+  const sheetTitleId = `audit-sheet-title-${event.correlationId}`;
+  const sheetDescriptionId = `audit-sheet-description-${event.correlationId}`;
+
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button className="min-h-9 px-3 py-1.5" variant="ghost">Open sheet</Button>
+      </SheetTrigger>
+      <SheetPortal>
+        <SheetOverlay />
+        <SheetContent aria-describedby={sheetDescriptionId} aria-labelledby={sheetTitleId}>
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <SheetTitle className="text-lg font-bold" id={sheetTitleId}>Audit workflow sheet</SheetTitle>
+              <SheetDescription className="mt-1 text-sm text-muted-foreground" id={sheetDescriptionId}>
+                Review workflow context for the selected audit event in a side sheet.
+              </SheetDescription>
+            </div>
+            <SheetClose asChild>
+              <Button aria-label="Close audit workflow sheet" className="min-h-9 px-3 py-1.5" variant="ghost">
+                <X className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </SheetClose>
+          </div>
+          <div className="mt-5 space-y-4 text-sm">
+            <div className="rounded-md border border-border p-3">
+              <p className="font-semibold text-foreground">{event.event}</p>
+              <p className="mt-1 text-muted-foreground">{event.domain.replace("_", " ")}</p>
+            </div>
+            <dl className="grid gap-3">
+              <div>
+                <dt className="font-semibold text-foreground">Actor</dt>
+                <dd className="mt-1 text-muted-foreground">{event.actor}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Source system</dt>
+                <dd className="mt-1 text-muted-foreground">{event.sourceSystem}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Correlation ID</dt>
+                <dd className="mt-1 break-all text-muted-foreground">{event.correlationId}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Reason</dt>
+                <dd className="mt-1 text-muted-foreground">{event.reason ?? "No reason recorded"}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Previous state</dt>
+                <dd className="mt-1 text-muted-foreground">{formatAdminChangeState(event.previousState)}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">New state</dt>
+                <dd className="mt-1 text-muted-foreground">{formatAdminChangeState(event.newState)}</dd>
+              </div>
+            </dl>
+          </div>
+        </SheetContent>
+      </SheetPortal>
+    </Sheet>
+  );
+}
+
 function AdminAuditDataTable({
   events,
   hasLoadError,
@@ -13445,7 +13517,12 @@ function AdminAuditDataTable({
         id: "details",
         header: "Details",
         enableSorting: false,
-        cell: ({ row }) => <AuditEventDetailsDialog event={row.original} />
+        cell: ({ row }) => (
+          <div className="flex flex-wrap gap-2">
+            <AuditEventDetailsDialog event={row.original} />
+            <AuditEventWorkflowSheet event={row.original} />
+          </div>
+        )
       }
     ],
     []
@@ -13619,6 +13696,18 @@ function AdminAuditDataTable({
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {item.trace === "REQ-452:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+              <Badge tone="info">{item.trace}</Badge>
+            </div>
+          </div>
+        ))}
+      </section>
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-453 drawer sheet trace evidence">
+        {sheetTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {item.trace === "REQ-453:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
               <Badge tone="info">{item.trace}</Badge>
             </div>
           </div>

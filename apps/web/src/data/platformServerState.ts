@@ -2289,6 +2289,24 @@ export const dialogTraceEvidence = [
   }
 ];
 
+export const sheetTraceEvidence = [
+  {
+    capability: "Drawer sheet",
+    evidence: "The admin audit-log data table opens a selected record in a shared Sheet drawer with a named title, description, modal overlay, close control, and side-anchored panel scoped to the audit-log route.",
+    trace: "REQ-453:drawer-sheet"
+  },
+  {
+    capability: "Sheet workflow",
+    evidence: "The drawer sheet keeps related audit workflow context, source, reason, correlation, previous state, and new state available without navigating away from the administrator's audit-log workspace.",
+    trace: "REQ-453:audit-record-sheet-workflow"
+  },
+  {
+    capability: "Drawer sheet target validation",
+    evidence: "REQ-453 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-453:target-validation"
+  }
+];
+
 export const reactHookFormTraceEvidence = [
   {
     layer: "Form dependency",

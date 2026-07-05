@@ -16,6 +16,10 @@ import {
   PopoverContent,
   PopoverTrigger,
   ProgressBar,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
   StatusState,
   statusStateKinds,
   Tabs,
@@ -102,6 +106,19 @@ describe("UI component variants", () => {
     );
 
     expect(screen.getByRole("dialog", { name: /primitive dialog/i })).toBeInTheDocument();
+  });
+
+  it("wraps drawer sheets in accessible primitives", () => {
+    render(
+      <Sheet open>
+        <SheetContent aria-describedby="primitive-sheet-description" aria-labelledby="primitive-sheet-title" side="right">
+          <SheetTitle id="primitive-sheet-title">Primitive sheet</SheetTitle>
+          <SheetDescription id="primitive-sheet-description">Sheet body</SheetDescription>
+        </SheetContent>
+      </Sheet>
+    );
+
+    expect(screen.getByRole("dialog", { name: /primitive sheet/i })).toHaveClass("right-0");
   });
 
   it("wraps dropdown menus, tabs, and popovers in accessible primitives", async () => {

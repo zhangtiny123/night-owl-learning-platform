@@ -10271,7 +10271,7 @@ export const accessibleComponentDefaultTraceEvidence = [
   {
     componentDefault: "Overlay and tab primitives",
     accessibilityControl: "Accessible primitive wrappers",
-    evidence: "Shared Dialog, DropdownMenu, Tabs, and Popover exports route teams through accessible primitives instead of requiring custom ARIA interaction code for each workflow.",
+    evidence: "Shared Dialog, Sheet, DropdownMenu, Tabs, and Popover exports route teams through accessible primitives instead of requiring custom ARIA interaction code for each workflow.",
     trace: "REQ-427:primitive-defaults"
   },
   {
@@ -10319,7 +10319,7 @@ export const componentQualityTraceEvidence = [
   {
     qualityTarget: "Spacing",
     implementation: "Shared component padding, gap, radius, and layout utilities",
-    evidence: "Button, Card, Alert, Tabs, DropdownMenu, Popover, ProgressBar, and StatusState definitions use Tailwind spacing tokens such as p-4, p-5, px-4, py-2, gap-2, gap-3, rounded-md, and rounded-lg instead of one-off CSS values.",
+    evidence: "Button, Card, Alert, Tabs, DropdownMenu, Popover, Sheet, ProgressBar, and StatusState definitions use Tailwind spacing tokens such as p-4, p-5, px-4, py-2, gap-2, gap-3, rounded-md, and rounded-lg instead of one-off CSS values.",
     trace: "REQ-431:spacing-tokens"
   },
   {

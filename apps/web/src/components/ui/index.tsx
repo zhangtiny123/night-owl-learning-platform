@@ -245,6 +245,39 @@ export const DialogContent = forwardRef<
 ));
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
+export const Sheet = DialogPrimitive.Root;
+export const SheetTrigger = DialogPrimitive.Trigger;
+export const SheetPortal = DialogPrimitive.Portal;
+export const SheetClose = DialogPrimitive.Close;
+export const SheetTitle = DialogPrimitive.Title;
+export const SheetDescription = DialogPrimitive.Description;
+export const SheetOverlay = DialogOverlay;
+
+type SheetSide = "top" | "right" | "bottom" | "left";
+
+const sheetSideClasses: Record<SheetSide, string> = {
+  top: "inset-x-0 top-0 max-h-[85dvh] rounded-b-lg border-b",
+  right: "inset-y-0 right-0 h-dvh w-[min(92vw,28rem)] border-l",
+  bottom: "inset-x-0 bottom-0 max-h-[85dvh] rounded-t-lg border-t",
+  left: "inset-y-0 left-0 h-dvh w-[min(92vw,28rem)] border-r"
+};
+
+export const SheetContent = forwardRef<
+  ElementRef<typeof DialogPrimitive.Content>,
+  ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { side?: SheetSide }
+>(({ className, side = "right", ...props }, ref) => (
+  <DialogPrimitive.Content
+    className={cn(
+      "fixed z-40 overflow-y-auto border-border bg-card p-5 shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      sheetSideClasses[side],
+      className
+    )}
+    ref={ref}
+    {...props}
+  />
+));
+SheetContent.displayName = "SheetContent";
+
 export const DropdownMenu = DropdownMenuPrimitive.Root;
 export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 export const DropdownMenuGroup = DropdownMenuPrimitive.Group;
