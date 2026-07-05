@@ -7,6 +7,8 @@ metadata:
     app.kubernetes.io/name: night-owl-api
     app.kubernetes.io/part-of: night-owl-learning-platform
 data:
+  artifact-object-storage-addressing-style: virtual
+  artifact-object-storage-region: us-east-1
   django-allowed-hosts: api.night-owl-learning.example,night-owl-api.night-owl.svc.cluster.local
   postgres-port: "5432"
   postgres-sslmode: require

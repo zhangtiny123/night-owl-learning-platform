@@ -10,6 +10,10 @@ services:
       context: ../../services/api
       dockerfile: ../../infra/docker/api.Dockerfile
     environment:
+      ARTIFACT_OBJECT_STORAGE_ADDRESSING_STYLE: path
+      ARTIFACT_OBJECT_STORAGE_BUCKET: night-owl-encrypted-artifacts
+      ARTIFACT_OBJECT_STORAGE_ENDPOINT_URL: http://object-storage:9000
+      ARTIFACT_OBJECT_STORAGE_REGION: us-east-1
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
       POSTGRES_DB: night_owl
@@ -20,6 +24,7 @@ services:
     ports:
       - "8000:8000"
     depends_on:
+      - object-storage
       - postgres
       - redis
   celery-worker:
@@ -28,6 +33,10 @@ services:
       dockerfile: ../../infra/docker/api.Dockerfile
     command: celery -A night_owl_api worker --loglevel=INFO
     environment:
+      ARTIFACT_OBJECT_STORAGE_ADDRESSING_STYLE: path
+      ARTIFACT_OBJECT_STORAGE_BUCKET: night-owl-encrypted-artifacts
+      ARTIFACT_OBJECT_STORAGE_ENDPOINT_URL: http://object-storage:9000
+      ARTIFACT_OBJECT_STORAGE_REGION: us-east-1
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
       POSTGRES_DB: night_owl
@@ -36,6 +45,7 @@ services:
       POSTGRES_USER: night_owl
       REDIS_CACHE_URL: redis://redis:6379/1
     depends_on:
+      - object-storage
       - postgres
       - redis
   postgres:
@@ -55,7 +65,19 @@ services:
       - "6379:6379"
     volumes:
       - redis-data:/data
+  object-storage:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: night_owl_minio
+      MINIO_ROOT_PASSWORD: night_owl_minio_dev
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - object-storage-data:/data
 
 volumes:
+  object-storage-data:
   postgres-data:
   redis-data:

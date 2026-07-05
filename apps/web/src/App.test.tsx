@@ -237,6 +237,7 @@ import {
   postgresqlAuroraTraceEvidence,
   primaryTransactionalDataStoreTraceEvidence,
   redisElasticacheTraceEvidence,
+  s3CompatibleObjectStorageTraceEvidence,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
   platformEvents,
@@ -9553,6 +9554,55 @@ describe("App", () => {
     expect(within(redisEvidence).getByText("Managed cache deployment")).toBeInTheDocument();
     expect(within(redisEvidence).getByText("Runtime connection policy")).toBeInTheDocument();
     expect(redisEvidence).toHaveTextContent("REQ-411:target-validation");
+  });
+
+  it("traces S3-compatible object storage support for REQ-413", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const settings = readFileSync(resolve(workspaceRoot, "services/api/night_owl_api/settings.py"), "utf8");
+    const artifactStorage = readFileSync(resolve(workspaceRoot, "services/api/api/artifact_storage.py"), "utf8");
+    const apiViews = readFileSync(resolve(workspaceRoot, "services/api/api/views.py"), "utf8");
+    const apiUrls = readFileSync(resolve(workspaceRoot, "services/api/api/urls.py"), "utf8");
+    const terraformMain = readFileSync(resolve(workspaceRoot, "infra/terraform/main.tf"), "utf8");
+    const terraformVariables = readFileSync(resolve(workspaceRoot, "infra/terraform/variables.tf"), "utf8");
+    const dockerCompose = readFileSync(resolve(workspaceRoot, "infra/docker/docker-compose.yml"), "utf8");
+    const k8sConfig = readFileSync(resolve(workspaceRoot, "infra/k8s/config.yaml"), "utf8");
+    const k8sApiDeployment = readFileSync(resolve(workspaceRoot, "infra/k8s/api-deployment.yaml"), "utf8");
+    const k8sSecretsExample = readFileSync(resolve(workspaceRoot, "infra/k8s/secrets.example.yaml"), "utf8");
+
+    expect(settings).toContain("ARTIFACT_OBJECT_STORAGE_ENDPOINT_URL = os.getenv");
+    expect(settings).toContain('"ARTIFACT_OBJECT_STORAGE_ENDPOINT_URL"');
+    expect(settings).toContain("ARTIFACT_OBJECT_STORAGE_ADDRESSING_STYLE = os.getenv");
+    expect(settings).toContain('"ARTIFACT_OBJECT_STORAGE_ADDRESSING_STYLE"');
+    expect(artifactStorage).toContain('"provider": "s3-compatible"');
+    expect(artifactStorage).toContain('"compatibility_trace": REQ_413_S3_COMPATIBLE_STORAGE_TRACE');
+    expect(apiViews).toContain("class ObjectStorageEvidenceView");
+    expect(apiUrls).toContain('path("admin/object-storage", views.ObjectStorageEvidenceView.as_view(), name="object-storage")');
+    expect(terraformVariables).toContain('variable "artifact_object_storage_endpoint_url"');
+    expect(terraformVariables).toContain('contains(["virtual", "path"], var.artifact_object_storage_addressing_style)');
+    expect(terraformMain).toContain('output "s3_compatible_object_storage_trace"');
+    expect(dockerCompose).toContain("object-storage:");
+    expect(dockerCompose).toContain("ARTIFACT_OBJECT_STORAGE_ENDPOINT_URL: http://object-storage:9000");
+    expect(k8sConfig).toContain("artifact-object-storage-addressing-style: virtual");
+    expect(k8sApiDeployment).toContain("ARTIFACT_OBJECT_STORAGE_ENDPOINT_URL");
+    expect(k8sSecretsExample).toContain("name: night-owl-object-storage");
+    expect(s3CompatibleObjectStorageTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-413:s3-compatible-object-storage",
+      "REQ-413:endpoint-configuration",
+      "REQ-413:target-validation"
+    ]);
+    expect(s3CompatibleObjectStorageTraceEvidence.find((item) => item.trace === "REQ-413:target-validation")?.validation).toContain(
+      "npm run typecheck"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const objectStorageEvidence = await screen.findByRole("region", {
+      name: /REQ-413 S3-compatible object storage evidence/i
+    });
+    expect(objectStorageEvidence).toBeInTheDocument();
+    expect(within(objectStorageEvidence).getByText("Artifact object storage")).toBeInTheDocument();
+    expect(within(objectStorageEvidence).getByText("Runtime endpoint configuration")).toBeInTheDocument();
+    expect(within(objectStorageEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(objectStorageEvidence).toHaveTextContent("REQ-413:target-validation");
   });
 
   it("traces AWS-compatible infrastructure for REQ-379", async () => {

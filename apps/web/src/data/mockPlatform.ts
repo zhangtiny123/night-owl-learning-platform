@@ -9407,6 +9407,30 @@ export const redisElasticacheTraceEvidence = [
   }
 ];
 
+export const s3CompatibleObjectStorageTraceEvidence = [
+  {
+    layer: "Artifact object storage",
+    technology: "S3-compatible bucket and object keys",
+    evidence: "services/api/api/artifact_storage.py generates artifact metadata with storage_provider, S3 bucket, object key, s3:// object URI, endpoint URL, region, addressing style, encryption metadata, and REQ-413 compatibility trace evidence.",
+    validation: "services/api/api/tests.py verifies default S3-compatible settings, configurable endpoint metadata, and admin object-storage evidence for REQ-413.",
+    trace: "REQ-413:s3-compatible-object-storage"
+  },
+  {
+    layer: "Runtime endpoint configuration",
+    technology: "S3-compatible endpoint",
+    evidence: "services/api/night_owl_api/settings.py reads ARTIFACT_OBJECT_STORAGE_BUCKET, ARTIFACT_OBJECT_STORAGE_ENDPOINT_URL, ARTIFACT_OBJECT_STORAGE_REGION, and ARTIFACT_OBJECT_STORAGE_ADDRESSING_STYLE from environment settings.",
+    validation: "Docker Compose wires local MinIO-compatible storage, Kubernetes passes endpoint settings through ConfigMap and Secret resources, and Terraform records endpoint, region, bucket, and addressing style trace output.",
+    trace: "REQ-413:endpoint-configuration"
+  },
+  {
+    layer: "Target validation",
+    technology: "S3-compatible object storage",
+    evidence: "Target validation must pass before REQ-413 is considered complete.",
+    validation: "Required BuildLoop validation targets are npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build.",
+    trace: "REQ-413:target-validation"
+  }
+];
+
 export const awsCompatibleInfrastructureTraceEvidence = [
   {
     layer: "Infrastructure provider",

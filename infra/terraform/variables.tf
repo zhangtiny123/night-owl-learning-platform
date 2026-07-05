@@ -13,6 +13,28 @@ variable "artifact_bucket_name" {
   description = "Globally unique S3 bucket name for encrypted learning artifact storage."
 }
 
+variable "artifact_object_storage_endpoint_url" {
+  type        = string
+  default     = "https://s3.amazonaws.com"
+  description = "S3-compatible object storage endpoint URL used by the API artifact workflow."
+}
+
+variable "artifact_object_storage_region" {
+  type    = string
+  default = "us-east-1"
+}
+
+variable "artifact_object_storage_addressing_style" {
+  type        = string
+  default     = "virtual"
+  description = "S3-compatible addressing style used by clients. Supported values are virtual and path."
+
+  validation {
+    condition     = contains(["virtual", "path"], var.artifact_object_storage_addressing_style)
+    error_message = "artifact_object_storage_addressing_style must be either virtual or path."
+  }
+}
+
 variable "enable_deletion_protection" {
   type    = bool
   default = true

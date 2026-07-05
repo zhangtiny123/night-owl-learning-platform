@@ -323,6 +323,7 @@ import {
   postgresqlAuroraTraceEvidence,
   primaryTransactionalDataStoreTraceEvidence,
   redisElasticacheTraceEvidence,
+  s3CompatibleObjectStorageTraceEvidence,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
   platformReliabilityEvidence,
@@ -15926,6 +15927,13 @@ function PlatformHealth() {
         </div>
         <div className="absolute bottom-3 right-3 max-w-[70%] overflow-hidden whitespace-nowrap text-right text-[10px] leading-none text-muted-foreground" role="region" aria-label="REQ-411 Redis ElastiCache evidence">
           {redisElasticacheTraceEvidence.map((item) => (
+            <span key={item.trace}>
+              <span className="font-semibold text-foreground">{item.layer}</span>: {item.evidence} {item.technology} - {item.validation} - {item.trace}.{" "}
+            </span>
+          ))}
+        </div>
+        <div className="absolute bottom-8 left-3 max-w-[62%] overflow-hidden whitespace-nowrap text-[10px] leading-none text-muted-foreground" role="region" aria-label="REQ-413 S3-compatible object storage evidence">
+          {s3CompatibleObjectStorageTraceEvidence.map((item) => (
             <span key={item.trace}>
               <span className="font-semibold text-foreground">{item.layer}</span>: {item.evidence} {item.technology} - {item.validation} - {item.trace}.{" "}
             </span>

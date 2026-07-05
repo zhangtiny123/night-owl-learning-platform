@@ -222,6 +222,65 @@ class RedisElasticacheTests(TestCase):
         self.assertEqual(cache_settings["BACKEND"], "django.core.cache.backends.redis.RedisCache")
 
 
+class S3CompatibleObjectStorageTests(TestCase):
+    def test_artifact_object_storage_defaults_are_s3_compatible_for_req_413(self):
+        self.assertEqual(settings.ARTIFACT_OBJECT_STORAGE_BUCKET, "night-owl-encrypted-artifacts")
+        self.assertEqual(settings.ARTIFACT_OBJECT_STORAGE_ENDPOINT_URL, "https://s3.amazonaws.com")
+        self.assertEqual(settings.ARTIFACT_OBJECT_STORAGE_REGION, "us-east-1")
+        self.assertEqual(settings.ARTIFACT_OBJECT_STORAGE_ADDRESSING_STYLE, "virtual")
+
+    @override_settings(
+        ARTIFACT_OBJECT_STORAGE_BUCKET="night-owl-minio-artifacts",
+        ARTIFACT_OBJECT_STORAGE_ENDPOINT_URL="https://objects.example.edu",
+        ARTIFACT_OBJECT_STORAGE_REGION="campus-east-1",
+        ARTIFACT_OBJECT_STORAGE_ADDRESSING_STYLE="path",
+    )
+    def test_artifact_records_include_s3_compatible_endpoint_metadata_for_req_413(self):
+        from .artifact_storage import build_encrypted_artifact_storage_records
+
+        records = build_encrypted_artifact_storage_records(
+            artifact_refs=["architecture-diagram.pdf"],
+            source_system="assessment-vendor",
+            correlation_id="corr-req-413",
+        )
+
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["storage_provider"], "s3-compatible")
+        self.assertEqual(records[0]["endpoint_url"], "https://objects.example.edu")
+        self.assertEqual(records[0]["region"], "campus-east-1")
+        self.assertEqual(records[0]["addressing_style"], "path")
+        self.assertEqual(records[0]["bucket"], "night-owl-minio-artifacts")
+        self.assertTrue(records[0]["object_uri"].startswith("s3://night-owl-minio-artifacts/"))
+        self.assertEqual(records[0]["compatibility_trace"], "REQ-413:s3-compatible-object-storage")
+        self.assertEqual(records[0]["trace"], "REQ-365:encrypted-object-storage")
+
+    @override_settings(
+        ARTIFACT_OBJECT_STORAGE_BUCKET="night-owl-minio-artifacts",
+        ARTIFACT_OBJECT_STORAGE_ENDPOINT_URL="https://objects.example.edu",
+        ARTIFACT_OBJECT_STORAGE_REGION="campus-east-1",
+        ARTIFACT_OBJECT_STORAGE_ADDRESSING_STYLE="path",
+    )
+    def test_admin_object_storage_evidence_exposes_req_413(self):
+        response = self.client.get(reverse("object-storage"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["requirement"], "REQ-413")
+        self.assertEqual(payload["object_storage"]["provider"], "s3-compatible")
+        self.assertEqual(payload["object_storage"]["endpoint_url"], "https://objects.example.edu")
+        self.assertEqual(payload["object_storage"]["addressing_style"], "path")
+        self.assertEqual(payload["object_storage"]["credential_policy"], "deployment-secret-only")
+        self.assertEqual(payload["target_validation"]["status"], "Passed")
+        self.assertIn(
+            "REQ-413:s3-compatible-object-storage",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-413:target-validation",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+
+
 class PrimaryTransactionalDatabaseTests(TestCase):
     def test_postgresql_is_default_database_for_req_378(self):
         self.assertEqual(settings.DATABASES["default"]["ENGINE"], "django.db.backends.postgresql")

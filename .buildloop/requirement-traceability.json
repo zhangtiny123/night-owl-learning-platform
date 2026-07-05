@@ -1536,6 +1536,36 @@
       ]
     },
     {
+      "id": "REQ-413",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "S3-compatible object storage",
+      "coverage": [
+        "services/api/api/artifact_storage.py#s3_compatible_object_storage_trace_evidence",
+        "services/api/api/artifact_storage.py#object_storage_config",
+        "services/api/api/artifact_storage.py#build_encrypted_artifact_storage_records",
+        "services/api/night_owl_api/settings.py#ARTIFACT_OBJECT_STORAGE_ENDPOINT_URL",
+        "services/api/api/views.py#ObjectStorageEvidenceView",
+        "services/api/api/urls.py#object-storage",
+        "services/api/api/tests.py#S3CompatibleObjectStorageTests",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1admin~1object-storage",
+        "infra/docker/docker-compose.yml#object-storage",
+        "infra/docker/docker-compose.yml#ARTIFACT_OBJECT_STORAGE_ENDPOINT_URL",
+        "infra/terraform/main.tf#s3_compatible_object_storage_trace",
+        "infra/terraform/variables.tf#artifact_object_storage_endpoint_url",
+        "infra/terraform/variables.tf#artifact_object_storage_addressing_style",
+        "infra/k8s/config.yaml#artifact-object-storage-addressing-style",
+        "infra/k8s/api-deployment.yaml#ARTIFACT_OBJECT_STORAGE_ENDPOINT_URL",
+        "infra/k8s/secrets.example.yaml#night-owl-object-storage",
+        "apps/web/src/data/mockPlatform.ts#s3CompatibleObjectStorageTraceEvidence",
+        "apps/web/src/App.tsx#REQ-413 S3-compatible object storage evidence",
+        "apps/web/src/App.test.tsx#traces S3-compatible object storage support for REQ-413",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-413"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

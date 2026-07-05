@@ -1769,6 +1769,11 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(redisElastiCacheEvidence.getByText(/aws_elasticache_replication_group\.redis/i)).toBeVisible();
   await expect(redisElastiCacheEvidence.getByText(/REDIS_CACHE_URL environment/i)).toBeVisible();
   await expect(redisElastiCacheEvidence.getByText(/REQ-411:target-validation/i)).toBeVisible();
+  const s3ObjectStorageEvidence = page.getByRole("region", { name: /REQ-413 S3-compatible object storage evidence/i });
+  await expect(s3ObjectStorageEvidence).toBeVisible();
+  await expect(s3ObjectStorageEvidence.getByText(/storage_provider, S3 bucket, object key/i)).toBeVisible();
+  await expect(s3ObjectStorageEvidence.getByText(/ARTIFACT_OBJECT_STORAGE_ENDPOINT_URL/i)).toBeVisible();
+  await expect(s3ObjectStorageEvidence.getByText(/REQ-413:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-379 AWS-compatible infrastructure evidence/i })).toBeVisible();
   await expect(page.getByText(/pins the hashicorp\/aws provider/i)).toBeVisible();
   await expect(page.getByText(/declares an ECS cluster for service orchestration/i)).toBeVisible();

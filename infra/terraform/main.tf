@@ -134,6 +134,17 @@ output "aws_compatible_infrastructure_trace" {
   }
 }
 
+output "s3_compatible_object_storage_trace" {
+  value = {
+    addressing_style = var.artifact_object_storage_addressing_style
+    bucket           = aws_s3_bucket.learning_artifacts.id
+    endpoint_url     = var.artifact_object_storage_endpoint_url
+    region           = var.artifact_object_storage_region
+    trace            = "REQ-413:s3-compatible-object-storage"
+    validation_trace = "REQ-413:target-validation"
+  }
+}
+
 output "infrastructure_as_code_trace" {
   value = {
     managed_by = "terraform"

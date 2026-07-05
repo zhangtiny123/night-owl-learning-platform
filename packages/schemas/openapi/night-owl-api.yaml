@@ -12,6 +12,7 @@ x-requirement-trace:
   - REQ-363
   - REQ-384
   - REQ-409
+  - REQ-413
 x-night-owl-api-surface:
   description: Public internal APIs exposed under the Django /api route prefix, with list endpoints returning cursor-based pagination envelopes and an OpenAPI 3.1 contract for backend API consumers.
   source: services/api/api/urls.py
@@ -1422,6 +1423,23 @@ paths:
           description: Celery async workflow engine, task, worker entrypoint, target-validation status, and REQ-409 trace evidence
         "403":
           description: Role cannot access async workflow evidence
+  /admin/object-storage:
+    get:
+      summary: Get S3-compatible object storage and target-validation evidence
+      tags:
+        - Operations
+        - Admin
+      x-night-owl-consumers:
+        - staff
+        - integrations
+      x-requirement-trace:
+        - REQ-338
+        - REQ-413
+      responses:
+        "200":
+          description: S3-compatible artifact object storage provider, endpoint, bucket, addressing style, encryption metadata, target-validation status, and REQ-413 trace evidence
+        "403":
+          description: Role cannot access object storage evidence
   /admin/audit-events:
     get:
       summary: Search audit events
