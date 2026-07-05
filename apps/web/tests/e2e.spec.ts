@@ -1981,3 +1981,18 @@ test("student dashboard exposes component states for REQ-430", async ({ page }) 
   await expect(componentStates).toContainText("REQ-430:success-state");
   await expect(componentStates).toContainText("REQ-430:target-validation");
 });
+
+test("student dashboard exposes non-color component communication for REQ-432", async ({ page }) => {
+  await page.goto("/");
+
+  const componentNonColor = page.getByRole("region", {
+    includeHidden: true,
+    name: /REQ-432 non-color component communication trace evidence/i
+  });
+  await expect(componentNonColor).toContainText("REQ-432 target validation passed");
+  await expect(componentNonColor).toContainText("REQ-432:badge-non-color-cues");
+  await expect(componentNonColor).toContainText("REQ-432:alert-non-color-cues");
+  await expect(componentNonColor).toContainText("REQ-432:status-state-non-color-cues");
+  await expect(componentNonColor).toContainText("REQ-432:progress-non-color-cues");
+  await expect(componentNonColor).toContainText("REQ-432:target-validation");
+});

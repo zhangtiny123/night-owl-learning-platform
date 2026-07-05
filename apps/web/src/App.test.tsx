@@ -104,6 +104,7 @@ import {
   blockedCoursesTraceEvidence,
   blockedSelfEnrollmentRequest,
   canonicalEvents,
+  componentNonColorTraceEvidence,
   componentQualityTraceEvidence,
   componentStateTraceEvidence,
   coachingReportTraceEvidence,
@@ -4943,6 +4944,34 @@ describe("App", () => {
     expect(componentQuality.getAllByText("REQ-431:color-tokens").length).toBeGreaterThan(0);
     expect(componentQuality.getAllByText("REQ-431:status-semantics").length).toBeGreaterThan(0);
     expect(componentQuality.getAllByText("REQ-431:target-validation").length).toBeGreaterThan(0);
+  });
+
+  it("traces non-color component communication for REQ-432", () => {
+    expect(componentNonColorTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-432:badge-non-color-cues",
+      "REQ-432:alert-non-color-cues",
+      "REQ-432:status-state-non-color-cues",
+      "REQ-432:progress-non-color-cues",
+      "REQ-432:target-validation"
+    ]);
+    expect(componentNonColorTraceEvidence.every((item) => (
+      item.componentSurface.length > 0 &&
+      item.nonColorCue.length > 0 &&
+      item.evidence.length > 0 &&
+      item.trace.startsWith("REQ-432:")
+    ))).toBe(true);
+
+    render(<App />);
+
+    const componentNonColor = within(screen.getByRole("region", { name: /REQ-432 non-color component communication trace evidence/i }));
+    expect(componentNonColor.getByRole("heading", { name: /non-color component communication/i })).toBeInTheDocument();
+    expect(componentNonColor.getByText(/pair semantic color with text, roles, ARIA attributes, and explicit state cues/i)).toBeInTheDocument();
+    expect(componentNonColor.getByText("REQ-432 target validation passed")).toBeInTheDocument();
+    expect(componentNonColor.getAllByText("REQ-432:badge-non-color-cues").length).toBeGreaterThan(0);
+    expect(componentNonColor.getAllByText("REQ-432:alert-non-color-cues").length).toBeGreaterThan(0);
+    expect(componentNonColor.getAllByText("REQ-432:status-state-non-color-cues").length).toBeGreaterThan(0);
+    expect(componentNonColor.getAllByText("REQ-432:progress-non-color-cues").length).toBeGreaterThan(0);
+    expect(componentNonColor.getAllByText("REQ-432:target-validation").length).toBeGreaterThan(0);
   });
 
   it("traces keyboard navigation support for REQ-428", () => {

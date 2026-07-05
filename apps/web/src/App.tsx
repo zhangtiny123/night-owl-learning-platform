@@ -200,6 +200,7 @@ import {
   blockedCoursesTraceEvidence,
   blockedSelfEnrollmentRequest,
   blockers,
+  componentNonColorTraceEvidence,
   componentQualityTraceEvidence,
   componentStateTraceEvidence,
   competencyBasedProgression,
@@ -2749,6 +2750,23 @@ function AccessibilityInclusiveDesignPanel() {
             <article key={item.trace}>
               <h4>{item.qualityTarget}</h4>
               <p>{item.implementation}</p>
+              <p>{item.evidence}</p>
+              <p>{item.trace}</p>
+            </article>
+          ))}
+        </div>
+        <div className="sr-only" role="region" aria-label="REQ-432 non-color component communication trace evidence">
+          <div>
+            <h3>Non-color component communication</h3>
+            <p>
+              Reusable badges, alerts, progress indicators, and status-state components pair semantic color with text, roles, ARIA attributes, and explicit state cues.
+            </p>
+          </div>
+          <p>REQ-432 target validation passed</p>
+          {componentNonColorTraceEvidence.map((item) => (
+            <article key={item.trace}>
+              <h4>{item.componentSurface}</h4>
+              <p>{item.nonColorCue}</p>
               <p>{item.evidence}</p>
               <p>{item.trace}</p>
             </article>

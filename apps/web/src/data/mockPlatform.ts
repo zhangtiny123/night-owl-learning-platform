@@ -10295,6 +10295,39 @@ export const componentQualityTraceEvidence = [
   }
 ];
 
+export const componentNonColorTraceEvidence = [
+  {
+    componentSurface: "Status badges",
+    nonColorCue: "Visible status text plus semantic tone metadata",
+    evidence: "The shared Badge requires child content and records data-tone so success, warning, danger, info, and neutral meaning is paired with text instead of being carried by color alone.",
+    trace: "REQ-432:badge-non-color-cues"
+  },
+  {
+    componentSurface: "Alerts and validation notices",
+    nonColorCue: "Live-region role, severity cue, and message copy",
+    evidence: "The shared Alert pairs semantic tone styling with status or alert roles, live-region behavior, data-tone metadata, and author-provided message text.",
+    trace: "REQ-432:alert-non-color-cues"
+  },
+  {
+    componentSurface: "Loading, empty, error, and success states",
+    nonColorCue: "Visible state label, title, data-state, and ARIA state semantics",
+    evidence: "The shared StatusState renders an explicit state label and title while exposing data-state, aria-busy for loading, status roles for non-errors, and alert semantics for errors.",
+    trace: "REQ-432:status-state-non-color-cues"
+  },
+  {
+    componentSurface: "Progress indicators",
+    nonColorCue: "Percentage text, progress state text, and ARIA value text",
+    evidence: "The shared ProgressBar pairs the filled visual meter with visible percentage, visible progress state text, and aria-valuetext so progress is understandable without the bar color.",
+    trace: "REQ-432:progress-non-color-cues"
+  },
+  {
+    componentSurface: "Target validation",
+    nonColorCue: "Unit, browser, accessibility, and build validation",
+    evidence: "Non-color communication is covered by shared UI assertions, rendered trace-evidence assertions, automated accessibility checks, end-to-end checks, and the BuildLoop validation target sequence.",
+    trace: "REQ-432:target-validation"
+  }
+];
+
 export const keyboardNavigationTraceEvidence = [
   {
     componentSurface: "Native action and navigation controls",

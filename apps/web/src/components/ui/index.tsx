@@ -60,6 +60,8 @@ const badgeVariants = cva("inline-flex items-center rounded-full px-2.5 py-1 tex
   }
 });
 
+type SemanticTone = "neutral" | "success" | "warning" | "danger" | "info";
+
 export function Badge({
   children,
   className,
@@ -68,7 +70,13 @@ export function Badge({
   children: ReactNode;
   className?: string;
 } & VariantProps<typeof badgeVariants>) {
-  return <span className={cn(badgeVariants({ tone, className }))}>{children}</span>;
+  const resolvedTone = (tone ?? "neutral") as SemanticTone;
+
+  return (
+    <span className={cn(badgeVariants({ tone: resolvedTone, className }))} data-tone={resolvedTone}>
+      {children}
+    </span>
+  );
 }
 
 const alertVariants = cva("rounded-lg border p-4 text-sm", {
@@ -93,14 +101,16 @@ export function Alert({
   tone,
   ...props
 }: HTMLAttributes<HTMLDivElement> & VariantProps<typeof alertVariants>) {
-  const alertRole = role ?? (tone === "danger" ? "alert" : "status");
+  const resolvedTone = (tone ?? "neutral") as SemanticTone;
+  const alertRole = role ?? (resolvedTone === "danger" ? "alert" : "status");
   const liveMode = alertRole === "alert" ? "assertive" : "polite";
 
   return (
     <div
       aria-atomic={props["aria-atomic"] ?? "true"}
       aria-live={props["aria-live"] ?? liveMode}
-      className={cn(alertVariants({ tone, className }))}
+      className={cn(alertVariants({ tone: resolvedTone, className }))}
+      data-tone={resolvedTone}
       role={alertRole}
       {...props}
     >
@@ -160,6 +170,13 @@ const stateVariants = cva("rounded-lg border p-5", {
 export const statusStateKinds = ["loading", "empty", "error", "success"] as const;
 export type StatusStateKind = (typeof statusStateKinds)[number];
 
+const statusStateCueLabels: Record<StatusStateKind, string> = {
+  loading: "Loading state",
+  empty: "Empty state",
+  error: "Error state",
+  success: "Success state"
+};
+
 export function StatusState({
   action,
   children,
@@ -187,6 +204,9 @@ export function StatusState({
       role={statusRole}
       {...props}
     >
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {statusStateCueLabels[state]}
+      </p>
       <p className="font-semibold text-foreground">{title}</p>
       {children ? <div className="mt-1 text-sm text-muted-foreground">{children}</div> : null}
       {action ? <div className="mt-4">{action}</div> : null}

@@ -43,7 +43,9 @@ describe("UI component variants", () => {
 
     expect(screen.getByRole("button", { name: /resolve revision/i })).toHaveClass("bg-danger");
     expect(screen.getByText(/under review/i)).toHaveClass("bg-warning-muted");
+    expect(screen.getByText(/under review/i)).toHaveAttribute("data-tone", "warning");
     expect(screen.getByRole("status", { name: /analytics degraded/i })).toHaveClass("border-warning/30");
+    expect(screen.getByRole("status", { name: /analytics degraded/i })).toHaveAttribute("data-tone", "warning");
     expect(screen.getByRole("alert", { name: /dashboard could not load/i })).toHaveClass("border-danger/30");
     expect(screen.getByRole("tab", { name: /ready/i })).toHaveClass("data-[state=active]:bg-card");
   });
@@ -61,10 +63,14 @@ describe("UI component variants", () => {
     expect(statusStateKinds).toEqual(["loading", "empty", "error", "success"]);
     expect(screen.getByRole("status", { name: /loading dashboard data/i })).toHaveAttribute("data-state", "loading");
     expect(screen.getByRole("status", { name: /loading dashboard data/i })).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText("Loading state")).toBeInTheDocument();
     expect(screen.getByRole("status", { name: /no dashboard data/i })).toHaveAttribute("data-state", "empty");
+    expect(screen.getByText("Empty state")).toBeInTheDocument();
     expect(screen.getByRole("alert", { name: /dashboard failed/i })).toHaveAttribute("data-state", "error");
     expect(screen.getByRole("alert", { name: /dashboard failed/i })).toHaveAttribute("aria-live", "assertive");
+    expect(screen.getByText("Error state")).toBeInTheDocument();
     expect(screen.getByRole("status", { name: /dashboard loaded/i })).toHaveAttribute("data-state", "success");
+    expect(screen.getByText("Success state")).toBeInTheDocument();
   });
 
   it("sets accessible defaults for reusable actions and alerts", () => {

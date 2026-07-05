@@ -836,6 +836,24 @@
       ]
     },
     {
+      "id": "REQ-432",
+      "category": "ui_quality",
+      "priority": "P0",
+      "statement": "Components must avoid color-only communication.",
+      "coverage": [
+        "apps/web/src/components/ui/index.tsx#Badge",
+        "apps/web/src/components/ui/index.tsx#Alert",
+        "apps/web/src/components/ui/index.tsx#StatusState",
+        "apps/web/src/components/ui/index.tsx#ProgressBar",
+        "apps/web/src/data/mockPlatform.ts#componentNonColorTraceEvidence",
+        "apps/web/src/App.tsx#REQ-432 non-color component communication trace evidence",
+        "apps/web/src/components/ui.test.tsx",
+        "apps/web/src/App.test.tsx#traces non-color component communication for REQ-432",
+        "apps/web/tests/e2e.spec.ts#student dashboard exposes non-color component communication for REQ-432",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-553",
       "category": "validation",
       "priority": "P1",
