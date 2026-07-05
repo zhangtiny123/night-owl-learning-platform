@@ -1,3 +1,10 @@
+import {
+  REDACTED_LOG_VALUE,
+  isDirectPiiField,
+  redactLogRecord,
+  redactSensitiveLogValue
+} from "./logRedaction";
+
 export const canonicalEventTypes = [
   "student.logged_in",
   "student.dashboard_viewed",
@@ -164,45 +171,8 @@ export type CanonicalEventReplayPlan = Readonly<{
   trace: "REQ-348:consumer-safe-event-replay";
 }>;
 
-const REDACTED_LOG_VALUE = "[REDACTED]";
-
-const sensitiveLogFieldPattern = /(^|_)(authorization|password|passcode|secret|token|api_?key|access_?key|session_?id|ssn|social_?security|email|phone|birth_?date|date_?of_?birth|address)(_|$)/i;
-const directPiiFieldPattern = /(^|_)(email|phone|mobile|address|birth_?date|date_?of_?birth|ssn|social_?security|first_?name|last_?name|full_?name|legal_?name|preferred_?name|display_?name|student_?name|mentor_?name|user_?name|username|ip_?address|user_?agent)(_|$)/i;
-const bearerTokenPattern = /\bbearer\s+[a-z0-9._~+/-]+=*/gi;
-const credentialAssignmentPattern = /\b(password|passcode|secret|token|api[_-]?key|authorization|auth[_-]?token|access[_-]?token|refresh[_-]?token|session[_-]?id)\b\s*[:=]\s*(?:bearer\s+)?[^,\s|;]+/gi;
-const emailAddressPattern = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
-const socialSecurityNumberPattern = /\b\d{3}-\d{2}-\d{4}\b/g;
-const phoneNumberPattern = /(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b/g;
-
-function isSensitiveLogField(fieldName: string) {
-  return sensitiveLogFieldPattern.test(fieldName.replace(/([a-z])([A-Z])/g, "$1_$2"));
-}
-
-function isDirectPiiField(fieldName: string) {
-  return directPiiFieldPattern.test(fieldName.replace(/([a-z])([A-Z])/g, "$1_$2"));
-}
-
-export function redactSensitiveLogValue(fieldName: string, value: string | number | boolean | null) {
-  if (value === null || typeof value === "number" || typeof value === "boolean") {
-    return value;
-  }
-
-  if (isSensitiveLogField(fieldName) || isDirectPiiField(fieldName)) {
-    return REDACTED_LOG_VALUE;
-  }
-
-  return value
-    .replace(credentialAssignmentPattern, (_match, key: string) => `${key}=${REDACTED_LOG_VALUE}`)
-    .replace(bearerTokenPattern, `Bearer ${REDACTED_LOG_VALUE}`)
-    .replace(emailAddressPattern, REDACTED_LOG_VALUE)
-    .replace(socialSecurityNumberPattern, REDACTED_LOG_VALUE)
-    .replace(phoneNumberPattern, REDACTED_LOG_VALUE);
-}
-
 export function redactSensitiveLogRecord(record: CanonicalEventState) {
-  return Object.fromEntries(
-    Object.entries(record).map(([key, value]) => [key, redactSensitiveLogValue(key, value)])
-  );
+  return redactLogRecord(record) as CanonicalEventState;
 }
 
 export const canonicalEventSecretControls = Object.freeze({

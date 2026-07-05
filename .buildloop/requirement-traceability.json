@@ -1052,6 +1052,21 @@
       ]
     },
     {
+      "id": "REQ-367",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Redact sensitive fields in logs.",
+      "coverage": [
+        "apps/web/src/events/logRedaction.ts#redactLogRecord",
+        "apps/web/src/events/logRedaction.ts#redactSensitiveLogValue",
+        "apps/web/src/events/canonicalEvents.ts#redactSensitiveLogRecord",
+        "apps/web/src/data/platformServerState.ts#sensitiveLogRedactionTraceEvidence",
+        "apps/web/src/App.test.tsx#redacts sensitive fields from structured logs for REQ-367",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-367"
+      ]
+    },
+    {
       "id": "REQ-322",
       "category": "policy",
       "priority": "P1",

@@ -387,6 +387,7 @@ import {
   verifyCoursewarePlatformUpgrade
 } from "./data/learningContentGateway";
 import { appendCanonicalEvents, canonicalEventPiiMinimizationControls, canonicalEventReplayControls, canonicalEventRequiredFields, canonicalEventSchemaContract, canonicalEventSchemaVersion, canonicalEventSecretControls, canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType, planCanonicalEventReplay } from "./events/canonicalEvents";
+import { redactLogRecord } from "./events/logRedaction";
 import { createNightOwlQueryClient } from "./queryClient";
 
 describe("App", () => {
@@ -5618,7 +5619,9 @@ describe("App", () => {
 
   it("redacts sensitive data from audit logs for REQ-227", async () => {
     expect(sensitiveLogRedactionTraceEvidence.map((item) => item.trace)).toEqual([
-      "REQ-227:sensitive-log-redaction"
+      "REQ-227:sensitive-log-redaction",
+      "REQ-367:sensitive-field-log-redaction",
+      "REQ-367:target-validation"
     ]);
 
     const auditLog = canonicalEventToAuditLog(createCanonicalEvent({
@@ -5655,7 +5658,44 @@ describe("App", () => {
 
     const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
     expect(auditLogs.getByText("REQ-227:sensitive-log-redaction")).toBeInTheDocument();
+    expect(auditLogs.getByText("REQ-367:sensitive-field-log-redaction")).toBeInTheDocument();
     expect(auditLogs.getByText(/Canonical audit events are projected through shared redaction/i)).toBeInTheDocument();
+  });
+
+  it("redacts sensitive fields from structured logs for REQ-367", () => {
+    const redacted = redactLogRecord({
+      event: "integration.request_failed",
+      correlationId: "corr-req-367",
+      statusCode: 401,
+      authorization: "Bearer raw-token-123",
+      apiKey: "raw-api-key-123",
+      request: {
+        password: "hunter2",
+        learnerEmail: "learner@example.edu",
+        retryable: true
+      },
+      messages: [
+        "token=abc123",
+        "contact learner@example.edu at 555-123-4567",
+        "ssn 123-45-6789"
+      ]
+    });
+
+    expect(redacted.event).toBe("integration.request_failed");
+    expect(redacted.correlationId).toBe("corr-req-367");
+    expect(redacted.statusCode).toBe(401);
+    expect(redacted.authorization).toBe("[REDACTED]");
+    expect(redacted.apiKey).toBe("[REDACTED]");
+    expect(redacted.request).toEqual({
+      password: "[REDACTED]",
+      learnerEmail: "[REDACTED]",
+      retryable: true
+    });
+    expect(redacted.messages).toEqual([
+      "token=[REDACTED]",
+      "contact [REDACTED] at [REDACTED]",
+      "ssn [REDACTED]"
+    ]);
   });
 
   it("shows audit and compliance controls for REQ-222", async () => {

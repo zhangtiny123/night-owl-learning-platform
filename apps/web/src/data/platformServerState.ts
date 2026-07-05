@@ -1970,6 +1970,16 @@ export const sensitiveLogRedactionTraceEvidence = [
     capability: "Sensitive log redaction",
     evidence: "Canonical audit events are projected through shared redaction before logs expose state or reason fields, replacing passwords, tokens, API keys, authorization values, contact fields, email addresses, and SSNs.",
     trace: "REQ-227:sensitive-log-redaction"
+  },
+  {
+    capability: "Structured log redaction",
+    evidence: "Shared log redaction removes sensitive fields and inline credentials from structured log records, including nested request metadata, before log output.",
+    trace: "REQ-367:sensitive-field-log-redaction"
+  },
+  {
+    capability: "Sensitive log redaction target validation",
+    evidence: "Target validation verifies passwords, tokens, API keys, authorization values, contact fields, emails, phone numbers, SSNs, and nested request fields are redacted while safe operational metadata remains visible.",
+    trace: "REQ-367:target-validation"
   }
 ];
 
