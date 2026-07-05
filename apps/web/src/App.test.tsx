@@ -349,6 +349,7 @@ import {
   dataTableTraceEvidence,
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
+  dialogTraceEvidence,
   djangoRestFrameworkTraceEvidence,
   djangoTraceEvidence,
   distributedTracingCorrelationTraceEvidence,
@@ -6132,6 +6133,42 @@ describe("App", () => {
     expect(dataTableRegion.getByText("REQ-446:target-validation")).toBeInTheDocument();
     expect(table.getByText("assessment.eligibility_checked")).toBeInTheDocument();
     expect(table.queryByText("student.logged_in")).not.toBeInTheDocument();
+  });
+
+  it("opens audit record details in a dialog for REQ-452", async () => {
+    expect(dialogTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-452:dialog",
+      "REQ-452:audit-record-dialog-workflow",
+      "REQ-452:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const dataTableRegion = within(auditLogs.getByRole("region", { name: /REQ-446 data table/i }));
+    const dialogEvidence = within(auditLogs.getByRole("region", { name: /REQ-452 dialog trace evidence/i }));
+
+    fireEvent.click(dataTableRegion.getAllByRole("button", { name: /view details/i })[0]);
+
+    const detailsDialogElement = await screen.findByRole("dialog", { name: /audit record details/i });
+    const detailsDialog = within(detailsDialogElement);
+    expect(detailsDialog.getByText("Review the selected audit event without leaving the admin audit-log workflow.")).toBeInTheDocument();
+    expect(detailsDialog.getByText(auditEvents[0].event)).toBeInTheDocument();
+    expect(detailsDialog.getByText(auditEvents[0].actor)).toBeInTheDocument();
+    expect(detailsDialog.getByText(auditEvents[0].subject)).toBeInTheDocument();
+    expect(detailsDialog.getByText(auditEvents[0].sourceSystem)).toBeInTheDocument();
+    expect(detailsDialog.getByText(auditEvents[0].correlationId)).toBeInTheDocument();
+    expect(detailsDialog.getByText("Previous state")).toBeInTheDocument();
+    expect(detailsDialog.getByText("New state")).toBeInTheDocument();
+    expect(dialogEvidence.getByText("REQ-452:dialog")).toBeInTheDocument();
+    expect(dialogEvidence.getByText("REQ-452:audit-record-dialog-workflow")).toBeInTheDocument();
+    expect(dialogEvidence.getByText("REQ-452:target-validation")).toBeInTheDocument();
+    expect(dialogEvidence.getByText("Target validation passed")).toBeInTheDocument();
+
+    fireEvent.click(detailsDialog.getByRole("button", { name: /close audit record details/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: /audit record details/i })).not.toBeInTheDocument();
+    });
   });
 
   it("renders an audit filter bar for REQ-447", async () => {

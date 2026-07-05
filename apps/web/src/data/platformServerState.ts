@@ -2271,6 +2271,24 @@ export const loadingSkeletonTraceEvidence = [
   }
 ];
 
+export const dialogTraceEvidence = [
+  {
+    capability: "Dialog",
+    evidence: "The admin audit-log data table opens each record in a shared Dialog with a named title, description, modal overlay, close control, and selected record details scoped to the audit-log route.",
+    trace: "REQ-452:dialog"
+  },
+  {
+    capability: "Dialog workflow",
+    evidence: "The dialog keeps audit record review in the admin workflow without navigating away, and exposes event, actor, subject, source, correlation, reason, previous state, and new state details without logging secrets.",
+    trace: "REQ-452:audit-record-dialog-workflow"
+  },
+  {
+    capability: "Dialog target validation",
+    evidence: "REQ-452 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-452:target-validation"
+  }
+];
+
 export const reactHookFormTraceEvidence = [
   {
     layer: "Form dependency",

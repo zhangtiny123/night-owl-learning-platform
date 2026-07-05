@@ -1948,6 +1948,29 @@ test("admin audit logs expose a loading skeleton for REQ-451", async ({ page }) 
   await expect(loadingSkeletonEvidence).toContainText("Target validation passed");
 });
 
+test("admin audit logs open record details in a dialog for REQ-452", async ({ page }) => {
+  await switchAuthenticatedRole(page, "admin", "/admin/audit-logs");
+
+  const auditLogs = page.getByRole("region", { name: /REQ-208 admin audit logs/i });
+  await auditLogs.getByRole("button", { name: /view details/i }).first().click();
+
+  const detailsDialog = page.getByRole("dialog", { name: /audit record details/i });
+  await expect(detailsDialog).toBeVisible();
+  await expect(detailsDialog).toContainText("Review the selected audit event without leaving the admin audit-log workflow.");
+  await expect(detailsDialog).toContainText("Correlation ID");
+  await expect(detailsDialog).toContainText("Previous state");
+  await expect(detailsDialog).toContainText("New state");
+
+  await detailsDialog.getByRole("button", { name: /close audit record details/i }).click();
+  await expect(detailsDialog).toHaveCount(0);
+
+  const dialogEvidence = auditLogs.getByRole("region", { name: /REQ-452 dialog trace evidence/i });
+  await expect(dialogEvidence).toContainText("REQ-452:dialog");
+  await expect(dialogEvidence).toContainText("REQ-452:audit-record-dialog-workflow");
+  await expect(dialogEvidence).toContainText("REQ-452:target-validation");
+  await expect(dialogEvidence).toContainText("Target validation passed");
+});
+
 test("admin can see manual academic review for exceptional competency changes", async ({ page }) => {
   await page.goto("/");
 

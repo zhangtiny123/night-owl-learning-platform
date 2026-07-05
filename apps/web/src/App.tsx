@@ -465,6 +465,7 @@ import {
   scoreSubmissionRubric,
   sensitiveLogRedactionTraceEvidence,
   dataTableTraceEvidence,
+  dialogTraceEvidence,
   emptyStateTraceEvidence,
   errorStateTraceEvidence,
   filterBarTraceEvidence,
@@ -506,11 +507,13 @@ import {
   Badge,
   Button,
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogOverlay,
   DialogPortal,
   DialogTitle,
+  DialogTrigger,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -13325,6 +13328,83 @@ function auditEventMatchesFilters(event: AuditLogEvent, filters: AuditFilterStat
   );
 }
 
+function AuditEventDetailsDialog({ event }: { event: AuditLogEvent }) {
+  const dialogTitleId = `audit-dialog-title-${event.correlationId}`;
+  const dialogDescriptionId = `audit-dialog-description-${event.correlationId}`;
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button className="min-h-9 px-3 py-1.5" variant="secondary">View details</Button>
+      </DialogTrigger>
+      <DialogPortal>
+        <DialogOverlay />
+        <DialogContent
+          aria-describedby={dialogDescriptionId}
+          aria-labelledby={dialogTitleId}
+          className="left-1/2 top-1/2 max-h-[85dvh] w-[min(92vw,42rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border p-5"
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <DialogTitle className="text-lg font-bold" id={dialogTitleId}>Audit record details</DialogTitle>
+              <DialogDescription className="mt-1 text-sm text-muted-foreground" id={dialogDescriptionId}>
+                Review the selected audit event without leaving the admin audit-log workflow.
+              </DialogDescription>
+            </div>
+            <DialogClose asChild>
+              <Button aria-label="Close audit record details" className="min-h-9 px-3 py-1.5" variant="ghost">
+                <X className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </DialogClose>
+          </div>
+          <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="font-semibold text-foreground">Event</dt>
+              <dd className="mt-1 text-muted-foreground">{event.event}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-foreground">Domain</dt>
+              <dd className="mt-1 text-muted-foreground">{event.domain}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-foreground">Actor</dt>
+              <dd className="mt-1 text-muted-foreground">{event.actor}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-foreground">Subject</dt>
+              <dd className="mt-1 text-muted-foreground">{event.subject}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-foreground">Source system</dt>
+              <dd className="mt-1 text-muted-foreground">{event.sourceSystem}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-foreground">Correlation ID</dt>
+              <dd className="mt-1 break-all text-muted-foreground">{event.correlationId}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-foreground">Reason</dt>
+              <dd className="mt-1 text-muted-foreground">{event.reason ?? "No reason recorded"}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-foreground">Timestamp</dt>
+              <dd className="mt-1 text-muted-foreground">{event.time}</dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="font-semibold text-foreground">Previous state</dt>
+              <dd className="mt-1 text-muted-foreground">{formatAdminChangeState(event.previousState)}</dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="font-semibold text-foreground">New state</dt>
+              <dd className="mt-1 text-muted-foreground">{formatAdminChangeState(event.newState)}</dd>
+            </div>
+          </dl>
+        </DialogContent>
+      </DialogPortal>
+    </Dialog>
+  );
+}
+
 function AdminAuditDataTable({
   events,
   hasLoadError,
@@ -13360,6 +13440,12 @@ function AdminAuditDataTable({
       {
         accessorKey: "time",
         header: "Timestamp"
+      },
+      {
+        id: "details",
+        header: "Details",
+        enableSorting: false,
+        cell: ({ row }) => <AuditEventDetailsDialog event={row.original} />
       }
     ],
     []
@@ -13419,23 +13505,26 @@ function AdminAuditDataTable({
         </StatusState>
       ) : (
         <div className="mt-3 overflow-x-auto" {...keyboardScrollableRegionProps}>
-          <table className="w-full min-w-[760px] text-left text-sm">
+          <table className="w-full min-w-[860px] text-left text-sm">
             <thead className="border-b border-border text-muted-foreground">
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id}>
                   {headerGroup.headers.map((header) => {
                     const sortedDirection = header.column.getIsSorted();
                     const headerLabel = String(header.column.columnDef.header ?? header.id);
+                    const canSort = header.column.getCanSort();
 
                     return (
                       <th
                         aria-sort={
-                          sortedDirection === "asc" ? "ascending" : sortedDirection === "desc" ? "descending" : "none"
+                          canSort
+                            ? sortedDirection === "asc" ? "ascending" : sortedDirection === "desc" ? "descending" : "none"
+                            : undefined
                         }
                         className="py-3 pr-4 font-semibold"
                         key={header.id}
                       >
-                        {header.isPlaceholder ? null : (
+                        {header.isPlaceholder ? null : canSort ? (
                           <button
                             className="inline-flex items-center gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             onClick={header.column.getToggleSortingHandler()}
@@ -13447,6 +13536,8 @@ function AdminAuditDataTable({
                             </span>
                             <span className="sr-only">{`Sort by ${headerLabel}`}</span>
                           </button>
+                        ) : (
+                          <span>{flexRender(header.column.columnDef.header, header.getContext())}</span>
                         )}
                       </th>
                     );
@@ -13516,6 +13607,18 @@ function AdminAuditDataTable({
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {item.trace === "REQ-451:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+              <Badge tone="info">{item.trace}</Badge>
+            </div>
+          </div>
+        ))}
+      </section>
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-452 dialog trace evidence">
+        {dialogTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {item.trace === "REQ-452:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
               <Badge tone="info">{item.trace}</Badge>
             </div>
           </div>

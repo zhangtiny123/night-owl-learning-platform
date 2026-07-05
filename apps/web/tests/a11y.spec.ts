@@ -253,6 +253,32 @@ test("admin audit logs expose REQ-451 accessible loading skeleton evidence", asy
   await expect(loadingSkeletonEvidence).toContainText("Target validation passed");
 });
 
+test("admin audit logs expose REQ-452 dialog evidence", async ({ page }) => {
+  await switchAuthenticatedRole(page, "admin", "/admin/audit-logs");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const auditLogs = page.getByRole("region", { name: /REQ-208 admin audit logs/i });
+  await auditLogs.getByRole("button", { name: /view details/i }).first().click();
+  const detailsDialog = page.getByRole("dialog", { name: /audit record details/i });
+  await expect(detailsDialog).toBeVisible();
+  await expect(detailsDialog).toContainText("Review the selected audit event without leaving the admin audit-log workflow.");
+  await expect(detailsDialog).toContainText("Correlation ID");
+  await expect(detailsDialog).toContainText("Previous state");
+  await expect(detailsDialog).toContainText("New state");
+
+  const dialogResults = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(dialogResults.violations).toEqual([]);
+
+  await detailsDialog.getByRole("button", { name: /close audit record details/i }).click();
+  const dialogEvidence = auditLogs.getByRole("region", { name: /REQ-452 dialog trace evidence/i });
+  await expect(dialogEvidence).toContainText("REQ-452:dialog");
+  await expect(dialogEvidence).toContainText("REQ-452:audit-record-dialog-workflow");
+  await expect(dialogEvidence).toContainText("REQ-452:target-validation");
+  await expect(dialogEvidence).toContainText("Target validation passed");
+});
+
 test("student dashboard exposes inclusive navigation and reduced-motion controls", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
