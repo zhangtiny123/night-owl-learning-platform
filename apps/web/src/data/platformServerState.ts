@@ -6,6 +6,8 @@ import {
   auditEvents,
   blockedSelfEnrollmentRequest,
   canonicalEvents,
+  complianceExportPackages,
+  dataCategoryRetentionPolicies,
   dataResyncTargets,
   degreePlan,
   instructorRecommendationOptions,
@@ -19,6 +21,7 @@ import {
   selfPacedAcceleration,
   type AssessmentSubmission,
   type ArtifactSecurityRecord,
+  type ComplianceExportPackage,
   type DataResyncTarget,
   type DataResyncTargetType,
   type AdminSensitiveActionReasonCode,
@@ -112,6 +115,7 @@ export type PlatformServerState = {
   adminChangeLog: AdminChangeLogRecord[];
   auditEvents: AuditLogEvent[];
   canonicalEvents: CanonicalEvent[];
+  complianceExportRequests: ComplianceExportRequestRecord[];
   dataResyncRequests: DataResyncRequestRecord[];
   degreePlanChanges: DegreePlanChangeRecord[];
   instructorRecommendations: InstructorRecommendation[];
@@ -129,6 +133,28 @@ export type DataResyncRequestInput = {
   targetId: string;
   targetType: DataResyncTargetType;
 };
+
+export type ComplianceExportRequestInput = {
+  actorRole: string;
+  packageId: string;
+  purpose: ComplianceExportPackage["purpose"];
+  requestedBy: string;
+};
+
+export type ComplianceExportRequestRecord = ComplianceExportPackage & {
+  actorRole: string;
+  auditEvent: "compliance.data_export_requested";
+  exportId: string;
+  packageId: string;
+  requestedAt: string;
+  requestedBy: string;
+  status: "Queued";
+  validationTrace: "REQ-374:target-validation";
+};
+
+export type ComplianceExportValidationResult =
+  | { allowed: true; exportPackage: ComplianceExportPackage; trace: "REQ-374:target-validation" }
+  | { allowed: false; errors: string[]; trace: "REQ-374:target-validation" };
 
 export type AsyncWorkflowStatus = "Queued" | "Running" | "Completed" | "Failed";
 
@@ -340,6 +366,7 @@ const initialPlatformServerState: PlatformServerState = {
   adminChangeLog: [],
   auditEvents,
   canonicalEvents,
+  complianceExportRequests: [],
   dataResyncRequests: [],
   degreePlanChanges: seedDegreePlanChanges,
   instructorRecommendations: seededInstructorRecommendations,
@@ -362,6 +389,12 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
     })),
     auditEvents: state.auditEvents.map((event) => ({ ...event })),
     canonicalEvents: state.canonicalEvents.map(freezeCanonicalEvent),
+    complianceExportRequests: state.complianceExportRequests.map((request) => ({
+      ...request,
+      authorizedRoles: [...request.authorizedRoles],
+      dataCategories: [...request.dataCategories],
+      includedRecords: [...request.includedRecords]
+    })),
     dataResyncRequests: state.dataResyncRequests.map((request) => ({
       ...request,
       correlationTrace: {
@@ -764,6 +797,44 @@ export function validateDataResyncTarget(input: Pick<DataResyncRequestInput, "ta
   return { allowed: true, target, trace: "REQ-209:target-validation" };
 }
 
+export function validateComplianceExportRequest(input: ComplianceExportRequestInput): ComplianceExportValidationResult {
+  const errors: string[] = [];
+  const exportPackage = complianceExportPackages.find((candidate) => candidate.id === input.packageId);
+
+  if (!exportPackage) {
+    errors.push("Choose an existing compliance export package.");
+  }
+
+  if (exportPackage && !exportPackage.authorizedRoles.includes(input.actorRole as "admin" | "support")) {
+    errors.push("Current role is not authorized to request this compliance export.");
+  }
+
+  if (exportPackage && exportPackage.purpose !== input.purpose) {
+    errors.push("Compliance export purpose must match the approved package purpose.");
+  }
+
+  if (!input.requestedBy.trim()) {
+    errors.push("Compliance export requester is required.");
+  }
+
+  if (exportPackage) {
+    const retentionCategories = new Set(dataCategoryRetentionPolicies.map((policy) => policy.dataCategory));
+    const hasGovernedCategories = exportPackage.dataCategories.every((category) =>
+      retentionCategories.has(category)
+    );
+
+    if (!hasGovernedCategories) {
+      errors.push("Compliance export data categories must map to governed retention policies.");
+    }
+  }
+
+  if (errors.length > 0 || !exportPackage) {
+    return { allowed: false, errors, trace: "REQ-374:target-validation" };
+  }
+
+  return { allowed: true, exportPackage, trace: "REQ-374:target-validation" };
+}
+
 function validateSensitiveActionReasonCode(reasonCode: string): AdminSensitiveActionReasonCode {
   const normalizedReasonCode = reasonCode.trim().toLowerCase();
   const supportedReasonCode = ADMIN_SENSITIVE_ACTION_REASON_CODES.find(
@@ -917,6 +988,54 @@ export async function requestDataResync(input: DataResyncRequestInput) {
     auditEvents: [...events.map(canonicalEventToAuditLog).reverse(), ...serverState.auditEvents],
     canonicalEvents: appendCanonicalEvents(serverState.canonicalEvents, [...events].reverse()),
     dataResyncRequests: [request, ...serverState.dataResyncRequests]
+  };
+
+  return clonePlatformServerState(serverState);
+}
+
+export async function requestComplianceDataExport(input: ComplianceExportRequestInput) {
+  const validation = validateComplianceExportRequest(input);
+
+  if (!validation.allowed) {
+    throw new Error(`Compliance export target validation failed: ${validation.errors.join(" ")}`);
+  }
+
+  const requestedAt = new Date().toISOString();
+  const exportId = `compliance-export-${validation.exportPackage.id}-${Date.parse(requestedAt)}`;
+  const requester = input.requestedBy.trim();
+  const request: ComplianceExportRequestRecord = {
+    ...validation.exportPackage,
+    actorRole: input.actorRole,
+    auditEvent: "compliance.data_export_requested",
+    exportId,
+    packageId: validation.exportPackage.id,
+    requestedAt,
+    requestedBy: requester,
+    status: "Queued",
+    validationTrace: "REQ-374:target-validation"
+  };
+  const subject = `compliance-export:${validation.exportPackage.id}`;
+  const event = createCanonicalEvent({
+    eventType: "compliance.data_export_requested",
+    actorId: requester,
+    subjectId: subject,
+    timestamp: requestedAt,
+    sourceService: "night-owl-web",
+    correlationId: exportId,
+    payload: {
+      delivery: validation.exportPackage.delivery,
+      package_id: validation.exportPackage.id,
+      purpose: validation.exportPackage.purpose,
+      redaction_profile: validation.exportPackage.redactionProfile,
+      requested_role: input.actorRole
+    }
+  });
+
+  serverState = {
+    ...serverState,
+    auditEvents: [canonicalEventToAuditLog(event), ...serverState.auditEvents],
+    canonicalEvents: appendCanonicalEvents(serverState.canonicalEvents, [event]),
+    complianceExportRequests: [request, ...serverState.complianceExportRequests]
   };
 
   return clonePlatformServerState(serverState);

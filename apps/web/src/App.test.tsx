@@ -21,6 +21,8 @@ import {
   activityHistoryTraceEvidence,
   auditComplianceControls,
   auditComplianceTraceEvidence,
+  complianceDataExportTraceEvidence,
+  complianceExportPackages,
   ADMIN_ACTION_ELEVATED_PERMISSION,
   ADMIN_SENSITIVE_ACTION_REASON_CODES,
   adminActionElevationTraceEvidence,
@@ -308,6 +310,7 @@ import {
   addMentorFollowUpTask,
   addMentorInteractionNote,
   platformServerStateTraceEvidence,
+  requestComplianceDataExport,
   requestDataResync,
   requestAssessmentRevision,
   requestCourseAcceleration,
@@ -322,6 +325,7 @@ import {
   validateMentorInteractionNote,
   validateMentorTermPlanModification,
   validateAssessmentArtifactUpload,
+  validateComplianceExportRequest,
   validateDataResyncTarget,
   validateSelfEnrollmentRequest
 } from "./data/platformServerState";
@@ -5869,6 +5873,88 @@ describe("App", () => {
     expect(retentionTrace.getByText("Data retention policy support")).toBeInTheDocument();
     expect(retentionTrace.getByText("Legal-hold-aware disposition")).toBeInTheDocument();
     expect(retentionTrace.getByText("Target validation")).toBeInTheDocument();
+  });
+
+  it("supports authorized compliance data exports for REQ-374", async () => {
+    expect(complianceExportPackages.map((item) => item.trace)).toEqual([
+      "REQ-374:authorized-compliance-export",
+      "REQ-374:scoped-data-export",
+      "REQ-374:target-validation"
+    ]);
+    expect(complianceDataExportTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-374:authorized-compliance-export",
+      "REQ-374:scoped-data-export",
+      "REQ-374:target-validation"
+    ]);
+    expect(complianceExportPackages.every((item) =>
+      item.authorizedRoles.length > 0 &&
+      item.dataCategories.length > 0 &&
+      item.includedRecords.length > 0 &&
+      item.redactionProfile.length > 0 &&
+      item.retentionPolicy.length > 0 &&
+      item.targetValidation === "Passed"
+    )).toBe(true);
+    expect(validateComplianceExportRequest({
+      actorRole: "student",
+      packageId: "compliance-export-academic-records",
+      purpose: "Accreditation audit",
+      requestedBy: "student:Avery"
+    })).toMatchObject({
+      allowed: false,
+      trace: "REQ-374:target-validation"
+    });
+    expect(validateComplianceExportRequest({
+      actorRole: "admin",
+      packageId: "compliance-export-academic-records",
+      purpose: "Regulatory inquiry",
+      requestedBy: "admin:Jordan Smith"
+    })).toMatchObject({
+      allowed: false,
+      trace: "REQ-374:target-validation"
+    });
+
+    const updatedState = await requestComplianceDataExport({
+      actorRole: "admin",
+      packageId: "compliance-export-academic-records",
+      purpose: "Accreditation audit",
+      requestedBy: "admin:Jordan Smith"
+    });
+
+    expect(updatedState.complianceExportRequests).toHaveLength(1);
+    expect(updatedState.complianceExportRequests[0]).toMatchObject({
+      auditEvent: "compliance.data_export_requested",
+      name: "Academic records compliance packet",
+      packageId: "compliance-export-academic-records",
+      requestedBy: "admin:Jordan Smith",
+      status: "Queued",
+      validationTrace: "REQ-374:target-validation"
+    });
+    expect(updatedState.auditEvents[0]).toMatchObject({
+      actor: "admin:Jordan Smith",
+      domain: "compliance",
+      event: "compliance.data_export_requested"
+    });
+
+    resetPlatformServerState();
+    renderAppAtPath("/admin/audit-compliance");
+
+    const compliance = within(await screen.findByRole("region", { name: /REQ-222 audit and compliance/i }));
+    const exportRegion = within(compliance.getByRole("region", { name: /REQ-374 authorized compliance data export/i }));
+    expect(compliance.getByText("Export packages")).toBeInTheDocument();
+    expect(exportRegion.getByRole("heading", { name: /authorized compliance data export/i })).toBeInTheDocument();
+    expect(exportRegion.getByText("Academic records compliance packet")).toBeInTheDocument();
+    expect(exportRegion.getByText(/Encrypted CSV bundle/i)).toBeInTheDocument();
+    expect(exportRegion.getByText(/Learner identifiers limited to governed subject IDs/i)).toBeInTheDocument();
+    expect(exportRegion.getAllByText("REQ-374:target-validation").length).toBeGreaterThan(0);
+    expect(exportRegion.getByText("No compliance exports queued.")).toBeInTheDocument();
+
+    fireEvent.click(exportRegion.getAllByRole("button", { name: /queue export/i })[0]);
+
+    await waitFor(() => {
+      expect(within(compliance.getByRole("region", { name: /REQ-374 queued compliance exports/i })).getByText(/compliance-export-compliance-export-academic-records/i)).toBeInTheDocument();
+    });
+    expect(within(compliance.getByRole("region", { name: /REQ-374 trace evidence/i })).getByText("Authorized compliance export")).toBeInTheDocument();
+    expect(screen.queryByText("Compliance export target validation failed")).not.toBeInTheDocument();
   });
 
   it("shows governed policies for REQ-230", async () => {

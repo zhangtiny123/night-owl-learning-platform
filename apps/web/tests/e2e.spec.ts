@@ -1475,6 +1475,12 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(categoryRetention).toContainText("REQ-228:data-category-retention-policy");
   await expect(categoryRetention).toContainText("REQ-228:category-specific-retention-period");
   await expect(categoryRetention).toContainText("REQ-228:retention-disposition-governance");
+  const complianceExport = auditCompliance.getByRole("region", { name: /REQ-374 authorized compliance data export/i });
+  await expect(complianceExport).toContainText("Academic records compliance packet");
+  await expect(complianceExport).toContainText("REQ-374:target-validation");
+  await complianceExport.getByRole("button", { name: /queue export/i }).first().click();
+  await expect(auditCompliance.getByRole("region", { name: /REQ-374 queued compliance exports/i })).toContainText("compliance.data_export_requested");
+  await expect(auditCompliance.getByRole("region", { name: /REQ-374 trace evidence/i })).toContainText("Authorized compliance export");
   const policyGovernance = auditCompliance.getByRole("region", { name: /REQ-230 policy governance catalog/i });
   await expect(policyGovernance).toContainText("competency-progress-policy-v2");
   await expect(policyGovernance).toContainText("assessment-retake-appeal-policy-v3");

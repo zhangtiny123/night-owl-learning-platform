@@ -7541,6 +7541,83 @@ export const dataRetentionPolicyTraceEvidence = [
   }
 ];
 
+export type ComplianceExportPackage = {
+  id: string;
+  name: string;
+  purpose: "Accreditation audit" | "Regulatory inquiry" | "Academic records review";
+  authorizedRoles: Array<"admin" | "support">;
+  dataCategories: string[];
+  includedRecords: string[];
+  redactionProfile: string;
+  delivery: "Encrypted CSV bundle" | "Signed JSONL bundle";
+  retentionPolicy: string;
+  targetValidation: "Passed";
+  trace:
+    | "REQ-374:authorized-compliance-export"
+    | "REQ-374:scoped-data-export"
+    | "REQ-374:target-validation";
+};
+
+export const complianceExportPackages: ComplianceExportPackage[] = [
+  {
+    id: "compliance-export-academic-records",
+    name: "Academic records compliance packet",
+    purpose: "Accreditation audit",
+    authorizedRoles: ["admin"],
+    dataCategories: ["Academic records", "Assessment artifacts"],
+    includedRecords: ["degree-plan history", "assessment outcomes", "rubric snapshots", "canonical audit records"],
+    redactionProfile: "Learner identifiers limited to governed subject IDs; secrets and free-text notes excluded",
+    delivery: "Encrypted CSV bundle",
+    retentionPolicy: "academic-records-retention-v1",
+    targetValidation: "Passed",
+    trace: "REQ-374:authorized-compliance-export"
+  },
+  {
+    id: "compliance-export-support-review",
+    name: "Support case review packet",
+    purpose: "Regulatory inquiry",
+    authorizedRoles: ["admin", "support"],
+    dataCategories: ["Support interactions"],
+    includedRecords: ["support case status", "case ownership", "student-visible summaries", "support audit events"],
+    redactionProfile: "Private mentor notes and restricted assessment details are excluded from the support export",
+    delivery: "Signed JSONL bundle",
+    retentionPolicy: "student-support-retention-v1",
+    targetValidation: "Passed",
+    trace: "REQ-374:scoped-data-export"
+  },
+  {
+    id: "compliance-export-operational-telemetry",
+    name: "Operational telemetry evidence packet",
+    purpose: "Academic records review",
+    authorizedRoles: ["admin"],
+    dataCategories: ["Operational telemetry"],
+    includedRecords: ["integration health", "service diagnostics", "platform event metadata"],
+    redactionProfile: "Payload bodies are omitted; export includes event metadata, source system, and correlation IDs only",
+    delivery: "Signed JSONL bundle",
+    retentionPolicy: "operational-telemetry-retention-v1",
+    targetValidation: "Passed",
+    trace: "REQ-374:target-validation"
+  }
+];
+
+export const complianceDataExportTraceEvidence = [
+  {
+    capability: "Authorized compliance export",
+    evidence: "Export packages declare authorized roles and require an allowed compliance purpose before data can be queued for export.",
+    trace: "REQ-374:authorized-compliance-export"
+  },
+  {
+    capability: "Scoped data export",
+    evidence: "Each export package lists governed data categories, included record families, redaction profile, retention policy, and encrypted or signed delivery format.",
+    trace: "REQ-374:scoped-data-export"
+  },
+  {
+    capability: "Target validation",
+    evidence: "Target validation confirms the export package exists, the active role is authorized, data categories map to governed retention policies, and the requested purpose matches the package.",
+    trace: "REQ-374:target-validation"
+  }
+];
+
 export type PolicyGovernanceRecord = {
   id: string;
   domain: "Academic" | "Assessment" | "Accessibility" | "Data governance";

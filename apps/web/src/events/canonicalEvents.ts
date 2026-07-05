@@ -39,6 +39,7 @@ export const canonicalEventTypes = [
   "support.case_created",
   "support.case_resolved",
   "notification.sent",
+  "compliance.data_export_requested",
   "integration.data_resync_requested",
   "integration.async_workflow_queued",
   "integration.async_workflow_status_changed",
@@ -55,6 +56,7 @@ export const canonicalEventDomains = [
   "progress_state",
   "support",
   "notification",
+  "compliance",
   "integration"
 ] as const;
 
@@ -101,6 +103,7 @@ export const canonicalEventTypeDomains: Record<CanonicalEventType, CanonicalEven
   "support.case_created": "support",
   "support.case_resolved": "support",
   "notification.sent": "notification",
+  "compliance.data_export_requested": "compliance",
   "integration.data_resync_requested": "integration",
   "integration.async_workflow_queued": "integration",
   "integration.async_workflow_status_changed": "integration",

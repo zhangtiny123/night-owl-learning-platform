@@ -80,6 +80,8 @@ import {
   accessibilitySupportWorkflows,
   auditComplianceControls,
   auditComplianceTraceEvidence,
+  complianceDataExportTraceEvidence,
+  complianceExportPackages,
   ADMIN_ACTION_ELEVATED_PERMISSION,
   ADMIN_SENSITIVE_ACTION_REASON_CODES,
   adminActionElevationTraceEvidence,
@@ -400,6 +402,7 @@ import {
   platformServerStateQueryKey,
   platformServerStateTraceEvidence,
   recommendInstructorStudyPlanOrResource,
+  requestComplianceDataExport,
   requestDataResync,
   requestAssessmentRevision as requestAssessmentRevisionOnServer,
   requestCourseAcceleration,
@@ -416,6 +419,7 @@ import {
   type AdminChangeLogRecord,
   type AssessmentArtifactUploadFile,
   type AssessmentArtifactUploadRequest,
+  type ComplianceExportRequestInput,
   type CompleteRequiredReviewInput,
   type DataResyncRequestInput,
   type DegreePlanChangeRecord,
@@ -867,6 +871,12 @@ function AppWorkspace() {
       queryClient.setQueryData(platformServerStateQueryKey, updatedState);
     }
   });
+  const complianceDataExportMutation = useMutation({
+    mutationFn: requestComplianceDataExport,
+    onSuccess: (updatedState) => {
+      queryClient.setQueryData(platformServerStateQueryKey, updatedState);
+    }
+  });
   const activeRole = principal.role;
   const [approvedRetakeReadinessIds, setApprovedRetakeReadinessIds] = useState<string[]>([]);
   const activeNavItem = useMemo(
@@ -1009,6 +1019,10 @@ function AppWorkspace() {
     dataResyncMutation.mutate(input);
   }
 
+  function triggerComplianceDataExport(input: ComplianceExportRequestInput) {
+    complianceDataExportMutation.mutate(input);
+  }
+
   function approveRetakeReadiness(approvalId: string) {
     setApprovedRetakeReadinessIds((currentIds) => currentIds.includes(approvalId) ? currentIds : [...currentIds, approvalId]);
   }
@@ -1059,6 +1073,7 @@ function AppWorkspace() {
                 onApproveRetakeReadiness={approveRetakeReadiness}
                 mentorActionAuditLog={platformState.mentorActionAuditLog}
                 dataResyncRequests={platformState.dataResyncRequests}
+                complianceExportRequests={platformState.complianceExportRequests}
                 mentorFollowUpTasks={platformState.mentorFollowUpTasks}
                 mentorInteractionNotes={platformState.mentorInteractionNotes}
                 mentorTermPlan={platformState.mentorTermPlan}
@@ -1072,6 +1087,7 @@ function AppWorkspace() {
                 onModifyMentorTermPlan={updateMentorTermPlan}
                 onRecommendInstructorStudyPlanOrResource={sendInstructorRecommendation}
                 onRequestDataResync={triggerDataResync}
+                onRequestComplianceDataExport={triggerComplianceDataExport}
                 onRequestAssessmentRevision={requestAssessmentRevision}
                 onFlagSubmissionIntegrityConcern={flagSubmissionIntegrityConcern}
                 onUpdateEvaluatorFeedback={updateEvaluatorFeedback}
@@ -1361,6 +1377,7 @@ function Workspace({
   assessmentAccessDecisions,
   auditEvents,
   canonicalEvents,
+  complianceExportRequests,
   currentPath,
   dataResyncRequests,
   degreePlanChanges,
@@ -1379,6 +1396,7 @@ function Workspace({
   onFlagSubmissionIntegrityConcern,
   onModifyMentorTermPlan,
   onRecommendInstructorStudyPlanOrResource,
+  onRequestComplianceDataExport,
   onRequestDataResync,
   onNavigate,
   onRequestAssessmentRevision,
@@ -1397,6 +1415,7 @@ function Workspace({
   assessmentAccessDecisions: typeof assessmentAccessValidationDecisions;
   auditEvents: AuditLogEvent[];
   canonicalEvents: CanonicalEvent[];
+  complianceExportRequests: PlatformServerState["complianceExportRequests"];
   currentPath: string;
   dataResyncRequests: PlatformServerState["dataResyncRequests"];
   degreePlanChanges: DegreePlanChangeRecord[];
@@ -1415,6 +1434,7 @@ function Workspace({
   onFlagSubmissionIntegrityConcern: (input: SubmissionIntegrityConcernInput) => void;
   onModifyMentorTermPlan: (input: MentorTermPlanModificationInput) => void;
   onRecommendInstructorStudyPlanOrResource: (input: InstructorRecommendationInput) => void;
+  onRequestComplianceDataExport: (input: ComplianceExportRequestInput) => void;
   onRequestDataResync: (input: DataResyncRequestInput) => void;
   onNavigate: (path: string) => void;
   onRequestAssessmentRevision: (submissionId: string) => void;
@@ -1487,8 +1507,10 @@ function Workspace({
           <AdminWorkspace
             auditEvents={auditEvents}
             adminChangeLog={adminChangeLog}
+            complianceExportRequests={complianceExportRequests}
             currentPath={currentPath}
             dataResyncRequests={dataResyncRequests}
+            onRequestComplianceDataExport={onRequestComplianceDataExport}
             onRequestDataResync={onRequestDataResync}
           />
         ) : null}
@@ -11452,14 +11474,18 @@ function CurriculumDashboardAssessmentPatternsPanel() {
 function AdminWorkspace({
   auditEvents,
   adminChangeLog,
+  complianceExportRequests,
   currentPath,
   dataResyncRequests,
+  onRequestComplianceDataExport,
   onRequestDataResync
 }: {
   auditEvents: AuditLogEvent[];
   adminChangeLog: AdminChangeLogRecord[];
+  complianceExportRequests: PlatformServerState["complianceExportRequests"];
   currentPath: string;
   dataResyncRequests: PlatformServerState["dataResyncRequests"];
+  onRequestComplianceDataExport: (input: ComplianceExportRequestInput) => void;
   onRequestDataResync: (input: DataResyncRequestInput) => void;
 }) {
   if (currentPath === "/admin") {
@@ -11503,7 +11529,14 @@ function AdminWorkspace({
   }
 
   if (currentPath === "/admin/audit-compliance") {
-    return <AdminAuditCompliancePanel adminChangeLog={adminChangeLog} events={auditEvents} />;
+    return (
+      <AdminAuditCompliancePanel
+        adminChangeLog={adminChangeLog}
+        complianceExportRequests={complianceExportRequests}
+        events={auditEvents}
+        onRequestComplianceDataExport={onRequestComplianceDataExport}
+      />
+    );
   }
 
   if (currentPath === "/admin/platform-health") {
@@ -11520,7 +11553,12 @@ function AdminWorkspace({
     <>
       <AdminConsoleOverviewPanel />
       <AdminDataResyncPanel dataResyncRequests={dataResyncRequests} onRequestDataResync={onRequestDataResync} />
-      <AdminAuditCompliancePanel adminChangeLog={adminChangeLog} events={auditEvents} />
+      <AdminAuditCompliancePanel
+        adminChangeLog={adminChangeLog}
+        complianceExportRequests={complianceExportRequests}
+        events={auditEvents}
+        onRequestComplianceDataExport={onRequestComplianceDataExport}
+      />
       <AdminAuditLogPanel adminChangeLog={adminChangeLog} events={auditEvents} />
       <Panel aria-label="REQ-349 OIDC and SAML SSO">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -12367,13 +12405,36 @@ function AdminDataResyncPanel({
   );
 }
 
-function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog: AdminChangeLogRecord[]; events: AuditLogEvent[] }) {
+function AdminAuditCompliancePanel({
+  adminChangeLog,
+  complianceExportRequests,
+  events,
+  onRequestComplianceDataExport
+}: {
+  adminChangeLog: AdminChangeLogRecord[];
+  complianceExportRequests: PlatformServerState["complianceExportRequests"];
+  events: AuditLogEvent[];
+  onRequestComplianceDataExport: (input: ComplianceExportRequestInput) => void;
+}) {
   const domains = Array.from(new Set(events.map((event) => event.domain)));
   const latestAuditTime = events[0]?.time ?? "No audit events recorded";
   const monitoredControls = auditComplianceControls.filter((control) => control.status !== "Compliant").length;
   const legalHoldCategoryCount = dataCategoryRetentionPolicies.filter((policy) => policy.legalHoldSupported).length;
   const activePolicyCount = policyGovernanceCatalog.filter((policy) => policy.status === "Active").length;
   const validatedRetentionPolicyCount = dataRetentionPolicyControls.filter((policy) => policy.targetValidation === "Configured").length;
+  const authorizedExportPackageCount = complianceExportPackages.filter((item) => item.authorizedRoles.includes("admin")).length;
+
+  function requestExport(packageId: string) {
+    const exportPackage = complianceExportPackages.find((item) => item.id === packageId);
+    if (!exportPackage) return;
+
+    onRequestComplianceDataExport({
+      actorRole: "admin",
+      packageId: exportPackage.id,
+      purpose: exportPackage.purpose,
+      requestedBy: "admin:Jordan Smith"
+    });
+  }
 
   return (
     <Panel aria-label="REQ-222 audit and compliance">
@@ -12410,6 +12471,11 @@ function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog:
           label="Retention controls"
           value={`${validatedRetentionPolicyCount}`}
           detail="REQ-373 policy support with disposition validation"
+        />
+        <DashboardMetric
+          label="Export packages"
+          value={`${authorizedExportPackageCount}`}
+          detail={`${complianceExportRequests.length} queued compliance exports`}
         />
       </div>
 
@@ -12524,6 +12590,80 @@ function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog:
         </table>
       </section>
 
+      <section className="mt-5 overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-374 authorized compliance data export">
+        <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <h3 className="font-bold">Authorized compliance data export</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Compliance export packages are scoped by approved purpose, governed data category, redaction profile, delivery format, and authorized role.
+            </p>
+          </div>
+          <Badge tone="success">REQ-374 target validation passes</Badge>
+        </div>
+        <table className="w-full min-w-[1120px] text-left text-sm">
+          <thead className="border-b border-border text-muted-foreground">
+            <tr>
+              <th className="py-3 pr-4 font-semibold">Package</th>
+              <th className="py-3 pr-4 font-semibold">Scope</th>
+              <th className="py-3 pr-4 font-semibold">Controls</th>
+              <th className="py-3 pr-4 font-semibold">Validation</th>
+              <th className="py-3 font-semibold">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {complianceExportPackages.map((exportPackage) => (
+              <tr key={exportPackage.id}>
+                <td className="py-3 pr-4">
+                  <p className="font-semibold">{exportPackage.name}</p>
+                  <p className="mt-1 text-muted-foreground">{exportPackage.purpose}; {exportPackage.delivery}</p>
+                  <Badge className="mt-2" tone="info">{exportPackage.trace}</Badge>
+                </td>
+                <td className="py-3 pr-4 text-muted-foreground">
+                  <p>{exportPackage.dataCategories.join(", ")}</p>
+                  <p className="mt-1">{exportPackage.includedRecords.join("; ")}</p>
+                </td>
+                <td className="py-3 pr-4 text-muted-foreground">
+                  <p>{exportPackage.redactionProfile}</p>
+                  <p className="mt-1">Retention: {exportPackage.retentionPolicy}</p>
+                  <p className="mt-1">Authorized roles: {exportPackage.authorizedRoles.map((role) => roleLabels[role]).join(", ")}</p>
+                </td>
+                <td className="py-3 pr-4">
+                  <Badge tone="success">{exportPackage.targetValidation}</Badge>
+                  <Badge className="ml-2" tone="info">REQ-374:target-validation</Badge>
+                </td>
+                <td className="py-3">
+                  <Button className="px-3 py-2 text-xs" onClick={() => requestExport(exportPackage.id)} type="button">
+                    <FileText size={14} aria-hidden="true" />Queue export
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {complianceExportRequests.length > 0 ? (
+          <section className="mt-4 grid gap-3" aria-label="REQ-374 queued compliance exports">
+            {complianceExportRequests.map((request) => (
+              <article className="rounded-md border border-border p-3 text-sm" key={request.exportId}>
+                <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+                  <div>
+                    <p className="font-semibold">{request.name}</p>
+                    <p className="mt-1 text-muted-foreground">
+                      {request.exportId}; requested by {request.requestedBy}; status {request.status}
+                    </p>
+                    <p className="mt-1 text-muted-foreground">
+                      Audit event {request.auditEvent}; {request.validationTrace}
+                    </p>
+                  </div>
+                  <Badge tone="success">{request.status}</Badge>
+                </div>
+              </article>
+            ))}
+          </section>
+        ) : (
+          <p className="mt-3 text-sm text-muted-foreground" role="status">No compliance exports queued.</p>
+        )}
+      </section>
+
       <section className="mt-5 overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-230 policy governance catalog">
         <div className="mb-3">
           <h3 className="font-bold">Policy governance catalog</h3>
@@ -12584,6 +12724,16 @@ function AdminAuditCompliancePanel({ adminChangeLog, events }: { adminChangeLog:
 
       <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-373 trace evidence">
         {dataRetentionPolicyTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </section>
+
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-374 trace evidence">
+        {complianceDataExportTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>
