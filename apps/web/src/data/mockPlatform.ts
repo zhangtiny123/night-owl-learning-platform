@@ -3243,6 +3243,24 @@ export const searchTelemetryTraceEvidence = [
   }
 ];
 
+export const openSearchTraceEvidence = [
+  {
+    capability: "OpenSearch discovery",
+    evidence: "apps/web/index.html advertises the browser search provider with a rel=search link to /opensearch.xml using the OpenSearch description MIME type.",
+    trace: "REQ-412:opensearch-discovery"
+  },
+  {
+    capability: "OpenSearch descriptor",
+    evidence: "apps/web/public/opensearch.xml defines the Night Owl search provider, UTF-8 encodings, and a student resource search URL template with {searchTerms}.",
+    trace: "REQ-412:opensearch-description"
+  },
+  {
+    capability: "Target validation",
+    evidence: "Target validation covers OpenSearch descriptor structure, document discovery metadata, Vite public asset inclusion, and REQ-412 trace evidence.",
+    trace: "REQ-412:target-validation"
+  }
+];
+
 export const studentSupportTeams = [
   {
     name: "Student success support",

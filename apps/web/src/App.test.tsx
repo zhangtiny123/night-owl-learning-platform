@@ -261,6 +261,7 @@ import {
   programProgressSummary,
   programProgressSummaryTraceEvidence,
   publicOpenEdxDiscussionEvidence,
+  openSearchTraceEvidence,
   recommendedLearningUnits,
   recommendedLearningUnitsTraceEvidence,
   rubricAnalyticsResultTraceEvidence,
@@ -9063,6 +9064,38 @@ describe("App", () => {
     expect(screen.getByText("Backend services")).toBeInTheDocument();
     expect(screen.getByText("Frontend applications")).toBeInTheDocument();
     expect(screen.getByText("Engineering stack fit")).toBeInTheDocument();
+  });
+
+  it("advertises OpenSearch browser discovery metadata for REQ-412", async () => {
+    const indexHtml = readFileSync(resolve(__dirname, "../index.html"), "utf8");
+    const openSearchXml = readFileSync(resolve(__dirname, "../public/opensearch.xml"), "utf8");
+    const descriptor = new DOMParser().parseFromString(openSearchXml, "application/xml");
+
+    expect(descriptor.querySelector("parsererror")).toBeNull();
+    expect(indexHtml).toContain(
+      '<link rel="search" type="application/opensearchdescription+xml" title="Night Owl" href="/opensearch.xml" />'
+    );
+    expect(descriptor.documentElement.localName).toBe("OpenSearchDescription");
+    expect(descriptor.documentElement.namespaceURI).toBe("http://a9.com/-/spec/opensearch/1.1/");
+    expect(descriptor.querySelector("ShortName")?.textContent).toBe("Night Owl");
+    expect(descriptor.querySelector("Description")?.textContent).toContain("Search Night Owl courses");
+    expect(descriptor.querySelector("InputEncoding")?.textContent).toBe("UTF-8");
+    expect(descriptor.querySelector("OutputEncoding")?.textContent).toBe("UTF-8");
+
+    const url = descriptor.querySelector("Url");
+    expect(url?.getAttribute("type")).toBe("text/html");
+    expect(url?.getAttribute("method")).toBe("get");
+    expect(url?.getAttribute("template")).toBe("/student/resources?q={searchTerms}");
+    expect(openSearchTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-412:opensearch-discovery",
+      "REQ-412:opensearch-description",
+      "REQ-412:target-validation"
+    ]);
+    expect(openSearchTraceEvidence.find((item) => item.trace === "REQ-412:target-validation")?.evidence).toContain(
+      "descriptor structure"
+    );
+
+    expect(openSearchTraceEvidence.every((item) => item.evidence.length > 0)).toBe(true);
   });
 
   it("traces the TypeScript and React frontend stack evidence for REQ-376", async () => {
