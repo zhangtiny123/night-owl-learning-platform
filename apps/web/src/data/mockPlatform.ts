@@ -9152,6 +9152,30 @@ export const reactVersionTraceEvidence = [
   }
 ];
 
+export const viteOrNextFrameworkTraceEvidence = [
+  {
+    layer: "Frontend build framework",
+    technology: "Vite 5",
+    evidence: "apps/web/package.json declares vite ^5.3.5 and the web workspace dev, dev:test, and build scripts run Vite for the React frontend.",
+    validation: "npm run build routes to the web workspace Vite build after TypeScript validation.",
+    trace: "REQ-394:vite-web-framework"
+  },
+  {
+    layer: "React integration",
+    technology: "Vite React plugin",
+    evidence: "apps/web/package.json declares @vitejs/plugin-react and apps/web/vite.config.ts enables the React plugin through defineConfig.",
+    validation: "The Vite config is included in TypeScript checking and exercised by unit, e2e, accessibility, and build targets.",
+    trace: "REQ-394:vite-react-integration"
+  },
+  {
+    layer: "Target validation",
+    technology: "Vite validation",
+    evidence: "The required BuildLoop targets cover typecheck, lint, unit, accessibility, e2e, and build validation for the Vite web app.",
+    validation: "Target validation must pass before REQ-394 is considered complete.",
+    trace: "REQ-394:target-validation"
+  }
+];
+
 export const typescriptTraceEvidence = [
   {
     layer: "Compiler dependency",

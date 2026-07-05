@@ -333,6 +333,7 @@ import {
   programProgressSummary,
   programProgressSummaryTraceEvidence,
   publicOpenEdxDiscussionEvidence,
+  viteOrNextFrameworkTraceEvidence,
   nextBestActionCardTraceEvidence,
   recommendationSourceTraceEvidence,
   accessTokenSessionPolicies,
@@ -15711,9 +15712,9 @@ function PlatformHealth() {
           ))}
         </div>
       </section>
-      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-376 TypeScript React frontend evidence and REQ-393 TypeScript evidence">
+      <section className="rounded-md border border-border p-1" aria-label="REQ-376 TypeScript React frontend evidence, REQ-393 TypeScript evidence, and REQ-394 Vite or Next.js evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">TypeScript React frontend</p>
-        <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+        <div className="grid gap-3 text-sm md:grid-cols-3">
           {frontendTechnologyTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.layer}</p>
@@ -15722,10 +15723,19 @@ function PlatformHealth() {
             </div>
           ))}
         </div>
+        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] leading-none text-muted-foreground">
+          {viteOrNextFrameworkTraceEvidence.map((item) => (
+            <span key={item.trace}>
+              <span className="font-semibold text-foreground">
+                {item.trace === "REQ-394:target-validation" ? "Vite target validation" : item.layer}
+              </span>: {item.evidence} {item.trace}
+            </span>
+          ))}
+        </div>
       </section>
-      <section className="mt-2 rounded-md border border-border p-2" aria-label="REQ-392 React 18 or newer evidence">
+      <section className="mt-1 rounded-md border border-border p-1" aria-label="REQ-392 React 18 or newer evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">React 18 or newer</p>
-        <div className="mt-2 grid gap-2 text-xs md:grid-cols-3">
+        <div className="mt-1 grid gap-2 text-xs md:grid-cols-3">
           {reactVersionTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.layer}</p>
@@ -15735,9 +15745,9 @@ function PlatformHealth() {
           ))}
         </div>
       </section>
-      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-377 Python Django backend evidence">
+      <section className="mt-2 rounded-md border border-border p-2" aria-label="REQ-377 Python Django backend evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Python Django backend</p>
-        <div className="mt-3 grid gap-3 text-sm md:grid-cols-4">
+        <div className="mt-2 grid gap-3 text-sm md:grid-cols-4">
           {backendTechnologyTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.layer}</p>

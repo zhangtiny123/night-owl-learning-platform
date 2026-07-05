@@ -243,6 +243,7 @@ import {
   policyGovernanceTraceEvidence,
   reactVersionTraceEvidence,
   typescriptTraceEvidence,
+  viteOrNextFrameworkTraceEvidence,
   policyRuleVersions,
   policyRuleVersionTraceEvidence,
   progressConsistencyTraceEvidence,
@@ -9157,6 +9158,50 @@ describe("App", () => {
     expect(within(typescriptEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(typescriptEvidence).toHaveTextContent("REQ-393:strict-typescript-source");
     expect(typescriptEvidence).toHaveTextContent("REQ-393:target-validation");
+  });
+
+  it("traces Vite as the accepted Vite or Next.js framework for REQ-394", async () => {
+    const webPackageJson = JSON.parse(
+      readFileSync(resolve(__dirname, "../package.json"), "utf8")
+    ) as {
+      scripts: Record<string, string>;
+      devDependencies: Record<string, string>;
+    };
+    const viteConfig = readFileSync(resolve(__dirname, "../vite.config.ts"), "utf8");
+
+    expect(webPackageJson.devDependencies.vite).toBe("^5.3.5");
+    expect(webPackageJson.devDependencies["@vitejs/plugin-react"]).toBe("^4.3.1");
+    expect(webPackageJson.scripts.dev).toContain("vite");
+    expect(webPackageJson.scripts["dev:test"]).toContain("vite");
+    expect(webPackageJson.scripts.build).toContain("vite build");
+    expect(viteConfig).toContain('import { defineConfig } from "vite"');
+    expect(viteConfig).toContain('import react from "@vitejs/plugin-react"');
+    expect(viteConfig).toContain("plugins: [react()]");
+    expect(viteOrNextFrameworkTraceEvidence.map((item) => item.technology)).toEqual([
+      "Vite 5",
+      "Vite React plugin",
+      "Vite validation"
+    ]);
+    expect(viteOrNextFrameworkTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-394:vite-web-framework",
+      "REQ-394:vite-react-integration",
+      "REQ-394:target-validation"
+    ]);
+    expect(viteOrNextFrameworkTraceEvidence.every((item) => item.validation.length > 0)).toBe(true);
+    expect(viteOrNextFrameworkTraceEvidence.find((item) => item.trace === "REQ-394:target-validation")?.evidence).toContain(
+      "typecheck, lint, unit, accessibility, e2e, and build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const frameworkEvidence = await screen.findByRole("region", {
+      name: /REQ-394 Vite or Next\.js evidence/i
+    });
+    expect(frameworkEvidence).toBeInTheDocument();
+    expect(within(frameworkEvidence).getByText("Frontend build framework")).toBeInTheDocument();
+    expect(within(frameworkEvidence).getByText("React integration")).toBeInTheDocument();
+    expect(within(frameworkEvidence).getByText("Vite target validation")).toBeInTheDocument();
+    expect(frameworkEvidence).toHaveTextContent("REQ-394:vite-web-framework");
+    expect(frameworkEvidence).toHaveTextContent("REQ-394:target-validation");
   });
 
   it("traces the Python Django REST backend stack evidence for REQ-377", async () => {
