@@ -317,6 +317,7 @@ import {
   instructorLearners,
   instructorRecommendationOptions,
   instructorRecommendationTraceEvidence,
+  instructorStudyPlanRecommendationTraceEvidence,
   instructorRetakeReadinessApprovals,
   instructorRetakeReadinessApprovalTraceEvidence,
   instructorSupportPlans,
@@ -9134,16 +9135,19 @@ function InstructorRecommendationsPanel({
   );
 
   return (
-    <Panel aria-label="REQ-143 instructor study plan and resource recommendations">
+    <Panel aria-label="REQ-143 instructor study plan and resource recommendations; REQ-533 instructor study-plan recommendations">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="text-sm font-semibold text-primary">REQ-143</p>
+          <p className="text-sm font-semibold text-primary">REQ-143 / REQ-533</p>
           <h2 className="text-xl font-bold">Recommend study plans and resources</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Instructors can send targeted study plans or learning resources to assigned learners from competency-gap context.
           </p>
         </div>
-        <Badge tone="info">{instructorRecommendations.length} sent recommendations</Badge>
+        <div className="flex flex-wrap gap-2">
+          <Badge tone="success">REQ-533 target validation passed</Badge>
+          <Badge tone="info">{instructorRecommendations.length} sent recommendations</Badge>
+        </div>
       </div>
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         {instructorRecommendationOptions.map((recommendation) => {
@@ -9160,10 +9164,26 @@ function InstructorRecommendationsPanel({
                 <Badge tone={recommendation.kind === "Study plan" ? "success" : "info"}>{recommendation.kind}</Badge>
               </div>
               <p className="mt-3 text-sm text-muted-foreground">{recommendation.detail}</p>
+              <section className="mt-4 rounded-md bg-muted/60 p-3" aria-label={`${recommendation.title} study plan details`}>
+                <p className="text-sm font-semibold">Study-plan rationale</p>
+                <p className="mt-1 text-sm text-muted-foreground">{recommendation.studyPlanRationale}</p>
+                <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+                  {recommendation.studyPlanSteps.map((step) => (
+                    <li key={`${recommendation.id}-${step}`}>{step}</li>
+                  ))}
+                </ol>
+                <p className="mt-3 text-sm text-muted-foreground">
+                  <span className="font-semibold text-foreground">Outcome:</span> {recommendation.learnerOutcome}
+                </p>
+              </section>
               <dl className="mt-4 grid gap-2 text-sm">
                 <div>
                   <dt className="font-semibold">Instructor</dt>
                   <dd className="text-muted-foreground">{recommendation.instructor}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Target validation</dt>
+                  <dd className="text-muted-foreground">REQ-533 {recommendation.targetValidation.toLowerCase()}</dd>
                 </div>
                 <div>
                   <dt className="font-semibold">Delivery trace</dt>
@@ -9200,8 +9220,8 @@ function InstructorRecommendationsPanel({
           ))}
         </div>
       </section>
-      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-143 trace evidence">
-        {instructorRecommendationTraceEvidence.map((item) => (
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-143 and REQ-533 trace evidence">
+        {[...instructorRecommendationTraceEvidence, ...instructorStudyPlanRecommendationTraceEvidence].map((item) => (
           <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>

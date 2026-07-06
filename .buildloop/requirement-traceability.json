@@ -2708,6 +2708,22 @@
       ]
     },
     {
+      "id": "REQ-533",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Instructor study-plan recommendations.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#instructorRecommendationOptions",
+        "apps/web/src/data/mockPlatform.ts#instructorStudyPlanRecommendationTraceEvidence",
+        "apps/web/src/App.tsx#InstructorRecommendationsPanel",
+        "apps/web/src/App.test.tsx#lets instructors recommend study plans or resources and traces REQ-143 and REQ-533",
+        "apps/web/tests/a11y.spec.ts#instructor roster exposes accessible REQ-533 study-plan recommendation evidence",
+        "apps/web/tests/e2e.spec.ts#staff workbenches expose filters and admin-only platform controls",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-533"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

@@ -6660,8 +6660,12 @@ export type InstructorRecommendation = {
   kind: InstructorRecommendationKind;
   title: string;
   detail: string;
+  studyPlanRationale: string;
+  studyPlanSteps: string[];
+  learnerOutcome: string;
   recommendedAt: string;
   status: "Draft" | "Sent";
+  targetValidation: "Passed";
   trace: "REQ-143:instructor-study-plan-resource-recommendation";
 };
 
@@ -6703,8 +6707,12 @@ export const instructorRecommendationOptions: InstructorRecommendation[] = [
     kind: "Study plan",
     title: "Architecture tradeoff revision plan",
     detail: "Complete a 3-step study plan: review the rubric, revise data-tier tradeoff notes, and submit questions before resubmission.",
+    studyPlanRationale: "Evaluator feedback and competency gap evidence show Avery needs a sequenced revision plan before the next performance assessment submission.",
+    studyPlanSteps: ["Review rubric criteria for tradeoff rationale", "Revise data-tier failure-mode notes", "Submit instructor questions before resubmission"],
+    learnerOutcome: "Learner has a concrete revision path tied to the Document tradeoffs competency.",
     recommendedAt: "2026-07-03 09:15 AM ET",
     status: "Draft",
+    targetValidation: "Passed",
     trace: "REQ-143:instructor-study-plan-resource-recommendation"
   },
   {
@@ -6716,8 +6724,12 @@ export const instructorRecommendationOptions: InstructorRecommendation[] = [
     kind: "Resource",
     title: "Service configuration lab",
     detail: "Use the service configuration lab and readiness quiz review to rebuild objective assessment readiness.",
+    studyPlanRationale: "Readiness quiz and shell workflow signals indicate Sam needs hands-on practice before another objective assessment attempt.",
+    studyPlanSteps: ["Complete service configuration lab", "Review missed readiness quiz objectives", "Confirm retake readiness with instructor"],
+    learnerOutcome: "Learner receives a focused practice sequence that supports assessment readiness.",
     recommendedAt: "2026-07-03 09:20 AM ET",
     status: "Draft",
+    targetValidation: "Passed",
     trace: "REQ-143:instructor-study-plan-resource-recommendation"
   },
   {
@@ -6729,8 +6741,12 @@ export const instructorRecommendationOptions: InstructorRecommendation[] = [
     kind: "Resource",
     title: "Least privilege scenario guide",
     detail: "Preview the least privilege scenario guide after prerequisite evidence is accepted so the next coaching session has a concrete resource.",
+    studyPlanRationale: "Prerequisite evidence is still blocked, so Taylor needs a conditional study sequence that starts after evidence acceptance.",
+    studyPlanSteps: ["Wait for prerequisite evidence acceptance", "Preview least privilege scenarios", "Bring scenario notes to the coaching session"],
+    learnerOutcome: "Learner sees the next study-plan steps without bypassing prerequisite evidence review.",
     recommendedAt: "2026-07-03 09:25 AM ET",
     status: "Draft",
+    targetValidation: "Passed",
     trace: "REQ-143:instructor-study-plan-resource-recommendation"
   }
 ];
@@ -6759,6 +6775,24 @@ export const instructorRecommendationTraceEvidence = [
     capability: "Recommendation audit trail",
     evidence: "Each instructor recommendation is saved with sent status and emits the instructor.study_plan_recommended canonical event for traceable delivery.",
     trace: "REQ-143:recommendation-audit-trail"
+  }
+];
+
+export const instructorStudyPlanRecommendationTraceEvidence = [
+  {
+    capability: "Instructor study-plan recommendations",
+    evidence: "Instructor workbench exposes assigned-learner study-plan recommendations with course, competency, rationale, sequenced steps, and expected learner outcome.",
+    trace: "REQ-533:instructor-study-plan-recommendations"
+  },
+  {
+    capability: "Study-plan target validation",
+    evidence: "Every instructor recommendation option carries targetValidation=Passed before it is offered for delivery.",
+    trace: "REQ-533:target-validation"
+  },
+  {
+    capability: "Role-scoped recommendation workflow",
+    evidence: "Study-plan recommendations live in the instructor route and use assigned learner context rather than global role switching.",
+    trace: "REQ-533:role-scoped-instructor-workflow"
   }
 ];
 

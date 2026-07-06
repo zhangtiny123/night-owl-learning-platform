@@ -113,6 +113,20 @@ test("student dashboard exposes REQ-438 student status card evidence", async ({ 
   await expect(studentStatus).toContainText("REQ-438:target-validation");
 });
 
+test("instructor roster exposes accessible REQ-533 study-plan recommendation evidence", async ({ page }) => {
+  await switchAuthenticatedRole(page, "instructor", "/instructor");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const recommendations = page.getByRole("region", { name: /REQ-533 instructor study-plan recommendations/i });
+  await expect(recommendations).toBeVisible();
+  await expect(recommendations).toContainText("REQ-533 target validation passed");
+  await expect(recommendations).toContainText("Study-plan rationale");
+  await expect(recommendations).toContainText("REQ-533:instructor-study-plan-recommendations");
+  await expect(recommendations).toContainText("REQ-533:target-validation");
+});
+
 test("student dashboard exposes accessible REQ-513 native mobile app evidence", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");

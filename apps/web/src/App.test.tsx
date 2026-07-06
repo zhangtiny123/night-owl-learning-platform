@@ -232,6 +232,7 @@ import {
   instructorCompetencyGapReports,
   instructorRecommendationOptions,
   instructorRecommendationTraceEvidence,
+  instructorStudyPlanRecommendationTraceEvidence,
   instructorRetakeReadinessApprovals,
   instructorRetakeReadinessApprovalTraceEvidence,
   instructorSupportPlans,
@@ -10776,7 +10777,7 @@ describe("App", () => {
     expect(gapReports.getByText("REQ-199:instructor-gap-readiness-dashboard")).toBeInTheDocument();
   });
 
-  it("lets instructors recommend study plans or resources and traces REQ-143", async () => {
+  it("lets instructors recommend study plans or resources and traces REQ-143 and REQ-533", async () => {
     expect(instructorRecommendationOptions.map((recommendation) => recommendation.kind)).toEqual([
       "Study plan",
       "Resource",
@@ -10786,7 +10787,11 @@ describe("App", () => {
       recommendation.student.length > 0 &&
       recommendation.course.length > 0 &&
       recommendation.competency.length > 0 &&
-      recommendation.detail.length > 0
+      recommendation.detail.length > 0 &&
+      recommendation.studyPlanRationale.length > 0 &&
+      recommendation.studyPlanSteps.length > 0 &&
+      recommendation.learnerOutcome.length > 0 &&
+      recommendation.targetValidation === "Passed"
     )).toBe(true);
     expect(instructorRecommendationTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-143:instructor-study-plan-recommendation",
@@ -10794,24 +10799,41 @@ describe("App", () => {
       "REQ-143:recommendation-audit-trail"
     ]);
     expect(instructorRecommendationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(instructorStudyPlanRecommendationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-533:instructor-study-plan-recommendations",
+      "REQ-533:target-validation",
+      "REQ-533:role-scoped-instructor-workflow"
+    ]);
+    expect(instructorStudyPlanRecommendationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
     render(<App />);
 
     switchAuthenticatedRole("instructor");
     const recommendations = within(await screen.findByRole("region", { name: /REQ-143 instructor study plan and resource recommendations/i }));
     expect(recommendations.getByRole("heading", { name: /recommend study plans and resources/i })).toBeInTheDocument();
+    expect(recommendations.getByText("REQ-533 target validation passed")).toBeInTheDocument();
     expect(recommendations.getByText("1 sent recommendations")).toBeInTheDocument();
     expect(recommendations.getAllByText("Architecture tradeoff revision plan").length).toBeGreaterThan(0);
+    expect(recommendations.getAllByText("Study-plan rationale")).toHaveLength(3);
+    expect(recommendations.getByText("Review rubric criteria for tradeoff rationale")).toBeInTheDocument();
+    expect(recommendations.getByText(/Learner has a concrete revision path tied to the Document tradeoffs competency/i)).toBeInTheDocument();
+    expect(recommendations.getAllByText("REQ-533 passed").length).toBeGreaterThan(0);
     expect(recommendations.getByRole("button", { name: /recommendation sent/i })).toBeDisabled();
     expect(recommendations.getByText("Service configuration lab")).toBeInTheDocument();
     expect(recommendations.getByText("Least privilege scenario guide")).toBeInTheDocument();
     expect(recommendations.getByText("REQ-143:instructor-study-plan-recommendation")).toBeInTheDocument();
     expect(recommendations.getByText("REQ-143:instructor-resource-recommendation")).toBeInTheDocument();
     expect(recommendations.getByText("REQ-143:recommendation-audit-trail")).toBeInTheDocument();
+    expect(recommendations.getByText("REQ-533:instructor-study-plan-recommendations")).toBeInTheDocument();
+    expect(recommendations.getByText("REQ-533:target-validation")).toBeInTheDocument();
+    expect(recommendations.getByText("REQ-533:role-scoped-instructor-workflow")).toBeInTheDocument();
 
     fireEvent.click(recommendations.getAllByRole("button", { name: /send resource/i })[0]);
     await waitFor(() => expect(recommendations.getByText("2 sent recommendations")).toBeInTheDocument());
     expect(recommendations.getAllByRole("button", { name: /recommendation sent/i }).length).toBeGreaterThanOrEqual(2);
+
+    switchAuthenticatedRole("student");
+    await waitFor(() => expect(screen.queryByRole("region", { name: /REQ-533 instructor study-plan recommendations/i })).not.toBeInTheDocument());
 
     switchAuthenticatedRole("admin");
     await waitFor(() => expect(screen.getAllByText("instructor.study_plan_recommended", { exact: true }).length).toBeGreaterThan(0));
