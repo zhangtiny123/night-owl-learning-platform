@@ -306,6 +306,7 @@ import {
   openCaseTraceEvidence,
   opentelemetryTraceEvidence,
   openApiTraceEvidence,
+  openApiSchemaGenerationTraceEvidence,
   openCaseWorkflows,
   operationalDashboardMetrics,
   operationalDashboardQueues,
@@ -13464,6 +13465,39 @@ describe("App", () => {
     expect(openApiEvidence).toHaveTextContent("Route-owned API documentation");
     expect(openApiEvidence).toHaveTextContent("Target validation");
     expect(openApiEvidence).toHaveTextContent("REQ-416:target-validation");
+  });
+
+  it("traces OpenAPI schema generation support for REQ-564", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const requirements = readFileSync(resolve(workspaceRoot, "services/api/requirements.txt"), "utf8");
+    const openApi = readFileSync(resolve(workspaceRoot, "packages/schemas/openapi/night-owl-api.yaml"), "utf8");
+    const apiOpenApi = readFileSync(resolve(workspaceRoot, "services/api/api/openapi.py"), "utf8");
+    const apiViews = readFileSync(resolve(workspaceRoot, "services/api/api/views.py"), "utf8");
+
+    expect(requirements).toContain("inflection>=0.5,<0.6");
+    expect(requirements).toContain("uritemplate>=4.1,<4.2");
+    expect(openApi).toContain("REQ-564");
+    expect(openApi).toContain("schema_generation_trace: REQ-564:openapi-schema-generation");
+    expect(openApi).toContain("schema_generation_command: python manage.py generateschema --format openapi-json");
+    expect(apiOpenApi).toContain('REQ_564_OPENAPI_SCHEMA_GENERATION_TRACE = "REQ-564:openapi-schema-generation"');
+    expect(apiOpenApi).toContain('OPENAPI_GENERATION_COMMAND = "python manage.py generateschema --format openapi-json"');
+    expect(apiViews).toContain('"generation_trace": "REQ-564:target-validation"');
+    expect(openApiSchemaGenerationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-564:openapi-generation-dependencies",
+      "REQ-564:openapi-schema-generation",
+      "REQ-564:target-validation"
+    ]);
+    expect(
+      openApiSchemaGenerationTraceEvidence.find((item) => item.trace === "REQ-564:openapi-schema-generation")?.evidence
+    ).toContain("packages/schemas/openapi/night-owl-api.yaml");
+
+    renderAppAtPath("/admin/platform-health");
+    const openApiGenerationEvidence = await screen.findByRole("region", {
+      name: /REQ-564 OpenAPI schema generation evidence/i
+    });
+    expect(openApiGenerationEvidence).toHaveTextContent("REQ-564:openapi-generation-dependencies");
+    expect(openApiGenerationEvidence).toHaveTextContent("REQ-564:openapi-schema-generation");
+    expect(openApiGenerationEvidence).toHaveTextContent("REQ-564:target-validation");
   });
 
   it("traces first-release observability for REQ-386", async () => {

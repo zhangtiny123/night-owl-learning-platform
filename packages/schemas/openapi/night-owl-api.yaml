@@ -17,11 +17,14 @@ x-requirement-trace:
   - REQ-415
   - REQ-416
   - REQ-541
+  - REQ-564
 x-night-owl-api-surface:
   description: Public internal APIs exposed under the Django /api route prefix, with list endpoints returning cursor-based pagination envelopes, mobile-ready current-user contracts, and an OpenAPI 3.1 contract for backend API consumers.
   source: services/api/api/urls.py
   trace: REQ-338:openapi-public-internal-api-documentation
   openapi_trace: REQ-416:openapi-contract
+  schema_generation_trace: REQ-564:openapi-schema-generation
+  schema_generation_command: python manage.py generateschema --format openapi-json
   mobile_ready_trace: REQ-541:mobile-ready-api-contract
   backend_openapi_spec_trace: REQ-384:backend-openapi-spec
   pagination_trace: REQ-341:cursor-based-list-pagination

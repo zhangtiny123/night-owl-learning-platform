@@ -2097,6 +2097,27 @@
       ]
     },
     {
+      "id": "REQ-564",
+      "category": "data_model",
+      "priority": "P1",
+      "statement": "OpenAPI schema generation succeeds.",
+      "coverage": [
+        "services/api/requirements.txt#inflection",
+        "services/api/requirements.txt#uritemplate",
+        "packages/schemas/openapi/night-owl-api.yaml#schema_generation_trace",
+        "services/api/api/openapi.py#OPENAPI_GENERATION_COMMAND",
+        "services/api/api/openapi.py#REQ_564_OPENAPI_SCHEMA_GENERATION_TRACE",
+        "services/api/api/views.py#OpenApiEvidenceView",
+        "services/api/api/tests.py#OpenApiTests",
+        "apps/web/src/data/mockPlatform.ts#openApiSchemaGenerationTraceEvidence",
+        "apps/web/src/App.tsx#REQ-564 OpenAPI schema generation evidence",
+        "apps/web/src/App.test.tsx#traces OpenAPI schema generation support for REQ-564",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-564",
+        "validation#python manage.py generateschema --format openapi-json"
+      ]
+    },
+    {
       "id": "REQ-437",
       "category": "workflow",
       "priority": "P1",

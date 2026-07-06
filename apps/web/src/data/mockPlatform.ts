@@ -12464,6 +12464,30 @@ export const openApiTraceEvidence = [
   }
 ];
 
+export const openApiSchemaGenerationTraceEvidence = [
+  {
+    layer: "Schema generation dependencies",
+    technology: "Django REST Framework OpenAPI generator",
+    evidence: "services/api/requirements.txt declares inflection and uritemplate, the runtime dependencies DRF requires for OpenAPI schema generation.",
+    validation: "The dependency boundary supports python manage.py generateschema --format openapi-json without adding an unrelated generator.",
+    trace: "REQ-564:openapi-generation-dependencies"
+  },
+  {
+    layer: "OpenAPI schema generation",
+    technology: "python manage.py generateschema",
+    evidence: "packages/schemas/openapi/night-owl-api.yaml records the REQ-564 schema generation command and trace metadata for the route-owned Django API surface.",
+    validation: "OpenAPI schema generation is validated before completion alongside the required npm target sequence.",
+    trace: "REQ-564:openapi-schema-generation"
+  },
+  {
+    layer: "Target validation",
+    technology: "OpenAPI generation gate",
+    evidence: "REQ-564 target validation requires OpenAPI schema generation plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-564 is considered complete.",
+    trace: "REQ-564:target-validation"
+  }
+];
+
 export const firstReleaseObservabilityTraceEvidence = [
   {
     layer: "Runtime health",

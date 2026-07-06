@@ -742,8 +742,10 @@ class OpenApiEvidenceView(views.APIView):
                         "OpenAPI 3.1 schema artifact is versioned in packages/schemas",
                         "schema documents the Django /api route surface and admin evidence endpoints",
                         "schema carries REQ-416 requirement trace metadata",
+                        "DRF OpenAPI schema generation dependencies are declared for REQ-564",
                     ],
                     "trace": "REQ-416:target-validation",
+                    "generation_trace": "REQ-564:target-validation",
                 },
                 "trace_evidence": openapi_trace_evidence(),
             }

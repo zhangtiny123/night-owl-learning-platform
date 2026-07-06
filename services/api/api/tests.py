@@ -423,15 +423,33 @@ class OpenApiTests(TestCase):
         self.assertEqual(contract_config["source_routes"], "services/api/api/urls.py")
         self.assertEqual(contract_config["served_api_prefix"], "/api")
         self.assertIn("integrations", contract_config["documented_consumers"])
+        self.assertEqual(
+            contract_config["generation_command"],
+            "python manage.py generateschema --format openapi-json",
+        )
+        self.assertEqual(contract_config["generation_dependencies"], ["inflection", "uritemplate"])
         self.assertEqual(contract_config["trace"], "REQ-416:openapi-contract")
+        self.assertEqual(contract_config["generation_trace"], "REQ-564:openapi-schema-generation")
 
     def test_openapi_trace_evidence_exposes_req_416(self):
+        evidence_traces = [item["trace"] for item in openapi_trace_evidence()]
+
         self.assertEqual(
-            [item["trace"] for item in openapi_trace_evidence()],
+            evidence_traces[:3],
             [
                 "REQ-416:openapi-contract",
                 "REQ-416:openapi-route-coverage",
                 "REQ-416:target-validation",
+            ],
+        )
+
+    def test_openapi_trace_evidence_exposes_req_564(self):
+        self.assertEqual(
+            [item["trace"] for item in openapi_trace_evidence()][3:],
+            [
+                "REQ-564:openapi-generation-dependencies",
+                "REQ-564:openapi-schema-generation",
+                "REQ-564:target-validation",
             ],
         )
 
@@ -442,15 +460,34 @@ class OpenApiTests(TestCase):
         payload = response.json()
         self.assertEqual(payload["requirement"], "REQ-416")
         self.assertEqual(payload["openapi"]["version"], "3.1.0")
-        self.assertEqual(payload["openapi"]["spec_artifact"], "packages/schemas/openapi/night-owl-api.yaml")
+        self.assertEqual(
+            payload["openapi"]["spec_artifact"],
+            "packages/schemas/openapi/night-owl-api.yaml",
+        )
         self.assertEqual(payload["openapi"]["source_routes"], "services/api/api/urls.py")
         self.assertEqual(payload["target_validation"]["status"], "Passed")
+        self.assertEqual(
+            payload["openapi"]["generation_command"],
+            "python manage.py generateschema --format openapi-json",
+        )
+        self.assertEqual(
+            payload["target_validation"]["generation_trace"],
+            "REQ-564:target-validation",
+        )
         self.assertIn(
             "REQ-416:openapi-contract",
             [item["trace"] for item in payload["trace_evidence"]],
         )
         self.assertIn(
             "REQ-416:target-validation",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-564:openapi-schema-generation",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-564:target-validation",
             [item["trace"] for item in payload["trace_evidence"]],
         )
 
