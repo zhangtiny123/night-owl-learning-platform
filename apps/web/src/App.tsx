@@ -322,6 +322,7 @@ import {
   facultyEvidenceDetails,
   facultyEvidenceTraceEvidence,
   focusStateTraceEvidence,
+  focusTrapValidationTraceEvidence,
   formErrorAnnouncementTraceEvidence,
   keyboardNavigationTraceEvidence,
   getCourseProgramContribution,
@@ -3541,6 +3542,27 @@ function AccessibilityInclusiveDesignPanel() {
             <div key={item.trace}>
               <dt>{item.componentSurface}</dt>
               <dd>{item.keyboardSupport}</dd>
+              <dd>{item.evidence}</dd>
+              <dd>{item.trace}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="sr-only" aria-label="REQ-589 focus-trap validation trace evidence">
+        <div>
+          <div>
+            <h3>Dialog and sheet focus traps</h3>
+            <p>
+              Modal dialogs and drawer sheets keep keyboard focus contained while active and return focus through shared overlay primitives.
+            </p>
+          </div>
+          <p>Target validation passed</p>
+        </div>
+        <dl>
+          {focusTrapValidationTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <dt>{item.overlaySurface}</dt>
+              <dd>{item.validationCoverage}</dd>
               <dd>{item.evidence}</dd>
               <dd>{item.trace}</dd>
             </div>
@@ -15623,6 +15645,18 @@ function AdminAuditDataTable({
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {item.trace === "REQ-453:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+              <Badge tone="info">{item.trace}</Badge>
+            </div>
+          </div>
+        ))}
+      </section>
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-589 focus-trap validation trace evidence">
+        {focusTrapValidationTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.overlaySurface}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {item.trace === "REQ-589:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
               <Badge tone="info">{item.trace}</Badge>
             </div>
           </div>

@@ -154,6 +154,19 @@ async function activateWithKeyboard(
   await page.keyboard.press(key);
 }
 
+async function expectTabFocusRemainsWithin(page: Page, overlay: Locator, startingControl: Locator) {
+  await startingControl.focus();
+  await expect(startingControl).toBeFocused();
+
+  for (const key of ["Tab", "Shift+Tab"] as const) {
+    await page.keyboard.press(key);
+    const focusIsContained = await overlay.evaluate((element) => {
+      return document.activeElement instanceof HTMLElement && element.contains(document.activeElement);
+    });
+    expect(focusIsContained, `${key} should keep focus inside the active overlay`).toBe(true);
+  }
+}
+
 for (const route of representativeStaffAndAdminRoutes) {
   test(`representative ${route.name} route meets WCAG A/AA axe rules`, async ({ page }) => {
     await switchAuthenticatedRole(page, route.role, route.path);
@@ -765,6 +778,40 @@ test("admin audit logs expose REQ-452 dialog evidence", async ({ page }) => {
   await expect(dialogEvidence).toContainText("REQ-452:audit-record-dialog-workflow");
   await expect(dialogEvidence).toContainText("REQ-452:target-validation");
   await expect(dialogEvidence).toContainText("Target validation passed");
+});
+
+test("admin audit dialogs and sheets trap keyboard focus for REQ-589", async ({ page }) => {
+  await switchAuthenticatedRole(page, "admin", "/admin/audit-logs");
+
+  const auditLogs = page.getByRole("region", { name: /REQ-208 admin audit logs/i });
+  await auditLogs.getByRole("button", { name: /view details/i }).first().click();
+
+  const detailsDialog = page.getByRole("dialog", { name: /audit record details/i });
+  await expect(detailsDialog).toBeVisible();
+  await expectTabFocusRemainsWithin(page, detailsDialog, detailsDialog.getByRole("button", { name: /close audit record details/i }));
+
+  const dialogResults = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(dialogResults.violations).toEqual([]);
+
+  await detailsDialog.getByRole("button", { name: /close audit record details/i }).click();
+  await expect(detailsDialog).toHaveCount(0);
+
+  await auditLogs.getByRole("button", { name: /open sheet/i }).first().click();
+  const workflowSheet = page.getByRole("dialog", { name: /audit workflow sheet/i });
+  await expect(workflowSheet).toBeVisible();
+  await expectTabFocusRemainsWithin(page, workflowSheet, workflowSheet.getByRole("button", { name: /close audit workflow sheet/i }));
+
+  const sheetResults = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(sheetResults.violations).toEqual([]);
+
+  await workflowSheet.getByRole("button", { name: /close audit workflow sheet/i }).click();
+  await expect(workflowSheet).toHaveCount(0);
+
+  const focusTrapValidation = page.getByRole("region", { name: /REQ-589 focus-trap validation trace evidence/i });
+  await expect(focusTrapValidation).toContainText("Target validation passed");
+  await expect(focusTrapValidation).toContainText("REQ-589:dialog-focus-trap-validation");
+  await expect(focusTrapValidation).toContainText("REQ-589:sheet-focus-trap-validation");
+  await expect(focusTrapValidation).toContainText("REQ-589:target-validation");
 });
 
 test("admin audit logs expose REQ-456 toast evidence", async ({ page }) => {

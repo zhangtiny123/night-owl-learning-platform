@@ -13577,6 +13577,27 @@ export const keyboardNavigationTraceEvidence = [
   }
 ];
 
+export const focusTrapValidationTraceEvidence = [
+  {
+    overlaySurface: "Admin audit record dialog",
+    validationCoverage: "Tab and Shift+Tab focus containment",
+    evidence: "Playwright accessibility coverage opens the audit record Dialog and verifies keyboard focus remains inside the active modal when tabbing forward and backward from the close control.",
+    trace: "REQ-589:dialog-focus-trap-validation"
+  },
+  {
+    overlaySurface: "Admin audit workflow sheet",
+    validationCoverage: "Tab and Shift+Tab focus containment",
+    evidence: "Playwright accessibility coverage opens the audit workflow Sheet and verifies keyboard focus remains inside the drawer dialog when tabbing forward and backward from the close control.",
+    trace: "REQ-589:sheet-focus-trap-validation"
+  },
+  {
+    overlaySurface: "REQ-589 target validation",
+    validationCoverage: "npm run test:a11y, npm run test:e2e, and full BuildLoop validation sequence",
+    evidence: "REQ-589 target validation passes when dialog and sheet focus-trap checks, trace evidence assertions, and required typecheck, lint, test, accessibility, E2E, and build commands complete without regressions.",
+    trace: "REQ-589:target-validation"
+  }
+];
+
 export const formErrorAnnouncementTraceEvidence = [
   {
     formControl: "Mentor follow-up task form",

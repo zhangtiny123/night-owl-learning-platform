@@ -20,6 +20,7 @@ import {
   studentStatusCard,
   studentStatusCardTraceEvidence,
   formErrorAnnouncementTraceEvidence,
+  focusTrapValidationTraceEvidence,
   keyboardNavigationTraceEvidence,
   academicReviewTraceEvidence,
   auditEvents,
@@ -6378,6 +6379,29 @@ describe("App", () => {
     expect(keyboardNavigation.getAllByText("REQ-587:staff-admin-critical-flow-keyboard-navigation").length).toBeGreaterThan(0);
     expect(keyboardNavigation.getAllByText("REQ-587:keyboard-action-and-overlay-validation").length).toBeGreaterThan(0);
     expect(keyboardNavigation.getAllByText("REQ-587:target-validation").length).toBeGreaterThan(0);
+  });
+
+  it("traces dialog and sheet focus-trap validation for REQ-589", () => {
+    expect(focusTrapValidationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-589:dialog-focus-trap-validation",
+      "REQ-589:sheet-focus-trap-validation",
+      "REQ-589:target-validation"
+    ]);
+    expect(focusTrapValidationTraceEvidence.every((item) => (
+      item.overlaySurface.length > 0 &&
+      item.validationCoverage.length > 0 &&
+      item.evidence.length > 0
+    ))).toBe(true);
+
+    render(<App />);
+
+    const focusTrapValidation = within(screen.getByRole("region", { name: /REQ-589 focus-trap validation trace evidence/i }));
+    expect(focusTrapValidation.getByRole("heading", { name: /dialog and sheet focus traps/i })).toBeInTheDocument();
+    expect(focusTrapValidation.getByText(/keep keyboard focus contained while active/i)).toBeInTheDocument();
+    expect(focusTrapValidation.getByText("Target validation passed")).toBeInTheDocument();
+    expect(focusTrapValidation.getAllByText("REQ-589:dialog-focus-trap-validation").length).toBeGreaterThan(0);
+    expect(focusTrapValidation.getAllByText("REQ-589:sheet-focus-trap-validation").length).toBeGreaterThan(0);
+    expect(focusTrapValidation.getAllByText("REQ-589:target-validation").length).toBeGreaterThan(0);
   });
 
   it("announces form validation errors for REQ-217", async () => {

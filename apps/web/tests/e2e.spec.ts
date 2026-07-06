@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 type TestRole = "student" | "mentor" | "instructor" | "author" | "evaluator" | "support" | "admin";
 
@@ -57,6 +57,19 @@ async function switchAuthenticatedRole(page: Page, role: TestRole, path = defaul
     window.dispatchEvent(new PopStateEvent("popstate"));
   }, ["night-owl.authenticatedRole", role, path]);
   await expect(page).toHaveURL(new RegExp(`${path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
+}
+
+async function expectTabFocusRemainsWithin(page: Page, overlay: Locator, startingControl: Locator) {
+  await startingControl.focus();
+  await expect(startingControl).toBeFocused();
+
+  for (const key of ["Tab", "Shift+Tab"] as const) {
+    await page.keyboard.press(key);
+    const focusIsContained = await overlay.evaluate((element) => {
+      return document.activeElement instanceof HTMLElement && element.contains(document.activeElement);
+    });
+    expect(focusIsContained, `${key} should keep focus inside the active overlay`).toBe(true);
+  }
 }
 
 async function openStudentCourses(page: Page) {
@@ -2811,6 +2824,32 @@ test("admin audit logs open record details in a dialog for REQ-452", async ({ pa
   await expect(dialogEvidence).toContainText("REQ-452:audit-record-dialog-workflow");
   await expect(dialogEvidence).toContainText("REQ-452:target-validation");
   await expect(dialogEvidence).toContainText("Target validation passed");
+});
+
+test("admin audit dialogs and sheets trap keyboard focus for REQ-589", async ({ page }) => {
+  await switchAuthenticatedRole(page, "admin", "/admin/audit-logs");
+
+  const auditLogs = page.getByRole("region", { name: /REQ-208 admin audit logs/i });
+  await auditLogs.getByRole("button", { name: /view details/i }).first().click();
+
+  const detailsDialog = page.getByRole("dialog", { name: /audit record details/i });
+  await expect(detailsDialog).toBeVisible();
+  await expectTabFocusRemainsWithin(page, detailsDialog, detailsDialog.getByRole("button", { name: /close audit record details/i }));
+  await detailsDialog.getByRole("button", { name: /close audit record details/i }).click();
+  await expect(detailsDialog).toHaveCount(0);
+
+  await auditLogs.getByRole("button", { name: /open sheet/i }).first().click();
+  const workflowSheet = page.getByRole("dialog", { name: /audit workflow sheet/i });
+  await expect(workflowSheet).toBeVisible();
+  await expectTabFocusRemainsWithin(page, workflowSheet, workflowSheet.getByRole("button", { name: /close audit workflow sheet/i }));
+  await workflowSheet.getByRole("button", { name: /close audit workflow sheet/i }).click();
+  await expect(workflowSheet).toHaveCount(0);
+
+  const focusTrapValidation = auditLogs.getByRole("region", { name: /REQ-589 focus-trap validation trace evidence/i });
+  await expect(focusTrapValidation).toContainText("Target validation passed");
+  await expect(focusTrapValidation).toContainText("REQ-589:dialog-focus-trap-validation");
+  await expect(focusTrapValidation).toContainText("REQ-589:sheet-focus-trap-validation");
+  await expect(focusTrapValidation).toContainText("REQ-589:target-validation");
 });
 
 test("admin audit logs show a toast notification for REQ-456", async ({ page }) => {
