@@ -257,6 +257,9 @@ import {
   learningWorkflowTraceEvidence,
   assessmentCompetencyMaps,
   assessmentCompetencyMapTraceEvidence,
+  advancedRiskModelingModel,
+  advancedRiskModelingRows,
+  advancedRiskModelingTraceEvidence,
   learningUnitCompetencyMaps,
   learningUnitCompetencyMapTraceEvidence,
   libraryResourceTraceEvidence,
@@ -11303,6 +11306,24 @@ describe("App", () => {
       "REQ-512:predictive-risk-scoring",
       "REQ-512:target-validation"
     ]);
+    expect(advancedRiskModelingModel).toMatchObject({
+      modelVersion: "mentor-risk-v2-advanced",
+      horizon: "Next 30 days",
+      trace: "REQ-546:advanced-risk-modeling",
+      validationTrace: "REQ-546:target-validation"
+    });
+    expect(advancedRiskModelingTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-546:advanced-risk-modeling",
+      "REQ-546:model-governance",
+      "REQ-546:target-validation"
+    ]);
+    expect(advancedRiskModelingRows.every((row) =>
+      row.forecastScore >= 0 &&
+      row.forecastScore <= 100 &&
+      row.driverAttribution.length > 0 &&
+      row.interventionLift > 0 &&
+      row.trace === "REQ-546:advanced-risk-modeling"
+    )).toBe(true);
     expect(mentorRoster.every((row) =>
       row.predictiveRiskScore.score === row.predictiveRiskScore.factors.reduce((total, factor) => total + factor.weight, 0) &&
       row.predictiveRiskScore.score >= 0 &&
@@ -11324,6 +11345,7 @@ describe("App", () => {
     const roster = within(await screen.findByRole("region", { name: /REQ-129 assigned student roster/i }));
     const riskPriority = within(roster.getByRole("region", { name: /REQ-198 mentor risk signal prioritization/i }));
     const predictiveRisk = within(roster.getByRole("region", { name: /REQ-512 predictive risk scoring/i }));
+    const advancedRisk = within(roster.getByRole("region", { name: /REQ-546 advanced risk modeling/i }));
     expect(roster.getByRole("heading", { name: /mentor roster/i })).toBeInTheDocument();
     expect(roster.getByText(/assigned student roster for morgan lee/i)).toBeInTheDocument();
     expect(riskPriority.getByRole("heading", { name: /risk priority/i })).toBeInTheDocument();
@@ -11344,6 +11366,15 @@ describe("App", () => {
     expect(predictiveRisk.getByText("26 pts")).toBeInTheDocument();
     expect(predictiveRisk.getByText("REQ-512:predictive-risk-scoring")).toBeInTheDocument();
     expect(predictiveRisk.getByText("REQ-512:target-validation")).toBeInTheDocument();
+    expect(advancedRisk.getByRole("heading", { name: /advanced risk modeling/i })).toBeInTheDocument();
+    expect(advancedRisk.getByText(/mentor-risk-v2-advanced adds trend, forecast, explainability/i)).toBeInTheDocument();
+    expect(advancedRisk.getByText("Next 30 days")).toBeInTheDocument();
+    expect(advancedRisk.getByText(/Forecast 100 from 96; trend \+16/i)).toBeInTheDocument();
+    expect(advancedRisk.getByText("24 pt lift")).toBeInTheDocument();
+    expect(advancedRisk.getByText(/Critical forecast requires documented evidence/i)).toBeInTheDocument();
+    expect(advancedRisk.getAllByText("REQ-546:advanced-risk-modeling").length).toBeGreaterThan(0);
+    expect(advancedRisk.getByText("REQ-546:model-governance")).toBeInTheDocument();
+    expect(advancedRisk.getByText("REQ-546:target-validation")).toBeInTheDocument();
     expect(roster.getAllByText("Avery Johnson").length).toBeGreaterThan(0);
     expect(roster.getAllByText("Sam Rivera").length).toBeGreaterThan(0);
     expect(roster.getAllByText("Taylor Kim").length).toBeGreaterThan(0);

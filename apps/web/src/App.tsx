@@ -351,6 +351,9 @@ import {
   libraryResourceWorkflows,
   manualAccessibilityTestingRequirements,
   accelerationDecisionTraceEvidence,
+  advancedRiskModelingModel,
+  advancedRiskModelingRows,
+  advancedRiskModelingTraceEvidence,
   mentorActionAuditLogTraceEvidence,
   mentorFollowUpTaskPolicy,
   mentorFollowUpTaskTraceEvidence,
@@ -8943,6 +8946,67 @@ function MentorWorkspace({
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {predictiveRiskScoringTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border p-3" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-546 advanced risk modeling">
+          <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-primary">REQ-546</p>
+              <h3 className="mt-1 text-lg font-bold">Advanced risk modeling</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {advancedRiskModelingModel.modelVersion} adds trend, forecast, explainability, and intervention-lift modeling for assigned learners over the next 30 days.
+              </p>
+            </div>
+            <Badge tone="success">Target validation passed</Badge>
+          </div>
+          <dl className="mt-4 grid gap-3 text-sm md:grid-cols-3">
+            <div className="rounded-md bg-muted/60 p-3">
+              <dt className="font-semibold">Prediction horizon</dt>
+              <dd className="mt-1 text-muted-foreground">{advancedRiskModelingModel.horizon}</dd>
+            </div>
+            <div className="rounded-md bg-muted/60 p-3">
+              <dt className="font-semibold">Model inputs</dt>
+              <dd className="mt-1 text-muted-foreground">{advancedRiskModelingModel.inputs.join(", ")}</dd>
+            </div>
+            <div className="rounded-md bg-muted/60 p-3">
+              <dt className="font-semibold">Validation</dt>
+              <dd className="mt-1 text-muted-foreground">{advancedRiskModelingModel.validation}</dd>
+            </div>
+          </dl>
+          <div className="mt-4 grid gap-3 lg:grid-cols-3">
+            {advancedRiskModelingRows.map((row) => (
+              <article className="rounded-md border border-border p-3" key={`${row.studentName}-advanced-risk`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h4 className="font-bold">{row.studentName}</h4>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Forecast {row.forecastScore} from {row.currentScore}; trend {row.trendDelta > 0 ? "+" : ""}{row.trendDelta}
+                    </p>
+                  </div>
+                  <Badge tone={row.forecastScore >= 90 ? "danger" : row.forecastScore >= 70 ? "warning" : "success"}>
+                    {row.interventionLift} pt lift
+                  </Badge>
+                </div>
+                <p className="mt-3 text-sm font-semibold">{row.recommendedIntervention}</p>
+                <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
+                  {row.driverAttribution.map((driver) => (
+                    <li key={`${row.studentName}-${driver}`}>{driver}</li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-xs text-muted-foreground">{row.calibrationBand}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{row.equityGuardrail}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{row.trace}</p>
+              </article>
+            ))}
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-3">
+            {advancedRiskModelingTraceEvidence.map((item) => (
               <div className="rounded-md border border-border p-3" key={item.trace}>
                 <p className="font-semibold">{item.capability}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

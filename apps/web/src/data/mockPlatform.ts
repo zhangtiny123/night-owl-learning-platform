@@ -7655,6 +7655,83 @@ export const predictiveRiskScoringTraceEvidence = mentorRosterTraceEvidence.filt
   item.trace.startsWith("REQ-512:")
 );
 
+export const advancedRiskModelingModel = {
+  modelVersion: "mentor-risk-v2-advanced",
+  horizon: "Next 30 days",
+  inputs: ["Predictive risk score", "Risk trend", "Intervention lift", "Calibration band", "Equity guardrail"],
+  validation: "Target validation passed: advanced model rows expose driver attribution, trend delta, intervention scenarios, calibration status, and fairness guardrails.",
+  trace: "REQ-546:advanced-risk-modeling",
+  validationTrace: "REQ-546:target-validation"
+} as const;
+
+export const advancedRiskModelingRows = [
+  {
+    studentName: "Avery Johnson",
+    currentScore: 12,
+    trendDelta: -3,
+    forecastScore: 10,
+    interventionLift: 4,
+    driverAttribution: [
+      "Assessment due contributes 8 pts",
+      "Ahead-of-pace signal offsets escalation"
+    ],
+    recommendedIntervention: "Keep scheduled check-in and confirm PA submission path.",
+    calibrationBand: "Low risk calibrated",
+    equityGuardrail: "No protected-class attributes used; decision uses academic and engagement evidence only.",
+    trace: "REQ-546:advanced-risk-modeling"
+  },
+  {
+    studentName: "Sam Rivera",
+    currentScore: 74,
+    trendDelta: 11,
+    forecastScore: 82,
+    interventionLift: 18,
+    driverAttribution: [
+      "Retake approval blocker contributes 28 pts",
+      "Assessment window deadline contributes 24 pts",
+      "Inactivity contributes 12 pts"
+    ],
+    recommendedIntervention: "Prioritize retake readiness evidence and approval unblock before the assessment window closes.",
+    calibrationBand: "High risk calibrated",
+    equityGuardrail: "Scenario recommendation requires mentor review before outreach is sent.",
+    trace: "REQ-546:advanced-risk-modeling"
+  },
+  {
+    studentName: "Taylor Kim",
+    currentScore: 96,
+    trendDelta: 16,
+    forecastScore: 100,
+    interventionLift: 24,
+    driverAttribution: [
+      "Eligibility blocker contributes 28 pts",
+      "Nine inactive days contribute 26 pts",
+      "Intervention deadline contributes 24 pts"
+    ],
+    recommendedIntervention: "Escalate eligibility review, create a same-day contact task, and coordinate support-case ownership.",
+    calibrationBand: "Critical risk calibrated",
+    equityGuardrail: "Critical forecast requires documented evidence and assigned mentor ownership.",
+    trace: "REQ-546:advanced-risk-modeling"
+  }
+] as const;
+
+export const advancedRiskModelingTraceEvidence = [
+  {
+    capability: "Advanced risk modeling",
+    evidence: "Mentor risk modeling extends predictive scoring with 30-day forecast scores, trend deltas, driver attribution, and intervention-lift scenarios for each assigned learner.",
+    trace: "REQ-546:advanced-risk-modeling"
+  },
+  {
+    capability: "Risk model governance",
+    evidence: "Advanced risk outputs expose calibration bands, equity guardrails, mentor review requirements, and source-evidence-only inputs before prioritizing interventions.",
+    trace: "REQ-546:model-governance"
+  },
+  {
+    capability: "Advanced risk target validation",
+    evidence: "Target validation requires bounded forecasts, driver attribution, intervention-lift scenarios, governance evidence, role-scoped mentor visibility, and automated test coverage.",
+    trace: "REQ-546:target-validation"
+  }
+] as const;
+
 export const mentorStudent360TraceEvidence = [
   {
     capability: "Open assigned student 360 view",

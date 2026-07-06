@@ -2834,6 +2834,23 @@
       ]
     },
     {
+      "id": "REQ-546",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Advanced risk modeling.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#advancedRiskModelingModel",
+        "apps/web/src/data/mockPlatform.ts#advancedRiskModelingRows",
+        "apps/web/src/data/mockPlatform.ts#advancedRiskModelingTraceEvidence",
+        "apps/web/src/App.tsx#REQ-546 advanced risk modeling",
+        "apps/web/src/App.test.tsx#lets mentors view their assigned student roster and traces REQ-129",
+        "apps/web/tests/a11y.spec.ts#mentor workbench exposes accessible REQ-546 advanced risk modeling evidence",
+        "apps/web/tests/e2e.spec.ts#human-supported roles expose role-specific tools",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-546"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

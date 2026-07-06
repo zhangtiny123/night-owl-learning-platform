@@ -143,6 +143,22 @@ test("instructor roster exposes accessible REQ-545 AI assist human review eviden
   await expect(aiAssist).toContainText("REQ-545:target-validation");
 });
 
+test("mentor workbench exposes accessible REQ-546 advanced risk modeling evidence", async ({ page }) => {
+  await switchAuthenticatedRole(page, "mentor", "/mentor");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const advancedRisk = page.getByRole("region", { name: /REQ-546 advanced risk modeling/i });
+  await expect(advancedRisk).toBeVisible();
+  await expect(advancedRisk).toContainText("Advanced risk modeling");
+  await expect(advancedRisk).toContainText("Target validation passed");
+  await expect(advancedRisk).toContainText("Forecast 100 from 96; trend +16");
+  await expect(advancedRisk).toContainText("REQ-546:advanced-risk-modeling");
+  await expect(advancedRisk).toContainText("REQ-546:model-governance");
+  await expect(advancedRisk).toContainText("REQ-546:target-validation");
+});
+
 test("student dashboard exposes accessible REQ-542 native mobile app evidence", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
