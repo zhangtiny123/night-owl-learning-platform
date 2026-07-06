@@ -3056,6 +3056,30 @@ export const ruffCheckTraceEvidence = [
   }
 ];
 
+export const mypyTraceEvidence = [
+  {
+    layer: "mypy dependency",
+    technology: "mypy",
+    evidence: "services/api/requirements.txt declares mypy>=1.10,<1.11 for Python static type validation in the existing backend service.",
+    validation: "The Python service dependency boundary provides the mypy executable used by the required type-check command.",
+    trace: "REQ-562:mypy-dependency"
+  },
+  {
+    layer: "mypy strict configuration",
+    technology: "services/api/pyproject.toml",
+    evidence: "services/api/pyproject.toml configures mypy for Python 3.12 with strict checking and missing third-party imports ignored.",
+    validation: "mypy validates the typed Django service code with the service-local Python 3.12 configuration.",
+    trace: "REQ-562:mypy-configuration"
+  },
+  {
+    layer: "Target validation",
+    technology: "mypy .",
+    evidence: "REQ-562 target validation requires mypy . plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-562 is considered complete.",
+    trace: "REQ-562:target-validation"
+  }
+];
+
 export const djangoTraceEvidence = [
   {
     layer: "Django dependency",

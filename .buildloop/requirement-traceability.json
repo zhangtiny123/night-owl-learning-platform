@@ -2960,6 +2960,23 @@
       ]
     },
     {
+      "id": "REQ-562",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "mypy .",
+      "coverage": [
+        "services/api/requirements.txt#mypy",
+        "services/api/pyproject.toml#tool.mypy",
+        "apps/web/src/data/platformServerState.ts#mypyTraceEvidence",
+        "apps/web/src/App.tsx#REQ-562 mypy evidence",
+        "apps/web/src/App.test.tsx#traces mypy validation for REQ-562",
+        "apps/web/tests/e2e.spec.ts#REQ-562 mypy evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-562",
+        "validation#mypy ."
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

@@ -443,6 +443,7 @@ import {
   getInitialPlatformServerState,
   addMentorFollowUpTask,
   addMentorInteractionNote,
+  mypyTraceEvidence,
   platformServerStateTraceEvidence,
   playwrightTraceEvidence,
   pythonTraceEvidence,
@@ -14031,6 +14032,34 @@ describe("App", () => {
     expect(ruffCheckEvidence).toHaveTextContent("REQ-561:ruff-dependency");
     expect(ruffCheckEvidence).toHaveTextContent("REQ-561:ruff-configuration");
     expect(ruffCheckEvidence).toHaveTextContent("REQ-561:target-validation");
+  });
+
+  it("traces mypy validation for REQ-562", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const requirements = readFileSync(resolve(workspaceRoot, "services/api/requirements.txt"), "utf8");
+    const pyproject = readFileSync(resolve(workspaceRoot, "services/api/pyproject.toml"), "utf8");
+
+    expect(requirements).toContain("mypy>=1.10,<1.11");
+    expect(pyproject).toContain("[tool.mypy]");
+    expect(pyproject).toContain('python_version = "3.12"');
+    expect(pyproject).toContain("strict = true");
+    expect(pyproject).toContain("ignore_missing_imports = true");
+    expect(mypyTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-562:mypy-dependency",
+      "REQ-562:mypy-configuration",
+      "REQ-562:target-validation"
+    ]);
+    expect(mypyTraceEvidence.find((item) => item.trace === "REQ-562:target-validation")?.evidence).toContain(
+      "mypy ."
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const mypyEvidence = await screen.findByRole("region", {
+      name: /REQ-562 mypy evidence/i
+    });
+    expect(mypyEvidence).toHaveTextContent("REQ-562:mypy-dependency");
+    expect(mypyEvidence).toHaveTextContent("REQ-562:mypy-configuration");
+    expect(mypyEvidence).toHaveTextContent("REQ-562:target-validation");
   });
 
   it("wires Django REST Framework evidence for REQ-408", async () => {

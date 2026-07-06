@@ -537,6 +537,7 @@ import {
   finalizeAssessmentResult as finalizeAssessmentResultOnServer,
   getStudentVisibleMentorInteractionNotes,
   getInitialPlatformServerState,
+  mypyTraceEvidence,
   modifyMentorTermPlan,
   optimisticallyRequestCourseAcceleration,
   platformServerStateQueryKey,
@@ -19648,6 +19649,15 @@ function PlatformHealth() {
           >
             {" "}<span className="font-semibold text-foreground">Ruff</span>:{" "}
             {ruffCheckTraceEvidence.map((item) => (
+              <span key={item.trace}>{item.trace} </span>
+            ))}
+          </span>
+          <span
+            aria-label="REQ-562 mypy evidence"
+            role="region"
+          >
+            {" "}<span className="font-semibold text-foreground">mypy</span>:{" "}
+            {mypyTraceEvidence.map((item) => (
               <span key={item.trace}>{item.trace} </span>
             ))}
           </span>
