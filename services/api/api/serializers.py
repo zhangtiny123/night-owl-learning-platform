@@ -1684,6 +1684,11 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         evidence.authenticity_source = authenticity["source"]
         evidence.authenticity_verified_at = timezone.now()
         evidence.authenticity_details = authenticity["details"]
+        evidence.competency_update_actor_id = validated_data["actor_id"]
+        evidence.competency_update_source_system = validated_data["source_system"]
+        evidence.competency_update_correlation_id = idempotency_key
+        evidence.competency_update_final_evaluation_state = result_state
+        evidence.competency_update_trace = Evidence.UPDATE_TRACE
         evidence_update_fields = (
             None
             if evidence.pk is None
@@ -1695,6 +1700,11 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "authenticity_source",
                 "authenticity_verified_at",
                 "authenticity_details",
+                "competency_update_actor_id",
+                "competency_update_source_system",
+                "competency_update_correlation_id",
+                "competency_update_final_evaluation_state",
+                "competency_update_trace",
                 "updated_at",
             ]
         )
@@ -1709,8 +1719,12 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 competency.key for competency in validated_data["competencies"]
             ),
             "final_evaluation_state": result_state,
+            "actor_id": evidence.competency_update_actor_id,
+            "source_system": evidence.competency_update_source_system,
+            "correlation_id": evidence.competency_update_correlation_id,
             "updated": previous_evidence_state != evidence.state,
-            "trace": "REQ-119:competency-evidence-final-evaluation-update",
+            "trace": evidence.competency_update_trace,
+            "legacy_trace": "REQ-119:competency-evidence-final-evaluation-update",
         }
         competency_state_events = self._emit_competency_state_change_events(
             evidence=evidence,
@@ -1882,6 +1896,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "REQ-107:unsuccessful-result-workflow-trigger;"
                 "REQ-117:submission-version-history;"
                 "REQ-119:competency-evidence-final-evaluation-update;"
+                "REQ-616:competency-evidence-update;"
                 "REQ-122:competency-improvement-areas;"
                 "REQ-123:coaching-report-recommendations;"
                 "REQ-126:coaching-report-generation-source;"

@@ -68,7 +68,7 @@ class DatabaseMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         api_leaf_targets = executor.loader.graph.leaf_nodes("api")
 
-        self.assertEqual(api_leaf_targets, [("api", "0023_eventschemafoundation")])
+        self.assertEqual(api_leaf_targets, [("api", "0024_competency_evidence_update")])
 
         executor.migrate([("api", None)])
         executor.loader.build_graph()
@@ -79,7 +79,7 @@ class DatabaseMigrationTests(TransactionTestCase):
             for app_label, migration_name in executor.recorder.applied_migrations()
             if app_label == "api"
         }
-        self.assertIn("0023_eventschemafoundation", applied_api_migrations)
+        self.assertIn("0024_competency_evidence_update", applied_api_migrations)
 
     def test_api_migrations_apply_cleanly_for_req_566(self):
         self.assert_api_migrations_apply_cleanly()
@@ -204,6 +204,27 @@ class DatabaseMigrationTests(TransactionTestCase):
         self.assertTrue(schema_record.active)
         self.assertEqual(schema_record.trace, "REQ-612:event-schema-foundation")
         self.assertEqual(str(schema_record), "CanonicalEvent@1.0.0")
+
+    def test_competency_evidence_update_model_provides_contract_for_req_616(self):
+        required_fields = {
+            "competency_update_actor_id",
+            "competency_update_source_system",
+            "competency_update_correlation_id",
+            "competency_update_final_evaluation_state",
+            "competency_update_trace",
+        }
+
+        self.assertEqual(Evidence.UPDATE_TRACE, "REQ-616:competency-evidence-update")
+        self.assertEqual(set(Evidence.UPDATE_FIELDS), required_fields)
+
+        model_fields = {field.name: field for field in Evidence._meta.fields}
+        self.assertTrue(required_fields.issubset(model_fields.keys()))
+        for field_name in required_fields - {"competency_update_trace"}:
+            self.assertTrue(model_fields[field_name].blank, field_name)
+            self.assertFalse(model_fields[field_name].null, field_name)
+
+        self.assertFalse(model_fields["competency_update_trace"].blank)
+        self.assertFalse(model_fields["competency_update_trace"].null)
 
 
 class SeedDataTests(TestCase):
@@ -5785,6 +5806,7 @@ class AssessmentResultIngestionTests(TestCase):
                 "REQ-107:unsuccessful-result-workflow-trigger;"
                 "REQ-117:submission-version-history;"
                 "REQ-119:competency-evidence-final-evaluation-update;"
+                "REQ-616:competency-evidence-update;"
                 "REQ-122:competency-improvement-areas;"
                 "REQ-123:coaching-report-recommendations;"
                 "REQ-126:coaching-report-generation-source;"
@@ -5840,8 +5862,12 @@ class AssessmentResultIngestionTests(TestCase):
                 "source_ref": "VENDOR-RESULT-1042",
                 "competency_keys": ["cloud.tradeoffs"],
                 "final_evaluation_state": "passed",
+                "actor_id": "vendor:evaluator-42",
+                "source_system": "assessment-vendor",
+                "correlation_id": "vendor-result-1042",
                 "updated": True,
-                "trace": "REQ-119:competency-evidence-final-evaluation-update",
+                "trace": "REQ-616:competency-evidence-update",
+                "legacy_trace": "REQ-119:competency-evidence-final-evaluation-update",
             },
         )
         self.assertEqual(
@@ -6330,6 +6356,7 @@ class AssessmentResultIngestionTests(TestCase):
             "REQ-119:competency-evidence-final-evaluation-update",
             response.json()["trace"],
         )
+        self.assertIn("REQ-616:competency-evidence-update", response.json()["trace"])
         self.assertIn("REQ-122:competency-improvement-areas", response.json()["trace"])
         self.assertEqual(
             response.json()["competency_evidence_update"],
@@ -6340,8 +6367,12 @@ class AssessmentResultIngestionTests(TestCase):
                 "source_ref": "VENDOR-RESULT-FINAL-EVALUATION",
                 "competency_keys": ["cloud.tradeoffs"],
                 "final_evaluation_state": "revision_needed",
+                "actor_id": "vendor:evaluator-42",
+                "source_system": "assessment-vendor",
+                "correlation_id": "vendor-result-final-evaluation",
                 "updated": True,
-                "trace": "REQ-119:competency-evidence-final-evaluation-update",
+                "trace": "REQ-616:competency-evidence-update",
+                "legacy_trace": "REQ-119:competency-evidence-final-evaluation-update",
             },
         )
         self.assertEqual(
@@ -6383,6 +6414,20 @@ class AssessmentResultIngestionTests(TestCase):
         )
         self.assertEqual(existing_evidence.state, CompetencyState.REVISION_NEEDED)
         self.assertEqual(existing_evidence.source_ref, "VENDOR-RESULT-FINAL-EVALUATION")
+        self.assertEqual(existing_evidence.competency_update_actor_id, "vendor:evaluator-42")
+        self.assertEqual(existing_evidence.competency_update_source_system, "assessment-vendor")
+        self.assertEqual(
+            existing_evidence.competency_update_correlation_id,
+            "vendor-result-final-evaluation",
+        )
+        self.assertEqual(
+            existing_evidence.competency_update_final_evaluation_state,
+            "revision_needed",
+        )
+        self.assertEqual(
+            existing_evidence.competency_update_trace,
+            "REQ-616:competency-evidence-update",
+        )
         self.assertEqual(list(existing_evidence.competencies.all()), [self.competency])
         self.assertEqual(competency_event.subject_id, "cloud.tradeoffs")
         self.assertEqual(

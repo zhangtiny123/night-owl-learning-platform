@@ -5155,6 +5155,15 @@ class AssessmentResultIngestionView(views.APIView):
                         "trace": "REQ-375:assessment-item-details-redacted",
                     },
                     {
+                        "capability": "Competency evidence update",
+                        "evidence": (
+                            "Assessment result ingestion persists competency evidence update "
+                            "actor, source system, correlation ID, final evaluation state, "
+                            "and trace metadata on the Evidence data model."
+                        ),
+                        "trace": "REQ-616:competency-evidence-update",
+                    },
+                    {
                         "capability": "Assessment result ingestion idempotency",
                         "evidence": (
                             "Result ingestion resolves an idempotency key from request "

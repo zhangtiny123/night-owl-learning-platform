@@ -674,6 +674,15 @@ class CoachingReport(TimestampedModel):
 
 
 class Evidence(TimestampedModel):
+    UPDATE_TRACE = "REQ-616:competency-evidence-update"
+    UPDATE_FIELDS = (
+        "competency_update_actor_id",
+        "competency_update_source_system",
+        "competency_update_correlation_id",
+        "competency_update_final_evaluation_state",
+        "competency_update_trace",
+    )
+
     student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name="evidence")
     attempt = models.ForeignKey(AssessmentAttempt, on_delete=models.PROTECT, related_name="evidence")
     competencies = models.ManyToManyField(Competency, related_name="evidence")
@@ -683,6 +692,11 @@ class Evidence(TimestampedModel):
     authenticity_source = models.CharField(max_length=160, blank=True)
     authenticity_verified_at = models.DateTimeField(null=True, blank=True)
     authenticity_details = EncryptedJSONField(default=dict, blank=True)
+    competency_update_actor_id = models.CharField(max_length=120, blank=True)
+    competency_update_source_system = models.CharField(max_length=80, blank=True)
+    competency_update_correlation_id = models.CharField(max_length=120, blank=True)
+    competency_update_final_evaluation_state = models.CharField(max_length=40, blank=True)
+    competency_update_trace = models.CharField(max_length=80, default=UPDATE_TRACE)
 
 
 class SubmissionVersion(TimestampedModel):

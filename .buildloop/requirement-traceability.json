@@ -2634,6 +2634,29 @@
       ]
     },
     {
+      "id": "REQ-616",
+      "category": "data_model",
+      "priority": "P1",
+      "statement": "Competency evidence update.",
+      "coverage": [
+        "services/api/api/models.py#Evidence.UPDATE_TRACE",
+        "services/api/api/models.py#Evidence.UPDATE_FIELDS",
+        "services/api/api/migrations/0024_competency_evidence_update.py",
+        "services/api/api/serializers.py#AssessmentResultIngestionSerializer.save",
+        "services/api/api/views.py#AssessmentResultIngestionView",
+        "services/api/api/tests.py#test_competency_evidence_update_model_provides_contract_for_req_616",
+        "services/api/api/tests.py#test_final_evaluation_updates_existing_competency_evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-616",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "REQ-462",
       "category": "workflow",
       "priority": "P1",
