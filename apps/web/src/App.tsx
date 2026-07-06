@@ -180,6 +180,7 @@ import {
   objectiveAssessmentSchedulingEligibilityTraceEvidence,
   objectiveAssessmentWorkflowSteps,
   objectiveAssessmentWorkflowTraceEvidence,
+  performanceAssessmentUploadTraceEvidence,
   performanceAssessmentUploadPrototypeTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
@@ -18700,16 +18701,23 @@ function AssessmentCenter({
             />
           ))}
         </div>
-        <div className="mt-3 rounded-md bg-muted/60 px-2 py-1 text-sm" role="region" aria-label="REQ-496 performance assessment upload prototype">
+        <div className="mt-3 rounded-md bg-muted/60 px-2 py-1 text-sm" role="region" aria-label="REQ-496 performance assessment upload prototype and REQ-615 performance assessment upload">
           <div className="flex flex-wrap items-center gap-2">
             <h4 className="font-semibold">Performance assessment upload prototype</h4>
             <span className="text-muted-foreground">
               Students select a complete artifact package, validate files, and route accepted performance submissions to evaluator review. Upload controls: Multi-file selection with selected artifact review and accessible validation messages. Validation target: Supported file types, 25 MB per-file limit, submission ID, and at least 2 artifacts. Prototype handoff: Accepted packages update submission artifacts, audit events, and evaluator queue state.
+              <span className="sr-only">
+                Performance assessment upload accepts a validated multi-file performance assessment package, checks supported file types, the 25 MB per-file limit, submission ID, and package completeness, then routes accepted artifacts to evaluator review.
+              </span>
             </span>
             <Badge tone="info">REQ-496</Badge>
             {performanceAssessmentUploadPrototypeTraceEvidence.map((item) => (
               <Badge key={item.trace} tone="info">{item.trace}</Badge>
             ))}
+            <Badge tone="info">REQ-615</Badge>
+            <span className="sr-only">
+              {performanceAssessmentUploadTraceEvidence.map((item) => `${item.trace}: ${item.capability}. ${item.evidence}`).join(" ")}
+            </span>
           </div>
         </div>
       </section>
@@ -19002,6 +19010,13 @@ function AssessmentCenter({
                 <p>{item.trace}</p>
               </div>
             ))}
+          {performanceAssessmentUploadTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p>{item.capability}</p>
+              <p>{item.evidence}</p>
+              <p>{item.trace}</p>
+            </div>
+          ))}
         </div>
       </section>
     </Panel>

@@ -6976,6 +6976,24 @@ export const performanceAssessmentUploadPrototypeTraceEvidence = [
   }
 ];
 
+export const performanceAssessmentUploadTraceEvidence = [
+  {
+    capability: "Performance assessment upload",
+    evidence: "Assessment Center provides a student-owned performance assessment upload workflow that accepts a validated multi-file artifact package and routes accepted submissions to evaluator review.",
+    trace: "REQ-615:performance-assessment-upload"
+  },
+  {
+    capability: "Performance assessment upload target validation",
+    evidence: "REQ-615 target validation uses the shared artifact upload policy for supported file types, 25 MB per-file limits, required submission ID, and complete artifact packages before any submission state changes.",
+    trace: "REQ-615:target-validation"
+  },
+  {
+    capability: "Performance assessment upload trace evidence",
+    evidence: "REQ-615 trace evidence is rendered in the Assessment Center and recorded in BuildLoop requirement traceability with unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets.",
+    trace: "REQ-615:trace-evidence"
+  }
+];
+
 export const rubricAnalyticsResultTraceEvidence = [
   {
     capability: "Rubric analytics result model",

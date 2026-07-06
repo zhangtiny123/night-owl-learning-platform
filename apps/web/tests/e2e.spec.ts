@@ -1407,6 +1407,15 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(performanceUploadPrototype).toContainText("REQ-496:performance-assessment-upload-prototype");
   await expect(performanceUploadPrototype).toContainText("REQ-496:target-validation");
   await expect(performanceUploadPrototype).toContainText("REQ-496:trace-evidence");
+  const performanceUpload = center.getByRole("region", { name: /REQ-615 performance assessment upload/i });
+  await expect(performanceUpload).toBeVisible();
+  await expect(performanceUpload).toContainText("Performance assessment upload");
+  await expect(performanceUpload).toContainText("validated multi-file performance assessment package");
+  await expect(performanceUpload).toContainText("supported file types, the 25 MB per-file limit, submission ID, and package completeness");
+  await expect(performanceUpload).toContainText("routes accepted artifacts to evaluator review");
+  await expect(performanceUpload).toContainText("REQ-615:performance-assessment-upload");
+  await expect(performanceUpload).toContainText("REQ-615:target-validation");
+  await expect(performanceUpload).toContainText("REQ-615:trace-evidence");
   await performanceWorkflow.getByLabel(/assessment artifacts/i).setInputFiles([
     {
       buffer: Buffer.from("diagram"),
@@ -1428,6 +1437,7 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(performanceWorkflow).toContainText("implementation-evidence.zip");
   await expect(performanceWorkflow).toContainText("operations-runbook.pdf");
   await expect(performanceWorkflow).toContainText("competency.state_changed");
+  await expect(center).toContainText("REQ-615 target validation uses the shared artifact upload policy");
   const policyRequests = center.getByRole("region", { name: /REQ-093 retake and appeal policy requests/i });
   await expect(policyRequests).toContainText("Retake and appeal requests");
   await expect(policyRequests).toContainText("Retake policy permits a new objective assessment attempt");

@@ -403,6 +403,7 @@ import {
   objectiveAssessmentSchedulingEligibilityTraceEvidence,
   objectiveAssessmentWorkflowSteps,
   objectiveAssessmentWorkflowTraceEvidence,
+  performanceAssessmentUploadTraceEvidence,
   performanceAssessmentUploadPrototypeTraceEvidence,
   accelerationRequestActionTraceEvidence,
   selfEnrollmentPolicyTraceEvidence,
@@ -9404,6 +9405,44 @@ describe("App", () => {
     expect(prototype.getByText("REQ-496:performance-assessment-upload-prototype")).toBeInTheDocument();
     expect(prototype.getByText("REQ-496:target-validation")).toBeInTheDocument();
     expect(prototype.getByText("REQ-496:trace-evidence")).toBeInTheDocument();
+  });
+
+  it("renders the performance assessment upload workflow for REQ-615", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+    expect(traceability).toContain('"id": "REQ-615"');
+    expect(traceability).toContain("apps/web/src/data/mockPlatform.ts#performanceAssessmentUploadTraceEvidence");
+    expect(performanceAssessmentUploadTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-615:performance-assessment-upload",
+      "REQ-615:target-validation",
+      "REQ-615:trace-evidence"
+    ]);
+    expect(performanceAssessmentUploadTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    expect(
+      validateAssessmentArtifactUpload({
+        artifactFiles: [
+          { name: "implementation-evidence.zip", size: 2048, type: "application/zip" },
+          { name: "operations-runbook.pdf", size: 4096, type: "application/pdf" }
+        ],
+        artifactNames: ["implementation-evidence.zip", "operations-runbook.pdf"],
+        submissionId: "SUB-1042"
+      })
+    ).toMatchObject({ allowed: true, trace: "REQ-111:artifact-submission-validation" });
+
+    window.history.pushState({}, "", "/student/assessments");
+    render(<App />);
+
+    const upload = within(await screen.findByRole("region", { name: /REQ-615 performance assessment upload/i }));
+    expect(upload.getByRole("heading", { name: /performance assessment upload prototype/i })).toBeInTheDocument();
+    expect(upload.getByText(/Performance assessment upload accepts/i)).toBeInTheDocument();
+    expect(upload.getByText(/accepts a validated multi-file performance assessment package/i)).toBeInTheDocument();
+    expect(upload.getByText(/supported file types, the 25 MB per-file limit, submission ID, and package completeness/i)).toBeInTheDocument();
+    expect(upload.getByText(/routes accepted artifacts to evaluator review/i)).toBeInTheDocument();
+    expect(upload.getByText(/REQ-615:performance-assessment-upload/i)).toBeInTheDocument();
+    expect(upload.getByText(/REQ-615:target-validation/i)).toBeInTheDocument();
+    expect(upload.getByText(/REQ-615:trace-evidence/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/REQ-615 target validation uses the shared artifact upload policy/i).length).toBeGreaterThan(0);
   });
 
   it("returns finalized evaluation results to the student for REQ-115", async () => {

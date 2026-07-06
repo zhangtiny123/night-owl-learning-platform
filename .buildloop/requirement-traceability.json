@@ -246,6 +246,28 @@
       ]
     },
     {
+      "id": "REQ-615",
+      "category": "nonfunctional",
+      "priority": "P1",
+      "statement": "Performance assessment upload.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#performanceAssessmentUploadTraceEvidence",
+        "apps/web/src/data/platformServerState.ts#validateAssessmentArtifactUpload",
+        "apps/web/src/data/platformServerState.ts#submitAssessmentArtifacts",
+        "apps/web/src/App.tsx#AssessmentCenter",
+        "apps/web/src/App.tsx#PerformanceAssessmentWorkflowStepCard",
+        "apps/web/src/App.test.tsx#renders the performance assessment upload workflow for REQ-615",
+        "apps/web/tests/e2e.spec.ts#student assessment center",
+        ".buildloop/requirement-traceability.json#REQ-615",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "REQ-127",
       "category": "policy",
       "priority": "P1",
