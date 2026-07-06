@@ -1144,6 +1144,23 @@
       ]
     },
     {
+      "id": "REQ-494",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Competency graph read model.",
+      "coverage": [
+        "services/api/api/views.py#REQ_494_TRACE_EVIDENCE",
+        "services/api/api/views.py#_competency_graph_service",
+        "services/api/api/views.py#CompetencyGraphView",
+        "services/api/api/urls.py#competency-graph",
+        "services/api/api/tests.py#CurriculumDomainObjectTests.test_competency_graph_endpoint_projects_current_student_read_model",
+        "services/api/api/tests.py#CurriculumDomainObjectTests.test_competency_graph_endpoint_rejects_unauthorized_student_actor",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1me~1competency-graph",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-494"
+      ]
+    },
+    {
       "id": "REQ-300",
       "category": "data_model",
       "priority": "P1",

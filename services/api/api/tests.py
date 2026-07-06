@@ -3804,6 +3804,115 @@ class CurriculumDomainObjectTests(TestCase):
 
         self.assertEqual(response.status_code, 404)
 
+    def test_competency_graph_endpoint_projects_current_student_read_model(self):
+        response = self.client.get(
+            reverse("competency-graph"),
+            headers={"X-Night-Owl-Actor-Id": self.student.external_ref},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        graph = payload["competency_graph"]
+        self.assertEqual(graph["student_id"], "student:AveryDomain")
+        self.assertEqual(graph["source_service"], "competency_graph_service")
+        self.assertEqual(graph["trace"], "REQ-494:competency-graph-read-model")
+        self.assertEqual(
+            graph["read_model"],
+            {
+                "source_models": [
+                    "Competency",
+                    "Course",
+                    "LearningUnit",
+                    "Assessment",
+                    "AssessmentRubricDimension",
+                    "Evidence",
+                ],
+                "projection": "current_student_competency_graph",
+                "trace": "REQ-494:competency-graph-read-model",
+            },
+        )
+
+        nodes_by_id = {node["id"]: node for node in graph["nodes"]}
+        self.assertEqual(
+            nodes_by_id["competency:cloud.resilience"]["state"],
+            CompetencyState.UNDER_REVIEW,
+        )
+        self.assertEqual(
+            nodes_by_id["competency:cloud.resilience"]["latest_evidence_ref"],
+            "SUB-REQ-058",
+        )
+        self.assertEqual(
+            nodes_by_id["competency:cloud.resilience"]["course_codes"],
+            ["D338"],
+        )
+        self.assertEqual(nodes_by_id["course:D338"]["kind"], "course")
+        self.assertEqual(
+            nodes_by_id["learning_unit:cloud.resilience.unit"]["course_code"],
+            "D338",
+        )
+        self.assertEqual(
+            nodes_by_id[f"assessment:{self.assessment.pk}"]["assessment_type"],
+            "Performance",
+        )
+        self.assertEqual(
+            nodes_by_id[
+                f"rubric_dimension:{self.rubric_dimension.pk}:resilience"
+            ]["title"],
+            "Resilience design",
+        )
+
+        edge_relationships = {
+            (edge["source"], edge["target"], edge["relationship"])
+            for edge in graph["edges"]
+        }
+        self.assertIn(
+            (
+                "course:D338",
+                "competency:cloud.resilience",
+                "course_covers_competency",
+            ),
+            edge_relationships,
+        )
+        self.assertIn(
+            (
+                "learning_unit:cloud.resilience.unit",
+                "competency:cloud.resilience",
+                "learning_unit_teaches_competency",
+            ),
+            edge_relationships,
+        )
+        self.assertIn(
+            (
+                f"assessment:{self.assessment.pk}",
+                "competency:cloud.resilience",
+                "assessment_measures_competency",
+            ),
+            edge_relationships,
+        )
+        self.assertIn(
+            (
+                f"rubric_dimension:{self.rubric_dimension.pk}:resilience",
+                "competency:cloud.resilience",
+                "rubric_dimension_evaluates_competency",
+            ),
+            edge_relationships,
+        )
+        self.assertEqual(graph["node_count"], len(graph["nodes"]))
+        self.assertEqual(graph["edge_count"], len(graph["edges"]))
+        self.assertEqual(payload["authorization"]["scope"], "own_competency_graph")
+        self.assertIn(
+            "REQ-494:competency-graph-read-model",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+
+    def test_competency_graph_endpoint_rejects_unauthorized_student_actor(self):
+        response = self.client.get(
+            reverse("competency-graph"),
+            headers={"X-Night-Owl-Actor-Id": "student:Taylor"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+
     def test_learning_content_endpoint_answers_what_competencies_map_to_content(self):
         secondary_competency = Competency.objects.create(
             key="cloud.tradeoffs",

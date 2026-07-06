@@ -230,6 +230,16 @@ REQ_300_TRACE_EVIDENCE = {
     "trace": "REQ-300:competency-content-mapping",
 }
 
+REQ_494_TRACE_EVIDENCE = {
+    "capability": "Competency graph read model",
+    "evidence": (
+        "Competency graph service projects governed competency, course, learning-unit, "
+        "assessment, rubric-dimension, and current-student evidence records into a "
+        "node and edge read model for graph clients."
+    ),
+    "trace": "REQ-494:competency-graph-read-model",
+}
+
 REQ_310_TRACE_EVIDENCE = {
     "capability": "Learning content competency mapping answer",
     "evidence": (
@@ -2342,6 +2352,215 @@ def _learning_content_competency_mapping_service(learning_unit_key):
     }
 
 
+def _student_for_graph(actor_id):
+    try:
+        return StudentProfile.objects.get(external_ref=actor_id)
+    except StudentProfile.DoesNotExist:
+        return None
+
+
+def _latest_student_evidence_by_competency(student):
+    if student is None:
+        return {}
+
+    latest_evidence_by_competency = {}
+    evidence_records = (
+        Evidence.objects.filter(student=student)
+        .select_related("attempt", "attempt__assessment", "attempt__assessment__course")
+        .prefetch_related("competencies")
+        .order_by("-updated_at", "-id")
+    )
+    for evidence in evidence_records:
+        for competency in evidence.competencies.all():
+            latest_evidence_by_competency.setdefault(competency.key, evidence)
+
+    return latest_evidence_by_competency
+
+
+def _competency_graph_service(actor_id):
+    student = _student_for_graph(actor_id)
+    latest_evidence_by_competency = _latest_student_evidence_by_competency(student)
+    competencies = (
+        Competency.objects.prefetch_related("courses")
+        .order_by("key", "id")
+    )
+    courses = Course.objects.select_related("program").order_by("code", "id")
+    learning_units = (
+        LearningUnit.objects.select_related("course")
+        .prefetch_related("competencies")
+        .order_by("course__code", "key", "id")
+    )
+    assessments = (
+        Assessment.objects.select_related("course")
+        .prefetch_related("competencies")
+        .order_by("course__code", "title", "id")
+    )
+    rubric_dimensions = (
+        AssessmentRubricDimension.objects.select_related("assessment", "assessment__course")
+        .prefetch_related("competencies")
+        .order_by("assessment__course__code", "assessment__title", "key", "id")
+    )
+
+    nodes = []
+    edges = []
+    for course in courses:
+        nodes.append(
+            {
+                "id": f"course:{course.code}",
+                "kind": "course",
+                "key": course.code,
+                "title": course.title,
+                "program_code": course.program.code if course.program else None,
+                "trace": "REQ-494:competency-graph-course-node",
+            }
+        )
+
+    for competency in competencies:
+        latest_evidence = latest_evidence_by_competency.get(competency.key)
+        course_codes = [course.code for course in competency.courses.order_by("code", "id")]
+        nodes.append(
+            {
+                "id": f"competency:{competency.key}",
+                "kind": "competency",
+                "key": competency.key,
+                "title": competency.title,
+                "plain_language": competency.plain_language,
+                "state": latest_evidence.state if latest_evidence else CompetencyState.NOT_STARTED,
+                "latest_evidence_ref": latest_evidence.source_ref if latest_evidence else None,
+                "course_codes": course_codes,
+                "trace": "REQ-494:competency-graph-competency-node",
+            }
+        )
+        for course_code in course_codes:
+            edges.append(
+                {
+                    "id": f"course:{course_code}->competency:{competency.key}",
+                    "source": f"course:{course_code}",
+                    "target": f"competency:{competency.key}",
+                    "relationship": "course_covers_competency",
+                    "trace": "REQ-494:competency-graph-edge",
+                }
+            )
+
+    for unit in learning_units:
+        nodes.append(
+            {
+                "id": f"learning_unit:{unit.key}",
+                "kind": "learning_unit",
+                "key": unit.key,
+                "title": unit.title,
+                "course_code": unit.course.code,
+                "trace": "REQ-494:competency-graph-learning-unit-node",
+            }
+        )
+        edges.append(
+            {
+                "id": f"course:{unit.course.code}->learning_unit:{unit.key}",
+                "source": f"course:{unit.course.code}",
+                "target": f"learning_unit:{unit.key}",
+                "relationship": "course_contains_learning_unit",
+                "trace": "REQ-494:competency-graph-edge",
+            }
+        )
+        for competency in unit.competencies.order_by("key", "id"):
+            edges.append(
+                {
+                    "id": f"learning_unit:{unit.key}->competency:{competency.key}",
+                    "source": f"learning_unit:{unit.key}",
+                    "target": f"competency:{competency.key}",
+                    "relationship": "learning_unit_teaches_competency",
+                    "trace": "REQ-494:competency-graph-edge",
+                }
+            )
+
+    for assessment in assessments:
+        nodes.append(
+            {
+                "id": f"assessment:{assessment.pk}",
+                "kind": "assessment",
+                "key": str(assessment.pk),
+                "title": assessment.title,
+                "assessment_type": assessment.assessment_type,
+                "course_code": assessment.course.code,
+                "trace": "REQ-494:competency-graph-assessment-node",
+            }
+        )
+        edges.append(
+            {
+                "id": f"course:{assessment.course.code}->assessment:{assessment.pk}",
+                "source": f"course:{assessment.course.code}",
+                "target": f"assessment:{assessment.pk}",
+                "relationship": "course_assesses_through",
+                "trace": "REQ-494:competency-graph-edge",
+            }
+        )
+        for competency in assessment.competencies.order_by("key", "id"):
+            edges.append(
+                {
+                    "id": f"assessment:{assessment.pk}->competency:{competency.key}",
+                    "source": f"assessment:{assessment.pk}",
+                    "target": f"competency:{competency.key}",
+                    "relationship": "assessment_measures_competency",
+                    "trace": "REQ-494:competency-graph-edge",
+                }
+            )
+
+    for dimension in rubric_dimensions:
+        dimension_node_id = f"rubric_dimension:{dimension.pk}:{dimension.key}"
+        nodes.append(
+            {
+                "id": dimension_node_id,
+                "kind": "rubric_dimension",
+                "key": dimension.key,
+                "title": dimension.label,
+                "assessment_id": dimension.assessment_id,
+                "course_code": dimension.assessment.course.code,
+                "trace": "REQ-494:competency-graph-rubric-dimension-node",
+            }
+        )
+        edges.append(
+            {
+                "id": f"assessment:{dimension.assessment_id}->{dimension_node_id}",
+                "source": f"assessment:{dimension.assessment_id}",
+                "target": dimension_node_id,
+                "relationship": "assessment_has_rubric_dimension",
+                "trace": "REQ-494:competency-graph-edge",
+            }
+        )
+        for competency in dimension.competencies.order_by("key", "id"):
+            edges.append(
+                {
+                    "id": f"{dimension_node_id}->competency:{competency.key}",
+                    "source": dimension_node_id,
+                    "target": f"competency:{competency.key}",
+                    "relationship": "rubric_dimension_evaluates_competency",
+                    "trace": "REQ-494:competency-graph-edge",
+                }
+            )
+
+    return {
+        "student_id": actor_id,
+        "read_model": {
+            "source_models": [
+                "Competency",
+                "Course",
+                "LearningUnit",
+                "Assessment",
+                "AssessmentRubricDimension",
+                "Evidence",
+            ],
+            "projection": "current_student_competency_graph",
+            "trace": "REQ-494:competency-graph-read-model",
+        },
+        "nodes": nodes,
+        "edges": edges,
+        "node_count": len(nodes),
+        "edge_count": len(edges),
+        "source_service": "competency_graph_service",
+        "trace": "REQ-494:competency-graph-read-model",
+    }
+
+
 def _compose_student_context(actor_id):
     student_profile = _student_profile_service(actor_id)
     if student_profile is None:
@@ -2462,6 +2681,34 @@ class StudentMasteryView(views.APIView):
                     REQ_291_TRACE_EVIDENCE,
                     REQ_298_TRACE_EVIDENCE,
                     REQ_299_TRACE_EVIDENCE,
+                    REQ_355_TRACE_EVIDENCE,
+                ],
+                "generated_at": timezone.now().isoformat(),
+            }
+        )
+
+
+class CompetencyGraphView(views.APIView):
+    def get(self, request):
+        actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
+        ownership_decision = _abac_student_ownership_decision(actor_id, "competency_graph:read")
+        _enforce_abac(
+            ownership_decision,
+            "Current user cannot access another student's competency graph.",
+        )
+
+        return Response(
+            {
+                "competency_graph": _competency_graph_service(actor_id),
+                "authorization": {
+                    "actor_id": actor_id,
+                    "scope": "own_competency_graph",
+                    "abac_decision": ownership_decision.as_dict(),
+                    "trace": "REQ-291:current-user-authorized-data",
+                },
+                "trace_evidence": [
+                    REQ_291_TRACE_EVIDENCE,
+                    REQ_494_TRACE_EVIDENCE,
                     REQ_355_TRACE_EVIDENCE,
                 ],
                 "generated_at": timezone.now().isoformat(),
