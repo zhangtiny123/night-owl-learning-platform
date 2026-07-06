@@ -309,6 +309,7 @@ import {
   objectiveAssessmentSchedulingEligibilityTraceEvidence,
   objectiveAssessmentWorkflowSteps,
   objectiveAssessmentWorkflowTraceEvidence,
+  performanceAssessmentUploadPrototypeTraceEvidence,
   accelerationRequestActionTraceEvidence,
   selfEnrollmentPolicyTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
@@ -7775,6 +7776,28 @@ describe("App", () => {
     expect((await screen.findAllByText(/assessment.result_received/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/assessment.coaching_report_available/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Completed/i).length).toBeGreaterThan(0);
+  });
+
+  it("renders the performance assessment upload prototype for REQ-496", async () => {
+    expect(performanceAssessmentUploadPrototypeTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-496:performance-assessment-upload-prototype",
+      "REQ-496:target-validation",
+      "REQ-496:trace-evidence"
+    ]);
+    expect(performanceAssessmentUploadPrototypeTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    window.history.pushState({}, "", "/student/assessments");
+    render(<App />);
+
+    const prototype = within(await screen.findByRole("region", { name: /REQ-496 performance assessment upload prototype/i }));
+    expect(prototype.getByRole("heading", { name: /performance assessment upload prototype/i })).toBeInTheDocument();
+    expect(prototype.getByText(/select a complete artifact package, validate files, and route accepted performance submissions/i)).toBeInTheDocument();
+    expect(prototype.getByText(/Multi-file selection with selected artifact review/i)).toBeInTheDocument();
+    expect(prototype.getByText(/Supported file types, 25 MB per-file limit, submission ID, and at least 2 artifacts/i)).toBeInTheDocument();
+    expect(prototype.getByText(/Accepted packages update submission artifacts, audit events, and evaluator queue state/i)).toBeInTheDocument();
+    expect(prototype.getByText("REQ-496:performance-assessment-upload-prototype")).toBeInTheDocument();
+    expect(prototype.getByText("REQ-496:target-validation")).toBeInTheDocument();
+    expect(prototype.getByText("REQ-496:trace-evidence")).toBeInTheDocument();
   });
 
   it("returns finalized evaluation results to the student for REQ-115", async () => {

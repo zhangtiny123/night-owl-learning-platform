@@ -952,6 +952,16 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(performanceWorkflow.getByRole("region", { name: /REQ-458 file uploader/i })).toBeVisible();
   await expect(performanceWorkflow).toContainText("REQ-458:file-uploader");
   await expect(performanceWorkflow).toContainText("REQ-458:target-validation");
+  const performanceUploadPrototype = center.getByRole("region", { name: /REQ-496 performance assessment upload prototype/i });
+  await expect(performanceUploadPrototype).toBeVisible();
+  await expect(performanceUploadPrototype).toContainText("Performance assessment upload prototype");
+  await expect(performanceUploadPrototype).toContainText("select a complete artifact package, validate files, and route accepted performance submissions");
+  await expect(performanceUploadPrototype).toContainText("Multi-file selection with selected artifact review");
+  await expect(performanceUploadPrototype).toContainText("Supported file types, 25 MB per-file limit, submission ID, and at least 2 artifacts");
+  await expect(performanceUploadPrototype).toContainText("Accepted packages update submission artifacts, audit events, and evaluator queue state");
+  await expect(performanceUploadPrototype).toContainText("REQ-496:performance-assessment-upload-prototype");
+  await expect(performanceUploadPrototype).toContainText("REQ-496:target-validation");
+  await expect(performanceUploadPrototype).toContainText("REQ-496:trace-evidence");
   await performanceWorkflow.getByLabel(/assessment artifacts/i).setInputFiles([
     {
       buffer: Buffer.from("diagram"),
@@ -1119,6 +1129,9 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-109:multi-artifact-upload");
   await expect(center).toContainText("REQ-111:artifact-submission-validation");
   await expect(center).toContainText("REQ-112:evaluator-queue-assignment");
+  await expect(center).toContainText("REQ-496:performance-assessment-upload-prototype");
+  await expect(center).toContainText("REQ-496:target-validation");
+  await expect(center).toContainText("REQ-496:trace-evidence");
   await expect(center).toContainText("Performance evaluator queue");
   await expect(center).toContainText("assessment.evaluator_queue_assigned");
   await expect(center).toContainText("REQ-090:submission-audit-trail");

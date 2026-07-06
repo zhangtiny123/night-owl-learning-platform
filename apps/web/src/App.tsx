@@ -167,6 +167,7 @@ import {
   objectiveAssessmentSchedulingEligibilityTraceEvidence,
   objectiveAssessmentWorkflowSteps,
   objectiveAssessmentWorkflowTraceEvidence,
+  performanceAssessmentUploadPrototypeTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
   approvedContentIndexTraceEvidence,
@@ -16728,6 +16729,18 @@ function AssessmentCenter({
               submission={submissions.find((item) => item.assessmentId === step.assessmentId)}
             />
           ))}
+        </div>
+        <div className="mt-3 rounded-md bg-muted/60 px-2 py-1 text-sm" role="region" aria-label="REQ-496 performance assessment upload prototype">
+          <div className="flex flex-wrap items-center gap-2">
+            <h4 className="font-semibold">Performance assessment upload prototype</h4>
+            <span className="text-muted-foreground">
+              Students select a complete artifact package, validate files, and route accepted performance submissions to evaluator review. Upload controls: Multi-file selection with selected artifact review and accessible validation messages. Validation target: Supported file types, 25 MB per-file limit, submission ID, and at least 2 artifacts. Prototype handoff: Accepted packages update submission artifacts, audit events, and evaluator queue state.
+            </span>
+            <Badge tone="info">REQ-496</Badge>
+            {performanceAssessmentUploadPrototypeTraceEvidence.map((item) => (
+              <Badge key={item.trace} tone="info">{item.trace}</Badge>
+            ))}
+          </div>
         </div>
       </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-219 accessible assessment flows">

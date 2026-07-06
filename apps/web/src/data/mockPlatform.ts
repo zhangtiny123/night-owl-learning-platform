@@ -6085,6 +6085,24 @@ export const assessmentArtifactSubmissionTraceEvidence = [
   }
 ];
 
+export const performanceAssessmentUploadPrototypeTraceEvidence = [
+  {
+    capability: "Performance assessment upload prototype",
+    evidence: "Assessment Center exposes a student-scoped performance assessment upload prototype with multi-file selection, selected artifact review, validation feedback, and evaluator-ready submission routing.",
+    trace: "REQ-496:performance-assessment-upload-prototype"
+  },
+  {
+    capability: "Performance upload target validation",
+    evidence: "The prototype uses the shared assessment artifact validation policy for supported file types, per-file size limits, required submission ID, and complete artifact packages before submission.",
+    trace: "REQ-496:target-validation"
+  },
+  {
+    capability: "Performance upload trace evidence",
+    evidence: "REQ-496 coverage is rendered in the Assessment Center trace evidence and recorded in BuildLoop requirement traceability for validation review.",
+    trace: "REQ-496:trace-evidence"
+  }
+];
+
 export const rubricAnalyticsResultTraceEvidence = [
   {
     capability: "Rubric analytics result model",

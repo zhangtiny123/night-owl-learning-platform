@@ -500,6 +500,21 @@
       ]
     },
     {
+      "id": "REQ-496",
+      "category": "nonfunctional",
+      "priority": "P1",
+      "statement": "Performance assessment upload prototype.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#performanceAssessmentUploadPrototypeTraceEvidence",
+        "apps/web/src/App.tsx#AssessmentArtifactFileUploader",
+        "apps/web/src/App.tsx#AssessmentCenter",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-496"
+      ]
+    },
+    {
       "id": "REQ-115",
       "category": "workflow",
       "priority": "P1",
