@@ -279,6 +279,10 @@ import {
   opentelemetryTraceEvidence,
   openApiTraceEvidence,
   openCaseWorkflows,
+  operationalDashboardMetrics,
+  operationalDashboardQueues,
+  operationalDashboardRunbooks,
+  operationalDashboardTraceEvidence,
   awsCompatibleInfrastructureTraceEvidence,
   awsTraceEvidence,
   backendTechnologyTraceEvidence,
@@ -13065,6 +13069,51 @@ describe("App", () => {
     expect(observabilityEvidence).toHaveTextContent("Metrics and dashboards");
     expect(observabilityEvidence).toHaveTextContent("Distributed traces");
     expect(observabilityEvidence).toHaveTextContent("REQ-386:target-validation");
+  });
+
+  it("renders admin operational dashboards with trace evidence for REQ-537", async () => {
+    expect(operationalDashboardMetrics.map((item) => item.trace)).toEqual([
+      "REQ-537:operational-metrics",
+      "REQ-537:operational-metrics",
+      "REQ-537:operational-metrics"
+    ]);
+    expect(operationalDashboardQueues.map((item) => item.trace)).toEqual([
+      "REQ-537:workflow-queues",
+      "REQ-537:workflow-queues",
+      "REQ-537:workflow-queues"
+    ]);
+    expect(operationalDashboardRunbooks.map((item) => item.trace)).toEqual([
+      "REQ-537:runbook-actions",
+      "REQ-537:runbook-actions"
+    ]);
+    expect(operationalDashboardTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-537:operational-metrics",
+      "REQ-537:workflow-queues",
+      "REQ-537:runbook-actions",
+      "REQ-537:target-validation"
+    ]);
+    expect(operationalDashboardTraceEvidence.find((item) => item.trace === "REQ-537:target-validation")?.evidence).toContain(
+      "npm run typecheck"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const dashboard = await screen.findByRole("region", { name: /REQ-537 operational dashboards/i });
+    expect(dashboard).toHaveTextContent("Workflow health and operations triage");
+    expect(dashboard).toHaveTextContent("Assessment scheduling SLO");
+    expect(dashboard).toHaveTextContent("Support first response");
+    expect(dashboard).toHaveTextContent("Integration event lag");
+    expect(dashboard).toHaveTextContent("Assessment access exceptions");
+    expect(dashboard).toHaveTextContent("Vendor webhook retries");
+    expect(dashboard).toHaveTextContent("Platform integration on-call");
+    expect(dashboard).toHaveTextContent("Target validation Passed");
+    expect(dashboard).toHaveTextContent("REQ-537:operational-metrics");
+    expect(dashboard).toHaveTextContent("REQ-537:workflow-queues");
+    expect(dashboard).toHaveTextContent("REQ-537:runbook-actions");
+    expect(dashboard).toHaveTextContent("REQ-537:target-validation");
+
+    switchAuthenticatedRole("student", "/admin/platform-health");
+    expect(screen.getByRole("alert", { name: /access denied/i })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /REQ-537 operational dashboards/i })).not.toBeInTheDocument();
   });
 
   it("traces courseware as one component and WGU-specific platform value for REQ-022", async () => {

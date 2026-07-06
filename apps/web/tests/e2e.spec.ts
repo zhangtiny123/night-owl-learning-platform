@@ -209,6 +209,12 @@ test("representative staff and admin routes remain reachable through role-scoped
   await page.getByRole("link", { name: /^Platform Health$/i }).click();
   await expect(page).toHaveURL(/\/admin\/platform-health$/);
   await expect(page.getByRole("region", { name: /REQ-209 admin data re-sync/i })).toBeVisible();
+  const operationalDashboards = page.getByRole("region", { name: /REQ-537 operational dashboards/i });
+  await expect(operationalDashboards).toBeVisible();
+  await expect(operationalDashboards).toContainText("Workflow health and operations triage");
+  await expect(operationalDashboards).toContainText("Assessment scheduling SLO");
+  await expect(operationalDashboards).toContainText("Assessment access exceptions");
+  await expect(operationalDashboards).toContainText("REQ-537:target-validation");
 });
 
 test("breadcrumbs expose route hierarchy without crossing role scopes", async ({ page }) => {

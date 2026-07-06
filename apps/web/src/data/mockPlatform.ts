@@ -10069,6 +10069,126 @@ export const integrationHealthTraceEvidence = [
   }
 ];
 
+export type OperationalDashboardMetric = {
+  label: string;
+  value: string;
+  target: string;
+  status: "On track" | "Watch" | "Needs intervention";
+  owner: string;
+  trace: "REQ-537:operational-metrics";
+};
+
+export type OperationalDashboardQueue = {
+  queue: string;
+  openItems: number;
+  oldestAge: string;
+  serviceLevel: string;
+  escalationPath: string;
+  trace: "REQ-537:workflow-queues";
+};
+
+export type OperationalDashboardRunbook = {
+  signal: string;
+  owner: string;
+  action: string;
+  lastVerified: string;
+  trace: "REQ-537:runbook-actions";
+};
+
+export const operationalDashboardMetrics: OperationalDashboardMetric[] = [
+  {
+    label: "Assessment scheduling SLO",
+    value: "96.8%",
+    target: "95% same-day scheduling completion",
+    status: "On track",
+    owner: "Assessment operations",
+    trace: "REQ-537:operational-metrics"
+  },
+  {
+    label: "Support first response",
+    value: "38 min",
+    target: "Under 45 minutes for priority cases",
+    status: "On track",
+    owner: "Student support operations",
+    trace: "REQ-537:operational-metrics"
+  },
+  {
+    label: "Integration event lag",
+    value: "7 min",
+    target: "Under 10 minutes across adapter feeds",
+    status: "Watch",
+    owner: "Platform operations",
+    trace: "REQ-537:operational-metrics"
+  }
+];
+
+export const operationalDashboardQueues: OperationalDashboardQueue[] = [
+  {
+    queue: "Assessment access exceptions",
+    openItems: 8,
+    oldestAge: "3h 12m",
+    serviceLevel: "6h resolution target",
+    escalationPath: "Assessment operations lead",
+    trace: "REQ-537:workflow-queues"
+  },
+  {
+    queue: "Vendor webhook retries",
+    openItems: 3,
+    oldestAge: "41m",
+    serviceLevel: "2h replay target",
+    escalationPath: "Platform integration on-call",
+    trace: "REQ-537:workflow-queues"
+  },
+  {
+    queue: "Curriculum publish blockers",
+    openItems: 2,
+    oldestAge: "1d 4h",
+    serviceLevel: "Next business day review",
+    escalationPath: "Curriculum governance",
+    trace: "REQ-537:workflow-queues"
+  }
+];
+
+export const operationalDashboardRunbooks: OperationalDashboardRunbook[] = [
+  {
+    signal: "Assessment scheduling SLO drops below target",
+    owner: "Assessment operations",
+    action: "Open vendor scheduling queue, compare eligibility blockers, and route stale cases to the assessment operations lead.",
+    lastVerified: "July 6, 2026",
+    trace: "REQ-537:runbook-actions"
+  },
+  {
+    signal: "Integration event lag exceeds 10 minutes",
+    owner: "Platform operations",
+    action: "Check adapter retry depth, replay safe webhook events, and confirm canonical event lineage before clearing the alert.",
+    lastVerified: "July 6, 2026",
+    trace: "REQ-537:runbook-actions"
+  }
+];
+
+export const operationalDashboardTraceEvidence = [
+  {
+    capability: "Operational dashboard metrics",
+    evidence: "The admin Platform Health route renders aggregate operational KPIs for assessment scheduling, support response, and integration event lag with owner and target context.",
+    trace: "REQ-537:operational-metrics"
+  },
+  {
+    capability: "Workflow queue triage",
+    evidence: "Operational dashboards expose non-PII queue counts, oldest age, service-level target, and escalation path for cross-functional operations triage.",
+    trace: "REQ-537:workflow-queues"
+  },
+  {
+    capability: "Runbook-linked actions",
+    evidence: "Operational dashboard signals include accountable owners, verified runbook actions, and validation evidence so incidents can be acted on from the admin route.",
+    trace: "REQ-537:runbook-actions"
+  },
+  {
+    capability: "Operational dashboard target validation",
+    evidence: "REQ-537 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-537:target-validation"
+  }
+];
+
 export type SsoProtocol = "OIDC" | "SAML";
 
 export type SsoIdentityProviderConfig = {

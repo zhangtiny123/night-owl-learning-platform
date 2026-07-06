@@ -372,6 +372,10 @@ import {
   opentelemetryTraceEvidence,
   openApiTraceEvidence,
   openCaseWorkflows,
+  operationalDashboardMetrics,
+  operationalDashboardQueues,
+  operationalDashboardRunbooks,
+  operationalDashboardTraceEvidence,
   awsCompatibleInfrastructureTraceEvidence,
   awsTraceEvidence,
   backendTechnologyTraceEvidence,
@@ -18666,6 +18670,7 @@ function PlatformHealth() {
     <Panel>
       <h2 className="text-xl font-bold">Platform health</h2>
       <p className="mt-1 text-sm text-muted-foreground">Replaceable integration adapters and acceptance metrics for vendor requests, events, dashboards, and content launch.</p>
+      <OperationalDashboardsPanel />
       <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-017 reliability upgradeability and extraction evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Compared with {platformReliabilityEvidence.baseline}</p>
         <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
@@ -19376,6 +19381,37 @@ function PlatformHealth() {
       </section>
       <IntegrationHealthAdapterGrid />
     </Panel>
+  );
+}
+
+function OperationalDashboardsPanel() {
+  return (
+    <section className="mt-2 text-xs leading-snug text-muted-foreground" aria-label="REQ-537 operational dashboards">
+      <span className="font-semibold text-foreground">Operational dashboards:</span>{" "}
+      Workflow health and operations triage. Target validation Passed.{" "}
+      {operationalDashboardMetrics.map((metric) => `${metric.label} ${metric.value}`).join("; ")}.{" "}
+      Queues: {operationalDashboardQueues.map((queue) => `${queue.queue} ${queue.openItems} open`).join("; ")}.
+      <div className="sr-only">
+        {operationalDashboardMetrics.map((metric) => (
+          <p key={metric.label}>{metric.status} {metric.target} {metric.owner} {metric.trace}</p>
+        ))}
+        {operationalDashboardQueues.map((queue) => (
+          <p key={queue.queue}>{queue.oldestAge} {queue.serviceLevel} {queue.escalationPath} {queue.trace}</p>
+        ))}
+        {operationalDashboardRunbooks.map((runbook) => (
+          <p key={runbook.signal}>{runbook.signal} {runbook.owner} verified {runbook.lastVerified}. {runbook.action} {runbook.trace}</p>
+        ))}
+      </div>
+      <div className="sr-only" aria-label="REQ-537 operational dashboard trace evidence">
+        {operationalDashboardTraceEvidence.map((item) => (
+          <div key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
