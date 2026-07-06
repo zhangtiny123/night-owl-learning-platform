@@ -2928,6 +2928,20 @@
       ]
     },
     {
+      "id": "REQ-559",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "python manage.py check",
+      "coverage": [
+        "manage.py#root-django-system-check-entrypoint",
+        "services/api/manage.py#django-management-entrypoint",
+        "services/api/night_owl_api/settings.py#DJANGO_SETTINGS_MODULE",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-559",
+        "validation#python manage.py check"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",
