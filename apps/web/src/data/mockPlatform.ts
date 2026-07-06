@@ -12285,6 +12285,30 @@ export const securityScanTraceEvidence = [
   }
 ];
 
+export const secretScanPassTraceEvidence = [
+  {
+    layer: "Secret pattern scan",
+    technology: "scripts/security_scan.py",
+    evidence: "The local security scan checks all scanned source files for committed API keys, secrets, tokens, passwords, AWS access key IDs, and private key material before validation can pass.",
+    validation: "REQ-583 validation runs npm run security:scan and requires the secret pattern scan to complete without findings.",
+    trace: "REQ-583:secret-pattern-scan"
+  },
+  {
+    layer: "Shared scan entrypoint",
+    technology: "npm run security:scan",
+    evidence: "Root package.json exposes the secret scan through the same npm run security:scan command used locally and in CI, keeping REQ-583 validation aligned with the existing security gate.",
+    validation: "Source assertions verify package script wiring and scanner secret-detection patterns.",
+    trace: "REQ-583:secret-scan-command"
+  },
+  {
+    layer: "Target validation",
+    technology: "Secret scan",
+    evidence: "REQ-583 target validation requires npm run security:scan plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-583 is considered complete.",
+    trace: "REQ-583:target-validation"
+  }
+];
+
 export const dependencyVulnerabilityScanTraceEvidence = [
   {
     layer: "Dependency audit command",

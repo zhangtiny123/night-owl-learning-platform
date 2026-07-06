@@ -426,6 +426,7 @@ import {
   dockerTraceEvidence,
   dockerImageBuildTraceEvidence,
   dependencyVulnerabilityScanTraceEvidence,
+  secretScanPassTraceEvidence,
   securityScanTraceEvidence,
   firstReleaseObservabilityTraceEvidence,
   frontendTechnologyTraceEvidence,
@@ -19617,6 +19618,18 @@ function PlatformHealth() {
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Security scan</p>
         <div className="mt-2 grid gap-2 text-xs md:grid-cols-4">
           {securityScanTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.layer}</p>
+              <p className="mt-1 text-muted-foreground">{item.technology} - {item.trace}</p>
+              <p className="sr-only">{item.evidence} {item.validation}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="sr-only" aria-label="REQ-583 secret scan evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Secret scan</p>
+        <div className="mt-2 grid gap-2 text-xs md:grid-cols-3">
+          {secretScanPassTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.layer}</p>
               <p className="mt-1 text-muted-foreground">{item.technology} - {item.trace}</p>

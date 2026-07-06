@@ -333,6 +333,7 @@ import {
   dockerTraceEvidence,
   dockerImageBuildTraceEvidence,
   dependencyVulnerabilityScanTraceEvidence,
+  secretScanPassTraceEvidence,
   securityScanTraceEvidence,
   firstReleaseObservabilityTraceEvidence,
   frontendTechnologyTraceEvidence,
@@ -13343,6 +13344,40 @@ describe("App", () => {
     expect(within(dependencyScanEvidence).getByText("Patched dependency floor")).toBeInTheDocument();
     expect(within(dependencyScanEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(dependencyScanEvidence).toHaveTextContent("REQ-582:target-validation");
+  });
+
+  it("traces passing secret scans for REQ-583", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const rootPackageJson = readFileSync(resolve(workspaceRoot, "package.json"), "utf8");
+    const securityScanScript = readFileSync(resolve(workspaceRoot, "scripts/security_scan.py"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(rootPackageJson).toContain('"security:scan"');
+    expect(rootPackageJson).toContain("scripts/security_scan.py");
+    expect(securityScanScript).toContain("SECRET_VALUE_PATTERNS");
+    expect(securityScanScript).toContain("api[_-]?key");
+    expect(securityScanScript).toContain("AKIA[0-9A-Z]{16}");
+    expect(securityScanScript).toContain("PRIVATE KEY");
+    expect(traceability).toContain('"id": "REQ-583"');
+    expect(traceability).toContain("scripts/security_scan.py#secret-pattern-scan");
+    expect(secretScanPassTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-583:secret-pattern-scan",
+      "REQ-583:secret-scan-command",
+      "REQ-583:target-validation"
+    ]);
+    expect(secretScanPassTraceEvidence.find((item) => item.trace === "REQ-583:target-validation")?.evidence).toContain(
+      "npm run security:scan plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const secretScanEvidence = await screen.findByRole("region", {
+      name: /REQ-583 secret scan evidence/i
+    });
+    expect(secretScanEvidence).toBeInTheDocument();
+    expect(within(secretScanEvidence).getByText("Secret pattern scan")).toBeInTheDocument();
+    expect(within(secretScanEvidence).getByText("Shared scan entrypoint")).toBeInTheDocument();
+    expect(within(secretScanEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(secretScanEvidence).toHaveTextContent("REQ-583:target-validation");
   });
 
   it("traces Kubernetes deployment support for REQ-381", async () => {

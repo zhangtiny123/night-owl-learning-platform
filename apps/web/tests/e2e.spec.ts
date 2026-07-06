@@ -2577,6 +2577,11 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(securityScanEvidence).toContainText("Static security checks");
   await expect(securityScanEvidence).toContainText("CI security gate");
   await expect(securityScanEvidence).toContainText("REQ-581:target-validation");
+  const secretScanEvidence = page.getByRole("region", { name: /REQ-583 secret scan evidence/i });
+  await expect(secretScanEvidence).toBeVisible();
+  await expect(secretScanEvidence).toContainText("Secret pattern scan");
+  await expect(secretScanEvidence).toContainText("Shared scan entrypoint");
+  await expect(secretScanEvidence).toContainText("REQ-583:target-validation");
   const dependencyScanEvidence = page.getByRole("region", { name: /REQ-582 dependency vulnerability scan evidence/i });
   await expect(dependencyScanEvidence).toBeVisible();
   await expect(dependencyScanEvidence).toContainText("Dependency audit command");

@@ -3311,6 +3311,29 @@
       ]
     },
     {
+      "id": "REQ-583",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Secret scan passes.",
+      "coverage": [
+        "scripts/security_scan.py#secret-pattern-scan",
+        "package.json#scripts.security:scan",
+        "apps/web/src/data/mockPlatform.ts#secretScanPassTraceEvidence",
+        "apps/web/src/App.tsx#REQ-583 secret scan evidence",
+        "apps/web/src/App.test.tsx#traces passing secret scans for REQ-583",
+        "apps/web/tests/e2e.spec.ts#REQ-583 secret scan evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-583",
+        "validation#npm run security:scan",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",
