@@ -1641,6 +1641,21 @@
       ]
     },
     {
+      "id": "REQ-619",
+      "category": "integration",
+      "priority": "P1",
+      "statement": "Proctoring adapter.",
+      "coverage": [
+        "apps/web/src/integrations/adapters.ts#ProctoringAdapter",
+        "apps/web/src/integrations/adapters.ts#proctoringAdapter",
+        "apps/web/src/integrations/adapters.ts#proctoringAdapterTraceEvidence",
+        "apps/web/src/integrations/adapters.ts#createMockIntegrationBoundaries",
+        "apps/web/src/App.test.tsx#traces the proctoring adapter for REQ-619",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-619"
+      ]
+    },
+    {
       "id": "REQ-328",
       "category": "integration",
       "priority": "P1",

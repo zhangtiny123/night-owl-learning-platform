@@ -401,7 +401,10 @@ export type ProctoringAdapterEvidence = {
     | "REQ-508:proctoru-vendor-configuration"
     | "REQ-508:proctoring-webhook-verification"
     | "REQ-508:target-validation"
-    | "REQ-508:adapter-trace-evidence";
+    | "REQ-508:adapter-trace-evidence"
+    | "REQ-619:proctoring-adapter"
+    | "REQ-619:target-validation"
+    | "REQ-619:adapter-trace-evidence";
 };
 
 export type ProctoringAdapterValidation = {
@@ -1712,6 +1715,21 @@ export const proctoringAdapterTraceEvidence: ProctoringAdapterEvidence[] = [
     capability: "Real proctoring trace evidence",
     evidence: "Requirement evidence links REQ-508 to the ProctorU adapter contract, target validation result, admin integration health surface, unit tests, E2E checks, README, and BuildLoop traceability record.",
     trace: "REQ-508:adapter-trace-evidence"
+  },
+  {
+    capability: "Proctoring adapter",
+    evidence: "REQ-619 is implemented by the existing ProctoringAdapter v2 boundary for vendor-neutral proctoring configuration, session creation, signed launch references, webhook verification, and exam integrity controls.",
+    trace: "REQ-619:proctoring-adapter"
+  },
+  {
+    capability: "Proctoring adapter target validation",
+    evidence: "Target validation for REQ-619 confirms the proctoring adapter can create ProctorU-backed sessions, verify signed webhook events, emit health events, redact sensitive logs, and apply resilience controls.",
+    trace: "REQ-619:target-validation"
+  },
+  {
+    capability: "Proctoring adapter trace evidence",
+    evidence: "Requirement evidence links REQ-619 to the proctoring adapter contract, target validation result, integration catalog wiring, unit tests, README traceability, and BuildLoop traceability record.",
+    trace: "REQ-619:adapter-trace-evidence"
   }
 ];
 

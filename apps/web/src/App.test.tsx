@@ -3762,7 +3762,10 @@ describe("App", () => {
       "REQ-508:proctoru-vendor-configuration",
       "REQ-508:proctoring-webhook-verification",
       "REQ-508:target-validation",
-      "REQ-508:adapter-trace-evidence"
+      "REQ-508:adapter-trace-evidence",
+      "REQ-619:proctoring-adapter",
+      "REQ-619:target-validation",
+      "REQ-619:adapter-trace-evidence"
     ]);
     expect(proctoringAdapter.getTraceEvidence()).toEqual(proctoringAdapterTraceEvidence);
     expect(proctoringAdapter).toEqual(
@@ -3876,6 +3879,36 @@ describe("App", () => {
         "Proctoring and REQ-508 target validation"
       ])
     );
+  });
+
+  it("traces the proctoring adapter for REQ-619", () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+    const readme = readFileSync(resolve(workspaceRoot, "README.md"), "utf8");
+    const req619Evidence = proctoringAdapterTraceEvidence.filter((item) => item.trace.startsWith("REQ-619:"));
+
+    expect(req619Evidence.map((item) => item.trace)).toEqual([
+      "REQ-619:proctoring-adapter",
+      "REQ-619:target-validation",
+      "REQ-619:adapter-trace-evidence"
+    ]);
+    expect(req619Evidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(proctoringAdapter.getTraceEvidence()).toEqual(expect.arrayContaining(req619Evidence));
+    expect(proctoringAdapter.validateTarget().targetValidation).toBe("Passed");
+
+    const proctoringIntegration = integrationHealth.find((integration) => integration.id === "proctoring");
+    expect(proctoringIntegration).toEqual(
+      expect.objectContaining({
+        adapter: proctoringAdapter as ProctoringAdapter,
+        domain: "proctoring",
+        upgradeContract: "ProctoringAdapter v2"
+      })
+    );
+
+    expect(traceability).toContain('"id": "REQ-619"');
+    expect(traceability).toContain("apps/web/src/integrations/adapters.ts#proctoringAdapterTraceEvidence");
+    expect(traceability).toContain("apps/web/src/App.test.tsx#traces the proctoring adapter for REQ-619");
+    expect(readme).toContain("REQ-619: Proctoring adapter.");
   });
 
   it("implements the real assessment/proctoring vendor adapter for REQ-528", () => {
