@@ -12694,6 +12694,30 @@ export const apiContractTestTraceEvidence = [
   }
 ];
 
+export const eventContractTestTraceEvidence = [
+  {
+    layer: "Event contract test runner",
+    technology: "npm run test",
+    evidence: "package.json wires npm run test through the web Vitest suite and backend test runner so canonical event contract tests execute as part of the shared validation target.",
+    validation: "Event contract validation covers the published canonical event JSON schema, seeded canonical events, required fields, schema versioning, event type/domain enumerations, and secret-free event fields.",
+    trace: "REQ-578:event-contract-test-runner"
+  },
+  {
+    layer: "Event contract coverage",
+    technology: "Canonical event schema",
+    evidence: "packages/schemas/events/canonical-event.schema.json, services/api/api/tests.py, and apps/web/src/App.test.tsx verify the canonical event contract and trace evidence for REQ-578.",
+    validation: "scripts/backend_test.py verifies event-contract-oriented Django test methods are discoverable before fallback validation can pass.",
+    trace: "REQ-578:event-contract-tests-pass"
+  },
+  {
+    layer: "Target validation",
+    technology: "Event contract validation gate",
+    evidence: "REQ-578 target validation requires npm run test to include event contract validation plus npm run typecheck, npm run lint, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-578 is considered complete.",
+    trace: "REQ-578:target-validation"
+  }
+];
+
 export const frontendUnitTestTraceEvidence = [
   {
     layer: "Vitest runner",

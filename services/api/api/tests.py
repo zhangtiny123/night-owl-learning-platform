@@ -492,6 +492,8 @@ class OpenApiTests(TestCase):
                 "REQ-564:target-validation",
                 "REQ-577:api-contract-tests-pass",
                 "REQ-577:target-validation",
+                "REQ-578:event-contract-tests-pass",
+                "REQ-578:target-validation",
             ],
         )
 
@@ -524,6 +526,47 @@ class OpenApiTests(TestCase):
 
         self.assertIn("REQ-577:api-contract-tests-pass", evidence_traces)
         self.assertIn("REQ-577:target-validation", evidence_traces)
+
+    def test_canonical_event_contract_tests_pass_for_req_578(self):
+        with open("packages/schemas/events/canonical-event.schema.json", encoding="utf-8") as schema_file:
+            event_schema = json.load(schema_file)
+
+        self.assertEqual(event_schema["$id"], "https://night-owl.example/schemas/canonical-event.schema.json")
+        self.assertEqual(event_schema["title"], "CanonicalEvent")
+        self.assertEqual(event_schema["x-schema-version"], "1.0.0")
+        self.assertFalse(event_schema["additionalProperties"])
+        self.assertIn("REQ-578:event-contract-tests-pass", [item["trace"] for item in openapi_trace_evidence()])
+        self.assertIn("REQ-578:target-validation", [item["trace"] for item in openapi_trace_evidence()])
+        self.assertIn("REQ-565:event-schema-validation", event_schema["x-requirement-trace"])
+
+        required_fields = set(event_schema["required"])
+        self.assertTrue(
+            {
+                "event_id",
+                "event_type",
+                "event_domain",
+                "actor_id",
+                "subject_id",
+                "timestamp",
+                "source_service",
+                "correlation_id",
+                "previous_state",
+                "new_state",
+                "schema_version",
+            }.issubset(required_fields)
+        )
+        self.assertIn("assessment.submitted", event_schema["$defs"]["EventType"]["enum"])
+        self.assertIn("integration.request_failed", event_schema["$defs"]["EventType"]["enum"])
+        self.assertIn("assessment_result", event_schema["$defs"]["EventDomain"]["enum"])
+        self.assertIn("integration", event_schema["$defs"]["EventDomain"]["enum"])
+        self.assertEqual(event_schema["$defs"]["SchemaVersion"]["const"], "1.0.0")
+        self.assertIn("password", next(iter(event_schema["patternProperties"])))
+
+    def test_event_contract_trace_evidence_exposes_req_578(self):
+        evidence_traces = [item["trace"] for item in openapi_trace_evidence()]
+
+        self.assertIn("REQ-578:event-contract-tests-pass", evidence_traces)
+        self.assertIn("REQ-578:target-validation", evidence_traces)
 
     def test_admin_openapi_evidence_exposes_req_416(self):
         response = self.client.get(reverse("openapi-evidence"), headers={"X-Night-Owl-Role": "admin"})
@@ -568,6 +611,14 @@ class OpenApiTests(TestCase):
         )
         self.assertIn(
             "REQ-577:target-validation",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-578:event-contract-tests-pass",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-578:target-validation",
             [item["trace"] for item in payload["trace_evidence"]],
         )
 

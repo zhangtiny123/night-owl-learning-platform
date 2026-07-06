@@ -6,6 +6,8 @@ REQ_564_OPENAPI_SCHEMA_GENERATION_TRACE = "REQ-564:openapi-schema-generation"
 REQ_564_OPENAPI_TARGET_VALIDATION_TRACE = "REQ-564:target-validation"
 REQ_577_API_CONTRACT_TESTS_TRACE = "REQ-577:api-contract-tests-pass"
 REQ_577_API_CONTRACT_TARGET_VALIDATION_TRACE = "REQ-577:target-validation"
+REQ_578_EVENT_CONTRACT_TESTS_TRACE = "REQ-578:event-contract-tests-pass"
+REQ_578_EVENT_CONTRACT_TARGET_VALIDATION_TRACE = "REQ-578:target-validation"
 
 OPENAPI_SPEC_PATH = "packages/schemas/openapi/night-owl-api.yaml"
 OPENAPI_SOURCE_ROUTE_PATH = "services/api/api/urls.py"
@@ -98,5 +100,23 @@ def openapi_trace_evidence() -> list[dict[str, str]]:
                 "npm run test:e2e, and npm run build before completion."
             ),
             "trace": REQ_577_API_CONTRACT_TARGET_VALIDATION_TRACE,
+        },
+        {
+            "capability": "Event contract tests",
+            "evidence": (
+                "services/api/api/tests.py and apps/web/src/App.test.tsx verify canonical "
+                "event schema metadata, required fields, event type/domain enumerations, "
+                "schema versioning, secret-free fields, and seeded canonical event records."
+            ),
+            "trace": REQ_578_EVENT_CONTRACT_TESTS_TRACE,
+        },
+        {
+            "capability": "Event contract test target validation",
+            "evidence": (
+                "REQ-578 target validation requires npm run test to include event contract "
+                "tests plus npm run typecheck, npm run lint, npm run test:a11y, npm run "
+                "test:e2e, and npm run build before completion."
+            ),
+            "trace": REQ_578_EVENT_CONTRACT_TARGET_VALIDATION_TRACE,
         },
     ]

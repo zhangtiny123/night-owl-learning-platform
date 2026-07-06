@@ -314,6 +314,7 @@ import {
   frontendTypecheckTraceEvidence,
   frontendLintTraceEvidence,
   apiContractTestTraceEvidence,
+  eventContractTestTraceEvidence,
   backendLintTraceEvidence,
   backendIntegrationTestTraceEvidence,
   backendTypecheckTraceEvidence,
@@ -13859,6 +13860,51 @@ describe("App", () => {
     expect(apiContractEvidence).toHaveTextContent("REQ-577:api-contract-test-runner");
     expect(apiContractEvidence).toHaveTextContent("REQ-577:api-contract-tests-pass");
     expect(apiContractEvidence).toHaveTextContent("REQ-577:target-validation");
+  });
+
+  it("traces passing event contract tests for REQ-578", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const backendTestScript = readFileSync(resolve(workspaceRoot, "scripts/backend_test.py"), "utf8");
+    const backendTests = readFileSync(resolve(workspaceRoot, "services/api/api/tests.py"), "utf8");
+    const eventSchema = JSON.parse(
+      readFileSync(resolve(workspaceRoot, "packages/schemas/events/canonical-event.schema.json"), "utf8")
+    ) as {
+      "x-requirement-trace": string[];
+      required: string[];
+      $defs: {
+        EventType: { enum: string[] };
+        EventDomain: { enum: string[] };
+        SchemaVersion: { const: string };
+      };
+    };
+    const openApiEvidence = readFileSync(resolve(workspaceRoot, "services/api/api/openapi.py"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(backendTestScript).toContain("EVENT_CONTRACT_TEST_KEYWORDS");
+    expect(backendTestScript).toContain("Backend event contract test dependency fallback passed");
+    expect(backendTests).toContain("test_canonical_event_contract_tests_pass_for_req_578");
+    expect(backendTests).toContain("test_event_contract_trace_evidence_exposes_req_578");
+    expect(eventSchema["x-requirement-trace"]).toContain("REQ-578:event-contract-tests-pass");
+    expect(eventSchema.required).toEqual(expect.arrayContaining([...canonicalEventRequiredFields]));
+    expect(eventSchema.$defs.EventType.enum).toEqual(expect.arrayContaining(canonicalEvents.map((event) => event.event_type)));
+    expect(eventSchema.$defs.EventDomain.enum).toEqual(expect.arrayContaining(canonicalEvents.map((event) => event.event_domain)));
+    expect(eventSchema.$defs.SchemaVersion.const).toBe(canonicalEventSchemaVersion);
+    expect(openApiEvidence).toContain('REQ_578_EVENT_CONTRACT_TESTS_TRACE = "REQ-578:event-contract-tests-pass"');
+    expect(traceability).toContain('"id": "REQ-578"');
+    expect(traceability).toContain("services/api/api/tests.py#test_canonical_event_contract_tests_pass_for_req_578");
+    expect(eventContractTestTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-578:event-contract-test-runner",
+      "REQ-578:event-contract-tests-pass",
+      "REQ-578:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/platform-health");
+    const eventContractEvidence = await screen.findByRole("region", {
+      name: /REQ-578 event contract test evidence/i
+    });
+    expect(eventContractEvidence).toHaveTextContent("REQ-578:event-contract-test-runner");
+    expect(eventContractEvidence).toHaveTextContent("REQ-578:event-contract-tests-pass");
+    expect(eventContractEvidence).toHaveTextContent("REQ-578:target-validation");
   });
 
   it("traces first-release observability for REQ-386", async () => {

@@ -3197,6 +3197,28 @@
       ]
     },
     {
+      "id": "REQ-578",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Event contract tests pass.",
+      "coverage": [
+        "package.json#scripts.test",
+        "package.json#scripts.test:backend",
+        "scripts/backend_test.py#event-contract-test-runner",
+        "packages/schemas/events/canonical-event.schema.json#x-requirement-trace",
+        "services/api/api/openapi.py#REQ_578_EVENT_CONTRACT_TESTS_TRACE",
+        "services/api/api/tests.py#test_canonical_event_contract_tests_pass_for_req_578",
+        "services/api/api/tests.py#test_event_contract_trace_evidence_exposes_req_578",
+        "apps/web/src/data/mockPlatform.ts#eventContractTestTraceEvidence",
+        "apps/web/src/App.tsx#REQ-578 event contract test evidence",
+        "apps/web/src/App.test.tsx#traces passing event contract tests for REQ-578",
+        "apps/web/tests/e2e.spec.ts#REQ-578 event contract test evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-578",
+        "validation#npm run test"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",
