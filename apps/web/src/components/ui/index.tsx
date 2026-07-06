@@ -16,6 +16,7 @@ import type {
   TextareaHTMLAttributes
 } from "react";
 import { forwardRef, useId, useState } from "react";
+import { designSystemTokens, semanticToneTokens } from "@/design-system/tokens";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
@@ -155,28 +156,38 @@ export type ContrastTokenPair = {
   foreground: string;
 };
 
+const toHslToken = (value: string) => `hsl(${value})`;
+
 export const semanticToneContrastPairs: Record<SemanticTone, ContrastTokenPair> = {
   neutral: {
-    background: "hsl(210 22% 94%)",
-    foreground: "hsl(216 13% 42%)"
+    background: toHslToken(designSystemTokens.color[semanticToneTokens.neutral.background]),
+    foreground: toHslToken(designSystemTokens.color[semanticToneTokens.neutral.foreground])
   },
   success: {
-    background: "hsl(149 70% 94%)",
-    foreground: "hsl(153 70% 24%)"
+    background: toHslToken(designSystemTokens.color[semanticToneTokens.success.background]),
+    foreground: toHslToken(designSystemTokens.color[semanticToneTokens.success.foreground])
   },
   warning: {
-    background: "hsl(43 96% 92%)",
-    foreground: "hsl(31 95% 28%)"
+    background: toHslToken(designSystemTokens.color[semanticToneTokens.warning.background]),
+    foreground: toHslToken(designSystemTokens.color[semanticToneTokens.warning.foreground])
   },
   danger: {
-    background: "hsl(352 86% 96%)",
-    foreground: "hsl(351 67% 48%)"
+    background: toHslToken(designSystemTokens.color[semanticToneTokens.danger.background]),
+    foreground: toHslToken(designSystemTokens.color[semanticToneTokens.danger.foreground])
   },
   info: {
-    background: "hsl(196 83% 94%)",
-    foreground: "hsl(199 89% 31%)"
+    background: toHslToken(designSystemTokens.color[semanticToneTokens.info.background]),
+    foreground: toHslToken(designSystemTokens.color[semanticToneTokens.info.foreground])
   }
 };
+
+export const designSystemFoundation = {
+  tokenFamilies: ["color", "typography", "spacing", "radius", "shadow", "semanticTone"] as const,
+  colorTokenCount: Object.keys(designSystemTokens.color).length,
+  semanticTones: Object.keys(semanticToneTokens) as SemanticTone[],
+  cssVariableContract: "CSS variables in styles.css are consumed by Tailwind theme tokens and shared UI components",
+  trace: "REQ-610:design-system-foundation"
+} as const;
 
 const parseHslToken = (token: string) => {
   const match = /^hsl\((\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%\)$/.exec(token);

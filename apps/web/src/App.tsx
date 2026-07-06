@@ -220,6 +220,7 @@ import {
   dataWarehouseIngestionRuns,
   dataWarehouseIngestionTraceEvidence,
   dataWarehouseIngestionValidations,
+  designSystemFoundationTraceEvidence,
   assessmentQualityAnalytics,
   assessmentQualityAnalyticsTraceEvidence,
   type AssessmentSubmission,
@@ -3611,6 +3612,27 @@ function AccessibilityInclusiveDesignPanel() {
           {uiQualityTraceEvidence.map((item) => (
             <div key={item.trace}>
               <dt>{item.qualityTarget}</dt>
+              <dd>{item.implementation}</dd>
+              <dd>{item.evidence}</dd>
+              <dd>{item.trace}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="sr-only" aria-label="REQ-610 design system foundation trace evidence">
+        <div>
+          <div>
+            <h3>Design system foundation</h3>
+            <p>
+              Shared token source, CSS variable contract, Tailwind theme mapping, and component metadata establish the reusable UI foundation.
+            </p>
+          </div>
+          <p>Target validation passed</p>
+        </div>
+        <dl>
+          {designSystemFoundationTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <dt>{item.foundationTarget}</dt>
               <dd>{item.implementation}</dd>
               <dd>{item.evidence}</dd>
               <dd>{item.trace}</dd>

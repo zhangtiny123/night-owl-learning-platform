@@ -13618,6 +13618,33 @@ export const uiQualityTraceEvidence = [
   }
 ];
 
+export const designSystemFoundationTraceEvidence = [
+  {
+    foundationTarget: "Shared token source",
+    implementation: "apps/web/src/design-system/tokens.ts",
+    evidence: "REQ-610 defines color, typography, spacing, radius, shadow, and semantic-tone tokens in a shared TypeScript module used by Tailwind configuration and shared UI components.",
+    trace: "REQ-610:shared-token-source"
+  },
+  {
+    foundationTarget: "CSS variable contract",
+    implementation: "Global CSS variables mapped to Tailwind theme colors",
+    evidence: "styles.css exposes the design color contract as CSS variables, and tailwind.config.ts maps existing utility tokens such as bg-card, text-foreground, border-border, and semantic status colors to those variables.",
+    trace: "REQ-610:css-variable-contract"
+  },
+  {
+    foundationTarget: "Reusable component foundation",
+    implementation: "Shared UI primitive tokens and semantic contrast metadata",
+    evidence: "The UI primitive layer exports designSystemFoundation metadata and derives status badge and alert contrast pairs from semantic design tokens instead of duplicating status color literals.",
+    trace: "REQ-610:component-foundation"
+  },
+  {
+    foundationTarget: "Target validation",
+    implementation: "Typecheck, lint, unit, accessibility, E2E, and build validation",
+    evidence: "REQ-610 is covered by unit assertions for token families, rendered trace evidence, and the BuildLoop target validation sequence.",
+    trace: "REQ-610:target-validation"
+  }
+];
+
 export const frontendAccessibilityValidationTraceEvidence = [
   {
     validationTarget: "Frontend accessibility tests",

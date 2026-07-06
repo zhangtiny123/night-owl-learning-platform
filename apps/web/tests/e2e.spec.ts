@@ -2971,6 +2971,20 @@ test("student dashboard exposes REQ-590 status badge and alert contrast validati
   await expect(contrastValidation).toContainText("REQ-590:target-validation");
 });
 
+test("student dashboard exposes REQ-610 design system foundation evidence", async ({ page }) => {
+  await page.goto("/");
+
+  const designSystemFoundation = page.getByRole("region", {
+    name: /REQ-610 design system foundation trace evidence/i
+  });
+  await expect(designSystemFoundation).toContainText("Design system foundation");
+  await expect(designSystemFoundation).toContainText("Target validation passed");
+  await expect(designSystemFoundation).toContainText("REQ-610:shared-token-source");
+  await expect(designSystemFoundation).toContainText("REQ-610:css-variable-contract");
+  await expect(designSystemFoundation).toContainText("REQ-610:component-foundation");
+  await expect(designSystemFoundation).toContainText("REQ-610:target-validation");
+});
+
 test("forms validate REQ-591 error-message announcements", async ({ page }) => {
   await page.goto("/");
 

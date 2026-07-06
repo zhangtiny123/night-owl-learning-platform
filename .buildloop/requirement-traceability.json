@@ -3589,6 +3589,34 @@
       ]
     },
     {
+      "id": "REQ-610",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "Add design system foundation.",
+      "coverage": [
+        "apps/web/src/design-system/tokens.ts#designSystemTokens",
+        "apps/web/src/design-system/tokens.ts#semanticToneTokens",
+        "apps/web/src/styles.css#:root design system CSS variables",
+        "apps/web/tailwind.config.ts#designSystemTokens",
+        "apps/web/src/components/ui/index.tsx#designSystemFoundation",
+        "apps/web/src/components/ui/index.tsx#semanticToneContrastPairs",
+        "apps/web/src/components/ui.test.tsx#exposes a shared design system foundation for REQ-610",
+        "apps/web/src/data/mockPlatform.ts#designSystemFoundationTraceEvidence",
+        "apps/web/src/App.tsx#REQ-610 design system foundation trace evidence",
+        "apps/web/src/App.test.tsx#traces design system foundation for REQ-610",
+        "apps/web/tests/a11y.spec.ts#student dashboard exposes REQ-610 design system foundation evidence",
+        "apps/web/tests/e2e.spec.ts#student dashboard exposes REQ-610 design system foundation evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-610",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "REQ-591",
       "category": "validation",
       "priority": "P1",

@@ -137,6 +137,7 @@ import {
   componentQualityTraceEvidence,
   componentStateTraceEvidence,
   criticalAccessibilityReleaseGateTraceEvidence,
+  designSystemFoundationTraceEvidence,
   frontendAccessibilityValidationTraceEvidence,
   frontendE2eSmokeTraceEvidence,
   uiQualityTraceEvidence,
@@ -6374,6 +6375,31 @@ describe("App", () => {
     expect(uiQuality.getAllByText("REQ-526:consistent-visual-language").length).toBeGreaterThan(0);
     expect(uiQuality.getAllByText("REQ-526:non-color-motion-safe-communication").length).toBeGreaterThan(0);
     expect(uiQuality.getAllByText("REQ-526:target-validation").length).toBeGreaterThan(0);
+  });
+
+  it("traces design system foundation for REQ-610", () => {
+    expect(designSystemFoundationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-610:shared-token-source",
+      "REQ-610:css-variable-contract",
+      "REQ-610:component-foundation",
+      "REQ-610:target-validation"
+    ]);
+    expect(designSystemFoundationTraceEvidence.every((item) => (
+      item.foundationTarget.length > 0 &&
+      item.implementation.length > 0 &&
+      item.evidence.length > 0
+    ))).toBe(true);
+
+    render(<App />);
+
+    const designSystemFoundation = within(screen.getByRole("region", { name: /REQ-610 design system foundation trace evidence/i }));
+    expect(designSystemFoundation.getByRole("heading", { name: /design system foundation/i })).toBeInTheDocument();
+    expect(designSystemFoundation.getByText(/shared token source, CSS variable contract, Tailwind theme mapping, and component metadata/i)).toBeInTheDocument();
+    expect(designSystemFoundation.getByText("Target validation passed")).toBeInTheDocument();
+    expect(designSystemFoundation.getAllByText("REQ-610:shared-token-source").length).toBeGreaterThan(0);
+    expect(designSystemFoundation.getAllByText("REQ-610:css-variable-contract").length).toBeGreaterThan(0);
+    expect(designSystemFoundation.getAllByText("REQ-610:component-foundation").length).toBeGreaterThan(0);
+    expect(designSystemFoundation.getAllByText("REQ-610:target-validation").length).toBeGreaterThan(0);
   });
 
   it("traces frontend accessibility validation for REQ-571", () => {
@@ -13215,10 +13241,12 @@ describe("App", () => {
     expect(postcssConfig).toContain("autoprefixer: {}");
     expect(tailwindConfig).toContain('content: ["./index.html", "./src/**/*.{ts,tsx}"]');
     expect(tailwindConfig).toContain("satisfies Config");
-    expect(tailwindConfig).toContain("primary: \"hsl(187 77% 29%)\"");
+    expect(tailwindConfig).toContain('primary: hslVar("primary")');
+    expect(tailwindConfig).toContain('import { cssColorVariableNames, designSystemTokens } from "./src/design-system/tokens"');
     expect(styles).toContain("@tailwind base;");
     expect(styles).toContain("@tailwind components;");
     expect(styles).toContain("@tailwind utilities;");
+    expect(styles).toContain("--color-primary: 187 77% 29%;");
     expect(main).toContain('import "./styles.css"');
     expect(tailwindCssTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-397:tailwind-package-postcss",

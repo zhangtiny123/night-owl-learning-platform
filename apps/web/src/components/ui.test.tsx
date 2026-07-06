@@ -36,12 +36,33 @@ import {
   Textarea,
   Toast,
   ToastViewport,
+  designSystemFoundation,
   getContrastRatio,
   semanticToneContrastPairs,
   type SemanticTone
 } from "./ui";
+import { cssColorVariableNames, designSystemTokens, semanticToneTokens } from "@/design-system/tokens";
 
 describe("UI component variants", () => {
+  it("exposes a shared design system foundation for REQ-610", () => {
+    expect(designSystemFoundation.tokenFamilies).toEqual([
+      "color",
+      "typography",
+      "spacing",
+      "radius",
+      "shadow",
+      "semanticTone"
+    ]);
+    expect(designSystemFoundation.colorTokenCount).toBe(Object.keys(designSystemTokens.color).length);
+    expect(designSystemFoundation.semanticTones).toEqual(["neutral", "success", "warning", "danger", "info"]);
+    expect(Object.keys(cssColorVariableNames)).toEqual(Object.keys(designSystemTokens.color));
+    expect(semanticToneTokens.warning).toEqual({
+      background: "warningMuted",
+      foreground: "warning"
+    });
+    expect(designSystemFoundation.trace).toBe("REQ-610:design-system-foundation");
+  });
+
   it("validates AA color contrast for all status badge and alert tones for REQ-590", () => {
     const semanticTones = Object.keys(semanticToneContrastPairs) as SemanticTone[];
 

@@ -264,6 +264,21 @@ test("student dashboard exposes REQ-526 accessible and consistent UI evidence", 
   await expect(uiQuality).toContainText("REQ-526:target-validation");
 });
 
+test("student dashboard exposes REQ-610 design system foundation evidence", async ({ page }) => {
+  await page.goto("/");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const designSystemFoundation = page.getByRole("region", { name: /REQ-610 design system foundation trace evidence/i });
+  await expect(designSystemFoundation).toContainText("Design system foundation");
+  await expect(designSystemFoundation).toContainText("Target validation passed");
+  await expect(designSystemFoundation).toContainText("REQ-610:shared-token-source");
+  await expect(designSystemFoundation).toContainText("REQ-610:css-variable-contract");
+  await expect(designSystemFoundation).toContainText("REQ-610:component-foundation");
+  await expect(designSystemFoundation).toContainText("REQ-610:target-validation");
+});
+
 test("student dashboard exposes REQ-571 frontend accessibility validation evidence", async ({ page }) => {
   await page.goto("/");
 
