@@ -9,7 +9,8 @@
     "REQ-504:event-model-foundation",
     "REQ-565:event-schema-validation",
     "REQ-578:event-contract-tests-pass",
-    "REQ-600:correlation-id-propagation"
+    "REQ-600:correlation-id-propagation",
+    "REQ-612:event-schema-foundation"
   ],
   "$defs": {
     "EventIdentity": {

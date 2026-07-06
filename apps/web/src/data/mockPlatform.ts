@@ -5,6 +5,7 @@ import {
   canonicalEventReplayControls,
   canonicalEventSchemaContract,
   canonicalEventSchemaDefinitions,
+  canonicalEventSchemaFoundation,
   canonicalEventRequiredFields,
   canonicalEventToAuditLog,
   createCanonicalEvent,
@@ -13952,6 +13953,13 @@ export const academicActionAuditEvidence = [
     traceFields: [...canonicalEventRequiredFields, "event_domain", "previous_state", "new_state", "reason", "payload", "schema_definitions"],
     evidence: `REQ-385 canonical event schema definitions are published as ${canonicalEventSchemaDefinitions.map((definition) => `${definition.name} at ${definition.schemaPath}`).join("; ")} and cover identity metadata, transition state, reason, and payload contracts.`,
     trace: "REQ-385:event-schema-definitions"
+  },
+  {
+    actionGroup: "Event schema foundation",
+    eventTypes: ["student.dashboard_viewed", "assessment.submitted", "integration.request_failed"],
+    traceFields: [...canonicalEventRequiredFields, ...canonicalEventSchemaFoundation.fields],
+    evidence: `REQ-612 event schema foundation records ${canonicalEventSchemaFoundation.schemaName} ${canonicalEventSchemaFoundation.schemaVersion} at ${canonicalEventSchemaFoundation.schemaId}, ${canonicalEventSchemaFoundation.definitionRoot}, required field catalogs, event type/domain catalogs, protected field policy, compatibility policy, owner, and active-state metadata.`,
+    trace: canonicalEventSchemaFoundation.trace
   },
   {
     actionGroup: "Append-only canonical events",

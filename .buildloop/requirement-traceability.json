@@ -2560,6 +2560,30 @@
       ]
     },
     {
+      "id": "REQ-612",
+      "category": "data_model",
+      "priority": "P1",
+      "statement": "Add event schema foundation.",
+      "coverage": [
+        "services/api/api/models.py#EventSchemaFoundation",
+        "services/api/api/models.py#EventSchemaFoundation.FOUNDATION_TRACE",
+        "services/api/api/migrations/0023_eventschemafoundation.py",
+        "services/api/api/tests.py#test_event_schema_foundation_model_provides_contract_for_req_612",
+        "apps/web/src/events/canonicalEvents.ts#canonicalEventSchemaFoundation",
+        "apps/web/src/data/mockPlatform.ts#academicActionAuditEvidence",
+        "apps/web/src/App.test.tsx#traces academic actions for audit readiness under REQ-036",
+        "packages/schemas/events/canonical-event.schema.json#x-requirement-trace",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-612",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "REQ-462",
       "category": "workflow",
       "priority": "P1",

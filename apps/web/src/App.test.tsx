@@ -620,7 +620,7 @@ import {
   vendorToolUnavailableTraceEvidence,
   verifyCoursewarePlatformUpgrade
 } from "./data/learningContentGateway";
-import { appendCanonicalEvents, canonicalEventModelFoundation, canonicalEventPiiMinimizationControls, canonicalEventReplayControls, canonicalEventRequiredFields, canonicalEventSchemaContract, canonicalEventSchemaDefinitions, canonicalEventSchemaVersion, canonicalEventSecretControls, canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType, planCanonicalEventReplay } from "./events/canonicalEvents";
+import { appendCanonicalEvents, canonicalEventModelFoundation, canonicalEventPiiMinimizationControls, canonicalEventReplayControls, canonicalEventRequiredFields, canonicalEventSchemaContract, canonicalEventSchemaDefinitions, canonicalEventSchemaFoundation, canonicalEventSchemaVersion, canonicalEventSecretControls, canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType, planCanonicalEventReplay } from "./events/canonicalEvents";
 import { correlationIdTraceEvidence, createCorrelationHeaders, getOrCreateCorrelationId, normalizeCorrelationId } from "./events/correlation";
 import { redactLogRecord } from "./events/logRedaction";
 import { createNightOwlQueryClient } from "./queryClient";
@@ -14305,11 +14305,11 @@ describe("App", () => {
     const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
 
     expect(migrationFiles[0]).toBe("0001_initial.py");
-    expect(migrationFiles[migrationFiles.length - 1]).toBe("0022_databaseschemafoundation.py");
+    expect(migrationFiles[migrationFiles.length - 1]).toBe("0023_eventschemafoundation.py");
     expect(apiTests).toContain("class DatabaseMigrationTests(TransactionTestCase)");
     expect(apiTests).toContain("MigrationExecutor(connection)");
     expect(apiTests).toContain('executor.migrate([("api", None)])');
-    expect(apiTests).toContain("0022_databaseschemafoundation");
+    expect(apiTests).toContain("0023_eventschemafoundation");
     expect(traceability).toContain('"id": "REQ-566"');
     expect(databaseMigrationTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-566:migration-graph",
@@ -15405,6 +15405,7 @@ describe("App", () => {
       "REQ-343:canonical-event-required-fields",
       "REQ-347:event-schema-versioning",
       "REQ-385:event-schema-definitions",
+      "REQ-612:event-schema-foundation",
       "REQ-344:append-only-events",
       "REQ-345:secret-free-events",
       "REQ-371:events-minimize-pii",
@@ -15414,7 +15415,7 @@ describe("App", () => {
       "REQ-525:trace-evidence"
     ]);
     expect(academicActionAuditEvidence.every((item) =>
-      canonicalEventRequiredFields.every((field) => item.traceFields.includes(field))
+      canonicalEventRequiredFields.every((field) => (item.traceFields as readonly string[]).includes(field))
     )).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-224:audit-event-required-fields")).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-502:audit-log-foundation")).toBe(true);
@@ -15444,6 +15445,25 @@ describe("App", () => {
       item.trace === "REQ-385:event-schema-definitions" &&
       canonicalEventSchemaDefinitions.every((definition) => item.evidence.includes(definition.schemaPath))
     )).toBe(true);
+    expect(academicActionAuditEvidence.some((item) =>
+      item.trace === canonicalEventSchemaFoundation.trace &&
+      item.evidence.includes(canonicalEventSchemaFoundation.schemaId) &&
+      item.evidence.includes(canonicalEventSchemaFoundation.definitionRoot)
+    )).toBe(true);
+    expect(canonicalEventSchemaFoundation.fields).toEqual([
+      "schema_id",
+      "schema_name",
+      "schema_version",
+      "version_pattern",
+      "definition_root",
+      "event_type_catalog",
+      "event_domain_catalog",
+      "required_fields",
+      "protected_field_policy",
+      "compatibility_policy",
+      "owner",
+      "active"
+    ]);
     expect(academicActionAuditEvidence.some((item) => item.trace === "REQ-344:append-only-events")).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === canonicalEventSecretControls.trace)).toBe(true);
     expect(academicActionAuditEvidence.some((item) => item.trace === canonicalEventPiiMinimizationControls.trace)).toBe(true);
@@ -15470,6 +15490,7 @@ describe("App", () => {
     expect(screen.getByText("Event model foundation")).toBeInTheDocument();
     expect(screen.getByText("Versioned canonical event schemas")).toBeInTheDocument();
     expect(screen.getByText("Canonical event schema definitions")).toBeInTheDocument();
+    expect(screen.getByText("Event schema foundation")).toBeInTheDocument();
     expect(screen.getByText("Append-only canonical events")).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason - REQ-036:assessment-actions/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason, trace - REQ-502:audit-log-foundation/i)).toBeInTheDocument();
@@ -15478,6 +15499,7 @@ describe("App", () => {
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version - REQ-343:canonical-event-required-fields/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, schema_id, version_pattern, compatibility, definition_root - REQ-347:event-schema-versioning/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, event_domain, previous_state, new_state, reason, payload, schema_definitions - REQ-385:event-schema-definitions/i)).toBeInTheDocument();
+    expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, schema_id, schema_name, schema_version, version_pattern, definition_root, event_type_catalog, event_domain_catalog, required_fields, protected_field_policy, compatibility_policy, owner, active - REQ-612:event-schema-foundation/i)).toBeInTheDocument();
     expect(screen.getByText(/REQ-565:event-schema-validation validates seeded events against that schema/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, payload - REQ-344:append-only-events/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason, payload - REQ-345:secret-free-events/i)).toBeInTheDocument();
@@ -15553,6 +15575,7 @@ describe("App", () => {
 
     expect(schema["x-schema-version"]).toBe(canonicalEventSchemaVersion);
     expect(schema["x-requirement-trace"]).toContain("REQ-565:event-schema-validation");
+    expect(schema["x-requirement-trace"]).toContain(canonicalEventSchemaFoundation.trace);
     expect(schema.additionalProperties).toBe(false);
     expect(validationErrors).toEqual([]);
   });
@@ -15564,7 +15587,7 @@ describe("App", () => {
       "REQ-525:trace-evidence"
     ]);
     expect(workflowEventAuditGenerationTraceEvidence.every((item) =>
-      canonicalEventRequiredFields.every((field) => item.traceFields.includes(field))
+      canonicalEventRequiredFields.every((field) => (item.traceFields as readonly string[]).includes(field))
     )).toBe(true);
 
     const initialState = getInitialPlatformServerState();

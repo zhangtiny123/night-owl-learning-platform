@@ -64,6 +64,55 @@ class DatabaseSchemaFoundation(TimestampedModel):
         return f"{self.schema_name}.{self.table_name}"
 
 
+class EventSchemaFoundation(TimestampedModel):
+    FOUNDATION_TRACE = "REQ-612:event-schema-foundation"
+    FOUNDATION_FIELDS = (
+        "schema_id",
+        "schema_name",
+        "schema_version",
+        "version_pattern",
+        "definition_root",
+        "event_type_catalog",
+        "event_domain_catalog",
+        "required_fields",
+        "protected_field_policy",
+        "compatibility_policy",
+        "owner",
+        "active",
+        "trace",
+    )
+
+    schema_id = models.URLField(max_length=240, unique=True)
+    schema_name = models.CharField(max_length=120)
+    schema_version = models.CharField(max_length=20, default="1.0.0")
+    version_pattern = models.CharField(max_length=40, default="major.minor.patch")
+    definition_root = models.CharField(max_length=240)
+    event_type_catalog = models.JSONField(default=list)
+    event_domain_catalog = models.JSONField(default=list)
+    required_fields = models.JSONField(default=list)
+    protected_field_policy = models.CharField(max_length=120)
+    compatibility_policy = models.CharField(max_length=240)
+    owner = models.CharField(max_length=120)
+    active = models.BooleanField(default=True)
+    trace = models.CharField(max_length=80, default=FOUNDATION_TRACE)
+
+    class Meta:
+        ordering = ["schema_name", "schema_version"]
+        indexes = [
+            models.Index(fields=["schema_name"], name="event_schema_name_idx"),
+            models.Index(fields=["schema_version"], name="event_schema_version_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["schema_name", "schema_version"],
+                name="unique_event_schema_foundation_version",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.schema_name}@{self.schema_version}"
+
+
 class CompetencyState(models.TextChoices):
     NOT_STARTED = "not_started", "Not Started"
     LEARNING = "learning", "Learning"

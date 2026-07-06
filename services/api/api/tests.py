@@ -36,6 +36,7 @@ from .models import (
     DegreePlan,
     DegreePlanHistoryEntry,
     DegreePlanItem,
+    EventSchemaFoundation,
     Evidence,
     LearningEvent,
     LearningUnit,
@@ -67,7 +68,7 @@ class DatabaseMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         api_leaf_targets = executor.loader.graph.leaf_nodes("api")
 
-        self.assertEqual(api_leaf_targets, [("api", "0022_databaseschemafoundation")])
+        self.assertEqual(api_leaf_targets, [("api", "0023_eventschemafoundation")])
 
         executor.migrate([("api", None)])
         executor.loader.build_graph()
@@ -78,7 +79,7 @@ class DatabaseMigrationTests(TransactionTestCase):
             for app_label, migration_name in executor.recorder.applied_migrations()
             if app_label == "api"
         }
-        self.assertIn("0022_databaseschemafoundation", applied_api_migrations)
+        self.assertIn("0023_eventschemafoundation", applied_api_migrations)
 
     def test_api_migrations_apply_cleanly_for_req_566(self):
         self.assert_api_migrations_apply_cleanly()
@@ -139,6 +140,70 @@ class DatabaseMigrationTests(TransactionTestCase):
         self.assertTrue(schema_record.active)
         self.assertEqual(schema_record.trace, "REQ-611:database-schema-foundation")
         self.assertEqual(str(schema_record), "night_owl_core.api_studentprofile")
+
+    def test_event_schema_foundation_model_provides_contract_for_req_612(self):
+        required_fields = {
+            "schema_id",
+            "schema_name",
+            "schema_version",
+            "version_pattern",
+            "definition_root",
+            "event_type_catalog",
+            "event_domain_catalog",
+            "required_fields",
+            "protected_field_policy",
+            "compatibility_policy",
+            "owner",
+            "active",
+            "trace",
+        }
+
+        self.assertEqual(
+            EventSchemaFoundation.FOUNDATION_TRACE,
+            "REQ-612:event-schema-foundation",
+        )
+        self.assertEqual(set(EventSchemaFoundation.FOUNDATION_FIELDS), required_fields)
+
+        model_fields = {field.name: field for field in EventSchemaFoundation._meta.fields}
+        self.assertTrue(required_fields.issubset(model_fields.keys()))
+        for field_name in required_fields:
+            self.assertFalse(model_fields[field_name].blank, field_name)
+            self.assertFalse(model_fields[field_name].null, field_name)
+
+        constraints = {
+            constraint.name
+            for constraint in EventSchemaFoundation._meta.constraints
+        }
+        indexes = {index.name for index in EventSchemaFoundation._meta.indexes}
+        self.assertIn("unique_event_schema_foundation_version", constraints)
+        self.assertEqual(indexes, {"event_schema_name_idx", "event_schema_version_idx"})
+
+        schema_record = EventSchemaFoundation.objects.create(
+            schema_id="https://night-owl.example/schemas/canonical-event.schema.json",
+            schema_name="CanonicalEvent",
+            definition_root="packages/schemas/events/canonical-event.schema.json#/$defs",
+            event_type_catalog=["student.dashboard_viewed", "assessment.submitted"],
+            event_domain_catalog=["learning_activity", "assessment_result"],
+            required_fields=[
+                "event_id",
+                "event_type",
+                "actor_id",
+                "subject_id",
+                "timestamp",
+                "source_service",
+                "correlation_id",
+                "schema_version",
+            ],
+            protected_field_policy="secret-and-pii-field-denylist",
+            compatibility_policy="Additive changes require a minor version; breaking changes require a major version.",
+            owner="academic-platform",
+        )
+
+        self.assertEqual(schema_record.schema_version, "1.0.0")
+        self.assertEqual(schema_record.version_pattern, "major.minor.patch")
+        self.assertTrue(schema_record.active)
+        self.assertEqual(schema_record.trace, "REQ-612:event-schema-foundation")
+        self.assertEqual(str(schema_record), "CanonicalEvent@1.0.0")
 
 
 class SeedDataTests(TestCase):

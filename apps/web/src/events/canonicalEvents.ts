@@ -156,6 +156,32 @@ export const canonicalEventSchemaDefinitions = Object.freeze([
   }
 ] as const);
 
+export const canonicalEventSchemaFoundation = Object.freeze({
+  trace: "REQ-612:event-schema-foundation",
+  schemaId: canonicalEventSchemaContract.schemaId,
+  schemaName: "CanonicalEvent",
+  schemaVersion: canonicalEventSchemaVersion,
+  definitionRoot: canonicalEventSchemaContract.definitionRoot,
+  versionPattern: canonicalEventSchemaContract.versionPattern,
+  compatibility: canonicalEventSchemaContract.compatibility,
+  protectedFieldPolicy: "secret-and-pii-field-denylist",
+  owner: "academic-platform",
+  fields: [
+    "schema_id",
+    "schema_name",
+    "schema_version",
+    "version_pattern",
+    "definition_root",
+    "event_type_catalog",
+    "event_domain_catalog",
+    "required_fields",
+    "protected_field_policy",
+    "compatibility_policy",
+    "owner",
+    "active"
+  ] as const
+});
+
 export type CanonicalEvent = Readonly<{
   event_id: string;
   event_type: CanonicalEventType;
