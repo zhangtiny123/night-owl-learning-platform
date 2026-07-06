@@ -1720,7 +1720,7 @@ function MobileStudentTabBar({
 }) {
   return (
     <nav
-      aria-label="REQ-513 native mobile tab bar"
+      aria-label="REQ-542 native mobile tab bar"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 shadow-soft backdrop-blur lg:hidden"
     >
       <div className="mx-auto grid max-w-md grid-cols-5 gap-1">
@@ -2249,7 +2249,7 @@ function NativeMobileAppPanel() {
   if (!isMobileViewport) return null;
 
   return (
-    <section className="rounded-md border border-border p-4" aria-label="REQ-513 native mobile app">
+    <section className="rounded-md border border-border p-4" aria-label="REQ-542 native mobile app">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-primary">Native mobile app</p>
@@ -2265,7 +2265,7 @@ function NativeMobileAppPanel() {
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {nativeMobileAppTraceEvidence.map((item) => (
-          <Badge key={item.trace} tone={item.trace === "REQ-513:target-validation" ? "success" : "info"}>{item.trace}</Badge>
+          <Badge key={item.trace} tone={item.trace === "REQ-542:target-validation" ? "success" : "info"}>{item.trace}</Badge>
         ))}
       </div>
     </section>

@@ -4999,12 +4999,12 @@ describe("App", () => {
     expect(screen.getByRole("button", { name: /upload artifacts/i })).toBeEnabled();
   });
 
-  it("renders the REQ-513 native mobile app shell only for student routes", () => {
+  it("renders the REQ-542 native mobile app shell only for student routes", () => {
     expect(nativeMobileAppTraceEvidence.map((item) => item.trace)).toEqual([
-      "REQ-513:native-mobile-student-shell",
-      "REQ-513:shared-mobile-api-contract",
+      "REQ-542:native-mobile-student-shell",
+      "REQ-542:shared-mobile-api-contract",
       "REQ-541:mobile-ready-api-contract",
-      "REQ-513:target-validation"
+      "REQ-542:target-validation"
     ]);
     expect(nativeMobileAppTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
@@ -5012,16 +5012,16 @@ describe("App", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
     render(<App />);
 
-    const nativePanel = within(screen.getByRole("region", { name: /REQ-513 native mobile app/i }));
+    const nativePanel = within(screen.getByRole("region", { name: /REQ-542 native mobile app/i }));
     expect(nativePanel.getByRole("heading", { name: /student mobile workspace/i })).toBeInTheDocument();
     expect(nativePanel.getByText(/iOS and Android learners get role-scoped navigation/i)).toBeInTheDocument();
     expect(nativePanel.getByText(/Biometric SSO, push links, offline resume, and secure storage/i)).toBeInTheDocument();
-    expect(nativePanel.getByText("REQ-513:native-mobile-student-shell")).toBeInTheDocument();
-    expect(nativePanel.getByText("REQ-513:shared-mobile-api-contract")).toBeInTheDocument();
+    expect(nativePanel.getByText("REQ-542:native-mobile-student-shell")).toBeInTheDocument();
+    expect(nativePanel.getByText("REQ-542:shared-mobile-api-contract")).toBeInTheDocument();
     expect(nativePanel.getByText("REQ-541:mobile-ready-api-contract")).toBeInTheDocument();
-    expect(nativePanel.getByText("REQ-513:target-validation")).toBeInTheDocument();
+    expect(nativePanel.getByText("REQ-542:target-validation")).toBeInTheDocument();
 
-    const mobileTabs = within(screen.getByRole("navigation", { name: /REQ-513 native mobile tab bar/i }));
+    const mobileTabs = within(screen.getByRole("navigation", { name: /REQ-542 native mobile tab bar/i }));
     expect(mobileTabs.getByRole("link", { name: /^Home$/i })).toHaveAttribute("href", "/student");
     expect(mobileTabs.getByRole("link", { name: /^Courses$/i })).toHaveAttribute("href", "/student/courses");
     expect(mobileTabs.getByRole("link", { name: /^Assessments$/i })).toHaveAttribute("href", "/student/assessments");
@@ -5035,8 +5035,8 @@ describe("App", () => {
     expect(screen.getByRole("region", { name: /^REQ-495 assessment center$/i })).toBeInTheDocument();
 
     switchAuthenticatedRole("admin", "/admin");
-    expect(screen.queryByRole("navigation", { name: /REQ-513 native mobile tab bar/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: /REQ-513 native mobile app/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: /REQ-542 native mobile tab bar/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /REQ-542 native mobile app/i })).not.toBeInTheDocument();
   });
 
   it("keeps the dashboard usable when analytics recommendations are unavailable", () => {

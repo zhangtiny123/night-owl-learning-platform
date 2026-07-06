@@ -127,21 +127,21 @@ test("instructor roster exposes accessible REQ-533 study-plan recommendation evi
   await expect(recommendations).toContainText("REQ-533:target-validation");
 });
 
-test("student dashboard exposes accessible REQ-513 native mobile app evidence", async ({ page }) => {
+test("student dashboard exposes accessible REQ-542 native mobile app evidence", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 
   const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
   expect(results.violations).toEqual([]);
 
-  const nativeMobile = page.getByRole("region", { name: /REQ-513 native mobile app/i });
+  const nativeMobile = page.getByRole("region", { name: /REQ-542 native mobile app/i });
   await expect(nativeMobile).toBeVisible();
   await expect(nativeMobile).toContainText("Student mobile workspace");
-  await expect(nativeMobile).toContainText("REQ-513:native-mobile-student-shell");
-  await expect(nativeMobile).toContainText("REQ-513:shared-mobile-api-contract");
+  await expect(nativeMobile).toContainText("REQ-542:native-mobile-student-shell");
+  await expect(nativeMobile).toContainText("REQ-542:shared-mobile-api-contract");
   await expect(nativeMobile).toContainText("REQ-541:mobile-ready-api-contract");
-  await expect(nativeMobile).toContainText("REQ-513:target-validation");
-  await expect(page.getByRole("navigation", { name: /REQ-513 native mobile tab bar/i })).toBeVisible();
+  await expect(nativeMobile).toContainText("REQ-542:target-validation");
+  await expect(page.getByRole("navigation", { name: /REQ-542 native mobile tab bar/i })).toBeVisible();
 });
 
 test("student courses expose REQ-439 course card evidence", async ({ page }) => {
