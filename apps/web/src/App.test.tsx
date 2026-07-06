@@ -3569,7 +3569,10 @@ describe("App", () => {
       "REQ-326:assessment-target-validation",
       "REQ-326:assessment-result-ingestion",
       "REQ-609:idempotency-keys",
-      "REQ-326:adapter-trace-evidence"
+      "REQ-326:adapter-trace-evidence",
+      "REQ-618:assessment-vendor-adapter",
+      "REQ-618:target-validation",
+      "REQ-618:adapter-trace-evidence"
     ]);
     expect(assessmentAdapter.getTraceEvidence()).toEqual(assessmentAdapterTraceEvidence);
     expect(assessmentAdapter).toEqual(
@@ -3644,6 +3647,36 @@ describe("App", () => {
     expect(assessmentIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
       expect.arrayContaining(["Assessment target validation"])
     );
+  });
+
+  it("traces the assessment vendor adapter for REQ-618", () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+    const readme = readFileSync(resolve(workspaceRoot, "README.md"), "utf8");
+    const req618Evidence = assessmentAdapterTraceEvidence.filter((item) => item.trace.startsWith("REQ-618:"));
+
+    expect(req618Evidence.map((item) => item.trace)).toEqual([
+      "REQ-618:assessment-vendor-adapter",
+      "REQ-618:target-validation",
+      "REQ-618:adapter-trace-evidence"
+    ]);
+    expect(req618Evidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentAdapter.getTraceEvidence()).toEqual(expect.arrayContaining(req618Evidence));
+    expect(assessmentAdapter.validateTarget().targetValidation).toBe("Passed");
+
+    const assessmentIntegration = integrationHealth.find((integration) => integration.id === "assessment-vendor");
+    expect(assessmentIntegration).toEqual(
+      expect.objectContaining({
+        adapter: assessmentAdapter as AssessmentAdapter,
+        domain: "assessment",
+        upgradeContract: "AssessmentAdapter v1"
+      })
+    );
+
+    expect(traceability).toContain('"id": "REQ-618"');
+    expect(traceability).toContain("apps/web/src/integrations/adapters.ts#assessmentAdapterTraceEvidence");
+    expect(traceability).toContain("apps/web/src/App.test.tsx#traces the assessment vendor adapter for REQ-618");
+    expect(readme).toContain("REQ-618: Assessment vendor adapter.");
   });
 
   it("implements the objective assessment scheduling adapter for REQ-497", () => {

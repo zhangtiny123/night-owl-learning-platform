@@ -1606,6 +1606,21 @@
       ]
     },
     {
+      "id": "REQ-618",
+      "category": "integration",
+      "priority": "P1",
+      "statement": "Assessment vendor adapter.",
+      "coverage": [
+        "apps/web/src/integrations/adapters.ts#AssessmentAdapter",
+        "apps/web/src/integrations/adapters.ts#assessmentAdapter",
+        "apps/web/src/integrations/adapters.ts#assessmentAdapterTraceEvidence",
+        "apps/web/src/integrations/adapters.ts#createMockIntegrationBoundaries",
+        "apps/web/src/App.test.tsx#traces the assessment vendor adapter for REQ-618",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-618"
+      ]
+    },
+    {
       "id": "REQ-508",
       "category": "integration",
       "priority": "P1",

@@ -320,6 +320,9 @@ export type AssessmentAdapterEvidence = {
     | "REQ-326:assessment-vendor-adapter"
     | "REQ-326:assessment-target-validation"
     | "REQ-326:assessment-result-ingestion"
+    | "REQ-618:assessment-vendor-adapter"
+    | "REQ-618:target-validation"
+    | "REQ-618:adapter-trace-evidence"
     | "REQ-609:idempotency-keys"
     | "REQ-326:adapter-trace-evidence";
 };
@@ -1399,6 +1402,21 @@ export const assessmentAdapterTraceEvidence: AssessmentAdapterEvidence[] = [
     capability: "Assessment adapter trace evidence",
     evidence: "Requirement evidence links REQ-326 to the assessment adapter contract, target validation result, integration catalog, unit tests, and BuildLoop traceability record.",
     trace: "REQ-326:adapter-trace-evidence"
+  },
+  {
+    capability: "Assessment vendor adapter",
+    evidence: "REQ-618 is implemented by the existing AssessmentAdapter v1 boundary for vendor-neutral scheduling, submission handoff, result ingestion, idempotency keys, webhook routing, and PII minimization.",
+    trace: "REQ-618:assessment-vendor-adapter"
+  },
+  {
+    capability: "Assessment vendor target validation",
+    evidence: "Target validation for REQ-618 confirms the assessment adapter can schedule sessions, hand off artifact references, queue normalized results, emit health events, redact sensitive logs, and apply resilience controls.",
+    trace: "REQ-618:target-validation"
+  },
+  {
+    capability: "Assessment vendor trace evidence",
+    evidence: "Requirement evidence links REQ-618 to the assessment adapter contract, target validation result, integration catalog wiring, unit tests, README traceability, and BuildLoop traceability record.",
+    trace: "REQ-618:adapter-trace-evidence"
   }
 ];
 
