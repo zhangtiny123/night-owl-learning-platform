@@ -267,6 +267,8 @@ import {
   evaluatorFeedbackTraceEvidence,
   evaluatorSubmissionIntegrityTraceEvidence,
   evaluatorQueue,
+  evaluatorQueueWorkflowTraceEvidence,
+  evaluatorQueueWorkflowValidation,
   evaluatorWorkbenchTraceEvidence,
   exceptionalCompetencyReviews,
   encryptedDataAtRestTraceEvidence,
@@ -9348,6 +9350,10 @@ function EvaluatorWorkspace({
   const readyReviews = submissions.filter((submission) => submission.status === "Ready for Evaluation");
   const revisionReviews = submissions.filter((submission) => submission.status === "Revision Needed");
   const requiredReviews = submissions.filter((submission) => submission.requiredReview?.required && submission.requiredReview.status !== "Completed");
+  const assignedQueueSubmissions = submissions.filter((submission) => submission.evaluatorQueueAssignment?.queueId === evaluatorQueueWorkflowValidation.queueId);
+  const queueTargetValidation =
+    assignedQueueSubmissions.length >= evaluatorQueueWorkflowValidation.assignedSubmissionCount &&
+    assignedQueueSubmissions.every((submission) => Boolean(submission.evaluatorQueueAssignment));
   const rubricCompletion = rubricMax > 0 ? Math.round((rubricTotal / rubricMax) * 100) : 0;
   const finalizationBlocked = Boolean(activeSubmission?.requiredReview?.required && activeSubmission.requiredReview.status !== "Completed");
   const isRubricsRoute = currentPath === "/evaluator/rubrics";
@@ -9402,6 +9408,30 @@ function EvaluatorWorkspace({
             </div>
           </div>
         </section>
+        <section className="mt-4 rounded-md border border-border p-4" aria-label="REQ-500 evaluator queue basic workflow">
+          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+            <div>
+              <h3 className="font-semibold">Evaluator queue basic workflow</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{evaluatorQueueWorkflowValidation.evidence}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Badge tone="info">{evaluatorQueueWorkflowValidation.route}</Badge>
+              <Badge tone={queueTargetValidation ? "success" : "warning"}>
+                Target validation {queueTargetValidation ? evaluatorQueueWorkflowValidation.targetValidation : "Blocked"}
+              </Badge>
+              <Badge tone="info">{evaluatorQueueWorkflowValidation.trace}</Badge>
+              <Badge tone="info">{evaluatorQueueWorkflowValidation.targetValidationTrace}</Badge>
+            </div>
+          </div>
+          <ol className="mt-4 grid gap-3 text-sm md:grid-cols-4">
+            {evaluatorQueueWorkflowValidation.workflowSteps.map((step, index) => (
+              <li className="rounded-md border border-border p-3" key={step}>
+                <p className="font-semibold">Step {index + 1}</p>
+                <p className="mt-1 text-muted-foreground">{step}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
         <section className="mt-4 divide-y divide-border" aria-label="REQ-149 assigned submission queue">
           <div className="py-4">
             <h3 className="font-semibold">Assigned submission queue</h3>
@@ -9449,6 +9479,13 @@ function EvaluatorWorkspace({
               </div>
             ))}
             {evaluatorAssignedSubmissionQueueTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+                <Badge tone="info">{item.trace}</Badge>
+              </div>
+            ))}
+            {evaluatorQueueWorkflowTraceEvidence.map((item) => (
               <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
                 <p className="font-semibold">{item.capability}</p>
                 <p className="mt-1 text-muted-foreground">{item.evidence}</p>

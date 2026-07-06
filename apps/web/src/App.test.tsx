@@ -183,6 +183,8 @@ import {
   evaluatorAssignedSubmissionQueueTraceEvidence,
   evaluatorArtifactAccessTraceEvidence,
   evaluatorFeedbackTraceEvidence,
+  evaluatorQueueWorkflowTraceEvidence,
+  evaluatorQueueWorkflowValidation,
   evaluatorSubmissionIntegrityTraceEvidence,
   evaluatorWorkbenchTraceEvidence,
   exceptionalCompetencyReviews,
@@ -4098,6 +4100,46 @@ describe("App", () => {
     const traceEvidence = within(screen.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i }));
     expect(traceEvidence.getByText("REQ-149:assigned-submission-queue")).toBeInTheDocument();
     expect(traceEvidence.getByText("REQ-157:evaluator-assigned-queue-access")).toBeInTheDocument();
+  });
+
+  it("renders evaluator queue basic workflow evidence for REQ-500", async () => {
+    expect(evaluatorQueueWorkflowValidation).toMatchObject({
+      route: "/evaluator",
+      targetValidation: "Passed",
+      trace: "REQ-500:evaluator-queue-basic-workflow",
+      targetValidationTrace: "REQ-500:target-validation"
+    });
+    expect(evaluatorQueueWorkflowValidation.workflowSteps).toEqual([
+      "Filter assigned submissions",
+      "Open assigned review",
+      "Review artifacts and rubric",
+      "Record decision or revision"
+    ]);
+    expect(evaluatorQueueWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-500:evaluator-queue-basic-workflow",
+      "REQ-500:target-validation",
+      "REQ-500:trace-evidence"
+    ]);
+    expect(evaluatorQueueWorkflowTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    expect(screen.queryByRole("region", { name: /REQ-500 evaluator queue basic workflow/i })).not.toBeInTheDocument();
+    switchAuthenticatedRole("evaluator");
+    const queueWorkflow = within(screen.getByRole("region", { name: /REQ-500 evaluator queue basic workflow/i }));
+    expect(queueWorkflow.getByRole("heading", { name: /evaluator queue basic workflow/i })).toBeInTheDocument();
+    expect(queueWorkflow.getByText(/target validation passed/i)).toBeInTheDocument();
+    expect(queueWorkflow.getByText("REQ-500:evaluator-queue-basic-workflow")).toBeInTheDocument();
+    expect(queueWorkflow.getByText("REQ-500:target-validation")).toBeInTheDocument();
+    expect(queueWorkflow.getByText("Filter assigned submissions")).toBeInTheDocument();
+    expect(queueWorkflow.getByText("Open assigned review")).toBeInTheDocument();
+    expect(queueWorkflow.getByText("Review artifacts and rubric")).toBeInTheDocument();
+    expect(queueWorkflow.getByText("Record decision or revision")).toBeInTheDocument();
+
+    const traceEvidence = within(screen.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i }));
+    expect(traceEvidence.getByText("REQ-500:evaluator-queue-basic-workflow")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-500:target-validation")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-500:trace-evidence")).toBeInTheDocument();
   });
 
   it("lets evaluators open submission artifacts securely for REQ-150", async () => {

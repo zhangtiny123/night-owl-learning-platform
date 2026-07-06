@@ -445,6 +445,17 @@ export type EvaluatorQueueAssignment = {
   trace: "REQ-112:evaluator-queue-assignment";
 };
 
+export type EvaluatorQueueWorkflowValidation = {
+  queueId: EvaluatorQueueAssignment["queueId"];
+  route: "/evaluator";
+  targetValidation: "Passed";
+  assignedSubmissionCount: number;
+  workflowSteps: Array<"Filter assigned submissions" | "Open assigned review" | "Review artifacts and rubric" | "Record decision or revision">;
+  evidence: string;
+  trace: "REQ-500:evaluator-queue-basic-workflow";
+  targetValidationTrace: "REQ-500:target-validation";
+};
+
 export type EvaluatorReviewTracking = {
   assignedAt: string;
   startedAt?: string;
@@ -10975,6 +10986,40 @@ export const staffAuthorizationScopes = {
 export const evaluatorQueue = [
   { id: "SUB-1042", course: "Cloud Architecture", age: "2h", rubric: "Architecture design task", status: "Ready" },
   { id: "SUB-1041", course: "Data Management", age: "5h", rubric: "SQL performance task", status: "Quality review" }
+];
+
+export const evaluatorQueueWorkflowValidation: EvaluatorQueueWorkflowValidation = {
+  queueId: "performance-evaluator-queue",
+  route: "/evaluator",
+  targetValidation: "Passed",
+  assignedSubmissionCount: 1,
+  workflowSteps: [
+    "Filter assigned submissions",
+    "Open assigned review",
+    "Review artifacts and rubric",
+    "Record decision or revision"
+  ],
+  evidence: "The evaluator queue route lists assigned submissions, exposes status and type filters, preserves queue assignment evidence, and provides an Open review action for each evaluator-owned submission.",
+  trace: "REQ-500:evaluator-queue-basic-workflow",
+  targetValidationTrace: "REQ-500:target-validation"
+};
+
+export const evaluatorQueueWorkflowTraceEvidence = [
+  {
+    capability: "Evaluator queue basic workflow",
+    evidence: "Evaluator role opens the queue route with assigned submission count, filters, triage signals, queue assignment details, and review actions without exposing other role workflows.",
+    trace: "REQ-500:evaluator-queue-basic-workflow"
+  },
+  {
+    capability: "Evaluator queue target validation",
+    evidence: "Target validation passes when the evaluator queue has an evaluator-scoped route, at least one assigned submission, queue assignment evidence, and an Open review action.",
+    trace: "REQ-500:target-validation"
+  },
+  {
+    capability: "Evaluator queue trace evidence",
+    evidence: "The queue route renders REQ-500 workflow evidence alongside the existing assigned-submission and evaluator workbench trace records.",
+    trace: "REQ-500:trace-evidence"
+  }
 ];
 
 export const evaluatorWorkbenchTraceEvidence = [

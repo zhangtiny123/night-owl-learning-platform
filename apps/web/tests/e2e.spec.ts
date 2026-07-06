@@ -160,6 +160,13 @@ test("representative staff and admin routes remain reachable through role-scoped
   await expect(page.getByRole("region", { name: /REQ-287 support path finder/i })).toBeVisible();
 
   await switchAuthenticatedRole(page, "evaluator");
+  await expect(page.getByRole("region", { name: /REQ-500 evaluator queue basic workflow/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-500 evaluator queue basic workflow/i })).toContainText("Target validation Passed");
+  await expect(page.getByRole("region", { name: /REQ-500 evaluator queue basic workflow/i })).toContainText("Filter assigned submissions");
+  await expect(page.getByRole("region", { name: /REQ-500 evaluator queue basic workflow/i })).toContainText("Open assigned review");
+  await expect(page.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i })).toContainText("REQ-500:evaluator-queue-basic-workflow");
+  await expect(page.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i })).toContainText("REQ-500:target-validation");
+  await expect(page.getByRole("region", { name: /REQ-148 evaluator workbench trace evidence/i })).toContainText("REQ-500:trace-evidence");
   await page.getByRole("link", { name: /^Rubrics$/i }).click();
   await expect(page).toHaveURL(/\/evaluator\/rubrics$/);
   await expect(page.getByRole("heading", { name: /performance assessment rubric review/i })).toBeVisible();
