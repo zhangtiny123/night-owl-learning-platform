@@ -515,6 +515,7 @@ import {
   studentCaseStatusTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
   studentDashboardTraceEvidence,
+  loginToDashboardTraceEvidence,
   studentResourceCollections,
   studentResourcesTraceEvidence,
   studentCompetencyMappingTraceEvidence,
@@ -730,8 +731,16 @@ type AuthenticatedPrincipal = {
   name: string;
   role: Role;
 };
+type LoginFormValues = {
+  username: string;
+  password: string;
+};
 
 const sessionRoleStorageKey = "night-owl.authenticatedRole";
+const studentLoginCredentials = {
+  username: "avery.johnson",
+  password: "night-owl-demo"
+};
 
 const roleLabels: Record<Role, string> = {
   student: "Student",
@@ -1366,6 +1375,12 @@ function AppWorkspace() {
     setMobileNavOpen(false);
   }
 
+  function completeStudentLogin() {
+    window.localStorage.setItem(sessionRoleStorageKey, "student");
+    setPrincipal(authenticatedPrincipals.student);
+    navigate(defaultPathByRole.student);
+  }
+
   const emitLearningEvent = useCallback((input: LearningActivityEventInput) => {
     const now = new Date().toISOString();
     const event = createCanonicalEvent({
@@ -1469,6 +1484,10 @@ function AppWorkspace() {
     .filter((request) => request.status === "Pending")
     .map((request) => request.requestedCourseId);
 
+  if (currentPath === "/login") {
+    return <LoginScreen onLoginSuccess={completeStudentLogin} />;
+  }
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <a className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-card focus:p-3 focus:shadow-soft" href="#main">
@@ -1569,6 +1588,113 @@ function AppWorkspace() {
         <MobileStudentTabBar currentPath={currentPath} onNavigate={navigate} />
       ) : null}
     </div>
+  );
+}
+
+function LoginScreen({ onLoginSuccess }: { onLoginSuccess: () => void }) {
+  const {
+    formState: { errors },
+    handleSubmit,
+    register,
+    setError
+  } = useForm<LoginFormValues>({
+    defaultValues: {
+      username: studentLoginCredentials.username,
+      password: studentLoginCredentials.password
+    }
+  });
+
+  const onSubmit: SubmitHandler<LoginFormValues> = (values) => {
+    if (
+      values.username.trim().toLowerCase() !== studentLoginCredentials.username ||
+      values.password !== studentLoginCredentials.password
+    ) {
+      setError("root", {
+        message: "Use the demo student credentials to continue."
+      });
+      return;
+    }
+
+    onLoginSuccess();
+  };
+
+  return (
+    <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 lg:px-8">
+      <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl items-center gap-8 lg:grid-cols-[1fr_24rem]">
+        <section aria-labelledby="login-heading">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <GraduationCap aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-lg font-bold">Night Owl</p>
+              <p className="text-sm text-muted-foreground">Learning Platform</p>
+            </div>
+          </div>
+          <h1 className="mt-8 max-w-3xl text-4xl font-bold tracking-normal" id="login-heading">
+            Sign in to your student dashboard
+          </h1>
+          <p className="mt-3 max-w-2xl text-base text-muted-foreground">
+            Continue as Avery Johnson to open the role-scoped dashboard with current term progress, next action, courses, assessments, and support context.
+          </p>
+          <section className="mt-6 grid gap-3 sm:grid-cols-3" aria-label="REQ-603 login to dashboard trace evidence">
+            {loginToDashboardTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border bg-card p-3" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+              </div>
+            ))}
+          </section>
+        </section>
+
+        <form
+          aria-describedby="login-help"
+          className="rounded-md border border-border bg-card p-5 shadow-soft"
+          onSubmit={handleSubmit(onSubmit)}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-bold">Student login</h2>
+              <p className="mt-1 text-sm text-muted-foreground" id="login-help">
+                Demo student credentials are prefilled for validation.
+              </p>
+            </div>
+            <Badge tone="success">REQ-603</Badge>
+          </div>
+          <div className="mt-5 grid gap-4">
+            <Field label="Username" labelProps={{ htmlFor: "login-username" }}>
+              <Input
+                autoComplete="username"
+                id="login-username"
+                {...register("username", { required: "Username is required." })}
+                aria-invalid={errors.username ? true : undefined}
+              />
+              {errors.username ? <p className="text-sm text-danger">{errors.username.message}</p> : null}
+            </Field>
+            <Field label="Password" labelProps={{ htmlFor: "login-password" }}>
+              <Input
+                autoComplete="current-password"
+                id="login-password"
+                type="password"
+                {...register("password", { required: "Password is required." })}
+                aria-invalid={errors.password ? true : undefined}
+              />
+              {errors.password ? <p className="text-sm text-danger">{errors.password.message}</p> : null}
+            </Field>
+            {errors.root ? (
+              <div className="rounded-md border border-danger/30 bg-danger-muted p-3 text-sm text-danger" role="alert">
+                {errors.root.message}
+              </div>
+            ) : null}
+            <Button className="w-full" type="submit">
+              <LockKeyhole size={16} aria-hidden="true" />
+              Sign in
+            </Button>
+          </div>
+        </form>
+      </div>
+    </main>
   );
 }
 
@@ -6611,6 +6737,26 @@ function StudentDashboardTraceEvidence() {
         </div>
         <div className="mt-3 grid gap-3 md:grid-cols-3">
           {dashboardScreenTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-603 login to dashboard trace evidence">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-semibold">Login to dashboard requirement</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              REQ-603 traces the student login entry point, authenticated dashboard handoff, and target-validation coverage.
+            </p>
+          </div>
+          <Badge tone="success">REQ-603</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-3">
+          {loginToDashboardTraceEvidence.map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

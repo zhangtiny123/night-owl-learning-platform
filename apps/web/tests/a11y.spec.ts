@@ -13,6 +13,7 @@ async function switchAuthenticatedRole(page: Page, role: string, path: string) {
 }
 
 const coreStudentFlowRoutes = [
+  { name: "login", path: "/login" },
   { name: "dashboard", path: "/" },
   { name: "degree plan", path: "/student/degree-plan" },
   { name: "learning", path: "/student/learning" },

@@ -217,6 +217,22 @@ test("Home routes students to owned workflows without rendering every workflow i
   await expect(page).toHaveURL(/\/student\/support$/);
 });
 
+test("student can log in to the dashboard for REQ-603", async ({ page }) => {
+  await page.goto("/login");
+
+  await expect(page.getByRole("heading", { name: /sign in to your student dashboard/i })).toBeVisible();
+  const loginEvidence = page.getByRole("region", { name: /REQ-603 login to dashboard trace evidence/i });
+  await expect(loginEvidence).toContainText("REQ-603:login-entry-point");
+  await expect(loginEvidence).toContainText("REQ-603:login-to-dashboard");
+  await expect(loginEvidence).toContainText("REQ-603:target-validation");
+
+  await page.getByRole("button", { name: /sign in/i }).click();
+
+  await expect(page).toHaveURL(/\/student$/);
+  await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeVisible();
+  await expect(page.getByLabel("Authenticated principal")).toContainText("Avery Johnson");
+});
+
 test("student courses expose REQ-439 course card evidence", async ({ page }) => {
   await openStudentCourses(page);
 

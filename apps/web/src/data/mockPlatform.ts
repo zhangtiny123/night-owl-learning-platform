@@ -1195,6 +1195,24 @@ export const dashboardScreenTraceEvidence = [
   }
 ];
 
+export const loginToDashboardTraceEvidence = [
+  {
+    capability: "Login entry point",
+    evidence: "The /login route renders an accessible student sign-in form with username and password controls before dashboard access.",
+    trace: "REQ-603:login-entry-point"
+  },
+  {
+    capability: "Authenticated dashboard handoff",
+    evidence: "Successful student sign-in stores the authenticated student role and routes directly to the role-scoped student dashboard.",
+    trace: "REQ-603:login-to-dashboard"
+  },
+  {
+    capability: "Login target validation",
+    evidence: "REQ-603 login coverage is backed by unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets.",
+    trace: "REQ-603:target-validation"
+  }
+];
+
 export type StudentPaceSummary = {
   label: string;
   value: string;

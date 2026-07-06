@@ -331,6 +331,7 @@ import {
   backendTypecheckTraceEvidence,
   frontendUnitTestTraceEvidence,
   openCaseWorkflows,
+  loginToDashboardTraceEvidence,
   operationalDashboardMetrics,
   operationalDashboardQueues,
   operationalDashboardRunbooks,
@@ -657,6 +658,31 @@ describe("App", () => {
     authenticateAs((path.split("/").filter(Boolean)[0] as TestRole | undefined) ?? "student");
     return render(<App />);
   }
+
+  it("logs in to the student dashboard for REQ-603", async () => {
+    expect(loginToDashboardTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-603:login-entry-point",
+      "REQ-603:login-to-dashboard",
+      "REQ-603:target-validation"
+    ]);
+    window.history.pushState({}, "", "/login");
+    render(<App />);
+
+    const loginEvidence = within(screen.getByRole("region", { name: /REQ-603 login to dashboard trace evidence/i }));
+    expect(screen.getByRole("heading", { name: /sign in to your student dashboard/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/username/i)).toHaveValue("avery.johnson");
+    expect(screen.getByLabelText(/password/i)).toHaveValue("night-owl-demo");
+    expect(loginEvidence.getByText("REQ-603:login-entry-point")).toBeInTheDocument();
+    expect(loginEvidence.getByText("REQ-603:login-to-dashboard")).toBeInTheDocument();
+    expect(loginEvidence.getByText("REQ-603:target-validation")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /sign in/i }));
+
+    await waitFor(() => expect(window.location.pathname).toBe("/student"));
+    expect(screen.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeInTheDocument();
+    expect(screen.getByLabelText("Authenticated principal")).toHaveTextContent("Avery Johnson");
+    expect(screen.getByLabelText("Authenticated principal")).toHaveTextContent("Student");
+  });
 
   it("renders the role-aware shell and default student workspace", () => {
     render(<App />);
@@ -5345,6 +5371,11 @@ describe("App", () => {
     expect(dashboardEvidence.getByText("REQ-229:dashboard-landing-screen")).toBeInTheDocument();
     expect(dashboardEvidence.getByText("REQ-229:dashboard-action-routing")).toBeInTheDocument();
     expect(dashboardEvidence.getByText("REQ-229:dashboard-trace-coverage")).toBeInTheDocument();
+    const loginEvidence = within(screen.getByRole("region", { name: /REQ-603 login to dashboard trace evidence/i }));
+    expect(loginEvidence.getByRole("heading", { name: /login to dashboard requirement/i })).toBeInTheDocument();
+    expect(loginEvidence.getByText("REQ-603:login-entry-point")).toBeInTheDocument();
+    expect(loginEvidence.getByText("REQ-603:login-to-dashboard")).toBeInTheDocument();
+    expect(loginEvidence.getByText("REQ-603:target-validation")).toBeInTheDocument();
   });
 
   it("traces personalized dashboard content for REQ-045", () => {
