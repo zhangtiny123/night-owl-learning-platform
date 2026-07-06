@@ -3668,6 +3668,10 @@ class CurriculumDomainObjectTests(TestCase):
             "REQ-366:short-expiration",
             [item["trace"] for item in submission_response.json()["trace_evidence"]],
         )
+        self.assertIn(
+            "REQ-609:idempotency-keys",
+            [item["trace"] for item in submission_response.json()["trace_evidence"]],
+        )
         with connection.cursor() as cursor:
             cursor.execute(
                 "select artifact_storage from api_submissionversion where correlation_id = %s",
@@ -3713,6 +3717,10 @@ class CurriculumDomainObjectTests(TestCase):
             "REQ-530:target-validation",
             [item["trace"] for item in retake_response.json()["trace_evidence"]],
         )
+        self.assertIn(
+            "REQ-609:idempotency-keys",
+            [item["trace"] for item in retake_response.json()["trace_evidence"]],
+        )
 
         appeal_response = self.client.post(
             reverse(
@@ -3755,12 +3763,92 @@ class CurriculumDomainObjectTests(TestCase):
             "REQ-531:target-validation",
             [item["trace"] for item in appeal_response.json()["trace_evidence"]],
         )
+        self.assertIn(
+            "REQ-609:idempotency-keys",
+            [item["trace"] for item in appeal_response.json()["trace_evidence"]],
+        )
         self.assertTrue(
             AuditEvent.objects.filter(
                 action="assessment.appeal_requested",
                 correlation_id="req-336-appeal",
                 new_state__state=AssessmentAttemptState.APPEALED,
             ).exists()
+        )
+
+    def test_assessment_workflow_operations_reject_duplicate_idempotency_keys_req_609(self):
+        submission_payload = {
+            "artifact_refs": ["assessment-artifacts/d338/design.pdf"],
+            "submitted_by": self.student.external_ref,
+            "source_system": "night-owl-api",
+            "source_ref": "SUB-REQ-609",
+            "correlation_id": "req-609-submission-source-1",
+            "idempotency_key": "req-609-submit-key",
+        }
+        first_submission = self.client.post(
+            reverse(
+                "core-assessment-submissions",
+                kwargs={"attempt_id": self.attempt.pk},
+            ),
+            data=submission_payload,
+            content_type="application/json",
+            headers={"X-Night-Owl-Actor-Id": self.student.external_ref},
+        )
+        retry_submission = self.client.post(
+            reverse(
+                "core-assessment-submissions",
+                kwargs={"attempt_id": self.attempt.pk},
+            ),
+            data={**submission_payload, "correlation_id": "req-609-submission-source-2"},
+            content_type="application/json",
+            headers={"X-Night-Owl-Actor-Id": self.student.external_ref},
+        )
+
+        self.assertEqual(first_submission.status_code, 201)
+        self.assertEqual(retry_submission.status_code, 400)
+        self.assertEqual(
+            retry_submission.json()["idempotency_key"][0],
+            "Submission idempotency key was already received.",
+        )
+        self.assertEqual(
+            SubmissionVersion.objects.filter(correlation_id="req-609-submit-key").count(),
+            1,
+        )
+
+        retake_payload = {
+            "actor_id": self.student.external_ref,
+            "source_system": "night-owl-api",
+            "correlation_id": "req-609-retake-source-1",
+            "idempotency_key": "req-609-approve-key",
+            "reason": "Learner requested a policy-supported retake.",
+        }
+        first_retake = self.client.post(
+            reverse(
+                "core-assessment-retake-requests",
+                kwargs={"attempt_id": self.attempt.pk},
+            ),
+            data=retake_payload,
+            content_type="application/json",
+            headers={"X-Night-Owl-Actor-Id": self.student.external_ref},
+        )
+        retry_retake = self.client.post(
+            reverse(
+                "core-assessment-retake-requests",
+                kwargs={"attempt_id": self.attempt.pk},
+            ),
+            data={**retake_payload, "correlation_id": "req-609-retake-source-2"},
+            content_type="application/json",
+            headers={"X-Night-Owl-Actor-Id": self.student.external_ref},
+        )
+
+        self.assertEqual(first_retake.status_code, 201)
+        self.assertEqual(retry_retake.status_code, 400)
+        self.assertEqual(
+            retry_retake.json()["idempotency_key"][0],
+            "Workflow idempotency key was already received.",
+        )
+        self.assertEqual(
+            AuditEvent.objects.filter(correlation_id="req-609-approve-key").count(),
+            1,
         )
 
     def test_student_core_records_are_scoped_to_current_student(self):
@@ -5582,6 +5670,7 @@ class AssessmentResultIngestionTests(TestCase):
                 "REQ-126:coaching-report-generation-source;"
                 "REQ-154:evaluator-result-outcomes;"
                 "REQ-195:append-only-raw-event-store;"
+                "REQ-609:idempotency-keys;"
                 "REQ-301:competency-state-change-events;"
                 "REQ-305:assessment-lifecycle-events;"
                 "REQ-306:immutable-attempt-history"
@@ -5596,6 +5685,10 @@ class AssessmentResultIngestionTests(TestCase):
             "REQ-195:append-only-raw-event-store",
         )
         self.assertEqual(
+            response.json()["raw_event_store"]["idempotency_key"],
+            "vendor-result-1042",
+        )
+        self.assertEqual(
             response.json()["service_authentication"]["trace"],
             "REQ-353:service-to-service-authentication",
         )
@@ -5605,6 +5698,10 @@ class AssessmentResultIngestionTests(TestCase):
         )
         self.assertIn(
             "REQ-354:rbac-broad-role-permissions",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-609:idempotency-keys",
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
         self.assertEqual(response.json()["authenticity_method"], "signed_payload")
@@ -5783,6 +5880,8 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(raw_event.schema_version, "1.0.0")
         self.assertEqual(raw_event.payload["raw_event"]["source_ref"], "VENDOR-RESULT-1042")
         self.assertEqual(raw_event.payload["raw_event"]["result_state"], "passed")
+        self.assertEqual(raw_event.payload["idempotency_key"], "vendor-result-1042")
+        self.assertEqual(raw_event.payload["idempotency_trace"], "REQ-609:idempotency-keys")
         self.assertEqual(raw_event.payload["trace"], "REQ-195:append-only-raw-event-store")
         self.assertEqual(
             response.json()["competency_state_events"][0]["id"],
@@ -5889,6 +5988,11 @@ class AssessmentResultIngestionTests(TestCase):
             response.json()["raw_event_store"],
         )
         self.assertEqual(audit_event.new_state["normalized_score"], "87.50")
+        self.assertEqual(audit_event.new_state["idempotency_key"], "vendor-result-1042")
+        self.assertEqual(
+            audit_event.new_state["idempotency_trace"],
+            "REQ-609:idempotency-keys",
+        )
         self.assertEqual(audit_event.new_state["result_status"], "passed")
         self.assertIsNotNone(audit_event.new_state["result_recorded_at"])
         self.assertEqual(audit_event.new_state["authenticity_method"], "signed_payload")
@@ -6582,6 +6686,60 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(second_response.status_code, 400)
         self.assertEqual(
             AuditEvent.objects.filter(correlation_id="vendor-result-duplicate").count(),
+            1,
+        )
+
+    def test_duplicate_result_ingestion_idempotency_key_is_rejected_req_609(self):
+        payload = {
+            "attempt_id": self.attempt.pk,
+            "result_state": "not_passed",
+            "source_system": "assessment-vendor",
+            "actor_id": "vendor:evaluator-42",
+            "correlation_id": "vendor-result-source-1",
+            "idempotency_key": "vendor-result-idempotency-key",
+            "result_authenticity": {
+                "method": "trusted_source_metadata",
+                "source_metadata": {
+                    "issuer": "assessment-vendor-results-api",
+                    "source_result_id": "vendor-result-source-1",
+                    "verified_claims": ["issuer", "source_result_id"],
+                },
+            },
+        }
+
+        first_response = self.client.post(
+            reverse("assessment-result-ingestion"),
+            data=payload,
+            content_type="application/json",
+            headers=INTEGRATION_SERVICE_HEADERS,
+        )
+        retry_payload = {
+            **payload,
+            "correlation_id": "vendor-result-source-2",
+            "result_authenticity": {
+                "method": "trusted_source_metadata",
+                "source_metadata": {
+                    "issuer": "assessment-vendor-results-api",
+                    "source_result_id": "vendor-result-source-2",
+                    "verified_claims": ["issuer", "source_result_id"],
+                },
+            },
+        }
+        second_response = self.client.post(
+            reverse("assessment-result-ingestion"),
+            data=retry_payload,
+            content_type="application/json",
+            headers=INTEGRATION_SERVICE_HEADERS,
+        )
+
+        self.assertEqual(first_response.status_code, 201)
+        self.assertEqual(second_response.status_code, 400)
+        self.assertEqual(
+            second_response.json()["idempotency_key"][0],
+            "Assessment result idempotency key was already ingested.",
+        )
+        self.assertEqual(
+            AuditEvent.objects.filter(correlation_id="vendor-result-idempotency-key").count(),
             1,
         )
 

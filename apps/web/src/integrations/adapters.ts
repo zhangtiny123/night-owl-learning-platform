@@ -214,8 +214,8 @@ export type AssessmentAdapter = AdapterResilienceBehavior & AdapterHealthEventEm
   contractVersion: "AssessmentAdapter v1";
   operations: ["scheduleAssessment", "submitAssessment", "ingestResult", "validateTarget"];
   scheduleAssessment: (assessmentId: string, studentRef: string, idempotencyKey: string) => AssessmentSession;
-  submitAssessment: (sessionId: string, artifactRefs: string[]) => AssessmentSubmissionHandoff;
-  ingestResult: (vendorResultId: string, sessionId: string, scorePercent: number) => AssessmentResultIngestion;
+  submitAssessment: (sessionId: string, artifactRefs: string[], idempotencyKey?: string) => AssessmentSubmissionHandoff;
+  ingestResult: (vendorResultId: string, sessionId: string, scorePercent: number, idempotencyKey?: string) => AssessmentResultIngestion;
   validateTarget: () => AssessmentAdapterValidation;
   getTraceEvidence: () => AssessmentAdapterEvidence[];
 };
@@ -296,6 +296,7 @@ export type AssessmentSession = {
 export type AssessmentSubmissionHandoff = {
   sessionId: string;
   submissionId: string;
+  idempotencyKey: string;
   artifactRefs: string[];
   status: "submitted";
   vendorReceiptRef: string;
@@ -304,10 +305,12 @@ export type AssessmentSubmissionHandoff = {
 export type AssessmentResultIngestion = {
   vendorResultId: string;
   sessionId: string;
+  idempotencyKey: string;
   status: "queued";
   scorePercent: number;
   resultSource: "assessment-vendor";
   trace: "REQ-326:assessment-result-ingestion";
+  idempotencyTrace: "REQ-609:idempotency-keys";
 };
 
 export type AssessmentAdapterEvidence = {
@@ -317,6 +320,7 @@ export type AssessmentAdapterEvidence = {
     | "REQ-326:assessment-vendor-adapter"
     | "REQ-326:assessment-target-validation"
     | "REQ-326:assessment-result-ingestion"
+    | "REQ-609:idempotency-keys"
     | "REQ-326:adapter-trace-evidence";
 };
 
@@ -1387,6 +1391,11 @@ export const assessmentAdapterTraceEvidence: AssessmentAdapterEvidence[] = [
     trace: "REQ-326:assessment-result-ingestion"
   },
   {
+    capability: "Assessment operation idempotency keys",
+    evidence: "Schedule, submit, approval handoff, and result-ingestion operations carry stable idempotency keys through adapter calls before downstream workflow or ingestion records are created.",
+    trace: "REQ-609:idempotency-keys"
+  },
+  {
     capability: "Assessment adapter trace evidence",
     evidence: "Requirement evidence links REQ-326 to the assessment adapter contract, target validation result, integration catalog, unit tests, and BuildLoop traceability record.",
     trace: "REQ-326:adapter-trace-evidence"
@@ -1553,23 +1562,26 @@ export function createAssessmentAdapter(): AssessmentAdapter {
         }
       };
     },
-    submitAssessment(sessionId, artifactRefs) {
+    submitAssessment(sessionId, artifactRefs, idempotencyKey = `submit-${sessionId}`) {
       return {
         sessionId,
         submissionId: `submission-${sessionId}`,
+        idempotencyKey,
         artifactRefs,
         status: "submitted",
         vendorReceiptRef: `receipt-${sessionId}`
       };
     },
-    ingestResult(vendorResultId, sessionId, scorePercent) {
+    ingestResult(vendorResultId, sessionId, scorePercent, idempotencyKey = `result-${vendorResultId}`) {
       return {
         vendorResultId,
         sessionId,
+        idempotencyKey,
         status: "queued",
         scorePercent,
         resultSource: "assessment-vendor",
-        trace: "REQ-326:assessment-result-ingestion"
+        trace: "REQ-326:assessment-result-ingestion",
+        idempotencyTrace: "REQ-609:idempotency-keys"
       };
     },
     validateTarget() {
@@ -1584,12 +1596,15 @@ export function createAssessmentAdapter(): AssessmentAdapter {
         !session.controls.idempotentScheduling ||
         !session.controls.eligibilityChecked ||
         !session.controls.piiMinimized ||
+        submission.idempotencyKey.length === 0 ||
         submission.status !== "submitted" ||
         submission.artifactRefs.length === 0 ||
         !submission.vendorReceiptRef.startsWith("receipt-") ||
+        result.idempotencyKey.length === 0 ||
         result.status !== "queued" ||
         result.resultSource !== "assessment-vendor" ||
         result.trace !== "REQ-326:assessment-result-ingestion" ||
+        result.idempotencyTrace !== "REQ-609:idempotency-keys" ||
         !hasRequiredAdapterHealthEventEmitter(this) ||
         !hasRequiredAdapterLogRedactionBehavior(this) ||
         !hasRequiredAdapterResilienceBehavior(this)

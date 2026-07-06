@@ -73,6 +73,7 @@ from .serializers import (
     LearningActivityEventSerializer,
     MentorInteractionCreateSerializer,
     MentorInteractionSerializer,
+    REQ_609_IDEMPOTENCY_KEYS_TRACE,
     SubmissionIntegrityConcernCreateSerializer,
     SubmissionIntegrityConcernSerializer,
     SubmissionVersionSerializer,
@@ -1117,7 +1118,7 @@ class CoreAssessmentSubmissionCreateView(views.APIView):
         ownership_decision = _enforce_student_record_ownership(request, attempt)
         serializer = CoreAssessmentSubmissionSerializer(
             data=request.data,
-            context={"attempt": attempt},
+            context={"attempt": attempt, "request": request},
         )
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
@@ -1130,6 +1131,15 @@ class CoreAssessmentSubmissionCreateView(views.APIView):
                 "trace_evidence": [
                     REQ_336_TRACE_EVIDENCE,
                     REQ_356_TRACE_EVIDENCE,
+                    {
+                        "capability": "Assessment operation idempotency",
+                        "evidence": (
+                            "Assessment submission operations resolve an idempotency key "
+                            "from request body, Idempotency-Key header, or correlation "
+                            "fallback before creating workflow records."
+                        ),
+                        "trace": REQ_609_IDEMPOTENCY_KEYS_TRACE,
+                    },
                     *REQ_365_TRACE_EVIDENCE,
                     *REQ_366_TRACE_EVIDENCE,
                 ],
@@ -1144,7 +1154,7 @@ class CoreAssessmentRetakeRequestCreateView(views.APIView):
         ownership_decision = _enforce_student_record_ownership(request, attempt)
         serializer = CoreAssessmentRetakeRequestSerializer(
             data=request.data,
-            context={"attempt": attempt},
+            context={"attempt": attempt, "request": request},
         )
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
@@ -1165,6 +1175,14 @@ class CoreAssessmentRetakeRequestCreateView(views.APIView):
                     REQ_356_TRACE_EVIDENCE,
                     REQ_530_RETAKE_REQUEST_TRACE_EVIDENCE,
                     REQ_530_RETAKE_TARGET_VALIDATION_TRACE_EVIDENCE,
+                    {
+                        "capability": "Assessment workflow action idempotency",
+                        "evidence": (
+                            "Assessment workflow approval/request actions persist the "
+                            "resolved idempotency key as the immutable operation key."
+                        ),
+                        "trace": REQ_609_IDEMPOTENCY_KEYS_TRACE,
+                    },
                 ],
             },
             status=status.HTTP_201_CREATED,
@@ -1177,7 +1195,7 @@ class CoreAssessmentAppealRequestCreateView(views.APIView):
         ownership_decision = _enforce_student_record_ownership(request, attempt)
         serializer = CoreAssessmentAppealRequestSerializer(
             data=request.data,
-            context={"attempt": attempt},
+            context={"attempt": attempt, "request": request},
         )
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
@@ -1198,6 +1216,14 @@ class CoreAssessmentAppealRequestCreateView(views.APIView):
                     REQ_356_TRACE_EVIDENCE,
                     REQ_531_APPEAL_REQUEST_TRACE_EVIDENCE,
                     REQ_531_APPEAL_TARGET_VALIDATION_TRACE_EVIDENCE,
+                    {
+                        "capability": "Assessment workflow action idempotency",
+                        "evidence": (
+                            "Assessment workflow approval/request actions persist the "
+                            "resolved idempotency key as the immutable operation key."
+                        ),
+                        "trace": REQ_609_IDEMPOTENCY_KEYS_TRACE,
+                    },
                 ],
             },
             status=status.HTTP_201_CREATED,
@@ -5106,6 +5132,7 @@ class AssessmentResultIngestionView(views.APIView):
                     "event_id": str(raw_event.event_id),
                     "event_type": raw_event.event_type,
                     "storage": "append_only_learning_event_store",
+                    "idempotency_key": raw_event.correlation_id,
                     "trace": raw_event.payload["trace"],
                 },
                 "admin_outcome_control": result["admin_outcome_control"],
@@ -5126,6 +5153,16 @@ class AssessmentResultIngestionView(views.APIView):
                             "banks, restricted prompts, and assessment item details are redacted."
                         ),
                         "trace": "REQ-375:assessment-item-details-redacted",
+                    },
+                    {
+                        "capability": "Assessment result ingestion idempotency",
+                        "evidence": (
+                            "Result ingestion resolves an idempotency key from request "
+                            "body, Idempotency-Key header, or correlation fallback and "
+                            "uses it for raw event, history, submission-version, and "
+                            "audit duplicate controls."
+                        ),
+                        "trace": REQ_609_IDEMPOTENCY_KEYS_TRACE,
                     },
                     *REQ_365_TRACE_EVIDENCE,
                     *REQ_366_TRACE_EVIDENCE,

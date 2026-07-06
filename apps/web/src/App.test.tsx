@@ -3416,6 +3416,7 @@ describe("App", () => {
       "REQ-326:assessment-vendor-adapter",
       "REQ-326:assessment-target-validation",
       "REQ-326:assessment-result-ingestion",
+      "REQ-609:idempotency-keys",
       "REQ-326:adapter-trace-evidence"
     ]);
     expect(assessmentAdapter.getTraceEvidence()).toEqual(assessmentAdapterTraceEvidence);
@@ -3456,6 +3457,7 @@ describe("App", () => {
     expect(submission).toEqual({
       sessionId: "assessment-OA-LINUX-attempt-1",
       submissionId: "submission-assessment-OA-LINUX-attempt-1",
+      idempotencyKey: "submit-assessment-OA-LINUX-attempt-1",
       artifactRefs: ["artifact:network-diagram"],
       status: "submitted",
       vendorReceiptRef: "receipt-assessment-OA-LINUX-attempt-1"
@@ -3465,10 +3467,12 @@ describe("App", () => {
     expect(result).toEqual({
       vendorResultId: "vendor-result-1042",
       sessionId: "assessment-OA-LINUX-attempt-1",
+      idempotencyKey: "result-vendor-result-1042",
       status: "queued",
       scorePercent: 88,
       resultSource: "assessment-vendor",
-      trace: "REQ-326:assessment-result-ingestion"
+      trace: "REQ-326:assessment-result-ingestion",
+      idempotencyTrace: "REQ-609:idempotency-keys"
     });
 
     const validation = assessmentAdapter.validateTarget();

@@ -46,6 +46,7 @@ REQ_309_COMPLETION_ACTIVITY_TRACE = "REQ-309:completion-activity-events"
 REQ_317_INSECURE_CHANNEL_REDACTION_TRACE = "REQ-317:insecure-channel-sensitive-academic-redaction"
 REQ_346_EVENTS_MINIMIZE_PII_TRACE = "REQ-346:events-minimize-pii"
 REQ_371_EVENTS_MINIMIZE_PII_TRACE = "REQ-371:events-minimize-pii"
+REQ_609_IDEMPOTENCY_KEYS_TRACE = "REQ-609:idempotency-keys"
 REDACTED_EVENT_PII = "[REDACTED]"
 
 INSECURE_MENTOR_INTERACTION_CHANNELS = {
@@ -210,6 +211,19 @@ def supported_assessment_type_catalog() -> list[dict[str, str]]:
         }
         for assessment_type in AssessmentType
     ]
+
+
+def resolve_operation_idempotency_key(attrs: dict, context: dict | None = None) -> str:
+    request = (context or {}).get("request")
+    header_key = ""
+    if request is not None:
+        header_key = request.headers.get("Idempotency-Key", "").strip()
+    body_key = attrs.get("idempotency_key", "").strip()
+    correlation_id = attrs.get("correlation_id", "").strip()
+    idempotency_key = body_key or header_key or correlation_id
+    if not idempotency_key:
+        raise serializers.ValidationError({"idempotency_key": "Idempotency key is required."})
+    return idempotency_key
 
 
 class ProgramSerializer(serializers.ModelSerializer):
@@ -724,6 +738,7 @@ class CoreAssessmentSubmissionSerializer(serializers.Serializer):
     source_system = serializers.CharField(max_length=80, default="night-owl-api")
     source_ref = serializers.CharField(max_length=160)
     correlation_id = serializers.CharField(max_length=120)
+    idempotency_key = serializers.CharField(max_length=120, required=False, allow_blank=True)
 
     def validate_correlation_id(self, value: str) -> str:
         correlation_id = value.strip()
@@ -737,16 +752,22 @@ class CoreAssessmentSubmissionSerializer(serializers.Serializer):
         attrs["submitted_by"] = attrs["submitted_by"].strip()
         attrs["source_system"] = attrs["source_system"].strip()
         attrs["source_ref"] = attrs["source_ref"].strip()
+        attrs["idempotency_key"] = resolve_operation_idempotency_key(attrs, self.context)
         if not attrs["submitted_by"]:
             raise serializers.ValidationError({"submitted_by": "Submitting actor is required."})
         if not attrs["source_system"]:
             raise serializers.ValidationError({"source_system": "Source system is required."})
         if not attrs["source_ref"]:
             raise serializers.ValidationError({"source_ref": "Submission source ref is required."})
+        if SubmissionVersion.objects.filter(correlation_id=attrs["idempotency_key"]).exists():
+            raise serializers.ValidationError(
+                {"idempotency_key": "Submission idempotency key was already received."}
+            )
         return attrs
 
     def create(self, validated_data):
         attempt = self.context["attempt"]
+        idempotency_key = validated_data["idempotency_key"]
         previous_state = {"state": attempt.state}
         next_version = attempt.submission_versions.count() + 1
         submission_version = SubmissionVersion.objects.create(
@@ -757,12 +778,12 @@ class CoreAssessmentSubmissionSerializer(serializers.Serializer):
             source_ref=validated_data["source_ref"],
             submitted_by=validated_data["submitted_by"],
             source_system=validated_data["source_system"],
-            correlation_id=validated_data["correlation_id"],
+            correlation_id=idempotency_key,
             artifact_refs=validated_data["artifact_refs"],
             artifact_storage=build_encrypted_artifact_storage_records(
                 artifact_refs=validated_data["artifact_refs"],
                 source_system=validated_data["source_system"],
-                correlation_id=validated_data["correlation_id"],
+                correlation_id=idempotency_key,
             ),
         )
         attempt.state = AssessmentAttemptState.SUBMITTED
@@ -776,7 +797,7 @@ class CoreAssessmentSubmissionSerializer(serializers.Serializer):
             attempt=attempt,
             actor_id=validated_data["submitted_by"],
             source_system=validated_data["source_system"],
-            correlation_id=validated_data["correlation_id"],
+            correlation_id=idempotency_key,
             previous_state=previous_state,
             new_state=new_state,
             recorded_at=submission_version.submitted_at,
@@ -786,9 +807,15 @@ class CoreAssessmentSubmissionSerializer(serializers.Serializer):
             subject_id=f"assessment-attempt:{attempt.pk}",
             action="assessment.submission_created",
             source_system=validated_data["source_system"],
-            correlation_id=validated_data["correlation_id"],
+            correlation_id=idempotency_key,
             previous_state=previous_state,
-            new_state={**new_state, "trace": "REQ-336:workflow-actions-rest"},
+            new_state={
+                **new_state,
+                "source_correlation_id": validated_data["correlation_id"],
+                "idempotency_key": idempotency_key,
+                "idempotency_trace": REQ_609_IDEMPOTENCY_KEYS_TRACE,
+                "trace": "REQ-336:workflow-actions-rest",
+            },
             reason="Assessment submission created through the core REST workflow API.",
         )
         return submission_version
@@ -798,6 +825,7 @@ class CoreAssessmentWorkflowRequestSerializer(serializers.Serializer):
     actor_id = serializers.CharField(max_length=120)
     source_system = serializers.CharField(max_length=80, default="night-owl-api")
     correlation_id = serializers.CharField(max_length=120)
+    idempotency_key = serializers.CharField(max_length=120, required=False, allow_blank=True)
     reason = serializers.CharField(max_length=240)
 
     target_state: str = ""
@@ -808,26 +836,34 @@ class CoreAssessmentWorkflowRequestSerializer(serializers.Serializer):
         attrs["source_system"] = attrs["source_system"].strip()
         attrs["correlation_id"] = attrs["correlation_id"].strip()
         attrs["reason"] = attrs["reason"].strip()
+        attrs["idempotency_key"] = resolve_operation_idempotency_key(attrs, self.context)
         for field_name in ("actor_id", "source_system", "correlation_id", "reason"):
             if not attrs[field_name]:
                 raise serializers.ValidationError({field_name: f"{field_name} is required."})
-        if AuditEvent.objects.filter(correlation_id=attrs["correlation_id"]).exists():
+        if AuditEvent.objects.filter(correlation_id=attrs["idempotency_key"]).exists():
             raise serializers.ValidationError(
-                {"correlation_id": "Workflow correlation was already received."}
+                {"idempotency_key": "Workflow idempotency key was already received."}
             )
         return attrs
 
     def create(self, validated_data):
         attempt = self.context["attempt"]
+        idempotency_key = validated_data["idempotency_key"]
         previous_state = {"state": attempt.state}
         attempt.state = self.target_state
         attempt.save(update_fields=["state", "updated_at"])
-        new_state = {"state": attempt.state, "trace": "REQ-336:workflow-actions-rest"}
+        new_state = {
+            "state": attempt.state,
+            "source_correlation_id": validated_data["correlation_id"],
+            "idempotency_key": idempotency_key,
+            "idempotency_trace": REQ_609_IDEMPOTENCY_KEYS_TRACE,
+            "trace": "REQ-336:workflow-actions-rest",
+        }
         history_entry = AssessmentAttemptHistoryEntry.record_result_change(
             attempt=attempt,
             actor_id=validated_data["actor_id"],
             source_system=validated_data["source_system"],
-            correlation_id=validated_data["correlation_id"],
+            correlation_id=idempotency_key,
             previous_state=previous_state,
             new_state=new_state,
             recorded_at=timezone.now(),
@@ -837,7 +873,7 @@ class CoreAssessmentWorkflowRequestSerializer(serializers.Serializer):
             subject_id=f"assessment-attempt:{attempt.pk}",
             action=self.action,
             source_system=validated_data["source_system"],
-            correlation_id=validated_data["correlation_id"],
+            correlation_id=idempotency_key,
             previous_state=previous_state,
             new_state=new_state,
             reason=validated_data["reason"],
@@ -1335,6 +1371,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
     source_system = serializers.ChoiceField(choices=sorted(ALLOWED_SOURCE_SYSTEMS))
     actor_id = serializers.CharField(max_length=120)
     correlation_id = serializers.CharField(max_length=120)
+    idempotency_key = serializers.CharField(max_length=120, required=False, allow_blank=True)
     source_ref = serializers.CharField(max_length=160, required=False, allow_blank=True)
     normalized_score = serializers.DecimalField(max_digits=5, decimal_places=2, required=False)
     competency_keys = serializers.ListField(
@@ -1368,15 +1405,17 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         attempt = attrs["attempt_id"]
+        attrs["idempotency_key"] = resolve_operation_idempotency_key(attrs, self.context)
         correlation_id = attrs["correlation_id"]
+        idempotency_key = attrs["idempotency_key"]
         subject_id = f"assessment-attempt:{attempt.pk}"
         if AuditEvent.objects.filter(
             action="assessment.result.ingested",
             subject_id=subject_id,
-            correlation_id=correlation_id,
+            correlation_id=idempotency_key,
         ).exists():
             raise serializers.ValidationError(
-                {"correlation_id": "Assessment result correlation was already ingested."}
+                {"idempotency_key": "Assessment result idempotency key was already ingested."}
             )
 
         competency_keys = attrs.get("competency_keys")
@@ -1550,6 +1589,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
 
     def create(self, validated_data):
         attempt = validated_data["attempt_id"]
+        idempotency_key = validated_data["idempotency_key"]
         previous_attempt_state = attempt.state
         previous_score = attempt.normalized_score
         previous_source = attempt.result_source
@@ -1578,10 +1618,13 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             subject_id=f"assessment-attempt:{attempt.pk}",
             occurred_at=result_recorded_at,
             source_service=validated_data["source_system"],
-            correlation_id=validated_data["correlation_id"],
+            correlation_id=idempotency_key,
             schema_version="1.0.0",
             payload={
                 "raw_event": self.initial_data,
+                "source_correlation_id": validated_data["correlation_id"],
+                "idempotency_key": idempotency_key,
+                "idempotency_trace": REQ_609_IDEMPOTENCY_KEYS_TRACE,
                 "trace": "REQ-195:append-only-raw-event-store",
             },
         )
@@ -1618,7 +1661,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             attempt=attempt,
             actor_id=validated_data["actor_id"],
             source_system=validated_data["source_system"],
-            correlation_id=validated_data["correlation_id"],
+            correlation_id=idempotency_key,
             previous_state=previous_attempt_snapshot,
             new_state=new_attempt_snapshot,
             recorded_at=result_recorded_at,
@@ -1676,7 +1719,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             new_state=evidence.state,
             actor_id=validated_data["actor_id"],
             source_service="night-owl-api",
-            correlation_id=validated_data["correlation_id"],
+            correlation_id=idempotency_key,
             occurred_at=result_recorded_at,
             result_state=result_state,
             result_source_system=validated_data["source_system"],
@@ -1699,14 +1742,14 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             attempt=attempt,
             result_state=result_state,
             coaching_report=coaching_report,
-            correlation_id=validated_data["correlation_id"],
+            correlation_id=idempotency_key,
         )
         admin_outcome_control = validated_data["admin_outcome_control"]
         submission_version = SubmissionVersion.create_next_for_attempt(
             attempt=attempt,
             submitted_by=validated_data["actor_id"],
             source_system=validated_data["source_system"],
-            correlation_id=validated_data["correlation_id"],
+            correlation_id=idempotency_key,
             source_ref=source_ref,
             artifact_refs=validated_data["artifact_refs"],
             state=attempt.state,
@@ -1720,7 +1763,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             previous_attempt_state=previous_attempt_state,
             previous_evidence_state=previous_evidence_state,
             actor_id=validated_data["actor_id"],
-            correlation_id=validated_data["correlation_id"],
+            correlation_id=idempotency_key,
             occurred_at=result_recorded_at,
             result_state=result_state,
             result_source_system=validated_data["source_system"],
@@ -1734,7 +1777,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             subject_id=f"assessment-attempt:{attempt.pk}",
             action="assessment.result.ingested",
             source_system=validated_data["source_system"],
-            correlation_id=validated_data["correlation_id"],
+            correlation_id=idempotency_key,
             previous_state={
                 "attempt_state": previous_attempt_state,
                 "evidence_state": previous_evidence_state,
@@ -1772,6 +1815,9 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "competency_evidence_update": competency_evidence_update,
                 "competency_state_events": competency_state_events,
                 "assessment_lifecycle_events": assessment_lifecycle_events,
+                "source_correlation_id": validated_data["correlation_id"],
+                "idempotency_key": idempotency_key,
+                "idempotency_trace": REQ_609_IDEMPOTENCY_KEYS_TRACE,
                 "attempt_history": {
                     "id": attempt_history_entry.pk,
                     "attempt_number": attempt_history_entry.attempt_number,
@@ -1809,7 +1855,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 evidence=evidence,
                 actor_id=validated_data["actor_id"],
                 source_system=validated_data["source_system"],
-                correlation_id=validated_data["correlation_id"],
+                correlation_id=idempotency_key,
                 artifact_refs=validated_data["artifact_refs"],
                 rubric_snapshot=validated_data["rubric_snapshot"],
             )
@@ -1841,6 +1887,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 "REQ-126:coaching-report-generation-source;"
                 "REQ-154:evaluator-result-outcomes;"
                 "REQ-195:append-only-raw-event-store"
+                ";REQ-609:idempotency-keys"
                 ";REQ-301:competency-state-change-events"
                 ";REQ-305:assessment-lifecycle-events"
                 ";REQ-306:immutable-attempt-history"
