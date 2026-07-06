@@ -75,6 +75,15 @@ test("Home routes students to owned workflows without rendering every workflow i
   await expect(studentStatus).toContainText("REQ-438:student-status-card");
   await expect(studentStatus).toContainText("REQ-438:target-validation");
   await expect(page.getByRole("region", { name: /REQ-235 current academic status within 10 seconds/i })).toContainText("3/20 CUs complete (15%)");
+  const nextAction = page.getByRole("region", { name: /REQ-233 next best action card/i });
+  await expect(nextAction).toContainText("What should I do next?");
+  await expect(nextAction).toContainText("Priority next step");
+  await expect(nextAction).toContainText("Cloud Architecture is ready for evaluator review");
+  await expect(nextAction).toContainText("Open the Cloud Architecture workspace.");
+  await expect(nextAction).toContainText("Upload the final artifact package.");
+  await expect(nextAction).toContainText("Check evaluator feedback after submission.");
+  await expect(nextAction).toContainText("REQ-518:what-to-do-next-guidance");
+  await expect(nextAction).toContainText("REQ-518:target-validation");
   await expect(page.getByRole("region", { name: /Assessment readiness summary/i })).toContainText("Summary only: use the assessment route");
   await expect(page.getByRole("region", { name: /Mentor and support snapshot/i })).toContainText("Support route");
   await expect(page.getByRole("region", { exact: true, name: "REQ-495 assessment center" })).toHaveCount(0);

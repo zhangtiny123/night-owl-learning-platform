@@ -115,6 +115,20 @@
       ]
     },
     {
+      "id": "REQ-518",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Student can understand what to do next.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#whatToDoNextGuidance",
+        "apps/web/src/data/mockPlatform.ts#whatToDoNextTraceEvidence",
+        "apps/web/src/App.tsx#StudentNextStepPanel",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-033",
       "category": "nonfunctional",
       "priority": "P1",

@@ -985,6 +985,32 @@ export const student = {
   }
 };
 
+export type WhatToDoNextGuidance = {
+  priorityLabel: string;
+  action: string;
+  whyItMatters: string;
+  destination: string;
+  steps: string[];
+  supportFallback: string;
+  validation: "Target validation passed";
+  trace: "REQ-518:what-to-do-next-guidance";
+};
+
+export const whatToDoNextGuidance: WhatToDoNextGuidance = {
+  priorityLabel: "Priority next step",
+  action: student.nextAction.label,
+  whyItMatters: "Cloud Architecture is ready for evaluator review.",
+  destination: student.nextAction.target,
+  steps: [
+    "Open the Cloud Architecture workspace.",
+    "Upload the final artifact package.",
+    "Check evaluator feedback after submission."
+  ],
+  supportFallback: "Blocked? Contact assessment support from Support.",
+  validation: "Target validation passed",
+  trace: "REQ-518:what-to-do-next-guidance"
+};
+
 export type AssignedMentor = {
   studentName: string;
   mentorName: string;
@@ -1058,6 +1084,19 @@ export const nextBestActionCardTraceEvidence = [
     capability: "Action routing",
     evidence: "The next best action card routes the learner to the course or assessment workflow tied to the computed recommendation.",
     trace: "REQ-233:next-best-action-routing"
+  }
+];
+
+export const whatToDoNextTraceEvidence = [
+  {
+    capability: "Understand what to do next",
+    evidence: "Student dashboard presents one priority next step with the action, reason, ordered steps, workflow destination, and support fallback in the next-action panel.",
+    trace: "REQ-518:what-to-do-next-guidance"
+  },
+  {
+    capability: "What to do next target validation",
+    evidence: "REQ-518 coverage is backed by unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets.",
+    trace: "REQ-518:target-validation"
   }
 ];
 

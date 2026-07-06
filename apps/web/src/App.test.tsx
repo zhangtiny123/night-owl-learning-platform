@@ -352,6 +352,8 @@ import {
   studentSupportShortcut,
   studentSupportShortcutTraceEvidence,
   studentVisibleMentorNoteTraceEvidence,
+  whatToDoNextGuidance,
+  whatToDoNextTraceEvidence,
   studentJourneyObservability,
   accessTokenSessionPolicies,
   accessTokenTraceEvidence,
@@ -610,6 +612,14 @@ describe("App", () => {
     expect(nextBestAction.getByRole("heading", { name: /next best action/i })).toBeInTheDocument();
     expect(nextBestAction.getByText("Submit performance assessment")).toBeInTheDocument();
     expect(nextBestAction.getByRole("button", { name: /upload artifacts/i })).toBeInTheDocument();
+    expect(nextBestAction.getByText(whatToDoNextGuidance.priorityLabel)).toBeInTheDocument();
+    expect(nextBestAction.getByText(whatToDoNextGuidance.whyItMatters)).toBeInTheDocument();
+    expect(nextBestAction.getByText("Open the Cloud Architecture workspace.")).toBeInTheDocument();
+    expect(nextBestAction.getByText("Upload the final artifact package.")).toBeInTheDocument();
+    expect(nextBestAction.getByText("Check evaluator feedback after submission.")).toBeInTheDocument();
+    expect(nextBestAction.getByText(whatToDoNextGuidance.supportFallback)).toBeInTheDocument();
+    expect(nextBestAction.getByText(/REQ-518:what-to-do-next-guidance/)).toBeInTheDocument();
+    expect(nextBestAction.getByText(/REQ-518:target-validation/)).toBeInTheDocument();
     for (const item of nextBestActionCardTraceEvidence) {
       expect(nextBestAction.getByText(item.capability)).toBeInTheDocument();
       expect(nextBestAction.getByText(item.trace)).toBeInTheDocument();
@@ -5242,6 +5252,28 @@ describe("App", () => {
     expect(academicStatus.getByText(/limited to five labeled signals and an explicit 10-second scan target/i)).toBeInTheDocument();
     expect(academicStatus.getByText("REQ-235:ten-second-status-summary")).toBeInTheDocument();
     expect(academicStatus.getByText("REQ-235:status-scan-target")).toBeInTheDocument();
+  });
+
+  it("traces what to do next guidance for REQ-518", () => {
+    expect(whatToDoNextGuidance.trace).toBe("REQ-518:what-to-do-next-guidance");
+    expect(whatToDoNextGuidance.validation).toBe("Target validation passed");
+    expect(whatToDoNextGuidance.steps).toHaveLength(3);
+    expect(whatToDoNextTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-518:what-to-do-next-guidance",
+      "REQ-518:target-validation"
+    ]);
+    expect(whatToDoNextTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const guidance = within(screen.getByRole("region", { name: /REQ-518 what to do next guidance/i }));
+    expect(guidance.getByText("Priority next step")).toBeInTheDocument();
+    expect(guidance.getByText("Cloud Architecture is ready for evaluator review.")).toBeInTheDocument();
+    expect(guidance.getByText("Open the Cloud Architecture workspace.")).toBeInTheDocument();
+    expect(guidance.getByText("Upload the final artifact package.")).toBeInTheDocument();
+    expect(guidance.getByText("Check evaluator feedback after submission.")).toBeInTheDocument();
+    expect(guidance.getByText("Destination: Upload artifacts")).toBeInTheDocument();
+    expect(guidance.getByText(/blocked\? contact assessment support/i)).toBeInTheDocument();
   });
 
   it("traces the student status card for REQ-438", () => {

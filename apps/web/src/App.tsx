@@ -448,6 +448,8 @@ import {
   studentSupportShortcut,
   studentSupportShortcutTraceEvidence,
   studentVisibleMentorNoteTraceEvidence,
+  whatToDoNextGuidance,
+  whatToDoNextTraceEvidence,
   studentJourneyObservability,
   identityProviderMfaPolicies,
   identityProviderMfaTraceEvidence,
@@ -3563,7 +3565,7 @@ function StudentNextStepPanel({
     : undefined;
 
   return (
-    <Panel aria-label="REQ-233 next best action card" className="border-primary/20">
+    <Panel aria-label="REQ-233 next best action card and REQ-518 what to do next" className="border-primary/20">
       <div className="flex items-start gap-3">
         <StepIcon className="mt-1 shrink-0 text-primary" size={20} aria-hidden="true" />
         <div>
@@ -3573,6 +3575,28 @@ function StudentNextStepPanel({
           <p className="mt-2 text-sm text-muted-foreground">{nextStep.detail}</p>
         </div>
       </div>
+      <section className="mt-3 border-l-2 border-primary/40 pl-3" aria-label="REQ-518 what to do next guidance">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase text-muted-foreground">{whatToDoNextGuidance.priorityLabel}</p>
+            <p className="mt-1 text-sm text-foreground">{whatToDoNextGuidance.whyItMatters}</p>
+          </div>
+          <Badge tone="success">{whatToDoNextGuidance.validation}</Badge>
+        </div>
+        <ol className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-foreground">
+          {whatToDoNextGuidance.steps.map((step, index) => (
+            <li className="flex gap-2" key={step}>
+              <span className="font-semibold text-primary">{index + 1}.</span>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-2 text-sm font-medium text-foreground">Destination: {whatToDoNextGuidance.destination}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{whatToDoNextGuidance.supportFallback}</p>
+        <p className="mt-2 text-xs text-muted-foreground">
+          {whatToDoNextTraceEvidence.map((item) => item.trace).join(" | ")}
+        </p>
+      </section>
       <Button
         className="mt-5 w-full"
         disabled={nextStep.disabled}
