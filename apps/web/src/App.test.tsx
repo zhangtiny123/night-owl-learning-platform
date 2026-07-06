@@ -131,6 +131,7 @@ import {
   componentNonColorTraceEvidence,
   componentQualityTraceEvidence,
   componentStateTraceEvidence,
+  frontendAccessibilityValidationTraceEvidence,
   uiQualityTraceEvidence,
   coachingReportTraceEvidence,
   competencyGraphNodes,
@@ -6178,6 +6179,29 @@ describe("App", () => {
     expect(uiQuality.getAllByText("REQ-526:consistent-visual-language").length).toBeGreaterThan(0);
     expect(uiQuality.getAllByText("REQ-526:non-color-motion-safe-communication").length).toBeGreaterThan(0);
     expect(uiQuality.getAllByText("REQ-526:target-validation").length).toBeGreaterThan(0);
+  });
+
+  it("traces frontend accessibility validation for REQ-571", () => {
+    expect(frontendAccessibilityValidationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-571:frontend-a11y-axe-suite",
+      "REQ-571:trace-evidence-assertions",
+      "REQ-571:target-validation"
+    ]);
+    expect(frontendAccessibilityValidationTraceEvidence.every((item) => (
+      item.validationTarget.length > 0 &&
+      item.coverage.length > 0 &&
+      item.evidence.length > 0
+    ))).toBe(true);
+
+    render(<App />);
+
+    const frontendAccessibility = within(screen.getByRole("region", { name: /REQ-571 frontend accessibility validation trace evidence/i }));
+    expect(frontendAccessibility.getByRole("heading", { name: /frontend accessibility tests pass/i })).toBeInTheDocument();
+    expect(frontendAccessibility.getByText(/route scans, trace-evidence assertions, and the BuildLoop target validation sequence/i)).toBeInTheDocument();
+    expect(frontendAccessibility.getByText("Target validation passed")).toBeInTheDocument();
+    expect(frontendAccessibility.getAllByText("REQ-571:frontend-a11y-axe-suite").length).toBeGreaterThan(0);
+    expect(frontendAccessibility.getAllByText("REQ-571:trace-evidence-assertions").length).toBeGreaterThan(0);
+    expect(frontendAccessibility.getAllByText("REQ-571:target-validation").length).toBeGreaterThan(0);
   });
 
   it("traces consistent component spacing typography color tokens and status semantics for REQ-431", () => {

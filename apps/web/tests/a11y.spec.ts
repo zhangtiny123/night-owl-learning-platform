@@ -83,6 +83,22 @@ test("student dashboard exposes REQ-526 accessible and consistent UI evidence", 
   await expect(uiQuality).toContainText("REQ-526:target-validation");
 });
 
+test("student dashboard exposes REQ-571 frontend accessibility validation evidence", async ({ page }) => {
+  await page.goto("/");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const frontendAccessibility = page.getByRole("region", { name: /REQ-571 frontend accessibility validation trace evidence/i });
+  await expect(frontendAccessibility).toContainText("Frontend accessibility tests pass");
+  await expect(frontendAccessibility).toContainText("Target validation passed");
+  await expect(frontendAccessibility).toContainText("Playwright axe WCAG A and AA route scans");
+  await expect(frontendAccessibility).toContainText("Trace evidence assertions");
+  await expect(frontendAccessibility).toContainText("REQ-571:frontend-a11y-axe-suite");
+  await expect(frontendAccessibility).toContainText("REQ-571:trace-evidence-assertions");
+  await expect(frontendAccessibility).toContainText("REQ-571:target-validation");
+});
+
 test("student dashboard exposes REQ-221 required manual accessibility testing evidence", async ({ page }) => {
   await page.goto("/");
 

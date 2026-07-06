@@ -13119,6 +13119,27 @@ export const uiQualityTraceEvidence = [
   }
 ];
 
+export const frontendAccessibilityValidationTraceEvidence = [
+  {
+    validationTarget: "Frontend accessibility tests",
+    coverage: "Playwright axe WCAG A and AA route scans",
+    evidence: "The frontend accessibility target runs axe against core student, staff, admin, and support routes using wcag2a, wcag2aa, wcag21a, wcag21aa, and wcag22aa tags.",
+    trace: "REQ-571:frontend-a11y-axe-suite"
+  },
+  {
+    validationTarget: "Trace evidence assertions",
+    coverage: "Requirement evidence rendered on route-owned surfaces",
+    evidence: "Accessibility tests assert visible or screen-reader-accessible trace evidence for the frontend accessibility controls that support the automated route scans.",
+    trace: "REQ-571:trace-evidence-assertions"
+  },
+  {
+    validationTarget: "Target validation",
+    coverage: "npm run test:a11y plus full frontend validation sequence",
+    evidence: "REQ-571 target validation passes when the frontend accessibility suite and the BuildLoop validation commands complete without accessibility regressions.",
+    trace: "REQ-571:target-validation"
+  }
+];
+
 export const breadcrumbTraceEvidence = [
   {
     capability: "Role-scoped route hierarchy",

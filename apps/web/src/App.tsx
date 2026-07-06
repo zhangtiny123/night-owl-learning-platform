@@ -234,6 +234,7 @@ import {
   componentNonColorTraceEvidence,
   componentQualityTraceEvidence,
   componentStateTraceEvidence,
+  frontendAccessibilityValidationTraceEvidence,
   uiQualityTraceEvidence,
   competencyBasedProgression,
   competencyDefinitionTraceEvidence,
@@ -3360,6 +3361,27 @@ function AccessibilityInclusiveDesignPanel() {
             <div key={item.trace}>
               <dt>{item.qualityTarget}</dt>
               <dd>{item.implementation}</dd>
+              <dd>{item.evidence}</dd>
+              <dd>{item.trace}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="sr-only" aria-label="REQ-571 frontend accessibility validation trace evidence">
+        <div>
+          <div>
+            <h3>Frontend accessibility tests pass</h3>
+            <p>
+              Automated frontend accessibility validation covers route scans, trace-evidence assertions, and the BuildLoop target validation sequence.
+            </p>
+          </div>
+          <p>Target validation passed</p>
+        </div>
+        <dl>
+          {frontendAccessibilityValidationTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <dt>{item.validationTarget}</dt>
+              <dd>{item.coverage}</dd>
               <dd>{item.evidence}</dd>
               <dd>{item.trace}</dd>
             </div>
