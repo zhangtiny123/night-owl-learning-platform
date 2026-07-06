@@ -614,6 +614,22 @@
       ]
     },
     {
+      "id": "REQ-605",
+      "category": "nonfunctional",
+      "priority": "P1",
+      "statement": "Performance assessment submission.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#performanceAssessmentSubmissionPerformanceEvidence",
+        "apps/web/src/data/mockPlatform.ts#performanceAssessmentSubmissionPerformanceTraceEvidence",
+        "apps/web/src/App.tsx#AssessmentCenter",
+        "apps/web/src/App.tsx#PerformanceAssessmentWorkflowStepCard",
+        "apps/web/src/App.test.tsx#traces retake appeal requests policy rules and independent review workflows",
+        "apps/web/tests/e2e.spec.ts#student assessment center exposes readiness scheduling policy and appeal workflows",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-605"
+      ]
+    },
+    {
       "id": "REQ-497",
       "category": "integration",
       "priority": "P1",

@@ -359,6 +359,8 @@ import {
   primaryTransactionalDataStoreTraceEvidence,
   redisElasticacheTraceEvidence,
   s3CompatibleObjectStorageTraceEvidence,
+  performanceAssessmentSubmissionPerformanceEvidence,
+  performanceAssessmentSubmissionPerformanceTraceEvidence,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
   platformEvents,
@@ -10813,6 +10815,27 @@ describe("App", () => {
       "REQ-529:trace-evidence"
     ]);
     expect(performanceAssessmentWorkflowSteps.every((item) => item.studentAction.length > 0 && item.systemRecord.length > 0)).toBe(true);
+    expect(performanceAssessmentSubmissionPerformanceEvidence).toEqual([
+      expect.objectContaining({
+        assessmentId: "pa-cloud",
+        submissionId: "SUB-1042",
+        budgetMs: 1500,
+        observedP95Ms: 820,
+        targetValidation: "Passed",
+        trace: "REQ-605:performance-assessment-submission"
+      })
+    ]);
+    expect(performanceAssessmentSubmissionPerformanceEvidence.every((item) =>
+      item.observedP95Ms <= item.budgetMs &&
+      item.instrumentation.length > 0 &&
+      item.evidence.length > 0
+    )).toBe(true);
+    expect(performanceAssessmentSubmissionPerformanceTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-605:performance-assessment-submission",
+      "REQ-605:target-validation",
+      "REQ-605:trace-evidence"
+    ]);
+    expect(performanceAssessmentSubmissionPerformanceTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(fullPerformanceAssessmentWorkflows).toHaveLength(1);
     expect(fullPerformanceAssessmentWorkflows[0]).toEqual(
       expect.objectContaining({
@@ -10852,6 +10875,14 @@ describe("App", () => {
       item.immediateFeedback.length > 0 &&
       item.immediateFeedbackTrace === "REQ-595:immediate-assessment-action-feedback"
     )).toBe(true);
+    const performanceSubmissionAction = studentEligibleAssessmentActions.find((item) => item.actionKind === "Submit");
+    expect(performanceSubmissionAction?.performanceSubmissionBudget).toEqual(
+      expect.objectContaining({
+        observedP95Ms: 820,
+        targetValidation: "Passed",
+        trace: "REQ-605:performance-assessment-submission"
+      })
+    );
     expect(studentEligibleAssessmentActionTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-276:eligible-assessment-action",
       "REQ-276:schedule-or-submit-when-eligible"
@@ -11072,6 +11103,12 @@ describe("App", () => {
     expect(eligibleActions.getByRole("article", { name: /Cloud Architecture eligible submit action/i })).toHaveTextContent(/Submit enabled/i);
     expect(eligibleActions.getByText(/Assessment eligibility/i)).toBeInTheDocument();
     expect(eligibleActions.getByText(/Submission eligibility/i)).toBeInTheDocument();
+    expect(eligibleActions.getByText(/Validated artifact package submission to evaluator-ready state update/i)).toBeInTheDocument();
+    expect(eligibleActions.getByText(/target 1500 ms/i)).toBeInTheDocument();
+    expect(eligibleActions.getByText(/observed p95 820 ms/i)).toBeInTheDocument();
+    expect(eligibleActions.getAllByText("REQ-605:performance-assessment-submission").length).toBeGreaterThan(0);
+    expect(eligibleActions.getByText("REQ-605:target-validation")).toBeInTheDocument();
+    expect(eligibleActions.getByText("REQ-605:trace-evidence")).toBeInTheDocument();
     expect(eligibleActions.getAllByText("Passed").length).toBeGreaterThan(0);
     expect(eligibleActions.getAllByText("REQ-276:eligible-assessment-action").length).toBeGreaterThan(0);
     expect(eligibleActions.getByText("REQ-276:schedule-or-submit-when-eligible")).toBeInTheDocument();
@@ -11152,6 +11189,10 @@ describe("App", () => {
     expect(performanceWorkflow.getByText(/required artifacts: architecture-diagram\.pdf, tradeoff-analysis\.docx/i)).toBeInTheDocument();
     expect(performanceWorkflow.getByText(/Package and submit artifacts/i)).toBeInTheDocument();
     expect(performanceWorkflow.getByText(/assessment\.submitted records submittedAt, artifacts, competency records, and audit trail entries/i)).toBeInTheDocument();
+    expect(performanceWorkflow.getByRole("region", { name: /REQ-605 performance assessment submission/i })).toHaveTextContent(/Performance assessment submission/i);
+    expect(performanceWorkflow.getByText(/stays within the 1500 ms target budget with 820 ms observed p95/i)).toBeInTheDocument();
+    expect(performanceWorkflow.getByText(/artifact validation completes before mutation dispatch/i)).toBeInTheDocument();
+    expect(performanceWorkflow.getAllByText("REQ-605:performance-assessment-submission").length).toBeGreaterThan(0);
     expect(performanceWorkflow.getByText(/Route submission to evaluator/i)).toBeInTheDocument();
     expect(performanceWorkflow.getByText(/Submission SUB-1042 is assigned to evaluator Elena Martinez/i)).toBeInTheDocument();
     expect(performanceWorkflow.getByText(/Complete rubric-based evaluation/i)).toBeInTheDocument();

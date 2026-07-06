@@ -1300,6 +1300,12 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(eligibleActions.getByLabel(/Cloud Architecture eligible submit action/i)).toContainText("Submit enabled");
   await expect(eligibleActions).toContainText("Assessment eligibility");
   await expect(eligibleActions).toContainText("Submission eligibility");
+  await expect(eligibleActions).toContainText("Validated artifact package submission to evaluator-ready state update");
+  await expect(eligibleActions).toContainText("target 1500 ms");
+  await expect(eligibleActions).toContainText("observed p95 820 ms");
+  await expect(eligibleActions).toContainText("REQ-605:performance-assessment-submission");
+  await expect(eligibleActions).toContainText("REQ-605:target-validation");
+  await expect(eligibleActions).toContainText("REQ-605:trace-evidence");
   await expect(eligibleActions).toContainText("REQ-276:eligible-assessment-action");
   await expect(eligibleActions).toContainText("REQ-276:schedule-or-submit-when-eligible");
   await expect(eligibleActions).toContainText("REQ-595:immediate-assessment-action-feedback");
@@ -1412,6 +1418,10 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   ]);
   await performanceWorkflow.getByRole("button", { name: /submit performance artifacts/i }).click();
   await expect(performanceWorkflow.getByRole("button", { name: /artifact package submitted/i })).toBeDisabled();
+  await expect(performanceWorkflow.getByRole("region", { name: /REQ-605 performance assessment submission/i })).toContainText("Performance assessment submission");
+  await expect(performanceWorkflow).toContainText("stays within the 1500 ms target budget with 820 ms observed p95");
+  await expect(performanceWorkflow).toContainText("artifact validation completes before mutation dispatch");
+  await expect(performanceWorkflow).toContainText("REQ-605:performance-assessment-submission");
   await expect(performanceWorkflow).toContainText("implementation-evidence.zip");
   await expect(performanceWorkflow).toContainText("operations-runbook.pdf");
   await expect(performanceWorkflow).toContainText("competency.state_changed");

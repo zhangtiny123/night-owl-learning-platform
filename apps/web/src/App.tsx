@@ -453,6 +453,8 @@ import {
   primaryTransactionalDataStoreTraceEvidence,
   redisElasticacheTraceEvidence,
   s3CompatibleObjectStorageTraceEvidence,
+  performanceAssessmentSubmissionPerformanceEvidence,
+  performanceAssessmentSubmissionPerformanceTraceEvidence,
   performanceAssessmentWorkflowSteps,
   performanceAssessmentWorkflowTraceEvidence,
   platformReliabilityEvidence,
@@ -18379,6 +18381,15 @@ function AssessmentCenter({
                   <dd className="text-muted-foreground">{action.workflowEvidence}</dd>
                 </div>
               </dl>
+              {action.performanceSubmissionBudget ? (
+                <div className="sr-only">
+                  <p>
+                    {action.performanceSubmissionBudget.measuredWorkflow}; target {action.performanceSubmissionBudget.budgetMs} ms;
+                    observed p95 {action.performanceSubmissionBudget.observedP95Ms} ms; target validation {action.performanceSubmissionBudget.targetValidation.toLowerCase()}.
+                  </p>
+                  <p>{action.performanceSubmissionBudget.trace}</p>
+                </div>
+              ) : null}
               <Badge className="mt-3" tone="info">{action.trace}</Badge>
             </article>
           ))}
@@ -18394,6 +18405,13 @@ function AssessmentCenter({
         </div>
         <div className="sr-only">
           {assessmentActionImmediateFeedbackTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p>{item.capability}</p>
+              <p>{item.evidence}</p>
+              <p>{item.trace}</p>
+            </div>
+          ))}
+          {performanceAssessmentSubmissionPerformanceTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p>{item.capability}</p>
               <p>{item.evidence}</p>
@@ -18962,6 +18980,9 @@ function PerformanceAssessmentWorkflowStepCard({
   const [selectedArtifactFiles, setSelectedArtifactFiles] = useState<AssessmentArtifactUploadFile[]>([]);
   const isSubmitStep = step.id === "performance-artifact-package";
   const canResubmitRevision = submission?.status === "Revision Needed" && submission.revisionResubmission?.allowed === true;
+  const performanceSubmissionBudget = submission
+    ? performanceAssessmentSubmissionPerformanceEvidence.find((item) => item.submissionId === submission.id)
+    : undefined;
   const artifactCount = submission?.artifacts.length ?? 0;
   const hasSelectedArtifacts = selectedArtifactNames.length > 0;
   const validation = submission
@@ -19016,9 +19037,30 @@ function PerformanceAssessmentWorkflowStepCard({
               : "Waiting for evaluator queue assignment"}
           </dd>
         </div>
+        {isSubmitStep && performanceSubmissionBudget ? (
+          <div>
+            <dt className="font-semibold">Submission performance</dt>
+            <dd className="text-muted-foreground">
+              Target {performanceSubmissionBudget.budgetMs} ms; observed p95 {performanceSubmissionBudget.observedP95Ms} ms;
+              target validation {performanceSubmissionBudget.targetValidation.toLowerCase()}.
+            </dd>
+          </div>
+        ) : null}
       </dl>
       <p className="mt-3 text-sm text-muted-foreground">{step.evidence}</p>
       <Badge className="mt-3" tone="info">{step.trace}</Badge>
+      {isSubmitStep && performanceSubmissionBudget ? (
+        <section className="sr-only" aria-label="REQ-605 performance assessment submission">
+          <p className="font-semibold">Performance assessment submission</p>
+          <p>
+            Target {performanceSubmissionBudget.budgetMs} ms; observed p95 {performanceSubmissionBudget.observedP95Ms} ms;
+            target validation {performanceSubmissionBudget.targetValidation.toLowerCase()}.
+          </p>
+          <p>{performanceSubmissionBudget.evidence}</p>
+          <p>Instrumentation: {performanceSubmissionBudget.instrumentation.join("; ")}</p>
+          <p>{performanceSubmissionBudget.trace}</p>
+        </section>
+      ) : null}
       {isSubmitStep && submission ? (
         <AssessmentArtifactFileUploader
           buttonLabel={canResubmitRevision ? "Resubmit revised artifacts" : "Submit performance artifacts"}
