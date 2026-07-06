@@ -309,6 +309,7 @@ import {
   openApiSchemaGenerationTraceEvidence,
   databaseMigrationTraceEvidence,
   seedDataLoadTraceEvidence,
+  frontendTypecheckTraceEvidence,
   openCaseWorkflows,
   operationalDashboardMetrics,
   operationalDashboardQueues,
@@ -13566,6 +13567,38 @@ describe("App", () => {
     expect(seedEvidence).toHaveTextContent("REQ-567:seed-fixture");
     expect(seedEvidence).toHaveTextContent("REQ-567:seed-data-loads-successfully");
     expect(seedEvidence).toHaveTextContent("REQ-567:target-validation");
+  });
+
+  it("traces passing frontend typecheck for REQ-568", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const rootPackage = JSON.parse(readFileSync(resolve(workspaceRoot, "package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    const webPackage = JSON.parse(readFileSync(resolve(workspaceRoot, "apps/web/package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    const webTsconfig = JSON.parse(readFileSync(resolve(workspaceRoot, "apps/web/tsconfig.json"), "utf8")) as {
+      compilerOptions: Record<string, unknown>;
+    };
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(rootPackage.scripts.typecheck).toBe("pnpm --filter @night-owl/web typecheck");
+    expect(webPackage.scripts.typecheck).toBe("tsc -p tsconfig.json --noEmit");
+    expect(webTsconfig.compilerOptions.noEmit).toBe(true);
+    expect(traceability).toContain('"id": "REQ-568"');
+    expect(frontendTypecheckTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-568:typescript-project",
+      "REQ-568:frontend-typecheck-passes",
+      "REQ-568:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/platform-health");
+    const typecheckEvidence = await screen.findByRole("region", {
+      name: /REQ-568 frontend typecheck evidence/i
+    });
+    expect(typecheckEvidence).toHaveTextContent("REQ-568:typescript-project");
+    expect(typecheckEvidence).toHaveTextContent("REQ-568:frontend-typecheck-passes");
+    expect(typecheckEvidence).toHaveTextContent("REQ-568:target-validation");
   });
 
   it("traces first-release observability for REQ-386", async () => {

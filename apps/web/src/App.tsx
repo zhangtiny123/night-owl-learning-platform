@@ -402,6 +402,7 @@ import {
   openApiSchemaGenerationTraceEvidence,
   databaseMigrationTraceEvidence,
   seedDataLoadTraceEvidence,
+  frontendTypecheckTraceEvidence,
   openCaseWorkflows,
   operationalDashboardMetrics,
   operationalDashboardQueues,
@@ -19418,7 +19419,7 @@ function PlatformHealth() {
           ))}
         </div>
       </section>
-      <section className="sr-only" aria-label="REQ-384 OpenAPI backend API spec evidence REQ-416 OpenAPI evidence REQ-564 OpenAPI schema generation evidence REQ-566 database migration evidence REQ-567 seed data load evidence">
+      <section className="sr-only" aria-label="REQ-384 OpenAPI backend API spec evidence REQ-416 OpenAPI evidence REQ-564 OpenAPI schema generation evidence REQ-566 database migration evidence REQ-567 seed data load evidence REQ-568 frontend typecheck evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">OpenAPI backend API specs</p>
         <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
           {openApiSpecTraceEvidence.map((item) => (
@@ -19450,6 +19451,13 @@ function PlatformHealth() {
             </div>
           ))}
           {seedDataLoadTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.layer}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.technology} - {item.validation} - {item.trace}</p>
+            </div>
+          ))}
+          {frontendTypecheckTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.layer}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>

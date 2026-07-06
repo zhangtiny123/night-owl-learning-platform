@@ -12536,6 +12536,30 @@ export const seedDataLoadTraceEvidence = [
   }
 ];
 
+export const frontendTypecheckTraceEvidence = [
+  {
+    layer: "TypeScript project",
+    technology: "tsc -p apps/web/tsconfig.json --noEmit",
+    evidence: "apps/web/tsconfig.json defines the frontend TypeScript project used by the web package typecheck script.",
+    validation: "npm run typecheck delegates to the web package and runs TypeScript with no emitted files.",
+    trace: "REQ-568:typescript-project"
+  },
+  {
+    layer: "Frontend typecheck",
+    technology: "npm run typecheck",
+    evidence: "REQ-568 validation requires the frontend TypeScript typecheck to pass before feature completion.",
+    validation: "Frontend typecheck must pass before REQ-568 target validation is considered complete.",
+    trace: "REQ-568:frontend-typecheck-passes"
+  },
+  {
+    layer: "Target validation",
+    technology: "Frontend validation gate",
+    evidence: "REQ-568 target validation requires npm run typecheck plus npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-568 is considered complete.",
+    trace: "REQ-568:target-validation"
+  }
+];
+
 export const firstReleaseObservabilityTraceEvidence = [
   {
     layer: "Runtime health",

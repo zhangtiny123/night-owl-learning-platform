@@ -2151,6 +2151,23 @@
       ]
     },
     {
+      "id": "REQ-568",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Frontend typecheck passes.",
+      "coverage": [
+        "package.json#scripts.typecheck",
+        "apps/web/package.json#scripts.typecheck",
+        "apps/web/tsconfig.json#compilerOptions.noEmit",
+        "apps/web/src/data/mockPlatform.ts#frontendTypecheckTraceEvidence",
+        "apps/web/src/App.tsx#REQ-568 frontend typecheck evidence",
+        "apps/web/src/App.test.tsx#traces passing frontend typecheck for REQ-568",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-568",
+        "validation#npm run typecheck"
+      ]
+    },
+    {
       "id": "REQ-437",
       "category": "workflow",
       "priority": "P1",
