@@ -2691,6 +2691,23 @@
       ]
     },
     {
+      "id": "REQ-532",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Mentor term planning and acceleration approvals.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#mentorTermPlanningAccelerationTraceEvidence",
+        "apps/web/src/data/platformServerState.ts#decideAccelerationRequest",
+        "apps/web/src/data/platformServerState.ts#modifyMentorTermPlan",
+        "apps/web/src/App.tsx#MentorRequestsWorkspace",
+        "apps/web/src/App.test.tsx#exposes mentor term planning and acceleration approval target validation for REQ-532",
+        "apps/web/tests/e2e.spec.ts#mentor can approve acceleration requests",
+        "apps/web/tests/e2e.spec.ts#mentor roster and outreach routes stay focused",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-532"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

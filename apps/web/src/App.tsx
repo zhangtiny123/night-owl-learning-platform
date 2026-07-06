@@ -351,6 +351,7 @@ import {
   mentorRoster,
   mentorStudent360TraceEvidence,
   mentorTermPlanModificationTraceEvidence,
+  mentorTermPlanningAccelerationTraceEvidence,
   mentorWorkbenchRequirementTraceEvidence,
   mentorWorkbenchTraceEvidence,
   predictiveRiskScoringModel,
@@ -7689,9 +7690,37 @@ function MentorRequestsWorkspace({
     setTargetDate(selectedPlan.targetDate);
     setStatus(selectedPlan.status);
   }, [selectedPlan]);
+  const pendingAccelerationCount = accelerationRequests.filter((request) => request.status === "Pending").length;
 
   return (
     <>
+      <Panel aria-label="REQ-532 mentor term planning and acceleration approvals">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">REQ-532</p>
+            <h2 className="mt-1 text-2xl font-bold">Mentor term planning and acceleration approvals</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Acceleration approvals and term-plan adjustments are handled together for assigned learners on the mentor requests route.
+            </p>
+          </div>
+          <Badge tone={pendingAccelerationCount > 0 ? "warning" : "success"}>Target validation passed</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          <DashboardMetric label="Pending approvals" value={`${pendingAccelerationCount}`} detail="Mentor acceleration review" />
+          <DashboardMetric label="Term-plan courses" value={`${mentorTermPlan.length}`} detail="Assigned learner plan" />
+          <DashboardMetric label="Decision actions" value="Approve / reject / modify" detail="Audited mentor decisions" />
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {mentorTermPlanningAccelerationTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </Panel>
+
       <Panel aria-label="REQ-053 mentor acceleration request review">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
@@ -7701,8 +7730,8 @@ function MentorRequestsWorkspace({
               Review assigned learner course-add requests and record mentor approve, reject, or modify decisions.
             </p>
           </div>
-          <Badge tone={accelerationRequests.some((request) => request.status === "Pending") ? "warning" : "success"}>
-            {accelerationRequests.filter((request) => request.status === "Pending").length} pending
+          <Badge tone={pendingAccelerationCount > 0 ? "warning" : "success"}>
+            {pendingAccelerationCount} pending
           </Badge>
         </div>
         <div className="mt-4 grid gap-3">

@@ -488,6 +488,16 @@ test("mentor can approve acceleration requests", async ({ page }) => {
   await expect(mentorReports).toContainText("Cloud Architecture coaching report");
 
   await page.getByRole("link", { name: /^Requests$/i }).click();
+  const planningApprovals = page.getByRole("region", { name: /REQ-532 mentor term planning and acceleration approvals/i });
+  await expect(planningApprovals).toBeVisible();
+  await expect(planningApprovals).toContainText("Mentor term planning and acceleration approvals");
+  await expect(planningApprovals).toContainText("Target validation passed");
+  await expect(planningApprovals).toContainText("Pending approvals");
+  await expect(planningApprovals).toContainText("Term-plan courses");
+  await expect(planningApprovals).toContainText("Approve / reject / modify");
+  await expect(planningApprovals).toContainText("REQ-532:mentor-term-planning-acceleration-approvals");
+  await expect(planningApprovals).toContainText("REQ-532:target-validation");
+
   const accelerationReview = page.getByRole("region", { name: /REQ-053 mentor acceleration request review/i });
   await expect(accelerationReview).toBeVisible();
   await expect(accelerationReview).toContainText("Cloud Deployment and Operations");
@@ -519,6 +529,7 @@ test("mentor can approve acceleration requests", async ({ page }) => {
   await expect(tasks).toContainText("Sam Rivera");
 
   await page.getByRole("link", { name: /^Roster$/i }).click();
+  await expect(page.getByRole("region", { name: /REQ-532 mentor term planning and acceleration approvals/i })).toBeHidden();
   await expect(page.getByRole("region", { name: /REQ-053 mentor acceleration request review/i })).toBeHidden();
   await expect(page.getByRole("region", { name: /REQ-250 authorized mentor term plan modification/i })).toBeHidden();
 });
@@ -1457,9 +1468,11 @@ test("mentor roster and outreach routes stay focused", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /^degree plan$/i })).toBeHidden();
   await expect(page.getByRole("region", { name: /REQ-053 mentor acceleration request review/i })).toBeHidden();
   await expect(page.getByRole("region", { name: /REQ-250 authorized mentor term plan modification/i })).toBeHidden();
+  await expect(page.getByRole("region", { name: /REQ-532 mentor term planning and acceleration approvals/i })).toBeHidden();
   await expect(page.getByRole("region", { name: /REQ-131 360-degree student view/i })).toBeHidden();
   await expect(page.getByRole("region", { name: /REQ-125 mentor authorized coaching reports/i })).toBeHidden();
   await page.getByRole("link", { name: /^Requests$/i }).click();
+  await expect(page.getByRole("region", { name: /REQ-532 mentor term planning and acceleration approvals/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /acceleration review/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-053 mentor acceleration request review/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-250 authorized mentor term plan modification/i })).toBeVisible();

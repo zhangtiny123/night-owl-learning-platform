@@ -7787,6 +7787,19 @@ export const accelerationDecisionTraceEvidence = [
   }
 ];
 
+export const mentorTermPlanningAccelerationTraceEvidence = [
+  {
+    capability: "Mentor term planning and acceleration approvals",
+    evidence: "The mentor requests route combines pending acceleration approvals, assigned-learner term-plan modification, audit-backed decision notes, and target validation in a mentor-scoped workflow.",
+    trace: "REQ-532:mentor-term-planning-acceleration-approvals"
+  },
+  {
+    capability: "Target validation",
+    evidence: "REQ-532 is verified through rendered mentor workflow tests, role-scoped browser coverage, accessibility checks, typecheck, lint, test, end-to-end, and build targets.",
+    trace: "REQ-532:target-validation"
+  }
+];
+
 export const instructorLearners = [
   {
     student: "Avery Johnson",

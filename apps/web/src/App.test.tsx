@@ -263,6 +263,7 @@ import {
   mentorRosterTraceEvidence,
   mentorStudent360TraceEvidence,
   mentorTermPlanModificationTraceEvidence,
+  mentorTermPlanningAccelerationTraceEvidence,
   mentorWorkbenchRequirementTraceEvidence,
   mentorWorkbenchTraceEvidence,
   predictiveRiskScoringModel,
@@ -2053,6 +2054,44 @@ describe("App", () => {
 
     switchAuthenticatedRole("mentor");
     expect(screen.queryByRole("region", { name: /REQ-250 authorized mentor term plan modification/i })).not.toBeInTheDocument();
+  });
+
+  it("exposes mentor term planning and acceleration approval target validation for REQ-532", async () => {
+    expect(mentorTermPlanningAccelerationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-532:mentor-term-planning-acceleration-approvals",
+      "REQ-532:target-validation"
+    ]);
+    expect(mentorTermPlanningAccelerationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    renderAppAtPath("/student/courses");
+    fireEvent.click(screen.getByRole("button", { name: /request course acceleration/i }));
+    switchAuthenticatedRole("mentor");
+    fireEvent.click(await screen.findByRole("link", { name: /^Requests$/i }));
+
+    const planningApproval = within(await screen.findByRole("region", { name: /REQ-532 mentor term planning and acceleration approvals/i }));
+    expect(planningApproval.getByRole("heading", { name: /mentor term planning and acceleration approvals/i })).toBeInTheDocument();
+    expect(planningApproval.getByText("Target validation passed")).toBeInTheDocument();
+    expect(planningApproval.getByText("Pending approvals")).toBeInTheDocument();
+    expect(planningApproval.getByText("Term-plan courses")).toBeInTheDocument();
+    expect(planningApproval.getByText("Approve / reject / modify")).toBeInTheDocument();
+    expect(planningApproval.getByText("REQ-532:mentor-term-planning-acceleration-approvals")).toBeInTheDocument();
+    expect(planningApproval.getByText("REQ-532:target-validation")).toBeInTheDocument();
+
+    const review = within(screen.getByRole("region", { name: /REQ-053 mentor acceleration request review/i }));
+    fireEvent.click(await review.findByRole("button", { name: /approve acceleration request/i }));
+    expect(await review.findByText("Approved")).toBeInTheDocument();
+
+    const termPlan = within(screen.getByRole("region", { name: /REQ-250 authorized mentor term plan modification/i }));
+    fireEvent.change(termPlan.getByLabelText(/^status$/i), { target: { value: "In Review" } });
+    fireEvent.change(termPlan.getByLabelText(/^target date$/i), { target: { value: "Jul 10" } });
+    fireEvent.change(termPlan.getByLabelText(/^mentor guidance$/i), {
+      target: { value: "Review acceleration approval before sequencing next course." }
+    });
+    fireEvent.click(termPlan.getByRole("button", { name: /save term plan modification/i }));
+    expect(await termPlan.findByRole("status")).toHaveTextContent(/term plan modification saved/i);
+
+    switchAuthenticatedRole("student", "/mentor/requests");
+    expect(screen.queryByRole("region", { name: /REQ-532 mentor term planning and acceleration approvals/i })).not.toBeInTheDocument();
   });
 
   it("records degree-plan changes with actor, timestamp, reason, previous state, and new state for REQ-054", async () => {
