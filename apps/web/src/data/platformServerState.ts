@@ -3080,6 +3080,30 @@ export const mypyTraceEvidence = [
   }
 ];
 
+export const pytestTraceEvidence = [
+  {
+    layer: "pytest dependency",
+    technology: "pytest",
+    evidence: "services/api/requirements.txt declares pytest>=8.2,<8.3 and pytest-django>=4.8,<4.9 for Python test validation in the existing backend service.",
+    validation: "The Python service dependency boundary provides the pytest runner and Django integration used by the required pytest command.",
+    trace: "REQ-563:pytest-dependency"
+  },
+  {
+    layer: "pytest Django configuration",
+    technology: "services/api/pyproject.toml",
+    evidence: "services/api/pyproject.toml configures pytest with DJANGO_SETTINGS_MODULE set to night_owl_api.settings and Django-compatible test file discovery.",
+    validation: "pytest can discover the existing Django API tests from the service-local Python configuration.",
+    trace: "REQ-563:pytest-configuration"
+  },
+  {
+    layer: "Target validation",
+    technology: "pytest",
+    evidence: "REQ-563 target validation requires pytest plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-563 is considered complete.",
+    trace: "REQ-563:target-validation"
+  }
+];
+
 export const djangoTraceEvidence = [
   {
     layer: "Django dependency",

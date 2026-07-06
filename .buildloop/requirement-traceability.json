@@ -2977,6 +2977,24 @@
       ]
     },
     {
+      "id": "REQ-563",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "pytest",
+      "coverage": [
+        "services/api/requirements.txt#pytest",
+        "services/api/requirements.txt#pytest-django",
+        "services/api/pyproject.toml#tool.pytest.ini_options",
+        "apps/web/src/data/platformServerState.ts#pytestTraceEvidence",
+        "apps/web/src/App.tsx#REQ-563 pytest evidence",
+        "apps/web/src/App.test.tsx#traces pytest validation for REQ-563",
+        "apps/web/tests/e2e.spec.ts#REQ-563 pytest evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-563",
+        "validation#pytest"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

@@ -544,6 +544,7 @@ import {
   platformServerStateTraceEvidence,
   playwrightTraceEvidence,
   pythonTraceEvidence,
+  pytestTraceEvidence,
   recommendInstructorStudyPlanOrResource,
   requestComplianceDataExport,
   requestDataResync,
@@ -19658,6 +19659,15 @@ function PlatformHealth() {
           >
             {" "}<span className="font-semibold text-foreground">mypy</span>:{" "}
             {mypyTraceEvidence.map((item) => (
+              <span key={item.trace}>{item.trace} </span>
+            ))}
+          </span>
+          <span
+            aria-label="REQ-563 pytest evidence"
+            role="region"
+          >
+            {" "}<span className="font-semibold text-foreground">pytest</span>:{" "}
+            {pytestTraceEvidence.map((item) => (
               <span key={item.trace}>{item.trace} </span>
             ))}
           </span>

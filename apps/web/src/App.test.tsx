@@ -447,6 +447,7 @@ import {
   platformServerStateTraceEvidence,
   playwrightTraceEvidence,
   pythonTraceEvidence,
+  pytestTraceEvidence,
   requestComplianceDataExport,
   requestDataResync,
   requestAssessmentRevision,
@@ -14060,6 +14061,34 @@ describe("App", () => {
     expect(mypyEvidence).toHaveTextContent("REQ-562:mypy-dependency");
     expect(mypyEvidence).toHaveTextContent("REQ-562:mypy-configuration");
     expect(mypyEvidence).toHaveTextContent("REQ-562:target-validation");
+  });
+
+  it("traces pytest validation for REQ-563", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const requirements = readFileSync(resolve(workspaceRoot, "services/api/requirements.txt"), "utf8");
+    const pyproject = readFileSync(resolve(workspaceRoot, "services/api/pyproject.toml"), "utf8");
+
+    expect(requirements).toContain("pytest>=8.2,<8.3");
+    expect(requirements).toContain("pytest-django>=4.8,<4.9");
+    expect(pyproject).toContain("[tool.pytest.ini_options]");
+    expect(pyproject).toContain('DJANGO_SETTINGS_MODULE = "night_owl_api.settings"');
+    expect(pyproject).toContain('python_files = ["tests.py", "test_*.py", "*_tests.py"]');
+    expect(pytestTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-563:pytest-dependency",
+      "REQ-563:pytest-configuration",
+      "REQ-563:target-validation"
+    ]);
+    expect(pytestTraceEvidence.find((item) => item.trace === "REQ-563:target-validation")?.evidence).toContain(
+      "pytest"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const pytestEvidence = await screen.findByRole("region", {
+      name: /REQ-563 pytest evidence/i
+    });
+    expect(pytestEvidence).toHaveTextContent("REQ-563:pytest-dependency");
+    expect(pytestEvidence).toHaveTextContent("REQ-563:pytest-configuration");
+    expect(pytestEvidence).toHaveTextContent("REQ-563:target-validation");
   });
 
   it("wires Django REST Framework evidence for REQ-408", async () => {
