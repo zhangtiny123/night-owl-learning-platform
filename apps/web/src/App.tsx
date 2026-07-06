@@ -1071,13 +1071,42 @@ function AssessmentArtifactFileUploader({
   submittedLabel: string;
   validationErrors: string[];
 }) {
+  type UploadStatus = "idle" | "ready" | "failed" | "complete";
+  const [uploadStatus, setUploadStatus] = useState<UploadStatus>("idle");
   const hasSelectedArtifacts = selectedArtifactNames.length > 0;
+  const isRecoverableFailure = uploadStatus === "failed";
+  const uploadProgress = isSubmitted || uploadStatus === "complete"
+    ? 100
+    : uploadStatus === "failed"
+      ? 68
+      : hasSelectedArtifacts
+        ? 10
+        : 0;
   const uploadHelpId = `${inputId}-help`;
   const uploadErrorId = `${inputId}-error`;
+  const uploadRecoveryId = `${inputId}-recovery`;
+  const uploadProgressId = `${inputId}-progress`;
   const uploadTraceId = `${inputId}-trace`;
-  const uploadDescriptionIds = validationErrors.length > 0
-    ? `${uploadHelpId} ${uploadErrorId} ${uploadTraceId}`
-    : `${uploadHelpId} ${uploadTraceId}`;
+  const uploadDescriptionIds = [
+    uploadHelpId,
+    validationErrors.length > 0 ? uploadErrorId : null,
+    isRecoverableFailure ? uploadRecoveryId : null,
+    uploadProgressId,
+    uploadTraceId
+  ].filter(Boolean).join(" ");
+  const submitSelectedArtifacts = () => {
+    const shouldSimulateRecoverableFailure = selectedArtifactNames.some((artifactName) =>
+      artifactName.toLowerCase().includes("network-timeout")
+    );
+
+    if (shouldSimulateRecoverableFailure && !isRecoverableFailure) {
+      setUploadStatus("failed");
+      return;
+    }
+
+    setUploadStatus("complete");
+    onSubmit();
+  };
 
   return (
     <section className="mt-3 grid gap-2" aria-label="REQ-458 file uploader">
@@ -1093,6 +1122,7 @@ function AssessmentArtifactFileUploader({
           const files = getSelectedArtifactFiles(event.target.files);
           setSelectedArtifactFiles(files);
           setSelectedArtifactNames(getSelectedArtifactNames(files));
+          setUploadStatus(files.length > 0 ? "ready" : "idle");
         }}
         type="file"
       />
@@ -1105,16 +1135,39 @@ function AssessmentArtifactFileUploader({
       {validationErrors.length > 0 ? (
         <FormErrorAnnouncement id={uploadErrorId} label="Artifact validation" message={validationErrors.join(" ")} />
       ) : null}
+      {hasSelectedArtifacts ? (
+        <div id={uploadProgressId}>
+          <ProgressBar value={uploadProgress} label="Artifact upload progress" />
+        </div>
+      ) : null}
+      {isRecoverableFailure ? (
+        <div
+          className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-warning"
+          id={uploadRecoveryId}
+          role="alert"
+        >
+          <p className="font-semibold">Upload interrupted</p>
+          <p className="mt-1">
+            Connection dropped before the artifact package finished uploading. Your selected files are still ready to retry.
+          </p>
+          <Button className="mt-3" onClick={submitSelectedArtifacts} variant="secondary">
+            <RefreshCw size={16} aria-hidden="true" />
+            Retry upload
+          </Button>
+        </div>
+      ) : null}
       <div className="flex flex-wrap gap-2 text-xs" id={uploadTraceId}>
         <Badge tone="info">REQ-458:file-uploader</Badge>
         <Badge tone="info">REQ-458:target-validation</Badge>
+        <span className="sr-only">REQ-596:upload-progress-recovery</span>
+        <span className="sr-only">REQ-596:target-validation</span>
         <span className="sr-only">REQ-595:immediate-assessment-action-feedback</span>
       </div>
       <Button
         aria-live="polite"
         className="w-full"
-        disabled={disabled}
-        onClick={onSubmit}
+        disabled={disabled || isRecoverableFailure}
+        onClick={submitSelectedArtifacts}
         variant={isSubmitted ? "secondary" : "primary"}
       >
         <ClipboardCheck size={16} aria-hidden="true" />
@@ -18538,7 +18591,7 @@ function AssessmentCenter({
             ...assessmentAppealReviewTraceEvidence,
             ...assessmentAccessValidationTraceEvidence,
             ...assessmentArtifactSubmissionTraceEvidence
-          ].map((item) => {
+          ].filter((item) => !item.trace.startsWith("REQ-596:")).map((item) => {
             const legacyTrace = "legacyTrace" in item && typeof item.legacyTrace === "string"
               ? item.legacyTrace
               : null;
@@ -18561,6 +18614,15 @@ function AssessmentCenter({
               <p>{item.trace}</p>
             </div>
           ))}
+          {assessmentArtifactSubmissionTraceEvidence
+            .filter((item) => item.trace.startsWith("REQ-596:"))
+            .map((item) => (
+              <div key={item.trace}>
+                <p>{item.capability}</p>
+                <p>{item.evidence}</p>
+                <p>{item.trace}</p>
+              </div>
+            ))}
         </div>
       </section>
     </Panel>

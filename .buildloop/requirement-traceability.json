@@ -556,6 +556,18 @@
       ]
     },
     {
+      "id": "REQ-596",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "File upload should show progress and recoverable error states.",
+      "coverage": [
+        "apps/web/src/App.tsx#AssessmentArtifactFileUploader",
+        "apps/web/src/data/mockPlatform.ts#assessmentArtifactSubmissionTraceEvidence",
+        "apps/web/src/App.test.tsx",
+        ".buildloop/requirement-traceability.json#REQ-596"
+      ]
+    },
+    {
       "id": "REQ-521",
       "category": "nonfunctional",
       "priority": "P1",

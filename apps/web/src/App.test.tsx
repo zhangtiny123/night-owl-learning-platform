@@ -9092,6 +9092,9 @@ describe("App", () => {
       "REQ-458:file-uploader",
       "REQ-458:target-validation",
       "REQ-458:trace-evidence",
+      "REQ-596:upload-progress-recovery",
+      "REQ-596:target-validation",
+      "REQ-596:trace-evidence",
       "REQ-268:submission-upload",
       "REQ-090:performance-artifact-submission",
       "REQ-521:student-performance-artifact-submission",
@@ -9123,6 +9126,9 @@ describe("App", () => {
     expect(screen.getAllByText(/REQ-458:target-validation/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-595:immediate-assessment-action-feedback/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-458:trace-evidence/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-596:upload-progress-recovery/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-596:target-validation/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-596:trace-evidence/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-268:submission-upload/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-090:performance-artifact-submission/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-521:student-performance-artifact-submission/i).length).toBeGreaterThan(0);
@@ -9693,6 +9699,18 @@ describe("App", () => {
           trace: "REQ-458:trace-evidence"
         }),
         expect.objectContaining({
+          capability: "Upload progress and recoverable errors",
+          trace: "REQ-596:upload-progress-recovery"
+        }),
+        expect.objectContaining({
+          capability: "Upload progress target validation",
+          trace: "REQ-596:target-validation"
+        }),
+        expect.objectContaining({
+          capability: "Upload progress trace evidence",
+          trace: "REQ-596:trace-evidence"
+        }),
+        expect.objectContaining({
           capability: "Submission upload",
           trace: "REQ-268:submission-upload"
         }),
@@ -9727,6 +9745,53 @@ describe("App", () => {
     expect(submission?.auditTrail).toEqual(
       expect.arrayContaining(["assessment.submitted", "assessment.evaluator_queue_assigned", "competency.state_changed"])
     );
+  });
+
+  it("shows upload progress and recoverable retry states for REQ-596", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+    expect(traceability).toContain('"id": "REQ-596"');
+    expect(traceability).toContain("apps/web/src/App.tsx#AssessmentArtifactFileUploader");
+    expect(assessmentArtifactSubmissionTraceEvidence.map((item) => item.trace)).toEqual(
+      expect.arrayContaining([
+        "REQ-596:upload-progress-recovery",
+        "REQ-596:target-validation",
+        "REQ-596:trace-evidence"
+      ])
+    );
+
+    window.history.pushState({}, "", "/student/assessments");
+    render(<App />);
+
+    const artifactInput = screen.getAllByLabelText(/assessment artifacts/i)[0];
+    const uploadRegionElement = artifactInput.closest("section");
+    expect(uploadRegionElement).not.toBeNull();
+    const uploadRegion = within(uploadRegionElement as HTMLElement);
+    fireEvent.change(artifactInput, {
+      target: {
+        files: [
+          new File(["diagram"], "network-timeout-diagram.pdf", { type: "application/pdf" }),
+          new File(["notes"], "retry-notes.pdf", { type: "application/pdf" })
+        ]
+      }
+    });
+
+    expect(uploadRegion.getByRole("progressbar", { name: /artifact upload progress/i })).toHaveAttribute("aria-valuetext", "10% in progress");
+    fireEvent.click(uploadRegion.getByRole("button", { name: /submit .*artifacts/i }));
+
+    expect(uploadRegion.getByRole("alert")).toHaveTextContent(/upload interrupted/i);
+    expect(uploadRegion.getByRole("alert")).toHaveTextContent(/selected files are still ready to retry/i);
+    expect(uploadRegion.getByRole("progressbar", { name: /artifact upload progress/i })).toHaveAttribute("aria-valuetext", "68% in progress");
+    expect(uploadRegion.getByRole("button", { name: /submit .*artifacts/i })).toBeDisabled();
+
+    fireEvent.click(uploadRegion.getByRole("button", { name: /retry upload/i }));
+
+    expect((await screen.findAllByText(/network-timeout-diagram.pdf/i)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/retry-notes.pdf/i)).length).toBeGreaterThan(0);
+    expect(uploadRegion.getByRole("progressbar", { name: /artifact upload progress/i })).toHaveAttribute("aria-valuetext", "100% complete");
+    expect(screen.getAllByText(/REQ-596:upload-progress-recovery/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-596:target-validation/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-596:trace-evidence/i).length).toBeGreaterThan(0);
   });
 
   it("blocks invalid artifact selections in the Assessment Center UI", () => {

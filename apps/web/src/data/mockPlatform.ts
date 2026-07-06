@@ -6815,6 +6815,21 @@ export const assessmentArtifactSubmissionTraceEvidence = [
     trace: "REQ-458:trace-evidence"
   },
   {
+    capability: "Upload progress and recoverable errors",
+    evidence: "Assessment artifact upload controls expose selected, interrupted, and complete progress states, preserve selected files after recoverable connection failures, and provide a retry action.",
+    trace: "REQ-596:upload-progress-recovery"
+  },
+  {
+    capability: "Upload progress target validation",
+    evidence: "Target validation covers upload progress rendering, recoverable error announcement, retry behavior, and REQ-596 trace evidence in the Assessment Center.",
+    trace: "REQ-596:target-validation"
+  },
+  {
+    capability: "Upload progress trace evidence",
+    evidence: "REQ-596 is recorded in BuildLoop requirement traceability and rendered with the assessment artifact uploader evidence.",
+    trace: "REQ-596:trace-evidence"
+  },
+  {
     capability: "Submission upload",
     evidence: "Assessment Center submission upload accepts validated artifact files, persists the uploaded artifact names on the submission, and routes accepted submissions into evaluator review.",
     trace: "REQ-268:submission-upload"
