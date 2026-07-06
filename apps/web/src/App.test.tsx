@@ -337,6 +337,7 @@ import {
   securityScanTraceEvidence,
   firstReleaseObservabilityTraceEvidence,
   frontendTechnologyTraceEvidence,
+  infrastructurePlanValidationTraceEvidence,
   infrastructureAsCodeTraceEvidence,
   kubernetesDeploymentTraceEvidence,
   kubernetesEksTraceEvidence,
@@ -13378,6 +13379,51 @@ describe("App", () => {
     expect(within(secretScanEvidence).getByText("Shared scan entrypoint")).toBeInTheDocument();
     expect(within(secretScanEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(secretScanEvidence).toHaveTextContent("REQ-583:target-validation");
+  });
+
+  it("traces infrastructure plan validation for REQ-584", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const terraformMain = readFileSync(resolve(workspaceRoot, "infra/terraform/main.tf"), "utf8");
+    const terraformVariables = readFileSync(resolve(workspaceRoot, "infra/terraform/variables.tf"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(terraformMain).toContain('required_version = ">= 1.8.0"');
+    expect(terraformMain).toContain('source  = "hashicorp/aws"');
+    expect(terraformMain).toContain('resource "aws_eks_cluster" "platform"');
+    expect(terraformMain).toContain('resource "aws_db_instance" "primary_transactional"');
+    expect(terraformMain).toContain('resource "aws_elasticache_replication_group" "redis"');
+    expect(terraformMain).toContain('resource "aws_s3_bucket" "learning_artifacts"');
+    expect(terraformMain).toContain('output "terraform_trace"');
+    expect(terraformVariables).toContain('variable "eks_subnet_ids"');
+    expect(terraformVariables).toContain('variable "postgres_password"');
+    expect(terraformVariables).toContain("sensitive = true");
+    expect(terraformVariables).toContain('variable "postgres_security_group_ids"');
+    expect(terraformVariables).toContain('variable "redis_subnet_ids"');
+    expect(traceability).toContain('"id": "REQ-584"');
+    expect(traceability).toContain("infra/terraform/main.tf#terraform-plan");
+    expect(traceability).toContain("validation#npm run typecheck");
+    expect(infrastructurePlanValidationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-584:terraform-plan-source",
+      "REQ-584:plan-variable-contract",
+      "REQ-584:trace-evidence",
+      "REQ-584:target-validation"
+    ]);
+    expect(
+      infrastructurePlanValidationTraceEvidence.find((item) => item.trace === "REQ-584:target-validation")?.evidence
+    ).toContain(
+      "Terraform plan source assertions plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const planValidationEvidence = await screen.findByRole("region", {
+      name: /REQ-584 infrastructure plan validation evidence/i
+    });
+    expect(planValidationEvidence).toBeInTheDocument();
+    expect(within(planValidationEvidence).getByText("Terraform plan source")).toBeInTheDocument();
+    expect(within(planValidationEvidence).getByText("Plan variables")).toBeInTheDocument();
+    expect(within(planValidationEvidence).getByText("Plan validation evidence")).toBeInTheDocument();
+    expect(within(planValidationEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(planValidationEvidence).toHaveTextContent("REQ-584:target-validation");
   });
 
   it("traces Kubernetes deployment support for REQ-381", async () => {

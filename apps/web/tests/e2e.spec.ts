@@ -2587,6 +2587,14 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(dependencyScanEvidence).toContainText("Dependency audit command");
   await expect(dependencyScanEvidence).toContainText("Patched dependency floor");
   await expect(dependencyScanEvidence).toContainText("REQ-582:target-validation");
+  const infrastructurePlanEvidence = page.getByRole("region", {
+    name: /REQ-584 infrastructure plan validation evidence/i
+  });
+  await expect(infrastructurePlanEvidence).toBeVisible();
+  await expect(infrastructurePlanEvidence).toContainText("Terraform plan source");
+  await expect(infrastructurePlanEvidence).toContainText("Plan variables");
+  await expect(infrastructurePlanEvidence).toContainText("Plan validation evidence");
+  await expect(infrastructurePlanEvidence).toContainText("REQ-584:target-validation");
   const kubernetesEksEvidence = page.getByRole("region", { name: /REQ-419 Kubernetes EKS evidence/i });
   await expect(kubernetesEksEvidence).toBeVisible();
   await expect(kubernetesEksEvidence).toContainText("EKS control plane");

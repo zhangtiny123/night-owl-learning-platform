@@ -12333,6 +12333,37 @@ export const dependencyVulnerabilityScanTraceEvidence = [
   }
 ];
 
+export const infrastructurePlanValidationTraceEvidence = [
+  {
+    layer: "Terraform plan source",
+    technology: "infra/terraform/main.tf",
+    evidence: "The infrastructure plan is defined as Terraform-managed AWS-compatible resources for compute, container repositories, EKS, PostgreSQL or Aurora PostgreSQL, Redis, S3, SNS, SQS, and CloudWatch.",
+    validation: "Source assertions verify the Terraform plan has provider, resource, dependency, and trace output coverage before target validation runs.",
+    trace: "REQ-584:terraform-plan-source"
+  },
+  {
+    layer: "Plan variables",
+    technology: "infra/terraform/variables.tf",
+    evidence: "The plan keeps environment-specific inputs in typed Terraform variables for AWS region, EKS networking, database credentials, security groups, Redis subnets, object storage, event bus, and retention settings.",
+    validation: "Variable review confirms sensitive values are inputs, not committed literals, and required network inputs remain explicit for deployment planning.",
+    trace: "REQ-584:plan-variable-contract"
+  },
+  {
+    layer: "Plan validation evidence",
+    technology: ".buildloop/requirement-traceability.json",
+    evidence: "Requirement traceability records REQ-584 coverage for Terraform plan source, variables, browser-visible evidence, unit assertions, e2e assertions, and required target validation commands.",
+    validation: "Unit tests verify the traceability entry and browser-visible admin platform-health evidence for REQ-584.",
+    trace: "REQ-584:trace-evidence"
+  },
+  {
+    layer: "Target validation",
+    technology: "Infrastructure plan validation",
+    evidence: "REQ-584 target validation requires Terraform plan source assertions plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-584 is considered complete.",
+    trace: "REQ-584:target-validation"
+  }
+];
+
 export const kubernetesDeploymentTraceEvidence = [
   {
     layer: "Workload orchestration",

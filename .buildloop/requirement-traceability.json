@@ -3334,6 +3334,30 @@
       ]
     },
     {
+      "id": "REQ-584",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Infrastructure plan validates.",
+      "coverage": [
+        "infra/terraform/main.tf#terraform-plan",
+        "infra/terraform/main.tf#terraform_trace",
+        "infra/terraform/variables.tf#terraform-plan-inputs",
+        "infra/terraform/variables.tf#postgres_password-sensitive-input",
+        "apps/web/src/data/mockPlatform.ts#infrastructurePlanValidationTraceEvidence",
+        "apps/web/src/App.tsx#REQ-584 infrastructure plan validation evidence",
+        "apps/web/src/App.test.tsx#traces infrastructure plan validation for REQ-584",
+        "apps/web/tests/e2e.spec.ts#REQ-584 infrastructure plan validation evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-584",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",
