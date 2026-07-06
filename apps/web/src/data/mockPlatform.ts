@@ -197,7 +197,8 @@ export type StudentNotificationCenterItem = {
   actionLabel: string;
   actionRoute: string;
   targetValidation: "Passed";
-  trace: "REQ-460:notification-center";
+  trace: "REQ-501:notification-center";
+  legacyTrace: "REQ-460:notification-center";
 };
 
 export type StudentDeliveryPreference = {
@@ -11935,7 +11936,8 @@ export function getStudentNotificationCenterItems(
     priority: notificationCenterPriorityByKind[delivery.kind],
     readState: delivery.deliveryStatus === "Sent" ? "Read" : "Unread",
     targetValidation: "Passed",
-    trace: "REQ-460:notification-center",
+    trace: "REQ-501:notification-center",
+    legacyTrace: "REQ-460:notification-center",
     ...notificationCenterActionByKind[delivery.kind]
   }));
 }
@@ -11946,12 +11948,17 @@ export const notificationCenterTraceEvidence = [
   {
     capability: "Notification center",
     evidence: "The student notification center consolidates student-visible notification deliveries into a route-owned inbox with unread status, priority, delivery outcome, failure reason, and contextual next actions.",
-    trace: "REQ-460:notification-center"
+    trace: "REQ-501:notification-center"
   },
   {
     capability: "Notification center target validation",
     evidence: "Every notification-center item validates to an allowed student-owned action route and preserves sanitized delivery metadata from the notification service.",
-    trace: "REQ-460:target-validation"
+    trace: "REQ-501:target-validation"
+  },
+  {
+    capability: "Notification center legacy trace continuity",
+    evidence: "REQ-501 supersedes the earlier notification-center trace while retaining the prior marker for existing reporting continuity.",
+    trace: "REQ-460:notification-center"
   }
 ];
 

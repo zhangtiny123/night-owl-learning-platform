@@ -2386,6 +2386,22 @@
       ]
     },
     {
+      "id": "REQ-501",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Notification center.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#studentNotificationCenterItems",
+        "apps/web/src/data/mockPlatform.ts#notificationCenterTraceEvidence",
+        "apps/web/src/App.tsx#StudentNotificationCenter",
+        "apps/web/src/App.test.tsx#renders the student notification center and traces REQ-501",
+        "apps/web/tests/a11y.spec.ts#core student notification center flow meets WCAG A/AA axe rules",
+        "apps/web/tests/e2e.spec.ts#student notification center exposes REQ-501 inbox and target validation",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-501"
+      ]
+    },
+    {
       "id": "UI-001",
       "category": "ui-quality",
       "priority": "P1",

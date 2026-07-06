@@ -15329,7 +15329,7 @@ function StudentNotificationCenter({ onNavigate }: { onNavigate: (path: string) 
   const failedItems = studentNotificationCenterItems.filter((item) => item.deliveryStatus === "Failed");
 
   return (
-    <section className="space-y-5" aria-label="REQ-460 notification center">
+    <section className="space-y-5" aria-label="REQ-501 notification center">
       <Panel>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
@@ -15402,6 +15402,7 @@ function StudentNotificationCenter({ onNavigate }: { onNavigate: (path: string) 
                     <ArrowRight size={16} aria-hidden="true" />{item.actionLabel}
                   </Button>
                   <Badge tone="info">{item.trace}</Badge>
+                  <Badge tone="info">{item.legacyTrace}</Badge>
                 </div>
               </article>
             ))}
@@ -15421,7 +15422,7 @@ function StudentNotificationCenter({ onNavigate }: { onNavigate: (path: string) 
               ))}
             </div>
           </Panel>
-          <Panel aria-label="REQ-460 trace evidence">
+          <Panel aria-label="REQ-501 trace evidence">
             <h3 className="text-lg font-bold">Trace evidence</h3>
             <div className="mt-3 space-y-3">
               {notificationCenterTraceEvidence.map((item) => (

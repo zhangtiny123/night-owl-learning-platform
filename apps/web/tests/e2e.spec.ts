@@ -85,7 +85,7 @@ test("Home routes students to owned workflows without rendering every workflow i
     { label: "Learning", path: /\/student\/learning$/, heading: /^Learning$/i, region: /REQ-471 learning workflow/i },
     { label: "Courses", path: /\/student\/courses$/, heading: /^Courses$/i, region: /REQ-243 active courses/i },
     { label: "Assessments", path: /\/student\/assessments$/, heading: /^Assessments$/i, region: /REQ-495 assessment center/i },
-    { label: "Notifications", path: /\/student\/notifications$/, heading: /^Notifications$/i, region: /REQ-460 notification center/i },
+    { label: "Notifications", path: /\/student\/notifications$/, heading: /^Notifications$/i, region: /REQ-501 notification center/i },
     { label: "Resources", path: /\/student\/resources$/, heading: /^Resources$/i, headingLevel: 1, region: /REQ-256 resources/i },
     { label: "Support", path: /\/student\/support$/, heading: /^Support$/i, region: /REQ-289 student case status tracker/i }
   ];
@@ -119,7 +119,7 @@ test("student courses expose REQ-439 course card evidence", async ({ page }) => 
   await expect(courseCards).toContainText("REQ-439:target-validation");
 });
 
-test("student notification center exposes REQ-460 inbox and target validation", async ({ page }) => {
+test("student notification center exposes REQ-501 inbox and target validation", async ({ page }) => {
   await page.goto("/student");
 
   await page.getByRole("button", { name: /notifications, 1 unread/i }).click();
@@ -129,12 +129,13 @@ test("student notification center exposes REQ-460 inbox and target validation", 
   await menu.getByText("Open notification center").click();
 
   await expect(page).toHaveURL(/\/student\/notifications$/);
-  const center = page.getByRole("region", { name: /REQ-460 notification center/i });
+  const center = page.getByRole("region", { name: /REQ-501 notification center/i });
   await expect(center).toContainText("Notification center");
   await expect(center).toContainText("Target validation passed");
   await expect(center).toContainText("SMS provider rejected the destination number.");
+  await expect(center).toContainText("REQ-501:notification-center");
+  await expect(center).toContainText("REQ-501:target-validation");
   await expect(center).toContainText("REQ-460:notification-center");
-  await expect(center).toContainText("REQ-460:target-validation");
 });
 
 test("representative staff and admin routes remain reachable through role-scoped navigation", async ({ page }) => {

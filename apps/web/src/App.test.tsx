@@ -797,15 +797,16 @@ describe("App", () => {
     expect(screen.getByRole("region", { name: /REQ-490 student authentication shell trace evidence/i })).toHaveTextContent("REQ-490:student-route-authorization");
   });
 
-  it("renders the student notification center and traces REQ-460", () => {
+  it("renders the student notification center and traces REQ-501", () => {
     renderAppAtPath("/student/notifications");
 
-    const notificationCenter = within(screen.getByRole("region", { name: /REQ-460 notification center/i }));
+    const notificationCenter = within(screen.getByRole("region", { name: /REQ-501 notification center/i }));
     expect(notificationCenter.getByRole("heading", { name: /^Notification center$/i })).toBeInTheDocument();
     expect(notificationCenter.getByText("Target validation passed")).toBeInTheDocument();
     expect(notificationCenter.getByText("SMS provider rejected the destination number.")).toBeInTheDocument();
+    expect(notificationCenter.getAllByText("REQ-501:notification-center").length).toBeGreaterThan(0);
+    expect(notificationCenter.getByText("REQ-501:target-validation")).toBeInTheDocument();
     expect(notificationCenter.getAllByText("REQ-460:notification-center").length).toBeGreaterThan(0);
-    expect(notificationCenter.getByText("REQ-460:target-validation")).toBeInTheDocument();
     expect(notificationCenter.getByRole("button", { name: /resolve blocker/i })).toBeInTheDocument();
   });
 
@@ -8930,7 +8931,8 @@ describe("App", () => {
     expect(studentNotificationDeliveryTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(studentNotificationCenterItems).toHaveLength(studentNotificationDeliveries.length);
     expect(studentNotificationCenterItems.every((item) =>
-      item.trace === "REQ-460:notification-center" &&
+      item.trace === "REQ-501:notification-center" &&
+      item.legacyTrace === "REQ-460:notification-center" &&
       item.targetValidation === "Passed" &&
       item.actionRoute.startsWith("/student/") &&
       item.subject.length > 0 &&
@@ -8942,8 +8944,9 @@ describe("App", () => {
       "/student/courses/cloud-architecture"
     ]);
     expect(notificationCenterTraceEvidence.map((item) => item.trace)).toEqual([
-      "REQ-460:notification-center",
-      "REQ-460:target-validation"
+      "REQ-501:notification-center",
+      "REQ-501:target-validation",
+      "REQ-460:notification-center"
     ]);
     expect(notificationCenterTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentNotificationSecurityTraceEvidence.map((item) => item.trace)).toEqual([
