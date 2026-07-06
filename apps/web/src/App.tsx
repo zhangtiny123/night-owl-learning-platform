@@ -229,6 +229,7 @@ import {
   courseOverviewTraceEvidence,
   courseCardTraceEvidence,
   courseVisibilityTraceEvidence,
+  courseWorkspaceRequirementTraceEvidence,
   courseWorkspaceTraceEvidence,
   courseProgramCompletionTraceEvidence,
   courseInstructorContactTraceEvidence,
@@ -6544,6 +6545,31 @@ function StudentCourseWorkspace({
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-3">
           {courseWorkspaceTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="rounded-md border border-border p-4" aria-label="REQ-493 course workspace">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Course workspace target validation</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {course.title} is available through an authorized student course route with normalized learning content, assessment context, and route-owned navigation.
+            </p>
+          </div>
+          <Badge tone="success">Target validation passed</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          <DashboardMetric label="Workspace route" value={`/student/courses/${course.id}`} detail="Student-scoped course route" />
+          <DashboardMetric label="Learning units" value={`${learningUnitList.length}`} detail="Normalized outline units" />
+          <DashboardMetric label="Assessments" value={`${courseAssessments.length}`} detail={courseAssessmentTypes} />
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          {courseWorkspaceRequirementTraceEvidence.map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

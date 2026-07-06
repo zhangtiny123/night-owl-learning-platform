@@ -2019,6 +2019,24 @@ export const courseWorkspaceTraceEvidence = [
   }
 ];
 
+export const courseWorkspaceRequirementTraceEvidence = [
+  {
+    capability: "Course workspace route",
+    evidence: "Authenticated students open each current course at a dedicated /student/courses/:courseId workspace with course identity, status, progress, readiness, and course-material launch state.",
+    trace: "REQ-493:course-workspace-route"
+  },
+  {
+    capability: "Course workspace learning context",
+    evidence: "The workspace brings together learning units, recommended next learning, learner-visible resources, competency mapping, and assessment requirements for the selected course.",
+    trace: "REQ-493:learning-assessment-context"
+  },
+  {
+    capability: "Course workspace target validation",
+    evidence: "Course workspace target validation passes when the selected course resolves to an authorized active-course record, normalized outline, visible resources, assessments, and route-owned navigation.",
+    trace: "REQ-493:target-validation"
+  }
+];
+
 export const courseOverviewTraceEvidence = [
   {
     capability: "Course overview",

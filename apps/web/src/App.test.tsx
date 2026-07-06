@@ -153,6 +153,7 @@ import {
   courseStatusConsistencyTraceEvidence,
   courseStatusDisplayOrder,
   courseVisibilityTraceEvidence,
+  courseWorkspaceRequirementTraceEvidence,
   courseWorkspaceTraceEvidence,
   courseProgramCompletionTraceEvidence,
   courseAddRequestTraceEvidence,
@@ -2322,6 +2323,25 @@ describe("App", () => {
     expect(workspace.getByText(/student course routes open a dedicated workspace/i)).toBeInTheDocument();
     expect(workspace.getByText(/course workspace combines learning resources, competency mastery, next actions, assessment requirements/i)).toBeInTheDocument();
     expect(workspace.getByText(/dashboard and degree-plan course actions navigate into the selected course workspace/i)).toBeInTheDocument();
+  });
+
+  it("traces the course workspace for REQ-493", async () => {
+    expect(courseWorkspaceRequirementTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-493:course-workspace-route",
+      "REQ-493:learning-assessment-context",
+      "REQ-493:target-validation"
+    ]);
+    expect(courseWorkspaceRequirementTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    renderAppAtPath("/student/courses/linux-foundations");
+
+    const workspace = within(await screen.findByRole("region", { name: /REQ-493 course workspace/i }));
+    expect(workspace.getByRole("heading", { name: /course workspace target validation/i })).toBeInTheDocument();
+    expect(workspace.getByText("Target validation passed")).toBeInTheDocument();
+    expect(workspace.getByText("/student/courses/linux-foundations")).toBeInTheDocument();
+    expect(workspace.getByText("REQ-493:course-workspace-route")).toBeInTheDocument();
+    expect(workspace.getByText("REQ-493:learning-assessment-context")).toBeInTheDocument();
+    expect(workspace.getByText("REQ-493:target-validation")).toBeInTheDocument();
   });
 
   it("lets students contact instructors from course context for REQ-280", async () => {

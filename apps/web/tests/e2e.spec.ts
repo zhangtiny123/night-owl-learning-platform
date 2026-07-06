@@ -618,6 +618,14 @@ test("student can open an active course from dashboard and degree plan", async (
   await expect(courseWorkspace).toContainText("REQ-067:dedicated-course-workspace");
   await expect(courseWorkspace).toContainText("REQ-067:learning-assessment-workspace");
   await expect(courseWorkspace).toContainText("REQ-067:workspace-navigation");
+  const courseWorkspaceTarget = page.getByRole("region", { name: /REQ-493 course workspace/i });
+  await expect(courseWorkspaceTarget).toBeVisible();
+  await expect(courseWorkspaceTarget).toContainText("Course workspace target validation");
+  await expect(courseWorkspaceTarget).toContainText("Target validation passed");
+  await expect(courseWorkspaceTarget).toContainText("/student/courses/cloud-architecture");
+  await expect(courseWorkspaceTarget).toContainText("REQ-493:course-workspace-route");
+  await expect(courseWorkspaceTarget).toContainText("REQ-493:learning-assessment-context");
+  await expect(courseWorkspaceTarget).toContainText("REQ-493:target-validation");
   await expect(page.getByRole("heading", { name: /learning resources/i })).toBeVisible();
   await expect(page.getByText("Rubric resource available in course materials")).toBeVisible();
   await expect(page.getByText(/Open edX/i)).not.toBeVisible();

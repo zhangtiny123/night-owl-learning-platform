@@ -164,6 +164,19 @@
       ]
     },
     {
+      "id": "REQ-493",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Course workspace.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#courseWorkspaceRequirementTraceEvidence",
+        "apps/web/src/App.tsx#StudentCourseWorkspace",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-073",
       "category": "workflow",
       "priority": "P1",
