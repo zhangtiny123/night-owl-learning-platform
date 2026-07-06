@@ -18,6 +18,7 @@ x-requirement-trace:
   - REQ-416
   - REQ-541
   - REQ-564
+  - REQ-598
 x-night-owl-api-surface:
   description: Public internal APIs exposed under the Django /api route prefix, with list endpoints returning cursor-based pagination envelopes, mobile-ready current-user contracts, and an OpenAPI 3.1 contract for backend API consumers.
   source: services/api/api/urls.py
@@ -32,7 +33,14 @@ x-night-owl-api-surface:
   service_authentication_trace: REQ-353:service-to-service-authentication
   abac_trace: REQ-355:abac-contextual-access-decisions
   transport_security_trace: REQ-363:encrypted-transport
+  cache_policy_trace: REQ-598:api-cache-policy
   spec_artifact: packages/schemas/openapi/night-owl-api.yaml
+x-night-owl-api-cache-policy:
+  trace: REQ-598:api-cache-policy
+  authorized_cache_isolation_trace: REQ-598:authorized-cache-isolation
+  target_validation_trace: REQ-598:target-validation
+  shared_cache_scope: Non-user-specific evidence/configuration payloads may use bounded shared API caching.
+  private_cache_scope: Current-user and role-scoped API responses are private, no-store, and vary by authorization, role, and actor headers.
 x-night-owl-transport-security:
   trace: REQ-363:encrypted-transport
   scheme: HTTPS

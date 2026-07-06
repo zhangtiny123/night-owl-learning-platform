@@ -1,10 +1,12 @@
 from copy import deepcopy
 from datetime import timedelta
 
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Prefetch, Q
 from django.http import JsonResponse
 from django.utils import timezone
+from django.utils.cache import patch_cache_control, patch_vary_headers
 from rest_framework import generics, status, views
 from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.response import Response
@@ -494,6 +496,36 @@ REQ_541_TRACE_EVIDENCE = [
     REQ_541_MOBILE_SYNC_TRACE_EVIDENCE,
     REQ_541_TARGET_VALIDATION_TRACE_EVIDENCE,
 ]
+REQ_598_CACHE_POLICY_TRACE_EVIDENCE = {
+    "capability": "API cache policy",
+    "evidence": (
+        "API responses use short server-side caching only for shared, non-user-specific "
+        "evidence/configuration payloads and mark authorized user or role-scoped data "
+        "as private no-store."
+    ),
+    "trace": "REQ-598:api-cache-policy",
+}
+REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE = {
+    "capability": "Authorized cache isolation",
+    "evidence": (
+        "Current-user and staff APIs vary by authorization, role, and actor headers so "
+        "authorized data is never cached or replayed across users."
+    ),
+    "trace": "REQ-598:authorized-cache-isolation",
+}
+REQ_598_TARGET_VALIDATION_TRACE_EVIDENCE = {
+    "capability": "API cache target validation",
+    "evidence": (
+        "Target validation verifies shared cache headers, private/no-store authorized "
+        "headers, actor-vary behavior, and cross-user student response isolation."
+    ),
+    "trace": "REQ-598:target-validation",
+}
+REQ_598_TRACE_EVIDENCE = [
+    REQ_598_CACHE_POLICY_TRACE_EVIDENCE,
+    REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE,
+    REQ_598_TARGET_VALIDATION_TRACE_EVIDENCE,
+]
 REQ_365_TRACE_EVIDENCE = encrypted_artifact_storage_trace_evidence()
 REQ_366_TRACE_EVIDENCE = signed_artifact_url_trace_evidence()
 REQ_413_TRACE_EVIDENCE = s3_compatible_object_storage_trace_evidence()
@@ -535,43 +567,114 @@ REQ_531_APPEAL_TARGET_VALIDATION_TRACE_EVIDENCE = {
     "trace": "REQ-531:target-validation",
 }
 
+SHARED_API_CACHE_TIMEOUT_SECONDS = 300
+AUTHORIZED_CACHE_VARY_HEADERS = [
+    "Authorization",
+    "Cookie",
+    "X-Night-Owl-Role",
+    "X-Night-Owl-Actor-Id",
+]
+
+
+def _cache_key(namespace, *parts):
+    safe_parts = [
+        str(part).strip().replace(":", "_").replace("/", "_") or "none"
+        for part in parts
+    ]
+    return ":".join(["req598", namespace, *safe_parts])
+
+
+def _cached_shared_payload(namespace, builder, *parts):
+    key = _cache_key(namespace, *parts)
+    try:
+        cached_payload = cache.get(key)
+    except Exception:
+        cached_payload = None
+    if cached_payload is not None:
+        return deepcopy(cached_payload)
+
+    payload = builder()
+    try:
+        cache.set(key, deepcopy(payload), SHARED_API_CACHE_TIMEOUT_SECONDS)
+    except Exception:
+        pass
+    return payload
+
+
+def _shared_cache_response(payload):
+    response = Response(payload)
+    patch_cache_control(
+        response,
+        public=True,
+        max_age=SHARED_API_CACHE_TIMEOUT_SECONDS,
+    )
+    return response
+
+
+def _private_authorized_response(payload):
+    response = Response(payload)
+    patch_cache_control(
+        response,
+        private=True,
+        no_store=True,
+        no_cache=True,
+        must_revalidate=True,
+        max_age=0,
+    )
+    patch_vary_headers(
+        response,
+        AUTHORIZED_CACHE_VARY_HEADERS,
+    )
+    return response
+
 
 class CoreRestEvidenceView(views.APIView):
     def get(self, request):
-        return Response(
-            {
-                "requirement": "REQ-336",
-                "rest": {
-                    "base_path": "/api/core",
-                    "crud_methods": ["GET", "POST", "PATCH", "DELETE"],
-                    "resources": [
-                        "programs",
-                        "courses",
-                        "competencies",
-                        "learning-units",
-                        "assessments",
-                        "assessment-attempts",
-                        "degree-plans",
-                        "degree-plan-items",
-                    ],
-                    "workflow_actions": [
-                        "assessment-attempt submissions",
-                        "assessment-attempt retake requests",
-                        "assessment-attempt appeals",
+        return _shared_cache_response(
+            _cached_shared_payload(
+                "core-rest-evidence",
+                lambda: {
+                    "requirement": "REQ-336",
+                    "rest": {
+                        "base_path": "/api/core",
+                        "crud_methods": ["GET", "POST", "PATCH", "DELETE"],
+                        "resources": [
+                            "programs",
+                            "courses",
+                            "competencies",
+                            "learning-units",
+                            "assessments",
+                            "assessment-attempts",
+                            "degree-plans",
+                            "degree-plan-items",
+                        ],
+                        "workflow_actions": [
+                            "assessment-attempt submissions",
+                            "assessment-attempt retake requests",
+                            "assessment-attempt appeals",
+                        ],
+                    },
+                    "target_validation": {
+                        "status": "Passed",
+                        "checks": [
+                            "core resources expose list and create collection endpoints",
+                            "core resources expose retrieve, patch, and delete item endpoints",
+                            "workflow actions are modeled as POST-only REST subresources",
+                            "workflow actions write immutable history and audit records",
+                        ],
+                        "trace": "REQ-336:target-validation",
+                    },
+                    "cache_policy": {
+                        "scope": "shared",
+                        "max_age_seconds": SHARED_API_CACHE_TIMEOUT_SECONDS,
+                        "trace": REQ_598_CACHE_POLICY_TRACE_EVIDENCE["trace"],
+                    },
+                    "trace_evidence": [
+                        REQ_336_TRACE_EVIDENCE,
+                        *REQ_598_TRACE_EVIDENCE,
                     ],
                 },
-                "target_validation": {
-                    "status": "Passed",
-                    "checks": [
-                        "core resources expose list and create collection endpoints",
-                        "core resources expose retrieve, patch, and delete item endpoints",
-                        "workflow actions are modeled as POST-only REST subresources",
-                        "workflow actions write immutable history and audit records",
-                    ],
-                    "trace": "REQ-336:target-validation",
-                },
-                "trace_evidence": [REQ_336_TRACE_EVIDENCE],
-            }
+            )
         )
 
 
@@ -2740,7 +2843,7 @@ class StudentContextView(views.APIView):
         )
         student_context = _compose_student_context(actor_id)
 
-        return Response(
+        return _private_authorized_response(
             {
                 **student_context,
                 "authorization": {
@@ -2757,8 +2860,17 @@ class StudentContextView(views.APIView):
                     REQ_303_TRACE_EVIDENCE,
                     REQ_322_TRACE_EVIDENCE,
                     REQ_355_TRACE_EVIDENCE,
+                    *REQ_598_TRACE_EVIDENCE,
                     *student_context["source_evidence"],
                 ],
+                "cache_policy": {
+                    "scope": "private",
+                    "storage": "no-store",
+                    "vary": AUTHORIZED_CACHE_VARY_HEADERS,
+                    "trace": (
+                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
+                    ),
+                },
                 "generated_at": timezone.now().isoformat(),
             }
         )
@@ -2777,7 +2889,7 @@ class DegreePlanView(views.APIView):
             "Current user cannot access another student's degree plan.",
         )
 
-        return Response(
+        return _private_authorized_response(
             {
                 "degree_plan": _degree_plan_service(actor_id),
                 "authorization": {
@@ -2794,7 +2906,16 @@ class DegreePlanView(views.APIView):
                     REQ_303_TRACE_EVIDENCE,
                     REQ_322_TRACE_EVIDENCE,
                     REQ_355_TRACE_EVIDENCE,
+                    *REQ_598_TRACE_EVIDENCE,
                 ],
+                "cache_policy": {
+                    "scope": "private",
+                    "storage": "no-store",
+                    "vary": AUTHORIZED_CACHE_VARY_HEADERS,
+                    "trace": (
+                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
+                    ),
+                },
                 "generated_at": timezone.now().isoformat(),
             }
         )
@@ -2810,7 +2931,7 @@ class StudentMasteryView(views.APIView):
         )
         mastery = _student_mastery_service(actor_id)
 
-        return Response(
+        return _private_authorized_response(
             {
                 "mastery": mastery,
                 "authorization": {
@@ -2824,7 +2945,16 @@ class StudentMasteryView(views.APIView):
                     REQ_298_TRACE_EVIDENCE,
                     REQ_299_TRACE_EVIDENCE,
                     REQ_355_TRACE_EVIDENCE,
+                    *REQ_598_TRACE_EVIDENCE,
                 ],
+                "cache_policy": {
+                    "scope": "private",
+                    "storage": "no-store",
+                    "vary": AUTHORIZED_CACHE_VARY_HEADERS,
+                    "trace": (
+                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
+                    ),
+                },
                 "generated_at": timezone.now().isoformat(),
             }
         )
@@ -2839,7 +2969,7 @@ class CompetencyGraphView(views.APIView):
             "Current user cannot access another student's competency graph.",
         )
 
-        return Response(
+        return _private_authorized_response(
             {
                 "competency_graph": _competency_graph_service(actor_id),
                 "authorization": {
@@ -2852,7 +2982,16 @@ class CompetencyGraphView(views.APIView):
                     REQ_291_TRACE_EVIDENCE,
                     REQ_494_TRACE_EVIDENCE,
                     REQ_355_TRACE_EVIDENCE,
+                    *REQ_598_TRACE_EVIDENCE,
                 ],
+                "cache_policy": {
+                    "scope": "private",
+                    "storage": "no-store",
+                    "vary": AUTHORIZED_CACHE_VARY_HEADERS,
+                    "trace": (
+                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
+                    ),
+                },
                 "generated_at": timezone.now().isoformat(),
             }
         )
@@ -2861,11 +3000,18 @@ class CompetencyGraphView(views.APIView):
 class ProgressReportView(views.APIView):
     def get(self, request):
         _enforce_any_role_scope(request, {"mentor", "admin"})
-        return Response(
+        return _private_authorized_response(
             {
                 "report": "student_progress",
                 "student": "Avery Johnson",
                 "progress_summary": progress_summary(),
+                "cache_policy": {
+                    "scope": "private",
+                    "storage": "no-store",
+                    "trace": (
+                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
+                    ),
+                },
                 "generated_at": timezone.now().isoformat(),
             }
         )
@@ -2915,7 +3061,7 @@ class CourseEligibilityView(views.APIView):
                 "Current user cannot access another student's course eligibility."
             )
 
-        return Response(
+        return _private_authorized_response(
             {
                 "course_eligibility": eligibility,
                 "authorization": {
@@ -2927,7 +3073,16 @@ class CourseEligibilityView(views.APIView):
                     REQ_291_TRACE_EVIDENCE,
                     REQ_319_TRACE_EVIDENCE,
                     REQ_322_TRACE_EVIDENCE,
+                    *REQ_598_TRACE_EVIDENCE,
                 ],
+                "cache_policy": {
+                    "scope": "private",
+                    "storage": "no-store",
+                    "vary": AUTHORIZED_CACHE_VARY_HEADERS,
+                    "trace": (
+                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
+                    ),
+                },
                 "generated_at": timezone.now().isoformat(),
             }
         )
@@ -2951,7 +3106,7 @@ class AssessmentEligibilityView(views.APIView):
                 "Current user cannot access another student's assessment eligibility."
             )
 
-        return Response(
+        return _private_authorized_response(
             {
                 "assessment_eligibility": eligibility,
                 "authorization": {
@@ -2963,7 +3118,16 @@ class AssessmentEligibilityView(views.APIView):
                     REQ_291_TRACE_EVIDENCE,
                     REQ_318_TRACE_EVIDENCE,
                     REQ_322_TRACE_EVIDENCE,
+                    *REQ_598_TRACE_EVIDENCE,
                 ],
+                "cache_policy": {
+                    "scope": "private",
+                    "storage": "no-store",
+                    "vary": AUTHORIZED_CACHE_VARY_HEADERS,
+                    "trace": (
+                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
+                    ),
+                },
                 "generated_at": timezone.now().isoformat(),
             }
         )
@@ -2978,7 +3142,7 @@ class RetakeAppealRuleEvaluationView(views.APIView):
                 "Current user cannot access another student's retake and appeal rules."
             )
 
-        return Response(
+        return _private_authorized_response(
             {
                 "retake_appeal_rules": rule_evaluation,
                 "authorization": {
@@ -2990,7 +3154,16 @@ class RetakeAppealRuleEvaluationView(views.APIView):
                     REQ_291_TRACE_EVIDENCE,
                     REQ_320_TRACE_EVIDENCE,
                     REQ_322_TRACE_EVIDENCE,
+                    *REQ_598_TRACE_EVIDENCE,
                 ],
+                "cache_policy": {
+                    "scope": "private",
+                    "storage": "no-store",
+                    "vary": AUTHORIZED_CACHE_VARY_HEADERS,
+                    "trace": (
+                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
+                    ),
+                },
                 "generated_at": timezone.now().isoformat(),
             }
         )
@@ -4439,7 +4612,7 @@ class StaffWorkbenchView(views.APIView):
 
         _enforce_role_scope(request, role)
         workbench = _authorized_staff_workbench(request, role, STAFF_WORKBENCHES[role])
-        return Response(
+        return _private_authorized_response(
             {
                 "role": role,
                 "scope": workbench["scope"],
@@ -4453,8 +4626,19 @@ class StaffWorkbenchView(views.APIView):
                 "support_teams": workbench.get("support_teams", []),
                 "teams": workbench.get("teams", []),
                 "access_decisions": workbench.get("access_decisions", []),
-                "trace_evidence": workbench.get("trace_evidence", []),
+                "trace_evidence": [
+                    *workbench.get("trace_evidence", []),
+                    *REQ_598_TRACE_EVIDENCE,
+                ],
                 "progress_summary": progress_summary() if role == "mentor" else None,
+                "cache_policy": {
+                    "scope": "private",
+                    "storage": "no-store",
+                    "vary": AUTHORIZED_CACHE_VARY_HEADERS,
+                    "trace": (
+                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
+                    ),
+                },
                 "generated_at": timezone.now().isoformat(),
             }
         )
@@ -4463,9 +4647,21 @@ class StaffWorkbenchView(views.APIView):
 class MentorRosterRiskQueueView(views.APIView):
     def get(self, request):
         service_state = _mentor_support_service(request)
-        return Response(
+        return _private_authorized_response(
             {
                 **service_state,
+                "trace_evidence": [
+                    *service_state["trace_evidence"],
+                    *REQ_598_TRACE_EVIDENCE,
+                ],
+                "cache_policy": {
+                    "scope": "private",
+                    "storage": "no-store",
+                    "vary": AUTHORIZED_CACHE_VARY_HEADERS,
+                    "trace": (
+                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
+                    ),
+                },
                 "generated_at": timezone.now().isoformat(),
             }
         )
@@ -4474,9 +4670,21 @@ class MentorRosterRiskQueueView(views.APIView):
 class MentorWorkflowTemplateView(views.APIView):
     def get(self, request):
         service_state = _mentor_workflow_template_service(request)
-        return Response(
+        return _private_authorized_response(
             {
                 **service_state,
+                "trace_evidence": [
+                    *service_state["trace_evidence"],
+                    *REQ_598_TRACE_EVIDENCE,
+                ],
+                "cache_policy": {
+                    "scope": "private",
+                    "storage": "no-store",
+                    "vary": AUTHORIZED_CACHE_VARY_HEADERS,
+                    "trace": (
+                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
+                    ),
+                },
                 "generated_at": timezone.now().isoformat(),
             }
         )
@@ -4485,7 +4693,7 @@ class MentorWorkflowTemplateView(views.APIView):
 class MentorInteractionView(views.APIView):
     def get(self, request):
         interactions, access_decisions = _mentor_interactions_for_request(request)
-        return Response(
+        return _private_authorized_response(
             {
                 "service": "mentor_support_service",
                 "contract": "mentor-interactions",
@@ -4506,7 +4714,16 @@ class MentorInteractionView(views.APIView):
                     REQ_291_TRACE_EVIDENCE,
                     REQ_355_TRACE_EVIDENCE,
                     REQ_357_TRACE_EVIDENCE,
+                    *REQ_598_TRACE_EVIDENCE,
                 ],
+                "cache_policy": {
+                    "scope": "private",
+                    "storage": "no-store",
+                    "vary": AUTHORIZED_CACHE_VARY_HEADERS,
+                    "trace": (
+                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
+                    ),
+                },
                 "generated_at": timezone.now().isoformat(),
             }
         )
@@ -4559,7 +4776,7 @@ class StudentVisibleMentorInteractionView(views.APIView):
                 "Current user cannot access another student's mentor interactions."
             )
 
-        return Response(
+        return _private_authorized_response(
             {
                 "service": "mentor_support_service",
                 "contract": "student-visible-mentor-interactions",
@@ -4576,7 +4793,16 @@ class StudentVisibleMentorInteractionView(views.APIView):
                     REQ_316_TRACE_EVIDENCE,
                     REQ_317_TRACE_EVIDENCE,
                     REQ_291_TRACE_EVIDENCE,
+                    *REQ_598_TRACE_EVIDENCE,
                 ],
+                "cache_policy": {
+                    "scope": "private",
+                    "storage": "no-store",
+                    "vary": AUTHORIZED_CACHE_VARY_HEADERS,
+                    "trace": (
+                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
+                    ),
+                },
                 "generated_at": timezone.now().isoformat(),
             }
         )

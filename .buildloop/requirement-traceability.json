@@ -650,6 +650,27 @@
       ]
     },
     {
+      "id": "REQ-598",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "APIs should use caching where appropriate but never cache unauthorized data across users.",
+      "coverage": [
+        "services/api/api/views.py#REQ_598_TRACE_EVIDENCE",
+        "services/api/api/views.py#_shared_cache_response",
+        "services/api/api/views.py#_private_authorized_response",
+        "services/api/api/tests.py#ApiCachingAuthorizationTests",
+        "packages/schemas/openapi/night-owl-api.yaml#x-night-owl-api-cache-policy",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-598",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "REQ-115",
       "category": "workflow",
       "priority": "P1",

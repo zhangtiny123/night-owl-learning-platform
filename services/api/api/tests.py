@@ -270,6 +270,69 @@ class RedisElasticacheTests(TestCase):
         self.assertEqual(cache_settings["BACKEND"], "django.core.cache.backends.redis.RedisCache")
 
 
+class ApiCachingAuthorizationTests(TestCase):
+    @override_settings(
+        CACHES={
+            "default": {
+                "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+                "LOCATION": "req-598-api-cache-tests",
+            }
+        }
+    )
+    def test_shared_evidence_api_uses_bounded_cache_for_req_598(self):
+        response = self.client.get(reverse("core-rest-evidence"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("public", response.headers["Cache-Control"])
+        self.assertIn("max-age=300", response.headers["Cache-Control"])
+        self.assertEqual(response.json()["cache_policy"]["scope"], "shared")
+        self.assertIn(
+            "REQ-598:api-cache-policy",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-598:target-validation",
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+
+    @override_settings(
+        CACHES={
+            "default": {
+                "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+                "LOCATION": "req-598-current-user-cache-tests",
+            }
+        }
+    )
+    def test_current_user_api_is_private_and_varies_by_actor_for_req_598(self):
+        avery_response = self.client.get(
+            reverse("student-context-me"),
+            headers={"X-Night-Owl-Actor-Id": "student:Avery"},
+        )
+        sam_response = self.client.get(
+            reverse("student-context-me"),
+            headers={"X-Night-Owl-Actor-Id": "student:Sam"},
+        )
+
+        self.assertEqual(avery_response.status_code, 200)
+        self.assertEqual(sam_response.status_code, 200)
+        self.assertIn("private", avery_response.headers["Cache-Control"])
+        self.assertIn("no-store", avery_response.headers["Cache-Control"])
+        self.assertIn("X-Night-Owl-Actor-Id", avery_response.headers["Vary"])
+        self.assertIn("X-Night-Owl-Role", avery_response.headers["Vary"])
+        self.assertEqual(avery_response.json()["cache_policy"]["scope"], "private")
+        self.assertEqual(avery_response.json()["cache_policy"]["storage"], "no-store")
+        self.assertEqual(avery_response.json()["student"]["display_name"], "Avery Johnson")
+        self.assertEqual(sam_response.json()["student"]["display_name"], "Sam Rivera")
+        self.assertNotEqual(
+            avery_response.json()["next_best_action"]["course_code"],
+            sam_response.json()["next_best_action"]["course_code"],
+        )
+        self.assertIn(
+            "REQ-598:authorized-cache-isolation",
+            [item["trace"] for item in avery_response.json()["trace_evidence"]],
+        )
+
+
 class S3CompatibleObjectStorageTests(TestCase):
     def test_artifact_object_storage_defaults_are_s3_compatible_for_req_413(self):
         self.assertEqual(settings.ARTIFACT_OBJECT_STORAGE_BUCKET, "night-owl-encrypted-artifacts")
