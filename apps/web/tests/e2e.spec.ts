@@ -2377,6 +2377,14 @@ test("human-supported roles expose role-specific tools", async ({ page }) => {
   await expect(riskPriority).toContainText("Inactive learner with intervention due today");
   await expect(page.getByText("REQ-198:risk-signal-prioritization", { exact: true })).toBeVisible();
   await expect(page.getByText("REQ-198:risk-signal-transparency", { exact: true })).toBeVisible();
+  const predictiveRisk = page.getByRole("region", { name: /REQ-512 predictive risk scoring/i });
+  await expect(predictiveRisk).toBeVisible();
+  await expect(predictiveRisk).toContainText("mentor-risk-v1");
+  await expect(predictiveRisk).toContainText("Target validation passed");
+  await expect(predictiveRisk).toContainText("Critical risk - High confidence");
+  await expect(predictiveRisk).toContainText("28 pts");
+  await expect(predictiveRisk.getByText("REQ-512:predictive-risk-scoring", { exact: true }).first()).toBeVisible();
+  await expect(predictiveRisk.getByText("REQ-512:target-validation", { exact: true })).toBeVisible();
 
   await switchAuthenticatedRole(page, "evaluator");
   await expect(page.getByText(/evaluator decision workbench/i)).toBeVisible();

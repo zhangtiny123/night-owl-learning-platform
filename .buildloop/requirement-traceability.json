@@ -2574,6 +2574,22 @@
       ]
     },
     {
+      "id": "REQ-512",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Predictive risk scoring.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#predictiveRiskScoringModel",
+        "apps/web/src/data/mockPlatform.ts#calculatePredictiveRiskScore",
+        "apps/web/src/data/mockPlatform.ts#predictiveRiskScoringTraceEvidence",
+        "apps/web/src/App.tsx#REQ-512 predictive risk scoring",
+        "apps/web/src/App.test.tsx#lets mentors view their assigned student roster and traces REQ-129",
+        "apps/web/tests/e2e.spec.ts#human-supported roles expose role-specific tools",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-512"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

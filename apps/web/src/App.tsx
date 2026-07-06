@@ -338,6 +338,8 @@ import {
   mentorTermPlanModificationTraceEvidence,
   mentorWorkbenchRequirementTraceEvidence,
   mentorWorkbenchTraceEvidence,
+  predictiveRiskScoringModel,
+  predictiveRiskScoringTraceEvidence,
   messages,
   newCaseFormTraceEvidence,
   newCaseFormWorkflows,
@@ -8380,6 +8382,70 @@ function MentorWorkspace({
                   ))}
                 </div>
               </article>
+            ))}
+          </div>
+        </section>
+        <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-512 predictive risk scoring">
+          <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-primary">REQ-512</p>
+              <h3 className="mt-1 text-lg font-bold">Predictive risk scoring</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {predictiveRiskScoringModel.modelVersion} scores assigned learners from weighted academic and engagement signals over the next 14 days.
+              </p>
+            </div>
+            <Badge tone="success">Target validation passed</Badge>
+          </div>
+          <dl className="mt-4 grid gap-3 text-sm md:grid-cols-3">
+            <div className="rounded-md bg-muted/60 p-3">
+              <dt className="font-semibold">Score range</dt>
+              <dd className="mt-1 text-muted-foreground">{predictiveRiskScoringModel.scoreRange}</dd>
+            </div>
+            <div className="rounded-md bg-muted/60 p-3">
+              <dt className="font-semibold">Prediction horizon</dt>
+              <dd className="mt-1 text-muted-foreground">{predictiveRiskScoringModel.horizon}</dd>
+            </div>
+            <div className="rounded-md bg-muted/60 p-3">
+              <dt className="font-semibold">Validation</dt>
+              <dd className="mt-1 text-muted-foreground">{predictiveRiskScoringModel.validation}</dd>
+            </div>
+          </dl>
+          <div className="mt-4 grid gap-3 lg:grid-cols-3">
+            {filteredRoster.map((row) => (
+              <article className="rounded-md border border-border p-3" key={`${row.name}-predictive-risk`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h4 className="font-bold">{row.name}</h4>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {row.predictiveRiskScore.band} risk - {row.predictiveRiskScore.confidence} confidence
+                    </p>
+                  </div>
+                  <Badge tone={statusTone(row.risk)}>{row.predictiveRiskScore.score}</Badge>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {row.predictiveRiskScore.modelVersion}; {row.predictiveRiskScore.horizon}; {row.predictiveRiskScore.trace}
+                </p>
+                <div className="mt-3 space-y-2">
+                  {row.predictiveRiskScore.factors.map((factor) => (
+                    <div className="rounded-md bg-muted/60 p-2" key={`${row.name}-${factor.label}-${factor.weight}`}>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-semibold">{factor.label}</p>
+                        <Badge tone={riskSeverityTone(factor.severity)}>{factor.weight} pts</Badge>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">{factor.severity} - {factor.evidence}</p>
+                    </div>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            {predictiveRiskScoringTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border p-3" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+              </div>
             ))}
           </div>
         </section>

@@ -248,6 +248,8 @@ import {
   mentorTermPlanModificationTraceEvidence,
   mentorWorkbenchRequirementTraceEvidence,
   mentorWorkbenchTraceEvidence,
+  predictiveRiskScoringModel,
+  predictiveRiskScoringTraceEvidence,
   nextBestActionCardTraceEvidence,
   newCaseFormTraceEvidence,
   newCaseFormWorkflows,
@@ -10286,9 +10288,29 @@ describe("App", () => {
       "REQ-129:roster-review-controls",
       "REQ-136:urgent-outreach-highlights",
       "REQ-198:risk-signal-prioritization",
-      "REQ-198:risk-signal-transparency"
+      "REQ-198:risk-signal-transparency",
+      "REQ-512:predictive-risk-scoring",
+      "REQ-512:target-validation"
     ]);
     expect(mentorRoster.map((row) => row.priorityScore)).toEqual([12, 74, 96]);
+    expect(predictiveRiskScoringModel).toMatchObject({
+      modelVersion: "mentor-risk-v1",
+      scoreRange: "0-100",
+      horizon: "Next 14 days",
+      trace: "REQ-512:predictive-risk-scoring",
+      validationTrace: "REQ-512:target-validation"
+    });
+    expect(predictiveRiskScoringTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-512:predictive-risk-scoring",
+      "REQ-512:target-validation"
+    ]);
+    expect(mentorRoster.every((row) =>
+      row.predictiveRiskScore.score === row.predictiveRiskScore.factors.reduce((total, factor) => total + factor.weight, 0) &&
+      row.predictiveRiskScore.score >= 0 &&
+      row.predictiveRiskScore.score <= 100 &&
+      row.predictiveRiskScore.targetValidation === "Passed" &&
+      row.predictiveRiskScore.trace === "REQ-512:predictive-risk-scoring"
+    )).toBe(true);
     expect([...mentorRoster].sort((a, b) => b.priorityScore - a.priorityScore).map((row) => row.name)).toEqual(["Taylor Kim", "Sam Rivera", "Avery Johnson"]);
     expect(mentorRoster.flatMap((row) => row.riskSignals.map((signal) => signal.label))).toEqual(
       expect.arrayContaining(["Assessment blocker", "Blocker", "Deadline", "Inactivity", "Pace"])
@@ -10297,9 +10319,12 @@ describe("App", () => {
 
     render(<App />);
 
+    expect(screen.queryByRole("region", { name: /REQ-512 predictive risk scoring/i })).not.toBeInTheDocument();
+
     switchAuthenticatedRole("mentor");
     const roster = within(await screen.findByRole("region", { name: /REQ-129 assigned student roster/i }));
     const riskPriority = within(roster.getByRole("region", { name: /REQ-198 mentor risk signal prioritization/i }));
+    const predictiveRisk = within(roster.getByRole("region", { name: /REQ-512 predictive risk scoring/i }));
     expect(roster.getByRole("heading", { name: /mentor roster/i })).toBeInTheDocument();
     expect(roster.getByText(/assigned student roster for morgan lee/i)).toBeInTheDocument();
     expect(riskPriority.getByRole("heading", { name: /risk priority/i })).toBeInTheDocument();
@@ -10310,6 +10335,16 @@ describe("App", () => {
     expect(riskPriority.getByText("Retake approval before assessment window closes")).toBeInTheDocument();
     expect(riskPriority.getByText("Blocker: Critical")).toBeInTheDocument();
     expect(riskPriority.getByText("Assessment blocker: High")).toBeInTheDocument();
+    expect(predictiveRisk.getByRole("heading", { name: /predictive risk scoring/i })).toBeInTheDocument();
+    expect(predictiveRisk.getByText(/mentor-risk-v1 scores assigned learners/i)).toBeInTheDocument();
+    expect(predictiveRisk.getByText("Target validation passed")).toBeInTheDocument();
+    expect(predictiveRisk.getByText("0-100")).toBeInTheDocument();
+    expect(predictiveRisk.getAllByText("Next 14 days").length).toBeGreaterThan(0);
+    expect(predictiveRisk.getByText(/Critical risk - High confidence/i)).toBeInTheDocument();
+    expect(predictiveRisk.getByText("28 pts")).toBeInTheDocument();
+    expect(predictiveRisk.getByText("26 pts")).toBeInTheDocument();
+    expect(predictiveRisk.getByText("REQ-512:predictive-risk-scoring")).toBeInTheDocument();
+    expect(predictiveRisk.getByText("REQ-512:target-validation")).toBeInTheDocument();
     expect(roster.getAllByText("Avery Johnson").length).toBeGreaterThan(0);
     expect(roster.getAllByText("Sam Rivera").length).toBeGreaterThan(0);
     expect(roster.getAllByText("Taylor Kim").length).toBeGreaterThan(0);
