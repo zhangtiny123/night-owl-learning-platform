@@ -454,6 +454,46 @@ class OpenApiTests(TestCase):
             [item["trace"] for item in payload["trace_evidence"]],
         )
 
+    def test_mobile_ready_api_evidence_exposes_req_541(self):
+        response = self.client.get(reverse("mobile-ready-apis"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["requirement"], "REQ-541")
+        self.assertEqual(payload["mobile_api"]["contract_version"], "v1")
+        self.assertEqual(payload["mobile_api"]["content_type"], "application/json")
+        self.assertEqual(payload["mobile_api"]["supported_clients"], ["ios", "android", "mobile-web"])
+        self.assertEqual(payload["mobile_api"]["pagination"]["strategy"], "cursor")
+        self.assertEqual(payload["mobile_api"]["pagination"]["trace"], "REQ-341:cursor-based-list-pagination")
+        self.assertEqual(
+            payload["mobile_api"]["error_envelope"]["trace"],
+            "REQ-342:consistent-error-response-shape",
+        )
+        self.assertIn("/api/student-context/me", payload["mobile_api"]["student_endpoints"])
+        self.assertIn("/student/notifications", payload["mobile_api"]["deep_link_routes"])
+        self.assertIn("last_activity", payload["mobile_api"]["offline_resume_fields"])
+        self.assertEqual(payload["target_validation"]["status"], "Passed")
+        self.assertEqual(payload["target_validation"]["trace"], "REQ-541:target-validation")
+        self.assertEqual(
+            [item["trace"] for item in payload["trace_evidence"]],
+            [
+                "REQ-541:mobile-ready-api-contract",
+                "REQ-541:mobile-sync-and-resume",
+                "REQ-541:target-validation",
+            ],
+        )
+
+    def test_openapi_artifact_documents_mobile_ready_api_evidence_req_541(self):
+        with open("packages/schemas/openapi/night-owl-api.yaml", encoding="utf-8") as spec_file:
+            openapi_spec = spec_file.read()
+
+        self.assertIn("REQ-541", openapi_spec)
+        self.assertIn("x-night-owl-mobile-ready-apis:", openapi_spec)
+        self.assertIn("mobile_ready_trace: REQ-541:mobile-ready-api-contract", openapi_spec)
+        self.assertIn("/admin/mobile-ready-apis:", openapi_spec)
+        self.assertIn("/api/student-context/me", openapi_spec)
+        self.assertIn("REQ-342:consistent-error-response-shape", openapi_spec)
+
 
 class PrimaryTransactionalDatabaseTests(TestCase):
     def test_postgresql_is_default_database_for_req_378(self):

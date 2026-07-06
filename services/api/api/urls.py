@@ -10,6 +10,11 @@ urlpatterns = [
     path("admin/event-bus", views.EventBusEvidenceView.as_view(), name="event-bus"),
     path("admin/opentelemetry", views.OpenTelemetryEvidenceView.as_view(), name="opentelemetry"),
     path("admin/openapi", views.OpenApiEvidenceView.as_view(), name="openapi-evidence"),
+    path(
+        "admin/mobile-ready-apis",
+        views.MobileReadyApiEvidenceView.as_view(),
+        name="mobile-ready-apis",
+    ),
     path("core/programs", views.CoreProgramListCreateView.as_view(), name="core-programs"),
     path(
         "core/programs/<int:pk>",

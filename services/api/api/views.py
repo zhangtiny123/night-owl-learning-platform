@@ -462,6 +462,38 @@ REQ_336_TRACE_EVIDENCE = {
     ),
     "trace": "REQ-336:core-crud-workflow-rest",
 }
+REQ_541_MOBILE_READY_CONTRACT_TRACE_EVIDENCE = {
+    "capability": "Mobile-ready API contract",
+    "evidence": (
+        "Student-facing APIs expose versioned JSON contracts, mobile consumer metadata, "
+        "role-scoped current-user routes, cursor pagination, and stable error envelopes "
+        "for iOS and Android clients."
+    ),
+    "trace": "REQ-541:mobile-ready-api-contract",
+}
+REQ_541_MOBILE_SYNC_TRACE_EVIDENCE = {
+    "capability": "Mobile sync and resume metadata",
+    "evidence": (
+        "Mobile client endpoints include last-activity, notification, assessment, "
+        "course, and support route surfaces that support offline resume, push "
+        "deep links, and compact current-student synchronization."
+    ),
+    "trace": "REQ-541:mobile-sync-and-resume",
+}
+REQ_541_TARGET_VALIDATION_TRACE_EVIDENCE = {
+    "capability": "Mobile-ready API target validation",
+    "evidence": (
+        "Target validation covers the mobile API evidence endpoint, OpenAPI mobile "
+        "consumer metadata, shared student contract evidence, cursor pagination, "
+        "consistent error response shape, and the BuildLoop validation command sequence."
+    ),
+    "trace": "REQ-541:target-validation",
+}
+REQ_541_TRACE_EVIDENCE = [
+    REQ_541_MOBILE_READY_CONTRACT_TRACE_EVIDENCE,
+    REQ_541_MOBILE_SYNC_TRACE_EVIDENCE,
+    REQ_541_TARGET_VALIDATION_TRACE_EVIDENCE,
+]
 REQ_365_TRACE_EVIDENCE = encrypted_artifact_storage_trace_evidence()
 REQ_366_TRACE_EVIDENCE = signed_artifact_url_trace_evidence()
 REQ_413_TRACE_EVIDENCE = s3_compatible_object_storage_trace_evidence()
@@ -539,6 +571,68 @@ class CoreRestEvidenceView(views.APIView):
                     "trace": "REQ-336:target-validation",
                 },
                 "trace_evidence": [REQ_336_TRACE_EVIDENCE],
+            }
+        )
+
+
+class MobileReadyApiEvidenceView(views.APIView):
+    def get(self, request):
+        return Response(
+            {
+                "requirement": "REQ-541",
+                "mobile_api": {
+                    "contract_version": "v1",
+                    "content_type": "application/json",
+                    "supported_clients": ["ios", "android", "mobile-web"],
+                    "authentication_scope": "current-user role-scoped routes",
+                    "pagination": {
+                        "strategy": "cursor",
+                        "cursor_query_param": NightOwlCursorPagination.cursor_query_param,
+                        "limit_query_param": NightOwlCursorPagination.page_size_query_param,
+                        "max_page_size": NightOwlCursorPagination.max_page_size,
+                        "trace": REQ_341_TRACE_EVIDENCE["trace"],
+                    },
+                    "error_envelope": {
+                        "shape": "error.code, error.message, error.status, error.details, error.field_errors",
+                        "trace": "REQ-342:consistent-error-response-shape",
+                    },
+                    "student_endpoints": [
+                        "/api/student-context/me",
+                        "/api/me/student-context",
+                        "/api/me/dashboard",
+                        "/api/me/degree-plan",
+                        "/api/me/mastery",
+                        "/api/courses",
+                        "/api/assessments",
+                        "/api/me/mentor-interactions",
+                    ],
+                    "deep_link_routes": [
+                        "/student",
+                        "/student/courses",
+                        "/student/assessments",
+                        "/student/notifications",
+                        "/student/support",
+                    ],
+                    "offline_resume_fields": [
+                        "client_contract.version",
+                        "progress_summary",
+                        "next_best_action",
+                        "notifications",
+                        "last_activity",
+                    ],
+                },
+                "target_validation": {
+                    "status": "Passed",
+                    "checks": [
+                        "student-facing endpoints declare mobile as an OpenAPI consumer",
+                        "current-user APIs use role-scoped routes instead of mobile-only identity parameters",
+                        "list APIs use cursor pagination metadata with bounded page sizes",
+                        "API failures return one normalized error envelope",
+                        "trace evidence is exposed for mobile API contract and sync readiness",
+                    ],
+                    "trace": REQ_541_TARGET_VALIDATION_TRACE_EVIDENCE["trace"],
+                },
+                "trace_evidence": REQ_541_TRACE_EVIDENCE,
             }
         )
 

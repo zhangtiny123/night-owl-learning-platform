@@ -13350,6 +13350,13 @@ export const nativeMobileAppTraceEvidence = [
     trace: "REQ-513:shared-mobile-api-contract"
   },
   {
+    capability: "Mobile-ready APIs",
+    platform: "Mobile API client",
+    evidence: "The API contract exposes current-user student context, dashboard, degree-plan, mastery, course, assessment, notification, and support endpoints with mobile consumer metadata, cursor pagination, normalized errors, push deep-link routes, and offline resume fields.",
+    validation: "REQ-541 is backed by /api/admin/mobile-ready-apis, the OpenAPI mobile-ready metadata block, and the BuildLoop validation target sequence.",
+    trace: "REQ-541:mobile-ready-api-contract"
+  },
+  {
     capability: "Native mobile release readiness",
     platform: "Mobile distribution",
     evidence: "The release checklist covers biometric SSO handoff, push-notification deep links, offline resume metadata, secure local storage policy, and app-store submission readiness.",

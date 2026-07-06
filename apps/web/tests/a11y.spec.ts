@@ -139,6 +139,7 @@ test("student dashboard exposes accessible REQ-513 native mobile app evidence", 
   await expect(nativeMobile).toContainText("Student mobile workspace");
   await expect(nativeMobile).toContainText("REQ-513:native-mobile-student-shell");
   await expect(nativeMobile).toContainText("REQ-513:shared-mobile-api-contract");
+  await expect(nativeMobile).toContainText("REQ-541:mobile-ready-api-contract");
   await expect(nativeMobile).toContainText("REQ-513:target-validation");
   await expect(page.getByRole("navigation", { name: /REQ-513 native mobile tab bar/i })).toBeVisible();
 });

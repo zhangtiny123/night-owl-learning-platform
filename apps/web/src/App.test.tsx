@@ -5003,6 +5003,7 @@ describe("App", () => {
     expect(nativeMobileAppTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-513:native-mobile-student-shell",
       "REQ-513:shared-mobile-api-contract",
+      "REQ-541:mobile-ready-api-contract",
       "REQ-513:target-validation"
     ]);
     expect(nativeMobileAppTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
@@ -5017,6 +5018,7 @@ describe("App", () => {
     expect(nativePanel.getByText(/Biometric SSO, push links, offline resume, and secure storage/i)).toBeInTheDocument();
     expect(nativePanel.getByText("REQ-513:native-mobile-student-shell")).toBeInTheDocument();
     expect(nativePanel.getByText("REQ-513:shared-mobile-api-contract")).toBeInTheDocument();
+    expect(nativePanel.getByText("REQ-541:mobile-ready-api-contract")).toBeInTheDocument();
     expect(nativePanel.getByText("REQ-513:target-validation")).toBeInTheDocument();
 
     const mobileTabs = within(screen.getByRole("navigation", { name: /REQ-513 native mobile tab bar/i }));

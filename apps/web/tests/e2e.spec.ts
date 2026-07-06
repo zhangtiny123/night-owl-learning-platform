@@ -693,6 +693,7 @@ test("student mobile app shell exposes role-scoped native tabs for REQ-513", asy
   await expect(nativeMobile).toContainText("Target validation passed");
   await expect(nativeMobile).toContainText("REQ-513:native-mobile-student-shell");
   await expect(nativeMobile).toContainText("REQ-513:shared-mobile-api-contract");
+  await expect(nativeMobile).toContainText("REQ-541:mobile-ready-api-contract");
   await expect(nativeMobile).toContainText("REQ-513:target-validation");
 
   const mobileTabs = page.getByRole("navigation", { name: /REQ-513 native mobile tab bar/i });

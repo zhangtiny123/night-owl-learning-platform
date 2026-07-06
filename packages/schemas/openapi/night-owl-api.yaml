@@ -16,11 +16,13 @@ x-requirement-trace:
   - REQ-414
   - REQ-415
   - REQ-416
+  - REQ-541
 x-night-owl-api-surface:
-  description: Public internal APIs exposed under the Django /api route prefix, with list endpoints returning cursor-based pagination envelopes and an OpenAPI 3.1 contract for backend API consumers.
+  description: Public internal APIs exposed under the Django /api route prefix, with list endpoints returning cursor-based pagination envelopes, mobile-ready current-user contracts, and an OpenAPI 3.1 contract for backend API consumers.
   source: services/api/api/urls.py
   trace: REQ-338:openapi-public-internal-api-documentation
   openapi_trace: REQ-416:openapi-contract
+  mobile_ready_trace: REQ-541:mobile-ready-api-contract
   backend_openapi_spec_trace: REQ-384:backend-openapi-spec
   pagination_trace: REQ-341:cursor-based-list-pagination
   error_trace: REQ-342:consistent-error-response-shape
@@ -33,6 +35,27 @@ x-night-owl-transport-security:
   scheme: HTTPS
   hsts: max-age=31536000; includeSubDomains; preload
   proxy_header: X-Forwarded-Proto=https
+x-night-owl-mobile-ready-apis:
+  trace: REQ-541:mobile-ready-api-contract
+  contract_version: v1
+  content_type: application/json
+  supported_clients:
+    - ios
+    - android
+    - mobile-web
+  route_model: Current-user, role-scoped student routes without mobile-only identity parameters
+  pagination_trace: REQ-341:cursor-based-list-pagination
+  error_trace: REQ-342:consistent-error-response-shape
+  sync_trace: REQ-541:mobile-sync-and-resume
+  student_endpoints:
+    - /api/student-context/me
+    - /api/me/student-context
+    - /api/me/dashboard
+    - /api/me/degree-plan
+    - /api/me/mastery
+    - /api/courses
+    - /api/assessments
+    - /api/me/mentor-interactions
 servers:
   - url: https://api.night-owl-learning.example/api
   - url: http://localhost:8000/api
@@ -1515,6 +1538,25 @@ paths:
           description: OpenAPI 3.1 contract artifact, source route mapping, documented consumers, target-validation status, and REQ-416 trace evidence
         "403":
           description: Role cannot access OpenAPI evidence
+  /admin/mobile-ready-apis:
+    get:
+      summary: Get mobile-ready API contract and target-validation evidence
+      tags:
+        - Operations
+        - Admin
+      x-night-owl-consumers:
+        - staff
+        - integrations
+      x-requirement-trace:
+        - REQ-338
+        - REQ-341
+        - REQ-342
+        - REQ-541
+      responses:
+        "200":
+          description: Mobile-ready API contract with supported mobile clients, current-user student endpoints, cursor pagination, error envelope, offline resume metadata, deep-link routes, target-validation status, and REQ-541 trace evidence
+        "403":
+          description: Role cannot access mobile-ready API evidence
   /admin/audit-events:
     get:
       summary: Search audit events
