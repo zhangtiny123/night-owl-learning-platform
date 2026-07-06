@@ -3219,6 +3219,26 @@
       ]
     },
     {
+      "id": "REQ-579",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Database migration test passes.",
+      "coverage": [
+        "package.json#scripts.test",
+        "package.json#scripts.test:backend",
+        "scripts/backend_test.py#database-migration-test-runner",
+        "services/api/api/tests.py#DatabaseMigrationTests",
+        "services/api/api/tests.py#test_database_migration_test_passes_for_req_579",
+        "apps/web/src/data/mockPlatform.ts#databaseMigrationTestTraceEvidence",
+        "apps/web/src/App.tsx#REQ-579 database migration test evidence",
+        "apps/web/src/App.test.tsx#traces passing database migration tests for REQ-579",
+        "apps/web/tests/e2e.spec.ts#REQ-579 database migration test evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-579",
+        "validation#npm run test"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

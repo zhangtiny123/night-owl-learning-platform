@@ -310,6 +310,7 @@ import {
   openApiTraceEvidence,
   openApiSchemaGenerationTraceEvidence,
   databaseMigrationTraceEvidence,
+  databaseMigrationTestTraceEvidence,
   seedDataLoadTraceEvidence,
   frontendTypecheckTraceEvidence,
   frontendLintTraceEvidence,
@@ -13586,6 +13587,35 @@ describe("App", () => {
     expect(migrationEvidence).toHaveTextContent("REQ-566:migration-graph");
     expect(migrationEvidence).toHaveTextContent("REQ-566:database-migrations-apply-cleanly");
     expect(migrationEvidence).toHaveTextContent("REQ-566:target-validation");
+  });
+
+  it("traces passing database migration tests for REQ-579", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const backendTestScript = readFileSync(resolve(workspaceRoot, "scripts/backend_test.py"), "utf8");
+    const backendTests = readFileSync(resolve(workspaceRoot, "services/api/api/tests.py"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(backendTestScript).toContain("DATABASE_MIGRATION_TEST_KEYWORDS");
+    expect(backendTestScript).toContain("Backend database migration test dependency fallback passed");
+    expect(backendTests).toContain("class DatabaseMigrationTests(TransactionTestCase)");
+    expect(backendTests).toContain("test_database_migration_test_passes_for_req_579");
+    expect(backendTests).toContain("MigrationExecutor(connection)");
+    expect(backendTests).toContain('executor.migrate([("api", None)])');
+    expect(traceability).toContain('"id": "REQ-579"');
+    expect(traceability).toContain("services/api/api/tests.py#test_database_migration_test_passes_for_req_579");
+    expect(databaseMigrationTestTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-579:database-migration-test-runner",
+      "REQ-579:database-migration-test-passes",
+      "REQ-579:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/platform-health");
+    const migrationTestEvidence = await screen.findByRole("region", {
+      name: /REQ-579 database migration test evidence/i
+    });
+    expect(migrationTestEvidence).toHaveTextContent("REQ-579:database-migration-test-runner");
+    expect(migrationTestEvidence).toHaveTextContent("REQ-579:database-migration-test-passes");
+    expect(migrationTestEvidence).toHaveTextContent("REQ-579:target-validation");
   });
 
   it("traces successful seed data loading for REQ-567", async () => {

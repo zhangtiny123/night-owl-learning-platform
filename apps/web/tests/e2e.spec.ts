@@ -2500,6 +2500,11 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(eventContractEvidence).toContainText("REQ-578:event-contract-test-runner");
   await expect(eventContractEvidence).toContainText("REQ-578:event-contract-tests-pass");
   await expect(eventContractEvidence).toContainText("REQ-578:target-validation");
+  const databaseMigrationTestEvidence = page.getByRole("region", { name: /REQ-579 database migration test evidence/i });
+  await expect(databaseMigrationTestEvidence).toBeVisible();
+  await expect(databaseMigrationTestEvidence).toContainText("REQ-579:database-migration-test-runner");
+  await expect(databaseMigrationTestEvidence).toContainText("REQ-579:database-migration-test-passes");
+  await expect(databaseMigrationTestEvidence).toContainText("REQ-579:target-validation");
   await expect(page.getByRole("region", { name: /REQ-562 mypy evidence/i })).toBeVisible();
   await expect(page.getByText(/REQ-562:mypy-dependency/i)).toBeVisible();
   await expect(page.getByText(/REQ-562:mypy-configuration/i)).toBeVisible();

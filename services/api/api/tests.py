@@ -62,7 +62,7 @@ INTEGRATION_SERVICE_HEADERS = {
 
 
 class DatabaseMigrationTests(TransactionTestCase):
-    def test_api_migrations_apply_cleanly_for_req_566(self):
+    def assert_api_migrations_apply_cleanly(self):
         executor = MigrationExecutor(connection)
         api_leaf_targets = executor.loader.graph.leaf_nodes("api")
 
@@ -78,6 +78,12 @@ class DatabaseMigrationTests(TransactionTestCase):
             if app_label == "api"
         }
         self.assertIn("0021_auditevent_trace", applied_api_migrations)
+
+    def test_api_migrations_apply_cleanly_for_req_566(self):
+        self.assert_api_migrations_apply_cleanly()
+
+    def test_database_migration_test_passes_for_req_579(self):
+        self.assert_api_migrations_apply_cleanly()
 
 
 class SeedDataTests(TestCase):

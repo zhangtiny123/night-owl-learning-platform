@@ -12512,6 +12512,30 @@ export const databaseMigrationTraceEvidence = [
   }
 ];
 
+export const databaseMigrationTestTraceEvidence = [
+  {
+    layer: "Migration test runner",
+    technology: "Django TransactionTestCase",
+    evidence: "services/api/api/tests.py includes DatabaseMigrationTests.test_database_migration_test_passes_for_req_579, which uses Django's MigrationExecutor against the API migration graph.",
+    validation: "scripts/backend_test.py delegates to pytest or Django's test runner when dependencies are installed and requires migration-oriented test discovery in the dependency-free fallback.",
+    trace: "REQ-579:database-migration-test-runner"
+  },
+  {
+    layer: "Database migration test",
+    technology: "Django MigrationExecutor",
+    evidence: "REQ-579 validation migrates the API app from an empty app state to the current leaf and asserts 0021_auditevent_trace is applied in the disposable test database.",
+    validation: "Database migration test coverage must pass before target validation is considered complete.",
+    trace: "REQ-579:database-migration-test-passes"
+  },
+  {
+    layer: "Target validation",
+    technology: "BuildLoop validation gate",
+    evidence: "REQ-579 target validation requires the database migration test plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-579 is considered complete.",
+    trace: "REQ-579:target-validation"
+  }
+];
+
 export const seedDataLoadTraceEvidence = [
   {
     layer: "Seed fixture",

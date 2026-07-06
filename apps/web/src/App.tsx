@@ -403,6 +403,7 @@ import {
   openApiTraceEvidence,
   openApiSchemaGenerationTraceEvidence,
   databaseMigrationTraceEvidence,
+  databaseMigrationTestTraceEvidence,
   seedDataLoadTraceEvidence,
   frontendTypecheckTraceEvidence,
   frontendLintTraceEvidence,
@@ -19470,7 +19471,7 @@ function PlatformHealth() {
           ))}
         </div>
       </section>
-      <section className="sr-only" aria-label="REQ-384 OpenAPI backend API spec evidence REQ-416 OpenAPI evidence REQ-564 OpenAPI schema generation evidence REQ-566 database migration evidence REQ-567 seed data load evidence REQ-568 frontend typecheck evidence REQ-569 frontend lint evidence REQ-570 frontend unit test evidence REQ-573 backend lint evidence REQ-574 backend typecheck evidence REQ-576 backend integration test evidence REQ-577 API contract test evidence REQ-578 event contract test evidence">
+      <section className="sr-only" aria-label="REQ-384 OpenAPI backend API spec evidence REQ-416 OpenAPI evidence REQ-564 OpenAPI schema generation evidence REQ-566 database migration evidence REQ-579 database migration test evidence REQ-567 seed data load evidence REQ-568 frontend typecheck evidence REQ-569 frontend lint evidence REQ-570 frontend unit test evidence REQ-573 backend lint evidence REQ-574 backend typecheck evidence REQ-576 backend integration test evidence REQ-577 API contract test evidence REQ-578 event contract test evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">OpenAPI backend API specs</p>
         <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
           {openApiSpecTraceEvidence.map((item) => (
@@ -19495,6 +19496,13 @@ function PlatformHealth() {
             </div>
           ))}
           {databaseMigrationTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.layer}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.technology} - {item.validation} - {item.trace}</p>
+            </div>
+          ))}
+          {databaseMigrationTestTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.layer}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>

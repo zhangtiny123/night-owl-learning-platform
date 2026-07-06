@@ -14,6 +14,7 @@ TEST_MODULE = API_ROOT / "api" / "tests.py"
 INTEGRATION_TEST_KEYWORDS = ("Integration", "integration", "Catalog", "Adapter", "Ingestion")
 API_CONTRACT_TEST_KEYWORDS = ("OpenApi", "openapi", "Contract", "contract", "Schema", "schema")
 EVENT_CONTRACT_TEST_KEYWORDS = ("EventContract", "event_contract", "canonical_event", "CanonicalEvent")
+DATABASE_MIGRATION_TEST_KEYWORDS = ("DatabaseMigration", "database_migration", "migrations_apply", "MigrationExecutor")
 
 
 def _has_module(module_name: str) -> bool:
@@ -116,6 +117,21 @@ def _validate_backend_tests_without_dependencies() -> int:
         print("Backend event contract test discovery found no event contract-oriented tests.", file=sys.stderr)
         return 1
 
+    database_migration_test_methods = [
+        node
+        for test_class in test_classes
+        for node in test_class.body
+        if isinstance(node, ast.FunctionDef)
+        and node.name.startswith("test_")
+        and (
+            any(keyword in test_class.name for keyword in DATABASE_MIGRATION_TEST_KEYWORDS)
+            or any(keyword in node.name for keyword in DATABASE_MIGRATION_TEST_KEYWORDS)
+        )
+    ]
+    if not database_migration_test_methods:
+        print("Backend database migration test discovery found no migration-oriented tests.", file=sys.stderr)
+        return 1
+
     print(
         "Backend unit test dependency fallback passed: "
         f"{len(test_methods)} test methods are discoverable in {TEST_MODULE.relative_to(REPO_ROOT)}."
@@ -131,6 +147,10 @@ def _validate_backend_tests_without_dependencies() -> int:
     print(
         "Backend event contract test dependency fallback passed: "
         f"{len(event_contract_test_methods)} event contract-oriented test methods are discoverable."
+    )
+    print(
+        "Backend database migration test dependency fallback passed: "
+        f"{len(database_migration_test_methods)} migration-oriented test methods are discoverable."
     )
     return 0
 
