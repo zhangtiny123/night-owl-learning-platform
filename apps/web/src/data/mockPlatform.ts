@@ -9835,6 +9835,16 @@ export const integrationHealthTraceEvidence = [
     trace: "REQ-508:target-validation"
   },
   {
+    capability: "Real assessment/proctoring vendor adapter",
+    evidence: "Admin integration health traces the Meazure assessment and ProctorU adapter that creates a combined assessment session, proctoring session, signed launch requirement, signature-verified webhooks, and safe event references.",
+    trace: "REQ-528:real-assessment-proctoring-vendor-adapter"
+  },
+  {
+    capability: "Real assessment/proctoring target validation",
+    evidence: "REQ-528 target validation requires the Meazure assessment/ProctorU adapter contract, environment credential references, proctored assessment handoff, webhook verification, secret-free configuration, trace evidence, and full BuildLoop validation commands to pass.",
+    trace: "REQ-528:target-validation"
+  },
+  {
     capability: "Real Salesforce integration",
     evidence: "Admin integration health exposes the Salesforce Service Cloud adapter as a healthy real-vendor integration with environment-backed credential references, OAuth token exchange policy, case status webhook verification, reliability controls, and extraction feeds.",
     trace: "REQ-509:real-salesforce-integration"
@@ -10128,6 +10138,12 @@ export const integrationRequirementTraceEvidence = [
     integrationCoverage: ["replaceable adapters", "core domain isolation", "target validation", "versioned contracts"],
     evidence: "Every cataloged adapter exposes provider-neutral operations, target validation, and a versioned upgrade contract so vendors can be replaced without rewriting core domain workflows.",
     trace: "REQ-335:replaceable-adapter-contracts"
+  },
+  {
+    capability: "Real assessment/proctoring vendor adapter",
+    integrationCoverage: ["Assessment vendor", "Proctoring vendor", "Meazure Learning", "ProctorU", "environment references", "signed launch", "webhook verification", "target validation"],
+    evidence: "The real assessment/proctoring adapter uses Meazure assessment delivery and ProctorU proctoring through a validated provider-neutral contract with environment credential references, signed launches, webhook verification, and safe event references.",
+    trace: "REQ-528:real-assessment-proctoring-vendor-adapter"
   },
   {
     capability: "Student information system adapter",

@@ -2020,6 +2020,8 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(dedicatedIntegrationHealth).toContainText("REQ-505:target-validation");
   await expect(dedicatedIntegrationHealth).toContainText("REQ-508:real-proctoring-vendor-integration");
   await expect(dedicatedIntegrationHealth).toContainText("REQ-508:target-validation");
+  await expect(dedicatedIntegrationHealth).toContainText("REQ-528:real-assessment-proctoring-vendor-adapter");
+  await expect(dedicatedIntegrationHealth).toContainText("REQ-528:target-validation");
   await expect(dedicatedIntegrationHealth).toContainText("REQ-509:real-salesforce-integration");
   await expect(dedicatedIntegrationHealth).toContainText("REQ-509:target-validation");
   await expect(dedicatedIntegrationHealth).toContainText("REQ-510:real-sis-integration");
@@ -2169,7 +2171,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/open edx adapter/i)).toBeVisible();
   await expect(page.getByText(/assessment vendor adapter/i)).toBeVisible();
   await expect(page.getByText(/third-party tool adapter/i)).toBeVisible();
-  await expect(page.getByText(/proctoring vendor adapter/i)).toBeVisible();
+  await expect(page.getByText(/proctoring vendor adapter/i).last()).toBeVisible();
   await expect(page.getByText(/salesforce\/contact-center adapter/i).first()).toBeVisible();
   await expect(page.getByText(/sis adapter/i)).toBeVisible();
   await expect(page.getByText(/data warehouse adapter - mock adapter/i)).toBeVisible();

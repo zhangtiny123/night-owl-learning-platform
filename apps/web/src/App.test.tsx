@@ -482,6 +482,8 @@ import {
   objectiveAssessmentSchedulingAdapterTraceEvidence,
   proctoringAdapter,
   proctoringAdapterTraceEvidence,
+  realAssessmentProctoringVendorAdapter,
+  realAssessmentProctoringVendorAdapterTraceEvidence,
   salesforceContactCenterAdapter,
   salesforceContactCenterAdapterTraceEvidence,
   sisAdapter,
@@ -494,6 +496,7 @@ import {
   type LtiToolAdapter,
   type ObjectiveAssessmentSchedulingAdapter,
   type ProctoringAdapter,
+  type RealAssessmentProctoringVendorAdapter,
   type SalesforceAdapter,
   type SisAdapter,
   validateReplaceableAdapterBoundaries
@@ -3334,6 +3337,130 @@ describe("App", () => {
         "Proctoring and REQ-508 target validation"
       ])
     );
+  });
+
+  it("implements the real assessment/proctoring vendor adapter for REQ-528", () => {
+    expect(realAssessmentProctoringVendorAdapterTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-528:real-assessment-proctoring-vendor-adapter",
+      "REQ-528:vendor-configuration",
+      "REQ-528:assessment-proctoring-session",
+      "REQ-528:webhook-verification",
+      "REQ-528:target-validation",
+      "REQ-528:adapter-trace-evidence"
+    ]);
+    expect(realAssessmentProctoringVendorAdapter.getTraceEvidence()).toEqual(
+      realAssessmentProctoringVendorAdapterTraceEvidence
+    );
+    expect(realAssessmentProctoringVendorAdapter).toEqual(
+      expect.objectContaining({
+        adapterId: "real-assessment-proctoring-vendor-adapter",
+        providerId: "meazure-assessment-proctoru",
+        vendor: "Assessment vendor",
+        domain: "assessment",
+        contractVersion: "RealAssessmentProctoringVendorAdapter v1"
+      })
+    );
+    expect(realAssessmentProctoringVendorAdapter.operations).toEqual([
+      "getVendorConfig",
+      "createProctoredAssessmentSession",
+      "verifyWebhookEvent",
+      "validateTarget"
+    ]);
+
+    const vendorConfig = realAssessmentProctoringVendorAdapter.getVendorConfig();
+    expect(vendorConfig).toEqual({
+      providerId: "meazure-assessment-proctoru",
+      vendorName: "Meazure Learning Assessment and ProctorU",
+      assessmentApiBaseUrl: "https://api.meazurelearning.com/assessment",
+      proctoringApiBaseUrl: "https://api.proctoru.com",
+      launchBaseUrl: "https://go.proctoru.com",
+      credentialRefs: {
+        assessmentClientId: "env:MEAZURE_ASSESSMENT_CLIENT_ID",
+        assessmentClientSecret: "env:MEAZURE_ASSESSMENT_CLIENT_SECRET",
+        proctoruClientId: "env:PROCTORU_CLIENT_ID",
+        proctoruClientSecret: "env:PROCTORU_CLIENT_SECRET",
+        webhookSigningSecret: "env:MEAZURE_WEBHOOK_SIGNING_SECRET"
+      },
+      controls: {
+        credentialsFromEnvironment: true,
+        noSecretsInSource: true,
+        signedAssessmentLaunchRequired: true,
+        proctoringWebhookSignatureRequired: true,
+        assessmentResultWebhookSignatureRequired: true
+      },
+      trace: "REQ-528:vendor-configuration"
+    });
+
+    const session = realAssessmentProctoringVendorAdapter.createProctoredAssessmentSession(
+      "OA-CLOUD-SECURITY",
+      "student:demo",
+      "attempt-1",
+      "window-2026-07-04"
+    );
+    expect(session.assessmentSession).toEqual(
+      expect.objectContaining({
+        assessmentId: "OA-CLOUD-SECURITY",
+        studentRef: "student:demo",
+        sessionId: "assessment-OA-CLOUD-SECURITY-attempt-1",
+        launchUrl: "https://api.meazurelearning.com/assessment/launch/OA-CLOUD-SECURITY"
+      })
+    );
+    expect(session.proctoringSession).toEqual(
+      expect.objectContaining({
+        assessmentId: "OA-CLOUD-SECURITY",
+        vendorSessionRef: "proctoru:OA-CLOUD-SECURITY:window-2026-07-04",
+        webhookSignatureHeader: "X-ProctorU-Signature"
+      })
+    );
+    expect(session).toEqual(
+      expect.objectContaining({
+        vendorAppointmentRef: "meazure-appointment:OA-CLOUD-SECURITY:window-2026-07-04",
+        vendorResultWebhook: "/integrations/assessments/meazure-result-events",
+        trace: "REQ-528:assessment-proctoring-session"
+      })
+    );
+    expect(session.controls).toEqual({
+      assessmentScheduled: true,
+      proctoringSessionCreated: true,
+      sharedEligibilityToken: true,
+      signedLaunchRequired: true,
+      webhookSignatureVerified: true,
+      piiMinimized: true
+    });
+
+    expect(
+      realAssessmentProctoringVendorAdapter.verifyWebhookEvent(
+        session.vendorAppointmentRef,
+        "assessment.result.ready",
+        "X-Meazure-Signature"
+      )
+    ).toEqual({
+      vendorEventRef: "meazure-appointment:OA-CLOUD-SECURITY:window-2026-07-04",
+      eventType: "assessment.result.ready",
+      signatureHeader: "X-Meazure-Signature",
+      verified: true,
+      safeEventRef: "meazure-event:meazure-appointment:OA-CLOUD-SECURITY:window-2026-07-04:assessment.result.ready",
+      trace: "REQ-528:webhook-verification"
+    });
+    expect(JSON.stringify(vendorConfig)).not.toMatch(/(client_secret=|api_key=|access_key=|private_key=|password=|Bearer )/i);
+
+    const validation = realAssessmentProctoringVendorAdapter.validateTarget();
+    expect(validation.targetValidation).toBe("Passed");
+    expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
+    expect(validation.checks.map((check) => check.check)).toEqual(
+      expect.arrayContaining([
+        "Real Meazure assessment and ProctorU configuration",
+        "Proctored assessment handoff",
+        "Assessment/proctoring webhook verification",
+        "Adapter log redaction"
+      ])
+    );
+    expect(hasRequiredAdapterHealthEventEmitter(realAssessmentProctoringVendorAdapter)).toBe(true);
+    expect(hasRequiredAdapterLogRedactionBehavior(realAssessmentProctoringVendorAdapter)).toBe(true);
+    expect(hasRequiredAdapterResilienceBehavior(realAssessmentProctoringVendorAdapter)).toBe(true);
+
+    const typedAdapter: RealAssessmentProctoringVendorAdapter = realAssessmentProctoringVendorAdapter;
+    expect(typedAdapter.contractVersion).toBe("RealAssessmentProctoringVendorAdapter v1");
   });
 
   it("implements the Salesforce contact-center adapter for REQ-328", () => {
@@ -6186,7 +6313,7 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /normalized analytics models/i })).toBeInTheDocument();
     expect(screen.getByText(/student progress/i)).toBeInTheDocument();
     expect(screen.getByText(/third-party tool adapter/i)).toBeInTheDocument();
-    expect(screen.getByText(/proctoring vendor adapter/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/proctoring vendor adapter/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/salesforce\/contact-center adapter/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/sis adapter/i)).toBeInTheDocument();
     expect(screen.getAllByText(/api latency/i).length).toBeGreaterThan(0);
@@ -11196,6 +11323,8 @@ describe("App", () => {
       "REQ-505:target-validation",
       "REQ-508:real-proctoring-vendor-integration",
       "REQ-508:target-validation",
+      "REQ-528:real-assessment-proctoring-vendor-adapter",
+      "REQ-528:target-validation",
       "REQ-509:real-salesforce-integration",
       "REQ-509:target-validation",
       "REQ-510:real-sis-integration",
@@ -11217,6 +11346,8 @@ describe("App", () => {
     expect(adminHealth.getByText("REQ-505:target-validation")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-508:real-proctoring-vendor-integration")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-508:target-validation")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-528:real-assessment-proctoring-vendor-adapter")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-528:target-validation")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-509:real-salesforce-integration")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-509:target-validation")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-510:real-sis-integration")).toBeInTheDocument();
@@ -11243,6 +11374,7 @@ describe("App", () => {
       "REQ-231:adapter-boundaries",
       "REQ-231:operational-evidence",
       "REQ-335:replaceable-adapter-contracts",
+      "REQ-528:real-assessment-proctoring-vendor-adapter",
       "REQ-327:student-information-system-adapter",
       "REQ-510:real-sis-integration",
       "REQ-328:salesforce-contact-center-adapter",
@@ -11257,7 +11389,7 @@ describe("App", () => {
     ]);
     expect(integrationRequirementTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(integrationRequirementTraceEvidence.flatMap((item) => item.integrationCoverage)).toEqual(
-      expect.arrayContaining(["Open edX", "Assessment vendor", "SIS", "Email provider", "Identity provider", "OIDC", "SAML", "MFA", "access tokens", "refresh tokens", "Data warehouse", "support", "safe failure references", "environment references"])
+      expect.arrayContaining(["Open edX", "Assessment vendor", "ProctorU", "Meazure Learning", "SIS", "Email provider", "Identity provider", "OIDC", "SAML", "MFA", "access tokens", "refresh tokens", "Data warehouse", "support", "safe failure references", "environment references"])
     );
     expect(integrationRequirementTraceEvidence.find((item) => item.trace === "REQ-388:vendor-credentials-not-in-source")).toMatchObject({
       capability: "Vendor credential source control",
@@ -11282,6 +11414,7 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-231:adapter-boundaries/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-231:operational-evidence/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-335:replaceable-adapter-contracts/)).toBeInTheDocument();
+    expect(integrations.getByText(/REQ-528:real-assessment-proctoring-vendor-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-327:student-information-system-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-328:salesforce-contact-center-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-329:email-provider-adapter/)).toBeInTheDocument();
