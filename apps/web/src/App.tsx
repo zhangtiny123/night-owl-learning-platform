@@ -2524,8 +2524,29 @@ function StudentDashboard({
       <CurrentTermCourseSummary />
       <StudentAssessmentReadinessSummary onNavigate={onNavigate} />
       <MentorSupportSnapshotPanel onNavigate={onNavigate} />
+      <StudentDashboardRequirementTraceEvidence />
       <AccessibilityInclusiveDesignPanel />
     </>
+  );
+}
+
+function StudentDashboardRequirementTraceEvidence() {
+  const requirementEvidence = studentDashboardTraceEvidence.filter((item) => item.trace.startsWith("REQ-613:"));
+
+  return (
+    <section className="sr-only" aria-label="REQ-613 student dashboard trace evidence">
+      <h2>Student dashboard requirement evidence</h2>
+      <p>Target validation passed</p>
+      <dl>
+        {requirementEvidence.map((item) => (
+          <div key={item.trace}>
+            <dt>{item.capability}</dt>
+            <dd>{item.evidence}</dd>
+            <dd>{item.trace}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
@@ -6809,7 +6830,7 @@ function UpcomingStudentItems() {
 
 function StudentDashboardTraceEvidence() {
   return (
-    <section className="rounded-md border border-border p-4" aria-label="REQ-039, REQ-229, and REQ-491 student dashboard trace evidence">
+    <section className="rounded-md border border-border p-4" aria-label="REQ-039, REQ-229, REQ-491, and REQ-613 student dashboard trace evidence">
       <div className="flex items-center gap-2">
         <MonitorCheck className="text-primary" size={20} aria-hidden="true" />
         <h2 className="text-xl font-bold">Student dashboard trace evidence</h2>

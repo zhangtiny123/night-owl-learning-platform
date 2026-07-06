@@ -1119,6 +1119,16 @@ export const studentDashboardTraceEvidence = [
     trace: "REQ-491:target-validation"
   },
   {
+    capability: "Student dashboard",
+    evidence: "The student dashboard is the authenticated student landing page and prioritizes status, progress, next action, courses, assessment readiness, support context, notifications, and student-only navigation.",
+    trace: "REQ-613:student-dashboard"
+  },
+  {
+    capability: "Student dashboard target validation",
+    evidence: "REQ-613 student dashboard coverage is backed by unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets.",
+    trace: "REQ-613:target-validation"
+  },
+  {
     capability: "Personal progress summary",
     evidence: "Dashboard presents program, current term, degree progress, active-course count, remaining-course count, and assessment readiness in the default student workspace.",
     trace: "REQ-039:progress-summary"

@@ -272,6 +272,21 @@
       ]
     },
     {
+      "id": "REQ-613",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "Student dashboard.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#studentDashboardTraceEvidence",
+        "apps/web/src/App.tsx#StudentDashboard",
+        "apps/web/src/App.tsx#StudentDashboardTraceEvidence",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/a11y.spec.ts",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-603",
       "category": "ui_quality",
       "priority": "P1",

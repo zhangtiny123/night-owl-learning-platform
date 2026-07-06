@@ -1359,7 +1359,7 @@ describe("App", () => {
     expect(screen.getByText(/what should i do next\?/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /next best action/i })).toBeInTheDocument();
     expect(screen.getByText(/submit performance assessment/i)).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: /REQ-039, REQ-229, and REQ-491 student dashboard trace evidence/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /REQ-039, REQ-229, REQ-491, and REQ-613 student dashboard trace evidence/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /REQ-238 one-click student support/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /REQ-279 assigned mentor/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /REQ-289 student case status tracker/i })).not.toBeInTheDocument();
@@ -1368,7 +1368,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("link", { name: /^Courses$/i }));
     expect(await screen.findByRole("heading", { name: /^active courses$/i })).toBeInTheDocument();
     expect(window.location.pathname).toBe("/student/courses");
-    expect(screen.getByRole("region", { name: /REQ-039, REQ-229, and REQ-491 student dashboard trace evidence/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-039, REQ-229, REQ-491, and REQ-613 student dashboard trace evidence/i })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /REQ-229 dashboard screen trace evidence/i })).toBeInTheDocument();
     expect(screen.getByText(/REQ-039:progress-summary/i)).toBeInTheDocument();
     expect(screen.getByText(/REQ-039:next-best-action/i)).toBeInTheDocument();
@@ -5370,6 +5370,8 @@ describe("App", () => {
     expect(studentDashboardTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-491:student-dashboard",
       "REQ-491:target-validation",
+      "REQ-613:student-dashboard",
+      "REQ-613:target-validation",
       "REQ-039:progress-summary",
       "REQ-039:next-best-action",
       "REQ-039:course-plan-access",
@@ -5386,6 +5388,10 @@ describe("App", () => {
     expect(screen.getByText(/REQ-491 student dashboard coverage is backed by unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets/i)).toBeInTheDocument();
     expect(screen.getByText("REQ-491:student-dashboard")).toBeInTheDocument();
     expect(screen.getByText("REQ-491:target-validation")).toBeInTheDocument();
+    expect(screen.getByText(/the student dashboard is the authenticated student landing page/i)).toBeInTheDocument();
+    expect(screen.getByText(/REQ-613 student dashboard coverage is backed by unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets/i)).toBeInTheDocument();
+    expect(screen.getByText("REQ-613:student-dashboard")).toBeInTheDocument();
+    expect(screen.getByText("REQ-613:target-validation")).toBeInTheDocument();
     expect(screen.getByText(/dashboard presents program, current term, degree progress/i)).toBeInTheDocument();
     expect(screen.getByText(/dashboard computes a student-facing next action/i)).toBeInTheDocument();
     expect(screen.getByText(/dashboard exposes active courses, remaining degree-plan requirements/i)).toBeInTheDocument();

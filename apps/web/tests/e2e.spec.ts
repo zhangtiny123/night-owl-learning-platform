@@ -161,6 +161,9 @@ test("Home routes students to owned workflows without rendering every workflow i
   await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeVisible();
   await expect(page.getByLabel("Authenticated principal")).toContainText("Avery Johnson");
   await expect(page.getByLabel("Authenticated principal")).toContainText("Student");
+  const studentDashboardEvidence = page.getByRole("region", { name: /REQ-613 student dashboard trace evidence/i });
+  await expect(studentDashboardEvidence).toContainText("REQ-613:student-dashboard");
+  await expect(studentDashboardEvidence).toContainText("REQ-613:target-validation");
   await expect(page.getByLabel("Authenticated principal")).toContainText("Student authentication shell");
   const studentAuthShellEvidence = page.getByRole("region", { name: /REQ-490 student authentication shell trace evidence/i });
   await expect(studentAuthShellEvidence).toContainText("REQ-490:student-authentication-shell");
@@ -917,7 +920,7 @@ test("student dashboard supports desktop and mobile screenshot review", async ({
   await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /next best action/i })).toBeVisible();
   await expect(page.getByText(/submit performance assessment/i)).toBeVisible();
-  await expect(page.getByRole("region", { name: /REQ-039, REQ-229, and REQ-491 student dashboard trace evidence/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-039, REQ-229, REQ-491, and REQ-613 student dashboard trace evidence/i })).toBeVisible();
   const dashboardScreenEvidence = page.getByRole("region", { name: /REQ-229 dashboard screen trace evidence/i });
   await expect(dashboardScreenEvidence).toBeVisible();
   await expect(dashboardScreenEvidence).toContainText("Dashboard screen requirement");
