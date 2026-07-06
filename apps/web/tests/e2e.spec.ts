@@ -3075,6 +3075,19 @@ test("dashboard remains usable when analytics recommendations are unavailable", 
   await expect(page.getByText("REQ-047:dashboard-usable-fallback", { exact: true })).toBeVisible();
 });
 
+test("course workspace remains usable when adaptive analytics are unavailable", async ({ page }) => {
+  await page.goto("/student/courses/linux-foundations?courseAnalytics=unavailable");
+  await expect(page.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-493 course workspace/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-519 competency-mapped learning path/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: /launch courseware content for linux foundations/i })).toBeVisible();
+  await expect(page.getByRole("status", { name: /course workspace analytics unavailable/i })).toBeVisible();
+  await expect(page.getByText(/course content, launch, assessment, submission, instructor support, and the core learning path remain available/i)).toBeVisible();
+  await expect(page.getByText("REQ-594:course-workspace-analytics-isolated", { exact: true })).toBeVisible();
+  await expect(page.getByText("REQ-594:target-validation", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-549 adaptive learning path generation/i })).toHaveCount(0);
+});
+
 test("navigation uses paths and exposes admin role management", async ({ page }) => {
   await page.goto("/");
   await switchAuthenticatedRole(page, "admin");

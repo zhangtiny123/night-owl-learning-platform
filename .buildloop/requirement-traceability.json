@@ -191,6 +191,19 @@
       ]
     },
     {
+      "id": "REQ-594",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Course workspace should avoid blocking on noncritical analytics.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#courseWorkspaceNoncriticalAnalyticsTraceEvidence",
+        "apps/web/src/App.tsx#StudentCourseWorkspace",
+        "apps/web/src/App.test.tsx#keeps the course workspace usable when adaptive analytics are unavailable for REQ-594",
+        "apps/web/tests/e2e.spec.ts#course workspace remains usable when adaptive analytics are unavailable",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-073",
       "category": "workflow",
       "priority": "P1",

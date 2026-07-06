@@ -256,6 +256,7 @@ import {
   courseOverviewTraceEvidence,
   courseCardTraceEvidence,
   courseVisibilityTraceEvidence,
+  courseWorkspaceNoncriticalAnalyticsTraceEvidence,
   courseWorkspaceRequirementTraceEvidence,
   courseWorkspaceTraceEvidence,
   studentCourseLearningPathTraceEvidence,
@@ -900,6 +901,11 @@ function getDashboardState(): DashboardState {
 
 function getAnalyticsRecommendationsState(): NoncriticalServiceState {
   const state = new URLSearchParams(window.location.search).get("analyticsRecommendations");
+  return state === "unavailable" ? "unavailable" : "available";
+}
+
+function getCourseWorkspaceAnalyticsState(): NoncriticalServiceState {
+  const state = new URLSearchParams(window.location.search).get("courseAnalytics");
   return state === "unavailable" ? "unavailable" : "available";
 }
 
@@ -2111,6 +2117,7 @@ function StudentWorkspace({
         onNavigate={onNavigate}
         onRequestAcceleration={onRequestAcceleration}
         requestedAccelerationCourseIds={accelerationRequests}
+        analyticsState={getCourseWorkspaceAnalyticsState()}
         submissions={submissions}
       />
     );
@@ -6564,6 +6571,7 @@ function StudentCourseWorkspace({
   onNavigate,
   onRequestAcceleration,
   requestedAccelerationCourseIds,
+  analyticsState = "available",
   submissions
 }: {
   course: (typeof courses)[number];
@@ -6572,6 +6580,7 @@ function StudentCourseWorkspace({
   onNavigate: (path: string) => void;
   onRequestAcceleration: (courseId: string) => void;
   requestedAccelerationCourseIds: string[];
+  analyticsState?: NoncriticalServiceState;
   submissions: AssessmentSubmission[];
 }) {
   const resources = outline.sections.flatMap((section) => section.units.flatMap((unit) => unit.resources));
@@ -6885,54 +6894,77 @@ function StudentCourseWorkspace({
           ))}
         </div>
       </section>
-      <section className="rounded-md border border-border p-4" aria-label="REQ-549 adaptive learning path generation">
-        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-          <div>
-            <h2 className="text-xl font-bold">Adaptive learning path</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              The course workspace generates a ranked path from current course status, unit completion, launch readiness, remaining resources, and competency coverage.
-            </p>
-          </div>
-          <Badge tone="success">Target validation passed</Badge>
-        </div>
-        <div className="mt-4 grid gap-3 md:grid-cols-3">
-          <DashboardMetric label="Generated steps" value={`${adaptiveLearningPath.length}`} detail="Ranked from normalized units" />
-          <DashboardMetric label="Focus step" value={adaptiveFocusStep?.title ?? "No active steps"} detail={adaptiveFocusStep?.priority ?? "All complete"} />
-          <DashboardMetric label="Validation" value="Passed" detail="Student course workspace target" />
-        </div>
-        <ol className="mt-4 grid gap-3">
-          {adaptiveLearningPath.map((step) => (
-            <li className="rounded-md border border-border p-3" key={step.id}>
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                <div>
-                  <p className="text-xs font-semibold uppercase text-muted-foreground">Adaptive step {step.sequence} - {step.sectionTitle}</p>
-                  <h3 className="mt-1 font-bold">{step.title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{step.generatedReason}</p>
-                  <p className="mt-2 text-sm font-medium">{step.nextAction}</p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Badge tone={step.priority === "Focus now" ? "success" : step.priority === "Review later" ? "warning" : step.priority === "Completed" ? "neutral" : "info"}>
-                    {step.priority}
-                  </Badge>
-                  <Badge tone="success">{step.targetValidation}</Badge>
-                </div>
-              </div>
-              <p className="mt-3 text-sm text-muted-foreground">{step.competencies.join(", ")}</p>
-              <p className="mt-2 text-xs text-muted-foreground">{step.trace}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{step.validationTrace}</p>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {adaptiveLearningPathTraceEvidence.map((item) => (
-            <div className="rounded-md border border-border p-3" key={item.trace}>
-              <p className="font-semibold">{item.capability}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
-              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+      {analyticsState === "available" ? (
+        <section className="rounded-md border border-border p-4" aria-label="REQ-549 adaptive learning path generation">
+          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+            <div>
+              <h2 className="text-xl font-bold">Adaptive learning path</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                The course workspace generates a ranked path from current course status, unit completion, launch readiness, remaining resources, and competency coverage.
+              </p>
             </div>
-          ))}
-        </div>
-      </section>
+            <Badge tone="success">Target validation passed</Badge>
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-3">
+            <DashboardMetric label="Generated steps" value={`${adaptiveLearningPath.length}`} detail="Ranked from normalized units" />
+            <DashboardMetric label="Focus step" value={adaptiveFocusStep?.title ?? "No active steps"} detail={adaptiveFocusStep?.priority ?? "All complete"} />
+            <DashboardMetric label="Validation" value="Passed" detail="Student course workspace target" />
+          </div>
+          <ol className="mt-4 grid gap-3">
+            {adaptiveLearningPath.map((step) => (
+              <li className="rounded-md border border-border p-3" key={step.id}>
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                  <div>
+                    <p className="text-xs font-semibold uppercase text-muted-foreground">Adaptive step {step.sequence} - {step.sectionTitle}</p>
+                    <h3 className="mt-1 font-bold">{step.title}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">{step.generatedReason}</p>
+                    <p className="mt-2 text-sm font-medium">{step.nextAction}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge tone={step.priority === "Focus now" ? "success" : step.priority === "Review later" ? "warning" : step.priority === "Completed" ? "neutral" : "info"}>
+                      {step.priority}
+                    </Badge>
+                    <Badge tone="success">{step.targetValidation}</Badge>
+                  </div>
+                </div>
+                <p className="mt-3 text-sm text-muted-foreground">{step.competencies.join(", ")}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{step.trace}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{step.validationTrace}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            {adaptiveLearningPathTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border p-3" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : (
+        <Alert aria-label="Course workspace analytics unavailable" tone="warning">
+          <div className="flex gap-3">
+            <WifiOff className="mt-1 shrink-0 text-warning" aria-hidden="true" />
+            <div>
+              <h2 className="text-lg font-bold">Adaptive analytics unavailable</h2>
+              <p className="text-sm text-foreground">
+                Course content, launch, assessment, submission, instructor support, and the core learning path remain available while adaptive analytics recover.
+              </p>
+              <div className="mt-3 grid gap-3 md:grid-cols-2">
+                {courseWorkspaceNoncriticalAnalyticsTraceEvidence.map((item) => (
+                  <div className="rounded-md border border-border bg-card p-3" key={item.trace}>
+                    <p className="font-semibold">{item.capability}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                    <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </Alert>
+      )}
       {recommendedLearningUnit ? (
         <section className="rounded-md border border-border p-4" aria-label="REQ-255 recommended next learning unit">
           <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">

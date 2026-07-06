@@ -2260,6 +2260,19 @@ export const courseWorkspaceRequirementTraceEvidence = [
   }
 ];
 
+export const courseWorkspaceNoncriticalAnalyticsTraceEvidence = [
+  {
+    capability: "Noncritical analytics isolation",
+    evidence: "Course workspaces render course identity, content, launch, assessment, submission, and support workflows without waiting for adaptive analytics.",
+    trace: "REQ-594:course-workspace-analytics-isolated"
+  },
+  {
+    capability: "Workspace usable fallback",
+    evidence: "When adaptive analytics are unavailable, the course workspace shows a nonblocking fallback while core learning path and course actions remain available.",
+    trace: "REQ-594:target-validation"
+  }
+];
+
 export const studentCourseLearningPathTraceEvidence = [
   {
     capability: "Open course learning path",

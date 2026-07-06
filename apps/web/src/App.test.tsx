@@ -175,6 +175,7 @@ import {
   courseStatusConsistencyTraceEvidence,
   courseStatusDisplayOrder,
   courseVisibilityTraceEvidence,
+  courseWorkspaceNoncriticalAnalyticsTraceEvidence,
   courseWorkspaceRequirementTraceEvidence,
   courseWorkspaceTraceEvidence,
   studentCourseLearningPathTraceEvidence,
@@ -2613,6 +2614,26 @@ describe("App", () => {
     expect(workspace.getByText("REQ-493:course-workspace-route")).toBeInTheDocument();
     expect(workspace.getByText("REQ-493:learning-assessment-context")).toBeInTheDocument();
     expect(workspace.getByText("REQ-493:target-validation")).toBeInTheDocument();
+  });
+
+  it("keeps the course workspace usable when adaptive analytics are unavailable for REQ-594", async () => {
+    expect(courseWorkspaceNoncriticalAnalyticsTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-594:course-workspace-analytics-isolated",
+      "REQ-594:target-validation"
+    ]);
+    expect(courseWorkspaceNoncriticalAnalyticsTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    renderAppAtPath("/student/courses/linux-foundations?courseAnalytics=unavailable");
+
+    expect(await screen.findByRole("heading", { name: /course workspace: linux foundations/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-493 course workspace/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-519 competency-mapped learning path/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /launch courseware content for linux foundations/i })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: /course workspace analytics unavailable/i })).toBeInTheDocument();
+    expect(screen.getByText(/course content, launch, assessment, submission, instructor support, and the core learning path remain available/i)).toBeInTheDocument();
+    expect(screen.getByText("REQ-594:course-workspace-analytics-isolated")).toBeInTheDocument();
+    expect(screen.getByText("REQ-594:target-validation")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /REQ-549 adaptive learning path generation/i })).not.toBeInTheDocument();
   });
 
   it("shows a competency-mapped learning path when a student opens a course for REQ-519", async () => {
