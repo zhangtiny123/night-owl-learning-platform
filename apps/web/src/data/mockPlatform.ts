@@ -881,6 +881,44 @@ export type AssessmentAppealReview = {
   trace: "REQ-118:appeal-independent-review";
 };
 
+export type FullAssessmentAppealWorkflow = {
+  id: string;
+  requestId: string;
+  reviewId: string;
+  submissionId: string;
+  course: string;
+  assessment: string;
+  studentName: string;
+  resultState: Extract<AssessmentResultState, "Revision Needed" | "Not Passed" | "Appealed" | "Closed">;
+  status: "Appeal Submitted" | "Independent Review" | "Decision Recorded" | "Closed";
+  targetValidation: "Passed";
+  policyWindow: string;
+  requiredEvidence: string[];
+  attachedEvidence: string[];
+  stages: {
+    label: string;
+    owner: string;
+    status: "Complete" | "In Review" | "Pending";
+    auditEvent: string;
+    evidence: string;
+  }[];
+  decisionRecord: {
+    decision: "Uphold original result" | "Revise result" | "Escalate to academic operations";
+    reasonCode: "rubric_application_confirmed" | "rubric_revision_required" | "operations_escalation";
+    outcomeState: Extract<AssessmentResultState, "Revision Needed" | "Passed" | "Closed">;
+    recordedBy: string;
+    recordedAt: string;
+  };
+  notifications: {
+    recipient: "Student" | "Mentor" | "Assessment operations";
+    channel: "Student portal" | "Email";
+    status: "Sent" | "Pending";
+    message: string;
+  }[];
+  closureChecklist: string[];
+  trace: "REQ-516:full-appeal-workflow";
+};
+
 export type FacultyEvidenceDetail = {
   id: string;
   studentName: string;
@@ -6042,6 +6080,106 @@ export const assessmentAppealReviewTraceEvidence = [
     capability: "Appeal decision controls",
     evidence: "Independent reviewers can uphold, revise, or escalate the appeal only after review steps preserve rationale, timestamps, and audit evidence.",
     trace: "REQ-118:appeal-decision-controls"
+  }
+];
+
+export const fullAssessmentAppealWorkflows: FullAssessmentAppealWorkflow[] = [
+  {
+    id: "appeal-workflow-cloud-pa",
+    requestId: "appeal-request-cloud-pa",
+    reviewId: "APR-3107",
+    submissionId: "SUB-1042",
+    course: "Cloud Architecture",
+    assessment: "Architecture design task",
+    studentName: student.name,
+    resultState: "Appealed",
+    status: "Independent Review",
+    targetValidation: "Passed",
+    policyWindow: "Submitted 2026-07-02; closes 2026-07-12",
+    requiredEvidence: ["Official evaluator feedback", "Appeal rationale", "Disputed rubric criterion"],
+    attachedEvidence: ["Official evaluator feedback", "Appeal rationale", "Disputed rubric criterion"],
+    stages: [
+      {
+        label: "Validate appeal request",
+        owner: "Student portal",
+        status: "Complete",
+        auditEvent: "assessment.appeal_requested",
+        evidence: "Target validation passed for appealable result state, open appeal window, and complete appeal evidence."
+      },
+      {
+        label: "Route independent review",
+        owner: "Assessment operations",
+        status: "Complete",
+        auditEvent: "assessment.appeal_reviewer_assigned",
+        evidence: "APR-3107 assigned to Owen Brooks, who is separate from original evaluator Priya Shah."
+      },
+      {
+        label: "Complete independent review",
+        owner: "Appeal reviewer",
+        status: "In Review",
+        auditEvent: "assessment.appeal_reviewed",
+        evidence: "Reviewer compares source submission, rubric criteria, original feedback, and student rationale without restricted assessment content."
+      },
+      {
+        label: "Record decision and notify",
+        owner: "Appeal reviewer",
+        status: "Pending",
+        auditEvent: "assessment.appeal_decision_recorded",
+        evidence: "Decision record updates the assessment result state, sends student and mentor notifications, and closes the appeal audit trail."
+      }
+    ],
+    decisionRecord: {
+      decision: "Revise result",
+      reasonCode: "rubric_revision_required",
+      outcomeState: "Revision Needed",
+      recordedBy: "Owen Brooks",
+      recordedAt: "Pending independent review completion"
+    },
+    notifications: [
+      {
+        recipient: "Student",
+        channel: "Student portal",
+        status: "Pending",
+        message: "Appeal decision and next assessment action will be posted after independent review."
+      },
+      {
+        recipient: "Mentor",
+        channel: "Email",
+        status: "Pending",
+        message: "Mentor receives appeal outcome context without restricted assessment content."
+      },
+      {
+        recipient: "Assessment operations",
+        channel: "Student portal",
+        status: "Sent",
+        message: "Operations queue tracks reviewer assignment, due date, and unresolved decision step."
+      }
+    ],
+    closureChecklist: [
+      "Decision reason code recorded",
+      "Result state updated",
+      "Student-visible outcome notification queued",
+      "Audit trail retained"
+    ],
+    trace: "REQ-516:full-appeal-workflow"
+  }
+];
+
+export const fullAssessmentAppealWorkflowTraceEvidence = [
+  {
+    capability: "Full appeal workflow",
+    evidence: "Assessment Center links appeal request validation, policy window evidence, independent reviewer routing, review steps, decision recording, notifications, and closure checklist into one appeal lifecycle.",
+    trace: "REQ-516:full-appeal-workflow"
+  },
+  {
+    capability: "Appeal lifecycle controls",
+    evidence: "The appeal lifecycle preserves source submission, original evaluator separation, audit events, decision reason code, outcome state, and restricted-content-safe notifications.",
+    trace: "REQ-516:appeal-lifecycle-controls"
+  },
+  {
+    capability: "Full appeal target validation",
+    evidence: "REQ-516 target validation requires the workflow to expose passed target validation and complete request, review, decision, notification, trace evidence, and route-scoped rendering checks.",
+    trace: "REQ-516:target-validation"
   }
 ];
 

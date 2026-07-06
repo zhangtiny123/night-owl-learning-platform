@@ -2625,6 +2625,22 @@
       ]
     },
     {
+      "id": "REQ-516",
+      "category": "policy",
+      "priority": "P1",
+      "statement": "Full appeal workflow.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#fullAssessmentAppealWorkflows",
+        "apps/web/src/data/mockPlatform.ts#fullAssessmentAppealWorkflowTraceEvidence",
+        "apps/web/src/App.tsx#FullAssessmentAppealWorkflowCard",
+        "apps/web/src/App.tsx#REQ-516 full appeal workflow",
+        "apps/web/src/App.test.tsx#traces retake appeal requests policy rules and independent review workflows",
+        "apps/web/tests/e2e.spec.ts#student assessment center exposes readiness scheduling policy and appeal workflows",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-516"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

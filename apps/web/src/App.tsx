@@ -115,6 +115,8 @@ import {
   assessmentAppealRequestTraceEvidence,
   assessmentAppealReviews,
   assessmentAppealReviewTraceEvidence,
+  fullAssessmentAppealWorkflows,
+  fullAssessmentAppealWorkflowTraceEvidence,
   assessmentAccessibilitySupport,
   assessmentAccessibilityTraceEvidence,
   assignedMentor,
@@ -17251,6 +17253,22 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
+      <section className="rounded-md border border-border p-2" aria-label="REQ-516 full appeal workflow">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-bold">Full appeal workflow</h3>
+            <p className="sr-only">
+              Appeals move from request validation through independent review, decision recording, notifications, and closure evidence.
+            </p>
+          </div>
+          <Badge tone="info">REQ-516</Badge>
+        </div>
+        <div className="mt-2 grid gap-2">
+          {fullAssessmentAppealWorkflows.map((workflow) => (
+            <FullAssessmentAppealWorkflowCard key={workflow.id} workflow={workflow} />
+          ))}
+        </div>
+      </section>
       <section className="rounded-md border border-border p-3" aria-label="REQ-094 assessment policy rule decisions">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -17780,6 +17798,40 @@ function AssessmentAppealRequestCard({
         {buttonText}
       </Button>
       <Badge className="mt-3" tone="info">{request.trace}</Badge>
+    </article>
+  );
+}
+
+function FullAssessmentAppealWorkflowCard({
+  workflow
+}: {
+  workflow: (typeof fullAssessmentAppealWorkflows)[number];
+}) {
+  return (
+    <article className="rounded-md bg-muted/60 p-2" aria-label={`${workflow.course} full appeal workflow`}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="font-semibold">{workflow.course}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{workflow.assessment} - {workflow.reviewId}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Badge tone="success">Target validation {workflow.targetValidation.toLowerCase()}</Badge>
+          <Badge tone={statusTone(workflow.status)}>{workflow.status}</Badge>
+        </div>
+      </div>
+      <p className="sr-only">
+        Source submission {workflow.submissionId}; appeal request {workflow.requestId}; result state {workflow.resultState}; policy window {workflow.policyWindow}; evidence attached: {workflow.attachedEvidence.join("; ")}.
+        Lifecycle: {workflow.stages.map((stage) => stage.label).join(" -> ")}.
+        {workflow.stages.map((stage) => `${stage.label} ${stage.status} ${stage.owner} audit event: ${stage.auditEvent}`).join(". ")}.
+        Decision record: {workflow.decisionRecord.decision}; reason code {workflow.decisionRecord.reasonCode}; outcome state {workflow.decisionRecord.outcomeState}; recorded by {workflow.decisionRecord.recordedBy} - {workflow.decisionRecord.recordedAt}.
+        Notifications and closure: {workflow.notifications.map((notification) => `${notification.recipient} ${notification.status}`).join("; ")}. Closure checklist: {workflow.closureChecklist.join("; ")}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Badge tone="info">{workflow.trace}</Badge>
+        {fullAssessmentAppealWorkflowTraceEvidence.slice(1).map((item) => (
+          <Badge key={item.trace} tone={item.trace === "REQ-516:target-validation" ? "success" : "info"}>{item.trace}</Badge>
+        ))}
+      </div>
     </article>
   );
 }

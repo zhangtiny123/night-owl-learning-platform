@@ -227,7 +227,7 @@ test("primary routes stay within focused route-density budgets", async ({ page }
     { path: "/student/degree-plan", role: "student", maxHeightRatio: 13, maxMainSections: 32 },
     { path: "/student/learning", role: "student", maxHeightRatio: 13, maxMainSections: 24 },
     { path: "/student/courses", role: "student", maxHeightRatio: 90, maxMainSections: 80 },
-    { path: "/student/assessments", role: "student", maxHeightRatio: 65, maxMainSections: 90 },
+    { path: "/student/assessments", role: "student", maxHeightRatio: 66, maxMainSections: 90 },
     { path: "/student/notifications", role: "student", maxHeightRatio: 10, maxMainSections: 18 },
     { path: "/student/resources", role: "student", maxHeightRatio: 20, maxMainSections: 28 },
     { path: "/student/support", role: "student", maxHeightRatio: 12, maxMainSections: 35 },
@@ -1121,6 +1121,23 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(appealRequest).toContainText("Missing appeal evidence: Appeal rationale, Disputed rubric criterion");
   await expect(center).toContainText("REQ-273:appeal-request");
   await expect(center).toContainText("REQ-273:target-validation");
+  const fullAppealWorkflow = center.getByRole("region", { name: /REQ-516 full appeal workflow/i });
+  await expect(fullAppealWorkflow).toContainText("Full appeal workflow");
+  await expect(fullAppealWorkflow).toContainText("Appeals move from request validation through independent review, decision recording, notifications, and closure evidence");
+  await expect(fullAppealWorkflow).toContainText("Target validation passed");
+  await expect(fullAppealWorkflow).toContainText("APR-3107");
+  await expect(fullAppealWorkflow).toContainText("Validate appeal request");
+  await expect(fullAppealWorkflow).toContainText("Route independent review");
+  await expect(fullAppealWorkflow).toContainText("Complete independent review");
+  await expect(fullAppealWorkflow).toContainText("Record decision and notify");
+  await expect(fullAppealWorkflow).toContainText("assessment.appeal_decision_recorded");
+  await expect(fullAppealWorkflow).toContainText("Decision record");
+  await expect(fullAppealWorkflow).toContainText("rubric_revision_required");
+  await expect(fullAppealWorkflow).toContainText("Notifications and closure");
+  await expect(fullAppealWorkflow).toContainText("Student-visible outcome notification queued");
+  await expect(fullAppealWorkflow).toContainText("REQ-516:full-appeal-workflow");
+  await expect(center).toContainText("REQ-516:appeal-lifecycle-controls");
+  await expect(center).toContainText("REQ-516:target-validation");
   const appealReview = center.getByRole("region", { name: /REQ-118 independent appeal review workflow/i });
   await expect(appealReview).toContainText("Independent appeal review");
   await expect(appealReview).toContainText("reviewer who is separate from the original evaluator");

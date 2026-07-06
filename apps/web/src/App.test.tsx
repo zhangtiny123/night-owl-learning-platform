@@ -49,6 +49,8 @@ import {
   assessmentAppealRequestTraceEvidence,
   assessmentAppealReviews,
   assessmentAppealReviewTraceEvidence,
+  fullAssessmentAppealWorkflows,
+  fullAssessmentAppealWorkflowTraceEvidence,
   assessmentAccessibilitySupport,
   assessmentAccessibilityTraceEvidence,
   assignedMentor,
@@ -9473,6 +9475,52 @@ describe("App", () => {
       "REQ-118:appeal-decision-controls"
     ]);
     expect(assessmentAppealReviewTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(fullAssessmentAppealWorkflows).toEqual([
+      expect.objectContaining({
+        requestId: "appeal-request-cloud-pa",
+        reviewId: "APR-3107",
+        submissionId: "SUB-1042",
+        status: "Independent Review",
+        targetValidation: "Passed",
+        trace: "REQ-516:full-appeal-workflow"
+      })
+    ]);
+    expect(fullAssessmentAppealWorkflows[0].stages.map((stage) => stage.label)).toEqual([
+      "Validate appeal request",
+      "Route independent review",
+      "Complete independent review",
+      "Record decision and notify"
+    ]);
+    expect(fullAssessmentAppealWorkflows[0].stages.map((stage) => stage.auditEvent)).toEqual([
+      "assessment.appeal_requested",
+      "assessment.appeal_reviewer_assigned",
+      "assessment.appeal_reviewed",
+      "assessment.appeal_decision_recorded"
+    ]);
+    expect(fullAssessmentAppealWorkflows[0].decisionRecord).toEqual(
+      expect.objectContaining({
+        decision: "Revise result",
+        reasonCode: "rubric_revision_required",
+        outcomeState: "Revision Needed"
+      })
+    );
+    expect(fullAssessmentAppealWorkflows[0].notifications.map((notification) => notification.recipient)).toEqual([
+      "Student",
+      "Mentor",
+      "Assessment operations"
+    ]);
+    expect(fullAssessmentAppealWorkflows[0].closureChecklist).toEqual([
+      "Decision reason code recorded",
+      "Result state updated",
+      "Student-visible outcome notification queued",
+      "Audit trail retained"
+    ]);
+    expect(fullAssessmentAppealWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-516:full-appeal-workflow",
+      "REQ-516:appeal-lifecycle-controls",
+      "REQ-516:target-validation"
+    ]);
+    expect(fullAssessmentAppealWorkflowTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(objectiveAssessmentWorkflowSteps.map((item) => item.trace)).toEqual([
       "REQ-097:readiness-validation",
       "REQ-097:vendor-proctoring-appointment",
