@@ -94,6 +94,22 @@ test("student dashboard exposes REQ-438 student status card evidence", async ({ 
   await expect(studentStatus).toContainText("REQ-438:target-validation");
 });
 
+test("student dashboard exposes accessible REQ-513 native mobile app evidence", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const nativeMobile = page.getByRole("region", { name: /REQ-513 native mobile app/i });
+  await expect(nativeMobile).toBeVisible();
+  await expect(nativeMobile).toContainText("Student mobile workspace");
+  await expect(nativeMobile).toContainText("REQ-513:native-mobile-student-shell");
+  await expect(nativeMobile).toContainText("REQ-513:shared-mobile-api-contract");
+  await expect(nativeMobile).toContainText("REQ-513:target-validation");
+  await expect(page.getByRole("navigation", { name: /REQ-513 native mobile tab bar/i })).toBeVisible();
+});
+
 test("student courses expose REQ-439 course card evidence", async ({ page }) => {
   await page.goto("/student/courses");
 

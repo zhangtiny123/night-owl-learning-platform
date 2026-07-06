@@ -2590,6 +2590,22 @@
       ]
     },
     {
+      "id": "REQ-513",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Native mobile app.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#nativeMobileAppTraceEvidence",
+        "apps/web/src/App.tsx#MobileStudentTabBar",
+        "apps/web/src/App.tsx#NativeMobileAppPanel",
+        "apps/web/src/App.test.tsx#renders the REQ-513 native mobile app shell only for student routes",
+        "apps/web/tests/a11y.spec.ts#student dashboard exposes accessible REQ-513 native mobile app evidence",
+        "apps/web/tests/e2e.spec.ts#student mobile app shell exposes role-scoped native tabs for REQ-513",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-513"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

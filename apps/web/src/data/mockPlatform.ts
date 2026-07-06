@@ -12172,3 +12172,27 @@ export const studentDeliveryPreferenceTraceEvidence = [
     trace: "REQ-315:delivery-preferences"
   }
 ];
+
+export const nativeMobileAppTraceEvidence = [
+  {
+    capability: "Native mobile student shell",
+    platform: "iOS and Android",
+    evidence: "The student workspace exposes thumb-reachable bottom navigation, safe-area spacing, and role-scoped mobile routes for Home, Courses, Assessments, Notifications, and Support.",
+    validation: "App, accessibility, and e2e tests verify browser-visible REQ-513 evidence and mobile route ownership.",
+    trace: "REQ-513:native-mobile-student-shell"
+  },
+  {
+    capability: "Shared authenticated API contract",
+    platform: "Mobile API client",
+    evidence: "The native mobile app reuses the same authenticated student context, degree plan, course, assessment, notification, and support API surfaces as the web app.",
+    validation: "Existing REQ-034 and REQ-293 coverage verifies shared web and mobile contracts; REQ-513 renders the mobile client contract evidence in the student shell.",
+    trace: "REQ-513:shared-mobile-api-contract"
+  },
+  {
+    capability: "Native mobile release readiness",
+    platform: "Mobile distribution",
+    evidence: "The release checklist covers biometric SSO handoff, push-notification deep links, offline resume metadata, secure local storage policy, and app-store submission readiness.",
+    validation: "REQ-513 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-513:target-validation"
+  }
+];

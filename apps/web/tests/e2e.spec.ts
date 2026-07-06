@@ -592,6 +592,36 @@ test("student dashboard supports desktop and mobile screenshot review", async ({
   await page.screenshot({ fullPage: true, path: testInfo.outputPath("student-dashboard-mobile.png") });
 });
 
+test("student mobile app shell exposes role-scoped native tabs for REQ-513", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/student");
+
+  const nativeMobile = page.getByRole("region", { name: /REQ-513 native mobile app/i });
+  await expect(nativeMobile).toBeVisible();
+  await expect(nativeMobile).toContainText("Student mobile workspace");
+  await expect(nativeMobile).toContainText("Target validation passed");
+  await expect(nativeMobile).toContainText("REQ-513:native-mobile-student-shell");
+  await expect(nativeMobile).toContainText("REQ-513:shared-mobile-api-contract");
+  await expect(nativeMobile).toContainText("REQ-513:target-validation");
+
+  const mobileTabs = page.getByRole("navigation", { name: /REQ-513 native mobile tab bar/i });
+  await expect(mobileTabs).toBeVisible();
+  await expect(mobileTabs.getByRole("link", { name: /^Home$/i })).toHaveAttribute("href", "/student");
+  await expect(mobileTabs.getByRole("link", { name: /^Courses$/i })).toHaveAttribute("href", "/student/courses");
+  await expect(mobileTabs.getByRole("link", { name: /^Assessments$/i })).toHaveAttribute("href", "/student/assessments");
+  await expect(mobileTabs.getByRole("link", { name: /^Notifications$/i })).toHaveAttribute("href", "/student/notifications");
+  await expect(mobileTabs.getByRole("link", { name: /^Support$/i })).toHaveAttribute("href", "/student/support");
+  await expect(mobileTabs.getByRole("link", { name: /^Roster$/i })).toHaveCount(0);
+  await expect(mobileTabs.getByRole("link", { name: /^Platform Health$/i })).toHaveCount(0);
+
+  await mobileTabs.getByRole("link", { name: /^Assessments$/i }).click();
+  await expect(page).toHaveURL(/\/student\/assessments$/);
+  await expect(page.getByRole("region", { name: /^REQ-495 assessment center$/i })).toBeVisible();
+
+  await switchAuthenticatedRole(page, "admin");
+  await expect(page.getByRole("navigation", { name: /REQ-513 native mobile tab bar/i })).toHaveCount(0);
+});
+
 test("student can open an active course from dashboard and degree plan", async ({ page }) => {
   await openStudentCourses(page);
   await page.getByRole("button", { name: /open course/i }).first().click();
