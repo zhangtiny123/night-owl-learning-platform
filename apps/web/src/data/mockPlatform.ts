@@ -12223,6 +12223,37 @@ export const dockerTraceEvidence = [
   }
 ];
 
+export const dockerImageBuildTraceEvidence = [
+  {
+    layer: "Web image build",
+    technology: "docker build -f infra/docker/web.Dockerfile .",
+    evidence: "The web image build uses the repository root as context, installs the pnpm workspace from the lockfile, typechecks production source with apps/web/tsconfig.build.json, runs vite build, and copies apps/web/dist into the unprivileged Nginx runtime image.",
+    validation: "REQ-580 validation builds the web Dockerfile from the repository root so the pnpm workspace files, production TypeScript config, web package, and generated Vite artifact are all available to the image build.",
+    trace: "REQ-580:web-image-build"
+  },
+  {
+    layer: "API image build",
+    technology: "docker build -f infra/docker/api.Dockerfile services/api",
+    evidence: "The API image build uses services/api as context, installs requirements.txt, copies the Django service files, switches to a non-root appuser, and starts night_owl_api.wsgi through Gunicorn.",
+    validation: "REQ-580 validation builds the API Dockerfile against the same service-local context used by docker-compose so the runtime image does not depend on repository-root files.",
+    trace: "REQ-580:api-image-build"
+  },
+  {
+    layer: "Compose build targets",
+    technology: "docker compose -f infra/docker/docker-compose.yml build web api celery-worker",
+    evidence: "Docker Compose defines buildable web, API, and Celery worker targets with explicit contexts and Dockerfile paths, while dependent data and infrastructure services use upstream images.",
+    validation: "REQ-580 source assertions verify the Compose build targets and contexts before target validation runs.",
+    trace: "REQ-580:compose-image-builds"
+  },
+  {
+    layer: "Target validation",
+    technology: "Docker image builds",
+    evidence: "REQ-580 target validation requires Docker image builds plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-580 is considered complete.",
+    trace: "REQ-580:target-validation"
+  }
+];
+
 export const kubernetesDeploymentTraceEvidence = [
   {
     layer: "Workload orchestration",

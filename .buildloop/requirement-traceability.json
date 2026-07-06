@@ -3239,6 +3239,29 @@
       ]
     },
     {
+      "id": "REQ-580",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Docker image builds.",
+      "coverage": [
+        "infra/docker/web.Dockerfile#docker-build-web",
+        "apps/web/tsconfig.build.json#production-web-docker-typecheck",
+        "infra/docker/api.Dockerfile#docker-build-api",
+        "infra/docker/docker-compose.yml#docker-compose-build-targets",
+        ".dockerignore#root-docker-build-context",
+        "services/api/.dockerignore#api-docker-build-context",
+        "apps/web/src/data/mockPlatform.ts#dockerImageBuildTraceEvidence",
+        "apps/web/src/App.tsx#REQ-580 Docker image build evidence",
+        "apps/web/src/App.test.tsx#traces Docker image builds for REQ-580",
+        "apps/web/tests/e2e.spec.ts#REQ-580 Docker image build evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-580",
+        "validation#docker build -f infra/docker/web.Dockerfile -t night-owl-web:req-580 .",
+        "validation#docker build -f infra/docker/api.Dockerfile -t night-owl-api:req-580 services/api",
+        "validation#docker compose -f infra/docker/docker-compose.yml build web api celery-worker"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

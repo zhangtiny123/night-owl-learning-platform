@@ -331,6 +331,7 @@ import {
   ciCdAutomatedValidationTraceEvidence,
   containerizedDeploymentTraceEvidence,
   dockerTraceEvidence,
+  dockerImageBuildTraceEvidence,
   firstReleaseObservabilityTraceEvidence,
   frontendTechnologyTraceEvidence,
   infrastructureAsCodeTraceEvidence,
@@ -13171,7 +13172,7 @@ describe("App", () => {
     const apiDockerignore = readFileSync(resolve(workspaceRoot, "services/api/.dockerignore"), "utf8");
 
     expect(webDockerfile).toContain("FROM node:22-bookworm-slim AS build");
-    expect(webDockerfile).toContain("RUN pnpm --filter @night-owl/web build");
+    expect(webDockerfile).toContain("pnpm --filter @night-owl/web exec vite build");
     expect(webDockerfile).toContain("FROM nginxinc/nginx-unprivileged:1.27-alpine");
     expect(apiDockerfile).toContain("FROM python:3.12-slim");
     expect(apiDockerfile).toContain("RUN pip install --no-cache-dir -r requirements.txt");
@@ -13209,6 +13210,57 @@ describe("App", () => {
     expect(within(dockerEvidence).getByText("Compose stack")).toBeInTheDocument();
     expect(within(dockerEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(dockerEvidence).toHaveTextContent("REQ-418:target-validation");
+  });
+
+  it("traces Docker image builds for REQ-580", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const webDockerfile = readFileSync(resolve(workspaceRoot, "infra/docker/web.Dockerfile"), "utf8");
+    const webBuildTsconfig = readFileSync(resolve(workspaceRoot, "apps/web/tsconfig.build.json"), "utf8");
+    const apiDockerfile = readFileSync(resolve(workspaceRoot, "infra/docker/api.Dockerfile"), "utf8");
+    const dockerCompose = readFileSync(resolve(workspaceRoot, "infra/docker/docker-compose.yml"), "utf8");
+    const rootDockerignore = readFileSync(resolve(workspaceRoot, ".dockerignore"), "utf8");
+    const apiDockerignore = readFileSync(resolve(workspaceRoot, "services/api/.dockerignore"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(webDockerfile).toContain("COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./");
+    expect(webDockerfile).toContain("RUN corepack enable && pnpm install --frozen-lockfile");
+    expect(webDockerfile).toContain("COPY apps/web/tsconfig.build.json apps/web/tsconfig.build.json");
+    expect(webDockerfile).toContain("pnpm --filter @night-owl/web exec tsc -p tsconfig.build.json --noEmit");
+    expect(webDockerfile).toContain("pnpm --filter @night-owl/web exec vite build");
+    expect(webDockerfile).toContain("COPY --from=build /app/apps/web/dist /usr/share/nginx/html");
+    expect(webBuildTsconfig).toContain('"extends": "./tsconfig.json"');
+    expect(webBuildTsconfig).toContain('"src/**/*.test.tsx"');
+    expect(apiDockerfile).toContain("COPY requirements.txt .");
+    expect(apiDockerfile).toContain("COPY . .");
+    expect(apiDockerfile).toContain("CMD [\"gunicorn\", \"night_owl_api.wsgi:application\"");
+    expect(dockerCompose).toContain("dockerfile: infra/docker/web.Dockerfile");
+    expect(dockerCompose).toContain("context: ../../services/api");
+    expect(dockerCompose).toContain("dockerfile: ../../infra/docker/api.Dockerfile");
+    expect(rootDockerignore).toContain("apps/web/dist");
+    expect(apiDockerignore).toContain("*.py[cod]");
+    expect(traceability).toContain('"id": "REQ-580"');
+    expect(traceability).toContain("infra/docker/web.Dockerfile#docker-build-web");
+    expect(traceability).toContain("infra/docker/api.Dockerfile#docker-build-api");
+    expect(dockerImageBuildTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-580:web-image-build",
+      "REQ-580:api-image-build",
+      "REQ-580:compose-image-builds",
+      "REQ-580:target-validation"
+    ]);
+    expect(dockerImageBuildTraceEvidence.find((item) => item.trace === "REQ-580:target-validation")?.evidence).toContain(
+      "Docker image builds plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const dockerBuildEvidence = await screen.findByRole("region", {
+      name: /REQ-580 Docker image build evidence/i
+    });
+    expect(dockerBuildEvidence).toBeInTheDocument();
+    expect(within(dockerBuildEvidence).getByText("Web image build")).toBeInTheDocument();
+    expect(within(dockerBuildEvidence).getByText("API image build")).toBeInTheDocument();
+    expect(within(dockerBuildEvidence).getByText("Compose build targets")).toBeInTheDocument();
+    expect(within(dockerBuildEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(dockerBuildEvidence).toHaveTextContent("REQ-580:target-validation");
   });
 
   it("traces Kubernetes deployment support for REQ-381", async () => {

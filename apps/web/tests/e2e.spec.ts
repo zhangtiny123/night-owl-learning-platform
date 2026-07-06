@@ -2565,6 +2565,12 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(dockerEvidence).toContainText("API Dockerfile");
   await expect(dockerEvidence).toContainText("Compose stack");
   await expect(dockerEvidence).toContainText("REQ-418:target-validation");
+  const dockerBuildEvidence = page.getByRole("region", { name: /REQ-580 Docker image build evidence/i });
+  await expect(dockerBuildEvidence).toBeVisible();
+  await expect(dockerBuildEvidence).toContainText("Web image build");
+  await expect(dockerBuildEvidence).toContainText("API image build");
+  await expect(dockerBuildEvidence).toContainText("Compose build targets");
+  await expect(dockerBuildEvidence).toContainText("REQ-580:target-validation");
   const kubernetesEksEvidence = page.getByRole("region", { name: /REQ-419 Kubernetes EKS evidence/i });
   await expect(kubernetesEksEvidence).toBeVisible();
   await expect(kubernetesEksEvidence).toContainText("EKS control plane");
