@@ -2473,6 +2473,12 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/REQ-560:root-django-test-entrypoint/i)).toBeVisible();
   await expect(page.getByText(/REQ-560:service-django-test-entrypoint/i)).toBeVisible();
   await expect(page.getByText(/REQ-560:target-validation/i)).toBeVisible();
+  const backendLintEvidence = page.getByRole("region", { name: /REQ-573 backend lint evidence/i });
+  await expect(backendLintEvidence).toBeVisible();
+  await expect(backendLintEvidence).toContainText("REQ-573:ruff-backend-lint-dependency");
+  await expect(backendLintEvidence).toContainText("REQ-573:ruff-backend-lint-configuration");
+  await expect(backendLintEvidence).toContainText("REQ-573:backend-lint-passes");
+  await expect(backendLintEvidence).toContainText("REQ-573:target-validation");
   await expect(page.getByRole("region", { name: /REQ-562 mypy evidence/i })).toBeVisible();
   await expect(page.getByText(/REQ-562:mypy-dependency/i)).toBeVisible();
   await expect(page.getByText(/REQ-562:mypy-configuration/i)).toBeVisible();

@@ -12584,6 +12584,37 @@ export const frontendLintTraceEvidence = [
   }
 ];
 
+export const backendLintTraceEvidence = [
+  {
+    layer: "Backend lint dependency",
+    technology: "ruff with stdlib fallback",
+    evidence: "services/api/requirements.txt declares ruff>=0.5,<0.6 for backend Python lint validation, and scripts/backend_lint.py delegates to Ruff when it is installed.",
+    validation: "The backend lint script uses Ruff from the repo .venv or PATH when available and otherwise runs dependency-free backend source checks.",
+    trace: "REQ-573:ruff-backend-lint-dependency"
+  },
+  {
+    layer: "Backend lint configuration",
+    technology: "services/api/pyproject.toml",
+    evidence: "services/api/pyproject.toml configures backend Ruff validation for Python 3.12 with E, F, I, UP, B, and SIM rule families.",
+    validation: "Ruff validates backend source with the service-local configuration before REQ-573 is considered complete.",
+    trace: "REQ-573:ruff-backend-lint-configuration"
+  },
+  {
+    layer: "Backend lint target",
+    technology: "npm run lint:backend",
+    evidence: "package.json wires npm run lint to run the web lint target and then npm run lint:backend, which validates backend Python source through scripts/backend_lint.py.",
+    validation: "Backend lint must pass through npm run lint before target validation is considered complete.",
+    trace: "REQ-573:backend-lint-passes"
+  },
+  {
+    layer: "Target validation",
+    technology: "Backend lint gate",
+    evidence: "REQ-573 target validation requires npm run lint to include backend Ruff validation plus npm run typecheck, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-573 is considered complete.",
+    trace: "REQ-573:target-validation"
+  }
+];
+
 export const frontendUnitTestTraceEvidence = [
   {
     layer: "Vitest runner",

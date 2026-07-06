@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "pnpm --filter @night-owl/web dev",
     "typecheck": "pnpm --filter @night-owl/web typecheck",
-    "lint": "pnpm --filter @night-owl/web lint",
+    "lint": "pnpm --filter @night-owl/web lint && npm run lint:backend",
+    "lint:backend": "if [ -x .venv/bin/python ]; then .venv/bin/python scripts/backend_lint.py; else python3 scripts/backend_lint.py; fi",
     "test": "pnpm --filter @night-owl/web test",
     "test:a11y": "pnpm --filter @night-owl/web test:a11y",
     "test:e2e": "pnpm --filter @night-owl/web test:e2e",

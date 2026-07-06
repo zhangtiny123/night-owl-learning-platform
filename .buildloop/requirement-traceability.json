@@ -2202,6 +2202,26 @@
       ]
     },
     {
+      "id": "REQ-573",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Backend lint passes.",
+      "coverage": [
+        "package.json#scripts.lint",
+        "package.json#scripts.lint:backend",
+        "scripts/backend_lint.py#backend-lint-runner",
+        "services/api/requirements.txt#ruff",
+        "services/api/pyproject.toml#tool.ruff",
+        "apps/web/src/data/mockPlatform.ts#backendLintTraceEvidence",
+        "apps/web/src/App.tsx#REQ-573 backend lint evidence",
+        "apps/web/src/App.test.tsx#traces passing backend lint for REQ-573",
+        "apps/web/tests/e2e.spec.ts#REQ-573 backend lint evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-573",
+        "validation#npm run lint"
+      ]
+    },
+    {
       "id": "REQ-437",
       "category": "workflow",
       "priority": "P1",

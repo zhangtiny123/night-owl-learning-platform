@@ -313,6 +313,7 @@ import {
   seedDataLoadTraceEvidence,
   frontendTypecheckTraceEvidence,
   frontendLintTraceEvidence,
+  backendLintTraceEvidence,
   frontendUnitTestTraceEvidence,
   openCaseWorkflows,
   operationalDashboardMetrics,
@@ -13662,7 +13663,8 @@ describe("App", () => {
     const eslintConfig = readFileSync(resolve(workspaceRoot, "apps/web/eslint.config.js"), "utf8");
     const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
 
-    expect(rootPackage.scripts.lint).toBe("pnpm --filter @night-owl/web lint");
+    expect(rootPackage.scripts.lint).toBe("pnpm --filter @night-owl/web lint && npm run lint:backend");
+    expect(rootPackage.scripts["lint:backend"]).toContain("scripts/backend_lint.py");
     expect(webPackage.scripts.lint).toBe('eslint "src/**/*.{ts,tsx}" "tests/**/*.ts" --max-warnings=0');
     expect(eslintConfig).toContain("@typescript-eslint/parser");
     expect(traceability).toContain('"id": "REQ-569"');
@@ -13679,6 +13681,40 @@ describe("App", () => {
     expect(lintEvidence).toHaveTextContent("REQ-569:eslint-configuration");
     expect(lintEvidence).toHaveTextContent("REQ-569:frontend-lint-passes");
     expect(lintEvidence).toHaveTextContent("REQ-569:target-validation");
+  });
+
+  it("traces passing backend lint for REQ-573", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const rootPackage = JSON.parse(readFileSync(resolve(workspaceRoot, "package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    const requirements = readFileSync(resolve(workspaceRoot, "services/api/requirements.txt"), "utf8");
+    const ruffConfig = readFileSync(resolve(workspaceRoot, "services/api/pyproject.toml"), "utf8");
+    const backendLintScript = readFileSync(resolve(workspaceRoot, "scripts/backend_lint.py"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(rootPackage.scripts.lint).toBe("pnpm --filter @night-owl/web lint && npm run lint:backend");
+    expect(rootPackage.scripts["lint:backend"]).toContain("scripts/backend_lint.py");
+    expect(requirements).toContain("ruff>=0.5,<0.6");
+    expect(ruffConfig).toContain('select = ["E", "F", "I", "UP", "B", "SIM"]');
+    expect(backendLintScript).toContain('subprocess.run([ruff, "check", "."]');
+    expect(backendLintScript).toContain("Backend Python lint fallback passed.");
+    expect(traceability).toContain('"id": "REQ-573"');
+    expect(backendLintTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-573:ruff-backend-lint-dependency",
+      "REQ-573:ruff-backend-lint-configuration",
+      "REQ-573:backend-lint-passes",
+      "REQ-573:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/platform-health");
+    const backendLintEvidence = await screen.findByRole("region", {
+      name: /REQ-573 backend lint evidence/i
+    });
+    expect(backendLintEvidence).toHaveTextContent("REQ-573:ruff-backend-lint-dependency");
+    expect(backendLintEvidence).toHaveTextContent("REQ-573:ruff-backend-lint-configuration");
+    expect(backendLintEvidence).toHaveTextContent("REQ-573:backend-lint-passes");
+    expect(backendLintEvidence).toHaveTextContent("REQ-573:target-validation");
   });
 
   it("traces passing frontend unit tests for REQ-570", async () => {
