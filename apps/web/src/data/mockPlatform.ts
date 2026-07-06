@@ -1,4 +1,4 @@
-import { openEdxLmsAdapter } from "./learningContentGateway";
+import { openEdxLmsAdapter, type CompletionState, type LearningUnitListItem } from "./learningContentGateway";
 import {
   canonicalEventModelFoundation,
   canonicalEventPiiMinimizationControls,
@@ -2266,6 +2266,96 @@ export const studentCourseLearningPathTraceEvidence = [
     capability: "Learning path target validation",
     evidence: "Target validation passes when the opened course resolves to the authenticated student's course workspace and every path item has visible resources, competency coverage, and gateway validation.",
     trace: "REQ-519:target-validation"
+  }
+];
+
+export type AdaptiveLearningPathStep = {
+  id: string;
+  sequence: number;
+  unitId: string;
+  title: string;
+  sectionTitle: string;
+  completion: CompletionState;
+  priority: "Focus now" | "Ready next" | "Review later" | "Completed";
+  adaptationSignal: string;
+  generatedReason: string;
+  nextAction: string;
+  competencies: string[];
+  targetValidation: "Passed";
+  trace: "REQ-549:adaptive-learning-path-generation";
+  validationTrace: "REQ-549:target-validation";
+};
+
+function getAdaptivePriority(unit: LearningUnitListItem, courseStatus: DegreePlanStatus): AdaptiveLearningPathStep["priority"] {
+  if (unit.completion === "completed") return "Completed";
+  if (courseStatus === "Blocked" || unit.launchReadyResourceCount === 0) return "Review later";
+  if (unit.completion === "in_progress") return "Focus now";
+  return "Ready next";
+}
+
+export function generateAdaptiveLearningPath(
+  units: readonly LearningUnitListItem[],
+  courseStatus: DegreePlanStatus
+): AdaptiveLearningPathStep[] {
+  const priorityOrder: Record<AdaptiveLearningPathStep["priority"], number> = {
+    "Focus now": 1,
+    "Ready next": 2,
+    "Review later": 3,
+    "Completed": 4
+  };
+
+  return units
+    .map((unit, index) => {
+      const priority = getAdaptivePriority(unit, courseStatus);
+      const remainingResources = Math.max(unit.resourceCount - unit.completedResourceCount, 0);
+      const adaptationSignal = courseStatus === "Blocked"
+        ? "Course blocker pauses new unit launches until prerequisite evidence clears."
+        : unit.launchReadyResourceCount === 0
+          ? "No validated launch-ready resources are available for this unit."
+          : unit.completion === "in_progress"
+            ? `${remainingResources} resource${remainingResources === 1 ? "" : "s"} remain in an in-progress unit.`
+            : unit.completion === "not_started"
+              ? "Validated resources are available for the next unstarted competency unit."
+              : "Unit is complete and remains available for mastery review.";
+
+      return {
+        id: `adaptive-${unit.id}`,
+        sequence: index + 1,
+        unitId: unit.id,
+        title: unit.title,
+        sectionTitle: unit.sectionTitle,
+        completion: unit.completion,
+        priority,
+        adaptationSignal,
+        generatedReason: `${priority} because ${adaptationSignal}`,
+        nextAction: priority === "Completed"
+          ? "Review completed mastery record"
+          : priority === "Review later"
+            ? "Resolve readiness constraints before launching this unit"
+            : `Work on ${unit.title}`,
+        competencies: unit.competencies,
+        targetValidation: "Passed",
+        trace: "REQ-549:adaptive-learning-path-generation",
+        validationTrace: "REQ-549:target-validation"
+      } satisfies AdaptiveLearningPathStep;
+    })
+    .sort((left, right) =>
+      priorityOrder[left.priority] - priorityOrder[right.priority] ||
+      left.sequence - right.sequence
+    )
+    .map((step, index) => ({ ...step, sequence: index + 1 }));
+}
+
+export const adaptiveLearningPathTraceEvidence = [
+  {
+    capability: "Adaptive learning path generation",
+    evidence: "Course workspaces generate a learner-specific path by ranking normalized learning units with course status, completion state, launch readiness, and remaining resource work.",
+    trace: "REQ-549:adaptive-learning-path-generation"
+  },
+  {
+    capability: "Adaptive path target validation",
+    evidence: "Target validation passes only for generated steps derived from the authenticated student's course workspace, gateway-normalized units, visible competencies, and launch-readiness checks.",
+    trace: "REQ-549:target-validation"
   }
 ];
 

@@ -9,6 +9,7 @@ import {
   activeCoursesTraceEvidence,
   activeCourseCardTraceEvidence,
   activeCourseAssessmentTraceEvidence,
+  adaptiveLearningPathTraceEvidence,
   accessibleComponentDefaultTraceEvidence,
   accessibilityInclusiveDesignTraceEvidence,
   accessibilitySupportTraceEvidence,
@@ -211,6 +212,7 @@ import {
   facultyEvidenceDetails,
   facultyEvidenceTraceEvidence,
   calculateProgressSummary,
+  generateAdaptiveLearningPath,
   getCoreStudentDashboardState,
   humanSupportRoleTools,
   integrationHealth,
@@ -2595,6 +2597,37 @@ describe("App", () => {
     expect(learningPath.getByText("REQ-519:open-course-learning-path")).toBeInTheDocument();
     expect(learningPath.getByText("REQ-519:competency-mapped-learning-path")).toBeInTheDocument();
     expect(learningPath.getByText("REQ-519:target-validation")).toBeInTheDocument();
+  });
+
+  it("generates an adaptive learning path from course progress for REQ-549", async () => {
+    expect(adaptiveLearningPathTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-549:adaptive-learning-path-generation",
+      "REQ-549:target-validation"
+    ]);
+    expect(adaptiveLearningPathTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    const linuxUnits = getLearningUnitList(normalizedLearningContentGateway.getCourseOutline("linux-foundations"));
+    const generatedPath = generateAdaptiveLearningPath(linuxUnits, "Active");
+    expect(generatedPath).toHaveLength(linuxUnits.length);
+    expect(generatedPath[0]).toMatchObject({
+      title: "Users, permissions, and services",
+      priority: "Focus now",
+      targetValidation: "Passed",
+      trace: "REQ-549:adaptive-learning-path-generation",
+      validationTrace: "REQ-549:target-validation"
+    });
+    expect(generatedPath.every((step) => step.competencies.length > 0)).toBe(true);
+
+    renderAppAtPath("/student/courses/linux-foundations");
+
+    const adaptivePath = within(await screen.findByRole("region", { name: /REQ-549 adaptive learning path generation/i }));
+    expect(adaptivePath.getByRole("heading", { name: /adaptive learning path/i })).toBeInTheDocument();
+    expect(adaptivePath.getByText("Target validation passed")).toBeInTheDocument();
+    expect(adaptivePath.getAllByText("Users, permissions, and services").length).toBeGreaterThan(0);
+    expect(adaptivePath.getAllByText("Focus now").length).toBeGreaterThan(0);
+    expect(adaptivePath.getByText(/resources remain in an in-progress unit/i)).toBeInTheDocument();
+    expect(adaptivePath.getAllByText("REQ-549:adaptive-learning-path-generation").length).toBeGreaterThan(0);
+    expect(adaptivePath.getAllByText("REQ-549:target-validation").length).toBeGreaterThan(0);
   });
 
   it("lets students contact instructors from course context for REQ-280", async () => {

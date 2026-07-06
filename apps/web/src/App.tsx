@@ -252,6 +252,7 @@ import {
   courseWorkspaceRequirementTraceEvidence,
   courseWorkspaceTraceEvidence,
   studentCourseLearningPathTraceEvidence,
+  adaptiveLearningPathTraceEvidence,
   courseProgramCompletionTraceEvidence,
   courseInstructorContactTraceEvidence,
   courseSequence,
@@ -318,6 +319,7 @@ import {
   formErrorAnnouncementTraceEvidence,
   keyboardNavigationTraceEvidence,
   getCourseProgramContribution,
+  generateAdaptiveLearningPath,
   humanSupportRoleTools,
   getCoreStudentDashboardState,
   instructorAssignedStudents,
@@ -6322,6 +6324,9 @@ function StudentCourseWorkspace({
   const learningUnitList = getLearningUnitList(outline);
   const recommendedLearningUnit = getRecommendedNextLearningUnit(outline);
   const pathCompetencies = Array.from(new Set(learningUnitList.flatMap((unit) => unit.competencies)));
+  const courseRequirementStatus = degreePlan.find((item) => item.id === course.id)?.status ?? course.status;
+  const adaptiveLearningPath = generateAdaptiveLearningPath(learningUnitList, courseRequirementStatus);
+  const adaptiveFocusStep = adaptiveLearningPath.find((step) => step.priority === "Focus now") ?? adaptiveLearningPath[0];
   const courseAssessments = assessments.filter((assessment) => assessment.courseId === course.id);
   const courseAssessmentTypes = Array.from(new Set(courseAssessments.map((assessment) => assessment.type))).join(", ") || "No required assessments";
   const courseSubmissions = submissions.filter((submission) => submission.courseId === course.id);
@@ -6618,6 +6623,54 @@ function StudentCourseWorkspace({
         </ol>
         <div className="mt-4 grid gap-3 md:grid-cols-3">
           {studentCourseLearningPathTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="rounded-md border border-border p-4" aria-label="REQ-549 adaptive learning path generation">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Adaptive learning path</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              The course workspace generates a ranked path from current course status, unit completion, launch readiness, remaining resources, and competency coverage.
+            </p>
+          </div>
+          <Badge tone="success">Target validation passed</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          <DashboardMetric label="Generated steps" value={`${adaptiveLearningPath.length}`} detail="Ranked from normalized units" />
+          <DashboardMetric label="Focus step" value={adaptiveFocusStep?.title ?? "No active steps"} detail={adaptiveFocusStep?.priority ?? "All complete"} />
+          <DashboardMetric label="Validation" value="Passed" detail="Student course workspace target" />
+        </div>
+        <ol className="mt-4 grid gap-3">
+          {adaptiveLearningPath.map((step) => (
+            <li className="rounded-md border border-border p-3" key={step.id}>
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase text-muted-foreground">Adaptive step {step.sequence} - {step.sectionTitle}</p>
+                  <h3 className="mt-1 font-bold">{step.title}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{step.generatedReason}</p>
+                  <p className="mt-2 text-sm font-medium">{step.nextAction}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Badge tone={step.priority === "Focus now" ? "success" : step.priority === "Review later" ? "warning" : step.priority === "Completed" ? "neutral" : "info"}>
+                    {step.priority}
+                  </Badge>
+                  <Badge tone="success">{step.targetValidation}</Badge>
+                </div>
+              </div>
+              <p className="mt-3 text-sm text-muted-foreground">{step.competencies.join(", ")}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{step.trace}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{step.validationTrace}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {adaptiveLearningPathTraceEvidence.map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

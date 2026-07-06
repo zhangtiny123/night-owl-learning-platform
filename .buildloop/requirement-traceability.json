@@ -2802,6 +2802,20 @@
       ]
     },
     {
+      "id": "REQ-549",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Adaptive learning path generation.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#generateAdaptiveLearningPath",
+        "apps/web/src/data/mockPlatform.ts#adaptiveLearningPathTraceEvidence",
+        "apps/web/src/App.tsx#REQ-549 adaptive learning path generation",
+        "apps/web/src/App.test.tsx#generates an adaptive learning path from course progress for REQ-549",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-549"
+      ]
+    },
+    {
       "id": "REQ-540",
       "category": "workflow",
       "priority": "P1",
