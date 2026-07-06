@@ -549,6 +549,7 @@ import {
   requestAssessmentRevision as requestAssessmentRevisionOnServer,
   requestCourseAcceleration,
   reviseAndResubmitAssessment as reviseAndResubmitAssessmentOnServer,
+  ruffCheckTraceEvidence,
   scoreSubmissionRubric,
   sensitiveLogRedactionTraceEvidence,
   activeWorkflowTraceEvidence,
@@ -19638,6 +19639,15 @@ function PlatformHealth() {
           >
             {" "}<span className="font-semibold text-foreground">Django tests</span>:{" "}
             {djangoManagePyTestTraceEvidence.map((item) => (
+              <span key={item.trace}>{item.trace} </span>
+            ))}
+          </span>
+          <span
+            aria-label="REQ-561 ruff check evidence"
+            role="region"
+          >
+            {" "}<span className="font-semibold text-foreground">Ruff</span>:{" "}
+            {ruffCheckTraceEvidence.map((item) => (
               <span key={item.trace}>{item.trace} </span>
             ))}
           </span>

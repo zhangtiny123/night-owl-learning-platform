@@ -452,6 +452,7 @@ import {
   requestCourseAcceleration,
   reviseAndResubmitAssessment,
   resetPlatformServerState,
+  ruffCheckTraceEvidence,
   scoreSubmissionRubric,
   sensitiveLogRedactionTraceEvidence,
   activeWorkflowTraceEvidence,
@@ -14003,6 +14004,33 @@ describe("App", () => {
     expect(managePyTestEvidence).toHaveTextContent("REQ-560:root-django-test-entrypoint");
     expect(managePyTestEvidence).toHaveTextContent("REQ-560:service-django-test-entrypoint");
     expect(managePyTestEvidence).toHaveTextContent("REQ-560:target-validation");
+  });
+
+  it("traces ruff check validation for REQ-561", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const requirements = readFileSync(resolve(workspaceRoot, "services/api/requirements.txt"), "utf8");
+    const pyproject = readFileSync(resolve(workspaceRoot, "services/api/pyproject.toml"), "utf8");
+
+    expect(requirements).toContain("ruff>=0.5,<0.6");
+    expect(pyproject).toContain("[tool.ruff]");
+    expect(pyproject).toContain('target-version = "py312"');
+    expect(pyproject).toContain('select = ["E", "F", "I", "UP", "B", "SIM"]');
+    expect(ruffCheckTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-561:ruff-dependency",
+      "REQ-561:ruff-configuration",
+      "REQ-561:target-validation"
+    ]);
+    expect(ruffCheckTraceEvidence.find((item) => item.trace === "REQ-561:target-validation")?.evidence).toContain(
+      "ruff check ."
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const ruffCheckEvidence = await screen.findByRole("region", {
+      name: /REQ-561 ruff check evidence/i
+    });
+    expect(ruffCheckEvidence).toHaveTextContent("REQ-561:ruff-dependency");
+    expect(ruffCheckEvidence).toHaveTextContent("REQ-561:ruff-configuration");
+    expect(ruffCheckEvidence).toHaveTextContent("REQ-561:target-validation");
   });
 
   it("wires Django REST Framework evidence for REQ-408", async () => {

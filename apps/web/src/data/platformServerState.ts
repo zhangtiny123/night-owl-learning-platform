@@ -3032,6 +3032,30 @@ export const djangoManagePyTestTraceEvidence = [
   }
 ];
 
+export const ruffCheckTraceEvidence = [
+  {
+    layer: "Ruff dependency",
+    technology: "ruff",
+    evidence: "services/api/requirements.txt declares ruff>=0.5,<0.6 for Python lint validation in the existing backend service.",
+    validation: "The Python service dependency boundary provides the ruff executable used by the required lint command.",
+    trace: "REQ-561:ruff-dependency"
+  },
+  {
+    layer: "Ruff lint configuration",
+    technology: "services/api/pyproject.toml",
+    evidence: "services/api/pyproject.toml configures Ruff for Python 3.12 with E, F, I, UP, B, and SIM lint rule families.",
+    validation: "Ruff check validates Python source style, imports, modernization, bugbear, and simplification rules with the service-local configuration.",
+    trace: "REQ-561:ruff-configuration"
+  },
+  {
+    layer: "Target validation",
+    technology: "ruff check .",
+    evidence: "REQ-561 target validation requires ruff check . plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-561 is considered complete.",
+    trace: "REQ-561:target-validation"
+  }
+];
+
 export const djangoTraceEvidence = [
   {
     layer: "Django dependency",
