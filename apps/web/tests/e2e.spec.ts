@@ -233,6 +233,30 @@ test("student can log in to the dashboard for REQ-603", async ({ page }) => {
   await expect(page.getByLabel("Authenticated principal")).toContainText("Avery Johnson");
 });
 
+test("student can launch courseware from the dashboard for REQ-604", async ({ page }) => {
+  await page.goto("/");
+
+  const launchRegion = page.getByRole("region", { name: /REQ-604 dashboard to course launch/i });
+  await expect(launchRegion).toBeVisible();
+  await expect(launchRegion).toContainText("Resume Linux Foundations");
+  await expect(launchRegion).toContainText("Launch ready");
+  await expect(launchRegion).toContainText("REQ-604:dashboard-course-launch");
+  await expect(launchRegion).toContainText("REQ-604:dashboard-workspace-fallback");
+  await expect(launchRegion).toContainText("REQ-604:target-validation");
+
+  const launchLink = launchRegion.getByRole("link", { name: /launch courseware from dashboard for linux foundations/i });
+  await expect(launchLink).toHaveAttribute("target", "_blank");
+  const popupPromise = page.waitForEvent("popup");
+  await launchLink.click();
+  const popup = await popupPromise;
+  await popup.close();
+  await expect(launchRegion).toContainText("Courseware launch recorded");
+
+  await launchRegion.getByRole("button", { name: /open workspace/i }).click();
+  await expect(page).toHaveURL(/\/student\/courses\/linux-foundations$/);
+  await expect(page.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeVisible();
+});
+
 test("student courses expose REQ-439 course card evidence", async ({ page }) => {
   await openStudentCourses(page);
 

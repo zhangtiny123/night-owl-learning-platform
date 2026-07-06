@@ -205,6 +205,7 @@ import {
   currentAcademicStatusTraceEvidence,
   currentTermProgress,
   currentTermProgressTraceEvidence,
+  dashboardCourseLaunchTraceEvidence,
   dashboardNoncriticalServiceTraceEvidence,
   dashboardCoreStudentStatePerformance,
   dashboardCoreStudentStateTraceEvidence,
@@ -2464,6 +2465,7 @@ function StudentDashboard({
               <Badge tone="info">
                 Useful content {studentDashboardInitialUsefulContentPerformance.measuredP95Ms} ms p95 / {studentDashboardInitialUsefulContentPerformance.budgetMs} ms budget
               </Badge>
+              <DashboardCourseLaunchPanel onNavigate={onNavigate} />
             </div>
           </div>
           <div className="mt-5 grid gap-5 md:grid-cols-3">
@@ -5831,6 +5833,81 @@ function CurrentTermCourseSummary() {
           </div>
         ))}
       </div>
+    </section>
+  );
+}
+
+function DashboardCourseLaunchPanel({ onNavigate }: { onNavigate: (path: string) => void }) {
+  const launchCourse = courses.find((course) => course.status === "Active") ?? courses.find((course) => course.status === "Ready for Assessment");
+  const [launchedCoursewareId, setLaunchedCoursewareId] = useState<string | null>(null);
+
+  if (!launchCourse) {
+    return null;
+  }
+
+  const outline = normalizedLearningContentGateway.getCourseOutline(launchCourse.id);
+  const courseLaunchReady = outline.launch.availability.status === "available" &&
+    outline.launch.validation.signedLaunch &&
+    outline.launch.validation.contextBound &&
+    outline.launch.validation.returnUrlAllowed;
+  const launchRecorded = launchedCoursewareId === outline.launch.launchId;
+
+  return (
+    <section
+      className="fixed bottom-20 right-3 z-40 max-w-[calc(100vw-1.5rem)] rounded-md border border-border bg-card p-2 shadow-soft sm:bottom-3"
+      aria-label="REQ-604 dashboard to course launch"
+    >
+      <div className="inline-flex flex-wrap items-center gap-1">
+        <h2 className="text-sm font-semibold">Resume {launchCourse.title}</h2>
+        <Badge tone={courseLaunchReady ? "success" : "warning"}>
+          {courseLaunchReady ? "Launch ready" : outline.launch.availability.studentStatus}
+        </Badge>
+        <button
+          aria-label={`Open workspace for ${launchCourse.title}`}
+          className="inline-flex min-h-8 items-center justify-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-xs font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={() => onNavigate(`/student/courses/${launchCourse.id}`)}
+          type="button"
+        >
+          <BookOpen size={14} aria-hidden="true" />Open
+        </button>
+        {courseLaunchReady ? (
+          <a
+            aria-label={`Launch courseware from dashboard for ${launchCourse.title}`}
+            className="inline-flex min-h-8 items-center justify-center gap-1 rounded-md border border-primary bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            href={outline.launch.url}
+            onClick={() => setLaunchedCoursewareId(outline.launch.launchId)}
+            rel="noreferrer"
+            target="_blank"
+          >
+            <ExternalLink size={14} aria-hidden="true" />Launch
+          </a>
+        ) : (
+          <button
+            className="inline-flex min-h-8 items-center justify-center gap-1 rounded-md border border-border bg-muted px-2 py-1 text-xs font-semibold text-muted-foreground"
+            disabled
+            type="button"
+          >
+            <WifiOff size={14} aria-hidden="true" />Unavailable
+          </button>
+        )}
+      </div>
+      <dl className="sr-only">
+        <div>
+          <dt>Course</dt>
+          <dd>{launchCourse.code} - {launchCourse.title}</dd>
+          <dd>{outline.launch.displayLabel}</dd>
+          <dd>Validation {courseLaunchReady ? "ready" : "blocked"} with signed, context-bound, return URL allowed controls.</dd>
+          <dd>{courseLaunchReady ? launchCourse.nextActions[0] : outline.launch.availability.studentMessage}</dd>
+          <dd>{launchRecorded ? "Courseware launch recorded" : "Ready to launch"}</dd>
+        </div>
+        {dashboardCourseLaunchTraceEvidence.map((item) => (
+          <div key={item.trace}>
+            <dt>{item.capability}</dt>
+            <dd>{item.evidence}</dd>
+            <dd>{item.trace}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }

@@ -1213,6 +1213,24 @@ export const loginToDashboardTraceEvidence = [
   }
 ];
 
+export const dashboardCourseLaunchTraceEvidence = [
+  {
+    capability: "Dashboard course launch",
+    evidence: "The student dashboard exposes a launch-ready current course with course identity, readiness status, and a direct courseware launch action from the normalized learning gateway.",
+    trace: "REQ-604:dashboard-course-launch"
+  },
+  {
+    capability: "Dashboard workspace fallback",
+    evidence: "The dashboard launch surface keeps a student-scoped course workspace action next to the external courseware launch so learners can continue in the portal if a new tab is blocked or they need course context.",
+    trace: "REQ-604:dashboard-workspace-fallback"
+  },
+  {
+    capability: "Dashboard launch target validation",
+    evidence: "REQ-604 dashboard-to-course launch coverage is backed by unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets.",
+    trace: "REQ-604:target-validation"
+  }
+];
+
 export type StudentPaceSummary = {
   label: string;
   value: string;

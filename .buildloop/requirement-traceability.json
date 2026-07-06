@@ -287,6 +287,19 @@
       ]
     },
     {
+      "id": "REQ-604",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "Dashboard to course launch",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#dashboardCourseLaunchTraceEvidence",
+        "apps/web/src/App.tsx#DashboardCourseLaunchPanel",
+        "apps/web/src/App.test.tsx#launches courseware from the dashboard for REQ-604",
+        "apps/web/tests/e2e.spec.ts#student can launch courseware from the dashboard for REQ-604",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-230",
       "category": "policy",
       "priority": "P1",

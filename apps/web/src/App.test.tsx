@@ -195,6 +195,7 @@ import {
   currentTermCourseSummaryTraceEvidence,
   currentTermProgress,
   currentTermProgressTraceEvidence,
+  dashboardCourseLaunchTraceEvidence,
   dashboardNoncriticalServiceTraceEvidence,
   dashboardCoreStudentStatePerformance,
   dashboardCoreStudentStateTraceEvidence,
@@ -682,6 +683,37 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeInTheDocument();
     expect(screen.getByLabelText("Authenticated principal")).toHaveTextContent("Avery Johnson");
     expect(screen.getByLabelText("Authenticated principal")).toHaveTextContent("Student");
+  });
+
+  it("launches courseware from the dashboard for REQ-604", async () => {
+    expect(dashboardCourseLaunchTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-604:dashboard-course-launch",
+      "REQ-604:dashboard-workspace-fallback",
+      "REQ-604:target-validation"
+    ]);
+    expect(dashboardCourseLaunchTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    window.history.pushState({}, "", "/");
+    authenticateAs("student");
+    render(<App />);
+
+    const launchRegion = within(screen.getByRole("region", { name: /REQ-604 dashboard to course launch/i }));
+    expect(launchRegion.getByRole("heading", { name: /resume linux foundations/i })).toBeInTheDocument();
+    expect(launchRegion.getByText("REQ-604:dashboard-course-launch")).toBeInTheDocument();
+    expect(launchRegion.getByText("REQ-604:dashboard-workspace-fallback")).toBeInTheDocument();
+    expect(launchRegion.getByText("REQ-604:target-validation")).toBeInTheDocument();
+    expect(launchRegion.getByText(/signed, context-bound, return URL allowed/i)).toBeInTheDocument();
+
+    const launchLink = launchRegion.getByRole("link", { name: /launch courseware from dashboard for linux foundations/i });
+    expect(launchLink).toHaveAttribute("target", "_blank");
+    expect(launchLink).toHaveAttribute("rel", "noreferrer");
+
+    fireEvent.click(launchLink);
+    expect(launchRegion.getByText("Courseware launch recorded")).toBeInTheDocument();
+
+    fireEvent.click(launchRegion.getByRole("button", { name: /open workspace/i }));
+    await waitFor(() => expect(window.location.pathname).toBe("/student/courses/linux-foundations"));
+    expect(screen.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeInTheDocument();
   });
 
   it("renders the role-aware shell and default student workspace", () => {
