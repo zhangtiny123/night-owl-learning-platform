@@ -2771,7 +2771,9 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(eventBusEvidence).toBeVisible();
   await expect(eventBusEvidence.getByText(/Amazon SNS-compatible topic/i)).toBeVisible();
   await expect(eventBusEvidence.getByText(/Amazon SQS-compatible queue/i)).toBeVisible();
-  await expect(eventBusEvidence.getByText(/REQ-414:target-validation/i)).toBeVisible();
+  await expect(eventBusEvidence.getByText(/SQS visibility timeout and bounded receive attempts/i)).toBeVisible();
+  await expect(eventBusEvidence.getByText(/Amazon SQS-compatible DLQ/i)).toBeVisible();
+  await expect(eventBusEvidence.getByText(/REQ-608:target-validation/i)).toBeVisible();
   const openTelemetryEvidence = page.getByRole("region", { name: /REQ-415 OpenTelemetry evidence/i });
   await expect(openTelemetryEvidence).toBeVisible();
   await expect(openTelemetryEvidence.getByText(/OpenTelemetry Python instrumentation/i)).toBeVisible();

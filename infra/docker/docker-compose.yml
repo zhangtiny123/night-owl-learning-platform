@@ -17,9 +17,13 @@ services:
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
       EVENT_BUS_ENDPOINT_URL: http://event-bus:4566
+      EVENT_BUS_DEAD_LETTER_QUEUE_NAME: night-owl-platform-events-dlq
+      EVENT_BUS_MAX_RECEIVE_COUNT: "5"
       EVENT_BUS_PROVIDER: sns-sqs
       EVENT_BUS_QUEUE_NAME: night-owl-platform-events-consumer
       EVENT_BUS_REGION: us-east-1
+      EVENT_BUS_RETRY_BACKOFF_SECONDS: 30,120,300
+      EVENT_BUS_VISIBILITY_TIMEOUT_SECONDS: "60"
       EVENT_BUS_TOPIC_NAME: night-owl-platform-events
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
       OTEL_METRICS_EXPORTER: otlp
@@ -52,9 +56,13 @@ services:
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
       EVENT_BUS_ENDPOINT_URL: http://event-bus:4566
+      EVENT_BUS_DEAD_LETTER_QUEUE_NAME: night-owl-platform-events-dlq
+      EVENT_BUS_MAX_RECEIVE_COUNT: "5"
       EVENT_BUS_PROVIDER: sns-sqs
       EVENT_BUS_QUEUE_NAME: night-owl-platform-events-consumer
       EVENT_BUS_REGION: us-east-1
+      EVENT_BUS_RETRY_BACKOFF_SECONDS: 30,120,300
+      EVENT_BUS_VISIBILITY_TIMEOUT_SECONDS: "60"
       EVENT_BUS_TOPIC_NAME: night-owl-platform-events
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
       OTEL_METRICS_EXPORTER: otlp

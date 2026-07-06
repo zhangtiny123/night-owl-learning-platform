@@ -12260,11 +12260,25 @@ export const eventBusTraceEvidence = [
     trace: "REQ-414:endpoint-configuration"
   },
   {
+    layer: "Integration event retries",
+    technology: "SQS visibility timeout and bounded receive attempts",
+    evidence: "services/api/api/event_bus.py adds retry_policy metadata to integration event envelopes with max attempts, backoff seconds, visibility timeout, and REQ-608 retry trace evidence.",
+    validation: "services/api/api/tests.py verifies retry metadata on event envelopes and admin event-bus evidence; Terraform configures SQS redrive with maxReceiveCount.",
+    trace: "REQ-608:integration-event-retries"
+  },
+  {
+    layer: "Dead-letter queue",
+    technology: "Amazon SQS-compatible DLQ",
+    evidence: "infra/terraform/main.tf provisions aws_sqs_queue.platform_events_dead_letter and attaches it through the platform event queue redrive policy for poison integration events.",
+    validation: "Docker Compose and Kubernetes pass EVENT_BUS_DEAD_LETTER_QUEUE_NAME; backend tests verify the DLQ name and REQ-608 failure trace.",
+    trace: "REQ-608:integration-event-dead-letter-queue"
+  },
+  {
     layer: "Target validation",
     technology: "SNS/SQS event bus",
-    evidence: "Target validation must pass before REQ-414 is complete; envelopes also carry REQ-600 correlation IDs.",
-    validation: "Required BuildLoop validation targets are npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build. Tests verify headers, integration metadata, events, and envelopes.",
-    trace: "REQ-414:target-validation"
+    evidence: "Target validation must pass before REQ-414 and REQ-608 are complete; envelopes also carry REQ-600 correlation IDs.",
+    validation: "Required BuildLoop validation targets are npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build. Tests verify headers, integration metadata, events, envelopes, retry policy, and DLQ evidence.",
+    trace: "REQ-608:target-validation"
   }
 ];
 

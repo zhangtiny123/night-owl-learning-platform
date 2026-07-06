@@ -13428,7 +13428,7 @@ describe("App", () => {
     expect(objectStorageEvidence).toHaveTextContent("REQ-413:target-validation");
   });
 
-  it("traces SNS/SQS event bus support for REQ-414", async () => {
+  it("traces SNS/SQS event bus support and integration event retries for REQ-414 and REQ-608", async () => {
     const workspaceRoot = resolve(process.cwd(), "../..");
     const settings = readFileSync(resolve(workspaceRoot, "services/api/night_owl_api/settings.py"), "utf8");
     const eventBus = readFileSync(resolve(workspaceRoot, "services/api/api/event_bus.py"), "utf8");
@@ -13444,32 +13444,50 @@ describe("App", () => {
 
     expect(settings).toContain('EVENT_BUS_PROVIDER = os.getenv("EVENT_BUS_PROVIDER", "sns-sqs")');
     expect(settings).toContain('EVENT_BUS_TOPIC_NAME = os.getenv("EVENT_BUS_TOPIC_NAME", "night-owl-platform-events")');
+    expect(settings).toContain('EVENT_BUS_DEAD_LETTER_QUEUE_NAME = os.getenv("EVENT_BUS_DEAD_LETTER_QUEUE_NAME", "night-owl-platform-events-dlq")');
+    expect(settings).toContain('EVENT_BUS_MAX_RECEIVE_COUNT = int(os.getenv("EVENT_BUS_MAX_RECEIVE_COUNT", "5"))');
     expect(eventBus).toContain('REQ_414_SNS_SQS_EVENT_BUS_TRACE = "REQ-414:sns-sqs-event-bus"');
+    expect(eventBus).toContain('REQ_608_INTEGRATION_EVENT_RETRY_TRACE = "REQ-608:integration-event-retries"');
+    expect(eventBus).toContain('REQ_608_INTEGRATION_EVENT_DLQ_TRACE = "REQ-608:integration-event-dead-letter-queue"');
     expect(eventBus).toContain('"provider": getattr(settings, "EVENT_BUS_PROVIDER", DEFAULT_EVENT_BUS_PROVIDER)');
     expect(eventBus).toContain('"payload_hash": _payload_hash(payload)');
+    expect(eventBus).toContain('"retry_policy": {');
+    expect(eventBus).toContain('"failure_trace": REQ_608_INTEGRATION_EVENT_DLQ_TRACE');
     expect(apiViews).toContain("class EventBusEvidenceView");
+    expect(apiViews).toContain('"dead_letter_queue_name": bus_config["dead_letter_queue_name"]');
     expect(apiUrls).toContain('path("admin/event-bus", views.EventBusEvidenceView.as_view(), name="event-bus")');
     expect(openApi).toContain("/admin/event-bus:");
     expect(openApi).toContain("REQ-414");
+    expect(openApi).toContain("REQ-608");
     expect(terraformVariables).toContain('variable "event_bus_topic_name"');
     expect(terraformVariables).toContain('variable "event_bus_queue_name"');
+    expect(terraformVariables).toContain('variable "event_bus_dead_letter_queue_name"');
+    expect(terraformVariables).toContain('variable "event_bus_max_receive_count"');
     expect(terraformMain).toContain('resource "aws_sns_topic" "platform_events"');
     expect(terraformMain).toContain('resource "aws_sqs_queue" "platform_events"');
+    expect(terraformMain).toContain('resource "aws_sqs_queue" "platform_events_dead_letter"');
+    expect(terraformMain).toContain("redrive_policy = jsonencode");
     expect(terraformMain).toContain('resource "aws_sns_topic_subscription" "platform_events_queue"');
     expect(terraformMain).toContain('output "sns_sqs_event_bus_trace"');
     expect(dockerCompose).toContain("event-bus:");
     expect(dockerCompose).toContain("SERVICES: sns,sqs");
     expect(dockerCompose).toContain("EVENT_BUS_ENDPOINT_URL: http://event-bus:4566");
+    expect(dockerCompose).toContain("EVENT_BUS_DEAD_LETTER_QUEUE_NAME: night-owl-platform-events-dlq");
     expect(k8sConfig).toContain("event-bus-provider: sns-sqs");
+    expect(k8sConfig).toContain("event-bus-max-receive-count");
     expect(k8sApiDeployment).toContain("EVENT_BUS_TOPIC_NAME");
     expect(k8sApiDeployment).toContain("EVENT_BUS_QUEUE_NAME");
+    expect(k8sApiDeployment).toContain("EVENT_BUS_DEAD_LETTER_QUEUE_NAME");
     expect(k8sSecretsExample).toContain("name: night-owl-event-bus");
+    expect(k8sSecretsExample).toContain("dead-letter-queue-name: night-owl-platform-events-dlq");
     expect(eventBusTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-414:sns-sqs-event-bus",
       "REQ-414:endpoint-configuration",
-      "REQ-414:target-validation"
+      "REQ-608:integration-event-retries",
+      "REQ-608:integration-event-dead-letter-queue",
+      "REQ-608:target-validation"
     ]);
-    expect(eventBusTraceEvidence.find((item) => item.trace === "REQ-414:target-validation")?.validation).toContain(
+    expect(eventBusTraceEvidence.find((item) => item.trace === "REQ-608:target-validation")?.validation).toContain(
       "npm run typecheck"
     );
 
@@ -13480,8 +13498,10 @@ describe("App", () => {
     expect(eventBusEvidence).toBeInTheDocument();
     expect(within(eventBusEvidence).getByText("Event publication")).toBeInTheDocument();
     expect(within(eventBusEvidence).getByText("Durable event consumption")).toBeInTheDocument();
+    expect(within(eventBusEvidence).getByText("Integration event retries")).toBeInTheDocument();
+    expect(within(eventBusEvidence).getByText("Dead-letter queue")).toBeInTheDocument();
     expect(within(eventBusEvidence).getByText("Target validation")).toBeInTheDocument();
-    expect(eventBusEvidence).toHaveTextContent("REQ-414:target-validation");
+    expect(eventBusEvidence).toHaveTextContent("REQ-608:target-validation");
   });
 
   it("traces OpenTelemetry support for REQ-415", async () => {

@@ -120,6 +120,21 @@ spec:
                 configMapKeyRef:
                   name: night-owl-api-config
                   key: event-bus-region
+            - name: EVENT_BUS_MAX_RECEIVE_COUNT
+              valueFrom:
+                configMapKeyRef:
+                  name: night-owl-api-config
+                  key: event-bus-max-receive-count
+            - name: EVENT_BUS_RETRY_BACKOFF_SECONDS
+              valueFrom:
+                configMapKeyRef:
+                  name: night-owl-api-config
+                  key: event-bus-retry-backoff-seconds
+            - name: EVENT_BUS_VISIBILITY_TIMEOUT_SECONDS
+              valueFrom:
+                configMapKeyRef:
+                  name: night-owl-api-config
+                  key: event-bus-visibility-timeout-seconds
             - name: EVENT_BUS_TOPIC_NAME
               valueFrom:
                 secretKeyRef:
@@ -130,6 +145,11 @@ spec:
                 secretKeyRef:
                   name: night-owl-event-bus
                   key: queue-name
+            - name: EVENT_BUS_DEAD_LETTER_QUEUE_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: night-owl-event-bus
+                  key: dead-letter-queue-name
             - name: EVENT_BUS_ENDPOINT_URL
               valueFrom:
                 secretKeyRef:

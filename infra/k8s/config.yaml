@@ -12,6 +12,9 @@ data:
   django-allowed-hosts: api.night-owl-learning.example,night-owl-api.night-owl.svc.cluster.local
   event-bus-provider: sns-sqs
   event-bus-region: us-east-1
+  event-bus-max-receive-count: "5"
+  event-bus-retry-backoff-seconds: 30,120,300
+  event-bus-visibility-timeout-seconds: "60"
   otel-metrics-exporter: otlp
   otel-propagators: tracecontext,baggage
   otel-service-name: night-owl-api

@@ -78,9 +78,27 @@ variable "event_bus_queue_name" {
   description = "SQS-compatible durable queue name subscribed to platform domain events."
 }
 
+variable "event_bus_dead_letter_queue_name" {
+  type        = string
+  default     = "night-owl-platform-events-dlq"
+  description = "SQS-compatible dead-letter queue name for integration events after retry exhaustion."
+}
+
+variable "event_bus_max_receive_count" {
+  type        = number
+  default     = 5
+  description = "Maximum receive attempts before an integration event is moved to the dead-letter queue."
+}
+
 variable "event_bus_message_retention_seconds" {
   type    = number
   default = 345600
+}
+
+variable "event_bus_visibility_timeout_seconds" {
+  type        = number
+  default     = 60
+  description = "Visibility timeout used by integration event consumers between retry attempts."
 }
 
 variable "enable_deletion_protection" {

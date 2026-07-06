@@ -149,6 +149,16 @@ resource "aws_sns_topic" "platform_events" {
 resource "aws_sqs_queue" "platform_events" {
   name                      = var.event_bus_queue_name
   message_retention_seconds = var.event_bus_message_retention_seconds
+  redrive_policy = jsonencode({
+    deadLetterTargetArn = aws_sqs_queue.platform_events_dead_letter.arn
+    maxReceiveCount     = var.event_bus_max_receive_count
+  })
+  visibility_timeout_seconds = var.event_bus_visibility_timeout_seconds
+}
+
+resource "aws_sqs_queue" "platform_events_dead_letter" {
+  name                      = var.event_bus_dead_letter_queue_name
+  message_retention_seconds = var.event_bus_message_retention_seconds
 }
 
 resource "aws_sns_topic_subscription" "platform_events_queue" {
@@ -319,7 +329,8 @@ output "terraform_trace" {
       "aws_rds_cluster.primary_transactional_aurora",
       "aws_s3_bucket.learning_artifacts",
       "aws_sns_topic.platform_events",
-      "aws_sqs_queue.platform_events"
+      "aws_sqs_queue.platform_events",
+      "aws_sqs_queue.platform_events_dead_letter"
     ]
     provider         = "hashicorp/aws"
     required_version = ">= 1.8.0"
@@ -341,13 +352,17 @@ output "s3_compatible_object_storage_trace" {
 
 output "sns_sqs_event_bus_trace" {
   value = {
-    provider         = "sns-sqs"
-    queue_name       = aws_sqs_queue.platform_events.name
-    region           = var.aws_region
-    subscription_arn = aws_sns_topic_subscription.platform_events_queue.arn
-    topic_name       = aws_sns_topic.platform_events.name
-    trace            = "REQ-414:sns-sqs-event-bus"
-    validation_trace = "REQ-414:target-validation"
+    provider               = "sns-sqs"
+    dead_letter_queue_name = aws_sqs_queue.platform_events_dead_letter.name
+    max_receive_count      = var.event_bus_max_receive_count
+    queue_name             = aws_sqs_queue.platform_events.name
+    region                 = var.aws_region
+    subscription_arn       = aws_sns_topic_subscription.platform_events_queue.arn
+    topic_name             = aws_sns_topic.platform_events.name
+    trace                  = "REQ-414:sns-sqs-event-bus"
+    retry_trace            = "REQ-608:integration-event-retries"
+    failure_trace          = "REQ-608:integration-event-dead-letter-queue"
+    validation_trace       = "REQ-608:target-validation"
   }
 }
 

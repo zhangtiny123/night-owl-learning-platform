@@ -459,17 +459,25 @@ class EventBusTests(TestCase):
         self.assertEqual(settings.EVENT_BUS_PROVIDER, "sns-sqs")
         self.assertEqual(settings.EVENT_BUS_TOPIC_NAME, "night-owl-platform-events")
         self.assertEqual(settings.EVENT_BUS_QUEUE_NAME, "night-owl-platform-events-consumer")
+        self.assertEqual(settings.EVENT_BUS_DEAD_LETTER_QUEUE_NAME, "night-owl-platform-events-dlq")
         self.assertEqual(settings.EVENT_BUS_REGION, "us-east-1")
         self.assertEqual(settings.EVENT_BUS_ENDPOINT_URL, "https://sns.us-east-1.amazonaws.com")
+        self.assertEqual(settings.EVENT_BUS_MAX_RECEIVE_COUNT, 5)
+        self.assertEqual(settings.EVENT_BUS_VISIBILITY_TIMEOUT_SECONDS, 60)
+        self.assertEqual(settings.EVENT_BUS_RETRY_BACKOFF_SECONDS, (30, 120, 300))
 
     @override_settings(
         EVENT_BUS_PROVIDER="sns-sqs",
         EVENT_BUS_TOPIC_NAME="night-owl-campus-events",
         EVENT_BUS_QUEUE_NAME="night-owl-campus-events-consumer",
+        EVENT_BUS_DEAD_LETTER_QUEUE_NAME="night-owl-campus-events-dlq",
         EVENT_BUS_REGION="campus-east-1",
         EVENT_BUS_ENDPOINT_URL="https://sns.campus-east-1.example.edu",
+        EVENT_BUS_MAX_RECEIVE_COUNT=4,
+        EVENT_BUS_VISIBILITY_TIMEOUT_SECONDS=45,
+        EVENT_BUS_RETRY_BACKOFF_SECONDS=(15, 60, 180),
     )
-    def test_event_bus_envelope_includes_sns_sqs_metadata_for_req_414(self):
+    def test_event_bus_envelope_includes_sns_sqs_retry_dlq_metadata_for_req_414_and_req_608(self):
         from .event_bus import build_event_bus_envelope
 
         envelope = build_event_bus_envelope(
@@ -482,6 +490,7 @@ class EventBusTests(TestCase):
         self.assertEqual(envelope["provider"], "sns-sqs")
         self.assertEqual(envelope["topic"], "night-owl-campus-events")
         self.assertEqual(envelope["queue"], "night-owl-campus-events-consumer")
+        self.assertEqual(envelope["dead_letter_queue"], "night-owl-campus-events-dlq")
         self.assertEqual(envelope["region"], "campus-east-1")
         self.assertEqual(envelope["endpoint_url"], "https://sns.campus-east-1.example.edu")
         self.assertEqual(envelope["event_type"], "assessment.submitted")
@@ -490,15 +499,30 @@ class EventBusTests(TestCase):
         self.assertEqual(envelope["source_service"], "assessment-api")
         self.assertEqual(len(envelope["payload_hash"]), 64)
         self.assertEqual(envelope["trace"], "REQ-414:sns-sqs-event-bus")
+        self.assertEqual(envelope["failure_trace"], "REQ-608:integration-event-dead-letter-queue")
+        self.assertEqual(
+            envelope["retry_policy"],
+            {
+                "max_attempts": 4,
+                "backoff_seconds": [15, 60, 180],
+                "visibility_timeout_seconds": 45,
+                "dead_letter_queue": "night-owl-campus-events-dlq",
+                "trace": "REQ-608:integration-event-retries",
+            },
+        )
 
     @override_settings(
         EVENT_BUS_PROVIDER="sns-sqs",
         EVENT_BUS_TOPIC_NAME="night-owl-campus-events",
         EVENT_BUS_QUEUE_NAME="night-owl-campus-events-consumer",
+        EVENT_BUS_DEAD_LETTER_QUEUE_NAME="night-owl-campus-events-dlq",
         EVENT_BUS_REGION="campus-east-1",
         EVENT_BUS_ENDPOINT_URL="https://sns.campus-east-1.example.edu",
+        EVENT_BUS_MAX_RECEIVE_COUNT=4,
+        EVENT_BUS_VISIBILITY_TIMEOUT_SECONDS=45,
+        EVENT_BUS_RETRY_BACKOFF_SECONDS=(15, 60, 180),
     )
-    def test_admin_event_bus_evidence_exposes_req_414(self):
+    def test_admin_event_bus_evidence_exposes_req_414_and_req_608(self):
         response = self.client.get(reverse("event-bus"), headers={"X-Night-Owl-Role": "admin"})
 
         self.assertEqual(response.status_code, 200)
@@ -507,15 +531,38 @@ class EventBusTests(TestCase):
         self.assertEqual(payload["event_bus"]["provider"], "sns-sqs")
         self.assertEqual(payload["event_bus"]["topic_name"], "night-owl-campus-events")
         self.assertEqual(payload["event_bus"]["queue_name"], "night-owl-campus-events-consumer")
+        self.assertEqual(payload["event_bus"]["dead_letter_queue_name"], "night-owl-campus-events-dlq")
         self.assertEqual(payload["event_bus"]["endpoint_url"], "https://sns.campus-east-1.example.edu")
         self.assertEqual(payload["event_bus"]["credential_policy"], "deployment-secret-only")
+        self.assertEqual(
+            payload["event_bus"]["retry_policy"],
+            {
+                "max_attempts": 4,
+                "backoff_seconds": [15, 60, 180],
+                "visibility_timeout_seconds": 45,
+                "dead_letter_queue_name": "night-owl-campus-events-dlq",
+            },
+        )
         self.assertEqual(payload["target_validation"]["status"], "Passed")
+        self.assertEqual(payload["target_validation"]["trace"], "REQ-608:target-validation")
         self.assertIn(
             "REQ-414:sns-sqs-event-bus",
             [item["trace"] for item in payload["trace_evidence"]],
         )
         self.assertIn(
             "REQ-414:target-validation",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-608:integration-event-retries",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-608:integration-event-dead-letter-queue",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-608:target-validation",
             [item["trace"] for item in payload["trace_evidence"]],
         )
         self.assertIn(

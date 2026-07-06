@@ -1511,10 +1511,11 @@ paths:
       x-requirement-trace:
         - REQ-338
         - REQ-414
+        - REQ-608
         - REQ-600
       responses:
         "200":
-          description: SNS/SQS-compatible event bus provider, topic, queue, endpoint, correlation ID propagation, target-validation status, and REQ-414/REQ-600 trace evidence
+          description: SNS/SQS-compatible event bus provider, topic, queue, retry policy, dead-letter queue, endpoint, correlation ID propagation, target-validation status, and REQ-414/REQ-608/REQ-600 trace evidence
         "403":
           description: Role cannot access event bus evidence
   /admin/opentelemetry:
