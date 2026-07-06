@@ -611,6 +611,9 @@ import {
   openEdxInternalDatabaseDecouplingTraceEvidence,
   openEdxLmsAdapter,
   openEdxLmsAdapterTraceEvidence,
+  openEdxStyleContentAdapter,
+  openEdxStyleContentAdapterTraceEvidence,
+  openEdxStyleContentFixture,
   portalImplementationDetailTraceEvidence,
   recommendedLearningUnitTraceEvidence,
   restrictedAssessmentContentSeparation,
@@ -3300,6 +3303,91 @@ describe("App", () => {
     expect(() =>
       mockContentGateway.getContentMetadata("block-v1:WGU+D338+2026_T2+type@problem+block@secure-item-bank")
     ).toThrow(/unknown content metadata key/i);
+  });
+
+  it("implements the Open edX-style content adapter for REQ-617", async () => {
+    expect(openEdxStyleContentAdapterTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-617:open-edx-style-content-adapter",
+      "REQ-617:style-content-normalization",
+      "REQ-617:target-validation",
+      "REQ-617:adapter-trace-evidence"
+    ]);
+    expect(openEdxStyleContentAdapter.getTraceEvidence()).toEqual(openEdxStyleContentAdapterTraceEvidence);
+    expect(openEdxStyleContentAdapter).toEqual(
+      expect.objectContaining({
+        adapterId: "open-edx-style-content",
+        providerId: "open-edx",
+        vendor: "Open edX",
+        domain: "learning",
+        contractVersion: "OpenEdxStyleContentAdapter v1"
+      })
+    );
+    expect(openEdxStyleContentAdapter.operations).toEqual([
+      "normalizeCourse",
+      "normalizeBlockMetadata",
+      "normalizeBlockLaunch",
+      "validateTarget",
+      "getTraceEvidence"
+    ]);
+
+    const validation = openEdxStyleContentAdapter.validateTarget();
+    expect(validation).toEqual(expect.objectContaining({
+      adapterId: "open-edx-style-content",
+      providerId: "open-edx",
+      targetValidation: "Passed",
+      trace: "REQ-617:target-validation"
+    }));
+    expect(validation.checks.map((check) => check.check)).toEqual([
+      "Open edX-style course key normalization",
+      "Open edX-style block normalization",
+      "Restricted content separation",
+      "Adapter controls"
+    ]);
+    expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
+
+    const outline = openEdxStyleContentAdapter.normalizeCourse(openEdxStyleContentFixture);
+    const resources = outline.sections.flatMap((section) => section.units.flatMap((unit) => unit.resources));
+    const firstResource = resources[0];
+    const metadata = openEdxStyleContentAdapter.normalizeBlockMetadata(openEdxStyleContentFixture, firstResource.providerResourceKey);
+    const launch = openEdxStyleContentAdapter.normalizeBlockLaunch(openEdxStyleContentFixture, firstResource.providerResourceKey);
+
+    expect(outline).toEqual(expect.objectContaining({
+      providerId: "open-edx",
+      providerName: "Open edX",
+      providerCourseKey: expect.stringMatching(/^course-v1:/)
+    }));
+    expect(resources.map((resource) => resource.title)).toEqual([
+      "Architecture resilience guide",
+      "Multi-zone design lab",
+      "Managed service decision patterns"
+    ]);
+    expect(resources.every((resource) => resource.providerResourceKey.startsWith("block-v1:"))).toBe(true);
+    expect(resources.every((resource) => resource.contentAccess === "normal_course_content")).toBe(true);
+    expect(resources.map((resource) => resource.title)).not.toContain("Cloud Architecture secure item bank");
+    expect(metadata).toEqual(expect.objectContaining({
+      providerResourceKey: firstResource.providerResourceKey,
+      provider: { id: "open-edx", name: "Open edX", type: "LMS" },
+      type: "Reading"
+    }));
+    expect(metadata.tags).toEqual(["html", "open-edx-style"]);
+    expect(launch.validation).toEqual({ signedLaunch: true, contextBound: true, returnUrlAllowed: true });
+    expect(() =>
+      openEdxStyleContentAdapter.normalizeBlockMetadata(
+        openEdxStyleContentFixture,
+        "block-v1:WGU+D338+2026_T2+type@problem+block@secure-item-bank"
+      )
+    ).toThrow(/unknown open edx-style content block/i);
+
+    renderAppAtPath("/admin/platform-health");
+
+    const adapterEvidence = within(await screen.findByRole("region", {
+      name: /REQ-617 Open edX-style content adapter evidence/i
+    }));
+    expect(adapterEvidence.getAllByText("Open edX-style content adapter").length).toBeGreaterThan(0);
+    expect(adapterEvidence.getByText("Style content normalization")).toBeInTheDocument();
+    expect(adapterEvidence.getByText("Open edX-style target validation")).toBeInTheDocument();
+    expect(adapterEvidence.getByText("Open edX-style adapter trace evidence")).toBeInTheDocument();
+    expect(adapterEvidence.getByText("REQ-617:target-validation")).toBeInTheDocument();
   });
 
   it("integrates real LMS Open edX content for REQ-527", async () => {

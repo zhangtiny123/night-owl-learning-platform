@@ -172,7 +172,11 @@ export type OpenEdxLmsAdapterEvidence = {
     | "REQ-389:gateway-contract-only"
     | "REQ-527:real-open-edx-content-integration"
     | "REQ-527:openedx-content-sync"
-    | "REQ-527:target-validation";
+    | "REQ-527:target-validation"
+    | "REQ-617:open-edx-style-content-adapter"
+    | "REQ-617:style-content-normalization"
+    | "REQ-617:target-validation"
+    | "REQ-617:adapter-trace-evidence";
 };
 
 export type OpenEdxLmsAdapterValidation = {
@@ -243,6 +247,66 @@ export type OpenEdxLmsAdapter = LearningContentGateway & AdapterResilienceBehavi
   getContentIntegrationProfile: () => OpenEdxContentIntegrationProfile;
   validateContentIntegration: () => OpenEdxContentIntegrationValidation;
   validateTarget: () => OpenEdxLmsAdapterValidation;
+  getTraceEvidence: () => OpenEdxLmsAdapterEvidence[];
+};
+
+export type OpenEdxStyleContentBlock = {
+  blockId: string;
+  displayName: string;
+  blockType: "html" | "vertical" | "video" | "problem";
+  webUrl: string;
+  completion: CompletionState;
+  competencies: string[];
+  contentAccess?: LearningResource["contentAccess"];
+  restrictedContentLabels?: string[];
+};
+
+export type OpenEdxStyleContentUnit = {
+  unitId: string;
+  displayName: string;
+  completion: CompletionState;
+  blocks: OpenEdxStyleContentBlock[];
+};
+
+export type OpenEdxStyleContentSection = {
+  sectionId: string;
+  displayName: string;
+  completion: CompletionState;
+  units: OpenEdxStyleContentUnit[];
+};
+
+export type OpenEdxStyleContentCourse = {
+  courseId: string;
+  courseKey: string;
+  displayName: string;
+  courseUrl: string;
+  sections: OpenEdxStyleContentSection[];
+};
+
+export type OpenEdxStyleContentAdapterValidation = {
+  adapterId: "open-edx-style-content";
+  providerId: "open-edx";
+  targetValidation: "Passed";
+  checkedAt: string;
+  checks: {
+    check: string;
+    status: "Passed";
+    evidence: string;
+  }[];
+  trace: "REQ-617:target-validation";
+};
+
+export type OpenEdxStyleContentAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & {
+  domain: "learning";
+  adapterId: "open-edx-style-content";
+  providerId: "open-edx";
+  vendor: "Open edX";
+  contractVersion: "OpenEdxStyleContentAdapter v1";
+  operations: ["normalizeCourse", "normalizeBlockMetadata", "normalizeBlockLaunch", "validateTarget", "getTraceEvidence"];
+  normalizeCourse: (course: OpenEdxStyleContentCourse) => CourseOutline;
+  normalizeBlockMetadata: (course: OpenEdxStyleContentCourse, blockId: string) => NormalizedContentMetadata;
+  normalizeBlockLaunch: (course: OpenEdxStyleContentCourse, blockId: string) => ExternalToolLaunch;
+  validateTarget: () => OpenEdxStyleContentAdapterValidation;
   getTraceEvidence: () => OpenEdxLmsAdapterEvidence[];
 };
 
@@ -374,6 +438,17 @@ function createResource(input: Omit<LearningResource, "launch" | "contentAccess"
       availability
     })
   };
+}
+
+function mapOpenEdxBlockType(blockType: OpenEdxStyleContentBlock["blockType"]): LearningResource["type"] {
+  const blockTypeMap: Record<OpenEdxStyleContentBlock["blockType"], LearningResource["type"]> = {
+    html: "Reading",
+    vertical: "Lab",
+    video: "Video",
+    problem: "Practice"
+  };
+
+  return blockTypeMap[blockType];
 }
 
 function isNormalCourseContent(resource: LearningResource): boolean {
@@ -971,6 +1046,29 @@ export const openEdxContentIntegrationTraceEvidence: OpenEdxLmsAdapterEvidence[]
   }
 ];
 
+export const openEdxStyleContentAdapterTraceEvidence: OpenEdxLmsAdapterEvidence[] = [
+  {
+    capability: "Open edX-style content adapter",
+    evidence: "The Open edX-style content adapter accepts course-v1 and block-v1 shaped courseware payloads and normalizes them into the LearningContentGateway course, section, unit, resource, metadata, and launch contracts.",
+    trace: "REQ-617:open-edx-style-content-adapter"
+  },
+  {
+    capability: "Style content normalization",
+    evidence: "Open edX-style sections, units, and blocks normalize display names, completion states, block types, competencies, launch URLs, and restricted content controls without exposing raw provider payloads to student routes.",
+    trace: "REQ-617:style-content-normalization"
+  },
+  {
+    capability: "Open edX-style target validation",
+    evidence: "Target validation checks provider/course keys, block key normalization, launch signing/context controls, metadata mapping, restricted assessment filtering, resilience behavior, and log redaction before the adapter is exposed.",
+    trace: "REQ-617:target-validation"
+  },
+  {
+    capability: "Open edX-style adapter trace evidence",
+    evidence: "Requirement evidence links REQ-617 to the adapter contract, target validation result, student/admin trace surfaces, and unit coverage for Open edX-style content normalization.",
+    trace: "REQ-617:adapter-trace-evidence"
+  }
+];
+
 export function validateOpenEdxContentIntegration(
   gateway: LearningContentGateway,
   profile: OpenEdxContentIntegrationProfile = openEdxContentIntegrationProfile
@@ -1079,6 +1177,255 @@ export function validateNoOpenEdxInternalTableCoupling(
     trace: "REQ-389:open-edx-internal-db-decoupling"
   };
 }
+
+export const openEdxStyleContentFixture: OpenEdxStyleContentCourse = {
+  courseId: "cloud-architecture-style",
+  courseKey: "course-v1:WGU+D338+2026_T2",
+  displayName: "Cloud Architecture",
+  courseUrl: "https://openedx.example.edu/courses/course-v1:WGU+D338+2026_T2/course/",
+  sections: [
+    {
+      sectionId: "resilient-workloads",
+      displayName: "Resilient workloads",
+      completion: "completed",
+      units: [
+        {
+          unitId: "cloud-resilience",
+          displayName: "Fault domains and recovery objectives",
+          completion: "completed",
+          blocks: [
+            {
+              blockId: "block-v1:WGU+D338+2026_T2+type@html+block@resilience-reading",
+              displayName: "Architecture resilience guide",
+              blockType: "html",
+              webUrl: "https://openedx.example.edu/xblock/resilience-reading",
+              completion: "completed",
+              competencies: ["Design resilient workloads"]
+            },
+            {
+              blockId: "block-v1:WGU+D338+2026_T2+type@vertical+block@resilience-lab",
+              displayName: "Multi-zone design lab",
+              blockType: "vertical",
+              webUrl: "https://openedx.example.edu/xblock/resilience-lab",
+              completion: "completed",
+              competencies: ["Design resilient workloads"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      sectionId: "managed-services",
+      displayName: "Managed service selection",
+      completion: "in_progress",
+      units: [
+        {
+          unitId: "service-tradeoffs",
+          displayName: "Cost, reliability, and operations tradeoffs",
+          completion: "in_progress",
+          blocks: [
+            {
+              blockId: "block-v1:WGU+D338+2026_T2+type@video+block@service-video",
+              displayName: "Managed service decision patterns",
+              blockType: "video",
+              webUrl: "https://openedx.example.edu/xblock/service-video",
+              completion: "completed",
+              competencies: ["Select managed services"]
+            },
+            {
+              blockId: "block-v1:WGU+D338+2026_T2+type@problem+block@secure-item-bank",
+              displayName: "Cloud Architecture secure item bank",
+              blockType: "problem",
+              webUrl: "https://openedx.example.edu/xblock/secure-item-bank",
+              completion: "not_started",
+              competencies: ["Design resilient workloads", "Select managed services"],
+              contentAccess: "restricted_assessment_content",
+              restrictedContentLabels: ["secure test item", "restricted prompt", "answer key"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+};
+
+function findOpenEdxStyleBlock(course: OpenEdxStyleContentCourse, blockId: string): OpenEdxStyleContentBlock | undefined {
+  return course.sections
+    .flatMap((section) => section.units)
+    .flatMap((unit) => unit.blocks)
+    .find((block) => block.blockId === blockId && block.contentAccess !== "restricted_assessment_content");
+}
+
+export function createOpenEdxStyleContentAdapter(): OpenEdxStyleContentAdapter {
+  const adapter = {
+    ...createAdapterResilienceBehavior(),
+    ...createAdapterLogRedactionBehavior(),
+    ...createAdapterHealthEventEmitter({
+      adapterId: "open-edx-style-content",
+      providerId: "open-edx",
+      domain: "learning"
+    }),
+    domain: "learning" as const,
+    adapterId: "open-edx-style-content" as const,
+    providerId: "open-edx" as const,
+    vendor: "Open edX" as const,
+    contractVersion: "OpenEdxStyleContentAdapter v1" as const,
+    operations: ["normalizeCourse", "normalizeBlockMetadata", "normalizeBlockLaunch", "validateTarget", "getTraceEvidence"] as const,
+    normalizeCourse(course: OpenEdxStyleContentCourse) {
+      const outline: CourseOutline = {
+        courseId: course.courseId,
+        providerId: "open-edx",
+        providerName: "Open edX",
+        providerType: "LMS",
+        providerCourseKey: course.courseKey,
+        launchUrl: course.courseUrl,
+        launch: createLaunch({
+          courseId: course.courseId,
+          launchType: "deep-link",
+          targetType: "course",
+          placement: "course-workspace",
+          displayLabel: "Open course materials",
+          url: course.courseUrl
+        }),
+        sections: course.sections.map((section) => ({
+          id: section.sectionId,
+          title: section.displayName,
+          completion: section.completion,
+          units: section.units.map((unit) => ({
+            id: unit.unitId,
+            title: unit.displayName,
+            completion: unit.completion,
+            resources: unit.blocks.map((block) =>
+              createResource({
+                courseId: course.courseId,
+                id: block.blockId,
+                providerResourceKey: block.blockId,
+                title: block.displayName,
+                type: mapOpenEdxBlockType(block.blockType),
+                url: block.webUrl,
+                completion: block.completion,
+                competencies: [...block.competencies],
+                contentAccess: block.contentAccess,
+                restrictedContentLabels: block.restrictedContentLabels
+              })
+            )
+          }))
+        }))
+      };
+
+      return cloneNormalCourseOutline(outline);
+    },
+    normalizeBlockMetadata(course: OpenEdxStyleContentCourse, blockId: string) {
+      const block = findOpenEdxStyleBlock(course, blockId);
+
+      if (!block) {
+        throw new Error(`Unknown Open edX-style content block: ${blockId}`);
+      }
+
+      return normalizeThirdPartyContentMetadata({
+        providerResourceKey: block.blockId,
+        title: block.displayName,
+        resourceType: mapOpenEdxBlockType(block.blockType),
+        launchUrl: block.webUrl,
+        providerModifiedAt: "2026-07-06T00:00:00Z",
+        providerTags: ["open-edx-style", block.blockType],
+        source: {
+          providerId: "open-edx",
+          providerName: "Open edX",
+          providerType: "LMS",
+          providerCourseKey: course.courseKey
+        }
+      });
+    },
+    normalizeBlockLaunch(course: OpenEdxStyleContentCourse, blockId: string) {
+      const block = findOpenEdxStyleBlock(course, blockId);
+
+      if (!block) {
+        throw new Error(`Unknown Open edX-style launch block: ${blockId}`);
+      }
+
+      return createLaunch({
+        courseId: course.courseId,
+        resourceId: block.blockId,
+        launchType: "deep-link",
+        targetType: "resource",
+        placement: "resource-card",
+        displayLabel: "Launch learning activity",
+        url: block.webUrl
+      });
+    },
+    validateTarget() {
+      const outline = adapter.normalizeCourse(openEdxStyleContentFixture);
+      const firstResource = outline.sections[0]?.units[0]?.resources[0];
+      const restrictedResourceCount = openEdxStyleContentFixture.sections
+        .flatMap((section) => section.units)
+        .flatMap((unit) => unit.blocks)
+        .filter((block) => block.contentAccess === "restricted_assessment_content").length;
+
+      if (!firstResource) {
+        throw new Error("Open edX-style content adapter validation requires a normalized resource.");
+      }
+
+      const metadata = adapter.normalizeBlockMetadata(openEdxStyleContentFixture, firstResource.providerResourceKey);
+      const launch = adapter.normalizeBlockLaunch(openEdxStyleContentFixture, firstResource.providerResourceKey);
+
+      if (
+        outline.providerId !== "open-edx" ||
+        !outline.providerCourseKey.startsWith("course-v1:") ||
+        !firstResource.providerResourceKey.startsWith("block-v1:") ||
+        outline.sections.flatMap((section) => section.units.flatMap((unit) => unit.resources)).some((resource) => resource.contentAccess !== "normal_course_content") ||
+        restrictedResourceCount === 0 ||
+        metadata.provider.id !== "open-edx" ||
+        metadata.providerResourceKey !== firstResource.providerResourceKey ||
+        !launch.validation.signedLaunch ||
+        !launch.validation.contextBound ||
+        !launch.validation.returnUrlAllowed ||
+        !hasRequiredAdapterHealthEventEmitter(adapter) ||
+        !hasRequiredAdapterLogRedactionBehavior(adapter) ||
+        !hasRequiredAdapterResilienceBehavior(adapter)
+      ) {
+        throw new Error("Open edX-style content adapter target validation failed.");
+      }
+
+      return {
+        adapterId: "open-edx-style-content",
+        providerId: "open-edx",
+        targetValidation: "Passed",
+        checkedAt: "2026-07-06T00:00:00Z",
+        trace: "REQ-617:target-validation",
+        checks: [
+          {
+            check: "Open edX-style course key normalization",
+            status: "Passed",
+            evidence: "Course-v1 source payloads normalize to the provider-neutral CourseOutline contract."
+          },
+          {
+            check: "Open edX-style block normalization",
+            status: "Passed",
+            evidence: "Block-v1 source payloads normalize to learning resources, content metadata, competencies, and launch descriptors."
+          },
+          {
+            check: "Restricted content separation",
+            status: "Passed",
+            evidence: "Restricted assessment blocks remain excluded from normalized course outlines, metadata lookup, and launch lookup."
+          },
+          {
+            check: "Adapter controls",
+            status: "Passed",
+            evidence: "The adapter exposes integration health events, log redaction, retry, timeout, circuit breaker, and error classification controls."
+          }
+        ]
+      };
+    },
+    getTraceEvidence() {
+      return openEdxStyleContentAdapterTraceEvidence.map((item) => ({ ...item }));
+    }
+  } satisfies OpenEdxStyleContentAdapter;
+
+  return adapter;
+}
+
+export const openEdxStyleContentAdapter = createOpenEdxStyleContentAdapter();
 
 export function createOpenEdxLmsAdapter(gateway: LearningContentGateway): OpenEdxLmsAdapter {
   return {

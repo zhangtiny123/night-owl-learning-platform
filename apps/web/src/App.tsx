@@ -63,6 +63,7 @@ import {
   learningUnitListTraceEvidence,
   normalizedLearningContentGateway,
   openEdxContentIntegrationTraceEvidence,
+  openEdxStyleContentAdapterTraceEvidence,
   portalImplementationDetailTraceEvidence,
   recommendedLearningUnitTraceEvidence,
   restrictedAssessmentContentSeparation,
@@ -20401,6 +20402,18 @@ function PlatformHealth() {
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Real Open edX content integration</p>
         <div className="mt-2 grid gap-2 text-xs md:grid-cols-3">
           {openEdxContentIntegrationTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.trace}</p>
+              <p className="sr-only">{item.evidence}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="sr-only" aria-label="REQ-617 Open edX-style content adapter evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Open edX-style content adapter</p>
+        <div className="mt-2 grid gap-2 text-xs md:grid-cols-4">
+          {openEdxStyleContentAdapterTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-muted-foreground">{item.trace}</p>
