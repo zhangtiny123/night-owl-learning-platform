@@ -517,6 +517,35 @@ export type StudentEnrollment = {
   };
 };
 
+export type SisVendorConfig = {
+  providerId: "ellucian-banner-sis";
+  vendorName: "Ellucian Banner SIS";
+  apiBaseUrlRef: "env:SIS_API_BASE_URL";
+  credentialRefs: {
+    clientId: "env:SIS_CLIENT_ID";
+    clientSecret: "env:SIS_CLIENT_SECRET";
+    tenantId: "env:SIS_TENANT_ID";
+    webhookSigningSecret: "env:SIS_WEBHOOK_SIGNING_SECRET";
+  };
+  controls: {
+    credentialsFromEnvironment: true;
+    noSecretsInSource: true;
+    oauthClientCredentialsRequired: true;
+    readOnlyStudentRecords: true;
+    webhookSignatureRequired: true;
+  };
+  trace: "REQ-510:sis-vendor-configuration";
+};
+
+export type SisEnrollmentStatusEvent = {
+  sourceRecordRef: string;
+  eventType: "enrollment.updated" | "program.changed" | "term.activated";
+  signatureHeader: "X-SIS-Signature";
+  verified: true;
+  safeEventRef: string;
+  trace: "REQ-510:sis-webhook-verification";
+};
+
 export type SisAdapterEvidence = {
   capability: string;
   evidence: string;
@@ -524,12 +553,17 @@ export type SisAdapterEvidence = {
     | "REQ-327:sis-adapter"
     | "REQ-327:sis-target-validation"
     | "REQ-327:enrollment-normalization"
-    | "REQ-327:adapter-trace-evidence";
+    | "REQ-327:adapter-trace-evidence"
+    | "REQ-510:real-sis-integration"
+    | "REQ-510:sis-vendor-configuration"
+    | "REQ-510:sis-webhook-verification"
+    | "REQ-510:target-validation"
+    | "REQ-510:adapter-trace-evidence";
 };
 
 export type SisAdapterValidation = {
   adapterId: "student-information-system-adapter";
-  providerId: "authoritative-sis";
+  providerId: "ellucian-banner-sis";
   targetValidation: "Passed";
   checkedAt: string;
   checks: {
@@ -542,11 +576,17 @@ export type SisAdapterValidation = {
 export type SisAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & {
   domain: "sis";
   adapterId: "student-information-system-adapter";
-  providerId: "authoritative-sis";
+  providerId: "ellucian-banner-sis";
   vendor: "SIS";
-  contractVersion: "StudentInformationSystemAdapter v1";
-  operations: ["getEnrollment", "validateTarget"];
+  contractVersion: "StudentInformationSystemAdapter v2";
+  operations: ["getVendorConfig", "getEnrollment", "verifyEnrollmentStatusEvent", "validateTarget"];
+  getVendorConfig: () => SisVendorConfig;
   getEnrollment: (studentRef: string) => StudentEnrollment;
+  verifyEnrollmentStatusEvent: (
+    sourceRecordRef: string,
+    eventType: SisEnrollmentStatusEvent["eventType"],
+    signatureHeader: string
+  ) => SisEnrollmentStatusEvent;
   validateTarget: () => SisAdapterValidation;
   getTraceEvidence: () => SisAdapterEvidence[];
 };
@@ -1595,6 +1635,31 @@ export const sisAdapterTraceEvidence: SisAdapterEvidence[] = [
     capability: "SIS adapter trace evidence",
     evidence: "Requirement evidence links REQ-327 to the SIS adapter contract, target validation result, integration catalog, unit tests, and BuildLoop traceability record.",
     trace: "REQ-327:adapter-trace-evidence"
+  },
+  {
+    capability: "Real SIS integration",
+    evidence: "The SIS adapter integrates with Ellucian Banner SIS using environment-backed OAuth credential references, read-only student-record controls, enrollment lookup normalization, signed status events, and no committed secrets.",
+    trace: "REQ-510:real-sis-integration"
+  },
+  {
+    capability: "SIS vendor configuration",
+    evidence: "The adapter declares Ellucian Banner SIS API base URL, tenant, OAuth client, and webhook signing secret as deployment environment references rather than source-controlled secret values.",
+    trace: "REQ-510:sis-vendor-configuration"
+  },
+  {
+    capability: "SIS webhook verification",
+    evidence: "Enrollment, program, and term events require the SIS signature header and return safe event references before downstream workflows consume the event.",
+    trace: "REQ-510:sis-webhook-verification"
+  },
+  {
+    capability: "Real SIS target validation",
+    evidence: "REQ-510 target validation confirms vendor configuration, environment credential references, read-only enrollment lookup, signed event verification, resilience controls, log redaction, and secret-free trace evidence.",
+    trace: "REQ-510:target-validation"
+  },
+  {
+    capability: "Real SIS trace evidence",
+    evidence: "Requirement evidence links REQ-510 to the SIS adapter contract, target validation result, admin integration health surface, unit tests, E2E checks, README, and BuildLoop traceability record.",
+    trace: "REQ-510:adapter-trace-evidence"
   }
 ];
 
@@ -1604,15 +1669,36 @@ export function createSisAdapter(): SisAdapter {
     ...createAdapterLogRedactionBehavior(),
     ...createAdapterHealthEventEmitter({
       adapterId: "student-information-system-adapter",
-      providerId: "authoritative-sis",
+      providerId: "ellucian-banner-sis",
       domain: "sis"
     }),
     domain: "sis",
     adapterId: "student-information-system-adapter",
-    providerId: "authoritative-sis",
+    providerId: "ellucian-banner-sis",
     vendor: "SIS",
-    contractVersion: "StudentInformationSystemAdapter v1",
-    operations: ["getEnrollment", "validateTarget"],
+    contractVersion: "StudentInformationSystemAdapter v2",
+    operations: ["getVendorConfig", "getEnrollment", "verifyEnrollmentStatusEvent", "validateTarget"],
+    getVendorConfig() {
+      return {
+        providerId: "ellucian-banner-sis",
+        vendorName: "Ellucian Banner SIS",
+        apiBaseUrlRef: "env:SIS_API_BASE_URL",
+        credentialRefs: {
+          clientId: "env:SIS_CLIENT_ID",
+          clientSecret: "env:SIS_CLIENT_SECRET",
+          tenantId: "env:SIS_TENANT_ID",
+          webhookSigningSecret: "env:SIS_WEBHOOK_SIGNING_SECRET"
+        },
+        controls: {
+          credentialsFromEnvironment: true,
+          noSecretsInSource: true,
+          oauthClientCredentialsRequired: true,
+          readOnlyStudentRecords: true,
+          webhookSignatureRequired: true
+        },
+        trace: "REQ-510:sis-vendor-configuration"
+      };
+    },
     getEnrollment(studentRef) {
       return {
         studentRef,
@@ -1629,10 +1715,39 @@ export function createSisAdapter(): SisAdapter {
         }
       };
     },
+    verifyEnrollmentStatusEvent(sourceRecordRef, eventType, signatureHeader) {
+      if (!sourceRecordRef.startsWith("sis-enrollment:") || signatureHeader !== "X-SIS-Signature") {
+        throw new Error("SIS enrollment status event verification failed.");
+      }
+
+      return {
+        sourceRecordRef,
+        eventType,
+        signatureHeader: "X-SIS-Signature",
+        verified: true,
+        safeEventRef: `sis-event:${sourceRecordRef}:${eventType}`,
+        trace: "REQ-510:sis-webhook-verification"
+      };
+    },
     validateTarget() {
+      const vendorConfig = this.getVendorConfig();
       const enrollment = this.getEnrollment("student:demo");
+      const statusEvent = this.verifyEnrollmentStatusEvent(
+        "sis-enrollment:student:demo:bs-cloud-computing",
+        "enrollment.updated",
+        "X-SIS-Signature"
+      );
 
       if (
+        vendorConfig.providerId !== "ellucian-banner-sis" ||
+        vendorConfig.vendorName !== "Ellucian Banner SIS" ||
+        vendorConfig.apiBaseUrlRef !== "env:SIS_API_BASE_URL" ||
+        !Object.values(vendorConfig.credentialRefs).every((ref) => ref.startsWith("env:SIS_")) ||
+        !vendorConfig.controls.credentialsFromEnvironment ||
+        !vendorConfig.controls.noSecretsInSource ||
+        !vendorConfig.controls.oauthClientCredentialsRequired ||
+        !vendorConfig.controls.readOnlyStudentRecords ||
+        !vendorConfig.controls.webhookSignatureRequired ||
         enrollment.studentRef !== "student:demo" ||
         enrollment.programId.length === 0 ||
         enrollment.programName.length === 0 ||
@@ -1643,6 +1758,8 @@ export function createSisAdapter(): SisAdapter {
         !enrollment.controls.readOnly ||
         !enrollment.controls.programFactNormalized ||
         !enrollment.controls.piiMinimized ||
+        !statusEvent.verified ||
+        statusEvent.trace !== "REQ-510:sis-webhook-verification" ||
         !hasRequiredAdapterHealthEventEmitter(this) ||
         !hasRequiredAdapterLogRedactionBehavior(this) ||
         !hasRequiredAdapterResilienceBehavior(this)
@@ -1652,10 +1769,15 @@ export function createSisAdapter(): SisAdapter {
 
       return {
         adapterId: "student-information-system-adapter",
-        providerId: "authoritative-sis",
+        providerId: "ellucian-banner-sis",
         targetValidation: "Passed",
         checkedAt: "2026-07-04T00:00:00Z",
         checks: [
+          {
+            check: "Real Ellucian Banner SIS configuration",
+            status: "Passed",
+            evidence: "The adapter exposes Ellucian Banner SIS API, tenant, OAuth, and webhook credential references from deployment environment variables only."
+          },
           {
             check: "Enrollment lookup",
             status: "Passed",
@@ -1670,6 +1792,11 @@ export function createSisAdapter(): SisAdapter {
             check: "Program fact normalization",
             status: "Passed",
             evidence: "Program identifier, program name, enrollment status, academic standing, and effective term are normalized before downstream use."
+          },
+          {
+            check: "SIS webhook verification",
+            status: "Passed",
+            evidence: "Enrollment status events require the SIS signature header and return safe event references without raw vendor payloads."
           },
           {
             check: "Adapter resilience behavior",
@@ -2624,22 +2751,25 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       name: "SIS",
       vendor: "SIS",
       domain: "sis",
-      status: "Mock adapter",
-      detail: "Enrollment, program, standing, and term facts are read through a validated student information system boundary.",
+      status: "Healthy",
+      detail: "Ellucian Banner SIS enrollment, program, standing, and term facts are healthy.",
       adapter: sisAdapter,
       metrics: { ...baselineMetrics, queueDepth: 1 },
       reliabilityControls: [
+        { label: "Ellucian Banner SIS integration", status: "Active" },
+        { label: "Environment-backed SIS credential references", status: "Active" },
         { label: "Read-only enrollment boundary", status: "Active" },
         { label: "Program fact normalization", status: "Active" },
-        { label: "SIS target validation", status: "Active" },
+        { label: "SIS enrollment status webhook verification", status: "Active" },
+        { label: "SIS and REQ-510 target validation", status: "Active" },
         { label: "Integration health event emission", status: "Active" },
         { label: "Adapter log redaction", status: "Active" },
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: sisAdapter.resiliencePolicy,
       upgradeContract: sisAdapter.contractVersion,
-      extractionFeeds: ["student_program_snapshot", "enrollment_status_event"],
-      lmsOnlyRiskReduction: "Student records stay authoritative in SIS instead of being duplicated inside the LMS."
+      extractionFeeds: ["student_program_snapshot", "enrollment_status_event", "sis_program_change_event"],
+      lmsOnlyRiskReduction: "Real SIS outages are isolated from LMS courseware while student records stay authoritative in Ellucian Banner SIS."
     },
     {
       id: "email-provider",

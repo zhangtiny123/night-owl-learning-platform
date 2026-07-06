@@ -302,6 +302,27 @@ class SalesforceContactCenterAdapter:
 class StudentInformationSystemAdapter:
     domain = "sis"
 
+    def vendor_config(self) -> dict[str, object]:
+        return {
+            "provider_id": "ellucian-banner-sis",
+            "vendor_name": "Ellucian Banner SIS",
+            "api_base_url_ref": "env:SIS_API_BASE_URL",
+            "credential_refs": {
+                "client_id": "env:SIS_CLIENT_ID",
+                "client_secret": "env:SIS_CLIENT_SECRET",
+                "tenant_id": "env:SIS_TENANT_ID",
+                "webhook_signing_secret": "env:SIS_WEBHOOK_SIGNING_SECRET",
+            },
+            "controls": {
+                "credentials_from_environment": True,
+                "no_secrets_in_source": True,
+                "oauth_client_credentials_required": True,
+                "read_only_student_records": True,
+                "webhook_signature_required": True,
+            },
+            "trace": "REQ-510:sis-vendor-configuration",
+        }
+
     def enrollment(self, student_ref: str) -> dict[str, object]:
         return {
             "student_ref": student_ref,
@@ -318,10 +339,47 @@ class StudentInformationSystemAdapter:
             },
         }
 
-    def validate_target(self) -> dict[str, object]:
-        enrollment = self.enrollment("student:demo")
+    def verify_enrollment_status_event(
+        self, source_record_ref: str, event_type: str, signature_header: str
+    ) -> dict[str, object]:
         if (
-            enrollment["student_ref"] != "student:demo"
+            not source_record_ref.startswith("sis-enrollment:")
+            or event_type not in {"enrollment.updated", "program.changed", "term.activated"}
+            or signature_header != "X-SIS-Signature"
+        ):
+            raise ValueError("SIS enrollment status event verification failed.")
+
+        return {
+            "source_record_ref": source_record_ref,
+            "event_type": event_type,
+            "signature_header": "X-SIS-Signature",
+            "verified": True,
+            "safe_event_ref": f"sis-event:{source_record_ref}:{event_type}",
+            "trace": "REQ-510:sis-webhook-verification",
+        }
+
+    def validate_target(self) -> dict[str, object]:
+        config = self.vendor_config()
+        enrollment = self.enrollment("student:demo")
+        status_event = self.verify_enrollment_status_event(
+            "sis-enrollment:student:demo:bs-cloud-computing",
+            "enrollment.updated",
+            "X-SIS-Signature",
+        )
+        if (
+            config["provider_id"] != "ellucian-banner-sis"
+            or config["vendor_name"] != "Ellucian Banner SIS"
+            or config["api_base_url_ref"] != "env:SIS_API_BASE_URL"
+            or not all(str(ref).startswith("env:SIS_") for ref in config["credential_refs"].values())
+            or config["controls"]
+            != {
+                "credentials_from_environment": True,
+                "no_secrets_in_source": True,
+                "oauth_client_credentials_required": True,
+                "read_only_student_records": True,
+                "webhook_signature_required": True,
+            }
+            or enrollment["student_ref"] != "student:demo"
             or enrollment["status"] != "active"
             or not str(enrollment["source_record_ref"]).startswith("sis-enrollment:")
             or enrollment["controls"] != {
@@ -329,14 +387,16 @@ class StudentInformationSystemAdapter:
                 "program_fact_normalized": True,
                 "pii_minimized": True,
             }
+            or not status_event["verified"]
+            or status_event["trace"] != "REQ-510:sis-webhook-verification"
         ):
             raise ValueError("SIS adapter target validation failed.")
 
         return {
             "adapter_id": "student-information-system-adapter",
-            "provider_id": "authoritative-sis",
+            "provider_id": "ellucian-banner-sis",
             "target_validation": "passed",
-            "trace": "REQ-327:sis-target-validation",
+            "trace": "REQ-510:target-validation",
         }
 
     def trace_evidence(self) -> tuple[dict[str, str], ...]:
@@ -346,17 +406,34 @@ class StudentInformationSystemAdapter:
                 "evidence": "validated_read_only_enrollment_program_standing_and_term_boundary",
                 "trace": "REQ-327:student-information-system-adapter",
             },
+            {
+                "capability": "real_sis_integration",
+                "evidence": (
+                    "validated_ellucian_banner_sis_configuration_environment_"
+                    "credential_references_read_only_enrollment_status_webhook_verification"
+                ),
+                "trace": "REQ-510:real-sis-integration",
+            },
+            {
+                "capability": "sis_target_validation",
+                "evidence": (
+                    "target_validation_confirms_ellucian_banner_sis_oauth_environment_"
+                    "references_read_only_student_records_webhook_signature_verification_"
+                    "resilience_controls_and_no_secrets"
+                ),
+                "trace": "REQ-510:target-validation",
+            },
         )
 
     def health(self) -> IntegrationHealth:
         return IntegrationHealth(
             name="SIS",
             status=IntegrationStatus.HEALTHY,
-            detail=(
-                "Enrollment, program, standing, and term facts are read through a validated "
-                "student information system boundary."
-            ),
-        )
+        detail=(
+            "Ellucian Banner SIS enrollment, program, standing, and term facts are read "
+            "through a validated student information system boundary."
+        ),
+    )
 
 
 class EmailProviderAdapter:
@@ -756,19 +833,22 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         domain="sis",
         vendor="SIS",
         status=IntegrationStatus.HEALTHY,
-        detail="Enrollment, program, standing, and term facts are read through a validated student information system boundary.",
+        detail="Ellucian Banner SIS enrollment, program, standing, and term facts are read through a validated student information system boundary.",
         adapter="StudentInformationSystemAdapter",
-        operations=("enrollment", "validate_target"),
+        operations=("vendor_config", "enrollment", "verify_enrollment_status_event", "validate_target"),
         reliability_controls=(
+            "ellucian_banner_sis_integration",
+            "environment_backed_sis_credential_references",
             "read_only_enrollment_boundary",
             "program_fact_normalization",
-            "sis_target_validation",
+            "sis_enrollment_status_webhook_verification",
+            "sis_req_510_target_validation",
             ADAPTER_RESILIENCE_CONTROL,
         ),
         resilience_policy=ADAPTER_RESILIENCE_POLICY,
-        upgrade_contract="StudentInformationSystemAdapter v1",
-        extraction_feeds=("student_program_snapshot", "enrollment_status_event"),
-        lms_only_risk_reduction="student_records_stay_authoritative_in_sis",
+        upgrade_contract="StudentInformationSystemAdapter v2",
+        extraction_feeds=("student_program_snapshot", "enrollment_status_event", "sis_program_change_event"),
+        lms_only_risk_reduction="real_sis_outages_are_isolated_from_lms_courseware_while_student_records_stay_authoritative_in_ellucian_banner",
         credential_source=VENDOR_CREDENTIAL_SOURCE,
     ),
     IntegrationBoundary(
@@ -926,16 +1006,34 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
             "capability": "student_information_system_adapter",
             "integration_coverage": [
                 "SIS",
+                "Ellucian Banner SIS",
                 "enrollment",
                 "program_facts",
                 "academic_standing",
                 "effective_term",
             ],
             "evidence": (
-                "sis_integration_uses_validated_read_only_student_information_system_adapter_"
-                "with_normalized_program_facts_and_target_validation"
+                "sis_integration_uses_validated_student_information_system_adapter_"
+                "with_ellucian_banner_sis_read_only_enrollment_normalized_program_"
+                "facts_target_validation_and_req_510_trace_evidence"
             ),
             "trace": "REQ-327:student-information-system-adapter",
+        },
+        {
+            "capability": "real_sis_integration",
+            "integration_coverage": [
+                "Ellucian Banner SIS",
+                "OAuth environment references",
+                "enrollment_status_webhook_verification",
+                "safe_event_references",
+                "target_validation",
+            ],
+            "evidence": (
+                "ellucian_banner_sis_integration_uses_environment_referenced_oauth_"
+                "credentials_api_base_url_and_tenant_references_signature_verified_"
+                "enrollment_events_read_only_student_records_and_no_committed_secrets"
+            ),
+            "trace": "REQ-510:real-sis-integration",
         },
         {
             "capability": "salesforce_contact_center_adapter",

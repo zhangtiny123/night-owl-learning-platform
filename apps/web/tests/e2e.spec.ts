@@ -1912,12 +1912,17 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(dedicatedIntegrationHealth).toContainText("REQ-508:target-validation");
   await expect(dedicatedIntegrationHealth).toContainText("REQ-509:real-salesforce-integration");
   await expect(dedicatedIntegrationHealth).toContainText("REQ-509:target-validation");
+  await expect(dedicatedIntegrationHealth).toContainText("REQ-510:real-sis-integration");
+  await expect(dedicatedIntegrationHealth).toContainText("REQ-510:target-validation");
   await expect(page.getByLabel("Integration health adapters")).toContainText("Open edX adapter - Mock adapter");
   await expect(page.getByLabel("Integration health adapters")).toContainText("Proctoring vendor adapter - Healthy");
   await expect(page.getByLabel("Integration health adapters")).toContainText("Meazure Learning ProctorU");
   await expect(page.getByLabel("Integration health adapters")).toContainText("env:PROCTORU_CLIENT_ID");
   await expect(page.getByLabel("Integration health adapters")).toContainText("Salesforce/contact-center adapter - Healthy");
   await expect(page.getByLabel("Integration health adapters")).toContainText("Salesforce Service Cloud");
+  await expect(page.getByLabel("Integration health adapters")).toContainText("SIS adapter - Healthy");
+  await expect(page.getByLabel("Integration health adapters")).toContainText("Ellucian Banner SIS");
+  await expect(page.getByLabel("Integration health adapters")).toContainText("env:SIS_CLIENT_ID");
   await expect(page.getByLabel("Integration health adapters")).toContainText("env:SALESFORCE_CLIENT_ID");
   await expect(page.getByLabel("Integration health adapters")).toContainText(/integration\.request_failed: 503 vendor unavailable/i);
   await page.getByRole("link", { name: /platform health/i }).click();

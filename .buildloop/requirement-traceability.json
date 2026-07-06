@@ -1441,6 +1441,31 @@
       ]
     },
     {
+      "id": "REQ-510",
+      "category": "integration",
+      "priority": "P1",
+      "statement": "Real SIS integration.",
+      "coverage": [
+        "apps/web/src/integrations/adapters.ts#SisVendorConfig",
+        "apps/web/src/integrations/adapters.ts#SisAdapter",
+        "apps/web/src/integrations/adapters.ts#sisAdapter",
+        "apps/web/src/integrations/adapters.ts#sisAdapterTraceEvidence",
+        "apps/web/src/integrations/adapters.ts#createMockIntegrationBoundaries",
+        "apps/web/src/data/mockPlatform.ts#integrationHealthTraceEvidence",
+        "apps/web/src/data/mockPlatform.ts#integrationRequirementTraceEvidence",
+        "apps/web/src/App.tsx#IntegrationHealthAdapterGrid",
+        "apps/web/src/App.test.tsx#implements the student information system adapter for REQ-327",
+        "apps/web/src/App.test.tsx#lets admins view integration health for REQ-206 and REQ-505",
+        "apps/web/tests/e2e.spec.ts#admin workspace",
+        "services/api/api/integrations.py#StudentInformationSystemAdapter",
+        "services/api/api/integrations.py#INTEGRATION_BOUNDARIES.sis",
+        "services/api/api/tests.py#AdminIntegrationTests.test_admin_can_inspect_required_integration_boundaries",
+        "services/api/api/tests.py#AdminIntegrationTests.test_admin_integration_catalog_exposes_req_231_trace_evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-510"
+      ]
+    },
+    {
       "id": "REQ-333",
       "category": "integration",
       "priority": "P1",

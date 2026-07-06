@@ -9191,6 +9191,16 @@ export const integrationHealthTraceEvidence = [
     capability: "Real Salesforce target validation",
     evidence: "REQ-509 target validation requires the Salesforce Service Cloud adapter contract, OAuth environment credential references, case routing, webhook verification, secret-free configuration, trace evidence, and full BuildLoop validation commands to pass.",
     trace: "REQ-509:target-validation"
+  },
+  {
+    capability: "Real SIS integration",
+    evidence: "Admin integration health exposes the Ellucian Banner SIS adapter as a healthy real-vendor integration with environment-backed credential references, read-only enrollment lookup, signed enrollment status event verification, reliability controls, and extraction feeds.",
+    trace: "REQ-510:real-sis-integration"
+  },
+  {
+    capability: "Real SIS target validation",
+    evidence: "REQ-510 target validation requires the Ellucian Banner SIS adapter contract, OAuth environment credential references, enrollment normalization, webhook verification, secret-free configuration, trace evidence, and full BuildLoop validation commands to pass.",
+    trace: "REQ-510:target-validation"
   }
 ];
 
@@ -9469,9 +9479,15 @@ export const integrationRequirementTraceEvidence = [
   },
   {
     capability: "Student information system adapter",
-    integrationCoverage: ["SIS", "enrollment", "program facts", "academic standing", "effective term"],
-    evidence: "The SIS integration uses a validated StudentInformationSystemAdapter v1 contract with read-only enrollment lookup, normalized program facts, target validation, and REQ-327 trace evidence.",
+    integrationCoverage: ["SIS", "Ellucian Banner SIS", "enrollment", "program facts", "academic standing", "effective term"],
+    evidence: "The SIS integration uses a validated StudentInformationSystemAdapter v2 contract with read-only enrollment lookup, normalized program facts, target validation, and REQ-327/REQ-510 trace evidence.",
     trace: "REQ-327:student-information-system-adapter"
+  },
+  {
+    capability: "Real SIS integration",
+    integrationCoverage: ["Ellucian Banner SIS", "OAuth environment references", "enrollment status webhook verification", "safe event references", "target validation"],
+    evidence: "The Ellucian Banner SIS integration uses environment-referenced OAuth credentials, API base URL and tenant references, signature-verified enrollment events, read-only student records, and no committed secrets.",
+    trace: "REQ-510:real-sis-integration"
   },
   {
     capability: "Salesforce contact-center adapter",

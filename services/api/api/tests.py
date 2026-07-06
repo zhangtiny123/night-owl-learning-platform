@@ -2146,7 +2146,9 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "create_interaction",
                 "create_contact_center_case",
                 "verify_case_status_event",
+                "vendor_config",
                 "enrollment",
+                "verify_enrollment_status_event",
                 "send_transactional_email",
                 "resolve_user",
                 "rotate_refresh_token",
@@ -2215,6 +2217,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-231:adapter-boundaries",
                 "REQ-231:operational-evidence",
                 "REQ-327:student-information-system-adapter",
+                "REQ-510:real-sis-integration",
                 "REQ-328:salesforce-contact-center-adapter",
                 "REQ-509:real-salesforce-integration",
                 "REQ-329:email-provider-adapter",
@@ -2232,15 +2235,16 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("sis", trace_evidence[1]["integration_coverage"])
         self.assertIn("safe_failure_references", trace_evidence[2]["integration_coverage"])
         self.assertIn("SIS", trace_evidence[3]["integration_coverage"])
-        self.assertIn("Salesforce/contact-center", trace_evidence[4]["integration_coverage"])
-        self.assertIn("Salesforce Service Cloud", trace_evidence[5]["integration_coverage"])
-        self.assertIn("Email provider", trace_evidence[6]["integration_coverage"])
-        self.assertIn("Identity provider", trace_evidence[7]["integration_coverage"])
-        self.assertIn("refresh_token_rotation", trace_evidence[7]["integration_coverage"])
-        self.assertIn("refresh_tokens", trace_evidence[8]["integration_coverage"])
-        self.assertIn("Data warehouse", trace_evidence[9]["integration_coverage"])
-        self.assertIn("circuit_breaker", trace_evidence[10]["integration_coverage"])
-        self.assertIn("target_validation", trace_evidence[11]["integration_coverage"])
+        self.assertIn("Ellucian Banner SIS", trace_evidence[4]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[5]["integration_coverage"])
+        self.assertIn("Salesforce/contact-center", trace_evidence[5]["integration_coverage"])
+        self.assertIn("Salesforce Service Cloud", trace_evidence[6]["integration_coverage"])
+        self.assertIn("Email provider", trace_evidence[7]["integration_coverage"])
+        self.assertIn("Identity provider", trace_evidence[8]["integration_coverage"])
+        self.assertIn("refresh_token_rotation", trace_evidence[8]["integration_coverage"])
+        self.assertIn("refresh_tokens", trace_evidence[9]["integration_coverage"])
+        self.assertIn("Data warehouse", trace_evidence[10]["integration_coverage"])
+        self.assertIn("circuit_breaker", trace_evidence[11]["integration_coverage"])
         self.assertIn("target_validation", trace_evidence[12]["integration_coverage"])
 
     def test_admin_integration_catalog_exposes_open_edx_internal_database_decoupling(self):

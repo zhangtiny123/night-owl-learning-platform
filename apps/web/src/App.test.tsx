@@ -3307,19 +3307,45 @@ describe("App", () => {
       "REQ-327:sis-adapter",
       "REQ-327:sis-target-validation",
       "REQ-327:enrollment-normalization",
-      "REQ-327:adapter-trace-evidence"
+      "REQ-327:adapter-trace-evidence",
+      "REQ-510:real-sis-integration",
+      "REQ-510:sis-vendor-configuration",
+      "REQ-510:sis-webhook-verification",
+      "REQ-510:target-validation",
+      "REQ-510:adapter-trace-evidence"
     ]);
     expect(sisAdapter.getTraceEvidence()).toEqual(sisAdapterTraceEvidence);
     expect(sisAdapter).toEqual(
       expect.objectContaining({
         adapterId: "student-information-system-adapter",
-        providerId: "authoritative-sis",
+        providerId: "ellucian-banner-sis",
         vendor: "SIS",
         domain: "sis",
-        contractVersion: "StudentInformationSystemAdapter v1"
+        contractVersion: "StudentInformationSystemAdapter v2"
       })
     );
-    expect(sisAdapter.operations).toEqual(["getEnrollment", "validateTarget"]);
+    expect(sisAdapter.operations).toEqual(["getVendorConfig", "getEnrollment", "verifyEnrollmentStatusEvent", "validateTarget"]);
+
+    const vendorConfig = sisAdapter.getVendorConfig();
+    expect(vendorConfig).toEqual({
+      providerId: "ellucian-banner-sis",
+      vendorName: "Ellucian Banner SIS",
+      apiBaseUrlRef: "env:SIS_API_BASE_URL",
+      credentialRefs: {
+        clientId: "env:SIS_CLIENT_ID",
+        clientSecret: "env:SIS_CLIENT_SECRET",
+        tenantId: "env:SIS_TENANT_ID",
+        webhookSigningSecret: "env:SIS_WEBHOOK_SIGNING_SECRET"
+      },
+      controls: {
+        credentialsFromEnvironment: true,
+        noSecretsInSource: true,
+        oauthClientCredentialsRequired: true,
+        readOnlyStudentRecords: true,
+        webhookSignatureRequired: true
+      },
+      trace: "REQ-510:sis-vendor-configuration"
+    });
 
     const enrollment = sisAdapter.getEnrollment("student:demo");
     expect(enrollment).toEqual({
@@ -3336,23 +3362,50 @@ describe("App", () => {
         piiMinimized: true
       }
     });
+    expect(
+      sisAdapter.verifyEnrollmentStatusEvent(
+        "sis-enrollment:student:demo:bs-cloud-computing",
+        "enrollment.updated",
+        "X-SIS-Signature"
+      )
+    ).toEqual({
+      sourceRecordRef: "sis-enrollment:student:demo:bs-cloud-computing",
+      eventType: "enrollment.updated",
+      signatureHeader: "X-SIS-Signature",
+      verified: true,
+      safeEventRef: "sis-event:sis-enrollment:student:demo:bs-cloud-computing:enrollment.updated",
+      trace: "REQ-510:sis-webhook-verification"
+    });
+    expect(JSON.stringify(vendorConfig)).not.toMatch(/(client_secret=|api_key=|access_key=|private_key=|password=|Bearer )/i);
 
     const validation = sisAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
     expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
-    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction"]));
+    expect(validation.checks.map((check) => check.check)).toEqual(
+      expect.arrayContaining([
+        "Real Ellucian Banner SIS configuration",
+        "SIS webhook verification",
+        "Adapter log redaction"
+      ])
+    );
 
     const sisIntegration = integrationHealth.find((integration) => integration.id === "sis");
     expect(sisIntegration).toEqual(
       expect.objectContaining({
         vendor: "SIS",
+        status: "Healthy",
         adapter: sisAdapter as SisAdapter,
-        upgradeContract: "StudentInformationSystemAdapter v1",
-        extractionFeeds: expect.arrayContaining(["student_program_snapshot", "enrollment_status_event"])
+        upgradeContract: "StudentInformationSystemAdapter v2",
+        extractionFeeds: expect.arrayContaining(["student_program_snapshot", "enrollment_status_event", "sis_program_change_event"])
       })
     );
     expect(sisIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
-      expect.arrayContaining(["SIS target validation"])
+      expect.arrayContaining([
+        "Ellucian Banner SIS integration",
+        "Environment-backed SIS credential references",
+        "SIS enrollment status webhook verification",
+        "SIS and REQ-510 target validation"
+      ])
     );
   });
 
@@ -10675,7 +10728,9 @@ describe("App", () => {
       "REQ-508:real-proctoring-vendor-integration",
       "REQ-508:target-validation",
       "REQ-509:real-salesforce-integration",
-      "REQ-509:target-validation"
+      "REQ-509:target-validation",
+      "REQ-510:real-sis-integration",
+      "REQ-510:target-validation"
     ]);
     expect(integrationHealthTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(integrationHealth.every((integration) => integration.status.length > 0)).toBe(true);
@@ -10695,6 +10750,8 @@ describe("App", () => {
     expect(adminHealth.getByText("REQ-508:target-validation")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-509:real-salesforce-integration")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-509:target-validation")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-510:real-sis-integration")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-510:target-validation")).toBeInTheDocument();
     const healthAdapters = screen.getByLabelText("Integration health adapters");
     expect(within(healthAdapters).getByText(/Open edX adapter - Mock adapter/i)).toBeInTheDocument();
     expect(within(healthAdapters).getByText(/Proctoring vendor adapter - Healthy/i)).toBeInTheDocument();
@@ -10703,6 +10760,9 @@ describe("App", () => {
     expect(within(healthAdapters).getByText(/Salesforce\/contact-center adapter - Healthy/i)).toBeInTheDocument();
     expect(within(healthAdapters).getAllByText(/Salesforce Service Cloud/i).length).toBeGreaterThan(0);
     expect(within(healthAdapters).getByText(/env:SALESFORCE_CLIENT_ID/i)).toBeInTheDocument();
+    expect(within(healthAdapters).getByText(/SIS adapter - Healthy/i)).toBeInTheDocument();
+    expect(within(healthAdapters).getAllByText(/Ellucian Banner SIS/i).length).toBeGreaterThan(0);
+    expect(within(healthAdapters).getByText(/env:SIS_CLIENT_ID/i)).toBeInTheDocument();
     expect(within(healthAdapters).getAllByText(/API latency/i).length).toBeGreaterThan(0);
     expect(within(healthAdapters).getAllByText(/Vendor failures/i).length).toBeGreaterThan(0);
     expect(within(healthAdapters).getByText(/integration.request_failed: 503 vendor unavailable/i)).toBeInTheDocument();
@@ -10715,6 +10775,7 @@ describe("App", () => {
       "REQ-231:operational-evidence",
       "REQ-335:replaceable-adapter-contracts",
       "REQ-327:student-information-system-adapter",
+      "REQ-510:real-sis-integration",
       "REQ-328:salesforce-contact-center-adapter",
       "REQ-329:email-provider-adapter",
       "REQ-330:identity-provider-adapter",
@@ -10738,7 +10799,7 @@ describe("App", () => {
       expect.arrayContaining([
         "LearningContentGateway v1",
         "AssessmentAdapter v1",
-        "StudentInformationSystemAdapter v1",
+        "StudentInformationSystemAdapter v2",
         "SalesforceContactCenterAdapter v2",
         "EmailProviderAdapter v1",
         "IdentityProviderAdapter v1",
