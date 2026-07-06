@@ -827,6 +827,19 @@ class AppendOnlyLearningEventQuerySet(models.QuerySet):
 
 
 class LearningEvent(models.Model):
+    FOUNDATION_TRACE = "REQ-504:event-model-foundation"
+    FOUNDATION_FIELDS = (
+        "event_id",
+        "event_type",
+        "actor_id",
+        "subject_id",
+        "occurred_at",
+        "source_service",
+        "correlation_id",
+        "schema_version",
+        "payload",
+    )
+
     objects = AppendOnlyLearningEventQuerySet.as_manager()
 
     event_id = models.UUIDField(unique=True)

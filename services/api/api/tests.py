@@ -578,6 +578,47 @@ class DataAtRestEncryptionTests(TestCase):
             ["s3://private-bucket/submission.docx"],
         )
 
+    def test_learning_event_model_provides_foundation_for_req_504(self):
+        required_fields = {
+            "event_id",
+            "event_type",
+            "actor_id",
+            "subject_id",
+            "occurred_at",
+            "source_service",
+            "correlation_id",
+            "schema_version",
+            "payload",
+        }
+
+        self.assertEqual(LearningEvent.FOUNDATION_TRACE, "REQ-504:event-model-foundation")
+        self.assertEqual(set(LearningEvent.FOUNDATION_FIELDS), required_fields)
+
+        model_fields = {field.name: field for field in LearningEvent._meta.fields}
+        self.assertTrue(required_fields.issubset(model_fields.keys()))
+        for field_name in required_fields - {"payload"}:
+            self.assertFalse(model_fields[field_name].blank, field_name)
+            self.assertFalse(model_fields[field_name].null, field_name)
+        self.assertTrue(model_fields["payload"].blank)
+        self.assertFalse(model_fields["payload"].null)
+
+        event = LearningEvent.objects.create(
+            event_id=uuid.uuid4(),
+            event_type="learning_unit.completed",
+            actor_id="student:avery",
+            subject_id="learning-unit:cloud-security",
+            occurred_at=timezone.now(),
+            source_service="night-owl-api",
+            correlation_id="req-504-event-foundation",
+            payload={
+                "event_domain": "learning_activity",
+                "trace": LearningEvent.FOUNDATION_TRACE,
+            },
+        )
+
+        self.assertEqual(event.schema_version, "1.0.0")
+        self.assertEqual(event.payload["trace"], "REQ-504:event-model-foundation")
+
     def test_encrypted_values_reject_tampering_for_req_364(self):
         encrypted_value = encrypt_text("student-private-value")
         replacement = "A" if encrypted_value[-1] != "A" else "B"

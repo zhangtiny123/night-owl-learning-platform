@@ -1,5 +1,6 @@
 import { openEdxLmsAdapter } from "./learningContentGateway";
 import {
+  canonicalEventModelFoundation,
   canonicalEventPiiMinimizationControls,
   canonicalEventReplayControls,
   canonicalEventSchemaContract,
@@ -10875,6 +10876,13 @@ export const academicActionAuditEvidence = [
     traceFields: [...canonicalEventRequiredFields, "previous_state", "new_state", "reason", "trace"],
     evidence: "REQ-502 audit log foundation is backed by the API AuditEvent model with actor, subject, action, timestamp, source system, correlation ID, previous state, new state, reason, and trace metadata.",
     trace: "REQ-502:audit-log-foundation"
+  },
+  {
+    actionGroup: "Event model foundation",
+    eventTypes: ["student.dashboard_viewed", "assessment.submitted", "competency.state_changed"],
+    traceFields: canonicalEventModelFoundation.fields,
+    evidence: "REQ-504 event model foundation defines canonical event identity, domain, actor, subject, timestamp, source service, correlation ID, schema version, state transition, and payload fields for workflow event records.",
+    trace: canonicalEventModelFoundation.trace
   },
   {
     actionGroup: "Immutable academic audit records",

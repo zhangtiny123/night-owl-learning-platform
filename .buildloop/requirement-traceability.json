@@ -2062,6 +2062,23 @@
       ]
     },
     {
+      "id": "REQ-504",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Event model foundation.",
+      "coverage": [
+        "services/api/api/models.py#LearningEvent",
+        "services/api/api/models.py#LearningEvent.FOUNDATION_TRACE",
+        "services/api/api/tests.py#test_learning_event_model_provides_foundation_for_req_504",
+        "apps/web/src/events/canonicalEvents.ts#canonicalEventModelFoundation",
+        "apps/web/src/data/mockPlatform.ts#academicActionAuditEvidence",
+        "apps/web/src/App.test.tsx#traces academic actions for audit readiness under REQ-036",
+        "packages/schemas/events/canonical-event.schema.json#x-requirement-trace",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-504"
+      ]
+    },
+    {
       "id": "REQ-462",
       "category": "workflow",
       "priority": "P1",

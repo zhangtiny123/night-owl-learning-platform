@@ -172,6 +172,24 @@ export type CanonicalEvent = Readonly<{
   payload?: CanonicalEventPayload;
 }>;
 
+export const canonicalEventModelFoundation = Object.freeze({
+  trace: "REQ-504:event-model-foundation",
+  fields: [
+    "event_id",
+    "event_type",
+    "event_domain",
+    "actor_id",
+    "subject_id",
+    "timestamp",
+    "source_service",
+    "correlation_id",
+    "schema_version",
+    "previous_state",
+    "new_state",
+    "payload"
+  ] as const satisfies readonly (keyof CanonicalEvent)[]
+});
+
 export const canonicalEventRequiredFields = [
   "event_id",
   "event_type",
