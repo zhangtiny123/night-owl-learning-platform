@@ -239,7 +239,7 @@ test("primary routes stay within focused route-density budgets", async ({ page }
     { path: "/student/degree-plan", role: "student", maxHeightRatio: 13, maxMainSections: 32 },
     { path: "/student/learning", role: "student", maxHeightRatio: 13, maxMainSections: 24 },
     { path: "/student/courses", role: "student", maxHeightRatio: 90, maxMainSections: 80 },
-    { path: "/student/assessments", role: "student", maxHeightRatio: 66, maxMainSections: 90 },
+    { path: "/student/assessments", role: "student", maxHeightRatio: 67, maxMainSections: 90 },
     { path: "/student/notifications", role: "student", maxHeightRatio: 10, maxMainSections: 18 },
     { path: "/student/resources", role: "student", maxHeightRatio: 20, maxMainSections: 28 },
     { path: "/student/support", role: "student", maxHeightRatio: 12, maxMainSections: 35 },
@@ -1052,6 +1052,19 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(performanceWorkflow).toContainText("REQ-108:evaluator-routing");
   await expect(performanceWorkflow).toContainText("REQ-108:rubric-review");
   await expect(performanceWorkflow).toContainText("REQ-108:result-posting");
+  const fullPerformanceWorkflow = performanceWorkflow.getByRole("region", { name: /REQ-529 full performance assessment workflow/i });
+  await expect(fullPerformanceWorkflow).toBeVisible();
+  await expect(fullPerformanceWorkflow).toContainText("Full performance assessment workflow");
+  await expect(fullPerformanceWorkflow).toContainText("REQ-529 target validation passed");
+  await expect(fullPerformanceWorkflow).toContainText("Architecture design task - SUB-1042 - Student Assessment Center");
+  await expect(fullPerformanceWorkflow).toContainText("6/6 stages complete");
+  await expect(fullPerformanceWorkflow).toContainText("assessment.submitted, assessment.evaluator_assigned, assessment.rubric_reviewed, assessment.result_received, competency.state_changed");
+  await expect(fullPerformanceWorkflow).toContainText("Student submission to assessment operations");
+  await expect(fullPerformanceWorkflow).toContainText("Assessment operations to evaluator");
+  await expect(fullPerformanceWorkflow).toContainText("Evaluator result to student record");
+  await expect(fullPerformanceWorkflow).toContainText("REQ-529:full-performance-assessment-workflow");
+  await expect(fullPerformanceWorkflow).toContainText("REQ-529:target-validation");
+  await expect(fullPerformanceWorkflow).toContainText("REQ-529:trace-evidence");
   await expect(performanceWorkflow.getByRole("region", { name: /REQ-458 file uploader/i })).toBeVisible();
   await expect(performanceWorkflow).toContainText("REQ-458:file-uploader");
   await expect(performanceWorkflow).toContainText("REQ-458:target-validation");

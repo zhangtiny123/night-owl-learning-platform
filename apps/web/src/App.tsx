@@ -118,6 +118,7 @@ import {
   assessmentAppealReviewTraceEvidence,
   fullAssessmentAppealWorkflows,
   fullAssessmentAppealWorkflowTraceEvidence,
+  fullPerformanceAssessmentWorkflows,
   assessmentAccessibilitySupport,
   assessmentAccessibilityTraceEvidence,
   assignedMentor,
@@ -17372,6 +17373,26 @@ function AssessmentCenter({
             <p className="mt-1 text-sm text-muted-foreground">
               Performance assessments move from artifact readiness through submission, evaluator routing, rubric review, result posting, and competency updates.
             </p>
+            <div className="mt-1 text-xs text-muted-foreground" role="region" aria-label="REQ-529 full performance assessment workflow">
+              {fullPerformanceAssessmentWorkflows.map((workflow) => (
+                <span key={workflow.id}>
+                  <span className="font-semibold text-foreground">Full performance assessment workflow</span>
+                  {" - "}
+                  {workflow.assessment} - {workflow.submissionId} - {workflow.routeOwner}
+                  {" - "}
+                  REQ-529 target validation {workflow.targetValidation.toLowerCase()}
+                  {" - "}
+                  {workflow.completedStages.length}/{workflow.requiredStages.length} stages complete
+                  <span className="sr-only">
+                    Trace evidence: {workflow.trace}; REQ-529:target-validation; REQ-529:trace-evidence.
+                    Required stages: {workflow.requiredStages.join("; ")}. Audit events: {workflow.auditEvents.join(", ")}.
+                    Handoffs: {workflow.handoffs.map((handoff) => `${handoff.label}: ${handoff.from} to ${handoff.to}`).join("; ")}.
+                    Handoff records: {workflow.handoffs.map((handoff) => handoff.systemRecord).join(" ")}
+                    Validation evidence: {workflow.validationEvidence.join(" ")}
+                  </span>
+                </span>
+              ))}
+            </div>
           </div>
           <Badge tone="info">REQ-108</Badge>
         </div>

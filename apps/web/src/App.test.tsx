@@ -51,6 +51,7 @@ import {
   assessmentAppealReviewTraceEvidence,
   fullAssessmentAppealWorkflows,
   fullAssessmentAppealWorkflowTraceEvidence,
+  fullPerformanceAssessmentWorkflows,
   assessmentAccessibilitySupport,
   assessmentAccessibilityTraceEvidence,
   assignedMentor,
@@ -9947,9 +9948,35 @@ describe("App", () => {
     ]);
     expect(performanceAssessmentWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-108:performance-assessment-workflow",
-      "REQ-108:performance-assessment-audit-linkage"
+      "REQ-108:performance-assessment-audit-linkage",
+      "REQ-529:full-performance-assessment-workflow",
+      "REQ-529:target-validation",
+      "REQ-529:trace-evidence"
     ]);
     expect(performanceAssessmentWorkflowSteps.every((item) => item.studentAction.length > 0 && item.systemRecord.length > 0)).toBe(true);
+    expect(fullPerformanceAssessmentWorkflows).toHaveLength(1);
+    expect(fullPerformanceAssessmentWorkflows[0]).toEqual(
+      expect.objectContaining({
+        assessmentId: "pa-cloud",
+        submissionId: "SUB-1042",
+        targetValidation: "Passed",
+        routeOwner: "Student Assessment Center",
+        trace: "REQ-529:full-performance-assessment-workflow"
+      })
+    );
+    expect(fullPerformanceAssessmentWorkflows[0].requiredStages).toEqual(fullPerformanceAssessmentWorkflows[0].completedStages);
+    expect(fullPerformanceAssessmentWorkflows[0].handoffs.map((handoff) => handoff.label)).toEqual([
+      "Student submission to assessment operations",
+      "Assessment operations to evaluator",
+      "Evaluator result to student record"
+    ]);
+    expect(fullPerformanceAssessmentWorkflows[0].auditEvents).toEqual([
+      "assessment.submitted",
+      "assessment.evaluator_assigned",
+      "assessment.rubric_reviewed",
+      "assessment.result_received",
+      "competency.state_changed"
+    ]);
     expect(objectiveAssessmentSchedulingEligibilityChecks.map((item) => [item.course, item.schedulingPermitted])).toEqual([
       ["Linux Foundations", true],
       ["Cloud Architecture", false]
@@ -10249,7 +10276,7 @@ describe("App", () => {
     expect(center.getByText("REQ-097:objective-assessment-workflow")).toBeInTheDocument();
     expect(center.getByText("REQ-097:objective-assessment-audit-linkage")).toBeInTheDocument();
     const performanceWorkflow = within(center.getByRole("region", { name: /REQ-108 performance assessment workflow/i }));
-    expect(performanceWorkflow.getByRole("heading", { name: /performance assessment workflow/i })).toBeInTheDocument();
+    expect(performanceWorkflow.getByRole("heading", { name: /^performance assessment workflow$/i })).toBeInTheDocument();
     expect(performanceWorkflow.getByText(/artifact readiness through submission, evaluator routing, rubric review, result posting, and competency updates/i)).toBeInTheDocument();
     expect(performanceWorkflow.getByText(/Confirm performance task readiness/i)).toBeInTheDocument();
     expect(performanceWorkflow.getByText(/required artifacts: architecture-diagram\.pdf, tradeoff-analysis\.docx/i)).toBeInTheDocument();
@@ -10266,6 +10293,20 @@ describe("App", () => {
     expect(performanceWorkflow.getByText("REQ-108:evaluator-routing")).toBeInTheDocument();
     expect(performanceWorkflow.getByText("REQ-108:rubric-review")).toBeInTheDocument();
     expect(performanceWorkflow.getByText("REQ-108:result-posting")).toBeInTheDocument();
+    const fullPerformanceWorkflowRegion = performanceWorkflow.getByRole("region", { name: /REQ-529 full performance assessment workflow/i });
+    const fullPerformanceWorkflow = within(fullPerformanceWorkflowRegion);
+    expect(fullPerformanceWorkflow.getByText("Full performance assessment workflow")).toBeInTheDocument();
+    expect(fullPerformanceWorkflow.getByText(/REQ-529 target validation\s+passed/i)).toBeInTheDocument();
+    expect(fullPerformanceWorkflow.getByText(/Architecture design task - SUB-1042 - Student Assessment Center/i)).toBeInTheDocument();
+    expect(fullPerformanceWorkflow.getByText(/6\s*\/\s*6 stages complete/i)).toBeInTheDocument();
+    expect(fullPerformanceWorkflow.getByText(/Readiness validated; Artifact package accepted; Evaluator queue assigned; Rubric review in progress; Result posting prepared; Competency update ready/i)).toBeInTheDocument();
+    expect(fullPerformanceWorkflow.getByText(/assessment\.submitted, assessment\.evaluator_assigned, assessment\.rubric_reviewed, assessment\.result_received, competency\.state_changed/i)).toBeInTheDocument();
+    expect(fullPerformanceWorkflow.getAllByText(/Student submission to assessment operations/i).length).toBeGreaterThan(0);
+    expect(fullPerformanceWorkflow.getAllByText(/Assessment operations to evaluator/i).length).toBeGreaterThan(0);
+    expect(fullPerformanceWorkflow.getAllByText(/Evaluator result to student record/i).length).toBeGreaterThan(0);
+    expect(fullPerformanceWorkflowRegion).toHaveTextContent("REQ-529:full-performance-assessment-workflow");
+    expect(fullPerformanceWorkflowRegion).toHaveTextContent("REQ-529:target-validation");
+    expect(fullPerformanceWorkflowRegion).toHaveTextContent("REQ-529:trace-evidence");
     fireEvent.change(performanceWorkflow.getByLabelText(/assessment artifacts/i), {
       target: {
         files: [

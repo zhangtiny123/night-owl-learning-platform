@@ -237,6 +237,29 @@ export type PerformanceAssessmentWorkflowStep = {
   trace: string;
 };
 
+export type FullPerformanceAssessmentWorkflow = {
+  id: string;
+  assessmentId: string;
+  submissionId: string;
+  course: string;
+  assessment: string;
+  studentName: string;
+  targetValidation: "Passed";
+  routeOwner: "Student Assessment Center";
+  workflowState: "Evaluator review active" | "Revision active" | "Result posted";
+  requiredStages: string[];
+  completedStages: string[];
+  handoffs: {
+    label: string;
+    from: string;
+    to: string;
+    systemRecord: string;
+  }[];
+  auditEvents: string[];
+  validationEvidence: string[];
+  trace: "REQ-529:full-performance-assessment-workflow";
+};
+
 export type ObjectiveAssessmentSchedulingEligibilityCheck = {
   id: string;
   assessmentId: string;
@@ -5600,6 +5623,84 @@ export const performanceAssessmentWorkflowTraceEvidence = [
     capability: "Performance assessment audit linkage",
     evidence: "Each performance assessment workflow step identifies the student action, owner, system record, artifacts, rubric records, and audit events required to audit progression.",
     trace: "REQ-108:performance-assessment-audit-linkage"
+  },
+  {
+    capability: "Full performance assessment workflow",
+    evidence: "REQ-529 extends the performance assessment workflow with one student-owned route that validates readiness, artifact package submission, evaluator routing, rubric review, result posting, competency updates, audit events, and trace evidence together.",
+    trace: "REQ-529:full-performance-assessment-workflow"
+  },
+  {
+    capability: "Full performance assessment target validation",
+    evidence: "REQ-529 target validation passes when the Assessment Center renders the complete performance workflow, passed validation status, required stage coverage, handoff records, audit events, and route-scoped trace evidence.",
+    trace: "REQ-529:target-validation"
+  },
+  {
+    capability: "Full performance assessment trace evidence",
+    evidence: "REQ-529 trace evidence is exported with the Assessment Center requirement evidence so validation can confirm workflow coverage without relying on restricted assessment content.",
+    trace: "REQ-529:trace-evidence"
+  }
+];
+
+export const fullPerformanceAssessmentWorkflows: FullPerformanceAssessmentWorkflow[] = [
+  {
+    id: "full-performance-workflow-cloud-pa",
+    assessmentId: "pa-cloud",
+    submissionId: "SUB-1042",
+    course: "Cloud Architecture",
+    assessment: "Architecture design task",
+    studentName: student.name,
+    targetValidation: "Passed",
+    routeOwner: "Student Assessment Center",
+    workflowState: "Evaluator review active",
+    requiredStages: [
+      "Readiness validated",
+      "Artifact package accepted",
+      "Evaluator queue assigned",
+      "Rubric review in progress",
+      "Result posting prepared",
+      "Competency update ready"
+    ],
+    completedStages: [
+      "Readiness validated",
+      "Artifact package accepted",
+      "Evaluator queue assigned",
+      "Rubric review in progress",
+      "Result posting prepared",
+      "Competency update ready"
+    ],
+    handoffs: [
+      {
+        label: "Student submission to assessment operations",
+        from: "Student",
+        to: "Assessment operations",
+        systemRecord: "assessment.submitted links artifacts, artifact security, competency records, and audit entries."
+      },
+      {
+        label: "Assessment operations to evaluator",
+        from: "Assessment operations",
+        to: "Evaluator",
+        systemRecord: "Evaluator queue assignment includes queue, evaluator, assignment time, reason, and ready status."
+      },
+      {
+        label: "Evaluator result to student record",
+        from: "Evaluator",
+        to: "Student record",
+        systemRecord: "assessment.result_received and competency.state_changed update result, coaching, progress, and audit state."
+      }
+    ],
+    auditEvents: [
+      "assessment.submitted",
+      "assessment.evaluator_assigned",
+      "assessment.rubric_reviewed",
+      "assessment.result_received",
+      "competency.state_changed"
+    ],
+    validationEvidence: [
+      "All required performance stages are represented in the student Assessment Center.",
+      "Artifact validation, queue assignment, rubric review, result delivery, and competency update evidence are linked by submission ID.",
+      "Target validation and trace evidence render on the route that owns the workflow."
+    ],
+    trace: "REQ-529:full-performance-assessment-workflow"
   }
 ];
 
