@@ -12254,6 +12254,37 @@ export const dockerImageBuildTraceEvidence = [
   }
 ];
 
+export const securityScanTraceEvidence = [
+  {
+    layer: "Security scan command",
+    technology: "npm run security:scan",
+    evidence: "Root package.json exposes npm run security:scan and delegates to scripts/security_scan.py so local and CI validation use the same deterministic security scan entrypoint.",
+    validation: "REQ-581 validation runs npm run security:scan before completion.",
+    trace: "REQ-581:security-scan-command"
+  },
+  {
+    layer: "Static security checks",
+    technology: "scripts/security_scan.py",
+    evidence: "The security scan checks source files for committed credential patterns, unsafe frontend execution primitives, required Django transport and log-redaction controls, and non-root Docker runtime users.",
+    validation: "The scanner exits non-zero when it finds a security finding and prints the affected source path.",
+    trace: "REQ-581:static-security-checks"
+  },
+  {
+    layer: "CI security gate",
+    technology: ".github/workflows/ci.yml",
+    evidence: "CI runs npm run security:scan as an explicit REQ-581 validation step before unit, accessibility, end-to-end, and build targets.",
+    validation: "Source assertions verify the CI workflow contains the REQ-581 security scan step.",
+    trace: "REQ-581:ci-security-gate"
+  },
+  {
+    layer: "Target validation",
+    technology: "Security scan",
+    evidence: "REQ-581 target validation requires npm run security:scan plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-581 is considered complete.",
+    trace: "REQ-581:target-validation"
+  }
+];
+
 export const kubernetesDeploymentTraceEvidence = [
   {
     layer: "Workload orchestration",

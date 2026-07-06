@@ -332,6 +332,7 @@ import {
   containerizedDeploymentTraceEvidence,
   dockerTraceEvidence,
   dockerImageBuildTraceEvidence,
+  securityScanTraceEvidence,
   firstReleaseObservabilityTraceEvidence,
   frontendTechnologyTraceEvidence,
   infrastructureAsCodeTraceEvidence,
@@ -13261,6 +13262,46 @@ describe("App", () => {
     expect(within(dockerBuildEvidence).getByText("Compose build targets")).toBeInTheDocument();
     expect(within(dockerBuildEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(dockerBuildEvidence).toHaveTextContent("REQ-580:target-validation");
+  });
+
+  it("traces passing security scans for REQ-581", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const rootPackageJson = readFileSync(resolve(workspaceRoot, "package.json"), "utf8");
+    const ciWorkflow = readFileSync(resolve(workspaceRoot, ".github/workflows/ci.yml"), "utf8");
+    const securityScanScript = readFileSync(resolve(workspaceRoot, "scripts/security_scan.py"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(rootPackageJson).toContain('"security:scan"');
+    expect(rootPackageJson).toContain("scripts/security_scan.py");
+    expect(ciWorkflow).toContain("Run security scan validation (REQ-581)");
+    expect(ciWorkflow).toContain("npm run security:scan");
+    expect(securityScanScript).toContain("SECRET_VALUE_PATTERNS");
+    expect(securityScanScript).toContain("dangerouslySetInnerHTML");
+    expect(securityScanScript).toContain("SECURE_SSL_REDIRECT");
+    expect(securityScanScript).toContain("SecretRedactionFilter");
+    expect(securityScanScript).toContain("container image must switch to a non-root runtime user");
+    expect(traceability).toContain('"id": "REQ-581"');
+    expect(traceability).toContain("scripts/security_scan.py#security-scan");
+    expect(securityScanTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-581:security-scan-command",
+      "REQ-581:static-security-checks",
+      "REQ-581:ci-security-gate",
+      "REQ-581:target-validation"
+    ]);
+    expect(securityScanTraceEvidence.find((item) => item.trace === "REQ-581:target-validation")?.evidence).toContain(
+      "npm run security:scan plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const securityScanEvidence = await screen.findByRole("region", {
+      name: /REQ-581 security scan evidence/i
+    });
+    expect(securityScanEvidence).toBeInTheDocument();
+    expect(within(securityScanEvidence).getByText("Security scan command")).toBeInTheDocument();
+    expect(within(securityScanEvidence).getByText("Static security checks")).toBeInTheDocument();
+    expect(within(securityScanEvidence).getByText("CI security gate")).toBeInTheDocument();
+    expect(within(securityScanEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(securityScanEvidence).toHaveTextContent("REQ-581:target-validation");
   });
 
   it("traces Kubernetes deployment support for REQ-381", async () => {

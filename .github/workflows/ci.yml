@@ -23,6 +23,8 @@ jobs:
         run: pnpm typecheck
       - name: Run lint validation (REQ-383)
         run: pnpm lint
+      - name: Run security scan validation (REQ-581)
+        run: npm run security:scan
       - name: Run unit validation (REQ-383)
         run: pnpm test
       - name: Run automated accessibility checks (REQ-220, REQ-391, REQ-507)
