@@ -11668,8 +11668,33 @@ export const academicActionAuditEvidence = [
     traceFields: [...canonicalEventRequiredFields, "idempotency_key", "replay_order", "skipped_event_ids"],
     evidence: "REQ-348 canonical event consumers can plan replays with oldest-to-newest ordering, event_id idempotency, and duplicate skipping so previously processed events are not applied again.",
     trace: canonicalEventReplayControls.trace
+  },
+  {
+    actionGroup: "Generated workflow events and audit logs",
+    eventTypes: ["assessment.submitted", "competency.state_changed", "integration.data_resync_requested", "integration.async_workflow_queued"],
+    traceFields: [...canonicalEventRequiredFields, "event_domain", "previous_state", "new_state", "payload", "audit_log"],
+    evidence: "REQ-525 workflow mutations create canonical events through the shared event factory and immediately derive matching administrator-visible audit log records with the same event type, actor, subject, source service, timestamp, and correlation ID.",
+    trace: "REQ-525:events-and-audit-logs-generated"
+  },
+  {
+    actionGroup: "Generated event target validation",
+    eventTypes: ["assessment.submitted", "competency.state_changed"],
+    traceFields: [...canonicalEventRequiredFields, "audit_log"],
+    evidence: "Target validation passes when a workflow action appends at least one canonical event and one audit log entry, and each generated audit record can be matched back to its canonical event correlation metadata.",
+    trace: "REQ-525:target-validation"
+  },
+  {
+    actionGroup: "Generated event trace evidence",
+    eventTypes: ["integration.data_resync_requested", "integration.async_workflow_queued"],
+    traceFields: [...canonicalEventRequiredFields, "event_domain", "audit_log"],
+    evidence: "REQ-525 trace evidence is rendered in the platform health audit evidence section and covered by tests that exercise stateful workflow event and audit-log generation.",
+    trace: "REQ-525:trace-evidence"
   }
 ];
+
+export const workflowEventAuditGenerationTraceEvidence = academicActionAuditEvidence.filter((item) =>
+  item.trace.startsWith("REQ-525:")
+);
 
 export const studentJourneyObservability = [
   {

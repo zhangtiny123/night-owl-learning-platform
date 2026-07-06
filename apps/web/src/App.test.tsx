@@ -380,6 +380,7 @@ import {
   urgentBlockerPriorityTraceEvidence,
   upcomingStudentItemsTraceEvidence,
   upgradeabilityGuardrails,
+  workflowEventAuditGenerationTraceEvidence,
   wguPlatformValueEvidence
 } from "./data/mockPlatform";
 import {
@@ -13097,7 +13098,10 @@ describe("App", () => {
       "REQ-344:append-only-events",
       "REQ-345:secret-free-events",
       "REQ-371:events-minimize-pii",
-      "REQ-348:consumer-safe-event-replay"
+      "REQ-348:consumer-safe-event-replay",
+      "REQ-525:events-and-audit-logs-generated",
+      "REQ-525:target-validation",
+      "REQ-525:trace-evidence"
     ]);
     expect(academicActionAuditEvidence.every((item) =>
       canonicalEventRequiredFields.every((field) => item.traceFields.includes(field))
@@ -13168,6 +13172,58 @@ describe("App", () => {
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason, payload - REQ-345:secret-free-events/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason, payload - REQ-371:events-minimize-pii/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, idempotency_key, replay_order, skipped_event_ids - REQ-348:consumer-safe-event-replay/i)).toBeInTheDocument();
+    expect(screen.getByText("Generated workflow events and audit logs")).toBeInTheDocument();
+    expect(screen.getByText("Generated event target validation")).toBeInTheDocument();
+    expect(screen.getByText("Generated event trace evidence")).toBeInTheDocument();
+  });
+
+  it("generates canonical events and audit logs for REQ-525 workflow actions", async () => {
+    expect(workflowEventAuditGenerationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-525:events-and-audit-logs-generated",
+      "REQ-525:target-validation",
+      "REQ-525:trace-evidence"
+    ]);
+    expect(workflowEventAuditGenerationTraceEvidence.every((item) =>
+      canonicalEventRequiredFields.every((field) => item.traceFields.includes(field))
+    )).toBe(true);
+
+    const initialState = getInitialPlatformServerState();
+    const updatedState = await submitAssessmentArtifacts({
+      artifactFiles: [
+        { name: "architecture-diagram.pdf", size: 2048, type: "application/pdf" },
+        {
+          name: "tradeoff-analysis.docx",
+          size: 4096,
+          type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        }
+      ],
+      artifactNames: ["architecture-diagram.pdf", "tradeoff-analysis.docx"],
+      submissionId: "SUB-1042"
+    });
+    const generatedCanonicalEvents = updatedState.canonicalEvents.slice(0, updatedState.canonicalEvents.length - initialState.canonicalEvents.length);
+    const generatedAuditEvents = updatedState.auditEvents.slice(0, updatedState.auditEvents.length - initialState.auditEvents.length);
+
+    expect(generatedCanonicalEvents.map((event) => event.event_type)).toEqual([
+      "assessment.submitted",
+      "competency.state_changed"
+    ]);
+    expect(generatedAuditEvents.map((event) => event.event)).toEqual(generatedCanonicalEvents.map((event) => event.event_type));
+    generatedCanonicalEvents.forEach((event, index) => {
+      expect(generatedAuditEvents[index]).toMatchObject({
+        actor: event.actor_id,
+        correlationId: event.correlation_id,
+        domain: event.event_domain,
+        sourceSystem: event.source_service,
+        subject: event.subject_id,
+        time: event.timestamp
+      });
+    });
+
+    const submission = updatedState.submissions.find((record) => record.id === "SUB-1042");
+    expect(submission?.auditTrail).toEqual(expect.arrayContaining([
+      "assessment.submitted",
+      "competency.state_changed"
+    ]));
   });
 
   it("redacts secrets from canonical events for REQ-345", () => {
