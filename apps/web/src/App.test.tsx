@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -307,6 +307,7 @@ import {
   opentelemetryTraceEvidence,
   openApiTraceEvidence,
   openApiSchemaGenerationTraceEvidence,
+  databaseMigrationTraceEvidence,
   openCaseWorkflows,
   operationalDashboardMetrics,
   operationalDashboardQueues,
@@ -13498,6 +13499,36 @@ describe("App", () => {
     expect(openApiGenerationEvidence).toHaveTextContent("REQ-564:openapi-generation-dependencies");
     expect(openApiGenerationEvidence).toHaveTextContent("REQ-564:openapi-schema-generation");
     expect(openApiGenerationEvidence).toHaveTextContent("REQ-564:target-validation");
+  });
+
+  it("traces clean database migration application for REQ-566", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const migrationFiles = readdirSync(resolve(workspaceRoot, "services/api/api/migrations"))
+      .filter((fileName) => /^\d{4}_.*\.py$/.test(fileName))
+      .sort();
+    const apiTests = readFileSync(resolve(workspaceRoot, "services/api/api/tests.py"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(migrationFiles[0]).toBe("0001_initial.py");
+    expect(migrationFiles[migrationFiles.length - 1]).toBe("0021_auditevent_trace.py");
+    expect(apiTests).toContain("class DatabaseMigrationTests(TransactionTestCase)");
+    expect(apiTests).toContain("MigrationExecutor(connection)");
+    expect(apiTests).toContain('executor.migrate([("api", None)])');
+    expect(apiTests).toContain("0021_auditevent_trace");
+    expect(traceability).toContain('"id": "REQ-566"');
+    expect(databaseMigrationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-566:migration-graph",
+      "REQ-566:database-migrations-apply-cleanly",
+      "REQ-566:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/platform-health");
+    const migrationEvidence = await screen.findByRole("region", {
+      name: /REQ-566 database migration evidence/i
+    });
+    expect(migrationEvidence).toHaveTextContent("REQ-566:migration-graph");
+    expect(migrationEvidence).toHaveTextContent("REQ-566:database-migrations-apply-cleanly");
+    expect(migrationEvidence).toHaveTextContent("REQ-566:target-validation");
   });
 
   it("traces first-release observability for REQ-386", async () => {

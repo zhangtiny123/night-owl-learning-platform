@@ -10,7 +10,8 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import connection
-from django.test import TestCase, override_settings
+from django.db.migrations.executor import MigrationExecutor
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -57,6 +58,25 @@ INTEGRATION_SERVICE_HEADERS = {
     "X-Night-Owl-Service-Audience": "night-owl-api",
     "X-Night-Owl-Trusted-Transport": "mtls",
 }
+
+
+class DatabaseMigrationTests(TransactionTestCase):
+    def test_api_migrations_apply_cleanly_for_req_566(self):
+        executor = MigrationExecutor(connection)
+        api_leaf_targets = executor.loader.graph.leaf_nodes("api")
+
+        self.assertEqual(api_leaf_targets, [("api", "0021_auditevent_trace")])
+
+        executor.migrate([("api", None)])
+        executor.loader.build_graph()
+        executor.migrate(api_leaf_targets)
+
+        applied_api_migrations = {
+            migration_name
+            for app_label, migration_name in executor.recorder.applied_migrations()
+            if app_label == "api"
+        }
+        self.assertIn("0021_auditevent_trace", applied_api_migrations)
 
 
 class HealthTests(TestCase):

@@ -2118,6 +2118,23 @@
       ]
     },
     {
+      "id": "REQ-566",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Database migrations apply cleanly.",
+      "coverage": [
+        "services/api/api/migrations#ordered-api-migration-graph",
+        "services/api/api/migrations/0021_auditevent_trace.py#current-api-migration-leaf",
+        "services/api/api/tests.py#DatabaseMigrationTests",
+        "apps/web/src/data/mockPlatform.ts#databaseMigrationTraceEvidence",
+        "apps/web/src/App.tsx#REQ-566 database migration evidence",
+        "apps/web/src/App.test.tsx#traces clean database migration application for REQ-566",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-566",
+        "validation#python manage.py migrate"
+      ]
+    },
+    {
       "id": "REQ-437",
       "category": "workflow",
       "priority": "P1",

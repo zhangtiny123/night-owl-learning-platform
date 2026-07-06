@@ -12488,6 +12488,30 @@ export const openApiSchemaGenerationTraceEvidence = [
   }
 ];
 
+export const databaseMigrationTraceEvidence = [
+  {
+    layer: "Migration graph",
+    technology: "Django migrations",
+    evidence: "services/api/api/migrations contains the ordered API migration graph from 0001_initial through 0021_auditevent_trace with a single current leaf.",
+    validation: "services/api/api/tests.py exercises Django's MigrationExecutor against the API migration graph.",
+    trace: "REQ-566:migration-graph"
+  },
+  {
+    layer: "Clean migration apply",
+    technology: "python manage.py migrate",
+    evidence: "REQ-566 validation applies API migrations from an empty app state to the current leaf in the disposable Django test database.",
+    validation: "Database migrations must apply cleanly before target validation is considered complete.",
+    trace: "REQ-566:database-migrations-apply-cleanly"
+  },
+  {
+    layer: "Target validation",
+    technology: "Django migration gate",
+    evidence: "REQ-566 target validation requires the migration executor test plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-566 is considered complete.",
+    trace: "REQ-566:target-validation"
+  }
+];
+
 export const firstReleaseObservabilityTraceEvidence = [
   {
     layer: "Runtime health",
