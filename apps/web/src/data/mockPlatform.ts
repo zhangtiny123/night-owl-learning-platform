@@ -3411,6 +3411,21 @@ export type StudentResourceCollection = {
   trace: "REQ-256:student-resource-collection" | "REQ-256:resource-target-validation";
 };
 
+export type OfflineMobileResourcePack = {
+  id: string;
+  label: string;
+  course: string;
+  resourceCount: number;
+  estimatedSize: string;
+  syncState: "Available offline" | "Queued for sync" | "Needs refresh";
+  lastSynced: string;
+  availableActions: string[];
+  mobileAccess: string;
+  targetValidation: "Passed";
+  trace: "REQ-543:offline-mobile-resource-pack";
+  validationTrace: "REQ-543:target-validation";
+};
+
 export const studentResourceCollections: StudentResourceCollection[] = [
   {
     id: "current-course-materials",
@@ -3460,6 +3475,55 @@ export const studentResourcesTraceEvidence = [
     capability: "Resource target validation",
     evidence: "Every resource collection carries a validated student route, resource source, resource types, target validation state, and learner-facing action before rendering.",
     trace: "REQ-256:resource-target-validation"
+  }
+];
+
+export const offlineMobileResourcePacks: OfflineMobileResourcePack[] = [
+  {
+    id: "cloud-architecture-offline-pack",
+    label: "Cloud Architecture offline pack",
+    course: "Cloud Architecture",
+    resourceCount: 4,
+    estimatedSize: "86 MB",
+    syncState: "Available offline",
+    lastSynced: "Today 6:20 AM",
+    availableActions: ["Read saved guides", "Open rubric snapshot", "Resume practice notes"],
+    mobileAccess: "Cached for phone and tablet with learner-visible titles, competency tags, and no restricted assessment content.",
+    targetValidation: "Passed",
+    trace: "REQ-543:offline-mobile-resource-pack",
+    validationTrace: "REQ-543:target-validation"
+  },
+  {
+    id: "linux-foundations-offline-pack",
+    label: "Linux Foundations offline pack",
+    course: "Linux Foundations",
+    resourceCount: 3,
+    estimatedSize: "52 MB",
+    syncState: "Needs refresh",
+    lastSynced: "Yesterday 9:10 PM",
+    availableActions: ["Review command guide", "Open lab checklist", "Queue sync on Wi-Fi"],
+    mobileAccess: "Available from the mobile Resources route with refresh status before the learner loses connectivity.",
+    targetValidation: "Passed",
+    trace: "REQ-543:offline-mobile-resource-pack",
+    validationTrace: "REQ-543:target-validation"
+  }
+];
+
+export const offlineMobileResourceTraceEvidence = [
+  {
+    capability: "Offline mobile resource access",
+    evidence: "Student Resources exposes downloadable mobile resource packs with course, resource count, storage size, sync freshness, offline actions, and refresh state before connectivity drops.",
+    trace: "REQ-543:offline-mobile-resource-access"
+  },
+  {
+    capability: "Offline target validation",
+    evidence: "Each offline pack is learner-visible, course-scoped, target validated, and excludes restricted assessment content while preserving mobile access details.",
+    trace: "REQ-543:target-validation"
+  },
+  {
+    capability: "Requirement trace evidence",
+    evidence: "REQ-543 trace evidence is rendered on the student-owned Resources route and covered by unit, browser, accessibility, and BuildLoop traceability validation.",
+    trace: "REQ-543:trace-evidence"
   }
 ];
 

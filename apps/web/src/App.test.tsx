@@ -100,6 +100,8 @@ import {
   authorizedCoachingReportTraceEvidence,
   notificationDeliveryStatusTraceEvidence,
   notificationCenterTraceEvidence,
+  offlineMobileResourcePacks,
+  offlineMobileResourceTraceEvidence,
   revisionResubmissionTraceEvidence,
   roleBasedSearchAccessTraceEvidence,
   structuredRubricScoringTraceEvidence,
@@ -770,6 +772,35 @@ describe("App", () => {
       "REQ-256:student-resource-collection",
       "REQ-256:resource-target-validation"
     ]);
+    expect(offlineMobileResourcePacks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          label: "Cloud Architecture offline pack",
+          syncState: "Available offline",
+          targetValidation: "Passed",
+          trace: "REQ-543:offline-mobile-resource-pack",
+          validationTrace: "REQ-543:target-validation"
+        }),
+        expect.objectContaining({
+          label: "Linux Foundations offline pack",
+          syncState: "Needs refresh",
+          targetValidation: "Passed",
+          trace: "REQ-543:offline-mobile-resource-pack",
+          validationTrace: "REQ-543:target-validation"
+        })
+      ])
+    );
+    expect(offlineMobileResourcePacks.every((pack) =>
+      pack.resourceCount > 0 &&
+      pack.estimatedSize.length > 0 &&
+      pack.availableActions.length > 0 &&
+      pack.mobileAccess.length > 0
+    )).toBe(true);
+    expect(offlineMobileResourceTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-543:offline-mobile-resource-access",
+      "REQ-543:target-validation",
+      "REQ-543:trace-evidence"
+    ]);
 
     expect(screen.getByRole("heading", { level: 1, name: /^resources$/i })).toBeInTheDocument();
     const resources = within(screen.getByRole("region", { name: /^REQ-256 resources$/i }));
@@ -777,6 +808,16 @@ describe("App", () => {
     expect(resources.getByText(/target validation passed/i)).toBeInTheDocument();
     expect(resources.getByText(/approved learner-visible materials/i)).toBeInTheDocument();
     expect(resources.getByText(/signed, context-bound, return URL allowed/i)).toBeInTheDocument();
+
+    const offlineAccess = within(screen.getByRole("region", { name: /REQ-543 offline mobile resource access/i }));
+    expect(offlineAccess.getByText(/offline resource packs/i)).toBeInTheDocument();
+    expect(offlineAccess.getByText(/target validation passed/i)).toBeInTheDocument();
+    expect(offlineAccess.getByText(/cloud architecture offline pack/i)).toBeInTheDocument();
+    expect(offlineAccess.getByText(/available offline/i)).toBeInTheDocument();
+    expect(offlineAccess.getByText(/linux foundations offline pack/i)).toBeInTheDocument();
+    expect(offlineAccess.getByText(/needs refresh/i)).toBeInTheDocument();
+    expect(offlineAccess.getAllByText("REQ-543:offline-mobile-resource-pack")).toHaveLength(2);
+    expect(offlineAccess.getAllByText("REQ-543:target-validation")).toHaveLength(2);
 
     const collections = within(screen.getByRole("region", { name: /REQ-256 resource collections/i }));
     expect(collections.getByText(/current course materials/i)).toBeInTheDocument();
@@ -796,9 +837,12 @@ describe("App", () => {
     expect(supportAndLibrary.getAllByText(/library resources/i).length).toBeGreaterThan(0);
     expect(supportAndLibrary.getByText(/research help, databases, and citation guidance/i)).toBeInTheDocument();
 
-    const traceEvidence = within(screen.getByRole("region", { name: /REQ-256 resources trace evidence/i }));
+    const traceEvidence = within(screen.getByRole("region", { name: /REQ-256 and REQ-543 resources trace evidence/i }));
     expect(traceEvidence.getByText("REQ-256:student-resource-collection")).toBeInTheDocument();
     expect(traceEvidence.getByText("REQ-256:resource-target-validation")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-543:offline-mobile-resource-access")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-543:target-validation")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-543:trace-evidence")).toBeInTheDocument();
   });
 
   it("scopes production navigation to the authenticated student principal", () => {

@@ -368,6 +368,8 @@ import {
   newCaseFormTraceEvidence,
   newCaseFormWorkflows,
   normalizedAnalyticsModels,
+  offlineMobileResourcePacks,
+  offlineMobileResourceTraceEvidence,
   reportingWarehouseDatasets,
   reportingWarehouseGovernanceChecks,
   reportingWarehouseLoads,
@@ -2723,6 +2725,8 @@ function StudentResourcesScreen({ onNavigate }: { onNavigate: (path: string) => 
   const launchReadyCount = courseResourceRows.filter((item) => item.launchReady).length;
   const resourceTypes = Array.from(new Set(courseResourceRows.map((item) => item.resource.type))).sort();
   const libraryCollection = studentResourceCollections.find((collection) => collection.source === "Library");
+  const offlineReadyCount = offlineMobileResourcePacks.filter((pack) => pack.syncState === "Available offline").length;
+  const offlineResourceCount = offlineMobileResourcePacks.reduce((sum, pack) => sum + pack.resourceCount, 0);
 
   return (
     <>
@@ -2745,6 +2749,64 @@ function StudentResourcesScreen({ onNavigate }: { onNavigate: (path: string) => 
           <DashboardMetric label="Launch ready" value={`${launchReadyCount}`} detail="Signed, context-bound, return URL allowed" />
           <DashboardMetric label="Resource types" value={`${resourceTypes.length}`} detail={resourceTypes.join(", ")} />
           <DashboardMetric label="Support resources" value={`${supportResources.length}`} detail="Mentor, technical, accessibility, library" />
+        </div>
+      </section>
+
+      <section className="rounded-md border border-border p-4" aria-label="REQ-543 offline mobile resource access">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div className="flex gap-3">
+            <WifiOff className="mt-1 shrink-0 text-primary" size={22} aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold text-primary">Mobile offline access</p>
+              <h2 className="text-xl font-bold">Offline resource packs</h2>
+              <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+                Save approved course resources on mobile, review sync freshness, and keep learner-visible actions available when connectivity is unreliable.
+              </p>
+            </div>
+          </div>
+          <Badge tone="success">Target validation passed</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          <DashboardMetric label="Offline packs" value={`${offlineMobileResourcePacks.length}`} detail={`${offlineReadyCount} available now`} />
+          <DashboardMetric label="Saved resources" value={`${offlineResourceCount}`} detail="Readings, rubrics, guides, and practice notes" />
+          <DashboardMetric label="Mobile scope" value="Student only" detail="Phone and tablet resource access" />
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          {offlineMobileResourcePacks.map((pack) => (
+            <article className="rounded-md border border-border p-3" key={pack.id}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase text-muted-foreground">{pack.course}</p>
+                  <h3 className="mt-1 font-bold">{pack.label}</h3>
+                </div>
+                <Badge tone={pack.syncState === "Available offline" ? "success" : "warning"}>{pack.syncState}</Badge>
+              </div>
+              <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
+                <div className="rounded-md bg-muted/60 p-3">
+                  <dt className="font-semibold text-foreground">Resources</dt>
+                  <dd className="mt-1 text-muted-foreground">{pack.resourceCount}</dd>
+                </div>
+                <div className="rounded-md bg-muted/60 p-3">
+                  <dt className="font-semibold text-foreground">Storage</dt>
+                  <dd className="mt-1 text-muted-foreground">{pack.estimatedSize}</dd>
+                </div>
+                <div className="rounded-md bg-muted/60 p-3">
+                  <dt className="font-semibold text-foreground">Last sync</dt>
+                  <dd className="mt-1 text-muted-foreground">{pack.lastSynced}</dd>
+                </div>
+              </dl>
+              <p className="mt-3 text-sm text-muted-foreground">{pack.mobileAccess}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {pack.availableActions.map((action) => (
+                  <Badge key={`${pack.id}-${action}`} tone="info">{action}</Badge>
+                ))}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground">
+                <span>{pack.trace}</span>
+                <span>{pack.validationTrace}</span>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
@@ -2843,18 +2905,18 @@ function StudentResourcesScreen({ onNavigate }: { onNavigate: (path: string) => 
         </div>
       </section>
 
-      <section className="rounded-md border border-border p-4" aria-label="REQ-256 resources trace evidence">
+      <section className="rounded-md border border-border p-4" aria-label="REQ-256 and REQ-543 resources trace evidence">
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div>
             <h2 className="text-xl font-bold">Resources trace evidence</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              REQ-256 is validated by resource collection, route ownership, and target-validation evidence.
+              REQ-256 and REQ-543 are validated by resource collection, offline mobile access, route ownership, and target-validation evidence.
             </p>
           </div>
-          <Badge tone="success">REQ-256</Badge>
+          <Badge tone="success">REQ-256 / REQ-543</Badge>
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {studentResourcesTraceEvidence.map((item) => (
+          {[...studentResourcesTraceEvidence, ...offlineMobileResourceTraceEvidence].map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

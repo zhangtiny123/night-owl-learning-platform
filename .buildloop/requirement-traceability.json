@@ -2652,6 +2652,22 @@
       ]
     },
     {
+      "id": "REQ-543",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Offline-friendly mobile resource access.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#offlineMobileResourcePacks",
+        "apps/web/src/data/mockPlatform.ts#offlineMobileResourceTraceEvidence",
+        "apps/web/src/App.tsx#StudentResourcesScreen",
+        "apps/web/src/App.test.tsx#exposes student resources with target validation for REQ-256",
+        "apps/web/tests/a11y.spec.ts#core student resources flow meets WCAG A/AA axe rules",
+        "apps/web/tests/e2e.spec.ts#student resources workflow exposes target validation and route-owned actions",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-543"
+      ]
+    },
+    {
       "id": "REQ-515",
       "category": "workflow",
       "priority": "P1",

@@ -247,7 +247,7 @@ test("primary routes stay within focused route-density budgets", async ({ page }
     { path: "/student/courses", role: "student", maxHeightRatio: 90, maxMainSections: 80 },
     { path: "/student/assessments", role: "student", maxHeightRatio: 67, maxMainSections: 90 },
     { path: "/student/notifications", role: "student", maxHeightRatio: 10, maxMainSections: 18 },
-    { path: "/student/resources", role: "student", maxHeightRatio: 20, maxMainSections: 28 },
+    { path: "/student/resources", role: "student", maxHeightRatio: 24, maxMainSections: 32 },
     { path: "/student/support", role: "student", maxHeightRatio: 12, maxMainSections: 35 },
     { path: "/mentor/requests", role: "mentor", maxHeightRatio: 10, maxMainSections: 28 },
     { path: "/instructor/content-health", role: "instructor", maxHeightRatio: 12, maxMainSections: 32 },
@@ -307,6 +307,16 @@ test("student resources workflow exposes target validation and route-owned actio
   await expect(resources).toContainText("Approved learner-visible materials");
   await expect(resources).toContainText("Signed, context-bound, return URL allowed");
 
+  const offlineAccess = page.getByRole("region", { name: /REQ-543 offline mobile resource access/i });
+  await expect(offlineAccess).toContainText("Offline resource packs");
+  await expect(offlineAccess).toContainText("Target validation passed");
+  await expect(offlineAccess).toContainText("Cloud Architecture offline pack");
+  await expect(offlineAccess).toContainText("Available offline");
+  await expect(offlineAccess).toContainText("Linux Foundations offline pack");
+  await expect(offlineAccess).toContainText("Needs refresh");
+  await expect(offlineAccess).toContainText("REQ-543:offline-mobile-resource-pack");
+  await expect(offlineAccess).toContainText("REQ-543:target-validation");
+
   const collections = page.getByRole("region", { name: /REQ-256 resource collections/i });
   await expect(collections).toContainText("Current course materials");
   await expect(collections).toContainText("Learning support resources");
@@ -321,6 +331,11 @@ test("student resources workflow exposes target validation and route-owned actio
   const supportAndLibrary = page.getByRole("region", { name: /REQ-256 support and library resources/i });
   await expect(supportAndLibrary).toContainText("Accessibility resources");
   await expect(supportAndLibrary).toContainText("Research help, databases, and citation guidance");
+
+  const traceEvidence = page.getByRole("region", { name: /REQ-256 and REQ-543 resources trace evidence/i });
+  await expect(traceEvidence).toContainText("REQ-543:offline-mobile-resource-access");
+  await expect(traceEvidence).toContainText("REQ-543:target-validation");
+  await expect(traceEvidence).toContainText("REQ-543:trace-evidence");
 
   await collections.getByRole("button", { name: /open course resources/i }).click();
   await expect(page).toHaveURL(/\/student\/courses$/);
