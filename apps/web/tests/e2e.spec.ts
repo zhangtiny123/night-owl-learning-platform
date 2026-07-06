@@ -2255,6 +2255,16 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(reportingWarehouse).toContainText("REQ-515:warehouse-loads");
   await expect(reportingWarehouse).toContainText("REQ-515:warehouse-governance");
   await expect(reportingWarehouse).toContainText("REQ-515:target-validation");
+  const warehouseIngestion = page.getByRole("region", { name: /REQ-538 data warehouse ingestion evidence/i });
+  await expect(warehouseIngestion).toBeVisible();
+  await expect(warehouseIngestion).toContainText("Target validation Passed");
+  await expect(warehouseIngestion).toContainText("Learning activity event ingestion");
+  await expect(warehouseIngestion).toContainText("Assessment outcome ingestion");
+  await expect(warehouseIngestion).toContainText("analytics.dim_student_program");
+  await expect(warehouseIngestion).toContainText("Source-to-target routing");
+  await expect(warehouseIngestion).toContainText("REQ-538:data-warehouse-ingestion");
+  await expect(warehouseIngestion).toContainText("REQ-538:target-validation");
+  await expect(warehouseIngestion).toContainText("REQ-538:trace-evidence");
   await page.getByRole("link", { name: /^Platform Health$/ }).click();
   await expect(page.getByRole("region", { name: /REQ-056 consistent progress calculation evidence/i })).toBeVisible();
   await expect(page.getByText(/student portal, mentor dashboard, and reporting APIs use 3 of 20 completed CUs for 15% degree progress/i)).toBeVisible();
@@ -2447,6 +2457,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Platform Health$/ })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Reporting Warehouse$/ })).toHaveCount(0);
   await expect(page.getByRole("region", { name: /REQ-515 full reporting warehouse evidence/i })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /REQ-538 data warehouse ingestion evidence/i })).toHaveCount(0);
 });
 
 test("admin audit logs expose a loading skeleton for REQ-451", async ({ page }) => {

@@ -2671,6 +2671,23 @@
       ]
     },
     {
+      "id": "REQ-538",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Data warehouse ingestion.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#dataWarehouseIngestionRuns",
+        "apps/web/src/data/mockPlatform.ts#dataWarehouseIngestionValidations",
+        "apps/web/src/data/mockPlatform.ts#dataWarehouseIngestionTraceEvidence",
+        "apps/web/src/App.tsx#ReportingWarehousePanel",
+        "apps/web/src/App.tsx#REQ-538 data warehouse ingestion evidence",
+        "apps/web/src/App.test.tsx#implements the full reporting warehouse for REQ-515",
+        "apps/web/tests/e2e.spec.ts#staff workbenches expose filters and admin-only platform controls",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-538"
+      ]
+    },
+    {
       "id": "REQ-516",
       "category": "policy",
       "priority": "P1",

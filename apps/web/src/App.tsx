@@ -205,6 +205,9 @@ import {
   dataCategoryRetentionTraceEvidence,
   dataRetentionPolicyControls,
   dataRetentionPolicyTraceEvidence,
+  dataWarehouseIngestionRuns,
+  dataWarehouseIngestionTraceEvidence,
+  dataWarehouseIngestionValidations,
   type AssessmentSubmission,
   type CompetencyDefinition,
   type CourseContentMappingVersion,
@@ -19429,60 +19432,123 @@ function ReportingWarehousePage() {
 
 function ReportingWarehousePanel() {
   return (
-    <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-515 full reporting warehouse evidence">
+    <>
+      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-515 full reporting warehouse evidence">
+        <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Full reporting warehouse</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Canonical event and adapter feeds populate governed fact, dimension, and reporting mart tables for admin and staff reporting.
+            </p>
+          </div>
+          <Badge tone="success">Target validation Passed</Badge>
+        </div>
+        <div className="mt-3 overflow-x-auto" {...keyboardScrollableRegionProps}>
+          <table className="w-full min-w-[760px] text-left text-xs">
+            <thead className="border-b border-border text-muted-foreground">
+              <tr>
+                <th className="py-2 pr-3 font-semibold">Table</th>
+                <th className="py-2 pr-3 font-semibold">Grain</th>
+                <th className="py-2 pr-3 font-semibold">Feeds</th>
+                <th className="py-2 pr-3 font-semibold">Consumer</th>
+                <th className="py-2 font-semibold">Freshness</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {reportingWarehouseDatasets.map((dataset) => (
+                <tr key={dataset.table}>
+                  <td className="py-2 pr-3 font-semibold">{dataset.table}</td>
+                  <td className="py-2 pr-3">{dataset.grain}</td>
+                  <td className="py-2 pr-3 text-muted-foreground">{dataset.sourceFeeds.join(", ")}</td>
+                  <td className="py-2 pr-3">{dataset.consumer}</td>
+                  <td className="py-2"><Badge tone="success">{dataset.freshnessSla}</Badge></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+          {reportingWarehouseLoads.map((load) => (
+            <div className="rounded-md border border-border p-3" key={load.pipeline}>
+              <p className="font-semibold">{load.pipeline}</p>
+              <p className="mt-1 text-muted-foreground">{load.source} to {load.destination}.</p>
+              <p className="mt-2 text-xs text-muted-foreground">{load.cadence}; controls: {load.controls.join(", ")} - {load.trace}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+          {reportingWarehouseGovernanceChecks.map((check) => (
+            <div key={check.check}>
+              <p className="font-semibold">{check.check}</p>
+              <p className="mt-1 text-muted-foreground">{check.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{check.status} - {check.trace}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-4">
+          {reportingWarehouseTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <DataWarehouseIngestionPanel />
+    </>
+  );
+}
+
+function DataWarehouseIngestionPanel() {
+  return (
+    <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-538 data warehouse ingestion evidence">
       <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Full reporting warehouse</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Data warehouse ingestion</h3>
           <p className="mt-2 text-sm text-muted-foreground">
-            Canonical event and adapter feeds populate governed fact, dimension, and reporting mart tables for admin and staff reporting.
+            Ingestion runs validate source feeds, load modes, accepted and rejected counts, lineage, idempotency, and warehouse targets before reports consume data.
           </p>
         </div>
         <Badge tone="success">Target validation Passed</Badge>
       </div>
       <div className="mt-3 overflow-x-auto" {...keyboardScrollableRegionProps}>
-        <table className="w-full min-w-[760px] text-left text-xs">
+        <table className="w-full min-w-[780px] text-left text-xs">
           <thead className="border-b border-border text-muted-foreground">
             <tr>
-              <th className="py-2 pr-3 font-semibold">Table</th>
-              <th className="py-2 pr-3 font-semibold">Grain</th>
-              <th className="py-2 pr-3 font-semibold">Feeds</th>
-              <th className="py-2 pr-3 font-semibold">Consumer</th>
-              <th className="py-2 font-semibold">Freshness</th>
+              <th className="py-2 pr-3 font-semibold">Pipeline</th>
+              <th className="py-2 pr-3 font-semibold">Source</th>
+              <th className="py-2 pr-3 font-semibold">Target</th>
+              <th className="py-2 pr-3 font-semibold">Mode</th>
+              <th className="py-2 pr-3 font-semibold">Accepted</th>
+              <th className="py-2 font-semibold">Rejected</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {reportingWarehouseDatasets.map((dataset) => (
-              <tr key={dataset.table}>
-                <td className="py-2 pr-3 font-semibold">{dataset.table}</td>
-                <td className="py-2 pr-3">{dataset.grain}</td>
-                <td className="py-2 pr-3 text-muted-foreground">{dataset.sourceFeeds.join(", ")}</td>
-                <td className="py-2 pr-3">{dataset.consumer}</td>
-                <td className="py-2"><Badge tone="success">{dataset.freshnessSla}</Badge></td>
+            {dataWarehouseIngestionRuns.map((run) => (
+              <tr key={run.runId}>
+                <td className="py-2 pr-3 font-semibold">{run.pipeline}</td>
+                <td className="py-2 pr-3 text-muted-foreground">{run.sourceFeed}</td>
+                <td className="py-2 pr-3">{run.destinationTable}</td>
+                <td className="py-2 pr-3">{run.loadMode}</td>
+                <td className="py-2 pr-3">{run.recordsAccepted}</td>
+                <td className="py-2">{run.recordsRejected}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
-        {reportingWarehouseLoads.map((load) => (
-          <div className="rounded-md border border-border p-3" key={load.pipeline}>
-            <p className="font-semibold">{load.pipeline}</p>
-            <p className="mt-1 text-muted-foreground">{load.source} to {load.destination}.</p>
-            <p className="mt-2 text-xs text-muted-foreground">{load.cadence}; controls: {load.controls.join(", ")} - {load.trace}</p>
+        {dataWarehouseIngestionValidations.map((validation) => (
+          <div key={validation.check}>
+            <p className="font-semibold">{validation.check}</p>
+            <p className="mt-1 text-muted-foreground">{validation.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{validation.status} - {validation.trace}</p>
           </div>
         ))}
       </div>
       <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
-        {reportingWarehouseGovernanceChecks.map((check) => (
-          <div key={check.check}>
-            <p className="font-semibold">{check.check}</p>
-            <p className="mt-1 text-muted-foreground">{check.evidence}</p>
-            <p className="mt-2 text-xs text-muted-foreground">{check.status} - {check.trace}</p>
-          </div>
-        ))}
-      </div>
-      <div className="mt-3 grid gap-3 text-sm md:grid-cols-4">
-        {reportingWarehouseTraceEvidence.map((item) => (
+        {dataWarehouseIngestionTraceEvidence.map((item) => (
           <div key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>

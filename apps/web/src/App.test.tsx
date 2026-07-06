@@ -212,6 +212,9 @@ import {
   reportingWarehouseGovernanceChecks,
   reportingWarehouseLoads,
   reportingWarehouseTraceEvidence,
+  dataWarehouseIngestionRuns,
+  dataWarehouseIngestionTraceEvidence,
+  dataWarehouseIngestionValidations,
   fieldLevelControls,
   fieldLevelControlTraceEvidence,
   encryptedDataAtRestTraceEvidence,
@@ -11703,12 +11706,31 @@ describe("App", () => {
     expect(reportingWarehouseLoads.flatMap((load) => load.controls)).toEqual(
       expect.arrayContaining(["schema validation", "event idempotency", "lineage capture", "PII-minimized keys", "role-scoped aggregate outputs"])
     );
+    expect(dataWarehouseIngestionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-538:data-warehouse-ingestion",
+      "REQ-538:target-validation",
+      "REQ-538:trace-evidence"
+    ]);
+    expect(dataWarehouseIngestionRuns.map((run) => run.destinationTable)).toEqual([
+      "analytics.fact_learning_activity",
+      "analytics.fact_assessment_outcome",
+      "analytics.dim_student_program"
+    ]);
+    expect(dataWarehouseIngestionRuns.every((run) => run.targetValidation === "Passed" && run.recordsRejected === 0)).toBe(true);
+    expect(dataWarehouseIngestionRuns.flatMap((run) => run.controls)).toEqual(
+      expect.arrayContaining(["schema validation", "event idempotency", "lineage capture", "PII-minimized keys", "source authenticity reference"])
+    );
+    expect(dataWarehouseIngestionValidations.map((validation) => validation.check)).toEqual([
+      "Source-to-target routing",
+      "Rejected-record handling",
+      "Ingestion safety controls"
+    ]);
     expect(reportingWarehouseGovernanceChecks.map((check) => check.check)).toEqual([
       "Schema coverage",
       "Lineage and replay safety",
       "Privacy and role scope"
     ]);
-    expect(JSON.stringify(reportingWarehouseDatasets)).not.toMatch(/(client_secret=|api_key=|access_key=|private_key=|password=|Bearer )/i);
+    expect(JSON.stringify({ reportingWarehouseDatasets, dataWarehouseIngestionRuns })).not.toMatch(/(client_secret=|api_key=|access_key=|private_key=|password=|Bearer )/i);
 
     const { unmount } = renderAppAtPath("/admin/reporting-warehouse");
     const warehouse = within(await screen.findByRole("region", { name: /REQ-515 full reporting warehouse evidence/i }));
@@ -11721,11 +11743,20 @@ describe("App", () => {
     expect(warehouse.getByText("REQ-515:warehouse-loads")).toBeInTheDocument();
     expect(warehouse.getByText("REQ-515:warehouse-governance")).toBeInTheDocument();
     expect(warehouse.getByText("REQ-515:target-validation")).toBeInTheDocument();
+    const ingestion = within(screen.getByRole("region", { name: /REQ-538 data warehouse ingestion evidence/i }));
+    expect(ingestion.getByText("Learning activity event ingestion")).toBeInTheDocument();
+    expect(ingestion.getByText("Assessment outcome ingestion")).toBeInTheDocument();
+    expect(ingestion.getByText("analytics.dim_student_program")).toBeInTheDocument();
+    expect(ingestion.getByText("Source-to-target routing")).toBeInTheDocument();
+    expect(ingestion.getByText("REQ-538:data-warehouse-ingestion")).toBeInTheDocument();
+    expect(ingestion.getByText("REQ-538:target-validation")).toBeInTheDocument();
+    expect(ingestion.getByText("REQ-538:trace-evidence")).toBeInTheDocument();
 
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("link", { name: /^Reporting Warehouse$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /REQ-515 full reporting warehouse evidence/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /REQ-538 data warehouse ingestion evidence/i })).not.toBeInTheDocument();
   });
 
   it("traces encrypted transport controls for REQ-363", async () => {
