@@ -2168,6 +2168,23 @@
       ]
     },
     {
+      "id": "REQ-569",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Frontend lint passes.",
+      "coverage": [
+        "package.json#scripts.lint",
+        "apps/web/package.json#scripts.lint",
+        "apps/web/eslint.config.js#frontend-lint-rules",
+        "apps/web/src/data/mockPlatform.ts#frontendLintTraceEvidence",
+        "apps/web/src/App.tsx#REQ-569 frontend lint evidence",
+        "apps/web/src/App.test.tsx#traces passing frontend lint for REQ-569",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-569",
+        "validation#npm run lint"
+      ]
+    },
+    {
       "id": "REQ-437",
       "category": "workflow",
       "priority": "P1",

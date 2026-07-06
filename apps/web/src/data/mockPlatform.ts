@@ -12560,6 +12560,30 @@ export const frontendTypecheckTraceEvidence = [
   }
 ];
 
+export const frontendLintTraceEvidence = [
+  {
+    layer: "ESLint configuration",
+    technology: "apps/web/eslint.config.js",
+    evidence: "apps/web/eslint.config.js defines the frontend lint rules used by the web package lint script.",
+    validation: "npm run lint delegates to the web package and runs ESLint against source and browser test files with zero warnings allowed.",
+    trace: "REQ-569:eslint-configuration"
+  },
+  {
+    layer: "Frontend lint",
+    technology: "npm run lint",
+    evidence: "REQ-569 validation requires the frontend lint command to pass before feature completion.",
+    validation: "Frontend lint must pass before REQ-569 target validation is considered complete.",
+    trace: "REQ-569:frontend-lint-passes"
+  },
+  {
+    layer: "Target validation",
+    technology: "Frontend validation gate",
+    evidence: "REQ-569 target validation requires npm run lint plus npm run typecheck, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-569 is considered complete.",
+    trace: "REQ-569:target-validation"
+  }
+];
+
 export const firstReleaseObservabilityTraceEvidence = [
   {
     layer: "Runtime health",

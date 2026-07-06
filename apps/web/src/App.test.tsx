@@ -310,6 +310,7 @@ import {
   databaseMigrationTraceEvidence,
   seedDataLoadTraceEvidence,
   frontendTypecheckTraceEvidence,
+  frontendLintTraceEvidence,
   openCaseWorkflows,
   operationalDashboardMetrics,
   operationalDashboardQueues,
@@ -13599,6 +13600,36 @@ describe("App", () => {
     expect(typecheckEvidence).toHaveTextContent("REQ-568:typescript-project");
     expect(typecheckEvidence).toHaveTextContent("REQ-568:frontend-typecheck-passes");
     expect(typecheckEvidence).toHaveTextContent("REQ-568:target-validation");
+  });
+
+  it("traces passing frontend lint for REQ-569", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const rootPackage = JSON.parse(readFileSync(resolve(workspaceRoot, "package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    const webPackage = JSON.parse(readFileSync(resolve(workspaceRoot, "apps/web/package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    const eslintConfig = readFileSync(resolve(workspaceRoot, "apps/web/eslint.config.js"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(rootPackage.scripts.lint).toBe("pnpm --filter @night-owl/web lint");
+    expect(webPackage.scripts.lint).toBe('eslint "src/**/*.{ts,tsx}" "tests/**/*.ts" --max-warnings=0');
+    expect(eslintConfig).toContain("@typescript-eslint/parser");
+    expect(traceability).toContain('"id": "REQ-569"');
+    expect(frontendLintTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-569:eslint-configuration",
+      "REQ-569:frontend-lint-passes",
+      "REQ-569:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/platform-health");
+    const lintEvidence = await screen.findByRole("region", {
+      name: /REQ-569 frontend lint evidence/i
+    });
+    expect(lintEvidence).toHaveTextContent("REQ-569:eslint-configuration");
+    expect(lintEvidence).toHaveTextContent("REQ-569:frontend-lint-passes");
+    expect(lintEvidence).toHaveTextContent("REQ-569:target-validation");
   });
 
   it("traces first-release observability for REQ-386", async () => {
