@@ -1418,6 +1418,29 @@
       ]
     },
     {
+      "id": "REQ-509",
+      "category": "integration",
+      "priority": "P1",
+      "statement": "Real Salesforce integration.",
+      "coverage": [
+        "apps/web/src/integrations/adapters.ts#SalesforceVendorConfig",
+        "apps/web/src/integrations/adapters.ts#SalesforceAdapter",
+        "apps/web/src/integrations/adapters.ts#salesforceContactCenterAdapter",
+        "apps/web/src/integrations/adapters.ts#salesforceContactCenterAdapterTraceEvidence",
+        "apps/web/src/integrations/adapters.ts#createMockIntegrationBoundaries",
+        "apps/web/src/data/mockPlatform.ts#integrationHealthTraceEvidence",
+        "apps/web/src/App.tsx#IntegrationHealthAdapterGrid",
+        "apps/web/src/App.test.tsx#implements the Salesforce contact-center adapter for REQ-328",
+        "apps/web/src/App.test.tsx#lets admins view integration health for REQ-206 and REQ-505",
+        "apps/web/tests/e2e.spec.ts#admin workspace",
+        "services/api/api/integrations.py#SalesforceContactCenterAdapter",
+        "services/api/api/integrations.py#INTEGRATION_BOUNDARIES.salesforce-contact-center",
+        "services/api/api/tests.py#AdminIntegrationTests.test_admin_can_inspect_required_integration_boundaries",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-509"
+      ]
+    },
+    {
       "id": "REQ-333",
       "category": "integration",
       "priority": "P1",

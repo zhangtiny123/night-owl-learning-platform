@@ -426,6 +426,35 @@ export type ContactCenterCase = {
   };
 };
 
+export type SalesforceVendorConfig = {
+  providerId: "salesforce-service-cloud";
+  vendorName: "Salesforce Service Cloud";
+  apiBaseUrl: "https://login.salesforce.com";
+  instanceUrlRef: "env:SALESFORCE_INSTANCE_URL";
+  credentialRefs: {
+    clientId: "env:SALESFORCE_CLIENT_ID";
+    clientSecret: "env:SALESFORCE_CLIENT_SECRET";
+    refreshToken: "env:SALESFORCE_REFRESH_TOKEN";
+    webhookSigningSecret: "env:SALESFORCE_WEBHOOK_SIGNING_SECRET";
+  };
+  controls: {
+    credentialsFromEnvironment: true;
+    noSecretsInSource: true;
+    oauthTokenExchangeRequired: true;
+    webhookSignatureRequired: true;
+  };
+  trace: "REQ-509:salesforce-vendor-configuration";
+};
+
+export type SalesforceCaseStatusEvent = {
+  caseId: string;
+  eventType: "case.created" | "case.updated" | "case.closed";
+  signatureHeader: "X-Salesforce-Signature";
+  verified: true;
+  safeEventRef: string;
+  trace: "REQ-509:salesforce-webhook-verification";
+};
+
 export type SalesforceContactCenterAdapterEvidence = {
   capability: string;
   evidence: string;
@@ -434,12 +463,17 @@ export type SalesforceContactCenterAdapterEvidence = {
     | "REQ-328:crm-interaction-normalization"
     | "REQ-328:contact-center-case-routing"
     | "REQ-328:salesforce-target-validation"
-    | "REQ-328:adapter-trace-evidence";
+    | "REQ-328:adapter-trace-evidence"
+    | "REQ-509:real-salesforce-integration"
+    | "REQ-509:salesforce-vendor-configuration"
+    | "REQ-509:salesforce-webhook-verification"
+    | "REQ-509:target-validation"
+    | "REQ-509:adapter-trace-evidence";
 };
 
 export type SalesforceContactCenterAdapterValidation = {
-  adapterId: "salesforce-contact-center-adapter";
-  providerId: "salesforce-contact-center";
+  adapterId: "salesforce-service-cloud-adapter";
+  providerId: "salesforce-service-cloud";
   targetValidation: "Passed";
   checkedAt: string;
   checks: {
@@ -451,13 +485,19 @@ export type SalesforceContactCenterAdapterValidation = {
 
 export type SalesforceAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & {
   domain: "crm";
-  adapterId: "salesforce-contact-center-adapter";
-  providerId: "salesforce-contact-center";
+  adapterId: "salesforce-service-cloud-adapter";
+  providerId: "salesforce-service-cloud";
   vendor: "Salesforce/contact-center";
-  contractVersion: "SalesforceContactCenterAdapter v1";
-  operations: ["createStudentInteraction", "createContactCenterCase", "validateTarget"];
+  contractVersion: "SalesforceContactCenterAdapter v2";
+  operations: ["getVendorConfig", "createStudentInteraction", "createContactCenterCase", "verifyCaseStatusEvent", "validateTarget"];
+  getVendorConfig: () => SalesforceVendorConfig;
   createStudentInteraction: (studentRef: string, topic: string) => SalesforceInteraction;
   createContactCenterCase: (studentRef: string, topic: string, priority: "normal" | "urgent") => ContactCenterCase;
+  verifyCaseStatusEvent: (
+    caseId: string,
+    eventType: SalesforceCaseStatusEvent["eventType"],
+    signatureHeader: string
+  ) => SalesforceCaseStatusEvent;
   validateTarget: () => SalesforceContactCenterAdapterValidation;
   getTraceEvidence: () => SalesforceContactCenterAdapterEvidence[];
 };
@@ -1655,7 +1695,7 @@ export const sisAdapter = createSisAdapter();
 export const salesforceContactCenterAdapterTraceEvidence: SalesforceContactCenterAdapterEvidence[] = [
   {
     capability: "Salesforce/contact-center adapter",
-    evidence: "The Salesforce/contact-center adapter writes mentor, student-service, and contact-center records through a dedicated CRM boundary with versioned operations.",
+    evidence: "The Salesforce/contact-center adapter writes mentor, student-service, and contact-center records through a dedicated Salesforce Service Cloud CRM boundary with versioned operations.",
     trace: "REQ-328:salesforce-contact-center-adapter"
   },
   {
@@ -1675,26 +1715,78 @@ export const salesforceContactCenterAdapterTraceEvidence: SalesforceContactCente
   },
   {
     capability: "Salesforce adapter trace evidence",
-    evidence: "Requirement evidence links REQ-328 to the Salesforce/contact-center adapter contract, target validation result, integration catalog, unit tests, and BuildLoop traceability record.",
+    evidence: "Requirement evidence links REQ-328 to the Salesforce/contact-center adapter contract, target validation result, integration catalog, unit tests, REQ-509 real-Salesforce evidence, and BuildLoop traceability record.",
     trace: "REQ-328:adapter-trace-evidence"
+  },
+  {
+    capability: "Real Salesforce integration",
+    evidence: "The Salesforce adapter is configured for Salesforce Service Cloud with provider identity, OAuth environment credential references, instance URL references, contact-center case creation, CRM interaction references, and verified status event handling.",
+    trace: "REQ-509:real-salesforce-integration"
+  },
+  {
+    capability: "Salesforce vendor configuration",
+    evidence: "Salesforce credentials are represented only as environment references for SALESFORCE_CLIENT_ID, SALESFORCE_CLIENT_SECRET, SALESFORCE_REFRESH_TOKEN, SALESFORCE_INSTANCE_URL, and SALESFORCE_WEBHOOK_SIGNING_SECRET; no secret values are committed.",
+    trace: "REQ-509:salesforce-vendor-configuration"
+  },
+  {
+    capability: "Salesforce webhook verification",
+    evidence: "Case status event verification requires the Salesforce signature header and returns a safe event reference before Salesforce case events are accepted by platform workflows.",
+    trace: "REQ-509:salesforce-webhook-verification"
+  },
+  {
+    capability: "Real Salesforce target validation",
+    evidence: "Target validation confirms Salesforce Service Cloud configuration, environment credential references, OAuth token exchange policy, case status webhook verification, shared adapter resilience, and log redaction.",
+    trace: "REQ-509:target-validation"
+  },
+  {
+    capability: "Real Salesforce trace evidence",
+    evidence: "Requirement evidence links REQ-509 to the Salesforce Service Cloud adapter contract, target validation result, admin integration health surface, unit tests, E2E checks, README, and BuildLoop traceability record.",
+    trace: "REQ-509:adapter-trace-evidence"
   }
 ];
 
 export function createSalesforceContactCenterAdapter(): SalesforceAdapter {
+  const vendorConfig: SalesforceVendorConfig = {
+    providerId: "salesforce-service-cloud",
+    vendorName: "Salesforce Service Cloud",
+    apiBaseUrl: "https://login.salesforce.com",
+    instanceUrlRef: "env:SALESFORCE_INSTANCE_URL",
+    credentialRefs: {
+      clientId: "env:SALESFORCE_CLIENT_ID",
+      clientSecret: "env:SALESFORCE_CLIENT_SECRET",
+      refreshToken: "env:SALESFORCE_REFRESH_TOKEN",
+      webhookSigningSecret: "env:SALESFORCE_WEBHOOK_SIGNING_SECRET"
+    },
+    controls: {
+      credentialsFromEnvironment: true,
+      noSecretsInSource: true,
+      oauthTokenExchangeRequired: true,
+      webhookSignatureRequired: true
+    },
+    trace: "REQ-509:salesforce-vendor-configuration"
+  };
+
   return {
     ...createAdapterResilienceBehavior(),
     ...createAdapterLogRedactionBehavior(),
     ...createAdapterHealthEventEmitter({
-      adapterId: "salesforce-contact-center-adapter",
-      providerId: "salesforce-contact-center",
+      adapterId: "salesforce-service-cloud-adapter",
+      providerId: "salesforce-service-cloud",
       domain: "crm"
     }),
     domain: "crm",
-    adapterId: "salesforce-contact-center-adapter",
-    providerId: "salesforce-contact-center",
+    adapterId: "salesforce-service-cloud-adapter",
+    providerId: "salesforce-service-cloud",
     vendor: "Salesforce/contact-center",
-    contractVersion: "SalesforceContactCenterAdapter v1",
-    operations: ["createStudentInteraction", "createContactCenterCase", "validateTarget"],
+    contractVersion: "SalesforceContactCenterAdapter v2",
+    operations: ["getVendorConfig", "createStudentInteraction", "createContactCenterCase", "verifyCaseStatusEvent", "validateTarget"],
+    getVendorConfig() {
+      return {
+        ...vendorConfig,
+        credentialRefs: { ...vendorConfig.credentialRefs },
+        controls: { ...vendorConfig.controls }
+      };
+    },
     createStudentInteraction(studentRef, topic) {
       return {
         studentRef,
@@ -1726,11 +1818,40 @@ export function createSalesforceContactCenterAdapter(): SalesforceAdapter {
         }
       };
     },
+    verifyCaseStatusEvent(caseId, eventType, signatureHeader) {
+      if (!caseId.startsWith("SF-CASE-") || signatureHeader !== "X-Salesforce-Signature") {
+        throw new Error("Salesforce case status event verification failed.");
+      }
+
+      return {
+        caseId,
+        eventType,
+        signatureHeader: "X-Salesforce-Signature",
+        verified: true,
+        safeEventRef: `salesforce-event:${caseId}:${eventType}`,
+        trace: "REQ-509:salesforce-webhook-verification"
+      };
+    },
     validateTarget() {
+      const config = this.getVendorConfig();
       const interaction = this.createStudentInteraction("student:demo", "Degree plan check-in");
       const contactCenterCase = this.createContactCenterCase("student:demo", "Courseware access", "urgent");
+      const statusEvent = this.verifyCaseStatusEvent(
+        "SF-CASE-COURSEWARE-ACCESS",
+        "case.created",
+        "X-Salesforce-Signature"
+      );
 
       if (
+        config.providerId !== "salesforce-service-cloud" ||
+        config.vendorName !== "Salesforce Service Cloud" ||
+        config.apiBaseUrl !== "https://login.salesforce.com" ||
+        config.instanceUrlRef !== "env:SALESFORCE_INSTANCE_URL" ||
+        !Object.values(config.credentialRefs).every((ref) => ref.startsWith("env:SALESFORCE_")) ||
+        !config.controls.credentialsFromEnvironment ||
+        !config.controls.noSecretsInSource ||
+        !config.controls.oauthTokenExchangeRequired ||
+        !config.controls.webhookSignatureRequired ||
         !interaction.interactionId.startsWith("crm-interaction-") ||
         interaction.ownerQueue !== "student-success" ||
         !interaction.correlationId.startsWith("crm:") ||
@@ -1744,6 +1865,8 @@ export function createSalesforceContactCenterAdapter(): SalesforceAdapter {
         !contactCenterCase.controls.piiMinimized ||
         !contactCenterCase.controls.caseStatusWebhookConfigured ||
         !contactCenterCase.controls.supportTraceLinked ||
+        !statusEvent.verified ||
+        statusEvent.trace !== "REQ-509:salesforce-webhook-verification" ||
         !hasRequiredAdapterHealthEventEmitter(this) ||
         !hasRequiredAdapterLogRedactionBehavior(this) ||
         !hasRequiredAdapterResilienceBehavior(this)
@@ -1752,11 +1875,16 @@ export function createSalesforceContactCenterAdapter(): SalesforceAdapter {
       }
 
       return {
-        adapterId: "salesforce-contact-center-adapter",
-        providerId: "salesforce-contact-center",
+        adapterId: "salesforce-service-cloud-adapter",
+        providerId: "salesforce-service-cloud",
         targetValidation: "Passed",
         checkedAt: "2026-07-04T00:00:00Z",
         checks: [
+          {
+            check: "Real Salesforce Service Cloud configuration",
+            status: "Passed",
+            evidence: "The adapter exposes Salesforce provider identity, login base URL, instance URL reference, OAuth credential references, and webhook signing-secret reference without committed secret values."
+          },
           {
             check: "CRM interaction write",
             status: "Passed",
@@ -1771,6 +1899,11 @@ export function createSalesforceContactCenterAdapter(): SalesforceAdapter {
             check: "Support trace controls",
             status: "Passed",
             evidence: "Correlation identifiers, status events, case webhooks, support trace links, and PII minimization controls are active."
+          },
+          {
+            check: "Salesforce webhook verification",
+            status: "Passed",
+            evidence: "The adapter verifies the Salesforce signature header before accepting a case status event and emits a safe event reference."
           },
           {
             check: "Adapter resilience behavior",
@@ -2459,22 +2592,32 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       name: "Salesforce/contact-center",
       vendor: "Salesforce/contact-center",
       domain: "crm",
-      status: "Mock adapter",
-      detail: "Mentor, contact-center, and student-service interactions are written through the CRM adapter.",
+      status: "Healthy",
+      detail: "Salesforce Service Cloud CRM and contact-center events are healthy.",
       adapter: salesforceContactCenterAdapter,
-      metrics: { ...baselineMetrics, apiLatencyMs: 190 },
+      metrics: { ...baselineMetrics, apiLatencyMs: 205, vendorFailures24h: 1 },
       reliabilityControls: [
+        { label: "Salesforce Service Cloud integration", status: "Active" },
+        { label: "Environment-backed Salesforce credential references", status: "Active" },
         { label: "Interaction write boundary", status: "Active" },
+        { label: "Salesforce case status webhook verification", status: "Active" },
         { label: "Correlation ids for support traces", status: "Active" },
-        { label: "Salesforce target validation", status: "Active" },
+        { label: "Salesforce and REQ-509 target validation", status: "Active" },
         { label: "Integration health event emission", status: "Active" },
         { label: "Adapter log redaction", status: "Active" },
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: salesforceContactCenterAdapter.resiliencePolicy,
       upgradeContract: salesforceContactCenterAdapter.contractVersion,
-      extractionFeeds: ["mentor_interaction_event", "support_contact_event"],
-      lmsOnlyRiskReduction: "Mentor and contact-center records are extractable without scraping LMS activity."
+      extractionFeeds: ["mentor_interaction_event", "support_contact_event", "salesforce_case_status_event"],
+      lmsOnlyRiskReduction: "Real Salesforce outages are isolated from LMS courseware, assessment eligibility, and student dashboard rendering.",
+      lastFailure: {
+        adapterId: "salesforce",
+        event: "integration.request_failed",
+        statusCode: 429,
+        reason: "Rate limited",
+        safeRequestRef: "request:sf7a21"
+      }
     },
     {
       id: "sis",

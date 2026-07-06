@@ -18720,74 +18720,91 @@ function AdminIntegrationHealthPanel({
 }
 
 function IntegrationHealthAdapterGrid({ showRealVendorDetails = false }: { showRealVendorDetails?: boolean }) {
+  const compact = !showRealVendorDetails;
+
   return (
-    <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2" aria-label="Integration health adapters">
-      {integrationHealth.map((integration) => (
-        <div className="rounded-md border border-border p-3" key={integration.name}>
-          <ShieldCheck className={integration.status === "Healthy" ? "text-success" : "text-warning"} aria-hidden="true" />
-          <p className="mt-2 font-semibold">{integration.name}</p>
-          <p className="text-muted-foreground">{integration.vendor} adapter - {integration.status}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{integration.detail}</p>
-          {showRealVendorDetails && integration.id === "proctoring" ? (
-            <p className="mt-2 text-xs text-muted-foreground">
-              Real vendor: Meazure Learning ProctorU; credentials: env:PROCTORU_CLIENT_ID, env:PROCTORU_CLIENT_SECRET, env:PROCTORU_WEBHOOK_SIGNING_SECRET; signed launch and webhook signature verification active.
-            </p>
-          ) : null}
-          <p className="mt-2 text-xs font-semibold">Upgrade contract: {integration.upgradeContract}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{integration.lmsOnlyRiskReduction}</p>
-          <div className="mt-3">
-            <p className="text-xs font-semibold">Reliability controls</p>
-            <ul className="mt-1 space-y-1 text-xs text-muted-foreground">
-              {integration.reliabilityControls.map((control) => (
-                <li key={control.label}>{control.label} - {control.status}</li>
-              ))}
-            </ul>
+    <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-3" aria-label="Integration health adapters">
+      {integrationHealth.map((integration) => {
+        const vendorConfig = "getVendorConfig" in integration.adapter ? integration.adapter.getVendorConfig() : null;
+        const credentialRefs = vendorConfig ? Object.values(vendorConfig.credentialRefs).join(", ") : null;
+        const verificationControls = integration.reliabilityControls
+          .filter((control) => /signature|webhook|signed launch/i.test(control.label))
+          .map((control) => control.label)
+          .join(", ");
+
+        return (
+          <div className="rounded-md border border-border p-3" key={integration.name}>
+            <ShieldCheck className={integration.status === "Healthy" ? "text-success" : "text-warning"} aria-hidden="true" />
+            <p className="mt-2 font-semibold">{integration.name}</p>
+            <p className="text-muted-foreground">{integration.vendor} adapter - {integration.status}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{integration.detail}</p>
+            {showRealVendorDetails && vendorConfig ? (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Real vendor: {vendorConfig.vendorName}; credentials: {credentialRefs}; {verificationControls || "vendor verification controls"} active.
+              </p>
+            ) : null}
+            <p className="mt-2 text-xs font-semibold">Upgrade contract: {integration.upgradeContract}</p>
+            {!compact ? <p className="mt-1 text-xs text-muted-foreground">{integration.lmsOnlyRiskReduction}</p> : null}
+            <div className="mt-3">
+              <p className="text-xs font-semibold">Reliability controls</p>
+              <ul className="mt-1 space-y-1 text-xs text-muted-foreground">
+                {(compact ? integration.reliabilityControls.slice(0, 3) : integration.reliabilityControls).map((control) => (
+                  <li key={control.label}>{control.label} - {control.status}</li>
+                ))}
+              </ul>
+            </div>
+            {!compact || integration.id === "open-edx" ? (
+              <div className="mt-3">
+                <p className="text-xs font-semibold">Extraction feeds</p>
+                <p className="mt-1 text-xs text-muted-foreground">{integration.extractionFeeds.join(", ")}</p>
+              </div>
+            ) : null}
+            <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <dt className="font-semibold">API latency</dt>
+                <dd className="text-muted-foreground">{integration.metrics.apiLatencyMs} ms</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Vendor failures</dt>
+                <dd className="text-muted-foreground">{integration.metrics.vendorFailures24h}/24h</dd>
+              </div>
+              {!compact ? (
+                <>
+                  <div>
+                    <dt className="font-semibold">Error rate</dt>
+                    <dd className="text-muted-foreground">{integration.metrics.errorRatePercent}%</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Queue depth</dt>
+                    <dd className="text-muted-foreground">{integration.metrics.queueDepth}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Event lag</dt>
+                    <dd className="text-muted-foreground">{integration.metrics.eventLagSeconds}s</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Result ingestion</dt>
+                    <dd className="text-muted-foreground">{integration.metrics.assessmentResultIngestionLatencySeconds}s</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Dashboard load</dt>
+                    <dd className="text-muted-foreground">{integration.metrics.dashboardLoadTimeMs} ms</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Launch failures</dt>
+                    <dd className="text-muted-foreground">{integration.metrics.contentLaunchFailures24h}/24h</dd>
+                  </div>
+                </>
+              ) : null}
+            </dl>
+            {integration.lastFailure ? (
+              <p className="mt-3 rounded-md bg-muted p-2 text-xs text-muted-foreground">
+                {integration.lastFailure.event}: {integration.lastFailure.statusCode} {integration.lastFailure.reason} ({integration.lastFailure.safeRequestRef})
+              </p>
+            ) : null}
           </div>
-          <div className="mt-3">
-            <p className="text-xs font-semibold">Extraction feeds</p>
-            <p className="mt-1 text-xs text-muted-foreground">{integration.extractionFeeds.join(", ")}</p>
-          </div>
-          <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
-            <div>
-              <dt className="font-semibold">API latency</dt>
-              <dd className="text-muted-foreground">{integration.metrics.apiLatencyMs} ms</dd>
-            </div>
-            <div>
-              <dt className="font-semibold">Error rate</dt>
-              <dd className="text-muted-foreground">{integration.metrics.errorRatePercent}%</dd>
-            </div>
-            <div>
-              <dt className="font-semibold">Queue depth</dt>
-              <dd className="text-muted-foreground">{integration.metrics.queueDepth}</dd>
-            </div>
-            <div>
-              <dt className="font-semibold">Event lag</dt>
-              <dd className="text-muted-foreground">{integration.metrics.eventLagSeconds}s</dd>
-            </div>
-            <div>
-              <dt className="font-semibold">Vendor failures</dt>
-              <dd className="text-muted-foreground">{integration.metrics.vendorFailures24h}/24h</dd>
-            </div>
-            <div>
-              <dt className="font-semibold">Result ingestion</dt>
-              <dd className="text-muted-foreground">{integration.metrics.assessmentResultIngestionLatencySeconds}s</dd>
-            </div>
-            <div>
-              <dt className="font-semibold">Dashboard load</dt>
-              <dd className="text-muted-foreground">{integration.metrics.dashboardLoadTimeMs} ms</dd>
-            </div>
-            <div>
-              <dt className="font-semibold">Launch failures</dt>
-              <dd className="text-muted-foreground">{integration.metrics.contentLaunchFailures24h}/24h</dd>
-            </div>
-          </dl>
-          {integration.lastFailure ? (
-            <p className="mt-3 rounded-md bg-muted p-2 text-xs text-muted-foreground">
-              {integration.lastFailure.event}: {integration.lastFailure.statusCode} {integration.lastFailure.reason} ({integration.lastFailure.safeRequestRef})
-            </p>
-          ) : null}
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

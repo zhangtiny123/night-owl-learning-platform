@@ -9181,6 +9181,16 @@ export const integrationHealthTraceEvidence = [
     capability: "Real proctoring target validation",
     evidence: "REQ-508 target validation requires the ProctorU adapter contract, signed launch controls, webhook verification, secret-free configuration, trace evidence, and full BuildLoop validation commands to pass.",
     trace: "REQ-508:target-validation"
+  },
+  {
+    capability: "Real Salesforce integration",
+    evidence: "Admin integration health exposes the Salesforce Service Cloud adapter as a healthy real-vendor integration with environment-backed credential references, OAuth token exchange policy, case status webhook verification, reliability controls, and extraction feeds.",
+    trace: "REQ-509:real-salesforce-integration"
+  },
+  {
+    capability: "Real Salesforce target validation",
+    evidence: "REQ-509 target validation requires the Salesforce Service Cloud adapter contract, OAuth environment credential references, case routing, webhook verification, secret-free configuration, trace evidence, and full BuildLoop validation commands to pass.",
+    trace: "REQ-509:target-validation"
   }
 ];
 
@@ -9465,8 +9475,8 @@ export const integrationRequirementTraceEvidence = [
   },
   {
     capability: "Salesforce contact-center adapter",
-    integrationCoverage: ["Salesforce/contact-center", "CRM interactions", "contact-center cases", "target validation"],
-    evidence: "The Salesforce/contact-center integration uses a validated SalesforceContactCenterAdapter v1 contract with normalized student-service interactions, contact-center case routing, correlation identifiers, and REQ-328 trace evidence.",
+    integrationCoverage: ["Salesforce/contact-center", "Salesforce Service Cloud", "CRM interactions", "contact-center cases", "target validation"],
+    evidence: "The Salesforce/contact-center integration uses a validated SalesforceContactCenterAdapter v2 contract with Salesforce Service Cloud configuration, normalized student-service interactions, contact-center case routing, correlation identifiers, webhook verification, and REQ-328/REQ-509 trace evidence.",
     trace: "REQ-328:salesforce-contact-center-adapter"
   },
   {

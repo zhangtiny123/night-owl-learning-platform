@@ -3167,23 +3167,51 @@ describe("App", () => {
       "REQ-328:crm-interaction-normalization",
       "REQ-328:contact-center-case-routing",
       "REQ-328:salesforce-target-validation",
-      "REQ-328:adapter-trace-evidence"
+      "REQ-328:adapter-trace-evidence",
+      "REQ-509:real-salesforce-integration",
+      "REQ-509:salesforce-vendor-configuration",
+      "REQ-509:salesforce-webhook-verification",
+      "REQ-509:target-validation",
+      "REQ-509:adapter-trace-evidence"
     ]);
     expect(salesforceContactCenterAdapter.getTraceEvidence()).toEqual(salesforceContactCenterAdapterTraceEvidence);
     expect(salesforceContactCenterAdapter).toEqual(
       expect.objectContaining({
-        adapterId: "salesforce-contact-center-adapter",
-        providerId: "salesforce-contact-center",
+        adapterId: "salesforce-service-cloud-adapter",
+        providerId: "salesforce-service-cloud",
         vendor: "Salesforce/contact-center",
         domain: "crm",
-        contractVersion: "SalesforceContactCenterAdapter v1"
+        contractVersion: "SalesforceContactCenterAdapter v2"
       })
     );
     expect(salesforceContactCenterAdapter.operations).toEqual([
+      "getVendorConfig",
       "createStudentInteraction",
       "createContactCenterCase",
+      "verifyCaseStatusEvent",
       "validateTarget"
     ]);
+
+    const vendorConfig = salesforceContactCenterAdapter.getVendorConfig();
+    expect(vendorConfig).toEqual({
+      providerId: "salesforce-service-cloud",
+      vendorName: "Salesforce Service Cloud",
+      apiBaseUrl: "https://login.salesforce.com",
+      instanceUrlRef: "env:SALESFORCE_INSTANCE_URL",
+      credentialRefs: {
+        clientId: "env:SALESFORCE_CLIENT_ID",
+        clientSecret: "env:SALESFORCE_CLIENT_SECRET",
+        refreshToken: "env:SALESFORCE_REFRESH_TOKEN",
+        webhookSigningSecret: "env:SALESFORCE_WEBHOOK_SIGNING_SECRET"
+      },
+      controls: {
+        credentialsFromEnvironment: true,
+        noSecretsInSource: true,
+        oauthTokenExchangeRequired: true,
+        webhookSignatureRequired: true
+      },
+      trace: "REQ-509:salesforce-vendor-configuration"
+    });
 
     const interaction = salesforceContactCenterAdapter.createStudentInteraction(
       "student:demo",
@@ -3223,22 +3251,54 @@ describe("App", () => {
       }
     });
 
+    expect(
+      salesforceContactCenterAdapter.verifyCaseStatusEvent(
+        "SF-CASE-COURSEWARE-ACCESS",
+        "case.created",
+        "X-Salesforce-Signature"
+      )
+    ).toEqual({
+      caseId: "SF-CASE-COURSEWARE-ACCESS",
+      eventType: "case.created",
+      signatureHeader: "X-Salesforce-Signature",
+      verified: true,
+      safeEventRef: "salesforce-event:SF-CASE-COURSEWARE-ACCESS:case.created",
+      trace: "REQ-509:salesforce-webhook-verification"
+    });
+    expect(JSON.stringify(vendorConfig)).not.toMatch(/(client_secret=|api_key=|access_key=|private_key=|password=|Bearer )/i);
+
     const validation = salesforceContactCenterAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
     expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
-    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction"]));
+    expect(validation.checks.map((check) => check.check)).toEqual(
+      expect.arrayContaining([
+        "Real Salesforce Service Cloud configuration",
+        "Salesforce webhook verification",
+        "Adapter log redaction"
+      ])
+    );
 
     const salesforceIntegration = integrationHealth.find((integration) => integration.id === "salesforce");
     expect(salesforceIntegration).toEqual(
       expect.objectContaining({
         vendor: "Salesforce/contact-center",
+        status: "Healthy",
         adapter: salesforceContactCenterAdapter as SalesforceAdapter,
-        upgradeContract: "SalesforceContactCenterAdapter v1",
-        extractionFeeds: expect.arrayContaining(["mentor_interaction_event", "support_contact_event"])
+        upgradeContract: "SalesforceContactCenterAdapter v2",
+        extractionFeeds: expect.arrayContaining([
+          "mentor_interaction_event",
+          "support_contact_event",
+          "salesforce_case_status_event"
+        ])
       })
     );
     expect(salesforceIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
-      expect.arrayContaining(["Salesforce target validation"])
+      expect.arrayContaining([
+        "Salesforce Service Cloud integration",
+        "Environment-backed Salesforce credential references",
+        "Salesforce case status webhook verification",
+        "Salesforce and REQ-509 target validation"
+      ])
     );
   });
 
@@ -10613,7 +10673,9 @@ describe("App", () => {
       "REQ-505:admin-integration-health-page",
       "REQ-505:target-validation",
       "REQ-508:real-proctoring-vendor-integration",
-      "REQ-508:target-validation"
+      "REQ-508:target-validation",
+      "REQ-509:real-salesforce-integration",
+      "REQ-509:target-validation"
     ]);
     expect(integrationHealthTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(integrationHealth.every((integration) => integration.status.length > 0)).toBe(true);
@@ -10631,11 +10693,16 @@ describe("App", () => {
     expect(adminHealth.getByText("REQ-505:target-validation")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-508:real-proctoring-vendor-integration")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-508:target-validation")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-509:real-salesforce-integration")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-509:target-validation")).toBeInTheDocument();
     const healthAdapters = screen.getByLabelText("Integration health adapters");
     expect(within(healthAdapters).getByText(/Open edX adapter - Mock adapter/i)).toBeInTheDocument();
     expect(within(healthAdapters).getByText(/Proctoring vendor adapter - Healthy/i)).toBeInTheDocument();
     expect(within(healthAdapters).getAllByText(/Meazure Learning ProctorU/i).length).toBeGreaterThan(0);
     expect(within(healthAdapters).getByText(/env:PROCTORU_CLIENT_ID/i)).toBeInTheDocument();
+    expect(within(healthAdapters).getByText(/Salesforce\/contact-center adapter - Healthy/i)).toBeInTheDocument();
+    expect(within(healthAdapters).getAllByText(/Salesforce Service Cloud/i).length).toBeGreaterThan(0);
+    expect(within(healthAdapters).getByText(/env:SALESFORCE_CLIENT_ID/i)).toBeInTheDocument();
     expect(within(healthAdapters).getAllByText(/API latency/i).length).toBeGreaterThan(0);
     expect(within(healthAdapters).getAllByText(/Vendor failures/i).length).toBeGreaterThan(0);
     expect(within(healthAdapters).getByText(/integration.request_failed: 503 vendor unavailable/i)).toBeInTheDocument();
@@ -10672,7 +10739,7 @@ describe("App", () => {
         "LearningContentGateway v1",
         "AssessmentAdapter v1",
         "StudentInformationSystemAdapter v1",
-        "SalesforceContactCenterAdapter v1",
+        "SalesforceContactCenterAdapter v2",
         "EmailProviderAdapter v1",
         "IdentityProviderAdapter v1",
         "DataWarehouseAdapter v1"

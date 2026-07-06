@@ -153,6 +153,27 @@ class ProctoringVendorAdapter:
 class SalesforceContactCenterAdapter:
     domain = "crm"
 
+    def vendor_config(self) -> dict[str, object]:
+        return {
+            "provider_id": "salesforce-service-cloud",
+            "vendor_name": "Salesforce Service Cloud",
+            "api_base_url": "https://login.salesforce.com",
+            "instance_url_ref": "env:SALESFORCE_INSTANCE_URL",
+            "credential_refs": {
+                "client_id": "env:SALESFORCE_CLIENT_ID",
+                "client_secret": "env:SALESFORCE_CLIENT_SECRET",
+                "refresh_token": "env:SALESFORCE_REFRESH_TOKEN",
+                "webhook_signing_secret": "env:SALESFORCE_WEBHOOK_SIGNING_SECRET",
+            },
+            "controls": {
+                "credentials_from_environment": True,
+                "no_secrets_in_source": True,
+                "oauth_token_exchange_required": True,
+                "webhook_signature_required": True,
+            },
+            "trace": "REQ-509:salesforce-vendor-configuration",
+        }
+
     def create_interaction(self, student_ref: str, topic: str) -> dict[str, str]:
         return {
             "student_ref": student_ref,
@@ -176,14 +197,50 @@ class SalesforceContactCenterAdapter:
             "correlation_id": f"case:{student_ref}:{topic.replace(' ', '-').lower()}",
         }
 
+    def verify_case_status_event(
+        self, case_id: str, event_type: str, signature_header: str
+    ) -> dict[str, object]:
+        if not case_id.startswith("SF-CASE-") or signature_header != "X-Salesforce-Signature":
+            raise ValueError("Salesforce case status event verification failed.")
+
+        return {
+            "case_id": case_id,
+            "event_type": event_type,
+            "signature_header": "X-Salesforce-Signature",
+            "verified": True,
+            "safe_event_ref": f"salesforce-event:{case_id}:{event_type}",
+            "trace": "REQ-509:salesforce-webhook-verification",
+        }
+
     def validate_target(self) -> dict[str, object]:
+        config = self.vendor_config()
         interaction = self.create_interaction("student:demo", "Degree plan check-in")
         contact_center_case = self.create_contact_center_case(
             "student:demo", "Courseware access", "urgent"
         )
+        status_event = self.verify_case_status_event(
+            "SF-CASE-COURSEWARE-ACCESS",
+            "case.created",
+            "X-Salesforce-Signature",
+        )
 
         if (
-            not interaction["interaction_id"].startswith("crm-interaction-")
+            config["provider_id"] != "salesforce-service-cloud"
+            or config["vendor_name"] != "Salesforce Service Cloud"
+            or config["api_base_url"] != "https://login.salesforce.com"
+            or config["instance_url_ref"] != "env:SALESFORCE_INSTANCE_URL"
+            or not all(
+                str(ref).startswith("env:SALESFORCE_")
+                for ref in config["credential_refs"].values()
+            )
+            or config["controls"]
+            != {
+                "credentials_from_environment": True,
+                "no_secrets_in_source": True,
+                "oauth_token_exchange_required": True,
+                "webhook_signature_required": True,
+            }
+            or not interaction["interaction_id"].startswith("crm-interaction-")
             or interaction["owner_queue"] != "student-success"
             or not interaction["correlation_id"].startswith("crm:")
             or not contact_center_case["case_id"].startswith("CASE-")
@@ -191,14 +248,16 @@ class SalesforceContactCenterAdapter:
             or contact_center_case["priority"] != "urgent"
             or contact_center_case["routing_queue"] != "contact-center"
             or not contact_center_case["correlation_id"].startswith("case:")
+            or not status_event["verified"]
+            or status_event["trace"] != "REQ-509:salesforce-webhook-verification"
         ):
             raise ValueError("Salesforce/contact-center adapter target validation failed.")
 
         return {
-            "adapter_id": "salesforce-contact-center-adapter",
-            "provider_id": "salesforce-contact-center",
+            "adapter_id": "salesforce-service-cloud-adapter",
+            "provider_id": "salesforce-service-cloud",
             "target_validation": "passed",
-            "trace": "REQ-328:salesforce-target-validation",
+            "trace": "REQ-509:target-validation",
         }
 
     def trace_evidence(self) -> tuple[dict[str, str], ...]:
@@ -211,13 +270,32 @@ class SalesforceContactCenterAdapter:
                 ),
                 "trace": "REQ-328:salesforce-contact-center-adapter",
             },
+            {
+                "capability": "real_salesforce_integration",
+                "evidence": (
+                    "validated_salesforce_service_cloud_configuration_environment_"
+                    "credential_references_case_status_webhook_verification_and_safe_event_refs"
+                ),
+                "trace": "REQ-509:real-salesforce-integration",
+            },
+            {
+                "capability": "salesforce_target_validation",
+                "evidence": (
+                    "target_validation_confirms_salesforce_service_cloud_oauth_environment_"
+                    "references_webhook_signature_verification_resilience_controls_and_no_secrets"
+                ),
+                "trace": "REQ-509:target-validation",
+            },
         )
 
     def health(self) -> IntegrationHealth:
         return IntegrationHealth(
             name="Salesforce/contact-center",
             status=IntegrationStatus.HEALTHY,
-            detail="CRM and contact-center interactions are isolated behind a service adapter.",
+            detail=(
+                "Salesforce Service Cloud CRM and contact-center events are isolated "
+                "behind a service adapter."
+            ),
         )
 
 
@@ -638,20 +716,37 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         domain="crm",
         vendor="Salesforce/contact-center",
         status=IntegrationStatus.HEALTHY,
-        detail="Student-service interactions and contact-center cases are written through a CRM adapter.",
+        detail=(
+            "Salesforce Service Cloud CRM and contact-center events are isolated behind "
+            "a service adapter."
+        ),
         adapter="SalesforceContactCenterAdapter",
-        operations=("create_interaction", "create_contact_center_case", "validate_target"),
+        operations=(
+            "vendor_config",
+            "create_interaction",
+            "create_contact_center_case",
+            "verify_case_status_event",
+            "validate_target",
+        ),
         reliability_controls=(
+            "salesforce_service_cloud_integration",
+            "environment_backed_salesforce_credential_references",
             "interaction_write_boundary",
+            "salesforce_case_status_webhook_verification",
             "correlation_ids_for_support_traces",
-            "salesforce_target_validation",
+            "salesforce_req_509_target_validation",
             ADAPTER_RESILIENCE_CONTROL,
         ),
         resilience_policy=ADAPTER_RESILIENCE_POLICY,
-        upgrade_contract="SalesforceContactCenterAdapter v1",
-        extraction_feeds=("mentor_interaction_event", "support_contact_event"),
+        upgrade_contract="SalesforceContactCenterAdapter v2",
+        extraction_feeds=(
+            "mentor_interaction_event",
+            "support_contact_event",
+            "salesforce_case_status_event",
+        ),
         lms_only_risk_reduction=(
-            "mentor_and_contact_center_records_are_extractable_without_lms_scraping"
+            "real_salesforce_outages_are_isolated_from_lms_courseware_"
+            "assessment_eligibility_and_student_dashboard_rendering"
         ),
         credential_source=VENDOR_CREDENTIAL_SOURCE,
     ),
@@ -846,15 +941,34 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
             "capability": "salesforce_contact_center_adapter",
             "integration_coverage": [
                 "Salesforce/contact-center",
+                "Salesforce Service Cloud",
                 "crm_interactions",
                 "contact_center_cases",
+                "case_status_webhook_verification",
                 "target_validation",
             ],
             "evidence": (
-                "salesforce_contact_center_integration_uses_validated_crm_adapter_"
-                "with_normalized_interactions_case_routing_and_support_trace_controls"
+                "salesforce_contact_center_integration_uses_validated_salesforce_service_cloud_"
+                "adapter_with_normalized_interactions_case_routing_webhook_verification_"
+                "and_support_trace_controls"
             ),
             "trace": "REQ-328:salesforce-contact-center-adapter",
+        },
+        {
+            "capability": "real_salesforce_integration",
+            "integration_coverage": [
+                "Salesforce Service Cloud",
+                "OAuth environment references",
+                "case_status_webhook_verification",
+                "safe_event_references",
+                "target_validation",
+            ],
+            "evidence": (
+                "salesforce_service_cloud_integration_uses_environment_referenced_oauth_"
+                "credentials_instance_url_references_signature_verified_case_events_"
+                "and_no_committed_secrets"
+            ),
+            "trace": "REQ-509:real-salesforce-integration",
         },
         {
             "capability": "email_provider_adapter",

@@ -2142,8 +2142,10 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "schedule",
                 "ingest_result",
                 "create_session",
+                "vendor_config",
                 "create_interaction",
                 "create_contact_center_case",
+                "verify_case_status_event",
                 "enrollment",
                 "send_transactional_email",
                 "resolve_user",
@@ -2189,7 +2191,12 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 for integration in integrations
             )
         )
-        self.assertTrue(all(integration["upgrade_contract"].endswith("v1") for integration in integrations))
+        self.assertTrue(
+            all(
+                integration["upgrade_contract"].endswith(("v1", "v2"))
+                for integration in integrations
+            )
+        )
         self.assertTrue(all(integration["extraction_feeds"] for integration in integrations))
         self.assertTrue(all(integration["lms_only_risk_reduction"] for integration in integrations))
         self.assertTrue(
@@ -2209,6 +2216,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-231:operational-evidence",
                 "REQ-327:student-information-system-adapter",
                 "REQ-328:salesforce-contact-center-adapter",
+                "REQ-509:real-salesforce-integration",
                 "REQ-329:email-provider-adapter",
                 "REQ-330:identity-provider-adapter",
                 "REQ-352:refresh-token-rotation",
@@ -2225,14 +2233,15 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("safe_failure_references", trace_evidence[2]["integration_coverage"])
         self.assertIn("SIS", trace_evidence[3]["integration_coverage"])
         self.assertIn("Salesforce/contact-center", trace_evidence[4]["integration_coverage"])
-        self.assertIn("Email provider", trace_evidence[5]["integration_coverage"])
-        self.assertIn("Identity provider", trace_evidence[6]["integration_coverage"])
-        self.assertIn("refresh_token_rotation", trace_evidence[6]["integration_coverage"])
-        self.assertIn("refresh_tokens", trace_evidence[7]["integration_coverage"])
-        self.assertIn("Data warehouse", trace_evidence[8]["integration_coverage"])
-        self.assertIn("circuit_breaker", trace_evidence[9]["integration_coverage"])
-        self.assertIn("target_validation", trace_evidence[10]["integration_coverage"])
+        self.assertIn("Salesforce Service Cloud", trace_evidence[5]["integration_coverage"])
+        self.assertIn("Email provider", trace_evidence[6]["integration_coverage"])
+        self.assertIn("Identity provider", trace_evidence[7]["integration_coverage"])
+        self.assertIn("refresh_token_rotation", trace_evidence[7]["integration_coverage"])
+        self.assertIn("refresh_tokens", trace_evidence[8]["integration_coverage"])
+        self.assertIn("Data warehouse", trace_evidence[9]["integration_coverage"])
+        self.assertIn("circuit_breaker", trace_evidence[10]["integration_coverage"])
         self.assertIn("target_validation", trace_evidence[11]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[12]["integration_coverage"])
 
     def test_admin_integration_catalog_exposes_open_edx_internal_database_decoupling(self):
         response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
