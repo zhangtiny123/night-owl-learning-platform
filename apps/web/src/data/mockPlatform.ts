@@ -12833,7 +12833,7 @@ export const databaseMigrationTraceEvidence = [
   {
     layer: "Migration graph",
     technology: "Django migrations",
-    evidence: "services/api/api/migrations contains the ordered API migration graph from 0001_initial through 0021_auditevent_trace with a single current leaf.",
+    evidence: "services/api/api/migrations contains the ordered API migration graph from 0001_initial through 0022_databaseschemafoundation with a single current leaf.",
     validation: "services/api/api/tests.py exercises Django's MigrationExecutor against the API migration graph.",
     trace: "REQ-566:migration-graph"
   },
@@ -12864,7 +12864,7 @@ export const databaseMigrationTestTraceEvidence = [
   {
     layer: "Database migration test",
     technology: "Django MigrationExecutor",
-    evidence: "REQ-579 validation migrates the API app from an empty app state to the current leaf and asserts 0021_auditevent_trace is applied in the disposable test database.",
+    evidence: "REQ-579 validation migrates the API app from an empty app state to the current leaf and asserts 0022_databaseschemafoundation is applied in the disposable test database.",
     validation: "Database migration test coverage must pass before target validation is considered complete.",
     trace: "REQ-579:database-migration-test-passes"
   },

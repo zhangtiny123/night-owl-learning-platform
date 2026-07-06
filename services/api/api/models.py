@@ -19,6 +19,51 @@ class TimestampedModel(models.Model):
         abstract = True
 
 
+class DatabaseSchemaFoundation(TimestampedModel):
+    FOUNDATION_TRACE = "REQ-611:database-schema-foundation"
+    FOUNDATION_FIELDS = (
+        "schema_name",
+        "app_label",
+        "model_name",
+        "table_name",
+        "data_domain",
+        "classification",
+        "retention_policy",
+        "source_of_record",
+        "owner",
+        "active",
+        "trace",
+    )
+
+    schema_name = models.CharField(max_length=80, default="night_owl_core")
+    app_label = models.CharField(max_length=80)
+    model_name = models.CharField(max_length=120)
+    table_name = models.CharField(max_length=120, unique=True)
+    data_domain = models.CharField(max_length=80)
+    classification = models.CharField(max_length=80)
+    retention_policy = models.CharField(max_length=120)
+    source_of_record = models.BooleanField(default=True)
+    owner = models.CharField(max_length=120)
+    active = models.BooleanField(default=True)
+    trace = models.CharField(max_length=80, default=FOUNDATION_TRACE)
+
+    class Meta:
+        ordering = ["schema_name", "table_name"]
+        indexes = [
+            models.Index(fields=["data_domain"], name="schema_foundation_domain_idx"),
+            models.Index(fields=["classification"], name="schema_foundation_class_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["schema_name", "app_label", "model_name"],
+                name="unique_schema_foundation_model",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.schema_name}.{self.table_name}"
+
+
 class CompetencyState(models.TextChoices):
     NOT_STARTED = "not_started", "Not Started"
     LEARNING = "learning", "Learning"

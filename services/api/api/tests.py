@@ -32,6 +32,7 @@ from .models import (
     CoachingReport,
     Course,
     CourseState,
+    DatabaseSchemaFoundation,
     DegreePlan,
     DegreePlanHistoryEntry,
     DegreePlanItem,
@@ -66,7 +67,7 @@ class DatabaseMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         api_leaf_targets = executor.loader.graph.leaf_nodes("api")
 
-        self.assertEqual(api_leaf_targets, [("api", "0021_auditevent_trace")])
+        self.assertEqual(api_leaf_targets, [("api", "0022_databaseschemafoundation")])
 
         executor.migrate([("api", None)])
         executor.loader.build_graph()
@@ -77,13 +78,67 @@ class DatabaseMigrationTests(TransactionTestCase):
             for app_label, migration_name in executor.recorder.applied_migrations()
             if app_label == "api"
         }
-        self.assertIn("0021_auditevent_trace", applied_api_migrations)
+        self.assertIn("0022_databaseschemafoundation", applied_api_migrations)
 
     def test_api_migrations_apply_cleanly_for_req_566(self):
         self.assert_api_migrations_apply_cleanly()
 
     def test_database_migration_test_passes_for_req_579(self):
         self.assert_api_migrations_apply_cleanly()
+
+    def test_database_schema_foundation_model_provides_contract_for_req_611(self):
+        required_fields = {
+            "schema_name",
+            "app_label",
+            "model_name",
+            "table_name",
+            "data_domain",
+            "classification",
+            "retention_policy",
+            "source_of_record",
+            "owner",
+            "active",
+            "trace",
+        }
+
+        self.assertEqual(
+            DatabaseSchemaFoundation.FOUNDATION_TRACE,
+            "REQ-611:database-schema-foundation",
+        )
+        self.assertEqual(set(DatabaseSchemaFoundation.FOUNDATION_FIELDS), required_fields)
+
+        model_fields = {field.name: field for field in DatabaseSchemaFoundation._meta.fields}
+        self.assertTrue(required_fields.issubset(model_fields.keys()))
+        for field_name in required_fields:
+            self.assertFalse(model_fields[field_name].blank, field_name)
+            self.assertFalse(model_fields[field_name].null, field_name)
+
+        constraints = {
+            constraint.name
+            for constraint in DatabaseSchemaFoundation._meta.constraints
+        }
+        indexes = {index.name for index in DatabaseSchemaFoundation._meta.indexes}
+        self.assertIn("unique_schema_foundation_model", constraints)
+        self.assertEqual(
+            indexes,
+            {"schema_foundation_domain_idx", "schema_foundation_class_idx"},
+        )
+
+        schema_record = DatabaseSchemaFoundation.objects.create(
+            app_label="api",
+            model_name="StudentProfile",
+            table_name="api_studentprofile",
+            data_domain="learner_profile",
+            classification="student_record",
+            retention_policy="student-record-retention-v1",
+            owner="academic-platform",
+        )
+
+        self.assertEqual(schema_record.schema_name, "night_owl_core")
+        self.assertTrue(schema_record.source_of_record)
+        self.assertTrue(schema_record.active)
+        self.assertEqual(schema_record.trace, "REQ-611:database-schema-foundation")
+        self.assertEqual(str(schema_record), "night_owl_core.api_studentprofile")
 
 
 class SeedDataTests(TestCase):

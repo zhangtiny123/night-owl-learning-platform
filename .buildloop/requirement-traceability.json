@@ -2310,7 +2310,7 @@
       "statement": "Database migrations apply cleanly.",
       "coverage": [
         "services/api/api/migrations#ordered-api-migration-graph",
-        "services/api/api/migrations/0021_auditevent_trace.py#current-api-migration-leaf",
+        "services/api/api/migrations/0022_databaseschemafoundation.py#current-api-migration-leaf",
         "services/api/api/tests.py#DatabaseMigrationTests",
         "apps/web/src/data/mockPlatform.ts#databaseMigrationTraceEvidence",
         "apps/web/src/App.tsx#REQ-566 database migration evidence",
@@ -2537,6 +2537,26 @@
         "packages/schemas/events/canonical-event.schema.json#x-requirement-trace",
         "README.md#Requirement Traceability",
         ".buildloop/requirement-traceability.json#REQ-504"
+      ]
+    },
+    {
+      "id": "REQ-611",
+      "category": "data_model",
+      "priority": "P1",
+      "statement": "Add database schema foundation.",
+      "coverage": [
+        "services/api/api/models.py#DatabaseSchemaFoundation",
+        "services/api/api/models.py#DatabaseSchemaFoundation.FOUNDATION_TRACE",
+        "services/api/api/migrations/0022_databaseschemafoundation.py",
+        "services/api/api/tests.py#test_database_schema_foundation_model_provides_contract_for_req_611",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-611",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
       ]
     },
     {
