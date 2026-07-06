@@ -3140,6 +3140,21 @@
       ]
     },
     {
+      "id": "REQ-575",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Backend unit tests pass.",
+      "coverage": [
+        "package.json#scripts.test",
+        "package.json#scripts.test:backend",
+        "scripts/backend_test.py#backend-unit-test-runner",
+        "services/api/api/tests.py#django-backend-unit-tests",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-575",
+        "validation#npm run test"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

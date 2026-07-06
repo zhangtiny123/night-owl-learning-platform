@@ -13764,7 +13764,7 @@ describe("App", () => {
     const viteConfig = readFileSync(resolve(workspaceRoot, "apps/web/vite.config.ts"), "utf8");
     const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
 
-    expect(rootPackage.scripts.test).toBe("pnpm --filter @night-owl/web test");
+    expect(rootPackage.scripts.test).toContain("pnpm --filter @night-owl/web test");
     expect(webPackage.scripts.test).toBe("vitest run");
     expect(viteConfig).toContain('include: ["src/**/*.test.{ts,tsx}"]');
     expect(traceability).toContain('"id": "REQ-570"');
@@ -13781,6 +13781,23 @@ describe("App", () => {
     expect(unitTestEvidence).toHaveTextContent("REQ-570:vitest-runner");
     expect(unitTestEvidence).toHaveTextContent("REQ-570:frontend-unit-tests-pass");
     expect(unitTestEvidence).toHaveTextContent("REQ-570:target-validation");
+  });
+
+  it("wires backend unit test validation for REQ-575", () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const rootPackage = JSON.parse(readFileSync(resolve(workspaceRoot, "package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    const backendTestScript = readFileSync(resolve(workspaceRoot, "scripts/backend_test.py"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(rootPackage.scripts.test).toContain("npm run test:backend");
+    expect(rootPackage.scripts["test:backend"]).toContain("scripts/backend_test.py");
+    expect(backendTestScript).toContain("def _run_pytest()");
+    expect(backendTestScript).toContain("def _run_django_tests()");
+    expect(backendTestScript).toContain("def _validate_backend_tests_without_dependencies()");
+    expect(traceability).toContain('"id": "REQ-575"');
+    expect(traceability).toContain("scripts/backend_test.py#backend-unit-test-runner");
   });
 
   it("traces first-release observability for REQ-386", async () => {
@@ -14169,7 +14186,7 @@ describe("App", () => {
     const viteConfig = readFileSync(resolve(workspaceRoot, "apps/web/vite.config.ts"), "utf8");
     const testSetup = readFileSync(resolve(workspaceRoot, "apps/web/src/test/setup.ts"), "utf8");
 
-    expect(rootPackage.scripts.test).toBe("pnpm --filter @night-owl/web test");
+    expect(rootPackage.scripts.test).toContain("pnpm --filter @night-owl/web test");
     expect(webPackage.scripts.test).toBe("vitest run");
     expect(webPackage.devDependencies.vitest).toBe("^2.0.4");
     expect(viteConfig).toContain('environment: "jsdom"');
