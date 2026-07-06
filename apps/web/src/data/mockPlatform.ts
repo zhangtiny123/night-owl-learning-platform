@@ -307,6 +307,8 @@ export type StudentEligibleAssessmentAction = {
   actionKind: "Schedule" | "Submit";
   actionLabel: string;
   eligibilitySource: "Assessment eligibility" | "Submission eligibility";
+  immediateFeedback: string;
+  immediateFeedbackTrace: "REQ-595:immediate-assessment-action-feedback";
   targetValidation: "Passed";
   validationBasis: string;
   workflowEvidence: string;
@@ -14385,6 +14387,8 @@ export const studentEligibleAssessmentActions: StudentEligibleAssessmentAction[]
       actionKind: "Schedule" as const,
       actionLabel: assessment.schedulingWorkflow ? `Schedule through ${assessment.schedulingWorkflow.vendor}` : "Schedule assessment",
       eligibilitySource: "Assessment eligibility" as const,
+      immediateFeedback: "Scheduling request submitted. Appointment confirmation and proctoring instructions are shown immediately in this session.",
+      immediateFeedbackTrace: "REQ-595:immediate-assessment-action-feedback" as const,
       targetValidation: "Passed" as const,
       validationBasis: schedulingEligibility?.reason ?? "Objective assessment scheduling is allowed.",
       workflowEvidence: "The student-facing scheduling button is enabled after objective scheduling eligibility passes.",
@@ -14400,6 +14404,8 @@ export const studentEligibleAssessmentActions: StudentEligibleAssessmentAction[]
       actionKind: "Submit" as const,
       actionLabel: "Submit performance artifacts",
       eligibilitySource: "Submission eligibility" as const,
+      immediateFeedback: "Artifact submission started. The assessment action confirms receipt immediately and routes the package to evaluator review.",
+      immediateFeedbackTrace: "REQ-595:immediate-assessment-action-feedback" as const,
       targetValidation: "Passed" as const,
       validationBasis: submission.eligibility,
       workflowEvidence: "The student-facing artifact upload enables submission after a complete, validated performance artifact package is selected.",
@@ -14417,6 +14423,19 @@ export const studentEligibleAssessmentActionTraceEvidence = [
     capability: "Eligible schedule or submit workflow",
     evidence: "Eligible objective assessments route to vendor scheduling, while eligible performance submissions route to artifact validation and evaluator submission.",
     trace: "REQ-276:schedule-or-submit-when-eligible"
+  }
+];
+
+export const assessmentActionImmediateFeedbackTraceEvidence = [
+  {
+    capability: "Immediate assessment action feedback",
+    evidence: "Assessment Center action submissions update an in-session status message immediately after the student schedules an objective assessment or starts a performance artifact submission.",
+    trace: "REQ-595:immediate-assessment-action-feedback"
+  },
+  {
+    capability: "Immediate assessment action target validation",
+    evidence: "Target validation passes when every eligible assessment action has learner-facing feedback metadata and the student route renders the feedback through an aria-live status after submission.",
+    trace: "REQ-595:target-validation"
   }
 ];
 

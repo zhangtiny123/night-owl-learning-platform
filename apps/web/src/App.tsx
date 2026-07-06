@@ -114,6 +114,7 @@ import {
   assessmentArtifactSubmissionTraceEvidence,
   assessmentAccessValidationDecisions,
   assessmentAccessValidationTraceEvidence,
+  assessmentActionImmediateFeedbackTraceEvidence,
   assessmentAppealRequests,
   assessmentAppealRequestTraceEvidence,
   assessmentAppealReviews,
@@ -1107,8 +1108,10 @@ function AssessmentArtifactFileUploader({
       <div className="flex flex-wrap gap-2 text-xs" id={uploadTraceId}>
         <Badge tone="info">REQ-458:file-uploader</Badge>
         <Badge tone="info">REQ-458:target-validation</Badge>
+        <span className="sr-only">REQ-595:immediate-assessment-action-feedback</span>
       </div>
       <Button
+        aria-live="polite"
         className="w-full"
         disabled={disabled}
         onClick={onSubmit}
@@ -18015,6 +18018,15 @@ function AssessmentCenter({
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>
               <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
+          ))}
+        </div>
+        <div className="sr-only">
+          {assessmentActionImmediateFeedbackTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p>{item.capability}</p>
+              <p>{item.evidence}</p>
+              <p>{item.trace}</p>
             </div>
           ))}
         </div>

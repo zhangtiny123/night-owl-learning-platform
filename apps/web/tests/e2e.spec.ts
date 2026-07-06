@@ -1259,6 +1259,8 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(eligibleActions).toContainText("Submission eligibility");
   await expect(eligibleActions).toContainText("REQ-276:eligible-assessment-action");
   await expect(eligibleActions).toContainText("REQ-276:schedule-or-submit-when-eligible");
+  await expect(eligibleActions).toContainText("REQ-595:immediate-assessment-action-feedback");
+  await expect(eligibleActions).toContainText("REQ-595:target-validation");
   const eligible = center.getByRole("region", { name: /REQ-463 eligible/i });
   await expect(eligible).toContainText("Eligible assessments have passed target validation");
   await expect(eligible.getByLabel(/Linux Foundations eligible validation/i)).toContainText("Eligible");
@@ -1529,12 +1531,14 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
     }
   ]);
   await center.getByRole("button", { name: /submit artifacts/i }).click();
+  await expect(center.getByRole("button", { name: /artifacts submitted/i })).toBeDisabled();
   await expect(center).toContainText("implementation-evidence.zip");
   await expect(center).toContainText("deployment-notes.pdf");
   await expect(center).toContainText("competency.state_changed");
   await expect(center.getByRole("region", { name: /REQ-458 file uploader/i }).first()).toBeVisible();
   await expect(center).toContainText("REQ-458:file-uploader");
   await expect(center).toContainText("REQ-458:target-validation");
+  await expect(center).toContainText("REQ-595:immediate-assessment-action-feedback");
   await expect(center).toContainText("REQ-268:submission-upload");
   await expect(center).toContainText("REQ-090:performance-artifact-submission");
   await expect(center).toContainText("REQ-521:student-performance-artifact-submission");

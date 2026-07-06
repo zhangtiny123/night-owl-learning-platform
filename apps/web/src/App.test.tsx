@@ -51,6 +51,7 @@ import {
   assessmentArtifactSubmissionTraceEvidence,
   assessmentAccessValidationDecisions,
   assessmentAccessValidationTraceEvidence,
+  assessmentActionImmediateFeedbackTraceEvidence,
   assessmentAppealRequests,
   assessmentAppealRequestTraceEvidence,
   assessmentAppealReviews,
@@ -9120,6 +9121,7 @@ describe("App", () => {
     expect(screen.getAllByRole("region", { name: /REQ-458 file uploader/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-458:file-uploader/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-458:target-validation/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-595:immediate-assessment-action-feedback/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-458:trace-evidence/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-268:submission-upload/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-090:performance-artifact-submission/i).length).toBeGreaterThan(0);
@@ -10679,11 +10681,20 @@ describe("App", () => {
       ["Linux Foundations", "Objective", "Schedule", "Passed"],
       ["Cloud Architecture", "Performance", "Submit", "Passed"]
     ]);
+    expect(studentEligibleAssessmentActions.every((item) =>
+      item.immediateFeedback.length > 0 &&
+      item.immediateFeedbackTrace === "REQ-595:immediate-assessment-action-feedback"
+    )).toBe(true);
     expect(studentEligibleAssessmentActionTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-276:eligible-assessment-action",
       "REQ-276:schedule-or-submit-when-eligible"
     ]);
     expect(studentEligibleAssessmentActionTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentActionImmediateFeedbackTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-595:immediate-assessment-action-feedback",
+      "REQ-595:target-validation"
+    ]);
+    expect(assessmentActionImmediateFeedbackTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(eligibleAssessmentValidations.map((item) => [item.course, item.validationOutcome, item.targetValidation])).toEqual([
       ["Linux Foundations", "Eligible", "Passed"],
       ["Cloud Architecture", "Eligible", "Passed"]
@@ -10897,6 +10908,8 @@ describe("App", () => {
     expect(eligibleActions.getAllByText("Passed").length).toBeGreaterThan(0);
     expect(eligibleActions.getAllByText("REQ-276:eligible-assessment-action").length).toBeGreaterThan(0);
     expect(eligibleActions.getByText("REQ-276:schedule-or-submit-when-eligible")).toBeInTheDocument();
+    expect(eligibleActions.getAllByText("REQ-595:immediate-assessment-action-feedback").length).toBeGreaterThan(0);
+    expect(eligibleActions.getByText("REQ-595:target-validation")).toBeInTheDocument();
     const eligible = within(center.getByRole("region", { name: /REQ-463 eligible/i }));
     expect(eligible.getByRole("heading", { name: /^eligible$/i })).toBeInTheDocument();
     expect(eligible.getByText(/eligible assessments have passed target validation/i)).toBeInTheDocument();
@@ -11007,6 +11020,7 @@ describe("App", () => {
     });
     fireEvent.click(performanceWorkflow.getByRole("button", { name: /submit performance artifacts/i }));
     expect(await performanceWorkflow.findByRole("button", { name: /artifact package submitted/i })).toBeDisabled();
+    expect(performanceWorkflow.getByText("REQ-595:immediate-assessment-action-feedback")).toBeInTheDocument();
     expect(performanceWorkflow.getAllByText(/implementation-evidence\.zip/i).length).toBeGreaterThan(0);
     expect(performanceWorkflow.getAllByText(/operations-runbook\.pdf/i).length).toBeGreaterThan(0);
     expect(performanceWorkflow.getAllByText(/competency\.state_changed/i).length).toBeGreaterThan(0);
