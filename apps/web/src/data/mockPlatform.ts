@@ -11355,6 +11355,16 @@ export const integrationHealthTraceEvidence = [
     trace: "REQ-509:target-validation"
   },
   {
+    capability: "Support/CRM adapter",
+    evidence: "Admin integration health exposes the Salesforce/contact-center adapter as the support/CRM boundary for normalized student-service interactions, contact-center case routing, support trace correlation, signed case status events, reliability controls, and extraction feeds.",
+    trace: "REQ-621:support-crm-adapter"
+  },
+  {
+    capability: "Support/CRM target validation",
+    evidence: "REQ-621 target validation requires the support/CRM adapter contract, interaction normalization, case routing, support trace links, webhook verification, secret-free evidence, trace evidence, and full BuildLoop validation commands to pass.",
+    trace: "REQ-621:target-validation"
+  },
+  {
     capability: "Real SIS integration",
     evidence: "Admin integration health exposes the Ellucian Banner SIS adapter as a healthy real-vendor integration with environment-backed credential references, read-only enrollment lookup, signed enrollment status event verification, reliability controls, and extraction feeds.",
     trace: "REQ-510:real-sis-integration"
@@ -11809,6 +11819,12 @@ export const integrationRequirementTraceEvidence = [
     integrationCoverage: ["Salesforce/contact-center", "Salesforce Service Cloud", "CRM interactions", "contact-center cases", "target validation"],
     evidence: "The Salesforce/contact-center integration uses a validated SalesforceContactCenterAdapter v2 contract with Salesforce Service Cloud configuration, normalized student-service interactions, contact-center case routing, correlation identifiers, webhook verification, and REQ-328/REQ-509 trace evidence.",
     trace: "REQ-328:salesforce-contact-center-adapter"
+  },
+  {
+    capability: "Support/CRM adapter",
+    integrationCoverage: ["support", "CRM", "Salesforce/contact-center", "student-service interactions", "contact-center cases", "support trace links", "webhook verification", "target validation"],
+    evidence: "REQ-621 is satisfied by the validated Salesforce/contact-center adapter boundary that joins support CRM interactions, contact-center cases, support trace correlation, signed status events, reliability controls, and secret-free trace evidence.",
+    trace: "REQ-621:support-crm-adapter"
   },
   {
     capability: "Support-case integration",

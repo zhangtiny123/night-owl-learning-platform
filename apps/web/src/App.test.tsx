@@ -4046,7 +4046,10 @@ describe("App", () => {
       "REQ-509:salesforce-vendor-configuration",
       "REQ-509:salesforce-webhook-verification",
       "REQ-509:target-validation",
-      "REQ-509:adapter-trace-evidence"
+      "REQ-509:adapter-trace-evidence",
+      "REQ-621:support-crm-adapter",
+      "REQ-621:target-validation",
+      "REQ-621:adapter-trace-evidence"
     ]);
     expect(salesforceContactCenterAdapter.getTraceEvidence()).toEqual(salesforceContactCenterAdapterTraceEvidence);
     expect(salesforceContactCenterAdapter).toEqual(
@@ -4148,9 +4151,14 @@ describe("App", () => {
       expect.arrayContaining([
         "Real Salesforce Service Cloud configuration",
         "Salesforce webhook verification",
-        "Adapter log redaction"
+        "Adapter log redaction",
+        "Support/CRM adapter linkage"
       ])
     );
+    expect(salesforceContactCenterAdapterTraceEvidence.find((item) => item.trace === "REQ-621:support-crm-adapter")).toMatchObject({
+      capability: "Support/CRM adapter",
+      evidence: expect.stringContaining("student-service CRM interactions")
+    });
 
     const salesforceIntegration = integrationHealth.find((integration) => integration.id === "salesforce");
     expect(salesforceIntegration).toEqual(
@@ -12714,6 +12722,8 @@ describe("App", () => {
       "REQ-528:target-validation",
       "REQ-509:real-salesforce-integration",
       "REQ-509:target-validation",
+      "REQ-621:support-crm-adapter",
+      "REQ-621:target-validation",
       "REQ-510:real-sis-integration",
       "REQ-510:target-validation",
       "REQ-620:sis-adapter",
@@ -12747,6 +12757,8 @@ describe("App", () => {
     expect(adminHealth.getByText("REQ-528:target-validation")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-509:real-salesforce-integration")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-509:target-validation")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-621:support-crm-adapter")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-621:target-validation")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-510:real-sis-integration")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-510:target-validation")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-620:sis-adapter")).toBeInTheDocument();
@@ -12786,6 +12798,7 @@ describe("App", () => {
       "REQ-510:real-sis-integration",
       "REQ-620:sis-adapter",
       "REQ-328:salesforce-contact-center-adapter",
+      "REQ-621:support-crm-adapter",
       "REQ-534:support-case-integration",
       "REQ-329:email-provider-adapter",
       "REQ-330:identity-provider-adapter",
@@ -12798,7 +12811,7 @@ describe("App", () => {
     ]);
     expect(integrationRequirementTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(integrationRequirementTraceEvidence.flatMap((item) => item.integrationCoverage)).toEqual(
-      expect.arrayContaining(["Open edX", "Assessment vendor", "ProctorU", "Meazure Learning", "SIS", "Email provider", "Identity provider", "OIDC", "SAML", "MFA", "access tokens", "refresh tokens", "Data warehouse", "support", "safe failure references", "environment references"])
+      expect.arrayContaining(["Open edX", "Assessment vendor", "ProctorU", "Meazure Learning", "SIS", "Email provider", "Identity provider", "OIDC", "SAML", "MFA", "access tokens", "refresh tokens", "Data warehouse", "support", "CRM", "safe failure references", "environment references"])
     );
     expect(integrationRequirementTraceEvidence.find((item) => item.trace === "REQ-388:vendor-credentials-not-in-source")).toMatchObject({
       capability: "Vendor credential source control",
@@ -12827,6 +12840,7 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-327:student-information-system-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-620:sis-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-328:salesforce-contact-center-adapter/)).toBeInTheDocument();
+    expect(integrations.getByText(/REQ-621:support-crm-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-534:support-case-integration/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-329:email-provider-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-330:identity-provider-adapter/)).toBeInTheDocument();

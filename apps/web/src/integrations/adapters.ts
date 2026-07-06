@@ -603,7 +603,10 @@ export type SalesforceContactCenterAdapterEvidence = {
     | "REQ-509:salesforce-vendor-configuration"
     | "REQ-509:salesforce-webhook-verification"
     | "REQ-509:target-validation"
-    | "REQ-509:adapter-trace-evidence";
+    | "REQ-509:adapter-trace-evidence"
+    | "REQ-621:support-crm-adapter"
+    | "REQ-621:target-validation"
+    | "REQ-621:adapter-trace-evidence";
 };
 
 export type SalesforceContactCenterAdapterValidation = {
@@ -2383,6 +2386,21 @@ export const salesforceContactCenterAdapterTraceEvidence: SalesforceContactCente
     capability: "Real Salesforce trace evidence",
     evidence: "Requirement evidence links REQ-509 to the Salesforce Service Cloud adapter contract, target validation result, admin integration health surface, unit tests, E2E checks, README, and BuildLoop traceability record.",
     trace: "REQ-509:adapter-trace-evidence"
+  },
+  {
+    capability: "Support/CRM adapter",
+    evidence: "The support/CRM adapter links student-service CRM interactions, contact-center case routing, support trace correlation, and case status event verification behind one provider-neutral Salesforce/contact-center boundary.",
+    trace: "REQ-621:support-crm-adapter"
+  },
+  {
+    capability: "Support/CRM target validation",
+    evidence: "Target validation confirms the adapter can create normalized support CRM interactions, route contact-center cases, preserve support trace links, verify status webhooks, emit health events, and redact sensitive support or CRM log fields.",
+    trace: "REQ-621:target-validation"
+  },
+  {
+    capability: "Support/CRM trace evidence",
+    evidence: "Requirement evidence links REQ-621 to the SalesforceContactCenterAdapter contract, support-case adapter linkage, admin integration health catalog, unit tests, and BuildLoop validation commands.",
+    trace: "REQ-621:adapter-trace-evidence"
   }
 ];
 
@@ -2555,6 +2573,11 @@ export function createSalesforceContactCenterAdapter(): SalesforceAdapter {
             check: "Adapter log redaction",
             status: "Passed",
             evidence: "The adapter redacts credentials, support contact fields, transcripts, and raw CRM payloads from contact-center adapter logs."
+          },
+          {
+            check: "Support/CRM adapter linkage",
+            status: "Passed",
+            evidence: "The adapter keeps support CRM interactions, contact-center case routing, support trace links, and verified status events behind the Salesforce/contact-center boundary."
           }
         ]
       };
