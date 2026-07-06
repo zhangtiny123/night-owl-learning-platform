@@ -771,7 +771,7 @@ export type AssessmentRetakeRequest = {
   missingEvidence: string[];
   policyBasis: string;
   studentAction: "Request retake";
-  trace: "REQ-272:retake-request" | "REQ-488:retake-available";
+  trace: "REQ-272:retake-request" | "REQ-488:retake-available" | "REQ-530:retake-request-workflow";
 };
 
 export type AssessmentRetakeRequestValidationResult = {
@@ -786,7 +786,7 @@ export type AssessmentRetakeRequestValidationResult = {
   confirmation: string;
   auditEvent: string | null;
   validationErrors: string[];
-  trace: "REQ-272:retake-request";
+  trace: "REQ-530:retake-request-workflow";
 };
 
 export type AssessmentAppealRequest = {
@@ -838,7 +838,7 @@ export type AssessmentPolicyFlowStartValidationResult = {
   auditEvent: string | null;
   validationErrors: string[];
   downstreamAction: "assessment.retake_requested" | "assessment.appeal_requested" | null;
-  downstreamTrace: "REQ-272:retake-request" | "REQ-273:appeal-request" | null;
+  downstreamTrace: "REQ-530:retake-request-workflow" | "REQ-273:appeal-request" | null;
   trace: "REQ-278:policy-flow-start";
 };
 
@@ -5783,7 +5783,7 @@ export const assessmentRetakeRequests: AssessmentRetakeRequest[] = [
     missingEvidence: [],
     policyBasis: "Retake policy allows the student to request the next objective assessment attempt after required evidence is validated.",
     studentAction: "Request retake",
-    trace: "REQ-272:retake-request"
+    trace: "REQ-530:retake-request-workflow"
   },
   {
     id: "retake-request-security-oa",
@@ -5800,7 +5800,7 @@ export const assessmentRetakeRequests: AssessmentRetakeRequest[] = [
     missingEvidence: ["Instructor remediation plan", "Retake wait period elapsed", "Mentor retake approval"],
     policyBasis: "Retake policy blocks the request until remediation, wait-period, and approval evidence are complete.",
     studentAction: "Request retake",
-    trace: "REQ-272:retake-request"
+    trace: "REQ-530:retake-request-workflow"
   }
 ];
 
@@ -5808,7 +5808,8 @@ export const assessmentRetakeRequestTraceEvidence = [
   {
     capability: "Retake request",
     evidence: "Assessment Center exposes a dedicated retake request action for not-passed assessment results after required evidence and eligibility gates are validated.",
-    trace: "REQ-272:retake-request"
+    trace: "REQ-530:retake-request-workflow",
+    legacyTrace: "REQ-272:retake-request"
   },
   {
     capability: "Retake Available",
@@ -5818,7 +5819,7 @@ export const assessmentRetakeRequestTraceEvidence = [
   {
     capability: "Retake target validation",
     evidence: "Retake requests return target validation status, validation errors, confirmation text, and audit-event intent before any retake request state changes.",
-    trace: "REQ-272:target-validation"
+    trace: "REQ-530:target-validation"
   }
 ];
 
@@ -5854,7 +5855,7 @@ export function requestAssessmentRetake(requestId: string): AssessmentRetakeRequ
       : "Retake request blocked before request state changed.",
     auditEvent: targetValidation === "Passed" ? "assessment.retake_requested" : null,
     validationErrors,
-    trace: "REQ-272:retake-request"
+    trace: "REQ-530:retake-request-workflow"
   };
 }
 

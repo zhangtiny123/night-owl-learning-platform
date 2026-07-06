@@ -17487,7 +17487,7 @@ function AssessmentCenter({
           ))}
         </div>
       </section>
-      <section className="rounded-md border border-border p-3" aria-label="REQ-272 retake request">
+      <section className="rounded-md border border-border p-3" aria-label="REQ-530 retake request workflow">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h3 className="font-bold">Retake request</h3>
@@ -17495,7 +17495,7 @@ function AssessmentCenter({
               Students can request an assessment retake only after target validation confirms result state, attempt limit, and readiness evidence.
             </p>
           </div>
-          <Badge tone="info">REQ-272</Badge>
+          <Badge tone="info">REQ-530</Badge>
         </div>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           {assessmentRetakeRequests.map((request) => (
@@ -17677,13 +17677,20 @@ function AssessmentCenter({
             ...assessmentAppealReviewTraceEvidence,
             ...assessmentAccessValidationTraceEvidence,
             ...assessmentArtifactSubmissionTraceEvidence
-          ].map((item) => (
-            <div className="rounded-md bg-muted/60 p-3" key={item.trace}>
-              <p className="font-semibold">{item.capability}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
-              <Badge className="mt-2" tone="info">{item.trace}</Badge>
-            </div>
-          ))}
+          ].map((item) => {
+            const legacyTrace = "legacyTrace" in item && typeof item.legacyTrace === "string"
+              ? item.legacyTrace
+              : null;
+
+            return (
+              <div className="rounded-md bg-muted/60 p-3" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                <Badge className="mt-2" tone="info">{item.trace}</Badge>
+                {legacyTrace ? <Badge className="mt-2" tone="info">{legacyTrace}</Badge> : null}
+              </div>
+            );
+          })}
         </div>
       </section>
     </Panel>

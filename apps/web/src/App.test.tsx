@@ -9752,7 +9752,7 @@ describe("App", () => {
         action: "assessment.policy_flow_started",
         auditEvent: "assessment.policy_flow_started",
         downstreamAction: "assessment.retake_requested",
-        downstreamTrace: "REQ-272:retake-request",
+        downstreamTrace: "REQ-530:retake-request-workflow",
         status: "Started",
         targetRequestId: "retake-request-linux-oa",
         targetValidation: "Passed",
@@ -9793,7 +9793,7 @@ describe("App", () => {
         auditEvent: "assessment.retake_requested",
         status: "Requested",
         targetValidation: "Passed",
-        trace: "REQ-272:retake-request"
+        trace: "REQ-530:retake-request-workflow"
       })
     );
     expect(requestAssessmentRetake("retake-request-security-oa")).toEqual(
@@ -9809,10 +9809,13 @@ describe("App", () => {
       })
     );
     expect(assessmentRetakeRequestTraceEvidence.map((item) => item.trace)).toEqual([
-      "REQ-272:retake-request",
+      "REQ-530:retake-request-workflow",
       "REQ-488:retake-available",
-      "REQ-272:target-validation"
+      "REQ-530:target-validation"
     ]);
+    expect(assessmentRetakeRequestTraceEvidence[0]).toEqual(
+      expect.objectContaining({ legacyTrace: "REQ-272:retake-request" })
+    );
     expect(assessmentRetakeRequestTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentAppealRequests.map((item) => [item.resultState, item.policyWindowOpen, item.missingEvidence.length])).toEqual([
       ["Revision Needed", true, 0],
@@ -10342,7 +10345,7 @@ describe("App", () => {
     expect(center.getByText("REQ-093:policy-permitted-appeal")).toBeInTheDocument();
     expect(center.getByText("REQ-278:policy-retake-flow-start")).toBeInTheDocument();
     expect(center.getByText("REQ-278:policy-appeal-flow-start")).toBeInTheDocument();
-    const retakeRequest = within(center.getByRole("region", { name: /REQ-272 retake request/i }));
+    const retakeRequest = within(center.getByRole("region", { name: /REQ-530 retake request workflow/i }));
     expect(retakeRequest.getByRole("heading", { name: /^retake request$/i })).toBeInTheDocument();
     expect(retakeRequest.getByText(/result state, attempt limit, and readiness evidence/i)).toBeInTheDocument();
     expect(retakeRequest.getByText(/retake policy allows the student to request the next objective assessment attempt/i)).toBeInTheDocument();
@@ -10358,9 +10361,10 @@ describe("App", () => {
     expect(retakeRequest.getByText(/Retake is not available for the current attempt/i)).toBeInTheDocument();
     expect(retakeRequest.getByText(/Attempt 3 exceeds retake limit 2/i)).toBeInTheDocument();
     expect(retakeRequest.getByText(/Missing retake evidence: Instructor remediation plan, Retake wait period elapsed, Mentor retake approval/i)).toBeInTheDocument();
-    expect(center.getAllByText("REQ-272:retake-request").length).toBeGreaterThan(0);
+    expect(center.getAllByText("REQ-530:retake-request-workflow").length).toBeGreaterThan(0);
     expect(center.getAllByText("REQ-488:retake-available").length).toBeGreaterThan(0);
-    expect(center.getByText("REQ-272:target-validation")).toBeInTheDocument();
+    expect(center.getByText("REQ-530:target-validation")).toBeInTheDocument();
+    expect(center.getByText("REQ-272:retake-request")).toBeInTheDocument();
     const appealRequest = within(center.getByRole("region", { name: /REQ-273 appeal request/i }));
     expect(appealRequest.getByRole("heading", { name: /^appeal request$/i })).toBeInTheDocument();
     expect(appealRequest.getByText(/appealable result state, active policy window, and required appeal evidence/i)).toBeInTheDocument();

@@ -496,6 +496,7 @@ paths:
         - Core REST
       x-requirement-trace:
         - REQ-336
+        - REQ-530
       parameters:
         - name: attemptId
           in: path
@@ -504,7 +505,7 @@ paths:
             type: integer
       responses:
         "201":
-          description: Retake workflow action recorded with immutable attempt history, audit evidence, and REQ-336 workflow trace metadata
+          description: Retake workflow action recorded with immutable attempt history, audit evidence, current-student target validation, and REQ-336/REQ-530 workflow trace metadata
   /core/assessment-attempts/{attemptId}/appeals:
     post:
       summary: Request an appeal for an assessment attempt

@@ -466,6 +466,24 @@ REQ_365_TRACE_EVIDENCE = encrypted_artifact_storage_trace_evidence()
 REQ_366_TRACE_EVIDENCE = signed_artifact_url_trace_evidence()
 REQ_413_TRACE_EVIDENCE = s3_compatible_object_storage_trace_evidence()
 REQ_414_TRACE_EVIDENCE = event_bus_trace_evidence()
+REQ_530_RETAKE_REQUEST_TRACE_EVIDENCE = {
+    "capability": "Retake request workflow",
+    "evidence": (
+        "Assessment attempt retake requests are exposed as a student-owned workflow "
+        "subresource that records immutable attempt history, audit evidence, and "
+        "the retake_requested attempt state."
+    ),
+    "trace": "REQ-530:retake-request-workflow",
+}
+REQ_530_RETAKE_TARGET_VALIDATION_TRACE_EVIDENCE = {
+    "capability": "Retake request target validation",
+    "evidence": (
+        "Retake request target validation enforces current-student ownership, "
+        "required actor/source/correlation/reason fields, idempotent correlation "
+        "IDs, and persisted state/audit/history evidence before returning success."
+    ),
+    "trace": "REQ-530:target-validation",
+}
 
 
 class CoreRestEvidenceView(views.APIView):
@@ -913,7 +931,12 @@ class CoreAssessmentRetakeRequestCreateView(views.APIView):
                 },
                 "attempt": CoreAssessmentAttemptSerializer(attempt).data,
                 "access_decisions": [ownership_decision.as_dict()] if ownership_decision else [],
-                "trace_evidence": [REQ_336_TRACE_EVIDENCE, REQ_356_TRACE_EVIDENCE],
+                "trace_evidence": [
+                    REQ_336_TRACE_EVIDENCE,
+                    REQ_356_TRACE_EVIDENCE,
+                    REQ_530_RETAKE_REQUEST_TRACE_EVIDENCE,
+                    REQ_530_RETAKE_TARGET_VALIDATION_TRACE_EVIDENCE,
+                ],
             },
             status=status.HTTP_201_CREATED,
         )

@@ -3252,6 +3252,14 @@ class CurriculumDomainObjectTests(TestCase):
             retake_response.json()["workflow_action"]["trace"],
             "REQ-336:workflow-actions-rest",
         )
+        self.assertIn(
+            "REQ-530:retake-request-workflow",
+            [item["trace"] for item in retake_response.json()["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-530:target-validation",
+            [item["trace"] for item in retake_response.json()["trace_evidence"]],
+        )
 
         appeal_response = self.client.post(
             reverse(
