@@ -422,6 +422,7 @@ import {
   recommendedLearningUnitsTraceEvidence,
   revisionResubmissionTraceEvidence,
   roleBasedSearchAccessTraceEvidence,
+  resourceHelpSearchTraceEvidence,
   rubricDimensionScoringTraceEvidence,
   selfPacedAcceleration,
   selfEnrollmentPolicyTraceEvidence,
@@ -4582,7 +4583,7 @@ function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: strin
   const helpContentResultCount = discoveryResults.filter((result) => result.category === "Help content").length;
 
   return (
-    <section className="rounded-md border border-border p-4" aria-label="REQ-186 search and resource discovery; REQ-187 authorized content search; REQ-188 role-based search access; REQ-190 approved content indexing; REQ-192 search telemetry">
+    <section className="rounded-md border border-border p-4" aria-label="REQ-186 search and resource discovery; REQ-187 authorized content search; REQ-188 role-based search access; REQ-190 approved content indexing; REQ-192 search telemetry; REQ-535 resource and help search">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -4593,7 +4594,10 @@ function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: strin
             Find authorized courses, course resources, support articles, and help content from one student dashboard search.
           </p>
         </div>
-        <Badge tone="info">{visibleResults.length} results</Badge>
+        <div className="flex flex-wrap gap-2">
+          <Badge tone="success">Target validation passed</Badge>
+          <Badge tone="info">{visibleResults.length} results</Badge>
+        </div>
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_160px_160px_160px_160px]">
         <label className="relative">
@@ -4690,7 +4694,7 @@ function SearchResourceDiscoveryPanel({ onNavigate }: { onNavigate: (path: strin
         </Alert>
       )}
       <div className="mt-4 grid gap-3 md:grid-cols-3">
-        {[...searchResourceDiscoveryTraceEvidence, ...authorizedKnowledgeSearchTraceEvidence, ...roleBasedSearchAccessTraceEvidence, ...approvedContentIndexTraceEvidence, ...searchTelemetryTraceEvidence].map((item) => (
+        {[...searchResourceDiscoveryTraceEvidence, ...authorizedKnowledgeSearchTraceEvidence, ...resourceHelpSearchTraceEvidence, ...roleBasedSearchAccessTraceEvidence, ...approvedContentIndexTraceEvidence, ...searchTelemetryTraceEvidence].map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

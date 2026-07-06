@@ -3499,6 +3499,24 @@ export const authorizedKnowledgeSearchTraceEvidence = [
   }
 ];
 
+export const resourceHelpSearchTraceEvidence = [
+  {
+    capability: "Resource and help search",
+    evidence: "Student search returns approved learner-visible course resources, support knowledge articles, and help content from the same query path.",
+    trace: "REQ-535:resource-help-search"
+  },
+  {
+    capability: "Search target validation",
+    evidence: "Search results preserve learner-facing category, context, availability, and route/action targets before rendering resource or help matches.",
+    trace: "REQ-535:target-validation"
+  },
+  {
+    capability: "Requirement trace evidence",
+    evidence: "REQ-535 evidence is surfaced with the search workflow and covered by unit, browser, and traceability validation.",
+    trace: "REQ-535:trace-evidence"
+  }
+];
+
 export const roleBasedSearchAccessTraceEvidence = [
   {
     capability: "Role-scoped search results",

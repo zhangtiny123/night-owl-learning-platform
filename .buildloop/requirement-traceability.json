@@ -331,6 +331,20 @@
       ]
     },
     {
+      "id": "REQ-535",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Search across resources and help content.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#resourceHelpSearchTraceEvidence",
+        "apps/web/src/App.tsx#buildSearchDiscoveryResults",
+        "apps/web/src/App.tsx#SearchResourceDiscoveryPanel",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-279",
       "category": "workflow",
       "priority": "P1",

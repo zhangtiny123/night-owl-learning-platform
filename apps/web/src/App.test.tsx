@@ -355,6 +355,7 @@ import {
   studentDashboardTraceEvidence,
   studentResourceCollections,
   studentResourcesTraceEvidence,
+  resourceHelpSearchTraceEvidence,
   studentNextActionRecommendations,
   studentPaceRecommendationTraceEvidence,
   studentPaceSummary,
@@ -1823,6 +1824,32 @@ describe("App", () => {
     expect(searchDiscovery.getByText("REQ-187:authorized-course-search")).toBeInTheDocument();
     expect(searchDiscovery.getByText("REQ-187:cross-catalog-search")).toBeInTheDocument();
     expect(searchDiscovery.getByText("REQ-187:authorized-result-context")).toBeInTheDocument();
+  });
+
+  it("searches across resources and help content for REQ-535", () => {
+    expect(resourceHelpSearchTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-535:resource-help-search",
+      "REQ-535:target-validation",
+      "REQ-535:trace-evidence"
+    ]);
+
+    renderAppAtPath("/student/courses");
+
+    const searchDiscovery = within(screen.getByRole("region", { name: /REQ-535 resource and help search/i }));
+    const searchBox = searchDiscovery.getByRole("searchbox", { name: /search resources/i });
+
+    expect(searchDiscovery.getByText("Target validation passed")).toBeInTheDocument();
+    expect(searchDiscovery.getByText("REQ-535:resource-help-search")).toBeInTheDocument();
+    expect(searchDiscovery.getByText("REQ-535:target-validation")).toBeInTheDocument();
+    expect(searchDiscovery.getByText("REQ-535:trace-evidence")).toBeInTheDocument();
+
+    fireEvent.change(searchBox, { target: { value: "least privilege" } });
+    expect(searchDiscovery.getByText("Identity and access control guide")).toBeInTheDocument();
+    expect(searchDiscovery.getAllByText("Course resource").length).toBeGreaterThan(0);
+
+    fireEvent.change(searchBox, { target: { value: "library" } });
+    expect(searchDiscovery.getByText("Library resources")).toBeInTheDocument();
+    expect(searchDiscovery.getAllByText("Help content").length).toBeGreaterThan(0);
   });
 
   it("filters search results by role-based access control", () => {

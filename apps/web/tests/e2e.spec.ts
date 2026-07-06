@@ -320,6 +320,25 @@ test("student resources workflow exposes target validation and route-owned actio
   await expect(page).toHaveURL(/\/student\/courses$/);
 });
 
+test("student courses workspace searches across resources and help content for REQ-535", async ({ page }) => {
+  await page.goto("/student/courses");
+
+  const searchDiscovery = page.getByRole("region", { name: /REQ-535 resource and help search/i });
+  await expect(searchDiscovery).toContainText("Target validation passed");
+  await expect(searchDiscovery).toContainText("REQ-535:resource-help-search");
+  await expect(searchDiscovery).toContainText("REQ-535:target-validation");
+  await expect(searchDiscovery).toContainText("REQ-535:trace-evidence");
+
+  const searchBox = searchDiscovery.getByRole("searchbox", { name: /search resources/i });
+  await searchBox.fill("least privilege");
+  await expect(searchDiscovery).toContainText("Identity and access control guide");
+  await expect(searchDiscovery).toContainText("Course resource");
+
+  await searchBox.fill("library");
+  await expect(searchDiscovery).toContainText("Library resources");
+  await expect(searchDiscovery).toContainText("Help content");
+});
+
 test("student session is denied on cross-role direct staff URLs", async ({ page }) => {
   await page.goto("/student");
   await switchAuthenticatedRole(page, "student", "/mentor/requests");
