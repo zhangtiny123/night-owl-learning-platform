@@ -9763,7 +9763,7 @@ describe("App", () => {
       expect.objectContaining({
         auditEvent: "assessment.policy_flow_started",
         downstreamAction: "assessment.appeal_requested",
-        downstreamTrace: "REQ-273:appeal-request",
+        downstreamTrace: "REQ-531:appeal-request-workflow",
         status: "Started",
         targetRequestId: "appeal-request-cloud-pa",
         targetValidation: "Passed"
@@ -9827,7 +9827,7 @@ describe("App", () => {
         auditEvent: "assessment.appeal_requested",
         status: "Requested",
         targetValidation: "Passed",
-        trace: "REQ-273:appeal-request"
+        trace: "REQ-531:appeal-request-workflow"
       })
     );
     expect(requestAssessmentAppeal("appeal-request-security-pa")).toEqual(
@@ -9842,8 +9842,8 @@ describe("App", () => {
       })
     );
     expect(assessmentAppealRequestTraceEvidence.map((item) => item.trace)).toEqual([
-      "REQ-273:appeal-request",
-      "REQ-273:target-validation"
+      "REQ-531:appeal-request-workflow",
+      "REQ-531:target-validation"
     ]);
     expect(assessmentAppealRequestTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentPolicyRuleDecisions.map((item) => [item.requestType, item.decision])).toEqual([
@@ -10378,8 +10378,8 @@ describe("App", () => {
     expect(appealRequest.getByText(/target validation blocked/i)).toBeInTheDocument();
     expect(appealRequest.getByText(/Appeal window closed on 2026-06-30/i)).toBeInTheDocument();
     expect(appealRequest.getByText(/Missing appeal evidence: Appeal rationale, Disputed rubric criterion/i)).toBeInTheDocument();
-    expect(center.getAllByText("REQ-273:appeal-request").length).toBeGreaterThan(0);
-    expect(center.getByText("REQ-273:target-validation")).toBeInTheDocument();
+    expect(center.getAllByText("REQ-531:appeal-request-workflow").length).toBeGreaterThan(0);
+    expect(center.getByText("REQ-531:target-validation")).toBeInTheDocument();
     const policyDecisions = within(center.getByRole("region", { name: /REQ-094 assessment policy rule decisions/i }));
     expect(policyDecisions.getByRole("heading", { name: /policy rule decisions/i })).toBeInTheDocument();
     expect(policyDecisions.getByText(/attempt 1 of 2 retakes allowed without approval/i)).toBeInTheDocument();

@@ -1167,8 +1167,8 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(appealRequest).toContainText("Target validation blocked");
   await expect(appealRequest).toContainText("Appeal window closed on 2026-06-30");
   await expect(appealRequest).toContainText("Missing appeal evidence: Appeal rationale, Disputed rubric criterion");
-  await expect(center).toContainText("REQ-273:appeal-request");
-  await expect(center).toContainText("REQ-273:target-validation");
+  await expect(center).toContainText("REQ-531:appeal-request-workflow");
+  await expect(center).toContainText("REQ-531:target-validation");
   const fullAppealWorkflow = center.getByRole("region", { name: /REQ-516 full appeal workflow/i });
   await expect(fullAppealWorkflow).toContainText("Full appeal workflow");
   await expect(fullAppealWorkflow).toContainText("Appeals move from request validation through independent review, decision recording, notifications, and closure evidence");

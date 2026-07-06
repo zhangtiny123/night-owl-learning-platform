@@ -805,7 +805,7 @@ export type AssessmentAppealRequest = {
   missingEvidence: string[];
   policyBasis: string;
   studentAction: "Request appeal";
-  trace: "REQ-273:appeal-request";
+  trace: "REQ-531:appeal-request-workflow";
 };
 
 export type AssessmentAppealRequestValidationResult = {
@@ -821,7 +821,7 @@ export type AssessmentAppealRequestValidationResult = {
   confirmation: string;
   auditEvent: string | null;
   validationErrors: string[];
-  trace: "REQ-273:appeal-request";
+  trace: "REQ-531:appeal-request-workflow";
 };
 
 export type AssessmentPolicyFlowStartValidationResult = {
@@ -838,7 +838,7 @@ export type AssessmentPolicyFlowStartValidationResult = {
   auditEvent: string | null;
   validationErrors: string[];
   downstreamAction: "assessment.retake_requested" | "assessment.appeal_requested" | null;
-  downstreamTrace: "REQ-530:retake-request-workflow" | "REQ-273:appeal-request" | null;
+  downstreamTrace: "REQ-530:retake-request-workflow" | "REQ-531:appeal-request-workflow" | null;
   trace: "REQ-278:policy-flow-start";
 };
 
@@ -5876,7 +5876,7 @@ export const assessmentAppealRequests: AssessmentAppealRequest[] = [
     missingEvidence: [],
     policyBasis: "Appeal policy allows a request while the active appeal window is open and the disputed rubric evidence is attached.",
     studentAction: "Request appeal",
-    trace: "REQ-273:appeal-request"
+    trace: "REQ-531:appeal-request-workflow"
   },
   {
     id: "appeal-request-security-pa",
@@ -5894,7 +5894,7 @@ export const assessmentAppealRequests: AssessmentAppealRequest[] = [
     missingEvidence: ["Appeal rationale", "Disputed rubric criterion"],
     policyBasis: "Appeal policy blocks the request after the appeal window closes or when required appeal evidence is incomplete.",
     studentAction: "Request appeal",
-    trace: "REQ-273:appeal-request"
+    trace: "REQ-531:appeal-request-workflow"
   }
 ];
 
@@ -5902,12 +5902,12 @@ export const assessmentAppealRequestTraceEvidence = [
   {
     capability: "Appeal request",
     evidence: "Assessment Center exposes a dedicated appeal request action for appealable result states with issue summary, source submission, policy window, and required evidence.",
-    trace: "REQ-273:appeal-request"
+    trace: "REQ-531:appeal-request-workflow"
   },
   {
     capability: "Appeal target validation",
     evidence: "Appeal requests return target validation status, validation errors, confirmation text, and audit-event intent before routing to independent review.",
-    trace: "REQ-273:target-validation"
+    trace: "REQ-531:target-validation"
   }
 ];
 
@@ -5936,7 +5936,7 @@ export function requestAssessmentAppeal(requestId: string): AssessmentAppealRequ
       : "Appeal request blocked before request state changed.",
     auditEvent: targetValidation === "Passed" ? "assessment.appeal_requested" : null,
     validationErrors,
-    trace: "REQ-273:appeal-request"
+    trace: "REQ-531:appeal-request-workflow"
   };
 }
 

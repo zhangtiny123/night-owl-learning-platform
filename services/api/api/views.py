@@ -484,6 +484,24 @@ REQ_530_RETAKE_TARGET_VALIDATION_TRACE_EVIDENCE = {
     ),
     "trace": "REQ-530:target-validation",
 }
+REQ_531_APPEAL_REQUEST_TRACE_EVIDENCE = {
+    "capability": "Appeal request workflow",
+    "evidence": (
+        "Assessment attempt appeal requests are exposed as a student-owned workflow "
+        "subresource that records immutable attempt history, audit evidence, and "
+        "the appealed attempt state for independent review routing."
+    ),
+    "trace": "REQ-531:appeal-request-workflow",
+}
+REQ_531_APPEAL_TARGET_VALIDATION_TRACE_EVIDENCE = {
+    "capability": "Appeal request target validation",
+    "evidence": (
+        "Appeal request target validation enforces current-student ownership, "
+        "required actor/source/correlation/reason fields, idempotent correlation "
+        "IDs, and persisted state/audit/history evidence before returning success."
+    ),
+    "trace": "REQ-531:target-validation",
+}
 
 
 class CoreRestEvidenceView(views.APIView):
@@ -964,7 +982,12 @@ class CoreAssessmentAppealRequestCreateView(views.APIView):
                 },
                 "attempt": CoreAssessmentAttemptSerializer(attempt).data,
                 "access_decisions": [ownership_decision.as_dict()] if ownership_decision else [],
-                "trace_evidence": [REQ_336_TRACE_EVIDENCE, REQ_356_TRACE_EVIDENCE],
+                "trace_evidence": [
+                    REQ_336_TRACE_EVIDENCE,
+                    REQ_356_TRACE_EVIDENCE,
+                    REQ_531_APPEAL_REQUEST_TRACE_EVIDENCE,
+                    REQ_531_APPEAL_TARGET_VALIDATION_TRACE_EVIDENCE,
+                ],
             },
             status=status.HTTP_201_CREATED,
         )

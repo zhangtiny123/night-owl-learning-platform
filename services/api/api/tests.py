@@ -3294,6 +3294,21 @@ class CurriculumDomainObjectTests(TestCase):
             "REQ-336:core-crud-workflow-rest",
             [item["trace"] for item in appeal_response.json()["trace_evidence"]],
         )
+        self.assertIn(
+            "REQ-531:appeal-request-workflow",
+            [item["trace"] for item in appeal_response.json()["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-531:target-validation",
+            [item["trace"] for item in appeal_response.json()["trace_evidence"]],
+        )
+        self.assertTrue(
+            AuditEvent.objects.filter(
+                action="assessment.appeal_requested",
+                correlation_id="req-336-appeal",
+                new_state__state=AssessmentAttemptState.APPEALED,
+            ).exists()
+        )
 
     def test_student_core_records_are_scoped_to_current_student(self):
         other_user = get_user_model().objects.create_user(
