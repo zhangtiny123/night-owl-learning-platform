@@ -191,6 +191,9 @@ test("representative staff and admin routes remain reachable through role-scoped
   await expect(page).toHaveURL(/\/admin\/integration-health$/);
   await expect(page.getByRole("region", { name: /REQ-505 admin integration health page/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-206 admin integration health REQ-505 admin integration health/i })).toContainText("REQ-505:target-validation");
+  await page.getByRole("link", { name: /^Reporting Warehouse$/i }).click();
+  await expect(page).toHaveURL(/\/admin\/reporting-warehouse$/);
+  await expect(page.getByRole("region", { name: /REQ-515 full reporting warehouse evidence/i })).toBeVisible();
   await page.getByRole("link", { name: /^Platform Health$/i }).click();
   await expect(page).toHaveURL(/\/admin\/platform-health$/);
   await expect(page.getByRole("region", { name: /REQ-209 admin data re-sync/i })).toBeVisible();
@@ -2112,6 +2115,21 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/adapter fallbacks, degraded-state reporting/i)).toBeVisible();
   await expect(page.getByText(/versioned adapter contracts let open edx/i)).toBeVisible();
   await expect(page.getByText(/canonical event streams and normalized analytics models extract/i)).toBeVisible();
+  await page.getByRole("link", { name: /^Reporting Warehouse$/ }).click();
+  const reportingWarehouse = page.getByRole("region", { name: /REQ-515 full reporting warehouse evidence/i });
+  await expect(reportingWarehouse).toBeVisible();
+  await expect(reportingWarehouse).toContainText("Target validation Passed");
+  await expect(reportingWarehouse).toContainText("analytics.fact_learning_activity");
+  await expect(reportingWarehouse).toContainText("analytics.fact_assessment_outcome");
+  await expect(reportingWarehouse).toContainText("analytics.fact_competency_progress");
+  await expect(reportingWarehouse).toContainText("Canonical event fact loader");
+  await expect(reportingWarehouse).toContainText("Reporting mart refresh");
+  await expect(reportingWarehouse).toContainText("Privacy and role scope");
+  await expect(reportingWarehouse).toContainText("REQ-515:full-reporting-warehouse");
+  await expect(reportingWarehouse).toContainText("REQ-515:warehouse-loads");
+  await expect(reportingWarehouse).toContainText("REQ-515:warehouse-governance");
+  await expect(reportingWarehouse).toContainText("REQ-515:target-validation");
+  await page.getByRole("link", { name: /^Platform Health$/ }).click();
   await expect(page.getByRole("region", { name: /REQ-056 consistent progress calculation evidence/i })).toBeVisible();
   await expect(page.getByText(/student portal, mentor dashboard, and reporting APIs use 3 of 20 completed CUs for 15% degree progress/i)).toBeVisible();
   await expect(page.getByText("REQ-056:shared-progress-calculation", { exact: true })).toBeVisible();
@@ -2299,6 +2317,10 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/course_resource_day, learning_activity_event/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /recent audit events/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /normalized analytics models/i })).toBeVisible();
+  await switchAuthenticatedRole(page, "student", "/student");
+  await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Platform Health$/ })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Reporting Warehouse$/ })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /REQ-515 full reporting warehouse evidence/i })).toHaveCount(0);
 });
 
 test("admin audit logs expose a loading skeleton for REQ-451", async ({ page }) => {

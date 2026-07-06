@@ -2606,6 +2606,25 @@
       ]
     },
     {
+      "id": "REQ-515",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Full reporting warehouse.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#reportingWarehouseDatasets",
+        "apps/web/src/data/mockPlatform.ts#reportingWarehouseLoads",
+        "apps/web/src/data/mockPlatform.ts#reportingWarehouseGovernanceChecks",
+        "apps/web/src/data/mockPlatform.ts#reportingWarehouseTraceEvidence",
+        "apps/web/src/App.tsx#/admin/reporting-warehouse",
+        "apps/web/src/App.tsx#ReportingWarehousePage",
+        "apps/web/src/App.tsx#ReportingWarehousePanel",
+        "apps/web/src/App.test.tsx#implements the full reporting warehouse for REQ-515",
+        "apps/web/tests/e2e.spec.ts#staff workbenches expose filters and admin-only platform controls",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-515"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

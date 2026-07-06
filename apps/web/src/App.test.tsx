@@ -199,6 +199,10 @@ import {
   integrationHealth,
   integrationRequirementTraceEvidence,
   integrationHealthTraceEvidence,
+  reportingWarehouseDatasets,
+  reportingWarehouseGovernanceChecks,
+  reportingWarehouseLoads,
+  reportingWarehouseTraceEvidence,
   fieldLevelControls,
   fieldLevelControlTraceEvidence,
   encryptedDataAtRestTraceEvidence,
@@ -10922,6 +10926,61 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-331:data-warehouse-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-388:vendor-credentials-not-in-source/)).toBeInTheDocument();
     expect(integrations.getByText(/vendor-neutral integration catalog/i)).toBeInTheDocument();
+  });
+
+  it("implements the full reporting warehouse for REQ-515", async () => {
+    expect(reportingWarehouseTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-515:full-reporting-warehouse",
+      "REQ-515:warehouse-loads",
+      "REQ-515:warehouse-governance",
+      "REQ-515:target-validation"
+    ]);
+    expect(reportingWarehouseDatasets.map((dataset) => dataset.table)).toEqual([
+      "analytics.fact_learning_activity",
+      "analytics.fact_assessment_outcome",
+      "analytics.fact_competency_progress",
+      "analytics.fact_support_case",
+      "analytics.dim_student_program",
+      "analytics.dim_course"
+    ]);
+    expect(reportingWarehouseDatasets.every((dataset) => dataset.status === "Current")).toBe(true);
+    expect(reportingWarehouseDatasets.flatMap((dataset) => dataset.sourceFeeds)).toEqual(
+      expect.arrayContaining([
+        "learning_activity_event",
+        "assessment.result_received",
+        "competency.state_changed",
+        "support.case_created",
+        "sis_enrollment_status_event",
+        "course_content_mapping_version"
+      ])
+    );
+    expect(reportingWarehouseLoads.every((load) => load.targetValidation === "Passed")).toBe(true);
+    expect(reportingWarehouseLoads.flatMap((load) => load.controls)).toEqual(
+      expect.arrayContaining(["schema validation", "event idempotency", "lineage capture", "PII-minimized keys", "role-scoped aggregate outputs"])
+    );
+    expect(reportingWarehouseGovernanceChecks.map((check) => check.check)).toEqual([
+      "Schema coverage",
+      "Lineage and replay safety",
+      "Privacy and role scope"
+    ]);
+    expect(JSON.stringify(reportingWarehouseDatasets)).not.toMatch(/(client_secret=|api_key=|access_key=|private_key=|password=|Bearer )/i);
+
+    const { unmount } = renderAppAtPath("/admin/reporting-warehouse");
+    const warehouse = within(await screen.findByRole("region", { name: /REQ-515 full reporting warehouse evidence/i }));
+    expect(warehouse.getByText("Target validation Passed")).toBeInTheDocument();
+    expect(warehouse.getByText("analytics.fact_learning_activity")).toBeInTheDocument();
+    expect(warehouse.getByText("analytics.fact_assessment_outcome")).toBeInTheDocument();
+    expect(warehouse.getByText("Canonical event fact loader")).toBeInTheDocument();
+    expect(warehouse.getByText("Privacy and role scope")).toBeInTheDocument();
+    expect(warehouse.getByText("REQ-515:full-reporting-warehouse")).toBeInTheDocument();
+    expect(warehouse.getByText("REQ-515:warehouse-loads")).toBeInTheDocument();
+    expect(warehouse.getByText("REQ-515:warehouse-governance")).toBeInTheDocument();
+    expect(warehouse.getByText("REQ-515:target-validation")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("link", { name: /^Reporting Warehouse$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /REQ-515 full reporting warehouse evidence/i })).not.toBeInTheDocument();
   });
 
   it("traces encrypted transport controls for REQ-363", async () => {

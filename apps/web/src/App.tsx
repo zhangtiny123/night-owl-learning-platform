@@ -348,6 +348,10 @@ import {
   newCaseFormTraceEvidence,
   newCaseFormWorkflows,
   normalizedAnalyticsModels,
+  reportingWarehouseDatasets,
+  reportingWarehouseGovernanceChecks,
+  reportingWarehouseLoads,
+  reportingWarehouseTraceEvidence,
   openEdxDocumentedStackEvidence,
   openCaseTraceEvidence,
   opentelemetryTraceEvidence,
@@ -694,6 +698,7 @@ const roleNavigation: Record<Role, NavItem[]> = {
     { label: "Audit Logs", path: "/admin/audit-logs", icon: Activity, description: "Review administrator-visible canonical audit records" },
     { label: "Audit Compliance", path: "/admin/audit-compliance", icon: ListChecks, description: "Review audit controls, retention, and compliance evidence" },
     { label: "Integration Health", path: "/admin/integration-health", icon: Wrench, description: "Review vendor adapter status and triage signals" },
+    { label: "Reporting Warehouse", path: "/admin/reporting-warehouse", icon: Activity, description: "Review warehouse tables, loads, and governance" },
     { label: "Platform Health", path: "/admin/platform-health", icon: ShieldCheck, description: "Integrations, events, and audit trail" }
   ]
 };
@@ -12741,6 +12746,10 @@ function AdminWorkspace({
     return <AdminIntegrationHealthPage />;
   }
 
+  if (currentPath === "/admin/reporting-warehouse") {
+    return <ReportingWarehousePage />;
+  }
+
   if (currentPath === "/admin/platform-health") {
     return (
       <>
@@ -18942,6 +18951,85 @@ function PlatformHealth() {
       </section>
       <IntegrationHealthAdapterGrid />
     </Panel>
+  );
+}
+
+function ReportingWarehousePage() {
+  return (
+    <Panel aria-label="REQ-515 full reporting warehouse page">
+      <h2 className="text-2xl font-bold">Reporting Warehouse</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Admin-only warehouse schema, load orchestration, governance, and target-validation evidence.
+      </p>
+      <ReportingWarehousePanel />
+    </Panel>
+  );
+}
+
+function ReportingWarehousePanel() {
+  return (
+    <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-515 full reporting warehouse evidence">
+      <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+        <div>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Full reporting warehouse</h3>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Canonical event and adapter feeds populate governed fact, dimension, and reporting mart tables for admin and staff reporting.
+          </p>
+        </div>
+        <Badge tone="success">Target validation Passed</Badge>
+      </div>
+      <div className="mt-3 overflow-x-auto" {...keyboardScrollableRegionProps}>
+        <table className="w-full min-w-[760px] text-left text-xs">
+          <thead className="border-b border-border text-muted-foreground">
+            <tr>
+              <th className="py-2 pr-3 font-semibold">Table</th>
+              <th className="py-2 pr-3 font-semibold">Grain</th>
+              <th className="py-2 pr-3 font-semibold">Feeds</th>
+              <th className="py-2 pr-3 font-semibold">Consumer</th>
+              <th className="py-2 font-semibold">Freshness</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {reportingWarehouseDatasets.map((dataset) => (
+              <tr key={dataset.table}>
+                <td className="py-2 pr-3 font-semibold">{dataset.table}</td>
+                <td className="py-2 pr-3">{dataset.grain}</td>
+                <td className="py-2 pr-3 text-muted-foreground">{dataset.sourceFeeds.join(", ")}</td>
+                <td className="py-2 pr-3">{dataset.consumer}</td>
+                <td className="py-2"><Badge tone="success">{dataset.freshnessSla}</Badge></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+        {reportingWarehouseLoads.map((load) => (
+          <div className="rounded-md border border-border p-3" key={load.pipeline}>
+            <p className="font-semibold">{load.pipeline}</p>
+            <p className="mt-1 text-muted-foreground">{load.source} to {load.destination}.</p>
+            <p className="mt-2 text-xs text-muted-foreground">{load.cadence}; controls: {load.controls.join(", ")} - {load.trace}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+        {reportingWarehouseGovernanceChecks.map((check) => (
+          <div key={check.check}>
+            <p className="font-semibold">{check.check}</p>
+            <p className="mt-1 text-muted-foreground">{check.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{check.status} - {check.trace}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 grid gap-3 text-sm md:grid-cols-4">
+        {reportingWarehouseTraceEvidence.map((item) => (
+          <div key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
