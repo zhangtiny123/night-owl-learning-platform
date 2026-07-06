@@ -2549,6 +2549,31 @@
       ]
     },
     {
+      "id": "REQ-511",
+      "category": "integration",
+      "priority": "P1",
+      "statement": "Real Open edX deployment.",
+      "coverage": [
+        "infra/docker/docker-compose.yml#openedx-lms",
+        "infra/docker/docker-compose.yml#openedx-cms",
+        "infra/k8s/openedx-deployment.yaml#openedx-lms",
+        "infra/k8s/openedx-deployment.yaml#openedx-cms",
+        "infra/k8s/kustomization.yaml#openedx-deployment.yaml",
+        "infra/k8s/config.yaml#openedx-config",
+        "infra/k8s/services.yaml#openedx-lms",
+        "infra/k8s/services.yaml#openedx-cms",
+        "infra/k8s/ingress.yaml#openedx.night-owl-learning.example",
+        "infra/k8s/secrets.example.yaml#openedx-mysql",
+        "infra/k8s/secrets.example.yaml#openedx-mongodb",
+        "infra/k8s/secrets.example.yaml#openedx-redis",
+        "apps/web/src/data/mockPlatform.ts#openEdxDeploymentTraceEvidence",
+        "apps/web/src/App.tsx#REQ-511 real Open edX deployment evidence",
+        "apps/web/src/App.test.tsx#traces real Open edX deployment support for REQ-511",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-511"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

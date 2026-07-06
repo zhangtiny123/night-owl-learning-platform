@@ -7,5 +7,6 @@ resources:
   - config.yaml
   - api-deployment.yaml
   - web-deployment.yaml
+  - openedx-deployment.yaml
   - services.yaml
   - ingress.yaml

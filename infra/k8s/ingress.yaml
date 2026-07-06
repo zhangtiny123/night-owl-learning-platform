@@ -16,6 +16,8 @@ spec:
     - hosts:
         - night-owl-learning.example
         - api.night-owl-learning.example
+        - openedx.night-owl-learning.example
+        - studio.openedx.night-owl-learning.example
       secretName: night-owl-tls
   rules:
     - host: night-owl-learning.example
@@ -36,5 +38,25 @@ spec:
             backend:
               service:
                 name: night-owl-api
+                port:
+                  name: http
+    - host: openedx.night-owl-learning.example
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: openedx-lms
+                port:
+                  name: http
+    - host: studio.openedx.night-owl-learning.example
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: openedx-cms
                 port:
                   name: http

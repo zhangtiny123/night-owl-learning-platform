@@ -10195,6 +10195,37 @@ export const kubernetesEksTraceEvidence = [
   }
 ];
 
+export const openEdxDeploymentTraceEvidence = [
+  {
+    layer: "Open edX runtime",
+    technology: "Open edX LMS and Studio containers",
+    evidence: "infra/docker/docker-compose.yml defines openedx-lms and openedx-cms services with the overhangio/openedx runtime image, production Django settings modules, Gunicorn entrypoints, MySQL, MongoDB, and Redis dependencies.",
+    validation: "Source assertions verify the local deployment stack runs real Open edX LMS and Studio containers instead of a mock LMS service.",
+    trace: "REQ-511:openedx-runtime"
+  },
+  {
+    layer: "Kubernetes deployment",
+    technology: "Kubernetes Deployments and Services",
+    evidence: "infra/k8s/openedx-deployment.yaml defines Open edX LMS and CMS Deployments with probes, resource limits, service variants, production settings modules, and secret-backed data service endpoints; infra/k8s/services.yaml exposes ClusterIP services for both workloads.",
+    validation: "Kubernetes source assertions verify the Open edX workloads are included in the Kustomize bundle and reference deploy-time ConfigMap and Secret values.",
+    trace: "REQ-511:kubernetes-openedx-deployment"
+  },
+  {
+    layer: "Ingress and secret policy",
+    technology: "ALB ingress and deployment-secret-only configuration",
+    evidence: "infra/k8s/ingress.yaml routes openedx.night-owl-learning.example to the LMS service and studio.openedx.night-owl-learning.example to Studio, while infra/k8s/secrets.example.yaml documents required Open edX MySQL, MongoDB, and Redis secret keys without committing real credentials.",
+    validation: "Ingress and secret source assertions verify externally routable Open edX hosts and secret-safe runtime configuration.",
+    trace: "REQ-511:openedx-routing-and-secrets"
+  },
+  {
+    layer: "Target validation",
+    technology: "Real Open edX deployment",
+    evidence: "REQ-511 target validation requires Open edX deployment source assertions plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-511 is considered complete.",
+    trace: "REQ-511:target-validation"
+  }
+];
+
 export const terraformTraceEvidence = [
   {
     layer: "Terraform configuration",

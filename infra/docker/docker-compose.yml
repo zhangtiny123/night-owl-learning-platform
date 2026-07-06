@@ -117,9 +117,56 @@ services:
       - "4318:4318"
     volumes:
       - ./otel-collector.yaml:/etc/otelcol/config.yaml:ro
+  openedx-lms:
+    image: docker.io/overhangio/openedx:18.0.0
+    command: /openedx/venv/bin/gunicorn lms.wsgi:application --bind 0.0.0.0:8000 --workers 2
+    environment:
+      DJANGO_SETTINGS_MODULE: lms.envs.tutor.production
+      ENABLE_HTTPS: "false"
+      MYSQL_HOST: openedx-mysql
+      MONGODB_HOST: openedx-mongodb
+      REDIS_HOST: redis
+      SERVICE_VARIANT: lms
+    ports:
+      - "18000:8000"
+    depends_on:
+      - openedx-mongodb
+      - openedx-mysql
+      - redis
+  openedx-cms:
+    image: docker.io/overhangio/openedx:18.0.0
+    command: /openedx/venv/bin/gunicorn cms.wsgi:application --bind 0.0.0.0:8000 --workers 2
+    environment:
+      DJANGO_SETTINGS_MODULE: cms.envs.tutor.production
+      ENABLE_HTTPS: "false"
+      MYSQL_HOST: openedx-mysql
+      MONGODB_HOST: openedx-mongodb
+      REDIS_HOST: redis
+      SERVICE_VARIANT: cms
+    ports:
+      - "18010:8000"
+    depends_on:
+      - openedx-mongodb
+      - openedx-mysql
+      - redis
+  openedx-mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: openedx
+      MYSQL_PASSWORD: openedx_dev
+      MYSQL_ROOT_PASSWORD: openedx_root_dev
+      MYSQL_USER: openedx
+    volumes:
+      - openedx-mysql-data:/var/lib/mysql
+  openedx-mongodb:
+    image: mongo:7
+    volumes:
+      - openedx-mongodb-data:/data/db
 
 volumes:
   event-bus-data:
   object-storage-data:
+  openedx-mongodb-data:
+  openedx-mysql-data:
   postgres-data:
   redis-data:

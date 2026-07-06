@@ -31,3 +31,37 @@ spec:
     - name: http
       port: 8080
       targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: openedx-lms
+  namespace: night-owl
+  labels:
+    app.kubernetes.io/name: openedx-lms
+    app.kubernetes.io/part-of: night-owl-learning-platform
+spec:
+  type: ClusterIP
+  selector:
+    app: openedx-lms
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: openedx-cms
+  namespace: night-owl
+  labels:
+    app.kubernetes.io/name: openedx-cms
+    app.kubernetes.io/part-of: night-owl-learning-platform
+spec:
+  type: ClusterIP
+  selector:
+    app: openedx-cms
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

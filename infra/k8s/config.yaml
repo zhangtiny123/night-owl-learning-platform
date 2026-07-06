@@ -31,3 +31,15 @@ metadata:
     app.kubernetes.io/part-of: night-owl-learning-platform
 data:
   vite-api-base-url: https://api.night-owl-learning.example/api
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openedx-config
+  namespace: night-owl
+  labels:
+    app.kubernetes.io/name: openedx
+    app.kubernetes.io/part-of: night-owl-learning-platform
+data:
+  cms-host: studio.openedx.night-owl-learning.example
+  lms-host: openedx.night-owl-learning.example

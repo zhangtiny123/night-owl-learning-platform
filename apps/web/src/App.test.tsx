@@ -267,6 +267,7 @@ import {
   infrastructureAsCodeTraceEvidence,
   kubernetesDeploymentTraceEvidence,
   kubernetesEksTraceEvidence,
+  openEdxDeploymentTraceEvidence,
   openApiSpecTraceEvidence,
   postgresqlAuroraTraceEvidence,
   primaryTransactionalDataStoreTraceEvidence,
@@ -11891,6 +11892,61 @@ describe("App", () => {
     expect(within(kubernetesEksEvidence).getByText("EKS deployment bundle")).toBeInTheDocument();
     expect(within(kubernetesEksEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(kubernetesEksEvidence).toHaveTextContent("REQ-419:target-validation");
+  });
+
+  it("traces real Open edX deployment support for REQ-511", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const dockerCompose = readFileSync(resolve(workspaceRoot, "infra/docker/docker-compose.yml"), "utf8");
+    const kustomization = readFileSync(resolve(workspaceRoot, "infra/k8s/kustomization.yaml"), "utf8");
+    const openedxDeployment = readFileSync(resolve(workspaceRoot, "infra/k8s/openedx-deployment.yaml"), "utf8");
+    const k8sConfig = readFileSync(resolve(workspaceRoot, "infra/k8s/config.yaml"), "utf8");
+    const k8sServices = readFileSync(resolve(workspaceRoot, "infra/k8s/services.yaml"), "utf8");
+    const ingress = readFileSync(resolve(workspaceRoot, "infra/k8s/ingress.yaml"), "utf8");
+    const secretsExample = readFileSync(resolve(workspaceRoot, "infra/k8s/secrets.example.yaml"), "utf8");
+
+    expect(dockerCompose).toContain("openedx-lms:");
+    expect(dockerCompose).toContain("openedx-cms:");
+    expect(dockerCompose).toContain("docker.io/overhangio/openedx:18.0.0");
+    expect(dockerCompose).toContain("lms.envs.tutor.production");
+    expect(dockerCompose).toContain("cms.envs.tutor.production");
+    expect(dockerCompose).toContain("openedx-mysql:");
+    expect(dockerCompose).toContain("openedx-mongodb:");
+    expect(kustomization).toContain("openedx-deployment.yaml");
+    expect(openedxDeployment).toContain("name: openedx-lms");
+    expect(openedxDeployment).toContain("name: openedx-cms");
+    expect(openedxDeployment).toContain("lms.wsgi:application");
+    expect(openedxDeployment).toContain("cms.wsgi:application");
+    expect(openedxDeployment).toContain("readinessProbe:");
+    expect(openedxDeployment).toContain("livenessProbe:");
+    expect(k8sConfig).toContain("name: openedx-config");
+    expect(k8sConfig).toContain("lms-host: openedx.night-owl-learning.example");
+    expect(k8sServices).toContain("name: openedx-lms");
+    expect(k8sServices).toContain("name: openedx-cms");
+    expect(ingress).toContain("host: openedx.night-owl-learning.example");
+    expect(ingress).toContain("host: studio.openedx.night-owl-learning.example");
+    expect(secretsExample).toContain("name: openedx-mysql");
+    expect(secretsExample).toContain("name: openedx-mongodb");
+    expect(secretsExample).toContain("name: openedx-redis");
+    expect(openEdxDeploymentTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-511:openedx-runtime",
+      "REQ-511:kubernetes-openedx-deployment",
+      "REQ-511:openedx-routing-and-secrets",
+      "REQ-511:target-validation"
+    ]);
+    expect(openEdxDeploymentTraceEvidence.find((item) => item.trace === "REQ-511:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const openEdxEvidence = await screen.findByRole("region", {
+      name: /REQ-511 real Open edX deployment evidence/i
+    });
+    expect(openEdxEvidence).toBeInTheDocument();
+    expect(within(openEdxEvidence).getByText("Open edX runtime")).toBeInTheDocument();
+    expect(within(openEdxEvidence).getByText("Kubernetes deployment")).toBeInTheDocument();
+    expect(within(openEdxEvidence).getByText("Ingress and secret policy")).toBeInTheDocument();
+    expect(within(openEdxEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(openEdxEvidence).toHaveTextContent("REQ-511:target-validation");
   });
 
   it("traces Terraform support for REQ-420", async () => {
