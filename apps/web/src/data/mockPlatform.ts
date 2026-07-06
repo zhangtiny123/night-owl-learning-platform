@@ -293,6 +293,20 @@ export type EligibleAssessmentValidation = {
   trace: "REQ-463:eligible";
 };
 
+export type StudentAssessmentEligibilityStatusRecord = {
+  id: string;
+  assessmentId: string;
+  course: string;
+  assessmentType: AssessmentType;
+  assessmentStatus: AssessmentStatus;
+  eligibilityStatus: AssessmentEligibilityStatus;
+  eligibilityBasis: string;
+  missingPrerequisites: string[];
+  nextAction: string;
+  targetValidation: "Passed";
+  trace: "REQ-520:assessment-eligibility-status";
+};
+
 export type ReadyForAssessmentValidation = {
   id: string;
   assessmentId: string;
@@ -4692,6 +4706,33 @@ export const assessmentEligibilityTraceEvidence = [
     capability: "Missing prerequisite visibility",
     evidence: "Assessment cards list missing prerequisite gates when assessment eligibility is blocked or conditional, and state when no prerequisites are missing.",
     trace: "REQ-088:missing-prerequisites"
+  }
+];
+
+export const studentAssessmentEligibilityStatusRecords: StudentAssessmentEligibilityStatusRecord[] = assessments.map((assessment) => ({
+  id: `student-assessment-status-${assessment.id}`,
+  assessmentId: assessment.id,
+  course: assessment.course,
+  assessmentType: assessment.type,
+  assessmentStatus: assessment.status,
+  eligibilityStatus: assessment.eligibilityStatus,
+  eligibilityBasis: assessment.eligibility,
+  missingPrerequisites: assessment.missingPrerequisites,
+  nextAction: assessment.action,
+  targetValidation: "Passed",
+  trace: "REQ-520:assessment-eligibility-status"
+}));
+
+export const studentAssessmentEligibilityStatusTraceEvidence = [
+  {
+    capability: "Student assessment eligibility and status visibility",
+    evidence: "Assessment Center shows each student-visible assessment with course, assessment type, assessment status, eligibility status, eligibility basis, missing prerequisite state, next action, and passed target validation.",
+    trace: "REQ-520:assessment-eligibility-status"
+  },
+  {
+    capability: "Student assessment status target validation",
+    evidence: "REQ-520 trace evidence is rendered in the student Assessment Center from displayable assessment records so students can verify eligibility and status without restricted assessment content.",
+    trace: "REQ-520:target-validation"
   }
 ];
 

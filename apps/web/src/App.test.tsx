@@ -59,6 +59,8 @@ import {
   assessmentSupportChannels,
   assessmentSupportTraceEvidence,
   assessmentEligibilityStatusCatalog,
+  studentAssessmentEligibilityStatusRecords,
+  studentAssessmentEligibilityStatusTraceEvidence,
   assessmentEligibilityTraceEvidence,
   assessmentInProgressTraceEvidence,
   assessmentInProgressValidations,
@@ -2483,6 +2485,49 @@ describe("App", () => {
     expect(assessmentCenter.getAllByText("Not eligible").length).toBeGreaterThan(0);
     expect(assessmentCenter.getByText("Linux Foundations prerequisite evidence")).toBeInTheDocument();
     expect(assessmentCenter.getByText("Mentor blocker clearance")).toBeInTheDocument();
+  });
+
+  it("shows student assessment eligibility and status for REQ-520", async () => {
+    expect(studentAssessmentEligibilityStatusRecords.map((item) => item.trace)).toEqual([
+      "REQ-520:assessment-eligibility-status",
+      "REQ-520:assessment-eligibility-status",
+      "REQ-520:assessment-eligibility-status",
+      "REQ-520:assessment-eligibility-status"
+    ]);
+    expect(studentAssessmentEligibilityStatusRecords.every((item) => (
+      item.course.length > 0 &&
+      item.assessmentType.length > 0 &&
+      item.assessmentStatus.length > 0 &&
+      item.eligibilityStatus.length > 0 &&
+      item.nextAction.length > 0 &&
+      item.targetValidation === "Passed"
+    ))).toBe(true);
+    expect(studentAssessmentEligibilityStatusTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-520:assessment-eligibility-status",
+      "REQ-520:target-validation"
+    ]);
+    expect(studentAssessmentEligibilityStatusTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("link", { name: /assessments/i }));
+    const assessmentCenterElement = (await screen.findAllByRole("region", { name: /REQ-495 assessment center/i }))
+      .find((element) => element.getAttribute("aria-label") === "REQ-495 assessment center");
+    expect(assessmentCenterElement).toBeDefined();
+    if (!assessmentCenterElement) throw new Error("Assessment Center region was not found");
+    const assessmentCenter = within(assessmentCenterElement);
+    const assessmentList = within(assessmentCenter.getByRole("region", { name: /REQ-265 assessment list/i }));
+
+    expect(assessmentList.getByText("REQ-520")).toBeInTheDocument();
+    expect(assessmentList.getByRole("article", { name: /Linux Foundations Objective assessment list item/i })).toHaveTextContent(/Eligible/);
+    expect(assessmentList.getByRole("article", { name: /Linux Foundations Objective assessment list item/i })).toHaveTextContent(/No missing prerequisites/);
+    expect(assessmentList.getByRole("article", { name: /Cloud Architecture Objective assessment list item/i })).toHaveTextContent(/Conditionally eligible/);
+    expect(assessmentList.getByRole("article", { name: /Cloud Architecture Objective assessment list item/i })).toHaveTextContent(/Complete architecture concepts checkpoint/);
+    expect(assessmentList.getByRole("article", { name: /Managing Cloud Security Performance assessment list item/i })).toHaveTextContent(/Not eligible/);
+
+    const traceEvidence = within(assessmentCenter.getByRole("region", { name: /REQ-495 assessment center trace evidence/i }));
+    expect(traceEvidence.getByText("REQ-520:assessment-eligibility-status")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-520:target-validation")).toBeInTheDocument();
   });
 
   it("shows the eligibility status workflow catalog for REQ-266", async () => {

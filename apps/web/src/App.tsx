@@ -125,6 +125,8 @@ import {
   assessmentSupportChannels,
   assessmentSupportTraceEvidence,
   assessmentEligibilityStatusCatalog,
+  studentAssessmentEligibilityStatusRecords,
+  studentAssessmentEligibilityStatusTraceEvidence,
   assessmentInProgressTraceEvidence,
   assessmentInProgressValidations,
   assessmentCompetencyMaps,
@@ -16262,6 +16264,9 @@ function AssessmentCenter({
   const scheduledObjectiveAssessments = visibleAssessments.filter(
     (assessment) => assessment.type === "Objective" && assessment.status === "Scheduled" && assessment.schedulingWorkflow
   );
+  const studentAssessmentStatusByAssessmentId = new Map(
+    studentAssessmentEligibilityStatusRecords.map((record) => [record.assessmentId, record])
+  );
   const confirmationNotifications = scheduledObjectiveAssessments
     .map(createStudentConfirmationNotification)
     .filter((notification): notification is NonNullable<ReturnType<typeof createStudentConfirmationNotification>> => notification !== null);
@@ -16369,7 +16374,10 @@ function AssessmentCenter({
               Student-visible assessments are listed with status, eligibility, readiness, and the next available action.
             </p>
           </div>
-          <Badge tone="info">REQ-265</Badge>
+          <div className="flex flex-wrap gap-2">
+            <Badge tone="info">REQ-265</Badge>
+            <Badge tone="info">REQ-520</Badge>
+          </div>
         </div>
         <div className="mt-3 grid gap-3">
           {visibleAssessments.map((assessment) => (
@@ -16377,6 +16385,7 @@ function AssessmentCenter({
               assessment={assessment}
               key={assessment.id}
               readiness={readinessByAssessmentId.get(assessment.id)}
+              statusRecord={studentAssessmentStatusByAssessmentId.get(assessment.id)}
             />
           ))}
         </div>
@@ -17486,6 +17495,7 @@ function AssessmentCenter({
             ...restrictedAssessmentContentTraceEvidence,
             ...assessmentSupportTraceEvidence,
             ...assessmentEligibilityTraceEvidence,
+            ...studentAssessmentEligibilityStatusTraceEvidence,
             ...eligibilityStatusTraceEvidence,
             ...eligibleTraceEvidence,
             ...blockedTraceEvidence,
@@ -18367,14 +18377,19 @@ function AssessmentItem({
 
 function AssessmentListItem({
   assessment,
-  readiness
+  readiness,
+  statusRecord
 }: {
   assessment: (typeof assessments)[number];
   readiness?: (typeof assessmentReadinessRecords)[number];
+  statusRecord?: (typeof studentAssessmentEligibilityStatusRecords)[number];
 }) {
   const readinessState = readiness?.readinessState ?? "Not evaluated";
   const eligibility = assessment.eligibility === "Pre-assessment completed" ? "Completed pre-assessment" : assessment.eligibility;
-  const eligibilityStatus = assessment.eligibilityStatus === "Not eligible" ? "Eligibility blocked" : assessment.eligibilityStatus;
+  const eligibilityStatus = statusRecord?.eligibilityStatus ?? (
+    assessment.eligibilityStatus === "Not eligible" ? "Eligibility blocked" : assessment.eligibilityStatus
+  );
+  const missingPrerequisites = statusRecord?.missingPrerequisites ?? assessment.missingPrerequisites;
   const readinessTone = readiness?.readinessState === "Ready"
     ? "success"
     : readiness?.readinessState === "Blocked"
@@ -18382,7 +18397,7 @@ function AssessmentListItem({
       : "warning";
 
   return (
-    <article className="rounded-md bg-muted/60 p-3" aria-label={`${assessment.course} assessment list item`}>
+    <article className="rounded-md bg-muted/60 p-3" aria-label={`${assessment.course} ${assessment.type} assessment list item`}>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="font-semibold">{assessment.course}</p>
@@ -18393,7 +18408,7 @@ function AssessmentListItem({
           <Badge tone={readinessTone}>{readinessState}</Badge>
         </div>
       </div>
-      <dl className="mt-3 grid gap-2 text-sm md:grid-cols-3">
+      <dl className="mt-3 grid gap-2 text-sm md:grid-cols-4">
         <div>
           <dt className="font-semibold">Eligibility</dt>
           <dd className="text-muted-foreground">{eligibility}</dd>
@@ -18401,6 +18416,10 @@ function AssessmentListItem({
         <div>
           <dt className="font-semibold">Eligibility status</dt>
           <dd className="text-muted-foreground">{eligibilityStatus}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Missing prerequisites</dt>
+          <dd className="text-muted-foreground">{missingPrerequisites.length > 0 ? missingPrerequisites.join("; ") : "No missing prerequisites"}</dd>
         </div>
         <div>
           <dt className="font-semibold">Next action</dt>
