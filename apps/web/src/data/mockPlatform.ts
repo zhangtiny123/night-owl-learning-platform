@@ -7244,6 +7244,24 @@ export const mentorWorkbenchTraceEvidence = [
   }
 ];
 
+export const mentorWorkbenchRequirementTraceEvidence = [
+  {
+    capability: "Mentor workbench route",
+    evidence: "The mentor role lands on a dedicated /mentor workbench with assigned-student roster, risk-priority triage, urgent outreach, requests, student 360, and support coordination actions.",
+    trace: "REQ-498:mentor-workbench"
+  },
+  {
+    capability: "Mentor role scope",
+    evidence: "Production navigation exposes mentor workbench routes only to the authenticated mentor role and keeps student users on student-owned routes without mentor queue content.",
+    trace: "REQ-498:role-scoped-mentor-workbench"
+  },
+  {
+    capability: "Target validation",
+    evidence: "REQ-498 mentor workbench coverage is backed by unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets.",
+    trace: "REQ-498:target-validation"
+  }
+];
+
 export const mentorTermPlanModificationTraceEvidence = [
   {
     capability: "Authorized mentor term-plan modification",

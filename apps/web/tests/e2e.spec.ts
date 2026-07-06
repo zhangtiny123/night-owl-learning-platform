@@ -139,8 +139,11 @@ test("student notification center exposes REQ-460 inbox and target validation", 
 
 test("representative staff and admin routes remain reachable through role-scoped navigation", async ({ page }) => {
   await page.goto("/student");
+  await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Roster$/ })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /REQ-498 mentor workbench/i })).toHaveCount(0);
 
   await switchAuthenticatedRole(page, "mentor");
+  await expect(page.getByRole("region", { name: /REQ-498 mentor workbench/i })).toBeVisible();
   await page.getByRole("link", { name: /^Requests$/i }).click();
   await expect(page).toHaveURL(/\/mentor\/requests$/);
   await expect(page.getByRole("region", { name: /REQ-053 mentor acceleration request review/i })).toBeVisible();
@@ -379,7 +382,7 @@ test("mentor can approve acceleration requests", async ({ page }) => {
 
   const workbench = page.getByRole("region", { name: /REQ-128 mentor workbench/i });
   await expect(workbench).toBeVisible();
-  await expect(workbench.getByRole("heading", { name: /mentor workbench/i })).toBeVisible();
+  await expect(workbench.getByRole("heading", { name: /^mentor workbench$/i })).toBeVisible();
   await expect(workbench).toContainText("Pending requests");
   await expect(workbench).toContainText("Inactive learners");
   await expect(workbench).toContainText("Open cases");
@@ -387,6 +390,14 @@ test("mentor can approve acceleration requests", async ({ page }) => {
   await expect(workbench).toContainText("REQ-128:learner-priority-triage");
   await expect(workbench).toContainText("REQ-128:mentor-action-queue");
   await expect(workbench).toContainText("REQ-128:assigned-learner-context");
+
+  const targetValidation = page.getByRole("region", { name: /REQ-498 mentor workbench/i });
+  await expect(targetValidation).toBeVisible();
+  await expect(targetValidation).toContainText("Mentor workbench target validation");
+  await expect(targetValidation).toContainText("Target validation passed");
+  await expect(targetValidation).toContainText("REQ-498:mentor-workbench");
+  await expect(targetValidation).toContainText("REQ-498:role-scoped-mentor-workbench");
+  await expect(targetValidation).toContainText("REQ-498:target-validation");
 
   const roster = page.getByRole("region", { name: /REQ-129 assigned student roster/i });
   await expect(roster).toBeVisible();

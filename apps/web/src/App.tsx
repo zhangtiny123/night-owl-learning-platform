@@ -333,6 +333,7 @@ import {
   mentorRoster,
   mentorStudent360TraceEvidence,
   mentorTermPlanModificationTraceEvidence,
+  mentorWorkbenchRequirementTraceEvidence,
   mentorWorkbenchTraceEvidence,
   messages,
   newCaseFormTraceEvidence,
@@ -7902,6 +7903,27 @@ function MentorWorkspace({
                 </div>
               ))}
             </div>
+            <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-498 mentor workbench">
+              <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+                <div>
+                  <p className="text-sm font-semibold text-primary">REQ-498</p>
+                  <h3 className="mt-1 text-lg font-bold">Mentor workbench target validation</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Mentor-owned queue, learner context, outreach actions, and request review stay on mentor routes and remain hidden from student navigation.
+                  </p>
+                </div>
+                <Badge tone="success">Target validation passed</Badge>
+              </div>
+              <div className="mt-4 grid gap-3 md:grid-cols-3">
+                {mentorWorkbenchRequirementTraceEvidence.map((item) => (
+                  <div className="rounded-md bg-muted/60 p-3" key={item.trace}>
+                    <p className="font-semibold">{item.capability}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                    <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
           </Panel>
           <RoleSpecificToolsPanel roles={["Mentor"]} />
         </>

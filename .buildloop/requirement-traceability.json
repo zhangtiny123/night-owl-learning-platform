@@ -530,6 +530,21 @@
       ]
     },
     {
+      "id": "REQ-498",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Mentor workbench.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#mentorWorkbenchRequirementTraceEvidence",
+        "apps/web/src/App.tsx#MentorWorkspace",
+        "apps/web/src/App.test.tsx#renders the role-scoped mentor workbench target validation for REQ-498",
+        "apps/web/tests/e2e.spec.ts#mentor can approve acceleration requests",
+        "apps/web/tests/e2e.spec.ts#representative staff and admin routes remain reachable through role-scoped navigation",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-498"
+      ]
+    },
+    {
       "id": "REQ-115",
       "category": "workflow",
       "priority": "P1",

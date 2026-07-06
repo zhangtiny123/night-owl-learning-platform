@@ -243,6 +243,7 @@ import {
   mentorRosterTraceEvidence,
   mentorStudent360TraceEvidence,
   mentorTermPlanModificationTraceEvidence,
+  mentorWorkbenchRequirementTraceEvidence,
   mentorWorkbenchTraceEvidence,
   nextBestActionCardTraceEvidence,
   newCaseFormTraceEvidence,
@@ -9726,7 +9727,7 @@ describe("App", () => {
 
     switchAuthenticatedRole("mentor");
     const workbench = within(await screen.findByRole("region", { name: /REQ-128 mentor workbench/i }));
-    expect(workbench.getByRole("heading", { name: /mentor workbench/i })).toBeInTheDocument();
+    expect(workbench.getByRole("heading", { name: /^mentor workbench$/i })).toBeInTheDocument();
     expect(workbench.getByText("Pending requests")).toBeInTheDocument();
     expect(workbench.getByText("Inactive learners")).toBeInTheDocument();
     expect(workbench.getByText("Open cases")).toBeInTheDocument();
@@ -9739,6 +9740,29 @@ describe("App", () => {
     expect(screen.queryByRole("region", { name: /REQ-053 mentor acceleration request review/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /REQ-125 mentor authorized coaching reports/i })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /mentor roster/i })).toBeInTheDocument();
+  });
+
+  it("renders the role-scoped mentor workbench target validation for REQ-498", async () => {
+    expect(mentorWorkbenchRequirementTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-498:mentor-workbench",
+      "REQ-498:role-scoped-mentor-workbench",
+      "REQ-498:target-validation"
+    ]);
+    expect(mentorWorkbenchRequirementTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    expect(screen.queryByRole("region", { name: /REQ-498 mentor workbench/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Roster$/i })).not.toBeInTheDocument();
+
+    switchAuthenticatedRole("mentor");
+    const workbench = within(await screen.findByRole("region", { name: /REQ-498 mentor workbench/i }));
+    expect(workbench.getByRole("heading", { name: /mentor workbench target validation/i })).toBeInTheDocument();
+    expect(workbench.getByText("Target validation passed")).toBeInTheDocument();
+    expect(workbench.getByText("REQ-498:mentor-workbench")).toBeInTheDocument();
+    expect(workbench.getByText("REQ-498:role-scoped-mentor-workbench")).toBeInTheDocument();
+    expect(workbench.getByText("REQ-498:target-validation")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Roster$/i })).toBeInTheDocument();
   });
 
   it("renders the Instructor Workbench and traces REQ-139", async () => {
