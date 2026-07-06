@@ -8562,6 +8562,8 @@ describe("App", () => {
       "REQ-227:sensitive-log-redaction",
       "REQ-367:sensitive-field-log-redaction",
       "REQ-387:secret-free-logs",
+      "REQ-601:structured-logs",
+      "REQ-601:target-validation",
       "REQ-387:target-validation"
     ]);
 
@@ -8601,6 +8603,8 @@ describe("App", () => {
     expect(auditLogs.getByText("REQ-227:sensitive-log-redaction")).toBeInTheDocument();
     expect(auditLogs.getByText("REQ-367:sensitive-field-log-redaction")).toBeInTheDocument();
     expect(auditLogs.getByText("REQ-387:secret-free-logs")).toBeInTheDocument();
+    expect(auditLogs.getByText("REQ-601:structured-logs")).toBeInTheDocument();
+    expect(auditLogs.getByText("REQ-601:target-validation")).toBeInTheDocument();
     expect(auditLogs.getByText("REQ-387:target-validation")).toBeInTheDocument();
     expect(auditLogs.getByText(/Canonical audit events are projected through shared redaction/i)).toBeInTheDocument();
   });

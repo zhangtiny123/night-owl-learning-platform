@@ -18,7 +18,7 @@ from django.utils import timezone
 
 from . import views
 from .encryption import decrypt_text, encrypt_text, is_encrypted_value
-from .logging import SecretRedactionFilter, redact_log_record
+from .logging import SecretRedactionFilter, StructuredJsonFormatter, redact_log_record
 from .models import (
     Assessment,
     AssessmentAttempt,
@@ -126,11 +126,66 @@ class HealthTests(TestCase):
         self.assertEqual(settings.LOGGING["handlers"]["console"]["class"], "logging.StreamHandler")
         self.assertEqual(settings.LOGGING["handlers"]["console"]["filters"], ["secret_redaction"])
         self.assertEqual(
+            settings.LOGGING["formatters"]["observability"]["()"],
+            "api.logging.StructuredJsonFormatter",
+        )
+        self.assertEqual(
             settings.LOGGING["filters"]["secret_redaction"]["()"],
             "api.logging.SecretRedactionFilter",
         )
         self.assertEqual(settings.LOGGING["root"]["handlers"], ["console"])
         self.assertEqual(settings.LOGGING["loggers"]["api"]["handlers"], ["console"])
+
+    def test_console_formatter_emits_structured_json_for_req_601(self):
+        record = logging.LogRecord(
+            name="api",
+            level=logging.INFO,
+            pathname=__file__,
+            lineno=1,
+            msg="assessment workflow queued",
+            args=None,
+            exc_info=None,
+        )
+        record.event = "assessment.workflow_queued"
+        record.correlation_id = "corr-req-601"
+        record.trace = "REQ-601:structured-logs"
+        record.status_code = 202
+
+        rendered = StructuredJsonFormatter().format(record)
+        structured_log = json.loads(rendered)
+
+        self.assertEqual(structured_log["message"], "assessment workflow queued")
+        self.assertEqual(structured_log["level"], "INFO")
+        self.assertEqual(structured_log["logger"], "api")
+        self.assertEqual(structured_log["event"], "assessment.workflow_queued")
+        self.assertEqual(structured_log["correlation_id"], "corr-req-601")
+        self.assertEqual(structured_log["trace"], "REQ-601:structured-logs")
+        self.assertEqual(structured_log["status_code"], 202)
+        self.assertRegex(structured_log["timestamp"], r"^\d{4}-\d{2}-\d{2}T.*Z$")
+
+    def test_structured_json_formatter_redacts_extra_fields_for_req_601(self):
+        record = logging.LogRecord(
+            name="api",
+            level=logging.WARNING,
+            pathname=__file__,
+            lineno=1,
+            msg={"event": "integration.request_failed", "message": "token=raw-token"},
+            args=None,
+            exc_info=None,
+        )
+        record.authorization = "Bearer raw-access-token"
+        record.request = {"clientSecret": "raw-client-secret", "retryable": True}
+
+        SecretRedactionFilter().filter(record)
+        structured_log = json.loads(StructuredJsonFormatter().format(record))
+
+        self.assertEqual(structured_log["event"], "integration.request_failed")
+        self.assertEqual(structured_log["message"], "token=[REDACTED]")
+        self.assertEqual(structured_log["authorization"], "[REDACTED]")
+        self.assertEqual(structured_log["request"], {"clientSecret": "[REDACTED]", "retryable": True})
+        self.assertNotIn("raw-token", json.dumps(structured_log))
+        self.assertNotIn("raw-access-token", json.dumps(structured_log))
+        self.assertNotIn("raw-client-secret", json.dumps(structured_log))
 
     def test_logging_filter_redacts_secrets_for_req_387(self):
         record = logging.LogRecord(

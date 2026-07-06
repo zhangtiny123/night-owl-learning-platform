@@ -3209,6 +3209,16 @@ export const sensitiveLogRedactionTraceEvidence = [
     trace: "REQ-387:secret-free-logs"
   },
   {
+    capability: "Structured API logs",
+    evidence: "Backend console logging emits one JSON object per log record with timestamp, level, logger, message, event, correlation, status, and trace metadata fields.",
+    trace: "REQ-601:structured-logs"
+  },
+  {
+    capability: "Structured log target validation",
+    evidence: "Target validation parses backend log output as JSON and verifies operational metadata is preserved while secret-bearing structured fields are redacted.",
+    trace: "REQ-601:target-validation"
+  },
+  {
     capability: "Sensitive log redaction target validation",
     evidence: "Target validation verifies passwords, credentials, tokens, API keys, private keys, authorization values, contact fields, emails, phone numbers, SSNs, and nested request fields are redacted while safe operational metadata remains visible.",
     trace: "REQ-387:target-validation"

@@ -1950,6 +1950,28 @@
       ]
     },
     {
+      "id": "REQ-601",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Emit structured logs.",
+      "coverage": [
+        "services/api/api/logging.py#StructuredJsonFormatter",
+        "services/api/night_owl_api/settings.py#LOGGING.formatters.observability",
+        "services/api/api/tests.py#HealthTests.test_console_formatter_emits_structured_json_for_req_601",
+        "services/api/api/tests.py#HealthTests.test_structured_json_formatter_redacts_extra_fields_for_req_601",
+        "apps/web/src/data/platformServerState.ts#sensitiveLogRedactionTraceEvidence",
+        "apps/web/src/App.test.tsx#redacts sensitive data from audit logs for REQ-227",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-601",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "REQ-389",
       "category": "integration",
       "priority": "P0",

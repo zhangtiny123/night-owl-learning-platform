@@ -172,7 +172,7 @@ LOGGING = {
     "disable_existing_loggers": False,
     "formatters": {
         "observability": {
-            "format": "%(asctime)s %(levelname)s %(name)s %(message)s"
+            "()": "api.logging.StructuredJsonFormatter",
         }
     },
     "filters": {

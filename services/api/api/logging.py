@@ -1,10 +1,16 @@
+import json
 import logging
 import re
 from collections.abc import Mapping, Sequence
+from datetime import datetime, timezone
 from typing import Any
 
 
 REDACTED_LOG_VALUE = "[REDACTED]"
+STANDARD_LOG_RECORD_ATTRIBUTES = frozenset(logging.makeLogRecord({}).__dict__) | {
+    "asctime",
+    "message",
+}
 
 SENSITIVE_LOG_FIELD_PATTERN = re.compile(
     r"(^|_)(authorization|password|passcode|secret|credential|token|api_?key|access_?key|"
@@ -91,3 +97,34 @@ class SecretRedactionFilter(logging.Filter):
         if record.stack_info:
             record.stack_info = redact_sensitive_log_text(record.stack_info)
         return True
+
+
+class StructuredJsonFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        payload: dict[str, Any] = {
+            "timestamp": datetime.fromtimestamp(record.created, timezone.utc)
+            .isoformat(timespec="milliseconds")
+            .replace("+00:00", "Z"),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+
+        if isinstance(record.msg, Mapping):
+            payload.update(record.msg)
+            payload["message"] = str(record.msg.get("message", payload["message"]))
+
+        payload.update(
+            {
+                key: value
+                for key, value in record.__dict__.items()
+                if key not in STANDARD_LOG_RECORD_ATTRIBUTES and not key.startswith("_")
+            }
+        )
+
+        if record.exc_info:
+            payload["exception"] = self.formatException(record.exc_info)
+        if record.stack_info:
+            payload["stack"] = self.formatStack(record.stack_info)
+
+        return json.dumps(redact_log_record(payload), sort_keys=True, default=str)
