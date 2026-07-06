@@ -857,6 +857,20 @@ class ImmutableAuditEventQuerySet(models.QuerySet):
 
 
 class AuditEvent(models.Model):
+    FOUNDATION_TRACE = "REQ-502:audit-log-foundation"
+    FOUNDATION_FIELDS = (
+        "actor_id",
+        "subject_id",
+        "action",
+        "occurred_at",
+        "source_system",
+        "correlation_id",
+        "previous_state",
+        "new_state",
+        "reason",
+        "trace",
+    )
+
     objects = ImmutableAuditEventQuerySet.as_manager()
 
     actor_id = models.CharField(max_length=120)

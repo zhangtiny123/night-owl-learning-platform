@@ -2047,6 +2047,21 @@
       ]
     },
     {
+      "id": "REQ-502",
+      "category": "data_model",
+      "priority": "P1",
+      "statement": "Audit log foundation.",
+      "coverage": [
+        "services/api/api/models.py#AuditEvent",
+        "services/api/api/models.py#AuditEvent.FOUNDATION_TRACE",
+        "services/api/api/tests.py#test_audit_event_model_provides_foundation_for_req_502",
+        "apps/web/src/data/mockPlatform.ts#academicActionAuditEvidence",
+        "apps/web/src/App.test.tsx#traces academic actions for audit readiness under REQ-036",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-502"
+      ]
+    },
+    {
       "id": "REQ-462",
       "category": "workflow",
       "priority": "P1",

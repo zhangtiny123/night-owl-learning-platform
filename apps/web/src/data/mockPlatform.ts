@@ -10870,6 +10870,13 @@ export const academicActionAuditEvidence = [
     trace: "REQ-224:audit-event-required-fields"
   },
   {
+    actionGroup: "Audit log foundation",
+    eventTypes: ["assessment.result_received", "competency.state_changed", "degree_plan.course_completed"],
+    traceFields: [...canonicalEventRequiredFields, "previous_state", "new_state", "reason", "trace"],
+    evidence: "REQ-502 audit log foundation is backed by the API AuditEvent model with actor, subject, action, timestamp, source system, correlation ID, previous state, new state, reason, and trace metadata.",
+    trace: "REQ-502:audit-log-foundation"
+  },
+  {
     actionGroup: "Immutable academic audit records",
     eventTypes: ["assessment.result_received", "competency.state_changed", "degree_plan.course_completed"],
     traceFields: [...canonicalEventRequiredFields, "previous_state", "new_state", "reason", "trace"],

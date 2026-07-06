@@ -2404,6 +2404,45 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(event["reason"], "Assessment vendor result updated the attempt outcome.")
         self.assertEqual(event["trace"], "REQ-370:immutable-academic-audit-records")
 
+    def test_audit_event_model_provides_foundation_for_req_502(self):
+        required_fields = {
+            "actor_id",
+            "subject_id",
+            "action",
+            "occurred_at",
+            "source_system",
+            "correlation_id",
+            "previous_state",
+            "new_state",
+            "reason",
+            "trace",
+        }
+
+        self.assertEqual(AuditEvent.FOUNDATION_TRACE, "REQ-502:audit-log-foundation")
+        self.assertEqual(set(AuditEvent.FOUNDATION_FIELDS), required_fields)
+
+        model_fields = {field.name: field for field in AuditEvent._meta.fields}
+        self.assertTrue(required_fields.issubset(model_fields.keys()))
+        for field_name in required_fields - {"reason"}:
+            self.assertFalse(model_fields[field_name].blank, field_name)
+            self.assertFalse(model_fields[field_name].null, field_name)
+        self.assertTrue(model_fields["reason"].blank)
+        self.assertFalse(model_fields["reason"].null)
+
+        audit_event = AuditEvent.objects.create(
+            actor_id="system:night-owl",
+            subject_id="assessment-attempt:1042",
+            action="assessment.result.ingested",
+            source_system="night-owl-api",
+            correlation_id="req-502-foundation",
+            previous_state={"attempt_state": "scoring"},
+            new_state={"attempt_state": "passed"},
+            reason="Assessment vendor result updated the attempt outcome.",
+        )
+
+        self.assertIsNotNone(audit_event.occurred_at)
+        self.assertEqual(audit_event.trace, "REQ-370:immutable-academic-audit-records")
+
     def test_authorized_admin_can_search_audit_events(self):
         AuditEvent.objects.create(
             actor_id="system:night-owl",

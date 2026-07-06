@@ -18514,7 +18514,7 @@ function PlatformHealth() {
         <p className="mt-2 text-sm text-muted-foreground">
           Academic actions are written as canonical audit records with required actor, subject, timestamp, source, correlation, and event identifiers.
         </p>
-        <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-5">
           {academicActionAuditEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.actionGroup}</p>
