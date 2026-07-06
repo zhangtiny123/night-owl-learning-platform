@@ -11809,7 +11809,7 @@ describe("App", () => {
       devDependencies: Record<string, string>;
     };
 
-    expect(workflow).toContain("Run automated accessibility checks (REQ-220, REQ-391)");
+    expect(workflow).toContain("Run automated accessibility checks (REQ-220, REQ-391, REQ-507)");
     expect(workflow).toContain("run: pnpm test:a11y");
     expect(rootPackage.scripts["test:a11y"]).toBe("pnpm --filter @night-owl/web test:a11y");
     expect(webPackage.scripts["test:a11y"]).toBe("playwright test tests/a11y.spec.ts");
