@@ -339,6 +339,7 @@ import {
   studentNotificationCenterItems,
   studentNotificationDeliveries,
   studentNotificationDeliveryTraceEvidence,
+  smsPushNotificationTraceEvidence,
   studentCaseStatusTraceEvidence,
   studentDashboardTraceEvidence,
   studentResourceCollections,
@@ -624,11 +625,14 @@ describe("App", () => {
     expect(notifications.getByText("Blocker alert")).toBeInTheDocument();
     expect(notifications.getByText("Failed")).toBeInTheDocument();
     expect(notifications.getByText("SMS provider rejected the destination number.")).toBeInTheDocument();
-    expect(notifications.getByText("Requested SMS channel is not allowed; delivered through Student portal fallback.")).toBeInTheDocument();
+    expect(notifications.getByText("Requested SMS channel is allowed by learner delivery preferences.")).toBeInTheDocument();
+    expect(notifications.getByText("Requested Push channel is allowed by learner delivery preferences.")).toBeInTheDocument();
     expect(notifications.getByText("REQ-183:student-notification-delivery")).toBeInTheDocument();
     expect(notifications.getByText("REQ-184:sensitive-assessment-notification-guard")).toBeInTheDocument();
     expect(notifications.getByText("REQ-185:delivery-status-failure-reason")).toBeInTheDocument();
     expect(notifications.getByText("REQ-315:delivery-preferences")).toBeInTheDocument();
+    expect(notifications.getByText("REQ-517:sms-push-notifications")).toBeInTheDocument();
+    expect(notifications.getByText("REQ-517:target-validation")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /recent audit events/i })).not.toBeInTheDocument();
   });
 
@@ -821,6 +825,9 @@ describe("App", () => {
     expect(notificationCenter.getAllByText("REQ-501:notification-center").length).toBeGreaterThan(0);
     expect(notificationCenter.getByText("REQ-501:target-validation")).toBeInTheDocument();
     expect(notificationCenter.getAllByText("REQ-460:notification-center").length).toBeGreaterThan(0);
+    expect(notificationCenter.getByText("SMS and push")).toBeInTheDocument();
+    expect(notificationCenter.getByText("REQ-517:sms-push-notifications")).toBeInTheDocument();
+    expect(notificationCenter.getByText("REQ-517:target-validation")).toBeInTheDocument();
     expect(notificationCenter.getByRole("button", { name: /resolve blocker/i })).toBeInTheDocument();
   });
 
@@ -9142,14 +9149,15 @@ describe("App", () => {
     expect(studentNotificationDeliveries.every((item) => item.securityTrace === "REQ-184:sensitive-assessment-notification-guard")).toBe(true);
     expect(studentNotificationDeliveries.every((item) => item.statusTrace === "REQ-185:delivery-status-failure-reason")).toBe(true);
     expect(studentNotificationDeliveries.every((item) => item.preferenceTrace === "REQ-315:delivery-preferences")).toBe(true);
+    expect(studentNotificationDeliveries.every((item) => item.smsPushTrace === "REQ-517:sms-push-notifications")).toBe(true);
     expect(studentDeliveryPreferences.map((item) => [item.kind, item.preferredChannel, item.fallbackChannel])).toEqual([
       ["assessment_confirmation", "Student portal", "Student portal"],
       ["result_availability", "Student portal", "Student portal"],
       ["evaluator_feedback", "Student portal", "Student portal"],
       ["mentor_message", "Email", "Student portal"],
       ["support_case_update", "Student portal", "Student portal"],
-      ["approaching_deadline", "Email", "Student portal"],
-      ["blocker_alert", "Student portal", "Student portal"]
+      ["approaching_deadline", "Push", "Student portal"],
+      ["blocker_alert", "Push", "Student portal"]
     ]);
     expect(studentDeliveryPreferences.every((item) =>
       item.allowedChannels.includes(item.preferredChannel) &&
@@ -9164,9 +9172,16 @@ describe("App", () => {
     expect(studentNotificationDeliveries.map((item) => [item.kind, item.requestedChannel, item.channel, item.preferenceApplied])).toContainEqual([
       "approaching_deadline",
       "SMS",
-      "Student portal",
-      "Requested SMS channel is not allowed; delivered through Student portal fallback."
+      "SMS",
+      "Requested SMS channel is allowed by learner delivery preferences."
     ]);
+    expect(studentNotificationDeliveries.map((item) => [item.kind, item.requestedChannel, item.channel, item.preferenceApplied])).toContainEqual([
+      "blocker_alert",
+      "Push",
+      "Push",
+      "Requested Push channel is allowed by learner delivery preferences."
+    ]);
+    expect(new Set(studentNotificationDeliveries.map((item) => item.channel))).toEqual(new Set(["Student portal", "Email", "SMS", "Push"]));
     expect(
       studentNotificationDeliveries
         .filter((item) => item.deliveryStatus !== "Failed")
@@ -9176,6 +9191,11 @@ describe("App", () => {
       "REQ-183:student-notification-delivery"
     ]);
     expect(studentNotificationDeliveryTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(smsPushNotificationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-517:sms-push-notifications",
+      "REQ-517:target-validation"
+    ]);
+    expect(smsPushNotificationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(studentNotificationCenterItems).toHaveLength(studentNotificationDeliveries.length);
     expect(studentNotificationCenterItems.every((item) =>
       item.trace === "REQ-501:notification-center" &&

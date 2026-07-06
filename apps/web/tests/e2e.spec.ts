@@ -133,9 +133,12 @@ test("student notification center exposes REQ-501 inbox and target validation", 
   await expect(center).toContainText("Notification center");
   await expect(center).toContainText("Target validation passed");
   await expect(center).toContainText("SMS provider rejected the destination number.");
+  await expect(center).toContainText("Push");
   await expect(center).toContainText("REQ-501:notification-center");
   await expect(center).toContainText("REQ-501:target-validation");
   await expect(center).toContainText("REQ-460:notification-center");
+  await expect(center).toContainText("REQ-517:sms-push-notifications");
+  await expect(center).toContainText("REQ-517:target-validation");
 });
 
 test("representative staff and admin routes remain reachable through role-scoped navigation", async ({ page }) => {

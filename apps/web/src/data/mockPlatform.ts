@@ -164,8 +164,8 @@ export type StudentNotificationDelivery = {
   kind: StudentNotificationKind;
   label: string;
   recipient: string;
-  channel: "Student portal" | "Email" | "SMS";
-  requestedChannel: "Student portal" | "Email" | "SMS";
+  channel: "Student portal" | "Email" | "SMS" | "Push";
+  requestedChannel: "Student portal" | "Email" | "SMS" | "Push";
   preferencePolicy: string;
   preferenceApplied: string;
   deliveryStatus: "Sent" | "Failed" | "Pending";
@@ -181,6 +181,7 @@ export type StudentNotificationDelivery = {
   securityTrace: "REQ-184:sensitive-assessment-notification-guard";
   statusTrace: "REQ-185:delivery-status-failure-reason";
   preferenceTrace: "REQ-315:delivery-preferences";
+  smsPushTrace: "REQ-517:sms-push-notifications";
 };
 
 export type StudentNotificationCenterItem = {
@@ -4856,6 +4857,7 @@ const notificationCopyByKind: Record<
     | "preferencePolicy"
     | "preferenceApplied"
     | "preferenceTrace"
+    | "smsPushTrace"
   >
 > = {
   assessment_confirmation: {
@@ -4999,8 +5001,8 @@ export const studentDeliveryPreferences: StudentDeliveryPreference[] = [
   {
     kind: "approaching_deadline",
     label: "Approaching deadline",
-    allowedChannels: ["Student portal", "Email"],
-    preferredChannel: "Email",
+    allowedChannels: ["Student portal", "Email", "SMS", "Push"],
+    preferredChannel: "Push",
     fallbackChannel: "Student portal",
     quietHours: "10:00 PM-7:00 AM ET",
     trace: "REQ-315:delivery-preferences"
@@ -5008,8 +5010,8 @@ export const studentDeliveryPreferences: StudentDeliveryPreference[] = [
   {
     kind: "blocker_alert",
     label: "Blocker alert",
-    allowedChannels: ["Student portal", "Email", "SMS"],
-    preferredChannel: "Student portal",
+    allowedChannels: ["Student portal", "Email", "SMS", "Push"],
+    preferredChannel: "Push",
     fallbackChannel: "Student portal",
     quietHours: "Critical alerts may bypass quiet hours",
     trace: "REQ-315:delivery-preferences"
@@ -5036,6 +5038,7 @@ export const sensitiveAssessmentNotificationFields = [
 
 const notificationChannelByPayloadValue: Record<string, StudentNotificationDelivery["channel"]> = {
   email: "Email",
+  push: "Push",
   sms: "SMS",
   student_portal: "Student portal"
 };
@@ -5045,6 +5048,7 @@ const allowedNotificationPayloadFields = new Set([
   "blocker_id",
   "case_id",
   "channel",
+  "deep_link",
   "delivery_status",
   "due_at",
   "failure_reason",
@@ -12429,7 +12433,7 @@ export const canonicalEvents: CanonicalEvent[] = [
     timestamp: "2026-07-03T12:05:00Z",
     sourceService: "notification-service",
     correlationId: "seed-blocker-001",
-    payload: { blocker_id: "assessment-access", channel: "student_portal", notification_kind: "blocker_alert" }
+    payload: { blocker_id: "assessment-access", channel: "push", deep_link: "/student/degree-plan", notification_kind: "blocker_alert" }
   })
 ];
 
@@ -12472,7 +12476,8 @@ export function getStudentNotificationDeliveries(events: CanonicalEvent[] = cano
         preferenceApplied: preferenceDecision.preferenceApplied,
         deliveryPayload: assessmentPayload.deliveryPayload,
         blockedSensitiveFields: assessmentPayload.blockedSensitiveFields,
-        preferenceTrace: "REQ-315:delivery-preferences"
+        preferenceTrace: "REQ-315:delivery-preferences",
+        smsPushTrace: "REQ-517:sms-push-notifications"
       }
     ];
   });
@@ -12571,6 +12576,19 @@ export const studentDeliveryPreferenceTraceEvidence = [
     capability: "Delivery preferences",
     evidence: "Student notification delivery resolves each outbound notification against the learner delivery preference profile, keeps allowed requested channels, and falls back to the configured channel when a requested channel is not permitted.",
     trace: "REQ-315:delivery-preferences"
+  }
+];
+
+export const smsPushNotificationTraceEvidence = [
+  {
+    capability: "SMS and push notification routing",
+    evidence: "Canonical notification.sent events support SMS and push channels for student-facing deadline and blocker alerts while preserving recipient scope, delivery status, failure reason, preference policy, and source-service metadata.",
+    trace: "REQ-517:sms-push-notifications"
+  },
+  {
+    capability: "SMS and push target validation",
+    evidence: "Target validation passes when student notification deliveries include both SMS and push channels, route all notification-center actions to student-owned pages, and retain sanitized delivery payloads without secrets or sensitive academic details.",
+    trace: "REQ-517:target-validation"
   }
 ];
 

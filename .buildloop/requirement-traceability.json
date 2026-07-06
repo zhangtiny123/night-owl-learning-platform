@@ -2641,6 +2641,24 @@
       ]
     },
     {
+      "id": "REQ-517",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "SMS/push notifications.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#StudentNotificationDelivery",
+        "apps/web/src/data/mockPlatform.ts#studentDeliveryPreferences",
+        "apps/web/src/data/mockPlatform.ts#getStudentNotificationDeliveries",
+        "apps/web/src/data/mockPlatform.ts#smsPushNotificationTraceEvidence",
+        "apps/web/src/App.tsx#StudentNotificationCenter",
+        "apps/web/src/App.test.tsx#renders the role-aware shell and default student workspace",
+        "apps/web/src/App.test.tsx#renders the dedicated Assessment Center screen and traces REQ-495",
+        "apps/web/tests/e2e.spec.ts#student notification center exposes REQ-501 inbox and target validation",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-517"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

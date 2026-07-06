@@ -433,6 +433,7 @@ import {
   studentNotificationCenterItems,
   studentNotificationDeliveries,
   studentNotificationDeliveryTraceEvidence,
+  smsPushNotificationTraceEvidence,
   studentCaseStatusTraceEvidence,
   studentDashboardPersonalizationTraceEvidence,
   studentDashboardTraceEvidence,
@@ -15701,6 +15702,18 @@ function StudentNotificationCenter({ onNavigate }: { onNavigate: (path: string) 
               ))}
             </div>
           </Panel>
+          <Panel aria-label="REQ-517 SMS and push notification evidence">
+            <h3 className="text-lg font-bold">SMS and push</h3>
+            <div className="mt-3 space-y-3">
+              {smsPushNotificationTraceEvidence.map((item) => (
+                <div className="rounded-md border border-border p-3" key={item.trace}>
+                  <p className="font-semibold">{item.capability}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+                </div>
+              ))}
+            </div>
+          </Panel>
         </aside>
       </div>
     </section>
@@ -15854,6 +15867,13 @@ function StudentSignals({ mentorInteractionNotes }: { mentorInteractionNotes: Pl
             </div>
           ))}
           {studentDeliveryPreferenceTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+          {smsPushNotificationTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
