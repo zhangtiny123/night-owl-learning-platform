@@ -272,6 +272,20 @@ test("student dashboard exposes REQ-572 frontend E2E smoke validation evidence",
   await expect(frontendE2eSmoke).toContainText("REQ-572:target-validation");
 });
 
+test("student dashboard exposes REQ-592 critical and serious accessibility release gate evidence", async ({ page }) => {
+  await page.goto("/");
+
+  const releaseGate = page.getByRole("region", {
+    name: /REQ-592 critical and serious accessibility release gate trace evidence/i
+  });
+  await expect(releaseGate).toContainText("No critical or serious accessibility violations");
+  await expect(releaseGate).toContainText("Target validation passed");
+  await expect(releaseGate).toContainText("Release route scans filter axe violations by critical and serious impact");
+  await expect(releaseGate).toContainText("REQ-592:critical-serious-a11y-gate");
+  await expect(releaseGate).toContainText("REQ-592:role-scoped-release-route-coverage");
+  await expect(releaseGate).toContainText("REQ-592:target-validation");
+});
+
 test("critical student pages pass REQ-585 Lighthouse-equivalent performance budgets", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));

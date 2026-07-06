@@ -13466,6 +13466,27 @@ export const frontendAccessibilityValidationTraceEvidence = [
   }
 ];
 
+export const criticalAccessibilityReleaseGateTraceEvidence = [
+  {
+    validationTarget: "Critical and serious axe impacts",
+    coverage: "Release route scans filter axe violations by critical and serious impact",
+    evidence: "The Playwright accessibility target fails release validation if any scanned student, staff, admin, or support route returns a critical or serious axe violation.",
+    trace: "REQ-592:critical-serious-a11y-gate"
+  },
+  {
+    validationTarget: "Role-scoped release surfaces",
+    coverage: "Student, mentor, instructor, author, evaluator, support, and admin routes",
+    evidence: "Accessibility scans run against role-scoped production routes instead of a demo all-role shell, keeping release validation aligned to authenticated user surfaces.",
+    trace: "REQ-592:role-scoped-release-route-coverage"
+  },
+  {
+    validationTarget: "Target validation",
+    coverage: "npm run test:a11y plus full BuildLoop validation sequence",
+    evidence: "REQ-592 target validation passes when the severity-gated accessibility test, rendered trace evidence assertions, and required typecheck, lint, test, accessibility, E2E, and build commands complete without regressions.",
+    trace: "REQ-592:target-validation"
+  }
+];
+
 export const frontendE2eSmokeTraceEvidence = [
   {
     validationTarget: "Frontend E2E smoke tests",

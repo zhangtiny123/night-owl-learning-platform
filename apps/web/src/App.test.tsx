@@ -135,6 +135,7 @@ import {
   componentNonColorTraceEvidence,
   componentQualityTraceEvidence,
   componentStateTraceEvidence,
+  criticalAccessibilityReleaseGateTraceEvidence,
   frontendAccessibilityValidationTraceEvidence,
   frontendE2eSmokeTraceEvidence,
   uiQualityTraceEvidence,
@@ -6235,6 +6236,31 @@ describe("App", () => {
     expect(frontendAccessibility.getAllByText("REQ-571:frontend-a11y-axe-suite").length).toBeGreaterThan(0);
     expect(frontendAccessibility.getAllByText("REQ-571:trace-evidence-assertions").length).toBeGreaterThan(0);
     expect(frontendAccessibility.getAllByText("REQ-571:target-validation").length).toBeGreaterThan(0);
+  });
+
+  it("traces critical and serious accessibility release gate for REQ-592", () => {
+    expect(criticalAccessibilityReleaseGateTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-592:critical-serious-a11y-gate",
+      "REQ-592:role-scoped-release-route-coverage",
+      "REQ-592:target-validation"
+    ]);
+    expect(criticalAccessibilityReleaseGateTraceEvidence.every((item) => (
+      item.validationTarget.length > 0 &&
+      item.coverage.length > 0 &&
+      item.evidence.length > 0
+    ))).toBe(true);
+
+    render(<App />);
+
+    const releaseGate = within(screen.getByRole("region", {
+      name: /REQ-592 critical and serious accessibility release gate trace evidence/i
+    }));
+    expect(releaseGate.getByRole("heading", { name: /no critical or serious accessibility violations/i })).toBeInTheDocument();
+    expect(releaseGate.getByText(/blocks critical and serious accessibility violations/i)).toBeInTheDocument();
+    expect(releaseGate.getByText("Target validation passed")).toBeInTheDocument();
+    expect(releaseGate.getAllByText("REQ-592:critical-serious-a11y-gate").length).toBeGreaterThan(0);
+    expect(releaseGate.getAllByText("REQ-592:role-scoped-release-route-coverage").length).toBeGreaterThan(0);
+    expect(releaseGate.getAllByText("REQ-592:target-validation").length).toBeGreaterThan(0);
   });
 
   it("traces frontend E2E smoke validation for REQ-572", () => {

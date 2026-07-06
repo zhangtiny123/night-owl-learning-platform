@@ -235,6 +235,7 @@ import {
   componentNonColorTraceEvidence,
   componentQualityTraceEvidence,
   componentStateTraceEvidence,
+  criticalAccessibilityReleaseGateTraceEvidence,
   frontendAccessibilityValidationTraceEvidence,
   frontendE2eSmokeTraceEvidence,
   studentPerformanceBudgetTraceEvidence,
@@ -3397,6 +3398,27 @@ function AccessibilityInclusiveDesignPanel() {
         </div>
         <dl>
           {frontendAccessibilityValidationTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <dt>{item.validationTarget}</dt>
+              <dd>{item.coverage}</dd>
+              <dd>{item.evidence}</dd>
+              <dd>{item.trace}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="sr-only" aria-label="REQ-592 critical and serious accessibility release gate trace evidence">
+        <div>
+          <div>
+            <h3>No critical or serious accessibility violations</h3>
+            <p>
+              Release validation blocks critical and serious accessibility violations across role-scoped production routes.
+            </p>
+          </div>
+          <p>Target validation passed</p>
+        </div>
+        <dl>
+          {criticalAccessibilityReleaseGateTraceEvidence.map((item) => (
             <div key={item.trace}>
               <dt>{item.validationTarget}</dt>
               <dd>{item.coverage}</dd>

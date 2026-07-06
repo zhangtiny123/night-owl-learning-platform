@@ -3407,6 +3407,29 @@
       ]
     },
     {
+      "id": "REQ-592",
+      "category": "validation",
+      "priority": "P0",
+      "statement": "No critical or serious accessibility violations before release.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#criticalAccessibilityReleaseGateTraceEvidence",
+        "apps/web/src/App.tsx#REQ-592 critical and serious accessibility release gate trace evidence",
+        "apps/web/src/App.test.tsx#traces critical and serious accessibility release gate for REQ-592",
+        "apps/web/tests/a11y.spec.ts#core student routes filter critical and serious axe violations",
+        "apps/web/tests/a11y.spec.ts#representative staff and admin routes filter critical and serious axe violations",
+        "apps/web/tests/a11y.spec.ts#REQ-592 critical and serious accessibility release gate evidence",
+        "apps/web/tests/e2e.spec.ts#REQ-592 critical and serious accessibility release gate evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-592",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

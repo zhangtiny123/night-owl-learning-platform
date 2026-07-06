@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const wcagAaTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const releaseBlockingA11yImpacts = new Set(["critical", "serious"]);
 
 async function switchAuthenticatedRole(page: Page, role: string, path: string) {
   await page.goto(path);
@@ -28,6 +29,10 @@ for (const route of coreStudentFlowRoutes) {
   test(`core student ${route.name} flow meets WCAG A/AA axe rules`, async ({ page }) => {
     await page.goto(route.path);
     const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+    const releaseBlockingViolations = results.violations.filter((violation) => (
+      violation.impact && releaseBlockingA11yImpacts.has(violation.impact)
+    ));
+    expect(releaseBlockingViolations).toEqual([]);
     expect(results.violations).toEqual([]);
   });
 }
@@ -171,6 +176,10 @@ for (const route of representativeStaffAndAdminRoutes) {
   test(`representative ${route.name} route meets WCAG A/AA axe rules`, async ({ page }) => {
     await switchAuthenticatedRole(page, route.role, route.path);
     const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+    const releaseBlockingViolations = results.violations.filter((violation) => (
+      violation.impact && releaseBlockingA11yImpacts.has(violation.impact)
+    ));
+    expect(releaseBlockingViolations).toEqual([]);
     expect(results.violations).toEqual([]);
   });
 }
@@ -268,6 +277,25 @@ test("student dashboard exposes REQ-571 frontend accessibility validation eviden
   await expect(frontendAccessibility).toContainText("REQ-571:frontend-a11y-axe-suite");
   await expect(frontendAccessibility).toContainText("REQ-571:trace-evidence-assertions");
   await expect(frontendAccessibility).toContainText("REQ-571:target-validation");
+});
+
+test("student dashboard exposes REQ-592 critical and serious accessibility release gate evidence", async ({ page }) => {
+  await page.goto("/");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  const releaseBlockingViolations = results.violations.filter((violation) => (
+    violation.impact && releaseBlockingA11yImpacts.has(violation.impact)
+  ));
+  expect(releaseBlockingViolations).toEqual([]);
+
+  const releaseGate = page.getByRole("region", {
+    name: /REQ-592 critical and serious accessibility release gate trace evidence/i
+  });
+  await expect(releaseGate).toContainText("No critical or serious accessibility violations");
+  await expect(releaseGate).toContainText("Target validation passed");
+  await expect(releaseGate).toContainText("REQ-592:critical-serious-a11y-gate");
+  await expect(releaseGate).toContainText("REQ-592:role-scoped-release-route-coverage");
+  await expect(releaseGate).toContainText("REQ-592:target-validation");
 });
 
 test("student dashboard exposes REQ-221 required manual accessibility testing evidence", async ({ page }) => {
