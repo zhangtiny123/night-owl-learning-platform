@@ -11800,8 +11800,8 @@ export const reactVersionTraceEvidence = [
 export const viteOrNextFrameworkTraceEvidence = [
   {
     layer: "Frontend build framework",
-    technology: "Vite 5",
-    evidence: "apps/web/package.json declares vite ^5.3.5 and the web workspace dev, dev:test, and build scripts run Vite for the React frontend.",
+    technology: "Vite 6",
+    evidence: "apps/web/package.json declares vite ^6.4.3 and the web workspace dev, dev:test, and build scripts run Vite for the React frontend.",
     validation: "npm run build routes to the web workspace Vite build after TypeScript validation.",
     trace: "REQ-394:vite-web-framework"
   },
@@ -12258,7 +12258,7 @@ export const securityScanTraceEvidence = [
   {
     layer: "Security scan command",
     technology: "npm run security:scan",
-    evidence: "Root package.json exposes npm run security:scan and delegates to scripts/security_scan.py so local and CI validation use the same deterministic security scan entrypoint.",
+    evidence: "Root package.json exposes npm run security:scan and delegates to scripts/security_scan.py so local and CI validation use the same deterministic security and dependency vulnerability scan entrypoint.",
     validation: "REQ-581 validation runs npm run security:scan before completion.",
     trace: "REQ-581:security-scan-command"
   },
@@ -12282,6 +12282,30 @@ export const securityScanTraceEvidence = [
     evidence: "REQ-581 target validation requires npm run security:scan plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
     validation: "Target validation must pass before REQ-581 is considered complete.",
     trace: "REQ-581:target-validation"
+  }
+];
+
+export const dependencyVulnerabilityScanTraceEvidence = [
+  {
+    layer: "Dependency audit command",
+    technology: "pnpm audit --audit-level moderate --prod=false",
+    evidence: "scripts/security_scan.py runs the pnpm audit gate against the workspace lockfile so moderate, high, and critical dependency advisories fail validation.",
+    validation: "REQ-582 validation runs through npm run security:scan and the direct pnpm audit target.",
+    trace: "REQ-582:dependency-audit-command"
+  },
+  {
+    layer: "Patched dependency floor",
+    technology: "Vite 6.4.3, Vitest 3.2.6, @vitejs/plugin-react 5.1.2",
+    evidence: "apps/web/package.json and pnpm-lock.yaml pin the Vite test/build toolchain above the vulnerable advisory ranges reported by pnpm audit.",
+    validation: "Source assertions verify the patched dependency declarations and lockfile versions used by the audit.",
+    trace: "REQ-582:patched-dependency-floor"
+  },
+  {
+    layer: "Target validation",
+    technology: "Dependency vulnerability scan",
+    evidence: "REQ-582 target validation requires pnpm audit --audit-level moderate --prod=false, npm run security:scan, npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-582 is considered complete.",
+    trace: "REQ-582:target-validation"
   }
 ];
 

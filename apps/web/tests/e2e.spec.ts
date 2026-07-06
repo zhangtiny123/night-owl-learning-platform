@@ -2577,6 +2577,11 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(securityScanEvidence).toContainText("Static security checks");
   await expect(securityScanEvidence).toContainText("CI security gate");
   await expect(securityScanEvidence).toContainText("REQ-581:target-validation");
+  const dependencyScanEvidence = page.getByRole("region", { name: /REQ-582 dependency vulnerability scan evidence/i });
+  await expect(dependencyScanEvidence).toBeVisible();
+  await expect(dependencyScanEvidence).toContainText("Dependency audit command");
+  await expect(dependencyScanEvidence).toContainText("Patched dependency floor");
+  await expect(dependencyScanEvidence).toContainText("REQ-582:target-validation");
   const kubernetesEksEvidence = page.getByRole("region", { name: /REQ-419 Kubernetes EKS evidence/i });
   await expect(kubernetesEksEvidence).toBeVisible();
   await expect(kubernetesEksEvidence).toContainText("EKS control plane");

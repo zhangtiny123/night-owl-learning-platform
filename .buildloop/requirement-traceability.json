@@ -3286,6 +3286,31 @@
       ]
     },
     {
+      "id": "REQ-582",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Dependency vulnerability scan passes.",
+      "coverage": [
+        "scripts/security_scan.py#dependency-vulnerability-scan",
+        "apps/web/package.json#patched-vite-vitest-dependencies",
+        "pnpm-lock.yaml#patched-vite-vitest-lockfile",
+        "apps/web/src/data/mockPlatform.ts#dependencyVulnerabilityScanTraceEvidence",
+        "apps/web/src/App.tsx#REQ-582 dependency vulnerability scan evidence",
+        "apps/web/src/App.test.tsx#traces passing dependency vulnerability scans for REQ-582",
+        "apps/web/tests/e2e.spec.ts#REQ-582 dependency vulnerability scan evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-582",
+        "validation#pnpm audit --audit-level moderate --prod=false",
+        "validation#npm run security:scan",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

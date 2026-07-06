@@ -332,6 +332,7 @@ import {
   containerizedDeploymentTraceEvidence,
   dockerTraceEvidence,
   dockerImageBuildTraceEvidence,
+  dependencyVulnerabilityScanTraceEvidence,
   securityScanTraceEvidence,
   firstReleaseObservabilityTraceEvidence,
   frontendTechnologyTraceEvidence,
@@ -12572,8 +12573,8 @@ describe("App", () => {
     };
     const viteConfig = readFileSync(resolve(__dirname, "../vite.config.ts"), "utf8");
 
-    expect(webPackageJson.devDependencies.vite).toBe("^5.3.5");
-    expect(webPackageJson.devDependencies["@vitejs/plugin-react"]).toBe("^4.3.1");
+    expect(webPackageJson.devDependencies.vite).toBe("^6.4.3");
+    expect(webPackageJson.devDependencies["@vitejs/plugin-react"]).toBe("^5.1.2");
     expect(webPackageJson.scripts.dev).toContain("vite");
     expect(webPackageJson.scripts["dev:test"]).toContain("vite");
     expect(webPackageJson.scripts.build).toContain("vite build");
@@ -12581,7 +12582,7 @@ describe("App", () => {
     expect(viteConfig).toContain('import react from "@vitejs/plugin-react"');
     expect(viteConfig).toContain("plugins: [react()]");
     expect(viteOrNextFrameworkTraceEvidence.map((item) => item.technology)).toEqual([
-      "Vite 5",
+      "Vite 6",
       "Vite React plugin",
       "Vite validation"
     ]);
@@ -13302,6 +13303,46 @@ describe("App", () => {
     expect(within(securityScanEvidence).getByText("CI security gate")).toBeInTheDocument();
     expect(within(securityScanEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(securityScanEvidence).toHaveTextContent("REQ-581:target-validation");
+  });
+
+  it("traces passing dependency vulnerability scans for REQ-582", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const webPackageJson = readFileSync(resolve(workspaceRoot, "apps/web/package.json"), "utf8");
+    const pnpmLock = readFileSync(resolve(workspaceRoot, "pnpm-lock.yaml"), "utf8");
+    const securityScanScript = readFileSync(resolve(workspaceRoot, "scripts/security_scan.py"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(webPackageJson).toContain('"vite": "^6.4.3"');
+    expect(webPackageJson).toContain('"vitest": "^3.2.6"');
+    expect(webPackageJson).toContain('"@vitejs/plugin-react": "^5.1.2"');
+    expect(pnpmLock).toContain("version: 6.4.3");
+    expect(pnpmLock).toContain("version: 3.2.6");
+    expect(securityScanScript).toContain("pnpm");
+    expect(securityScanScript).toContain("audit");
+    expect(securityScanScript).toContain("--audit-level");
+    expect(securityScanScript).toContain("moderate");
+    expect(traceability).toContain('"id": "REQ-582"');
+    expect(traceability).toContain("validation#pnpm audit --audit-level moderate --prod=false");
+    expect(dependencyVulnerabilityScanTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-582:dependency-audit-command",
+      "REQ-582:patched-dependency-floor",
+      "REQ-582:target-validation"
+    ]);
+    expect(
+      dependencyVulnerabilityScanTraceEvidence.find((item) => item.trace === "REQ-582:target-validation")?.evidence
+    ).toContain(
+      "pnpm audit --audit-level moderate --prod=false, npm run security:scan, npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const dependencyScanEvidence = await screen.findByRole("region", {
+      name: /REQ-582 dependency vulnerability scan evidence/i
+    });
+    expect(dependencyScanEvidence).toBeInTheDocument();
+    expect(within(dependencyScanEvidence).getByText("Dependency audit command")).toBeInTheDocument();
+    expect(within(dependencyScanEvidence).getByText("Patched dependency floor")).toBeInTheDocument();
+    expect(within(dependencyScanEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(dependencyScanEvidence).toHaveTextContent("REQ-582:target-validation");
   });
 
   it("traces Kubernetes deployment support for REQ-381", async () => {
@@ -14418,7 +14459,7 @@ describe("App", () => {
 
     expect(rootPackage.scripts.test).toContain("pnpm --filter @night-owl/web test");
     expect(webPackage.scripts.test).toBe("vitest run");
-    expect(webPackage.devDependencies.vitest).toBe("^2.0.4");
+    expect(webPackage.devDependencies.vitest).toBe("^3.2.6");
     expect(viteConfig).toContain('environment: "jsdom"');
     expect(viteConfig).toContain('include: ["src/**/*.test.{ts,tsx}"]');
     expect(viteConfig).toContain('setupFiles: "./src/test/setup.ts"');

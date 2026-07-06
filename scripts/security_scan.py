@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -156,6 +157,24 @@ def _scan_package_scripts(path: Path, content: str) -> list[Finding]:
     return []
 
 
+def _scan_dependency_vulnerabilities() -> list[Finding]:
+    result = subprocess.run(
+        ["pnpm", "audit", "--audit-level", "moderate", "--prod=false"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode == 0:
+        return []
+
+    details = (result.stderr or result.stdout).strip().splitlines()
+    message = "dependency vulnerability scan failed"
+    if details:
+        message = f"{message}: {details[0]}"
+    return [Finding(REPO_ROOT / "pnpm-lock.yaml", message)]
+
+
 def main() -> int:
     findings: list[Finding] = []
     for path in _iter_scanned_files():
@@ -166,6 +185,7 @@ def main() -> int:
         findings.extend(_scan_dockerfile(path, content))
         findings.extend(_scan_ci(path, content))
         findings.extend(_scan_package_scripts(path, content))
+    findings.extend(_scan_dependency_vulnerabilities())
 
     if findings:
         print("Security scan failed:", file=sys.stderr)
