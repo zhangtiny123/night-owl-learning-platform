@@ -2770,6 +2770,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-527:real-open-edx-content-integration",
                 "REQ-327:student-information-system-adapter",
                 "REQ-510:real-sis-integration",
+                "REQ-620:sis-adapter",
                 "REQ-328:salesforce-contact-center-adapter",
                 "REQ-509:real-salesforce-integration",
                 "REQ-534:support-case-integration",
@@ -2791,18 +2792,20 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("target_validation", trace_evidence[3]["integration_coverage"])
         self.assertIn("SIS", trace_evidence[4]["integration_coverage"])
         self.assertIn("Ellucian Banner SIS", trace_evidence[5]["integration_coverage"])
+        self.assertIn("StudentInformationSystemAdapter v2", trace_evidence[6]["integration_coverage"])
         self.assertIn("target_validation", trace_evidence[6]["integration_coverage"])
-        self.assertIn("Salesforce/contact-center", trace_evidence[6]["integration_coverage"])
-        self.assertIn("Salesforce Service Cloud", trace_evidence[7]["integration_coverage"])
-        self.assertIn("support_cases", trace_evidence[8]["integration_coverage"])
-        self.assertIn("target_validation", trace_evidence[8]["integration_coverage"])
-        self.assertIn("Email provider", trace_evidence[9]["integration_coverage"])
-        self.assertIn("Identity provider", trace_evidence[10]["integration_coverage"])
-        self.assertIn("refresh_token_rotation", trace_evidence[10]["integration_coverage"])
-        self.assertIn("refresh_tokens", trace_evidence[11]["integration_coverage"])
-        self.assertIn("Data warehouse", trace_evidence[12]["integration_coverage"])
-        self.assertIn("circuit_breaker", trace_evidence[13]["integration_coverage"])
-        self.assertIn("target_validation", trace_evidence[14]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[7]["integration_coverage"])
+        self.assertIn("Salesforce/contact-center", trace_evidence[7]["integration_coverage"])
+        self.assertIn("Salesforce Service Cloud", trace_evidence[8]["integration_coverage"])
+        self.assertIn("support_cases", trace_evidence[9]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[9]["integration_coverage"])
+        self.assertIn("Email provider", trace_evidence[10]["integration_coverage"])
+        self.assertIn("Identity provider", trace_evidence[11]["integration_coverage"])
+        self.assertIn("refresh_token_rotation", trace_evidence[11]["integration_coverage"])
+        self.assertIn("refresh_tokens", trace_evidence[12]["integration_coverage"])
+        self.assertIn("Data warehouse", trace_evidence[13]["integration_coverage"])
+        self.assertIn("circuit_breaker", trace_evidence[14]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[15]["integration_coverage"])
 
     def test_support_case_adapter_validates_req_534(self):
         from .integrations import SupportCaseAdapter

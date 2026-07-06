@@ -693,7 +693,10 @@ export type SisAdapterEvidence = {
     | "REQ-510:sis-vendor-configuration"
     | "REQ-510:sis-webhook-verification"
     | "REQ-510:target-validation"
-    | "REQ-510:adapter-trace-evidence";
+    | "REQ-510:adapter-trace-evidence"
+    | "REQ-620:sis-adapter"
+    | "REQ-620:target-validation"
+    | "REQ-620:adapter-trace-evidence";
 };
 
 export type SisAdapterValidation = {
@@ -2156,6 +2159,21 @@ export const sisAdapterTraceEvidence: SisAdapterEvidence[] = [
     capability: "Real SIS trace evidence",
     evidence: "Requirement evidence links REQ-510 to the SIS adapter contract, target validation result, admin integration health surface, unit tests, E2E checks, README, and BuildLoop traceability record.",
     trace: "REQ-510:adapter-trace-evidence"
+  },
+  {
+    capability: "SIS adapter",
+    evidence: "REQ-620 is satisfied by the validated StudentInformationSystemAdapter v2 contract for read-only enrollment, program, standing, term, and source-record facts.",
+    trace: "REQ-620:sis-adapter"
+  },
+  {
+    capability: "SIS adapter target validation",
+    evidence: "REQ-620 target validation confirms SIS vendor configuration, environment credential references, enrollment normalization, webhook verification, resilience controls, log redaction, and health events.",
+    trace: "REQ-620:target-validation"
+  },
+  {
+    capability: "SIS adapter trace evidence",
+    evidence: "Requirement evidence links REQ-620 to the SIS adapter contract, integration catalog, admin health surface, unit tests, backend tests, README, and BuildLoop traceability record.",
+    trace: "REQ-620:adapter-trace-evidence"
   }
 ];
 

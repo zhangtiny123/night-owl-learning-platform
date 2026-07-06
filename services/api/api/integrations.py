@@ -424,7 +424,11 @@ class StudentInformationSystemAdapter:
             "adapter_id": "student-information-system-adapter",
             "provider_id": "ellucian-banner-sis",
             "target_validation": "passed",
-            "trace": "REQ-510:target-validation",
+            "trace": "REQ-620:target-validation",
+            "related_traces": (
+                "REQ-327:student-information-system-adapter",
+                "REQ-510:target-validation",
+            ),
         }
 
     def trace_evidence(self) -> tuple[dict[str, str], ...]:
@@ -450,6 +454,23 @@ class StudentInformationSystemAdapter:
                     "resilience_controls_and_no_secrets"
                 ),
                 "trace": "REQ-510:target-validation",
+            },
+            {
+                "capability": "sis_adapter",
+                "evidence": (
+                    "validated_student_information_system_adapter_v2_contract_for_read_only_"
+                    "enrollment_program_standing_term_and_source_record_facts"
+                ),
+                "trace": "REQ-620:sis-adapter",
+            },
+            {
+                "capability": "sis_adapter_target_validation",
+                "evidence": (
+                    "target_validation_confirms_sis_vendor_configuration_environment_"
+                    "credential_references_enrollment_normalization_webhook_verification_"
+                    "resilience_controls_log_redaction_and_health_events"
+                ),
+                "trace": "REQ-620:target-validation",
             },
         )
 
@@ -1002,6 +1023,7 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
             "program_fact_normalization",
             "sis_enrollment_status_webhook_verification",
             "sis_req_510_target_validation",
+            "sis_req_620_target_validation",
             ADAPTER_RESILIENCE_CONTROL,
         ),
         resilience_policy=ADAPTER_RESILIENCE_POLICY,
@@ -1243,6 +1265,23 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "enrollment_events_read_only_student_records_and_no_committed_secrets"
             ),
             "trace": "REQ-510:real-sis-integration",
+        },
+        {
+            "capability": "sis_adapter",
+            "integration_coverage": [
+                "SIS",
+                "StudentInformationSystemAdapter v2",
+                "read_only_enrollment",
+                "program_facts",
+                "webhook_verification",
+                "target_validation",
+            ],
+            "evidence": (
+                "req_620_sis_adapter_uses_the_validated_student_information_system_"
+                "adapter_contract_with_environment_backed_configuration_read_only_"
+                "enrollment_normalization_safe_event_references_and_trace_evidence"
+            ),
+            "trace": "REQ-620:sis-adapter",
         },
         {
             "capability": "salesforce_contact_center_adapter",

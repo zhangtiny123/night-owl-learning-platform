@@ -11365,6 +11365,16 @@ export const integrationHealthTraceEvidence = [
     trace: "REQ-510:target-validation"
   },
   {
+    capability: "SIS adapter",
+    evidence: "REQ-620 is satisfied by the validated StudentInformationSystemAdapter v2 contract with read-only enrollment lookup, normalized program facts, signed enrollment status event verification, reliability controls, and extraction feeds.",
+    trace: "REQ-620:sis-adapter"
+  },
+  {
+    capability: "SIS adapter target validation",
+    evidence: "REQ-620 target validation requires the SIS adapter contract, environment credential references, enrollment normalization, webhook verification, secret-free configuration, trace evidence, and full BuildLoop validation commands to pass.",
+    trace: "REQ-620:target-validation"
+  },
+  {
     capability: "Support-case integration",
     evidence: "Admin integration health exposes the support-case adapter as a contact-center integration with case creation, status webhook verification, student-visible status tracking, reliability controls, and support_case_event extraction feeds.",
     trace: "REQ-534:support-case-integration"
@@ -11787,6 +11797,12 @@ export const integrationRequirementTraceEvidence = [
     integrationCoverage: ["Ellucian Banner SIS", "OAuth environment references", "enrollment status webhook verification", "safe event references", "target validation"],
     evidence: "The Ellucian Banner SIS integration uses environment-referenced OAuth credentials, API base URL and tenant references, signature-verified enrollment events, read-only student records, and no committed secrets.",
     trace: "REQ-510:real-sis-integration"
+  },
+  {
+    capability: "SIS adapter",
+    integrationCoverage: ["SIS", "StudentInformationSystemAdapter v2", "read-only enrollment", "program facts", "webhook verification", "target validation"],
+    evidence: "REQ-620 is satisfied by the validated SIS adapter contract with environment-backed configuration, read-only enrollment normalization, safe event references, and trace evidence.",
+    trace: "REQ-620:sis-adapter"
   },
   {
     capability: "Salesforce contact-center adapter",

@@ -2422,6 +2422,8 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(dedicatedIntegrationHealth).toContainText("REQ-509:target-validation");
   await expect(dedicatedIntegrationHealth).toContainText("REQ-510:real-sis-integration");
   await expect(dedicatedIntegrationHealth).toContainText("REQ-510:target-validation");
+  await expect(dedicatedIntegrationHealth).toContainText("REQ-620:sis-adapter");
+  await expect(dedicatedIntegrationHealth).toContainText("REQ-620:target-validation");
   await expect(page.getByLabel("Integration health adapters")).toContainText("Open edX adapter - Mock adapter");
   await expect(page.getByLabel("Integration health adapters")).toContainText("Proctoring vendor adapter - Healthy");
   await expect(page.getByLabel("Integration health adapters")).toContainText("Meazure Learning ProctorU");
@@ -2572,7 +2574,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/third-party tool adapter/i)).toBeVisible();
   await expect(page.getByText(/proctoring vendor adapter/i).last()).toBeVisible();
   await expect(page.getByText(/salesforce\/contact-center adapter/i).first()).toBeVisible();
-  await expect(page.getByText(/sis adapter/i)).toBeVisible();
+  await expect(page.getByText("SIS adapter - Healthy")).toBeVisible();
   await expect(page.getByText(/data warehouse adapter - mock adapter/i)).toBeVisible();
   await expect(page.getByText(/api latency/i).first()).toBeVisible();
   await expect(page.getByText(/compared with tightly coupled lms-only architecture/i)).toBeVisible();

@@ -4261,7 +4261,10 @@ describe("App", () => {
       "REQ-510:sis-vendor-configuration",
       "REQ-510:sis-webhook-verification",
       "REQ-510:target-validation",
-      "REQ-510:adapter-trace-evidence"
+      "REQ-510:adapter-trace-evidence",
+      "REQ-620:sis-adapter",
+      "REQ-620:target-validation",
+      "REQ-620:adapter-trace-evidence"
     ]);
     expect(sisAdapter.getTraceEvidence()).toEqual(sisAdapterTraceEvidence);
     expect(sisAdapter).toEqual(
@@ -4337,6 +4340,10 @@ describe("App", () => {
         "Adapter log redaction"
       ])
     );
+    expect(sisAdapterTraceEvidence.find((item) => item.trace === "REQ-620:sis-adapter")).toMatchObject({
+      capability: "SIS adapter",
+      evidence: expect.stringContaining("StudentInformationSystemAdapter v2")
+    });
 
     const sisIntegration = integrationHealth.find((integration) => integration.id === "sis");
     expect(sisIntegration).toEqual(
@@ -7288,7 +7295,7 @@ describe("App", () => {
     expect(screen.getByText(/third-party tool adapter/i)).toBeInTheDocument();
     expect(screen.getAllByText(/proctoring vendor adapter/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/salesforce\/contact-center adapter/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/sis adapter/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/sis adapter/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/api latency/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/event lag/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/compared with tightly coupled lms-only architecture/i)).toBeInTheDocument();
@@ -12709,6 +12716,8 @@ describe("App", () => {
       "REQ-509:target-validation",
       "REQ-510:real-sis-integration",
       "REQ-510:target-validation",
+      "REQ-620:sis-adapter",
+      "REQ-620:target-validation",
       "REQ-534:support-case-integration",
       "REQ-534:target-validation",
       "REQ-599:vendor-unavailable-degradation",
@@ -12740,6 +12749,8 @@ describe("App", () => {
     expect(adminHealth.getByText("REQ-509:target-validation")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-510:real-sis-integration")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-510:target-validation")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-620:sis-adapter")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-620:target-validation")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-534:support-case-integration")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-534:target-validation")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-599:vendor-unavailable-degradation")).toBeInTheDocument();
@@ -12773,6 +12784,7 @@ describe("App", () => {
       "REQ-528:real-assessment-proctoring-vendor-adapter",
       "REQ-327:student-information-system-adapter",
       "REQ-510:real-sis-integration",
+      "REQ-620:sis-adapter",
       "REQ-328:salesforce-contact-center-adapter",
       "REQ-534:support-case-integration",
       "REQ-329:email-provider-adapter",
@@ -12813,6 +12825,7 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-335:replaceable-adapter-contracts/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-528:real-assessment-proctoring-vendor-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-327:student-information-system-adapter/)).toBeInTheDocument();
+    expect(integrations.getByText(/REQ-620:sis-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-328:salesforce-contact-center-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-534:support-case-integration/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-329:email-provider-adapter/)).toBeInTheDocument();
