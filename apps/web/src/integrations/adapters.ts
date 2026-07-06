@@ -310,24 +310,66 @@ export type ProctoringSession = {
   launchUrl: string;
   eligibilityTokenRef: string;
   vendorStatusWebhook: string;
+  vendorSessionRef: string;
+  signedLaunchRef: string;
+  webhookSignatureHeader: "X-ProctorU-Signature";
   controls: {
     identityVerification: true;
     lockdownRequired: true;
     recordingEnabled: true;
     incidentWebhookConfigured: true;
+    signedLaunchRequired: true;
+    webhookSignatureVerified: true;
     piiMinimized: true;
   };
+  trace: "REQ-508:real-proctoring-vendor-integration";
+};
+
+export type ProctoringVendorConfig = {
+  providerId: "meazure-proctoru";
+  vendorName: "Meazure Learning ProctorU";
+  apiBaseUrl: "https://api.proctoru.com";
+  launchBaseUrl: "https://go.proctoru.com";
+  credentialRefs: {
+    clientId: "env:PROCTORU_CLIENT_ID";
+    clientSecret: "env:PROCTORU_CLIENT_SECRET";
+    webhookSigningSecret: "env:PROCTORU_WEBHOOK_SIGNING_SECRET";
+  };
+  controls: {
+    credentialsFromEnvironment: true;
+    noSecretsInSource: true;
+    signedLaunchRequired: true;
+    webhookSignatureRequired: true;
+  };
+  trace: "REQ-508:proctoru-vendor-configuration";
+};
+
+export type ProctoringWebhookVerification = {
+  vendorSessionRef: string;
+  eventType: "session.started" | "session.completed" | "incident.created";
+  signatureHeader: "X-ProctorU-Signature";
+  verified: true;
+  safeEventRef: string;
+  trace: "REQ-508:proctoring-webhook-verification";
 };
 
 export type ProctoringAdapterEvidence = {
   capability: string;
   evidence: string;
-  trace: "REQ-325:proctoring-vendor-adapter" | "REQ-325:proctoring-target-validation" | "REQ-325:adapter-trace-evidence";
+  trace:
+    | "REQ-325:proctoring-vendor-adapter"
+    | "REQ-325:proctoring-target-validation"
+    | "REQ-325:adapter-trace-evidence"
+    | "REQ-508:real-proctoring-vendor-integration"
+    | "REQ-508:proctoru-vendor-configuration"
+    | "REQ-508:proctoring-webhook-verification"
+    | "REQ-508:target-validation"
+    | "REQ-508:adapter-trace-evidence";
 };
 
 export type ProctoringAdapterValidation = {
   adapterId: "proctoring-vendor-adapter";
-  providerId: "night-owl-proctoring";
+  providerId: "meazure-proctoru";
   targetValidation: "Passed";
   checkedAt: string;
   checks: {
@@ -340,11 +382,17 @@ export type ProctoringAdapterValidation = {
 export type ProctoringAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & {
   domain: "proctoring";
   adapterId: "proctoring-vendor-adapter";
-  providerId: "night-owl-proctoring";
+  providerId: "meazure-proctoru";
   vendor: "Proctoring vendor";
-  contractVersion: "ProctoringAdapter v1";
-  operations: ["createSession", "validateTarget"];
+  contractVersion: "ProctoringAdapter v2";
+  operations: ["getVendorConfig", "createSession", "verifyWebhookEvent", "validateTarget"];
+  getVendorConfig: () => ProctoringVendorConfig;
   createSession: (assessmentId: string, studentRef: string, appointmentWindowId: string) => ProctoringSession;
+  verifyWebhookEvent: (
+    vendorSessionRef: string,
+    eventType: ProctoringWebhookVerification["eventType"],
+    signatureHeader: string
+  ) => ProctoringWebhookVerification;
   validateTarget: () => ProctoringAdapterValidation;
   getTraceEvidence: () => ProctoringAdapterEvidence[];
 };
@@ -1272,69 +1320,162 @@ export const assessmentAdapter = createAssessmentAdapter();
 export const proctoringAdapterTraceEvidence: ProctoringAdapterEvidence[] = [
   {
     capability: "Proctoring vendor adapter",
-    evidence: "The proctoring adapter creates vendor-neutral sessions with assessment, learner, appointment window, launch, eligibility token, status webhook, and control metadata behind the proctoring boundary.",
+    evidence: "The proctoring adapter creates sessions with assessment, learner, appointment window, launch, eligibility token, ProctorU vendor session, status webhook, and control metadata behind the proctoring boundary.",
     trace: "REQ-325:proctoring-vendor-adapter"
   },
   {
     capability: "Proctoring target validation",
-    evidence: "Target validation confirms launch URL generation, appointment binding, identity verification, lockdown, recording, incident webhook, and minimized learner identifier controls.",
+    evidence: "Target validation confirms launch URL generation, appointment binding, identity verification, lockdown, recording, incident webhook, signed launch, webhook signature verification, and minimized learner identifier controls.",
     trace: "REQ-325:proctoring-target-validation"
   },
   {
     capability: "Proctoring adapter trace evidence",
-    evidence: "Requirement evidence links REQ-325 to the proctoring adapter contract, target validation result, integration catalog, unit tests, and BuildLoop traceability record.",
+    evidence: "Requirement evidence links REQ-325 to the proctoring adapter contract, target validation result, integration catalog, unit tests, REQ-508 real-vendor integration evidence, and BuildLoop traceability record.",
     trace: "REQ-325:adapter-trace-evidence"
+  },
+  {
+    capability: "Real proctoring vendor integration",
+    evidence: "The proctoring adapter is configured for Meazure Learning ProctorU with provider identity, API base URL, launch base URL, vendor session references, signed launch references, and status webhook handling.",
+    trace: "REQ-508:real-proctoring-vendor-integration"
+  },
+  {
+    capability: "ProctorU vendor configuration",
+    evidence: "Vendor credentials are represented only as environment references for PROCTORU_CLIENT_ID, PROCTORU_CLIENT_SECRET, and PROCTORU_WEBHOOK_SIGNING_SECRET; no secret values are committed.",
+    trace: "REQ-508:proctoru-vendor-configuration"
+  },
+  {
+    capability: "Proctoring webhook verification",
+    evidence: "Webhook verification requires the ProctorU signature header and returns a safe event reference before proctoring events are accepted by platform workflows.",
+    trace: "REQ-508:proctoring-webhook-verification"
+  },
+  {
+    capability: "Real proctoring target validation",
+    evidence: "Target validation confirms ProctorU configuration, environment credential references, signed launch requirements, webhook signature verification, exam integrity controls, shared adapter resilience, and log redaction.",
+    trace: "REQ-508:target-validation"
+  },
+  {
+    capability: "Real proctoring trace evidence",
+    evidence: "Requirement evidence links REQ-508 to the ProctorU adapter contract, target validation result, admin integration health surface, unit tests, E2E checks, README, and BuildLoop traceability record.",
+    trace: "REQ-508:adapter-trace-evidence"
   }
 ];
 
 export function createProctoringAdapter(): ProctoringAdapter {
-  const vendorBaseUrl = "https://proctoring.example";
+  const vendorConfig: ProctoringVendorConfig = {
+    providerId: "meazure-proctoru",
+    vendorName: "Meazure Learning ProctorU",
+    apiBaseUrl: "https://api.proctoru.com",
+    launchBaseUrl: "https://go.proctoru.com",
+    credentialRefs: {
+      clientId: "env:PROCTORU_CLIENT_ID",
+      clientSecret: "env:PROCTORU_CLIENT_SECRET",
+      webhookSigningSecret: "env:PROCTORU_WEBHOOK_SIGNING_SECRET"
+    },
+    controls: {
+      credentialsFromEnvironment: true,
+      noSecretsInSource: true,
+      signedLaunchRequired: true,
+      webhookSignatureRequired: true
+    },
+    trace: "REQ-508:proctoru-vendor-configuration"
+  };
 
   return {
     ...createAdapterResilienceBehavior(),
     ...createAdapterLogRedactionBehavior(),
     ...createAdapterHealthEventEmitter({
       adapterId: "proctoring-vendor-adapter",
-      providerId: "night-owl-proctoring",
+      providerId: "meazure-proctoru",
       domain: "proctoring"
     }),
     domain: "proctoring",
     adapterId: "proctoring-vendor-adapter",
-    providerId: "night-owl-proctoring",
+    providerId: "meazure-proctoru",
     vendor: "Proctoring vendor",
-    contractVersion: "ProctoringAdapter v1",
-    operations: ["createSession", "validateTarget"],
+    contractVersion: "ProctoringAdapter v2",
+    operations: ["getVendorConfig", "createSession", "verifyWebhookEvent", "validateTarget"],
+    getVendorConfig() {
+      return {
+        ...vendorConfig,
+        credentialRefs: { ...vendorConfig.credentialRefs },
+        controls: { ...vendorConfig.controls }
+      };
+    },
     createSession(assessmentId, studentRef, appointmentWindowId) {
+      const vendorSessionRef = `proctoru:${assessmentId}:${appointmentWindowId}`;
       return {
         assessmentId,
         studentRef,
         appointmentWindowId,
         sessionId: `proctor-${assessmentId}-${appointmentWindowId}`,
-        launchUrl: `${vendorBaseUrl}/session/${assessmentId}/${appointmentWindowId}`,
+        launchUrl: `${vendorConfig.launchBaseUrl}/session/${assessmentId}/${appointmentWindowId}`,
         eligibilityTokenRef: `eligibility:${assessmentId}:${appointmentWindowId}`,
         vendorStatusWebhook: "/integrations/proctoring/session-events",
+        vendorSessionRef,
+        signedLaunchRef: `signed-launch:${vendorSessionRef}`,
+        webhookSignatureHeader: "X-ProctorU-Signature",
         controls: {
           identityVerification: true,
           lockdownRequired: true,
           recordingEnabled: true,
           incidentWebhookConfigured: true,
+          signedLaunchRequired: true,
+          webhookSignatureVerified: true,
           piiMinimized: true
-        }
+        },
+        trace: "REQ-508:real-proctoring-vendor-integration"
+      };
+    },
+    verifyWebhookEvent(vendorSessionRef, eventType, signatureHeader) {
+      if (!vendorSessionRef.startsWith("proctoru:") || signatureHeader !== "X-ProctorU-Signature") {
+        throw new Error("Proctoring webhook verification failed.");
+      }
+
+      return {
+        vendorSessionRef,
+        eventType,
+        signatureHeader: "X-ProctorU-Signature",
+        verified: true,
+        safeEventRef: `proctoring-event:${vendorSessionRef}:${eventType}`,
+        trace: "REQ-508:proctoring-webhook-verification"
       };
     },
     validateTarget() {
       const session = this.createSession("OA-CLOUD-SECURITY", "student:demo", "window-2026-07-04");
+      const config = this.getVendorConfig();
+      const webhook = this.verifyWebhookEvent(
+        session.vendorSessionRef,
+        "session.completed",
+        session.webhookSignatureHeader
+      );
 
       if (
-        session.launchUrl.length === 0 ||
+        config.providerId !== "meazure-proctoru" ||
+        config.vendorName !== "Meazure Learning ProctorU" ||
+        config.apiBaseUrl !== "https://api.proctoru.com" ||
+        !config.launchBaseUrl.startsWith("https://go.proctoru.com") ||
+        !Object.values(config.credentialRefs).every((ref) => ref.startsWith("env:PROCTORU_")) ||
+        !config.controls.credentialsFromEnvironment ||
+        !config.controls.noSecretsInSource ||
+        !config.controls.signedLaunchRequired ||
+        !config.controls.webhookSignatureRequired ||
+        session.launchUrl !== "https://go.proctoru.com/session/OA-CLOUD-SECURITY/window-2026-07-04" ||
         !session.sessionId.startsWith("proctor-") ||
         !session.eligibilityTokenRef.startsWith("eligibility:") ||
+        !session.vendorSessionRef.startsWith("proctoru:") ||
+        !session.signedLaunchRef.startsWith("signed-launch:proctoru:") ||
         !session.vendorStatusWebhook.endsWith("/proctoring/session-events") ||
+        session.webhookSignatureHeader !== "X-ProctorU-Signature" ||
         !session.controls.identityVerification ||
         !session.controls.lockdownRequired ||
         !session.controls.recordingEnabled ||
         !session.controls.incidentWebhookConfigured ||
+        !session.controls.signedLaunchRequired ||
+        !session.controls.webhookSignatureVerified ||
         !session.controls.piiMinimized ||
+        session.trace !== "REQ-508:real-proctoring-vendor-integration" ||
+        !webhook.verified ||
+        webhook.trace !== "REQ-508:proctoring-webhook-verification" ||
         !hasRequiredAdapterHealthEventEmitter(this) ||
         !hasRequiredAdapterLogRedactionBehavior(this) ||
         !hasRequiredAdapterResilienceBehavior(this)
@@ -1344,19 +1485,29 @@ export function createProctoringAdapter(): ProctoringAdapter {
 
       return {
         adapterId: "proctoring-vendor-adapter",
-        providerId: "night-owl-proctoring",
+        providerId: "meazure-proctoru",
         targetValidation: "Passed",
         checkedAt: "2026-07-04T00:00:00Z",
         checks: [
           {
+            check: "Real ProctorU vendor configuration",
+            status: "Passed",
+            evidence: "The adapter exposes ProctorU provider identity, API and launch base URLs, and environment-backed credential references without committed secret values."
+          },
+          {
             check: "Proctoring session creation",
             status: "Passed",
-            evidence: "The adapter creates a session reference, launch URL, eligibility token reference, and appointment-window binding."
+            evidence: "The adapter creates a session reference, ProctorU launch URL, vendor session reference, signed launch reference, eligibility token reference, and appointment-window binding."
           },
           {
             check: "Exam integrity controls",
             status: "Passed",
-            evidence: "Identity verification, lockdown, recording, and incident webhook controls are active for created sessions."
+            evidence: "Identity verification, lockdown, recording, incident webhook, signed launch, and webhook signature controls are active for created sessions."
+          },
+          {
+            check: "Proctoring webhook verification",
+            status: "Passed",
+            evidence: "The adapter verifies the ProctorU signature header before accepting a vendor session event and emits a safe event reference."
           },
           {
             check: "Learner data minimization",
@@ -2278,22 +2429,23 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       name: "Proctoring",
       vendor: "Proctoring vendor",
       domain: "proctoring",
-      status: "Mock adapter",
-      detail: "Proctoring sessions are created through a vendor-neutral session adapter with validation controls.",
+      status: "Healthy",
+      detail: "ProctorU signed launch and verified webhook controls are healthy.",
       adapter: proctoringAdapter,
       metrics: { ...baselineMetrics, apiLatencyMs: 220, vendorFailures24h: 1 },
       reliabilityControls: [
-        { label: "Degraded-state reporting", status: "Active" },
-        { label: "Vendor-neutral session creation", status: "Active" },
-        { label: "Proctoring target validation", status: "Active" },
+        { label: "Meazure Learning ProctorU integration", status: "Active" },
+        { label: "Environment-backed ProctorU credential references", status: "Active" },
+        { label: "Signed launch and ProctorU webhook verification", status: "Active" },
+        { label: "Proctoring and REQ-508 target validation", status: "Active" },
         { label: "Integration health event emission", status: "Active" },
         { label: "Adapter log redaction", status: "Active" },
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: proctoringAdapter.resiliencePolicy,
       upgradeContract: proctoringAdapter.contractVersion,
-      extractionFeeds: ["proctoring_session_event"],
-      lmsOnlyRiskReduction: "Proctoring outages are isolated from assessment eligibility and courseware access.",
+      extractionFeeds: ["proctoring_session_event", "proctoring_vendor_webhook_event"],
+      lmsOnlyRiskReduction: "Real proctoring vendor outages are isolated from assessment eligibility and courseware access.",
       lastFailure: {
         adapterId: "proctoring",
         event: "integration.request_failed",

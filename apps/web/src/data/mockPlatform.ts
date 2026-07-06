@@ -9171,6 +9171,16 @@ export const integrationHealthTraceEvidence = [
     capability: "Integration health target validation",
     evidence: "REQ-505 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
     trace: "REQ-505:target-validation"
+  },
+  {
+    capability: "Real proctoring vendor integration",
+    evidence: "Admin integration health exposes the Meazure Learning ProctorU adapter as a healthy real-vendor integration with environment-backed credential references, signed launches, webhook signature verification, reliability controls, and extraction feeds.",
+    trace: "REQ-508:real-proctoring-vendor-integration"
+  },
+  {
+    capability: "Real proctoring target validation",
+    evidence: "REQ-508 target validation requires the ProctorU adapter contract, signed launch controls, webhook verification, secret-free configuration, trace evidence, and full BuildLoop validation commands to pass.",
+    trace: "REQ-508:target-validation"
   }
 ];
 

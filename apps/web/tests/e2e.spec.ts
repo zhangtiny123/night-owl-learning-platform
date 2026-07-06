@@ -1908,7 +1908,12 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(dedicatedIntegrationHealth).toBeVisible();
   await expect(dedicatedIntegrationHealth).toContainText("REQ-505:admin-integration-health-page");
   await expect(dedicatedIntegrationHealth).toContainText("REQ-505:target-validation");
+  await expect(dedicatedIntegrationHealth).toContainText("REQ-508:real-proctoring-vendor-integration");
+  await expect(dedicatedIntegrationHealth).toContainText("REQ-508:target-validation");
   await expect(page.getByLabel("Integration health adapters")).toContainText("Open edX adapter - Mock adapter");
+  await expect(page.getByLabel("Integration health adapters")).toContainText("Proctoring vendor adapter - Healthy");
+  await expect(page.getByLabel("Integration health adapters")).toContainText("Meazure Learning ProctorU");
+  await expect(page.getByLabel("Integration health adapters")).toContainText("env:PROCTORU_CLIENT_ID");
   await expect(page.getByLabel("Integration health adapters")).toContainText(/integration\.request_failed: 503 vendor unavailable/i);
   await page.getByRole("link", { name: /platform health/i }).click();
   await expect(page.getByRole("heading", { level: 1, name: /platform health/i })).toBeVisible();
@@ -1918,6 +1923,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(integrationHealth).toContainText("REQ-206:admin-integration-health");
   await expect(integrationHealth).toContainText("REQ-206:integration-health-triage");
   await expect(page.getByLabel("Integration health adapters")).toContainText("Open edX adapter - Mock adapter");
+  await expect(page.getByLabel("Integration health adapters")).toContainText("Proctoring vendor adapter - Healthy");
   await expect(page.getByLabel("Integration health adapters")).toContainText(/integration\.request_failed: 503 vendor unavailable/i);
   await expect(page.getByText("instructor.study_plan_recommended", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/instructor:Prof\. Nia Brooks/i).first()).toBeVisible();

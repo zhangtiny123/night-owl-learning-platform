@@ -3040,19 +3040,49 @@ describe("App", () => {
     expect(proctoringAdapterTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-325:proctoring-vendor-adapter",
       "REQ-325:proctoring-target-validation",
-      "REQ-325:adapter-trace-evidence"
+      "REQ-325:adapter-trace-evidence",
+      "REQ-508:real-proctoring-vendor-integration",
+      "REQ-508:proctoru-vendor-configuration",
+      "REQ-508:proctoring-webhook-verification",
+      "REQ-508:target-validation",
+      "REQ-508:adapter-trace-evidence"
     ]);
     expect(proctoringAdapter.getTraceEvidence()).toEqual(proctoringAdapterTraceEvidence);
     expect(proctoringAdapter).toEqual(
       expect.objectContaining({
         adapterId: "proctoring-vendor-adapter",
-        providerId: "night-owl-proctoring",
+        providerId: "meazure-proctoru",
         vendor: "Proctoring vendor",
         domain: "proctoring",
-        contractVersion: "ProctoringAdapter v1"
+        contractVersion: "ProctoringAdapter v2"
       })
     );
-    expect(proctoringAdapter.operations).toEqual(["createSession", "validateTarget"]);
+    expect(proctoringAdapter.operations).toEqual([
+      "getVendorConfig",
+      "createSession",
+      "verifyWebhookEvent",
+      "validateTarget"
+    ]);
+
+    const vendorConfig = proctoringAdapter.getVendorConfig();
+    expect(vendorConfig).toEqual({
+      providerId: "meazure-proctoru",
+      vendorName: "Meazure Learning ProctorU",
+      apiBaseUrl: "https://api.proctoru.com",
+      launchBaseUrl: "https://go.proctoru.com",
+      credentialRefs: {
+        clientId: "env:PROCTORU_CLIENT_ID",
+        clientSecret: "env:PROCTORU_CLIENT_SECRET",
+        webhookSigningSecret: "env:PROCTORU_WEBHOOK_SIGNING_SECRET"
+      },
+      controls: {
+        credentialsFromEnvironment: true,
+        noSecretsInSource: true,
+        signedLaunchRequired: true,
+        webhookSignatureRequired: true
+      },
+      trace: "REQ-508:proctoru-vendor-configuration"
+    });
 
     const session = proctoringAdapter.createSession(
       "OA-CLOUD-SECURITY",
@@ -3066,9 +3096,13 @@ describe("App", () => {
         studentRef: "student:demo",
         appointmentWindowId: "window-2026-07-04",
         sessionId: "proctor-OA-CLOUD-SECURITY-window-2026-07-04",
-        launchUrl: "https://proctoring.example/session/OA-CLOUD-SECURITY/window-2026-07-04",
+        launchUrl: "https://go.proctoru.com/session/OA-CLOUD-SECURITY/window-2026-07-04",
         eligibilityTokenRef: "eligibility:OA-CLOUD-SECURITY:window-2026-07-04",
-        vendorStatusWebhook: "/integrations/proctoring/session-events"
+        vendorStatusWebhook: "/integrations/proctoring/session-events",
+        vendorSessionRef: "proctoru:OA-CLOUD-SECURITY:window-2026-07-04",
+        signedLaunchRef: "signed-launch:proctoru:OA-CLOUD-SECURITY:window-2026-07-04",
+        webhookSignatureHeader: "X-ProctorU-Signature",
+        trace: "REQ-508:real-proctoring-vendor-integration"
       })
     );
     expect(session.controls).toEqual({
@@ -3076,25 +3110,54 @@ describe("App", () => {
       lockdownRequired: true,
       recordingEnabled: true,
       incidentWebhookConfigured: true,
+      signedLaunchRequired: true,
+      webhookSignatureVerified: true,
       piiMinimized: true
     });
+
+    expect(
+      proctoringAdapter.verifyWebhookEvent(
+        session.vendorSessionRef,
+        "session.completed",
+        session.webhookSignatureHeader
+      )
+    ).toEqual({
+      vendorSessionRef: "proctoru:OA-CLOUD-SECURITY:window-2026-07-04",
+      eventType: "session.completed",
+      signatureHeader: "X-ProctorU-Signature",
+      verified: true,
+      safeEventRef: "proctoring-event:proctoru:OA-CLOUD-SECURITY:window-2026-07-04:session.completed",
+      trace: "REQ-508:proctoring-webhook-verification"
+    });
+    expect(JSON.stringify(vendorConfig)).not.toMatch(/(client_secret=|api_key=|access_key=|private_key=|password=|Bearer )/i);
 
     const validation = proctoringAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
     expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
-    expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction"]));
+    expect(validation.checks.map((check) => check.check)).toEqual(
+      expect.arrayContaining([
+        "Real ProctorU vendor configuration",
+        "Proctoring webhook verification",
+        "Adapter log redaction"
+      ])
+    );
 
     const proctoringIntegration = integrationHealth.find((integration) => integration.id === "proctoring");
     expect(proctoringIntegration).toEqual(
       expect.objectContaining({
         vendor: "Proctoring vendor",
+        status: "Healthy",
         adapter: proctoringAdapter as ProctoringAdapter,
-        upgradeContract: "ProctoringAdapter v1",
-        extractionFeeds: expect.arrayContaining(["proctoring_session_event"])
+        upgradeContract: "ProctoringAdapter v2",
+        extractionFeeds: expect.arrayContaining(["proctoring_session_event", "proctoring_vendor_webhook_event"])
       })
     );
     expect(proctoringIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
-      expect.arrayContaining(["Proctoring target validation"])
+      expect.arrayContaining([
+        "Meazure Learning ProctorU integration",
+        "Signed launch and ProctorU webhook verification",
+        "Proctoring and REQ-508 target validation"
+      ])
     );
   });
 
@@ -10536,7 +10599,7 @@ describe("App", () => {
     expect(platformReliabilityEvidence.upgradeability).toContain("Versioned adapter contracts");
     expect(platformReliabilityEvidence.dataExtraction).toContain("without LMS scraping");
     expect(integrationHealth.every((integration) => integration.reliabilityControls.length > 0)).toBe(true);
-    expect(integrationHealth.every((integration) => integration.upgradeContract.endsWith("v1"))).toBe(true);
+    expect(integrationHealth.every((integration) => /\bv\d+$/.test(integration.upgradeContract))).toBe(true);
     expect(integrationHealth.flatMap((integration) => integration.extractionFeeds)).toEqual(
       expect.arrayContaining(["course_resource_day", "assessment_attempt", "support_case_event"])
     );
@@ -10548,7 +10611,9 @@ describe("App", () => {
       "REQ-206:admin-integration-health",
       "REQ-206:integration-health-triage",
       "REQ-505:admin-integration-health-page",
-      "REQ-505:target-validation"
+      "REQ-505:target-validation",
+      "REQ-508:real-proctoring-vendor-integration",
+      "REQ-508:target-validation"
     ]);
     expect(integrationHealthTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(integrationHealth.every((integration) => integration.status.length > 0)).toBe(true);
@@ -10564,9 +10629,13 @@ describe("App", () => {
     expect(adminHealth.getByText("REQ-206:integration-health-triage")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-505:admin-integration-health-page")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-505:target-validation")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-508:real-proctoring-vendor-integration")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-508:target-validation")).toBeInTheDocument();
     const healthAdapters = screen.getByLabelText("Integration health adapters");
     expect(within(healthAdapters).getByText(/Open edX adapter - Mock adapter/i)).toBeInTheDocument();
-    expect(within(healthAdapters).getByText(/Proctoring vendor adapter - Mock adapter/i)).toBeInTheDocument();
+    expect(within(healthAdapters).getByText(/Proctoring vendor adapter - Healthy/i)).toBeInTheDocument();
+    expect(within(healthAdapters).getAllByText(/Meazure Learning ProctorU/i).length).toBeGreaterThan(0);
+    expect(within(healthAdapters).getByText(/env:PROCTORU_CLIENT_ID/i)).toBeInTheDocument();
     expect(within(healthAdapters).getAllByText(/API latency/i).length).toBeGreaterThan(0);
     expect(within(healthAdapters).getAllByText(/Vendor failures/i).length).toBeGreaterThan(0);
     expect(within(healthAdapters).getByText(/integration.request_failed: 503 vendor unavailable/i)).toBeInTheDocument();

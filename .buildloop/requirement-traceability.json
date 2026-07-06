@@ -1379,6 +1379,26 @@
       ]
     },
     {
+      "id": "REQ-508",
+      "category": "integration",
+      "priority": "P1",
+      "statement": "Real proctoring vendor integration.",
+      "coverage": [
+        "apps/web/src/integrations/adapters.ts#ProctoringVendorConfig",
+        "apps/web/src/integrations/adapters.ts#ProctoringAdapter",
+        "apps/web/src/integrations/adapters.ts#proctoringAdapter",
+        "apps/web/src/integrations/adapters.ts#proctoringAdapterTraceEvidence",
+        "apps/web/src/integrations/adapters.ts#createMockIntegrationBoundaries",
+        "apps/web/src/data/mockPlatform.ts#integrationHealthTraceEvidence",
+        "apps/web/src/App.tsx#IntegrationHealthAdapterGrid",
+        "apps/web/src/App.test.tsx#implements the proctoring vendor adapter for REQ-325",
+        "apps/web/src/App.test.tsx#lets admins view integration health for REQ-206 and REQ-505",
+        "apps/web/tests/e2e.spec.ts#admin workspace",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-508"
+      ]
+    },
+    {
       "id": "REQ-328",
       "category": "integration",
       "priority": "P1",

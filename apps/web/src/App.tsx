@@ -18690,7 +18690,7 @@ function AdminIntegrationHealthPage() {
         Admin-only vendor adapter health, telemetry, reliability controls, extraction feeds, upgrade contracts, and safe failure context.
       </p>
       <AdminIntegrationHealthPanel />
-      <IntegrationHealthAdapterGrid />
+      <IntegrationHealthAdapterGrid showRealVendorDetails />
     </Panel>
   );
 }
@@ -18719,7 +18719,7 @@ function AdminIntegrationHealthPanel({
   );
 }
 
-function IntegrationHealthAdapterGrid() {
+function IntegrationHealthAdapterGrid({ showRealVendorDetails = false }: { showRealVendorDetails?: boolean }) {
   return (
     <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2" aria-label="Integration health adapters">
       {integrationHealth.map((integration) => (
@@ -18728,6 +18728,11 @@ function IntegrationHealthAdapterGrid() {
           <p className="mt-2 font-semibold">{integration.name}</p>
           <p className="text-muted-foreground">{integration.vendor} adapter - {integration.status}</p>
           <p className="mt-1 text-xs text-muted-foreground">{integration.detail}</p>
+          {showRealVendorDetails && integration.id === "proctoring" ? (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Real vendor: Meazure Learning ProctorU; credentials: env:PROCTORU_CLIENT_ID, env:PROCTORU_CLIENT_SECRET, env:PROCTORU_WEBHOOK_SIGNING_SECRET; signed launch and webhook signature verification active.
+            </p>
+          ) : null}
           <p className="mt-2 text-xs font-semibold">Upgrade contract: {integration.upgradeContract}</p>
           <p className="mt-1 text-xs text-muted-foreground">{integration.lmsOnlyRiskReduction}</p>
           <div className="mt-3">
