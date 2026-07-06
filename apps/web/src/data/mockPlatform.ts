@@ -8426,7 +8426,7 @@ export type FeatureFlag = {
   owner: string;
   rollout: FeatureFlagRolloutRule;
   validation: "Passed";
-  trace: "REQ-390:feature-flag-rollout";
+  trace: "REQ-390:feature-flag-rollout" | "REQ-536:program-cohort-feature-flags";
 };
 
 export type FeatureFlagEvaluationContext = {
@@ -8441,9 +8441,13 @@ export type FeatureFlagEvaluation = {
   flagKey: string;
   enabled: boolean;
   cohortMatched: boolean;
+  programMatched: boolean;
+  roleMatched: boolean;
+  environmentMatched: boolean;
+  targetMatched: boolean;
   rolloutBucket: number;
   reason: string;
-  trace: "REQ-390:cohort-rollout-evaluation";
+  trace: "REQ-390:cohort-rollout-evaluation" | "REQ-536:program-cohort-evaluation";
 };
 
 export type FeatureFlagTargetValidation = {
@@ -8480,7 +8484,7 @@ export const featureFlags: FeatureFlag[] = [
       stickyUnit: "user"
     },
     validation: "Passed",
-    trace: "REQ-390:feature-flag-rollout"
+    trace: "REQ-536:program-cohort-feature-flags"
   },
   {
     key: "mentor-risk-score",
@@ -8498,7 +8502,7 @@ export const featureFlags: FeatureFlag[] = [
       stickyUnit: "user"
     },
     validation: "Passed",
-    trace: "REQ-390:feature-flag-rollout"
+    trace: "REQ-536:program-cohort-feature-flags"
   },
   {
     key: "new-evaluator-rubric",
@@ -8550,23 +8554,27 @@ function stableRolloutBucket(flagKey: string, stickyUnit: string) {
 }
 
 export function evaluateFeatureFlag(flag: FeatureFlag, context: FeatureFlagEvaluationContext): FeatureFlagEvaluation {
-  const cohortMatched =
-    flag.rollout.cohorts.includes(context.cohort) &&
-    flag.rollout.programs.includes(context.program) &&
-    flag.rollout.roles.includes(context.role) &&
-    flag.rollout.environments.includes(context.environment);
+  const cohortMatched = flag.rollout.cohorts.includes(context.cohort);
+  const programMatched = flag.rollout.programs.includes(context.program);
+  const roleMatched = flag.rollout.roles.includes(context.role);
+  const environmentMatched = flag.rollout.environments.includes(context.environment);
+  const targetMatched = cohortMatched && programMatched && roleMatched && environmentMatched;
   const rolloutBucket = stableRolloutBucket(flag.key, context.userId);
-  const enabled = flag.state !== "Disabled" && cohortMatched && rolloutBucket <= flag.rollout.percentage;
+  const enabled = flag.state !== "Disabled" && targetMatched && rolloutBucket <= flag.rollout.percentage;
 
   return {
     flagKey: flag.key,
     enabled,
     cohortMatched,
+    programMatched,
+    roleMatched,
+    environmentMatched,
+    targetMatched,
     rolloutBucket,
     reason: enabled
       ? "Cohort, program, role, environment, and rollout percentage matched."
-      : "Flag is disabled or the principal is outside the targeted cohort rollout.",
-    trace: "REQ-390:cohort-rollout-evaluation"
+      : "Flag is disabled or the principal is outside the targeted program/cohort rollout.",
+    trace: "REQ-536:program-cohort-evaluation"
   };
 }
 
@@ -8681,6 +8689,24 @@ export const featureFlagRolloutTraceEvidence = [
     capability: "Feature flag target validation",
     evidence: "Target validation evidence is exposed for feature flag controls, enabled and disabled rollout states, and cohort evaluation outcomes.",
     trace: "REQ-390:target-validation"
+  }
+];
+
+export const programCohortFeatureFlagTraceEvidence = [
+  {
+    capability: "Program and cohort flag targeting",
+    evidence: "Feature flags carry explicit program and cohort allow-lists in rollout rules so administrators can target learning-platform changes to a degree program, a cohort, or both.",
+    trace: "REQ-536:program-cohort-feature-flags"
+  },
+  {
+    capability: "Program and cohort evaluation",
+    evidence: "Feature flag evaluation returns separate cohortMatched and programMatched outcomes before role, environment, and sticky rollout checks can enable the flag.",
+    trace: "REQ-536:program-cohort-evaluation"
+  },
+  {
+    capability: "Program and cohort target validation",
+    evidence: "Target validation blocks deployable feature flags that omit either a cohort target or a program target.",
+    trace: "REQ-536:target-validation"
   }
 ];
 

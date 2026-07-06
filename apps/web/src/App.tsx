@@ -294,6 +294,7 @@ import {
   featureFlagRolloutTraceEvidence,
   featureFlagTargetValidationResults,
   featureFlags,
+  programCohortFeatureFlagTraceEvidence,
   signedArtifactUrlTraceEvidence,
   eligibleAssessmentValidations,
   eligibleTraceEvidence,
@@ -13462,14 +13463,14 @@ function AdminFeatureFlagsPanel() {
   const allTargetsValid = featureFlagTargetValidationResults.every((result) => result.allowed);
 
   return (
-    <Panel aria-label="REQ-390 feature flags and cohort rollout">
+    <Panel aria-label="REQ-536 feature flags by program and cohort">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
           <h2 className="text-xl font-bold">Feature flags</h2>
           <p className="text-sm text-muted-foreground">Target cohorts, programs, roles, and environments without code deploys.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={allTargetsValid ? "success" : "danger"}>REQ-426 target validation {allTargetsValid ? "passed" : "blocked"}</Badge>
+          <Badge tone={allTargetsValid ? "success" : "danger"}>REQ-536 target validation {allTargetsValid ? "passed" : "blocked"}</Badge>
           <Button variant="secondary"><Flag size={16} aria-hidden="true" />Create flag</Button>
         </div>
       </div>
@@ -13514,11 +13515,11 @@ function FeatureFlagRolloutList() {
           </article>
         ))}
       </div>
-      <section className="mt-4 rounded-md border border-border p-4" aria-label="REQ-390 cohort rollout evaluation evidence">
+      <section className="mt-4 rounded-md border border-border p-4" aria-label="REQ-536 program and cohort rollout evaluation evidence">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
             <h3 className="text-lg font-bold">Cohort rollout evaluation</h3>
-            <p className="text-sm text-muted-foreground">Deterministic decisions combine cohort eligibility with sticky percentage buckets.</p>
+            <p className="text-sm text-muted-foreground">Deterministic decisions combine program, cohort, and sticky percentage buckets.</p>
           </div>
           <Badge tone="success">Target validation passed</Badge>
         </div>
@@ -13529,7 +13530,10 @@ function FeatureFlagRolloutList() {
                 <p className="font-semibold">{evaluation.flagKey}</p>
                 <Badge tone={evaluation.enabled ? "success" : "neutral"}>{evaluation.enabled ? "Enabled" : "Not enabled"}</Badge>
               </div>
-              <p className="mt-2 text-muted-foreground">Bucket {evaluation.rolloutBucket}; cohort match {evaluation.cohortMatched ? "yes" : "no"}.</p>
+              <p className="mt-2 text-muted-foreground">
+                Bucket {evaluation.rolloutBucket}; program match {evaluation.programMatched ? "yes" : "no"}; cohort match{" "}
+                {evaluation.cohortMatched ? "yes" : "no"}.
+              </p>
               <p className="mt-2 text-muted-foreground">{evaluation.reason}</p>
               <Badge className="mt-3" tone="info">{evaluation.trace}</Badge>
             </div>
@@ -13573,6 +13577,15 @@ function FeatureFlagRolloutList() {
       </section>
       <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-390 feature flag trace evidence">
         {featureFlagRolloutTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </section>
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-536 program cohort feature flag trace evidence">
+        {programCohortFeatureFlagTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>

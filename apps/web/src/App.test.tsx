@@ -223,6 +223,7 @@ import {
   featureFlagRolloutTraceEvidence,
   featureFlagTargetValidationResults,
   featureFlags,
+  programCohortFeatureFlagTraceEvidence,
   signedArtifactUrlTraceEvidence,
   validateFeatureFlagTarget,
   instructorAssignedStudents,
@@ -6821,12 +6822,15 @@ describe("App", () => {
     const featureFlagsRoute = renderAppAtPath("/admin/feature-flags");
     expect(await screen.findByRole("heading", { level: 1, name: /feature flags/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: /^feature flags$/i })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: /REQ-390 feature flags and cohort rollout/i })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: /REQ-390 cohort rollout evaluation evidence/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-536 feature flags by program and cohort/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-536 program and cohort rollout evaluation evidence/i })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /REQ-390 feature flag trace evidence/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-536 program cohort feature flag trace evidence/i })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /REQ-426 feature-flag platform evidence/i })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /REQ-426 feature flag trace evidence/i })).toBeInTheDocument();
     expect(screen.getByText(/40% by sticky user/i)).toBeInTheDocument();
+    expect(screen.getByText(/Bucket 26; program match yes; cohort match yes/i)).toBeInTheDocument();
+    expect(screen.getByText("REQ-536:target-validation", { exact: true })).toBeInTheDocument();
     expect(screen.getByText("REQ-390:target-validation", { exact: true })).toBeInTheDocument();
     expect(screen.getAllByText("REQ-426:target-validation", { exact: true }).length).toBeGreaterThan(0);
     expect(screen.getByText("REQ-426:feature-flag-platform", { exact: true })).toBeInTheDocument();
@@ -6843,7 +6847,7 @@ describe("App", () => {
     expect(screen.queryByRole("heading", { name: /^role assignments$/i })).not.toBeInTheDocument();
   });
 
-  it("evaluates feature flags by cohort, role, environment, and rollout percentage", () => {
+  it("evaluates feature flags by program, cohort, role, environment, and rollout percentage", () => {
     const adaptiveDegreePlan = featureFlags.find((flag) => flag.key === "adaptive-degree-plan");
     expect(adaptiveDegreePlan).toBeDefined();
 
@@ -6857,22 +6861,43 @@ describe("App", () => {
     expect(enabledEvaluation).toMatchObject({
       enabled: true,
       cohortMatched: true,
-      trace: "REQ-390:cohort-rollout-evaluation"
+      programMatched: true,
+      targetMatched: true,
+      trace: "REQ-536:program-cohort-evaluation"
     });
 
-    const excludedEvaluation = evaluateFeatureFlag(adaptiveDegreePlan!, {
+    const excludedCohortEvaluation = evaluateFeatureFlag(adaptiveDegreePlan!, {
       userId: "student:avery",
       cohort: "general-technology",
       program: "B.S. Cloud Computing",
       role: "student",
       environment: "Production"
     });
-    expect(excludedEvaluation.enabled).toBe(false);
-    expect(excludedEvaluation.cohortMatched).toBe(false);
+    expect(excludedCohortEvaluation.enabled).toBe(false);
+    expect(excludedCohortEvaluation.cohortMatched).toBe(false);
+    expect(excludedCohortEvaluation.programMatched).toBe(true);
+    expect(excludedCohortEvaluation.targetMatched).toBe(false);
+
+    const excludedProgramEvaluation = evaluateFeatureFlag(adaptiveDegreePlan!, {
+      userId: "student:avery",
+      cohort: "cloud-current-term-2026",
+      program: "Technology college",
+      role: "student",
+      environment: "Production"
+    });
+    expect(excludedProgramEvaluation.enabled).toBe(false);
+    expect(excludedProgramEvaluation.cohortMatched).toBe(true);
+    expect(excludedProgramEvaluation.programMatched).toBe(false);
+    expect(excludedProgramEvaluation.targetMatched).toBe(false);
     expect(featureFlagRolloutTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-390:feature-flag-rollout",
       "REQ-390:cohort-rollout-evaluation",
       "REQ-390:target-validation"
+    ]);
+    expect(programCohortFeatureFlagTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-536:program-cohort-feature-flags",
+      "REQ-536:program-cohort-evaluation",
+      "REQ-536:target-validation"
     ]);
   });
 
