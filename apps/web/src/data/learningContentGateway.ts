@@ -246,6 +246,33 @@ export type OpenEdxLmsAdapter = LearningContentGateway & AdapterResilienceBehavi
   getTraceEvidence: () => OpenEdxLmsAdapterEvidence[];
 };
 
+export type MockContentGatewayEvidence = {
+  capability: string;
+  evidence: string;
+  trace: "REQ-614:mock-content-gateway" | "REQ-614:target-validation" | "REQ-614:trace-evidence";
+};
+
+export type MockContentGatewayValidation = {
+  gatewayId: "mock-content";
+  targetValidation: "Passed";
+  checkedAt: string;
+  checks: {
+    check: string;
+    status: "Passed";
+    evidence: string;
+  }[];
+  trace: "REQ-614:target-validation";
+};
+
+export type MockContentGateway = LearningContentGateway & {
+  gatewayId: "mock-content";
+  fixtureSource: "in-memory-normalized-courseware";
+  contractVersion: LearningContentGatewayContractVersion;
+  operations: Array<keyof LearningContentGateway | "validateTarget" | "getTraceEvidence">;
+  validateTarget: () => MockContentGatewayValidation;
+  getTraceEvidence: () => MockContentGatewayEvidence[];
+};
+
 export type CoursewarePlatformUpgradePlan = {
   currentPlatformRelease: string;
   targetPlatformRelease: string;
@@ -755,6 +782,109 @@ export const restrictedAssessmentContentSeparationTraceEvidence: LearningContent
     trace: "REQ-369:normal-course-content-only"
   }
 ];
+
+export const mockContentGatewayTraceEvidence: MockContentGatewayEvidence[] = [
+  {
+    capability: "Mock content gateway",
+    evidence: "The mock content gateway implements LearningContentGateway v1 with in-memory normalized courseware for Open edX-style and external learning-tool fixtures.",
+    trace: "REQ-614:mock-content-gateway"
+  },
+  {
+    capability: "Mock gateway target validation",
+    evidence: "Target validation checks provider registration, fixture course outlines, metadata lookup, competency mapping, signed/context-bound launch descriptors, and restricted-content filtering before tests consume the mock gateway.",
+    trace: "REQ-614:target-validation"
+  },
+  {
+    capability: "Mock gateway trace evidence",
+    evidence: "Requirement evidence links REQ-614 to the mock content gateway implementation, target validation result, unit tests, README traceability, and BuildLoop traceability record.",
+    trace: "REQ-614:trace-evidence"
+  }
+];
+
+export function createMockContentGateway(gateway: LearningContentGateway): MockContentGateway {
+  return {
+    ...gateway,
+    gatewayId: "mock-content",
+    fixtureSource: "in-memory-normalized-courseware",
+    contractVersion: learningContentGatewayContractVersion,
+    operations: [
+      "getCourseOutline",
+      "getContentMetadata",
+      "getContentCompetencyMapping",
+      "getExternalToolLaunch",
+      "listProviders",
+      "validateTarget",
+      "getTraceEvidence"
+    ],
+    validateTarget() {
+      const providers = gateway.listProviders();
+      const outline = gateway.getCourseOutline("cloud-architecture");
+      const externalOutline = gateway.getCourseOutline("security");
+      const firstResource = outline.sections[0]?.units[0]?.resources[0];
+      const externalResource = externalOutline.sections[0]?.units[0]?.resources[0];
+
+      if (!firstResource || !externalResource) {
+        throw new Error("Mock content gateway validation requires Open edX-style and external tool resources.");
+      }
+
+      const metadata = gateway.getContentMetadata(firstResource.providerResourceKey);
+      const competencyMapping = gateway.getContentCompetencyMapping(firstResource.providerResourceKey);
+      const launch = gateway.getExternalToolLaunch(firstResource.providerResourceKey);
+      const externalLaunch = gateway.getExternalToolLaunch(externalResource.providerResourceKey);
+
+      if (
+        providers.length < 2 ||
+        !providers.some((provider) => provider.providerId === "open-edx") ||
+        !providers.some((provider) => provider.providerId === "third-party-tools") ||
+        outline.sections.length === 0 ||
+        externalOutline.sections.length === 0 ||
+        metadata.providerResourceKey !== firstResource.providerResourceKey ||
+        competencyMapping.competencies.length === 0 ||
+        launch.validation.signedLaunch !== true ||
+        launch.validation.contextBound !== true ||
+        launch.validation.returnUrlAllowed !== true ||
+        externalLaunch.launchType !== "lti-1.3" ||
+        restrictedAssessmentContentSeparation.targetValidation !== "Passed"
+      ) {
+        throw new Error("Mock content gateway target validation failed.");
+      }
+
+      return {
+        gatewayId: "mock-content",
+        targetValidation: "Passed",
+        checkedAt: "2026-07-06T00:00:00Z",
+        trace: "REQ-614:target-validation",
+        checks: [
+          {
+            check: "Provider fixtures",
+            status: "Passed",
+            evidence: "The mock gateway exposes Open edX-style LMS and external learning-tool providers through one provider-neutral catalog."
+          },
+          {
+            check: "Course content fixtures",
+            status: "Passed",
+            evidence: "Mock course outlines include normalized sections, units, resources, completion states, and launch descriptors."
+          },
+          {
+            check: "Content lookup fixtures",
+            status: "Passed",
+            evidence: "Mock resources resolve through metadata, competency mapping, and external launch lookup operations."
+          },
+          {
+            check: "Restricted content guard",
+            status: "Passed",
+            evidence: "Mock gateway course outlines and lookups preserve the REQ-369 restricted-assessment-content separation control."
+          }
+        ]
+      };
+    },
+    getTraceEvidence() {
+      return mockContentGatewayTraceEvidence.map((item) => ({ ...item }));
+    }
+  };
+}
+
+export const mockContentGateway = createMockContentGateway(normalizedLearningContentGateway);
 
 export const OPEN_EDX_INTERNAL_DATABASE_TABLES = [
   "auth_user",

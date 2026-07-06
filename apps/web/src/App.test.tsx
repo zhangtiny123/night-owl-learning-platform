@@ -599,6 +599,8 @@ import {
   learningContentGatewayContractVersion,
   learningContentGatewayTraceEvidence,
   learningUnitListTraceEvidence,
+  mockContentGateway,
+  mockContentGatewayTraceEvidence,
   normalizedLearningContentGateway,
   normalizeThirdPartyContentMetadata,
   normalizedThirdPartyContentMetadata,
@@ -3237,6 +3239,66 @@ describe("App", () => {
     expect(openEdxIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
       expect.arrayContaining(["Open edX target validation"])
     );
+  });
+
+  it("implements the mock content gateway for REQ-614", () => {
+    expect(mockContentGatewayTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-614:mock-content-gateway",
+      "REQ-614:target-validation",
+      "REQ-614:trace-evidence"
+    ]);
+    expect(mockContentGateway.getTraceEvidence()).toEqual(mockContentGatewayTraceEvidence);
+    expect(mockContentGateway).toEqual(
+      expect.objectContaining({
+        gatewayId: "mock-content",
+        fixtureSource: "in-memory-normalized-courseware",
+        domain: "learning",
+        contractVersion: learningContentGatewayContractVersion
+      })
+    );
+    expect(mockContentGateway.operations).toEqual([
+      "getCourseOutline",
+      "getContentMetadata",
+      "getContentCompetencyMapping",
+      "getExternalToolLaunch",
+      "listProviders",
+      "validateTarget",
+      "getTraceEvidence"
+    ]);
+
+    const validation = mockContentGateway.validateTarget();
+    expect(validation).toEqual(
+      expect.objectContaining({
+        gatewayId: "mock-content",
+        targetValidation: "Passed",
+        trace: "REQ-614:target-validation"
+      })
+    );
+    expect(validation.checks.map((check) => check.check)).toEqual([
+      "Provider fixtures",
+      "Course content fixtures",
+      "Content lookup fixtures",
+      "Restricted content guard"
+    ]);
+    expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
+
+    const providers = mockContentGateway.listProviders();
+    const outline = mockContentGateway.getCourseOutline("cloud-architecture");
+    const externalOutline = mockContentGateway.getCourseOutline("security");
+    const firstResource = outline.sections[0].units[0].resources[0];
+    const metadata = mockContentGateway.getContentMetadata(firstResource.providerResourceKey);
+    const competencyMapping = mockContentGateway.getContentCompetencyMapping(firstResource.providerResourceKey);
+    const launch = mockContentGateway.getExternalToolLaunch(firstResource.providerResourceKey);
+
+    expect(providers.map((provider) => provider.providerId)).toEqual(["open-edx", "third-party-tools"]);
+    expect(outline.providerId).toBe("open-edx");
+    expect(externalOutline.providerId).toBe("third-party-tools");
+    expect(metadata.providerResourceKey).toBe(firstResource.providerResourceKey);
+    expect(competencyMapping.competencies).toEqual(expect.arrayContaining(["Design resilient workloads"]));
+    expect(launch.validation).toEqual({ signedLaunch: true, contextBound: true, returnUrlAllowed: true });
+    expect(() =>
+      mockContentGateway.getContentMetadata("block-v1:WGU+D338+2026_T2+type@problem+block@secure-item-bank")
+    ).toThrow(/unknown content metadata key/i);
   });
 
   it("integrates real LMS Open edX content for REQ-527", async () => {

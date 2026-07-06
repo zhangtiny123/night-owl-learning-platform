@@ -233,6 +233,19 @@
       ]
     },
     {
+      "id": "REQ-614",
+      "category": "integration",
+      "priority": "P1",
+      "statement": "Mock content gateway.",
+      "coverage": [
+        "apps/web/src/data/learningContentGateway.ts#mockContentGateway",
+        "apps/web/src/data/learningContentGateway.ts#mockContentGatewayTraceEvidence",
+        "apps/web/src/data/learningContentGateway.ts#createMockContentGateway",
+        "apps/web/src/App.test.tsx#implements the mock content gateway for REQ-614",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-127",
       "category": "policy",
       "priority": "P1",
