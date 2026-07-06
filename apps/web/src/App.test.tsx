@@ -14304,6 +14304,7 @@ describe("App", () => {
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version - REQ-343:canonical-event-required-fields/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, schema_id, version_pattern, compatibility, definition_root - REQ-347:event-schema-versioning/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, event_domain, previous_state, new_state, reason, payload, schema_definitions - REQ-385:event-schema-definitions/i)).toBeInTheDocument();
+    expect(screen.getByText(/REQ-565:event-schema-validation validates seeded events against that schema/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, payload - REQ-344:append-only-events/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason, payload - REQ-345:secret-free-events/i)).toBeInTheDocument();
     expect(screen.getByText(/event_id, event_type, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state, reason, payload - REQ-371:events-minimize-pii/i)).toBeInTheDocument();
@@ -14311,6 +14312,75 @@ describe("App", () => {
     expect(screen.getByText("Generated workflow events and audit logs")).toBeInTheDocument();
     expect(screen.getByText("Generated event target validation")).toBeInTheDocument();
     expect(screen.getByText("Generated event trace evidence")).toBeInTheDocument();
+  });
+
+  it("validates canonical events against the published schema for REQ-565", () => {
+    type CanonicalEventJsonSchema = {
+      "x-requirement-trace": string[];
+      "x-schema-version": string;
+      required: string[];
+      properties: Record<string, unknown>;
+      patternProperties: Record<string, boolean>;
+      additionalProperties: boolean;
+      $defs: {
+        EventType: { enum: string[] };
+        EventDomain: { enum: string[] };
+        EventReason: { not: { anyOf: { pattern: string }[] } };
+        SchemaVersion: { const: string; pattern: string };
+      };
+    };
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const schema = JSON.parse(
+      readFileSync(resolve(workspaceRoot, "packages/schemas/events/canonical-event.schema.json"), "utf8")
+    ) as CanonicalEventJsonSchema;
+    const allowedTopLevelFields = new Set(Object.keys(schema.properties));
+    const forbiddenTopLevelFieldPatterns = Object.keys(schema.patternProperties).map((pattern) => new RegExp(pattern, "i"));
+    const forbiddenReasonPatterns = schema.$defs.EventReason.not.anyOf.map((rule) => new RegExp(rule.pattern, "i"));
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    const schemaVersionPattern = new RegExp(schema.$defs.SchemaVersion.pattern);
+    const validationErrors = canonicalEvents.flatMap((event) => {
+      const record = event as Record<string, unknown>;
+      const eventErrors: string[] = [];
+
+      schema.required.forEach((field) => {
+        if (!(field in record)) {
+          eventErrors.push(`${event.event_id} missing ${field}`);
+        }
+      });
+      Object.keys(record).forEach((field) => {
+        if (!allowedTopLevelFields.has(field)) {
+          eventErrors.push(`${event.event_id} has additional top-level field ${field}`);
+        }
+        if (forbiddenTopLevelFieldPatterns.some((pattern) => pattern.test(field))) {
+          eventErrors.push(`${event.event_id} has forbidden sensitive top-level field ${field}`);
+        }
+      });
+      if (!uuidPattern.test(event.event_id)) {
+        eventErrors.push(`${event.event_id} is not a UUID`);
+      }
+      if (!schema.$defs.EventType.enum.includes(event.event_type)) {
+        eventErrors.push(`${event.event_id} has unsupported event_type ${event.event_type}`);
+      }
+      if (!schema.$defs.EventDomain.enum.includes(event.event_domain)) {
+        eventErrors.push(`${event.event_id} has unsupported event_domain ${event.event_domain}`);
+      }
+      if (!Number.isFinite(Date.parse(event.timestamp))) {
+        eventErrors.push(`${event.event_id} has invalid timestamp ${event.timestamp}`);
+      }
+      if (event.schema_version !== schema.$defs.SchemaVersion.const || !schemaVersionPattern.test(event.schema_version)) {
+        eventErrors.push(`${event.event_id} has invalid schema_version ${event.schema_version}`);
+      }
+      if (event.reason && forbiddenReasonPatterns.some((pattern) => pattern.test(event.reason ?? ""))) {
+        eventErrors.push(`${event.event_id} has schema-forbidden reason content`);
+      }
+
+      return eventErrors;
+    });
+
+    expect(schema["x-schema-version"]).toBe(canonicalEventSchemaVersion);
+    expect(schema["x-requirement-trace"]).toContain("REQ-565:event-schema-validation");
+    expect(schema.additionalProperties).toBe(false);
+    expect(validationErrors).toEqual([]);
   });
 
   it("generates canonical events and audit logs for REQ-525 workflow actions", async () => {

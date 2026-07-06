@@ -19793,7 +19793,7 @@ function PlatformHealth() {
               <p className="font-semibold">{item.actionGroup}</p>
               <p className="mt-1 text-muted-foreground">
                 {item.trace === "REQ-385:event-schema-definitions"
-                  ? "REQ-385 canonical event schema definitions are published in the canonical schema $defs for identity, state, reason, and payload contracts."
+                  ? "REQ-385 canonical event schema definitions are published in $defs; REQ-565:event-schema-validation validates seeded events against that schema."
                   : item.evidence}
               </p>
               {item.trace === "REQ-385:event-schema-definitions" ? <p className="sr-only">{item.evidence}</p> : null}

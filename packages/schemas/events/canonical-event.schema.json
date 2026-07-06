@@ -6,7 +6,8 @@
   "x-requirement-trace": [
     "REQ-347:event-schema-versioning",
     "REQ-385:event-schema-definitions",
-    "REQ-504:event-model-foundation"
+    "REQ-504:event-model-foundation",
+    "REQ-565:event-schema-validation"
   ],
   "$defs": {
     "EventIdentity": {
