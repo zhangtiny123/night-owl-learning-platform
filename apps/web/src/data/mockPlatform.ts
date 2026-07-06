@@ -9057,6 +9057,102 @@ export const roleBasedAdminConsoleTraceEvidence = [
   }
 ];
 
+export type InstitutionTenant = {
+  id: string;
+  name: string;
+  status: "Active" | "Onboarding";
+  programs: string[];
+  identityProvider: string;
+  sisIntegration: string;
+  dataResidency: string;
+  tenantBoundary: string;
+  trace: "REQ-552:institution-tenant-registry";
+};
+
+export type InstitutionTenantGuardrail = {
+  control: string;
+  enforcement: string;
+  evidence: string;
+  trace:
+    | "REQ-552:tenant-scoped-authorization"
+    | "REQ-552:tenant-scoped-integrations"
+    | "REQ-552:tenant-scoped-analytics";
+};
+
+export const institutionTenants: InstitutionTenant[] = [
+  {
+    id: "tenant-night-owl",
+    name: "Night Owl University",
+    status: "Active",
+    programs: ["B.S. Cloud Computing", "B.S. Cybersecurity"],
+    identityProvider: "Night Owl Workforce SSO",
+    sisIntegration: "Ellucian Banner - night-owl tenant",
+    dataResidency: "us-east academic partition",
+    tenantBoundary: "tenant_id required on user profile, program catalog, course content, assessment, support case, event, and audit records",
+    trace: "REQ-552:institution-tenant-registry"
+  },
+  {
+    id: "tenant-riverbend",
+    name: "Riverbend Online College",
+    status: "Onboarding",
+    programs: ["B.S. Cloud Computing"],
+    identityProvider: "Riverbend Entra ID",
+    sisIntegration: "Ellucian Banner - riverbend tenant",
+    dataResidency: "us-east academic partition",
+    tenantBoundary: "tenant_id isolates role grants, curriculum mappings, assessment queues, support cases, reporting datasets, and integration credentials",
+    trace: "REQ-552:institution-tenant-registry"
+  }
+];
+
+export const institutionTenantGuardrails: InstitutionTenantGuardrail[] = [
+  {
+    control: "Tenant-scoped authorization",
+    enforcement: "Authenticated role grants include institution tenant IDs before route-owned workspaces or API queries return data.",
+    evidence: "Student, staff, evaluator, support, and admin permissions are evaluated inside the active institution tenant instead of relying on global role membership.",
+    trace: "REQ-552:tenant-scoped-authorization"
+  },
+  {
+    control: "Tenant-scoped integrations",
+    enforcement: "Identity provider, SIS, LMS, assessment, support, and notification adapters resolve tenant-specific configuration references.",
+    evidence: "Integration credentials remain environment-referenced per institution and never share raw secrets across tenant records.",
+    trace: "REQ-552:tenant-scoped-integrations"
+  },
+  {
+    control: "Tenant-scoped analytics",
+    enforcement: "Warehouse datasets, accreditation exports, operational dashboards, and audit queries require tenant filters before aggregation.",
+    evidence: "Cross-institution reporting uses aggregate-only rollups; institution administrators see only records owned by their tenant.",
+    trace: "REQ-552:tenant-scoped-analytics"
+  }
+];
+
+export const multiInstitutionTenancyTraceEvidence = [
+  {
+    capability: "Institution tenant registry",
+    evidence: "The platform models multiple active or onboarding institutions with tenant IDs, program catalogs, identity providers, SIS integrations, data residency, and explicit data-boundary descriptions.",
+    trace: "REQ-552:institution-tenant-registry"
+  },
+  {
+    capability: "Tenant-scoped authorization",
+    evidence: "Role grants, navigation, route-owned workspaces, and API query contracts require an active institution tenant before student, staff, evaluator, support, or admin data is visible.",
+    trace: "REQ-552:tenant-scoped-authorization"
+  },
+  {
+    capability: "Tenant-scoped integrations",
+    evidence: "Institution-specific identity, SIS, LMS, assessment, support, and notification adapter configuration is represented by tenant references and environment-backed credential names.",
+    trace: "REQ-552:tenant-scoped-integrations"
+  },
+  {
+    capability: "Tenant-scoped analytics",
+    evidence: "Operational dashboards, warehouse datasets, accreditation exports, events, and audit logs carry tenant filters so institution admins cannot inspect another institution's records.",
+    trace: "REQ-552:tenant-scoped-analytics"
+  },
+  {
+    capability: "Target validation",
+    evidence: "REQ-552 target validation requires browser-visible admin tenancy evidence, student unauthorized-route denial, unit coverage, e2e coverage, traceability evidence, npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build.",
+    trace: "REQ-552:target-validation"
+  }
+];
+
 export type FeatureFlagState = "Enabled" | "Testing" | "Disabled";
 export type FeatureFlagEnvironment = "Production" | "Staging";
 

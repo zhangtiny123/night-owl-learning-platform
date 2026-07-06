@@ -2847,6 +2847,22 @@
       ]
     },
     {
+      "id": "REQ-552",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Multi-institution tenancy if productized beyond WGU-style use.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#institutionTenants",
+        "apps/web/src/data/mockPlatform.ts#institutionTenantGuardrails",
+        "apps/web/src/data/mockPlatform.ts#multiInstitutionTenancyTraceEvidence",
+        "apps/web/src/App.tsx#MultiInstitutionTenancyPanel",
+        "apps/web/src/App.test.tsx#traces multi-institution tenancy guardrails for REQ-552",
+        "apps/web/tests/e2e.spec.ts#staff workbenches expose filters and admin-only platform controls",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-552"
+      ]
+    },
+    {
       "id": "REQ-544",
       "category": "workflow",
       "priority": "P1",

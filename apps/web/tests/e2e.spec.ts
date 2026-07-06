@@ -2535,6 +2535,12 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/services\/api\/api\/views.py returns \/api\/health\/ status with REQ-386 observability metadata/i)).toBeVisible();
   await expect(page.getByText(/CloudWatch log groups for api and web/i)).toBeVisible();
   await expect(page.getByText(/REQ-386:target-validation/i)).toBeVisible();
+  const tenancyEvidence = page.getByRole("region", { name: /REQ-552 multi-institution tenancy evidence/i });
+  await expect(tenancyEvidence).toBeVisible();
+  await expect(tenancyEvidence).toContainText("Night Owl University");
+  await expect(tenancyEvidence).toContainText("Riverbend Online College");
+  await expect(tenancyEvidence).toContainText("Tenant-scoped authorization");
+  await expect(tenancyEvidence).toContainText("REQ-552:target-validation");
   await expect(page.getByRole("region", { name: /REQ-031 human-supported role tools evidence/i })).toBeVisible();
   await expect(page.getByText(/mentor: mentor intervention planner/i)).toBeVisible();
   await expect(page.getByText(/evaluator: evaluator decision workbench/i)).toBeVisible();

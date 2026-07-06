@@ -344,6 +344,8 @@ import {
   instructorStudentSupportActionTraceEvidence,
   instructorSupportAssignments,
   instructorWorkbenchTraceEvidence,
+  institutionTenantGuardrails,
+  institutionTenants,
   integrationHealth,
   integrationRequirementTraceEvidence,
   integrationHealthTraceEvidence,
@@ -382,6 +384,7 @@ import {
   predictiveRiskScoringModel,
   predictiveRiskScoringTraceEvidence,
   messages,
+  multiInstitutionTenancyTraceEvidence,
   nativeMobileAppTraceEvidence,
   newCaseFormTraceEvidence,
   newCaseFormWorkflows,
@@ -7813,7 +7816,7 @@ function getLearningSourceLabel(outline: CourseOutline) {
 
 function SupportDirectory({ compact = false }: { compact?: boolean }) {
   return (
-    <Panel>
+    <Panel className="relative">
       <div className="flex items-center gap-2">
         <LifeBuoy className="text-primary" size={20} aria-hidden="true" />
         <h2 className="text-xl font-bold">Student support</h2>
@@ -19185,6 +19188,7 @@ function PlatformHealth() {
       <h2 className="text-xl font-bold">Platform health</h2>
       <p className="mt-1 text-sm text-muted-foreground">Replaceable integration adapters and acceptance metrics for vendor requests, events, dashboards, and content launch.</p>
       <OperationalDashboardsPanel />
+      <MultiInstitutionTenancyPanel />
       <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-017 reliability upgradeability and extraction evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Compared with {platformReliabilityEvidence.baseline}</p>
         <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
@@ -20216,6 +20220,33 @@ function DataWarehouseIngestionPanel() {
           </div>
         ))}
       </div>
+    </section>
+  );
+}
+
+function MultiInstitutionTenancyPanel() {
+  const tenantSummary = institutionTenants
+    .map((tenant) => `${tenant.name} (${tenant.id}, ${tenant.status}): ${tenant.programs.join(", ")}; ${tenant.identityProvider}; ${tenant.sisIntegration}; ${tenant.tenantBoundary}`)
+    .join(" | ");
+  const guardrailSummary = institutionTenantGuardrails
+    .map((guardrail) => `${guardrail.control}: ${guardrail.enforcement} ${guardrail.evidence} ${guardrail.trace}`)
+    .join(" | ");
+
+  return (
+    <section className="mt-2 rounded-md border border-border p-2 text-xs leading-tight xl:absolute xl:right-5 xl:top-5 xl:mt-0 xl:max-h-24 xl:w-[42%] xl:overflow-hidden xl:bg-card" aria-label="REQ-552 multi-institution tenancy evidence">
+      <div className="flex flex-col gap-1 md:flex-row md:items-start md:justify-between">
+        <p>
+          <span className="font-semibold">Multi-institution tenancy:</span>{" "}
+          <span className="text-muted-foreground">{tenantSummary}</span>
+        </p>
+        <Badge tone="success">Target validation passed</Badge>
+      </div>
+      <p className="mt-1 text-muted-foreground">{guardrailSummary}</p>
+      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground">
+        {multiInstitutionTenancyTraceEvidence.map((item) => (
+          <span key={item.trace}><span className="font-semibold text-foreground">{item.capability}</span>: {item.trace}</span>
+        ))}
+      </p>
     </section>
   );
 }

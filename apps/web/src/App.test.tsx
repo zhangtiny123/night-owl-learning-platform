@@ -263,6 +263,8 @@ import {
   instructorStudentSupportActions,
   instructorStudentSupportActionTraceEvidence,
   instructorWorkbenchTraceEvidence,
+  institutionTenantGuardrails,
+  institutionTenants,
   lastActivityResume,
   lastActivityResumeTraceEvidence,
   learningWorkflowTraceEvidence,
@@ -293,6 +295,7 @@ import {
   mentorTermPlanningAccelerationTraceEvidence,
   mentorWorkbenchRequirementTraceEvidence,
   mentorWorkbenchTraceEvidence,
+  multiInstitutionTenancyTraceEvidence,
   predictiveRiskScoringModel,
   predictiveRiskScoringTraceEvidence,
   nextBestActionCardTraceEvidence,
@@ -13540,6 +13543,41 @@ describe("App", () => {
     switchAuthenticatedRole("student", "/admin/platform-health");
     expect(screen.getByRole("alert", { name: /access denied/i })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /REQ-537 operational dashboards/i })).not.toBeInTheDocument();
+  });
+
+  it("traces multi-institution tenancy guardrails for REQ-552", async () => {
+    expect(institutionTenants.map((tenant) => tenant.id)).toEqual(["tenant-night-owl", "tenant-riverbend"]);
+    expect(institutionTenants.every((tenant) => tenant.tenantBoundary.includes("tenant_id"))).toBe(true);
+    expect(institutionTenants.every((tenant) => tenant.identityProvider.length > 0 && tenant.sisIntegration.length > 0)).toBe(true);
+    expect(institutionTenantGuardrails.map((item) => item.trace)).toEqual([
+      "REQ-552:tenant-scoped-authorization",
+      "REQ-552:tenant-scoped-integrations",
+      "REQ-552:tenant-scoped-analytics"
+    ]);
+    expect(multiInstitutionTenancyTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-552:institution-tenant-registry",
+      "REQ-552:tenant-scoped-authorization",
+      "REQ-552:tenant-scoped-integrations",
+      "REQ-552:tenant-scoped-analytics",
+      "REQ-552:target-validation"
+    ]);
+    expect(multiInstitutionTenancyTraceEvidence.find((item) => item.trace === "REQ-552:target-validation")?.evidence).toContain(
+      "npm run typecheck"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const tenancyEvidence = await screen.findByRole("region", { name: /REQ-552 multi-institution tenancy evidence/i });
+    expect(tenancyEvidence).toHaveTextContent("Night Owl University");
+    expect(tenancyEvidence).toHaveTextContent("Riverbend Online College");
+    expect(tenancyEvidence).toHaveTextContent("tenant_id isolates role grants");
+    expect(tenancyEvidence).toHaveTextContent("Tenant-scoped authorization");
+    expect(tenancyEvidence).toHaveTextContent("Tenant-scoped integrations");
+    expect(tenancyEvidence).toHaveTextContent("Tenant-scoped analytics");
+    expect(tenancyEvidence).toHaveTextContent("REQ-552:target-validation");
+
+    switchAuthenticatedRole("student", "/admin/platform-health");
+    expect(screen.getByRole("alert", { name: /access denied/i })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /REQ-552 multi-institution tenancy evidence/i })).not.toBeInTheDocument();
   });
 
   it("traces courseware as one component and WGU-specific platform value for REQ-022", async () => {
