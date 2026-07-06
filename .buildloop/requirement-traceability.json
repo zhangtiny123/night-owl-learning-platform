@@ -529,6 +529,24 @@
       ]
     },
     {
+      "id": "REQ-521",
+      "category": "nonfunctional",
+      "priority": "P1",
+      "statement": "Student can submit a performance assessment artifact.",
+      "coverage": [
+        "apps/web/src/data/platformServerState.ts#submitAssessmentArtifacts",
+        "apps/web/src/data/platformServerState.ts#validateAssessmentArtifactUpload",
+        "apps/web/src/data/mockPlatform.ts#assessmentArtifactSubmissionTraceEvidence",
+        "apps/web/src/App.tsx#AssessmentArtifactFileUploader",
+        "apps/web/src/App.tsx#AssessmentCenter",
+        "apps/web/src/App.tsx#PerformanceAssessmentWorkflowStepCard",
+        "apps/web/src/App.test.tsx",
+        "apps/web/tests/e2e.spec.ts",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-521"
+      ]
+    },
+    {
       "id": "REQ-497",
       "category": "integration",
       "priority": "P1",

@@ -6312,6 +6312,11 @@ export const assessmentArtifactSubmissionTraceEvidence = [
     trace: "REQ-090:performance-artifact-submission"
   },
   {
+    capability: "Student performance artifact submission",
+    evidence: "Authenticated students can submit a validated performance assessment artifact package from the Assessment Center, with accepted artifacts persisted and routed for evaluator review.",
+    trace: "REQ-521:student-performance-artifact-submission"
+  },
+  {
     capability: "Multiple assessment artifact upload",
     evidence: "Assessment Center and the performance workflow accept a multi-file artifact upload and persist every selected artifact name on the assessment submission.",
     trace: "REQ-109:multi-artifact-upload"

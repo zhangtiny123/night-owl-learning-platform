@@ -8175,6 +8175,7 @@ describe("App", () => {
       "REQ-458:trace-evidence",
       "REQ-268:submission-upload",
       "REQ-090:performance-artifact-submission",
+      "REQ-521:student-performance-artifact-submission",
       "REQ-109:multi-artifact-upload",
       "REQ-110:secure-artifact-storage",
       "REQ-111:artifact-submission-validation",
@@ -8204,6 +8205,7 @@ describe("App", () => {
     expect(screen.getAllByText(/REQ-458:trace-evidence/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-268:submission-upload/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-090:performance-artifact-submission/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/REQ-521:student-performance-artifact-submission/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-109:multi-artifact-upload/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-110:secure-artifact-storage/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/REQ-111:artifact-submission-validation/i).length).toBeGreaterThan(0);
@@ -8723,6 +8725,10 @@ describe("App", () => {
         expect.objectContaining({
           capability: "Submission upload",
           trace: "REQ-268:submission-upload"
+        }),
+        expect.objectContaining({
+          capability: "Student performance artifact submission",
+          trace: "REQ-521:student-performance-artifact-submission"
         })
       ])
     );
