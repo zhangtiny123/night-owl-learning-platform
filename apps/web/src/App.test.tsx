@@ -571,7 +571,9 @@ import {
   type SalesforceAdapter,
   type SisAdapter,
   type SupportAdapter,
-  validateReplaceableAdapterBoundaries
+  validateReplaceableAdapterBoundaries,
+  validateVendorUnavailableDegradation,
+  vendorUnavailableDegradationTraceEvidence
 } from "./integrations/adapters";
 import {
   hasRequiredAdapterHealthEventEmitter,
@@ -4367,6 +4369,37 @@ describe("App", () => {
         integration.reliabilityControls.some((control) =>
           /retry, timeout, circuit breaker, and error classification/i.test(control.label)
         )
+      )
+    ).toBe(true);
+  });
+
+  it("degrades gracefully when vendor systems are unavailable for REQ-599", () => {
+    expect(vendorUnavailableDegradationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-599:vendor-unavailable-degradation",
+      "REQ-599:target-validation",
+      "REQ-599:adapter-trace-evidence"
+    ]);
+    expect(vendorUnavailableDegradationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    const validation = validateVendorUnavailableDegradation(integrationHealth);
+
+    expect(validation.targetValidation).toBe("Passed");
+    expect(validation.checks).toHaveLength(integrationHealth.length);
+    expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
+    expect(validation.checks.every((check) => check.fallbackActions.length > 0)).toBe(true);
+    expect(validation.checks.every((check) => /degrades through/i.test(check.evidence))).toBe(true);
+    expect(
+      integrationHealth.every((integration) =>
+        integration.adapter.classifyError({ statusCode: 503, reason: "Vendor unavailable" }) === "vendor_unavailable"
+      )
+    ).toBe(true);
+    expect(integrationHealth.every((integration) => integration.degradationFallback.safeMode === "degraded")).toBe(true);
+    expect(integrationHealth.every((integration) => integration.degradationFallback.safeRequestRefRequired)).toBe(true);
+    expect(integrationHealth.every((integration) => integration.degradationFallback.recoverySignal === "integration.health_reported")).toBe(true);
+    expect(integrationHealth.every((integration) => integration.degradationFallback.preservedCapabilities.length > 0)).toBe(true);
+    expect(
+      integrationHealth.every((integration) =>
+        integration.resiliencePolicy.retry.retryableClassifications.includes("vendor_unavailable")
       )
     ).toBe(true);
   });
@@ -12275,7 +12308,10 @@ describe("App", () => {
       "REQ-510:real-sis-integration",
       "REQ-510:target-validation",
       "REQ-534:support-case-integration",
-      "REQ-534:target-validation"
+      "REQ-534:target-validation",
+      "REQ-599:vendor-unavailable-degradation",
+      "REQ-599:target-validation",
+      "REQ-599:adapter-trace-evidence"
     ]);
     expect(integrationHealthTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(integrationHealth.every((integration) => integration.status.length > 0)).toBe(true);
@@ -12301,6 +12337,9 @@ describe("App", () => {
     expect(adminHealth.getByText("REQ-510:target-validation")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-534:support-case-integration")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-534:target-validation")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-599:vendor-unavailable-degradation")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-599:target-validation")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-599:adapter-trace-evidence")).toBeInTheDocument();
     const healthAdapters = screen.getByLabelText("Integration health adapters");
     expect(within(healthAdapters).getByText(/Open edX adapter - Mock adapter/i)).toBeInTheDocument();
     expect(within(healthAdapters).getByText(/Proctoring vendor adapter - Healthy/i)).toBeInTheDocument();
@@ -12314,6 +12353,9 @@ describe("App", () => {
     expect(within(healthAdapters).getByText(/env:SIS_CLIENT_ID/i)).toBeInTheDocument();
     expect(within(healthAdapters).getAllByText(/API latency/i).length).toBeGreaterThan(0);
     expect(within(healthAdapters).getAllByText(/Vendor failures/i).length).toBeGreaterThan(0);
+    expect(within(healthAdapters).getAllByText(/Vendor unavailable safe mode: degraded/i).length).toBeGreaterThan(0);
+    expect(within(healthAdapters).getAllByText(/Recovery signal: integration\.health_reported; REQ-599:vendor-unavailable-degradation/i).length).toBeGreaterThan(0);
+    expect(within(healthAdapters).getByText(/Use cached course outline/i)).toBeInTheDocument();
     expect(within(healthAdapters).getByText(/integration.request_failed: 503 vendor unavailable/i)).toBeInTheDocument();
   });
 

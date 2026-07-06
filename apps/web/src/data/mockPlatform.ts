@@ -10,7 +10,10 @@ import {
   createCanonicalEvent,
   type CanonicalEvent
 } from "../events/canonicalEvents";
-import { createMockIntegrationBoundaries } from "../integrations/adapters";
+import {
+  createMockIntegrationBoundaries,
+  vendorUnavailableDegradationTraceEvidence
+} from "../integrations/adapters";
 
 export type CourseStatus =
   | "Active"
@@ -11258,7 +11261,8 @@ export const integrationHealthTraceEvidence = [
     capability: "Support-case target validation",
     evidence: "REQ-534 target validation requires the SupportCaseAdapter contract, queue-routed case creation, signature-verified support case status events, secret-free evidence, trace evidence, and full BuildLoop validation commands to pass.",
     trace: "REQ-534:target-validation"
-  }
+  },
+  ...vendorUnavailableDegradationTraceEvidence
 ];
 
 export type OperationalDashboardMetric = {

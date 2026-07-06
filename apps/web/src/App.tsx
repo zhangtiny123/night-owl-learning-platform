@@ -20934,6 +20934,15 @@ function IntegrationHealthAdapterGrid({ showRealVendorDetails = false }: { showR
             ) : null}
             <p className="mt-2 text-xs font-semibold">Upgrade contract: {integration.upgradeContract}</p>
             {!compact ? <p className="mt-1 text-xs text-muted-foreground">{integration.lmsOnlyRiskReduction}</p> : null}
+            {!compact ? (
+              <div className="mt-3 rounded-md bg-muted p-2 text-xs text-muted-foreground">
+                <p className="font-semibold text-foreground">Vendor unavailable safe mode: {integration.degradationFallback.safeMode}</p>
+                <p className="mt-1">{integration.degradationFallback.userMessage}</p>
+                <p className="mt-1">Fallback: {integration.degradationFallback.fallbackActions.join(", ")}</p>
+                <p className="mt-1">Preserved: {integration.degradationFallback.preservedCapabilities.join(", ")}</p>
+                <p className="mt-1">Recovery signal: {integration.degradationFallback.recoverySignal}; {integration.degradationFallback.trace}</p>
+              </div>
+            ) : null}
             <div className="mt-3">
               <p className="text-xs font-semibold">Reliability controls</p>
               <ul className="mt-1 space-y-1 text-xs text-muted-foreground">

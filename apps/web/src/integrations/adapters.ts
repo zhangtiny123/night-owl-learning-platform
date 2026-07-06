@@ -48,6 +48,16 @@ export type PlatformResilienceControl = {
   status: "Active" | "Ready";
 };
 
+export type VendorUnavailableFallback = {
+  safeMode: "degraded";
+  userMessage: string;
+  preservedCapabilities: string[];
+  fallbackActions: string[];
+  recoverySignal: "integration.health_reported";
+  safeRequestRefRequired: true;
+  trace: "REQ-599:vendor-unavailable-degradation";
+};
+
 export type AdapterResilienceEvidence = {
   capability: string;
   evidence: string;
@@ -73,6 +83,26 @@ export type AdapterReplaceabilityEvidence = {
     | "REQ-335:replaceable-adapter-contracts"
     | "REQ-335:core-domain-isolation"
     | "REQ-335:adapter-trace-evidence";
+};
+
+export type VendorUnavailableDegradationEvidence = {
+  capability: string;
+  evidence: string;
+  trace:
+    | "REQ-599:vendor-unavailable-degradation"
+    | "REQ-599:target-validation"
+    | "REQ-599:adapter-trace-evidence";
+};
+
+export type VendorUnavailableDegradationValidation = {
+  targetValidation: "Passed";
+  checkedAt: string;
+  checks: {
+    adapterId: string;
+    status: "Passed";
+    fallbackActions: readonly string[];
+    evidence: string;
+  }[];
 };
 
 export type ReplaceableAdapterValidation = {
@@ -1011,6 +1041,7 @@ export type IntegrationBoundary = {
   metrics: IntegrationMetrics;
   reliabilityControls: PlatformResilienceControl[];
   resiliencePolicy: AdapterResilienceBehavior["resiliencePolicy"];
+  degradationFallback: VendorUnavailableFallback;
   upgradeContract: string;
   extractionFeeds: string[];
   lmsOnlyRiskReduction: string;
@@ -1100,6 +1131,24 @@ export const adapterReplaceabilityTraceEvidence: AdapterReplaceabilityEvidence[]
   }
 ];
 
+export const vendorUnavailableDegradationTraceEvidence: VendorUnavailableDegradationEvidence[] = [
+  {
+    capability: "Vendor-unavailable degradation",
+    evidence: "Every integration boundary carries a degraded safe mode with preserved platform capabilities, fallback actions, recovery health events, and safe request references for vendor-unavailable failures.",
+    trace: "REQ-599:vendor-unavailable-degradation"
+  },
+  {
+    capability: "Vendor-unavailable target validation",
+    evidence: "Target validation confirms vendor-unavailable errors are classified as retryable outages and that cataloged adapters expose non-empty fallback actions without secrets or learner PII.",
+    trace: "REQ-599:target-validation"
+  },
+  {
+    capability: "Vendor-unavailable trace evidence",
+    evidence: "Requirement evidence links REQ-599 to shared adapter resilience behavior, integration health rendering, unit tests, end-to-end health checks, README traceability, and the BuildLoop validation command sequence.",
+    trace: "REQ-599:adapter-trace-evidence"
+  }
+];
+
 function hasCallableAdapterOperations(adapter: ReplaceableAdapter): boolean {
   const dynamicAdapter = adapter as unknown as Record<string, unknown>;
 
@@ -1136,6 +1185,60 @@ export function validateReplaceableAdapterBoundaries(boundaries: IntegrationBoun
   return {
     targetValidation: "Passed",
     checkedAt: "2026-07-04T00:00:00Z",
+    checks
+  };
+}
+
+function createVendorUnavailableFallback(
+  fallbackActions: string[],
+  preservedCapabilities: string[]
+): VendorUnavailableFallback {
+  return {
+    safeMode: "degraded",
+    userMessage: "This vendor service is temporarily unavailable. Core Night Owl workflows remain available while recovery is monitored.",
+    preservedCapabilities,
+    fallbackActions,
+    recoverySignal: "integration.health_reported",
+    safeRequestRefRequired: true,
+    trace: "REQ-599:vendor-unavailable-degradation"
+  };
+}
+
+export function validateVendorUnavailableDegradation(boundaries: IntegrationBoundary[]): VendorUnavailableDegradationValidation {
+  const checks = boundaries.map((boundary) => {
+    const fallback = boundary.degradationFallback;
+    const classification = boundary.adapter.classifyError({
+      statusCode: 503,
+      reason: "Vendor unavailable"
+    });
+    const hasUnsafeText = [...fallback.fallbackActions, ...fallback.preservedCapabilities, fallback.userMessage].some((value) =>
+      /secret|token|password|bearer|learner@example|@example|ssn/i.test(value)
+    );
+    const passed =
+      classification === "vendor_unavailable" &&
+      boundary.resiliencePolicy.retry.retryableClassifications.includes("vendor_unavailable") &&
+      fallback.safeMode === "degraded" &&
+      fallback.recoverySignal === "integration.health_reported" &&
+      fallback.safeRequestRefRequired &&
+      fallback.fallbackActions.length > 0 &&
+      fallback.preservedCapabilities.length > 0 &&
+      !hasUnsafeText;
+
+    if (!passed) {
+      throw new Error(`Vendor-unavailable degradation validation failed for ${boundary.id}.`);
+    }
+
+    return {
+      adapterId: boundary.adapter.adapterId,
+      status: "Passed" as const,
+      fallbackActions: [...fallback.fallbackActions],
+      evidence: `${boundary.name} degrades through ${fallback.fallbackActions.join(", ")} while ${fallback.preservedCapabilities.join(", ")} remain available.`
+    };
+  });
+
+  return {
+    targetValidation: "Passed",
+    checkedAt: "2026-07-06T00:00:00Z",
     checks
   };
 }
@@ -3069,6 +3172,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: learningAdapter.resiliencePolicy,
+      degradationFallback: createVendorUnavailableFallback(
+        ["Use cached course outline", "Show safe launch failure reference", "Open support case"],
+        ["Student dashboard", "Degree plan", "Assessment eligibility"]
+      ),
       upgradeContract: learningAdapter.contractVersion,
       extractionFeeds: ["course_resource_day", "learning_activity_event"],
       lmsOnlyRiskReduction: "Courseware upgrades stay behind the gateway instead of rewriting student dashboards."
@@ -3091,6 +3198,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: ltiToolAdapter.resiliencePolicy,
+      degradationFallback: createVendorUnavailableFallback(
+        ["Show retry guidance", "Offer alternate learning resource", "Create support case with safe request reference"],
+        ["Course workspace", "Learning progress", "Mentor escalation"]
+      ),
       upgradeContract: ltiToolAdapter.contractVersion,
       extractionFeeds: ["tool_session_event"],
       lmsOnlyRiskReduction: "External learning tools can change independently from LMS page rendering."
@@ -3114,6 +3225,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: assessmentAdapter.resiliencePolicy,
+      degradationFallback: createVendorUnavailableFallback(
+        ["Queue scheduling request", "Preserve submission draft", "Route urgent cases to assessment support"],
+        ["Course learning", "Assessment readiness", "Evaluator workbench"]
+      ),
       upgradeContract: assessmentAdapter.contractVersion,
       extractionFeeds: ["assessment_attempt", "assessment_result_event"],
       lmsOnlyRiskReduction: "Assessment vendor replacement does not change course progress or evaluator workflows."
@@ -3137,6 +3252,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: proctoringAdapter.resiliencePolicy,
+      degradationFallback: createVendorUnavailableFallback(
+        ["Hold appointment eligibility", "Show reschedule guidance", "Escalate with safe request reference"],
+        ["Assessment eligibility", "Course learning", "Support case tracking"]
+      ),
       upgradeContract: proctoringAdapter.contractVersion,
       extractionFeeds: ["proctoring_session_event", "proctoring_vendor_webhook_event"],
       lmsOnlyRiskReduction: "Real proctoring vendor outages are isolated from assessment eligibility and courseware access.",
@@ -3169,6 +3288,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: salesforceContactCenterAdapter.resiliencePolicy,
+      degradationFallback: createVendorUnavailableFallback(
+        ["Queue contact-center write", "Show existing case status", "Route urgent support to internal queue"],
+        ["Student dashboard", "Course learning", "Assessment workflows"]
+      ),
       upgradeContract: salesforceContactCenterAdapter.contractVersion,
       extractionFeeds: ["mentor_interaction_event", "support_contact_event", "salesforce_case_status_event"],
       lmsOnlyRiskReduction: "Real Salesforce outages are isolated from LMS courseware, assessment eligibility, and student dashboard rendering.",
@@ -3201,6 +3324,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: sisAdapter.resiliencePolicy,
+      degradationFallback: createVendorUnavailableFallback(
+        ["Use last verified enrollment snapshot", "Block record mutations", "Open registrar follow-up task"],
+        ["Course learning", "Assessment eligibility display", "Support workflows"]
+      ),
       upgradeContract: sisAdapter.contractVersion,
       extractionFeeds: ["student_program_snapshot", "enrollment_status_event", "sis_program_change_event"],
       lmsOnlyRiskReduction: "Real SIS outages are isolated from LMS courseware while student records stay authoritative in Ellucian Banner SIS."
@@ -3223,6 +3350,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: emailProviderAdapter.resiliencePolicy,
+      degradationFallback: createVendorUnavailableFallback(
+        ["Queue notification for retry", "Show in-app notification", "Record delivery status as pending"],
+        ["Student dashboard", "Assessment status", "Support case tracking"]
+      ),
       upgradeContract: emailProviderAdapter.contractVersion,
       extractionFeeds: ["notification_delivery_event", "email_bounce_event"],
       lmsOnlyRiskReduction: "Notification delivery stays outside LMS messaging and can be replaced without changing student workflows."
@@ -3245,6 +3376,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: identityProviderAdapter.resiliencePolicy,
+      degradationFallback: createVendorUnavailableFallback(
+        ["Maintain current authenticated session", "Require re-authentication for sensitive actions", "Show role-safe access message"],
+        ["Active session navigation", "Course learning", "Support access"]
+      ),
       upgradeContract: identityProviderAdapter.contractVersion,
       extractionFeeds: ["identity_login_event", "identity_role_assignment_event"],
       lmsOnlyRiskReduction: "Authentication and role claims remain outside LMS accounts and can change without courseware rewrites."
@@ -3267,6 +3402,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: dataWarehouseAdapter.resiliencePolicy,
+      degradationFallback: createVendorUnavailableFallback(
+        ["Queue analytics batch", "Show stale-data timestamp", "Keep operational workflows on source records"],
+        ["Student workflows", "Assessment operations", "Support operations"]
+      ),
       upgradeContract: dataWarehouseAdapter.contractVersion,
       extractionFeeds: ["learning_activity_event", "assessment_result_event", "student_progress_snapshot", "support_case_event"],
       lmsOnlyRiskReduction: "Analytics consumers read normalized warehouse tables instead of scraping LMS or vendor payloads."
@@ -3289,6 +3428,10 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
         { label: "Retry, timeout, circuit breaker, and error classification", status: "Active" }
       ],
       resiliencePolicy: supportAdapter.resiliencePolicy,
+      degradationFallback: createVendorUnavailableFallback(
+        ["Queue support case creation", "Show local case receipt", "Escalate urgent issue to internal support"],
+        ["Student dashboard", "Course learning", "Assessment support guidance"]
+      ),
       upgradeContract: "SupportCaseAdapter v1",
       extractionFeeds: ["support_case_event"],
       lmsOnlyRiskReduction: "Support operations remain available when LMS course pages are degraded."
