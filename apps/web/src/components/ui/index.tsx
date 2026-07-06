@@ -148,7 +148,84 @@ const badgeVariants = cva("inline-flex items-center rounded-full px-2.5 py-1 tex
   }
 });
 
-type SemanticTone = "neutral" | "success" | "warning" | "danger" | "info";
+export type SemanticTone = "neutral" | "success" | "warning" | "danger" | "info";
+
+export type ContrastTokenPair = {
+  background: string;
+  foreground: string;
+};
+
+export const semanticToneContrastPairs: Record<SemanticTone, ContrastTokenPair> = {
+  neutral: {
+    background: "hsl(210 22% 94%)",
+    foreground: "hsl(216 13% 42%)"
+  },
+  success: {
+    background: "hsl(149 70% 94%)",
+    foreground: "hsl(153 70% 24%)"
+  },
+  warning: {
+    background: "hsl(43 96% 92%)",
+    foreground: "hsl(31 95% 28%)"
+  },
+  danger: {
+    background: "hsl(352 86% 96%)",
+    foreground: "hsl(351 67% 48%)"
+  },
+  info: {
+    background: "hsl(196 83% 94%)",
+    foreground: "hsl(199 89% 31%)"
+  }
+};
+
+const parseHslToken = (token: string) => {
+  const match = /^hsl\((\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%\)$/.exec(token);
+
+  if (!match) {
+    throw new Error(`Unsupported HSL token: ${token}`);
+  }
+
+  return {
+    hue: Number(match[1]),
+    saturation: Number(match[2]) / 100,
+    lightness: Number(match[3]) / 100
+  };
+};
+
+const hslToRgb = (token: string) => {
+  const { hue, saturation, lightness } = parseHslToken(token);
+  const chroma = (1 - Math.abs((2 * lightness) - 1)) * saturation;
+  const intermediate = chroma * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const match = lightness - (chroma / 2);
+  const [red, green, blue] =
+    hue < 60 ? [chroma, intermediate, 0] :
+    hue < 120 ? [intermediate, chroma, 0] :
+    hue < 180 ? [0, chroma, intermediate] :
+    hue < 240 ? [0, intermediate, chroma] :
+    hue < 300 ? [intermediate, 0, chroma] :
+      [chroma, 0, intermediate];
+
+  return [red + match, green + match, blue + match].map((channel) => Math.round(channel * 255));
+};
+
+const relativeLuminance = ([red, green, blue]: number[]) => {
+  return [red, green, blue]
+    .map((channel) => {
+      const normalized = channel / 255;
+
+      return normalized <= 0.03928 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+    })
+    .reduce((total, channel, index) => total + (channel * [0.2126, 0.7152, 0.0722][index]), 0);
+};
+
+export function getContrastRatio({ background, foreground }: ContrastTokenPair) {
+  const foregroundLuminance = relativeLuminance(hslToRgb(foreground));
+  const backgroundLuminance = relativeLuminance(hslToRgb(background));
+  const lighter = Math.max(foregroundLuminance, backgroundLuminance);
+  const darker = Math.min(foregroundLuminance, backgroundLuminance);
+
+  return (lighter + 0.05) / (darker + 0.05);
+}
 
 export function Badge({
   children,

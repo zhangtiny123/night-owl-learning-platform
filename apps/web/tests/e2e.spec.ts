@@ -2852,6 +2852,18 @@ test("admin audit dialogs and sheets trap keyboard focus for REQ-589", async ({ 
   await expect(focusTrapValidation).toContainText("REQ-589:target-validation");
 });
 
+test("student dashboard exposes REQ-590 status badge and alert contrast validation evidence", async ({ page }) => {
+  await page.goto("/");
+
+  const contrastValidation = page.getByRole("region", {
+    name: /REQ-590 status badge and alert contrast validation trace evidence/i
+  });
+  await expect(contrastValidation).toContainText("Target validation passed");
+  await expect(contrastValidation).toContainText("REQ-590:status-badge-contrast-validation");
+  await expect(contrastValidation).toContainText("REQ-590:alert-contrast-validation");
+  await expect(contrastValidation).toContainText("REQ-590:target-validation");
+});
+
 test("admin audit logs show a toast notification for REQ-456", async ({ page }) => {
   await switchAuthenticatedRole(page, "admin", "/admin/audit-logs");
 

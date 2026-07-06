@@ -35,10 +35,34 @@ import {
   TabsTrigger,
   Textarea,
   Toast,
-  ToastViewport
+  ToastViewport,
+  getContrastRatio,
+  semanticToneContrastPairs,
+  type SemanticTone
 } from "./ui";
 
 describe("UI component variants", () => {
+  it("validates AA color contrast for all status badge and alert tones for REQ-590", () => {
+    const semanticTones = Object.keys(semanticToneContrastPairs) as SemanticTone[];
+
+    expect(semanticTones).toEqual(["neutral", "success", "warning", "danger", "info"]);
+
+    for (const tone of semanticTones) {
+      render(
+        <div>
+          <Badge tone={tone}>{tone} badge</Badge>
+          <Alert aria-label={`${tone} alert`} tone={tone}>{tone} alert</Alert>
+        </div>
+      );
+
+      const ratio = getContrastRatio(semanticToneContrastPairs[tone]);
+
+      expect(ratio).toBeGreaterThanOrEqual(4.5);
+      expect(screen.getByText(`${tone} badge`)).toHaveAttribute("data-tone", tone);
+      expect(screen.getByRole(tone === "danger" ? "alert" : "status", { name: `${tone} alert` })).toHaveAttribute("data-tone", tone);
+    }
+  });
+
   it("uses CVA-backed variants for component visual states", () => {
     render(
       <div>

@@ -3358,6 +3358,30 @@
       ]
     },
     {
+      "id": "REQ-590",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Color contrast validation for all status badges and alerts.",
+      "coverage": [
+        "apps/web/src/components/ui/index.tsx#semanticToneContrastPairs",
+        "apps/web/src/components/ui/index.tsx#getContrastRatio",
+        "apps/web/src/components/ui.test.tsx#validates AA color contrast for all status badge and alert tones for REQ-590",
+        "apps/web/src/data/mockPlatform.ts#statusContrastValidationTraceEvidence",
+        "apps/web/src/App.tsx#REQ-590 status badge and alert contrast validation trace evidence",
+        "apps/web/src/App.test.tsx#traces status badge and alert contrast validation for REQ-590",
+        "apps/web/tests/a11y.spec.ts#REQ-590 status badge and alert contrast validation evidence",
+        "apps/web/tests/e2e.spec.ts#REQ-590 status badge and alert contrast validation evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-590",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

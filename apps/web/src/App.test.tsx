@@ -21,6 +21,7 @@ import {
   studentStatusCardTraceEvidence,
   formErrorAnnouncementTraceEvidence,
   focusTrapValidationTraceEvidence,
+  statusContrastValidationTraceEvidence,
   keyboardNavigationTraceEvidence,
   academicReviewTraceEvidence,
   auditEvents,
@@ -6402,6 +6403,29 @@ describe("App", () => {
     expect(focusTrapValidation.getAllByText("REQ-589:dialog-focus-trap-validation").length).toBeGreaterThan(0);
     expect(focusTrapValidation.getAllByText("REQ-589:sheet-focus-trap-validation").length).toBeGreaterThan(0);
     expect(focusTrapValidation.getAllByText("REQ-589:target-validation").length).toBeGreaterThan(0);
+  });
+
+  it("traces status badge and alert contrast validation for REQ-590", () => {
+    expect(statusContrastValidationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-590:status-badge-contrast-validation",
+      "REQ-590:alert-contrast-validation",
+      "REQ-590:target-validation"
+    ]);
+    expect(statusContrastValidationTraceEvidence.every((item) => (
+      item.componentSurface.length > 0 &&
+      item.validationCoverage.length > 0 &&
+      item.evidence.length > 0
+    ))).toBe(true);
+
+    render(<App />);
+
+    const contrastValidation = within(screen.getByRole("region", { name: /REQ-590 status badge and alert contrast validation trace evidence/i }));
+    expect(contrastValidation.getByRole("heading", { name: /status badge and alert contrast/i })).toBeInTheDocument();
+    expect(contrastValidation.getByText(/validate every semantic tone against WCAG AA text contrast/i)).toBeInTheDocument();
+    expect(contrastValidation.getByText("Target validation passed")).toBeInTheDocument();
+    expect(contrastValidation.getAllByText("REQ-590:status-badge-contrast-validation").length).toBeGreaterThan(0);
+    expect(contrastValidation.getAllByText("REQ-590:alert-contrast-validation").length).toBeGreaterThan(0);
+    expect(contrastValidation.getAllByText("REQ-590:target-validation").length).toBeGreaterThan(0);
   });
 
   it("announces form validation errors for REQ-217", async () => {

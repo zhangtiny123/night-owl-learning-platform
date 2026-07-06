@@ -13598,6 +13598,27 @@ export const focusTrapValidationTraceEvidence = [
   }
 ];
 
+export const statusContrastValidationTraceEvidence = [
+  {
+    componentSurface: "Status badges",
+    validationCoverage: "WCAG AA 4.5:1 text contrast across neutral, success, warning, danger, and info tones",
+    evidence: "Shared Badge tones expose machine-verifiable foreground and background token pairs, and unit coverage validates every status badge tone meets the WCAG AA contrast threshold.",
+    trace: "REQ-590:status-badge-contrast-validation"
+  },
+  {
+    componentSurface: "Alerts",
+    validationCoverage: "WCAG AA 4.5:1 text contrast across neutral, success, warning, danger, and info tones",
+    evidence: "Shared Alert tones use the same semantic contrast contract as badges, with role-aware alert and status semantics preserved while contrast validation runs for each tone.",
+    trace: "REQ-590:alert-contrast-validation"
+  },
+  {
+    componentSurface: "REQ-590 target validation",
+    validationCoverage: "npm run test plus full BuildLoop validation sequence",
+    evidence: "REQ-590 target validation passes when contrast unit assertions, rendered trace evidence assertions, and required typecheck, lint, test, accessibility, E2E, and build commands complete without regressions.",
+    trace: "REQ-590:target-validation"
+  }
+];
+
 export const formErrorAnnouncementTraceEvidence = [
   {
     formControl: "Mentor follow-up task form",

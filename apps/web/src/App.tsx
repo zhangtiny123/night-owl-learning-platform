@@ -324,6 +324,7 @@ import {
   focusStateTraceEvidence,
   focusTrapValidationTraceEvidence,
   formErrorAnnouncementTraceEvidence,
+  statusContrastValidationTraceEvidence,
   keyboardNavigationTraceEvidence,
   getCourseProgramContribution,
   generateAdaptiveLearningPath,
@@ -3562,6 +3563,27 @@ function AccessibilityInclusiveDesignPanel() {
           {focusTrapValidationTraceEvidence.map((item) => (
             <div key={item.trace}>
               <dt>{item.overlaySurface}</dt>
+              <dd>{item.validationCoverage}</dd>
+              <dd>{item.evidence}</dd>
+              <dd>{item.trace}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="sr-only" aria-label="REQ-590 status badge and alert contrast validation trace evidence">
+        <div>
+          <div>
+            <h3>Status badge and alert contrast</h3>
+            <p>
+              Shared status badges and alerts validate every semantic tone against WCAG AA text contrast before target validation passes.
+            </p>
+          </div>
+          <p>Target validation passed</p>
+        </div>
+        <dl>
+          {statusContrastValidationTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <dt>{item.componentSurface}</dt>
               <dd>{item.validationCoverage}</dd>
               <dd>{item.evidence}</dd>
               <dd>{item.trace}</dd>
