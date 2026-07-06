@@ -2802,6 +2802,22 @@
       ]
     },
     {
+      "id": "REQ-544",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "AI study recommendations.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#aiStudyRecommendations",
+        "apps/web/src/data/mockPlatform.ts#aiStudyRecommendationTraceEvidence",
+        "apps/web/src/App.tsx#AiStudyRecommendationsPanel",
+        "apps/web/src/App.test.tsx#renders AI study recommendations for REQ-544",
+        "apps/web/tests/a11y.spec.ts#student course flow exposes accessible REQ-544 AI study recommendation evidence",
+        "apps/web/tests/e2e.spec.ts#student course flow exposes AI study recommendations for REQ-544",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-544"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

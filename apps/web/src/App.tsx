@@ -108,6 +108,8 @@ import {
   adminDataResyncTraceEvidence,
   adminSensitiveActionReasonTraceEvidence,
   aiRecommendationGovernanceTraceEvidence,
+  aiStudyRecommendations,
+  aiStudyRecommendationTraceEvidence,
   apiFirstBackendApiEvidence,
   assessmentArtifactSubmissionTraceEvidence,
   assessmentAccessValidationDecisions,
@@ -2380,6 +2382,7 @@ function StudentAcademicDetailPanels({
       <ActivityHistoryPanel />
       <EligibleAssessmentActionShortcutPanel onNavigate={onNavigate} />
       <StudentPaceRecommendationsPanel onNavigate={onNavigate} />
+      <AiStudyRecommendationsPanel onNavigate={onNavigate} />
       <RecommendedLearningUnitsPanel onNavigate={onNavigate} />
       <SearchResourceDiscoveryPanel onNavigate={onNavigate} />
       <StudentDashboardPersonalizationPanel personalization={getStudentDashboardPersonalization(recommendationsState)} />
@@ -4136,6 +4139,83 @@ function StudentPaceRecommendationsPanel({ onNavigate }: { onNavigate: (path: st
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {[...studentPaceRecommendationTraceEvidence, ...recommendationSourceTraceEvidence, ...aiRecommendationGovernanceTraceEvidence].map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function AiStudyRecommendationsPanel({ onNavigate }: { onNavigate: (path: string) => void }) {
+  return (
+    <section className="rounded-md border border-border p-4" aria-label="REQ-544 AI study recommendations">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <Library className="shrink-0 text-primary" size={20} aria-hidden="true" />
+            <h2 className="text-xl font-bold">AI study recommendations</h2>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            AI-generated study guidance uses current course evidence, assessment readiness, and prerequisite signals while keeping human review visible.
+          </p>
+        </div>
+        <Badge tone="success">Target validation passed</Badge>
+      </div>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        {aiStudyRecommendations.map((recommendation) => (
+          <article className="rounded-md border border-border p-4" key={recommendation.id} aria-label={`${recommendation.course} AI study recommendation`}>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase text-muted-foreground">{recommendation.course}</p>
+                <h3 className="mt-1 text-base font-bold">{recommendation.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{recommendation.studyFocus}</p>
+              </div>
+              <Badge tone={recommendation.confidence === "High confidence" ? "success" : "info"}>{recommendation.confidence}</Badge>
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">{recommendation.rationale}</p>
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
+              <section className="rounded-md bg-muted/60 p-3" aria-label={`${recommendation.course} AI evidence signals`}>
+                <p className="text-sm font-semibold">Evidence signals</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                  {recommendation.evidenceSignals.map((signal) => (
+                    <li key={signal}>{signal}</li>
+                  ))}
+                </ul>
+              </section>
+              <section className="rounded-md bg-muted/60 p-3" aria-label={`${recommendation.course} AI study actions`}>
+                <p className="text-sm font-semibold">Recommended study actions</p>
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+                  {recommendation.recommendedStudyActions.map((action) => (
+                    <li key={action}>{action}</li>
+                  ))}
+                </ol>
+              </section>
+            </div>
+            <dl className="mt-3 grid gap-3 text-sm md:grid-cols-2">
+              <div className="rounded-md border border-border p-3">
+                <dt className="font-semibold text-foreground">Expected outcome</dt>
+                <dd className="mt-1 text-muted-foreground">{recommendation.expectedOutcome}</dd>
+              </div>
+              <div className="rounded-md border border-border p-3">
+                <dt className="font-semibold text-foreground">Human review</dt>
+                <dd className="mt-1 text-muted-foreground">{recommendation.humanReview}</dd>
+              </div>
+            </dl>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <Badge tone="success">REQ-544 {recommendation.targetValidation.toLowerCase()}</Badge>
+              <Button onClick={() => onNavigate(`/student/courses/${recommendation.courseId}`)} variant="secondary">
+                <ArrowRight size={16} aria-hidden="true" />{recommendation.actionLabel}
+              </Button>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-3">
+        {aiStudyRecommendationTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

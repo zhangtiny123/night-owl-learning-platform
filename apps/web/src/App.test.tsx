@@ -40,6 +40,8 @@ import {
   adminDataResyncTraceEvidence,
   adminSensitiveActionReasonTraceEvidence,
   aiRecommendationGovernanceTraceEvidence,
+  aiStudyRecommendations,
+  aiStudyRecommendationTraceEvidence,
   apiFirstBackendApiEvidence,
   assessmentArtifactValidationPolicy,
   assessmentArtifactSubmissionTraceEvidence,
@@ -1776,6 +1778,47 @@ describe("App", () => {
     expect(recommendations.getByRole("button", { name: /start recommended cloud action/i })).toBeInTheDocument();
     expect(recommendations.getByText("Pace visibility")).toBeInTheDocument();
     expect(recommendations.getByText("Next-action recommendations")).toBeInTheDocument();
+  });
+
+  it("renders AI study recommendations for REQ-544", () => {
+    expect(aiStudyRecommendations.map((item) => item.trace)).toEqual([
+      "REQ-544:ai-study-recommendations",
+      "REQ-544:ai-study-recommendations"
+    ]);
+    expect(aiStudyRecommendations.every((item) => (
+      item.courseId.length > 0 &&
+      item.studyFocus.length > 0 &&
+      item.rationale.length > 0 &&
+      item.evidenceSignals.length > 0 &&
+      item.recommendedStudyActions.length > 0 &&
+      item.expectedOutcome.length > 0 &&
+      item.humanReview.length > 0 &&
+      item.targetValidation === "Passed"
+    ))).toBe(true);
+    expect(aiStudyRecommendationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-544:ai-study-recommendations",
+      "REQ-544:ai-study-governance",
+      "REQ-544:target-validation"
+    ]);
+    expect(aiStudyRecommendationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    renderAppAtPath("/student/courses");
+
+    const aiStudy = within(screen.getByRole("region", { name: /REQ-544 AI study recommendations/i }));
+    expect(aiStudy.getByRole("heading", { name: /AI study recommendations/i })).toBeInTheDocument();
+    expect(aiStudy.getByText("Target validation passed")).toBeInTheDocument();
+    expect(aiStudy.getByText("AI study focus: Linux service readiness")).toBeInTheDocument();
+    expect(aiStudy.getByText("Services, permissions, and readiness quiz review")).toBeInTheDocument();
+    expect(aiStudy.getAllByText("Evidence signals").length).toBeGreaterThan(0);
+    expect(aiStudy.getByText("Service configuration lab is in progress")).toBeInTheDocument();
+    expect(aiStudy.getAllByText("Recommended study actions").length).toBeGreaterThan(0);
+    expect(aiStudy.getByText("Finish the service configuration lab")).toBeInTheDocument();
+    expect(aiStudy.getByText(/Instructor can replace or defer this AI study recommendation/i)).toBeInTheDocument();
+    expect(aiStudy.getAllByText("REQ-544 passed").length).toBeGreaterThan(0);
+    expect(aiStudy.getByText("REQ-544:ai-study-recommendations")).toBeInTheDocument();
+    expect(aiStudy.getByText("REQ-544:ai-study-governance")).toBeInTheDocument();
+    expect(aiStudy.getByText("REQ-544:target-validation")).toBeInTheDocument();
+    expect(aiStudy.getByRole("button", { name: /open AI recommended study/i })).toBeInTheDocument();
   });
 
   it("renders analytics and progress intelligence for REQ-193", () => {

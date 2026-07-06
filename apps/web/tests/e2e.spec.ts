@@ -128,6 +128,26 @@ test("student courses expose REQ-439 course card evidence", async ({ page }) => 
   await expect(courseCards).toContainText("REQ-439:target-validation");
 });
 
+test("student course flow exposes AI study recommendations for REQ-544", async ({ page }) => {
+  await page.goto("/student/courses");
+
+  const aiStudy = page.getByRole("region", { name: /REQ-544 AI study recommendations/i });
+  await expect(aiStudy).toBeVisible();
+  await expect(aiStudy).toContainText("AI study recommendations");
+  await expect(aiStudy).toContainText("Target validation passed");
+  await expect(aiStudy).toContainText("AI study focus: Linux service readiness");
+  await expect(aiStudy).toContainText("Services, permissions, and readiness quiz review");
+  await expect(aiStudy).toContainText("Evidence signals");
+  await expect(aiStudy).toContainText("Recommended study actions");
+  await expect(aiStudy).toContainText("Instructor can replace or defer this AI study recommendation");
+  await expect(aiStudy).toContainText("REQ-544:ai-study-recommendations");
+  await expect(aiStudy).toContainText("REQ-544:ai-study-governance");
+  await expect(aiStudy).toContainText("REQ-544:target-validation");
+
+  await aiStudy.getByRole("button", { name: /open AI recommended study/i }).click();
+  await expect(page).toHaveURL(/\/student\/courses\/linux-foundations$/);
+});
+
 test("student notification center exposes REQ-501 inbox and target validation", async ({ page }) => {
   await page.goto("/student");
 

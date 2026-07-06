@@ -1345,6 +1345,92 @@ export const aiRecommendationGovernanceTraceEvidence = [
   }
 ];
 
+export type AiStudyRecommendation = {
+  id: string;
+  title: string;
+  courseId: string;
+  course: string;
+  studyFocus: string;
+  rationale: string;
+  evidenceSignals: string[];
+  recommendedStudyActions: string[];
+  expectedOutcome: string;
+  confidence: "Medium confidence" | "High confidence";
+  humanReview: string;
+  actionLabel: string;
+  targetValidation: "Passed";
+  trace: "REQ-544:ai-study-recommendations";
+};
+
+export const aiStudyRecommendations: AiStudyRecommendation[] = [
+  {
+    id: "ai-study-linux-services",
+    title: "AI study focus: Linux service readiness",
+    courseId: "linux-foundations",
+    course: "Linux Foundations",
+    studyFocus: "Services, permissions, and readiness quiz review",
+    rationale: "The recommendation prioritizes the incomplete service configuration competency because it clears the downstream security prerequisite and prepares the objective assessment.",
+    evidenceSignals: [
+      "Service configuration lab is in progress",
+      "Assessment readiness is 58%",
+      "Managing Cloud Security remains blocked by Linux evidence"
+    ],
+    recommendedStudyActions: [
+      "Finish the service configuration lab",
+      "Review permission failure notes",
+      "Complete the readiness quiz review"
+    ],
+    expectedOutcome: "Learner can clear the prerequisite blocker and move Linux Foundations toward assessment scheduling.",
+    confidence: "High confidence",
+    humanReview: "Instructor can replace or defer this AI study recommendation before assigning support work.",
+    actionLabel: "Open AI recommended study",
+    targetValidation: "Passed",
+    trace: "REQ-544:ai-study-recommendations"
+  },
+  {
+    id: "ai-study-cloud-tradeoffs",
+    title: "AI study focus: Architecture tradeoff evidence",
+    courseId: "cloud-architecture",
+    course: "Cloud Architecture",
+    studyFocus: "Cost, reliability, and operations tradeoff rationale",
+    rationale: "The recommendation focuses study time on rubric-aligned evidence cleanup while the submitted performance assessment is under evaluator review.",
+    evidenceSignals: [
+      "Performance assessment evidence is submitted",
+      "Tradeoff rationale competency is under review",
+      "Architecture rubric remains the highest-value resource"
+    ],
+    recommendedStudyActions: [
+      "Revisit the architecture assessment rubric",
+      "Annotate cost and reliability tradeoffs",
+      "Prepare questions for evaluator feedback"
+    ],
+    expectedOutcome: "Learner has a concrete revision path if evaluator feedback requests more tradeoff evidence.",
+    confidence: "Medium confidence",
+    humanReview: "Instructor review remains available for replacing, deferring, or suppressing AI-generated study guidance.",
+    actionLabel: "Review AI recommended study",
+    targetValidation: "Passed",
+    trace: "REQ-544:ai-study-recommendations"
+  }
+];
+
+export const aiStudyRecommendationTraceEvidence = [
+  {
+    capability: "AI study recommendations",
+    evidence: "Student course flow exposes AI-generated study recommendations with course, focus area, rationale, evidence signals, sequenced study actions, and expected outcome.",
+    trace: "REQ-544:ai-study-recommendations"
+  },
+  {
+    capability: "AI study recommendation governance",
+    evidence: "Each AI study recommendation shows confidence context and human review policy so learners can distinguish guidance from deterministic progression rules.",
+    trace: "REQ-544:ai-study-governance"
+  },
+  {
+    capability: "AI study target validation",
+    evidence: "REQ-544 coverage is backed by unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets.",
+    trace: "REQ-544:target-validation"
+  }
+];
+
 export const studentDashboardPersonalizationTraceEvidence = [
   {
     capability: "Role and program context",

@@ -144,6 +144,22 @@ test("student dashboard exposes accessible REQ-542 native mobile app evidence", 
   await expect(page.getByRole("navigation", { name: /REQ-542 native mobile tab bar/i })).toBeVisible();
 });
 
+test("student course flow exposes accessible REQ-544 AI study recommendation evidence", async ({ page }) => {
+  await page.goto("/student/courses");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const aiStudy = page.getByRole("region", { name: /REQ-544 AI study recommendations/i });
+  await expect(aiStudy).toBeVisible();
+  await expect(aiStudy).toContainText("AI study recommendations");
+  await expect(aiStudy).toContainText("Target validation passed");
+  await expect(aiStudy).toContainText("Evidence signals");
+  await expect(aiStudy).toContainText("Recommended study actions");
+  await expect(aiStudy).toContainText("REQ-544:ai-study-recommendations");
+  await expect(aiStudy).toContainText("REQ-544:target-validation");
+});
+
 test("student courses expose REQ-439 course card evidence", async ({ page }) => {
   await page.goto("/student/courses");
 
