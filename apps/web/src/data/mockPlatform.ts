@@ -10390,6 +10390,33 @@ export type DataWarehouseIngestionValidation = {
   trace: "REQ-538:ingestion-validation";
 };
 
+export type AssessmentQualityAnalyticsStatus =
+  | "Healthy"
+  | "Watch"
+  | "Action needed";
+
+export type AssessmentQualityAnalytic = {
+  id: string;
+  assessment: string;
+  course: string;
+  assessmentType: AssessmentType;
+  cohort: string;
+  attemptsReviewed: number;
+  firstAttemptPassRate: number;
+  rubricAgreementRate: number;
+  averageReviewHours: number;
+  revisionRate: number;
+  appealUpheldRate: number;
+  integrityConcernRate: number;
+  qualitySignal: string;
+  recommendedAction: string;
+  owner: string;
+  status: AssessmentQualityAnalyticsStatus;
+  targetValidation: "Passed";
+  trace: "REQ-548:assessment-quality-analytics";
+  validationTrace: "REQ-548:target-validation";
+};
+
 export const reportingWarehouseDatasets: ReportingWarehouseDataset[] = [
   {
     table: "analytics.fact_learning_activity",
@@ -10444,6 +10471,90 @@ export const reportingWarehouseDatasets: ReportingWarehouseDataset[] = [
     freshnessSla: "Daily",
     status: "Current",
     trace: "REQ-515:warehouse-dataset"
+  }
+];
+
+export const assessmentQualityAnalytics: AssessmentQualityAnalytic[] = [
+  {
+    id: "assessment-quality-cloud-architecture",
+    assessment: "Cloud architecture performance task",
+    course: "Cloud Architecture",
+    assessmentType: "Performance",
+    cohort: "July 2026 active learners",
+    attemptsReviewed: 31,
+    firstAttemptPassRate: 58,
+    rubricAgreementRate: 82,
+    averageReviewHours: 18,
+    revisionRate: 34,
+    appealUpheldRate: 6,
+    integrityConcernRate: 0,
+    qualitySignal: "Tradeoff criterion scores vary across evaluators and revisions cluster around missing managed-service rationale.",
+    recommendedAction: "Calibrate rubric examples and refresh evaluator guidance before the next scoring sample.",
+    owner: "Assessment quality operations",
+    status: "Action needed",
+    targetValidation: "Passed",
+    trace: "REQ-548:assessment-quality-analytics",
+    validationTrace: "REQ-548:target-validation"
+  },
+  {
+    id: "assessment-quality-cloud-resilience",
+    assessment: "Resilient workload objective check",
+    course: "Cloud Architecture",
+    assessmentType: "Objective",
+    cohort: "July 2026 active learners",
+    attemptsReviewed: 44,
+    firstAttemptPassRate: 84,
+    rubricAgreementRate: 96,
+    averageReviewHours: 2,
+    revisionRate: 0,
+    appealUpheldRate: 0,
+    integrityConcernRate: 1,
+    qualitySignal: "Outcome distribution and item difficulty remain stable after the latest content refresh.",
+    recommendedAction: "Keep current blueprint and monitor proctoring exception trend.",
+    owner: "Assessment faculty",
+    status: "Healthy",
+    targetValidation: "Passed",
+    trace: "REQ-548:assessment-quality-analytics",
+    validationTrace: "REQ-548:target-validation"
+  },
+  {
+    id: "assessment-quality-linux-foundations",
+    assessment: "Linux Foundations objective assessment",
+    course: "Linux Foundations",
+    assessmentType: "Objective",
+    cohort: "July 2026 active learners",
+    attemptsReviewed: 24,
+    firstAttemptPassRate: 72,
+    rubricAgreementRate: 91,
+    averageReviewHours: 3,
+    revisionRate: 0,
+    appealUpheldRate: 4,
+    integrityConcernRate: 2,
+    qualitySignal: "Timed command syntax misses remain above target for learner groups that skip the practice lab.",
+    recommendedAction: "Review objective prep alignment with instructors and add command-reference readiness checks.",
+    owner: "Assessment faculty",
+    status: "Watch",
+    targetValidation: "Passed",
+    trace: "REQ-548:assessment-quality-analytics",
+    validationTrace: "REQ-548:target-validation"
+  }
+];
+
+export const assessmentQualityAnalyticsTraceEvidence = [
+  {
+    capability: "Assessment quality analytics",
+    evidence: "Admin reporting warehouse exposes assessment-level quality analytics across first-attempt pass rate, rubric agreement, review timeliness, revision rate, appeals, integrity concerns, quality signal, owner, status, and recommended action.",
+    trace: "REQ-548:assessment-quality-analytics"
+  },
+  {
+    capability: "Quality signal aggregation",
+    evidence: "Assessment quality analytics combine assessment outcome, rubric scoring, evaluator review, appeal, and integrity signals without exposing secure assessment items or learner PII.",
+    trace: "REQ-548:quality-signal-aggregation"
+  },
+  {
+    capability: "Assessment quality target validation",
+    evidence: "Target validation requires typed analytics data, browser-visible admin reporting evidence, role-scoped access checks, unit coverage, accessibility coverage, end-to-end coverage, and the full BuildLoop validation command sequence.",
+    trace: "REQ-548:target-validation"
   }
 ];
 

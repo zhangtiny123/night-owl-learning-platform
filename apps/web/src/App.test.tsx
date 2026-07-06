@@ -223,6 +223,8 @@ import {
   dataWarehouseIngestionRuns,
   dataWarehouseIngestionTraceEvidence,
   dataWarehouseIngestionValidations,
+  assessmentQualityAnalytics,
+  assessmentQualityAnalyticsTraceEvidence,
   fieldLevelControls,
   fieldLevelControlTraceEvidence,
   encryptedDataAtRestTraceEvidence,
@@ -11977,12 +11979,33 @@ describe("App", () => {
       "Rejected-record handling",
       "Ingestion safety controls"
     ]);
+    expect(assessmentQualityAnalyticsTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-548:assessment-quality-analytics",
+      "REQ-548:quality-signal-aggregation",
+      "REQ-548:target-validation"
+    ]);
+    expect(assessmentQualityAnalytics.map((metric) => metric.assessment)).toEqual([
+      "Cloud architecture performance task",
+      "Resilient workload objective check",
+      "Linux Foundations objective assessment"
+    ]);
+    expect(assessmentQualityAnalytics.some((metric) => metric.status === "Action needed")).toBe(true);
+    expect(assessmentQualityAnalytics.every((metric) =>
+      metric.targetValidation === "Passed" &&
+      metric.trace === "REQ-548:assessment-quality-analytics" &&
+      metric.validationTrace === "REQ-548:target-validation" &&
+      metric.attemptsReviewed > 0 &&
+      metric.firstAttemptPassRate >= 0 &&
+      metric.rubricAgreementRate >= 0 &&
+      metric.qualitySignal.length > 0 &&
+      metric.recommendedAction.length > 0
+    )).toBe(true);
     expect(reportingWarehouseGovernanceChecks.map((check) => check.check)).toEqual([
       "Schema coverage",
       "Lineage and replay safety",
       "Privacy and role scope"
     ]);
-    expect(JSON.stringify({ reportingWarehouseDatasets, dataWarehouseIngestionRuns })).not.toMatch(/(client_secret=|api_key=|access_key=|private_key=|password=|Bearer )/i);
+    expect(JSON.stringify({ reportingWarehouseDatasets, dataWarehouseIngestionRuns, assessmentQualityAnalytics })).not.toMatch(/(client_secret=|api_key=|access_key=|private_key=|password=|Bearer )/i);
 
     const { unmount } = renderAppAtPath("/admin/reporting-warehouse");
     const warehouse = within(await screen.findByRole("region", { name: /REQ-515 full reporting warehouse evidence/i }));
@@ -11995,6 +12018,15 @@ describe("App", () => {
     expect(warehouse.getByText("REQ-515:warehouse-loads")).toBeInTheDocument();
     expect(warehouse.getByText("REQ-515:warehouse-governance")).toBeInTheDocument();
     expect(warehouse.getByText("REQ-515:target-validation")).toBeInTheDocument();
+    const qualityAnalytics = within(screen.getByRole("region", { name: /REQ-548 assessment quality analytics/i }));
+    expect(qualityAnalytics.getByText("Target validation Passed")).toBeInTheDocument();
+    expect(qualityAnalytics.getByText("Cloud architecture performance task")).toBeInTheDocument();
+    expect(qualityAnalytics.getByText("82% rubric agreement")).toBeInTheDocument();
+    expect(qualityAnalytics.getByText(/Tradeoff criterion scores vary across evaluators/i)).toBeInTheDocument();
+    expect(qualityAnalytics.getByText(/Calibrate rubric examples/i)).toBeInTheDocument();
+    expect(qualityAnalytics.getAllByText("REQ-548:assessment-quality-analytics").length).toBeGreaterThan(0);
+    expect(qualityAnalytics.getByText("REQ-548:quality-signal-aggregation")).toBeInTheDocument();
+    expect(qualityAnalytics.getAllByText("REQ-548:target-validation").length).toBeGreaterThan(0);
     const ingestion = within(screen.getByRole("region", { name: /REQ-538 data warehouse ingestion evidence/i }));
     expect(ingestion.getByText("Learning activity event ingestion")).toBeInTheDocument();
     expect(ingestion.getByText("Assessment outcome ingestion")).toBeInTheDocument();
@@ -12008,6 +12040,7 @@ describe("App", () => {
     renderAppAtPath("/student");
     expect(screen.queryByRole("link", { name: /^Reporting Warehouse$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /REQ-515 full reporting warehouse evidence/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /REQ-548 assessment quality analytics/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /REQ-538 data warehouse ingestion evidence/i })).not.toBeInTheDocument();
   });
 

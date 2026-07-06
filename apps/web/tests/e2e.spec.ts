@@ -2328,6 +2328,17 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(reportingWarehouse).toContainText("REQ-515:warehouse-loads");
   await expect(reportingWarehouse).toContainText("REQ-515:warehouse-governance");
   await expect(reportingWarehouse).toContainText("REQ-515:target-validation");
+  const assessmentQuality = page.getByRole("region", { name: /REQ-548 assessment quality analytics/i });
+  await expect(assessmentQuality).toBeVisible();
+  await expect(assessmentQuality).toContainText("Target validation Passed");
+  await expect(assessmentQuality).toContainText("Avg first-attempt pass");
+  await expect(assessmentQuality).toContainText("Cloud architecture performance task");
+  await expect(assessmentQuality).toContainText("82% rubric agreement");
+  await expect(assessmentQuality).toContainText("Tradeoff criterion scores vary across evaluators");
+  await expect(assessmentQuality).toContainText("Calibrate rubric examples");
+  await expect(assessmentQuality).toContainText("REQ-548:assessment-quality-analytics");
+  await expect(assessmentQuality).toContainText("REQ-548:quality-signal-aggregation");
+  await expect(assessmentQuality).toContainText("REQ-548:target-validation");
   const warehouseIngestion = page.getByRole("region", { name: /REQ-538 data warehouse ingestion evidence/i });
   await expect(warehouseIngestion).toBeVisible();
   await expect(warehouseIngestion).toContainText("Target validation Passed");
@@ -2530,6 +2541,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Platform Health$/ })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Reporting Warehouse$/ })).toHaveCount(0);
   await expect(page.getByRole("region", { name: /REQ-515 full reporting warehouse evidence/i })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /REQ-548 assessment quality analytics/i })).toHaveCount(0);
   await expect(page.getByRole("region", { name: /REQ-538 data warehouse ingestion evidence/i })).toHaveCount(0);
 });
 

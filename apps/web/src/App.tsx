@@ -213,6 +213,8 @@ import {
   dataWarehouseIngestionRuns,
   dataWarehouseIngestionTraceEvidence,
   dataWarehouseIngestionValidations,
+  assessmentQualityAnalytics,
+  assessmentQualityAnalyticsTraceEvidence,
   type AssessmentSubmission,
   type CompetencyDefinition,
   type CourseContentMappingVersion,
@@ -19913,8 +19915,88 @@ function ReportingWarehousePanel() {
           ))}
         </div>
       </section>
+      <AssessmentQualityAnalyticsPanel />
       <DataWarehouseIngestionPanel />
     </>
+  );
+}
+
+function AssessmentQualityAnalyticsPanel() {
+  const averageFirstAttemptPassRate = Math.round(
+    assessmentQualityAnalytics.reduce((sum, metric) => sum + metric.firstAttemptPassRate, 0) / assessmentQualityAnalytics.length
+  );
+  const averageRubricAgreement = Math.round(
+    assessmentQualityAnalytics.reduce((sum, metric) => sum + metric.rubricAgreementRate, 0) / assessmentQualityAnalytics.length
+  );
+  const actionNeededCount = assessmentQualityAnalytics.filter((metric) => metric.status === "Action needed").length;
+
+  return (
+    <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-548 assessment quality analytics">
+      <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+        <div>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Assessment quality analytics</h3>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Assessment quality signals combine outcome reliability, rubric calibration, review timeliness, revision patterns, appeals, and integrity concerns for admin review.
+          </p>
+        </div>
+        <Badge tone="success">Target validation Passed</Badge>
+      </div>
+      <div className="mt-3 grid gap-3 md:grid-cols-3">
+        <DashboardMetric label="Avg first-attempt pass" value={`${averageFirstAttemptPassRate}%`} detail="Reviewed assessments" />
+        <DashboardMetric label="Avg rubric agreement" value={`${averageRubricAgreement}%`} detail="Calibration consistency" />
+        <DashboardMetric label="Action needed" value={`${actionNeededCount}`} detail="Quality review priority" />
+      </div>
+      <div className="mt-3 overflow-x-auto" {...keyboardScrollableRegionProps}>
+        <table className="w-full min-w-[1040px] text-left text-xs">
+          <thead className="border-b border-border text-muted-foreground">
+            <tr>
+              <th className="py-2 pr-3 font-semibold">Assessment</th>
+              <th className="py-2 pr-3 font-semibold">Quality measures</th>
+              <th className="py-2 pr-3 font-semibold">Review signals</th>
+              <th className="py-2 pr-3 font-semibold">Action</th>
+              <th className="py-2 font-semibold">Status</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {assessmentQualityAnalytics.map((metric) => (
+              <tr key={metric.id}>
+                <td className="py-2 pr-3">
+                  <p className="font-semibold">{metric.assessment}</p>
+                  <p className="text-muted-foreground">{metric.course} - {metric.assessmentType} - {metric.cohort}</p>
+                  <p className="mt-1 text-muted-foreground">{metric.attemptsReviewed} attempts reviewed - {metric.owner}</p>
+                  <Badge className="mt-2" tone="info">{metric.trace}</Badge>
+                </td>
+                <td className="py-2 pr-3">
+                  <p>{metric.firstAttemptPassRate}% first-attempt pass</p>
+                  <p className="text-muted-foreground">{metric.rubricAgreementRate}% rubric agreement</p>
+                  <p className="text-muted-foreground">{metric.averageReviewHours}h average review time</p>
+                </td>
+                <td className="py-2 pr-3">
+                  <p>{metric.revisionRate}% revision rate</p>
+                  <p className="text-muted-foreground">{metric.appealUpheldRate}% appeal upheld rate</p>
+                  <p className="text-muted-foreground">{metric.integrityConcernRate}% integrity concern rate</p>
+                  <p className="mt-1 text-muted-foreground">{metric.qualitySignal}</p>
+                </td>
+                <td className="py-2 pr-3">
+                  <p>{metric.recommendedAction}</p>
+                  <Badge className="mt-2" tone="success">{metric.validationTrace}</Badge>
+                </td>
+                <td className="py-2"><Badge tone={statusTone(metric.status)}>{metric.status}</Badge></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+        {assessmentQualityAnalyticsTraceEvidence.map((item) => (
+          <div key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 

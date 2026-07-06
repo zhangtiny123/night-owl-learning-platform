@@ -113,6 +113,21 @@ test("student dashboard exposes REQ-438 student status card evidence", async ({ 
   await expect(studentStatus).toContainText("REQ-438:target-validation");
 });
 
+test("admin reporting warehouse exposes accessible REQ-548 assessment quality analytics evidence", async ({ page }) => {
+  await switchAuthenticatedRole(page, "admin", "/admin/reporting-warehouse");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const assessmentQuality = page.getByRole("region", { name: /REQ-548 assessment quality analytics/i });
+  await expect(assessmentQuality).toBeVisible();
+  await expect(assessmentQuality).toContainText("Assessment quality analytics");
+  await expect(assessmentQuality).toContainText("Cloud architecture performance task");
+  await expect(assessmentQuality).toContainText("REQ-548:assessment-quality-analytics");
+  await expect(assessmentQuality).toContainText("REQ-548:quality-signal-aggregation");
+  await expect(assessmentQuality).toContainText("REQ-548:target-validation");
+});
+
 test("instructor roster exposes accessible REQ-533 study-plan recommendation evidence", async ({ page }) => {
   await switchAuthenticatedRole(page, "instructor", "/instructor");
 

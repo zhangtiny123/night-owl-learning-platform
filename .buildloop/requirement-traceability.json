@@ -2786,6 +2786,22 @@
       ]
     },
     {
+      "id": "REQ-548",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Assessment quality analytics.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#assessmentQualityAnalytics",
+        "apps/web/src/data/mockPlatform.ts#assessmentQualityAnalyticsTraceEvidence",
+        "apps/web/src/App.tsx#AssessmentQualityAnalyticsPanel",
+        "apps/web/src/App.test.tsx#implements the full reporting warehouse for REQ-515",
+        "apps/web/tests/a11y.spec.ts#admin reporting warehouse exposes accessible REQ-548 assessment quality analytics evidence",
+        "apps/web/tests/e2e.spec.ts#staff workbenches expose filters and admin-only platform controls",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-548"
+      ]
+    },
+    {
       "id": "REQ-540",
       "category": "workflow",
       "priority": "P1",
