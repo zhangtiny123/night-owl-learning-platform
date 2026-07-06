@@ -530,6 +530,7 @@ import {
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
   djangoRestFrameworkTraceEvidence,
+  djangoManagePyTestTraceEvidence,
   djangoTraceEvidence,
   distributedTracingCorrelationTraceEvidence,
   evaluateSubmissionRubric,
@@ -19628,6 +19629,15 @@ function PlatformHealth() {
           >
             {" "}<span className="font-semibold text-foreground">Django</span>:{" "}
             {djangoTraceEvidence.map((item) => (
+              <span key={item.trace}>{item.trace} </span>
+            ))}
+          </span>
+          <span
+            aria-label="REQ-560 python manage.py test evidence"
+            role="region"
+          >
+            {" "}<span className="font-semibold text-foreground">Django tests</span>:{" "}
+            {djangoManagePyTestTraceEvidence.map((item) => (
               <span key={item.trace}>{item.trace} </span>
             ))}
           </span>

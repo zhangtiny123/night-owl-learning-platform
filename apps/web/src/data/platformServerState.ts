@@ -3008,6 +3008,30 @@ export const pythonTraceEvidence = [
   }
 ];
 
+export const djangoManagePyTestTraceEvidence = [
+  {
+    layer: "Root Django test entrypoint",
+    technology: "manage.py",
+    evidence: "Root manage.py inserts services/api on sys.path, changes into the Django service directory, sets DJANGO_SETTINGS_MODULE, and delegates management commands to Django.",
+    validation: "python manage.py test runs from the repository root without requiring callers to cd into services/api.",
+    trace: "REQ-560:root-django-test-entrypoint"
+  },
+  {
+    layer: "Django service test entrypoint",
+    technology: "services/api/manage.py",
+    evidence: "services/api/manage.py remains the service-local Django management entrypoint used by the root wrapper.",
+    validation: "The root wrapper preserves the existing service-local Django test command behavior.",
+    trace: "REQ-560:service-django-test-entrypoint"
+  },
+  {
+    layer: "Target validation",
+    technology: "Django test validation",
+    evidence: "REQ-560 target validation requires python manage.py test plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-560 is considered complete.",
+    trace: "REQ-560:target-validation"
+  }
+];
+
 export const djangoTraceEvidence = [
   {
     layer: "Django dependency",

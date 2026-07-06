@@ -2942,6 +2942,24 @@
       ]
     },
     {
+      "id": "REQ-560",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "python manage.py test",
+      "coverage": [
+        "manage.py#root-django-test-entrypoint",
+        "services/api/manage.py#django-management-entrypoint",
+        "services/api/night_owl_api/settings.py#DJANGO_SETTINGS_MODULE",
+        "apps/web/src/data/platformServerState.ts#djangoManagePyTestTraceEvidence",
+        "apps/web/src/App.tsx#REQ-560 python manage.py test evidence",
+        "apps/web/src/App.test.tsx#traces python manage.py test validation for REQ-560",
+        "apps/web/tests/e2e.spec.ts#REQ-560 python manage.py test evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-560",
+        "validation#python manage.py test"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

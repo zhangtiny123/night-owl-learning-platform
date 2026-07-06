@@ -431,6 +431,7 @@ import {
   decideAccelerationRequest,
   degreePlanChangeLedgerTraceEvidence,
   dialogTraceEvidence,
+  djangoManagePyTestTraceEvidence,
   djangoRestFrameworkTraceEvidence,
   djangoTraceEvidence,
   distributedTracingCorrelationTraceEvidence,
@@ -13972,6 +13973,36 @@ describe("App", () => {
     expect(djangoEvidence).toHaveTextContent("REQ-407:django-project-configuration");
     expect(djangoEvidence).toHaveTextContent("REQ-407:django-application-boundary");
     expect(djangoEvidence).toHaveTextContent("REQ-407:target-validation");
+  });
+
+  it("traces python manage.py test validation for REQ-560", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const rootManagePy = readFileSync(resolve(workspaceRoot, "manage.py"), "utf8");
+    const serviceManagePy = readFileSync(resolve(workspaceRoot, "services/api/manage.py"), "utf8");
+    const settings = readFileSync(resolve(workspaceRoot, "services/api/night_owl_api/settings.py"), "utf8");
+
+    expect(rootManagePy).toContain('api_dir = Path(__file__).resolve().parent / "services" / "api"');
+    expect(rootManagePy).toContain("sys.path.insert(0, str(api_dir))");
+    expect(rootManagePy).toContain("os.chdir(api_dir)");
+    expect(rootManagePy).toContain('os.environ.setdefault("DJANGO_SETTINGS_MODULE", "night_owl_api.settings")');
+    expect(serviceManagePy).toContain('os.environ.setdefault("DJANGO_SETTINGS_MODULE", "night_owl_api.settings")');
+    expect(settings).toContain('ROOT_URLCONF = "night_owl_api.urls"');
+    expect(djangoManagePyTestTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-560:root-django-test-entrypoint",
+      "REQ-560:service-django-test-entrypoint",
+      "REQ-560:target-validation"
+    ]);
+    expect(djangoManagePyTestTraceEvidence.find((item) => item.trace === "REQ-560:target-validation")?.evidence).toContain(
+      "python manage.py test"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const managePyTestEvidence = await screen.findByRole("region", {
+      name: /REQ-560 python manage.py test evidence/i
+    });
+    expect(managePyTestEvidence).toHaveTextContent("REQ-560:root-django-test-entrypoint");
+    expect(managePyTestEvidence).toHaveTextContent("REQ-560:service-django-test-entrypoint");
+    expect(managePyTestEvidence).toHaveTextContent("REQ-560:target-validation");
   });
 
   it("wires Django REST Framework evidence for REQ-408", async () => {
