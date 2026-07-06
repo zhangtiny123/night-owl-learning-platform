@@ -2479,6 +2479,12 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(backendLintEvidence).toContainText("REQ-573:ruff-backend-lint-configuration");
   await expect(backendLintEvidence).toContainText("REQ-573:backend-lint-passes");
   await expect(backendLintEvidence).toContainText("REQ-573:target-validation");
+  const backendTypecheckEvidence = page.getByRole("region", { name: /REQ-574 backend typecheck evidence/i });
+  await expect(backendTypecheckEvidence).toBeVisible();
+  await expect(backendTypecheckEvidence).toContainText("REQ-574:mypy-backend-typecheck-dependency");
+  await expect(backendTypecheckEvidence).toContainText("REQ-574:mypy-backend-typecheck-configuration");
+  await expect(backendTypecheckEvidence).toContainText("REQ-574:backend-typecheck-passes");
+  await expect(backendTypecheckEvidence).toContainText("REQ-574:target-validation");
   await expect(page.getByRole("region", { name: /REQ-562 mypy evidence/i })).toBeVisible();
   await expect(page.getByText(/REQ-562:mypy-dependency/i)).toBeVisible();
   await expect(page.getByText(/REQ-562:mypy-configuration/i)).toBeVisible();

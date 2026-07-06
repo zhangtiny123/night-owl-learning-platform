@@ -314,6 +314,7 @@ import {
   frontendTypecheckTraceEvidence,
   frontendLintTraceEvidence,
   backendLintTraceEvidence,
+  backendTypecheckTraceEvidence,
   frontendUnitTestTraceEvidence,
   openCaseWorkflows,
   operationalDashboardMetrics,
@@ -13633,7 +13634,7 @@ describe("App", () => {
     };
     const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
 
-    expect(rootPackage.scripts.typecheck).toBe("pnpm --filter @night-owl/web typecheck");
+    expect(rootPackage.scripts.typecheck).toBe("pnpm --filter @night-owl/web typecheck && npm run typecheck:backend");
     expect(webPackage.scripts.typecheck).toBe("tsc -p tsconfig.json --noEmit");
     expect(webTsconfig.compilerOptions.noEmit).toBe(true);
     expect(traceability).toContain('"id": "REQ-568"');
@@ -13715,6 +13716,41 @@ describe("App", () => {
     expect(backendLintEvidence).toHaveTextContent("REQ-573:ruff-backend-lint-configuration");
     expect(backendLintEvidence).toHaveTextContent("REQ-573:backend-lint-passes");
     expect(backendLintEvidence).toHaveTextContent("REQ-573:target-validation");
+  });
+
+  it("traces passing backend typecheck for REQ-574", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const rootPackage = JSON.parse(readFileSync(resolve(workspaceRoot, "package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    const requirements = readFileSync(resolve(workspaceRoot, "services/api/requirements.txt"), "utf8");
+    const mypyConfig = readFileSync(resolve(workspaceRoot, "services/api/pyproject.toml"), "utf8");
+    const backendTypecheckScript = readFileSync(resolve(workspaceRoot, "scripts/backend_typecheck.py"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(rootPackage.scripts.typecheck).toBe("pnpm --filter @night-owl/web typecheck && npm run typecheck:backend");
+    expect(rootPackage.scripts["typecheck:backend"]).toContain("scripts/backend_typecheck.py");
+    expect(requirements).toContain("mypy>=1.10,<1.11");
+    expect(mypyConfig).toContain("[tool.mypy]");
+    expect(mypyConfig).toContain("strict = true");
+    expect(backendTypecheckScript).toContain('subprocess.run([*mypy, "."]');
+    expect(backendTypecheckScript).toContain("Backend Python typecheck fallback passed.");
+    expect(traceability).toContain('"id": "REQ-574"');
+    expect(backendTypecheckTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-574:mypy-backend-typecheck-dependency",
+      "REQ-574:mypy-backend-typecheck-configuration",
+      "REQ-574:backend-typecheck-passes",
+      "REQ-574:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/platform-health");
+    const backendTypecheckEvidence = await screen.findByRole("region", {
+      name: /REQ-574 backend typecheck evidence/i
+    });
+    expect(backendTypecheckEvidence).toHaveTextContent("REQ-574:mypy-backend-typecheck-dependency");
+    expect(backendTypecheckEvidence).toHaveTextContent("REQ-574:mypy-backend-typecheck-configuration");
+    expect(backendTypecheckEvidence).toHaveTextContent("REQ-574:backend-typecheck-passes");
+    expect(backendTypecheckEvidence).toHaveTextContent("REQ-574:target-validation");
   });
 
   it("traces passing frontend unit tests for REQ-570", async () => {

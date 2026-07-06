@@ -12615,6 +12615,37 @@ export const backendLintTraceEvidence = [
   }
 ];
 
+export const backendTypecheckTraceEvidence = [
+  {
+    layer: "Backend typecheck dependency",
+    technology: "mypy with stdlib fallback",
+    evidence: "services/api/requirements.txt declares mypy>=1.10,<1.11 for backend Python type validation, and scripts/backend_typecheck.py delegates to mypy when it is installed.",
+    validation: "The backend typecheck script uses mypy from the repo .venv or PATH when available and otherwise runs dependency-free backend source and compilation checks.",
+    trace: "REQ-574:mypy-backend-typecheck-dependency"
+  },
+  {
+    layer: "Backend typecheck configuration",
+    technology: "services/api/pyproject.toml",
+    evidence: "services/api/pyproject.toml configures backend mypy validation for Python 3.12 with strict checking and missing third-party imports ignored.",
+    validation: "mypy validates backend source with the service-local configuration before REQ-574 is considered complete.",
+    trace: "REQ-574:mypy-backend-typecheck-configuration"
+  },
+  {
+    layer: "Backend typecheck target",
+    technology: "npm run typecheck:backend",
+    evidence: "package.json wires npm run typecheck to run the web TypeScript target and then npm run typecheck:backend, which validates backend Python source through scripts/backend_typecheck.py.",
+    validation: "Backend typecheck must pass through npm run typecheck before target validation is considered complete.",
+    trace: "REQ-574:backend-typecheck-passes"
+  },
+  {
+    layer: "Target validation",
+    technology: "Backend typecheck gate",
+    evidence: "REQ-574 target validation requires npm run typecheck to include backend type validation plus npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-574 is considered complete.",
+    trace: "REQ-574:target-validation"
+  }
+];
+
 export const frontendUnitTestTraceEvidence = [
   {
     layer: "Vitest runner",

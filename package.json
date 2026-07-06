@@ -5,7 +5,8 @@
   "packageManager": "pnpm@10.0.0",
   "scripts": {
     "dev": "pnpm --filter @night-owl/web dev",
-    "typecheck": "pnpm --filter @night-owl/web typecheck",
+    "typecheck": "pnpm --filter @night-owl/web typecheck && npm run typecheck:backend",
+    "typecheck:backend": "if [ -x .venv/bin/python ]; then .venv/bin/python scripts/backend_typecheck.py; else python3 scripts/backend_typecheck.py; fi",
     "lint": "pnpm --filter @night-owl/web lint && npm run lint:backend",
     "lint:backend": "if [ -x .venv/bin/python ]; then .venv/bin/python scripts/backend_lint.py; else python3 scripts/backend_lint.py; fi",
     "test": "pnpm --filter @night-owl/web test",
