@@ -2216,6 +2216,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-231:integration-catalog",
                 "REQ-231:adapter-boundaries",
                 "REQ-231:operational-evidence",
+                "REQ-527:real-open-edx-content-integration",
                 "REQ-327:student-information-system-adapter",
                 "REQ-510:real-sis-integration",
                 "REQ-328:salesforce-contact-center-adapter",
@@ -2234,18 +2235,53 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("Assessment vendor", trace_evidence[0]["integration_coverage"])
         self.assertIn("sis", trace_evidence[1]["integration_coverage"])
         self.assertIn("safe_failure_references", trace_evidence[2]["integration_coverage"])
-        self.assertIn("SIS", trace_evidence[3]["integration_coverage"])
-        self.assertIn("Ellucian Banner SIS", trace_evidence[4]["integration_coverage"])
-        self.assertIn("target_validation", trace_evidence[5]["integration_coverage"])
-        self.assertIn("Salesforce/contact-center", trace_evidence[5]["integration_coverage"])
-        self.assertIn("Salesforce Service Cloud", trace_evidence[6]["integration_coverage"])
-        self.assertIn("Email provider", trace_evidence[7]["integration_coverage"])
-        self.assertIn("Identity provider", trace_evidence[8]["integration_coverage"])
-        self.assertIn("refresh_token_rotation", trace_evidence[8]["integration_coverage"])
-        self.assertIn("refresh_tokens", trace_evidence[9]["integration_coverage"])
-        self.assertIn("Data warehouse", trace_evidence[10]["integration_coverage"])
-        self.assertIn("circuit_breaker", trace_evidence[11]["integration_coverage"])
-        self.assertIn("target_validation", trace_evidence[12]["integration_coverage"])
+        self.assertIn("course_blocks_api", trace_evidence[3]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[3]["integration_coverage"])
+        self.assertIn("SIS", trace_evidence[4]["integration_coverage"])
+        self.assertIn("Ellucian Banner SIS", trace_evidence[5]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[6]["integration_coverage"])
+        self.assertIn("Salesforce/contact-center", trace_evidence[6]["integration_coverage"])
+        self.assertIn("Salesforce Service Cloud", trace_evidence[7]["integration_coverage"])
+        self.assertIn("Email provider", trace_evidence[8]["integration_coverage"])
+        self.assertIn("Identity provider", trace_evidence[9]["integration_coverage"])
+        self.assertIn("refresh_token_rotation", trace_evidence[9]["integration_coverage"])
+        self.assertIn("refresh_tokens", trace_evidence[10]["integration_coverage"])
+        self.assertIn("Data warehouse", trace_evidence[11]["integration_coverage"])
+        self.assertIn("circuit_breaker", trace_evidence[12]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[13]["integration_coverage"])
+
+    def test_admin_integration_catalog_exposes_real_open_edx_content_integration(self):
+        response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        integrations = response.json()["integrations"]
+        open_edx = next(integration for integration in integrations if integration["key"] == "open-edx")
+        self.assertEqual(
+            open_edx["operations"],
+            [
+                "course_outline",
+                "content_metadata",
+                "content_competency_mapping",
+                "external_tool_launch",
+                "validate_content_integration",
+            ],
+        )
+        self.assertIn("openedx_service_api_contracts", open_edx["reliability_controls"])
+        self.assertIn("openedx_webhook_signature_verification", open_edx["reliability_controls"])
+        self.assertIn("openedx_req_527_target_validation", open_edx["reliability_controls"])
+        self.assertIn("openedx_block_completion_event", open_edx["extraction_feeds"])
+        self.assertEqual(open_edx["credential_source"], "environment_reference")
+
+        trace_evidence = response.json()["integration_requirement_trace_evidence"]
+        content_evidence = next(
+            item
+            for item in trace_evidence
+            if item["trace"] == "REQ-527:real-open-edx-content-integration"
+        )
+        self.assertEqual(content_evidence["capability"], "real_open_edx_content_integration")
+        self.assertIn("completion_api", content_evidence["integration_coverage"])
+        self.assertIn("webhook_signature_verification", content_evidence["integration_coverage"])
+        self.assertIn("normalized_course_v1_block_v1_feeds", content_evidence["evidence"])
 
     def test_admin_integration_catalog_exposes_open_edx_internal_database_decoupling(self):
         response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})

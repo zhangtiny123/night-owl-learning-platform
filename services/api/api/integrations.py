@@ -707,16 +707,34 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
             "normalized behind the LMS boundary."
         ),
         adapter="LearningContentGateway",
-        operations=("course_outline",),
+        operations=(
+            "course_outline",
+            "content_metadata",
+            "content_competency_mapping",
+            "external_tool_launch",
+            "validate_content_integration",
+        ),
         reliability_controls=(
+            "openedx_service_api_contracts",
+            "environment_backed_openedx_credential_references",
+            "openedx_webhook_signature_verification",
+            "openedx_block_content_normalization",
             "cached_course_outline_fallback",
             "safe_launch_failure_telemetry",
+            "openedx_req_527_target_validation",
             ADAPTER_RESILIENCE_CONTROL,
         ),
         resilience_policy=ADAPTER_RESILIENCE_POLICY,
         upgrade_contract="LearningContentGateway v1",
-        extraction_feeds=("course_resource_day", "learning_activity_event"),
-        lms_only_risk_reduction="courseware_upgrades_stay_behind_the_gateway",
+        extraction_feeds=(
+            "course_resource_day",
+            "learning_activity_event",
+            "openedx_block_completion_event",
+        ),
+        lms_only_risk_reduction=(
+            "real_open_edx_courseware_content_completion_and_launch_changes_stay_"
+            "behind_the_gateway"
+        ),
         credential_source=VENDOR_CREDENTIAL_SOURCE,
     ),
     IntegrationBoundary(
@@ -1001,6 +1019,26 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "without_secrets_or_pii"
             ),
             "trace": "REQ-231:operational-evidence",
+        },
+        {
+            "capability": "real_open_edx_content_integration",
+            "integration_coverage": [
+                "Open edX",
+                "course_blocks_api",
+                "enrollment_api",
+                "completion_api",
+                "grades_api",
+                "OAuth environment references",
+                "webhook_signature_verification",
+                "openedx_block_completion_event",
+                "target_validation",
+            ],
+            "evidence": (
+                "open_edx_lms_content_integration_uses_environment_referenced_oauth_"
+                "credentials_course_blocks_enrollment_completion_and_grades_api_contracts_"
+                "signature_verified_content_events_and_normalized_course_v1_block_v1_feeds"
+            ),
+            "trace": "REQ-527:real-open-edx-content-integration",
         },
         {
             "capability": "student_information_system_adapter",

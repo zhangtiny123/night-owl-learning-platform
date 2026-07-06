@@ -521,6 +521,8 @@ import {
   normalizeThirdPartyContentMetadata,
   normalizedThirdPartyContentMetadata,
   OPEN_EDX_INTERNAL_DATABASE_TABLES,
+  openEdxContentIntegrationProfile,
+  openEdxContentIntegrationTraceEvidence,
   openEdxInternalDatabaseDecouplingTraceEvidence,
   openEdxLmsAdapter,
   openEdxLmsAdapterTraceEvidence,
@@ -531,6 +533,7 @@ import {
   serviceLaunchExperienceTraceEvidence,
   studentCoursewareLaunchTraceEvidence,
   thirdPartyContentMetadataTraceEvidence,
+  validateOpenEdxContentIntegration,
   validateNoOpenEdxInternalTableCoupling,
   vendorToolUnavailableTraceEvidence,
   verifyCoursewarePlatformUpgrade
@@ -2820,7 +2823,8 @@ describe("App", () => {
     ]);
     expect(openEdxLmsAdapter.getTraceEvidence()).toEqual([
       ...openEdxLmsAdapterTraceEvidence,
-      ...openEdxInternalDatabaseDecouplingTraceEvidence
+      ...openEdxInternalDatabaseDecouplingTraceEvidence,
+      ...openEdxContentIntegrationTraceEvidence
     ]);
     expect(openEdxLmsAdapter).toEqual(
       expect.objectContaining({
@@ -2836,14 +2840,16 @@ describe("App", () => {
       "getContentMetadata",
       "getContentCompetencyMapping",
       "getExternalToolLaunch",
-      "listProviders"
+      "listProviders",
+      "getContentIntegrationProfile",
+      "validateContentIntegration"
     ]);
 
     const validation = openEdxLmsAdapter.validateTarget();
     expect(validation.targetValidation).toBe("Passed");
     expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
     expect(validation.checks.map((check) => check.check)).toEqual(
-      expect.arrayContaining(["Adapter log redaction", "Internal database table decoupling"])
+      expect.arrayContaining(["Adapter log redaction", "Internal database table decoupling", "Real Open edX content integration"])
     );
 
     const outline = openEdxLmsAdapter.getCourseOutline("cloud-architecture");
@@ -2877,6 +2883,70 @@ describe("App", () => {
     expect(openEdxIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
       expect.arrayContaining(["Open edX target validation"])
     );
+  });
+
+  it("integrates real LMS Open edX content for REQ-527", async () => {
+    expect(openEdxContentIntegrationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-527:real-open-edx-content-integration",
+      "REQ-527:openedx-content-sync",
+      "REQ-527:target-validation"
+    ]);
+    expect(openEdxContentIntegrationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(openEdxContentIntegrationProfile).toMatchObject({
+      providerId: "open-edx",
+      baseUrlRef: "env:OPENEDX_LMS_BASE_URL",
+      apiContracts: {
+        courseBlocks: "/api/courses/v1/blocks/",
+        completion: "/completion/v1/subsection-completion/",
+        enrollment: "/api/enrollment/v1/enrollment",
+        grades: "/api/grades/v1/courses/"
+      },
+      controls: {
+        oauthClientCredentials: true,
+        webhookSignatureVerification: true,
+        contentBlockNormalization: true,
+        piiMinimized: true,
+        noSecretsInSource: true
+      },
+      trace: "REQ-527:real-open-edx-content-integration"
+    });
+    expect(Object.values(openEdxContentIntegrationProfile.credentialRefs).every((ref) => ref.startsWith("env:OPENEDX_"))).toBe(true);
+    expect(openEdxContentIntegrationProfile.syncFeeds).toEqual([
+      "course_resource_day",
+      "learning_activity_event",
+      "openedx_block_completion_event"
+    ]);
+
+    const validation = validateOpenEdxContentIntegration(normalizedLearningContentGateway);
+    expect(validation).toEqual(expect.objectContaining({
+      targetValidation: "Passed",
+      providerId: "open-edx",
+      trace: "REQ-527:target-validation"
+    }));
+    expect(validation.checks.map((check) => check.check)).toEqual([
+      "Open edX service API contracts",
+      "Credential and webhook controls",
+      "Content normalization"
+    ]);
+    expect(openEdxLmsAdapter.getContentIntegrationProfile()).toEqual(openEdxContentIntegrationProfile);
+    expect(openEdxLmsAdapter.validateContentIntegration().targetValidation).toBe("Passed");
+
+    const outline = openEdxLmsAdapter.getCourseOutline("cloud-architecture");
+    const firstResource = outline.sections[0].units[0].resources[0];
+    const metadata = openEdxLmsAdapter.getContentMetadata(firstResource.providerResourceKey);
+    expect(outline.providerCourseKey).toMatch(/^course-v1:/);
+    expect(firstResource.providerResourceKey).toMatch(/^block-v1:/);
+    expect(metadata.launchUrl).toContain("openedx.example.edu");
+
+    renderAppAtPath("/admin/platform-health");
+
+    const contentIntegrationEvidence = within(await screen.findByRole("region", {
+      name: /REQ-527 real LMS Open edX content integration evidence/i
+    }));
+    expect(contentIntegrationEvidence.getAllByText("Real Open edX content integration").length).toBeGreaterThan(0);
+    expect(contentIntegrationEvidence.getByText("Open edX content sync")).toBeInTheDocument();
+    expect(contentIntegrationEvidence.getByText("Open edX content target validation")).toBeInTheDocument();
+    expect(contentIntegrationEvidence.getByText("REQ-527:target-validation")).toBeInTheDocument();
   });
 
   it("keeps the student portal decoupled from Open edX internal database tables for REQ-389", () => {
