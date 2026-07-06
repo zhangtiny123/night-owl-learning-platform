@@ -21138,7 +21138,7 @@ function MultiInstitutionTenancyPanel() {
 
 function AdminIntegrationHealthPage() {
   return (
-    <Panel aria-label="REQ-505 admin integration health page">
+    <Panel aria-label="REQ-505 admin integration health page REQ-606 admin integration health page">
       <h2 className="text-2xl font-bold">Integration Health</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Admin-only vendor adapter health, telemetry, reliability controls, extraction feeds, upgrade contracts, and safe failure context.
@@ -21155,7 +21155,7 @@ function AdminIntegrationHealthPanel({
   traceEvidence?: typeof integrationHealthTraceEvidence;
 }) {
   return (
-    <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-206 admin integration health REQ-505 admin integration health">
+    <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-206 admin integration health REQ-505 admin integration health REQ-606 admin integration health">
       <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Admin integration health</h3>
       <p className="mt-2 text-sm text-muted-foreground">
         Administrators can view live integration status, telemetry, controls, and safe failure details for vendor triage.

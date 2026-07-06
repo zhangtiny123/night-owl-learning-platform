@@ -2893,6 +2893,27 @@
       ]
     },
     {
+      "id": "REQ-606",
+      "category": "integration",
+      "priority": "P1",
+      "statement": "Provide integration health page for admins.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#integrationHealth",
+        "apps/web/src/data/mockPlatform.ts#integrationHealthTraceEvidence",
+        "apps/web/src/App.tsx#/admin/integration-health",
+        "apps/web/src/App.tsx#AdminIntegrationHealthPage",
+        "apps/web/src/App.tsx#AdminIntegrationHealthPanel",
+        "apps/web/src/App.tsx#IntegrationHealthAdapterGrid",
+        "apps/web/src/App.test.tsx#lets admins view integration health for REQ-206, REQ-505, and REQ-606",
+        "apps/web/tests/a11y.spec.ts#representative admin integration health route meets WCAG A/AA axe rules",
+        "apps/web/tests/e2e.spec.ts#representative staff and admin routes remain reachable through role-scoped navigation",
+        "apps/web/tests/e2e.spec.ts#primary routes stay within focused route-density budgets",
+        "apps/web/tests/e2e.spec.ts#student cannot access admin routes",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-606"
+      ]
+    },
+    {
       "id": "REQ-511",
       "category": "integration",
       "priority": "P1",

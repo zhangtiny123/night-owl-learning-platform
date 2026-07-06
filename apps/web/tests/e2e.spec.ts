@@ -446,8 +446,8 @@ test("representative staff and admin routes remain reachable through role-scoped
   await switchAuthenticatedRole(page, "admin");
   await page.getByRole("link", { name: /^Integration Health$/i }).click();
   await expect(page).toHaveURL(/\/admin\/integration-health$/);
-  await expect(page.getByRole("region", { name: /REQ-505 admin integration health page/i })).toBeVisible();
-  await expect(page.getByRole("region", { name: /REQ-206 admin integration health REQ-505 admin integration health/i })).toContainText("REQ-505:target-validation");
+  await expect(page.getByRole("region", { name: /REQ-505 admin integration health page REQ-606 admin integration health page/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-206 admin integration health REQ-505 admin integration health REQ-606 admin integration health/i })).toContainText("REQ-606:target-validation");
   await page.getByRole("link", { name: /^Reporting Warehouse$/i }).click();
   await expect(page).toHaveURL(/\/admin\/reporting-warehouse$/);
   await expect(page.getByRole("region", { name: /REQ-515 full reporting warehouse evidence/i })).toBeVisible();
@@ -2395,10 +2395,12 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(adminAuditLogs).toContainText("syncStatus: Queued");
   await page.getByRole("link", { name: /integration health/i }).click();
   await expect(page.getByRole("heading", { level: 1, name: /integration health/i })).toBeVisible();
-  const dedicatedIntegrationHealth = page.getByRole("region", { name: /REQ-206 admin integration health REQ-505 admin integration health/i });
+  const dedicatedIntegrationHealth = page.getByRole("region", { name: /REQ-206 admin integration health REQ-505 admin integration health REQ-606 admin integration health/i });
   await expect(dedicatedIntegrationHealth).toBeVisible();
   await expect(dedicatedIntegrationHealth).toContainText("REQ-505:admin-integration-health-page");
   await expect(dedicatedIntegrationHealth).toContainText("REQ-505:target-validation");
+  await expect(dedicatedIntegrationHealth).toContainText("REQ-606:admin-integration-health-page");
+  await expect(dedicatedIntegrationHealth).toContainText("REQ-606:target-validation");
   await expect(dedicatedIntegrationHealth).toContainText("REQ-508:real-proctoring-vendor-integration");
   await expect(dedicatedIntegrationHealth).toContainText("REQ-508:target-validation");
   await expect(dedicatedIntegrationHealth).toContainText("REQ-528:real-assessment-proctoring-vendor-adapter");

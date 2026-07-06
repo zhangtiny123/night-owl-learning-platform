@@ -12402,12 +12402,14 @@ describe("App", () => {
     expect(integrationHealth.every((integration) => integration.lmsOnlyRiskReduction.length > 0)).toBe(true);
   });
 
-  it("lets admins view integration health for REQ-206 and REQ-505", async () => {
+  it("lets admins view integration health for REQ-206, REQ-505, and REQ-606", async () => {
     expect(integrationHealthTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-206:admin-integration-health",
       "REQ-206:integration-health-triage",
       "REQ-505:admin-integration-health-page",
       "REQ-505:target-validation",
+      "REQ-606:admin-integration-health-page",
+      "REQ-606:target-validation",
       "REQ-508:real-proctoring-vendor-integration",
       "REQ-508:target-validation",
       "REQ-528:real-assessment-proctoring-vendor-adapter",
@@ -12430,12 +12432,15 @@ describe("App", () => {
 
     renderAppAtPath("/admin/integration-health");
     expect(await screen.findByRole("heading", { level: 1, name: /integration health/i })).toBeInTheDocument();
-    const adminHealth = within(await screen.findByRole("region", { name: /REQ-206 admin integration health REQ-505 admin integration health/i }));
+    expect(await screen.findByRole("region", { name: /REQ-505 admin integration health page REQ-606 admin integration health page/i })).toBeInTheDocument();
+    const adminHealth = within(await screen.findByRole("region", { name: /REQ-206 admin integration health REQ-505 admin integration health REQ-606 admin integration health/i }));
     expect(adminHealth.getByRole("heading", { name: /admin integration health/i })).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-206:admin-integration-health")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-206:integration-health-triage")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-505:admin-integration-health-page")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-505:target-validation")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-606:admin-integration-health-page")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-606:target-validation")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-508:real-proctoring-vendor-integration")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-508:target-validation")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-528:real-assessment-proctoring-vendor-adapter")).toBeInTheDocument();

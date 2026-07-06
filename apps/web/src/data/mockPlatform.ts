@@ -11286,6 +11286,16 @@ export const integrationHealthTraceEvidence = [
     trace: "REQ-505:target-validation"
   },
   {
+    capability: "Admin integration health page",
+    evidence: "REQ-606 is satisfied by the admin-owned Integration Health route with vendor adapter status, telemetry, reliability controls, extraction feeds, upgrade contracts, and safe failure context.",
+    trace: "REQ-606:admin-integration-health-page"
+  },
+  {
+    capability: "Admin integration health target validation",
+    evidence: "REQ-606 target validation requires role-scoped admin visibility, unauthorized-route denial coverage, trace metadata, and the full BuildLoop validation command sequence.",
+    trace: "REQ-606:target-validation"
+  },
+  {
     capability: "Real proctoring vendor integration",
     evidence: "Admin integration health exposes the Meazure Learning ProctorU adapter as a healthy real-vendor integration with environment-backed credential references, signed launches, webhook signature verification, reliability controls, and extraction feeds.",
     trace: "REQ-508:real-proctoring-vendor-integration"
