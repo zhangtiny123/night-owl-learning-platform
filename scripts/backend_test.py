@@ -11,6 +11,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 API_ROOT = REPO_ROOT / "services" / "api"
 TEST_MODULE = API_ROOT / "api" / "tests.py"
+INTEGRATION_TEST_KEYWORDS = ("Integration", "integration", "Catalog", "Adapter", "Ingestion")
 
 
 def _has_module(module_name: str) -> bool:
@@ -68,9 +69,28 @@ def _validate_backend_tests_without_dependencies() -> int:
         print("Backend unit test discovery found no Django test cases.", file=sys.stderr)
         return 1
 
+    integration_test_methods = [
+        node
+        for test_class in test_classes
+        for node in test_class.body
+        if isinstance(node, ast.FunctionDef)
+        and node.name.startswith("test_")
+        and (
+            any(keyword in test_class.name for keyword in INTEGRATION_TEST_KEYWORDS)
+            or any(keyword in node.name for keyword in INTEGRATION_TEST_KEYWORDS)
+        )
+    ]
+    if not integration_test_methods:
+        print("Backend integration test discovery found no integration-oriented tests.", file=sys.stderr)
+        return 1
+
     print(
         "Backend unit test dependency fallback passed: "
         f"{len(test_methods)} test methods are discoverable in {TEST_MODULE.relative_to(REPO_ROOT)}."
+    )
+    print(
+        "Backend integration test dependency fallback passed: "
+        f"{len(integration_test_methods)} integration-oriented test methods are discoverable."
     )
     return 0
 

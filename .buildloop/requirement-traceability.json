@@ -3155,6 +3155,27 @@
       ]
     },
     {
+      "id": "REQ-576",
+      "category": "integration",
+      "priority": "P1",
+      "statement": "Backend integration tests pass.",
+      "coverage": [
+        "package.json#scripts.test",
+        "package.json#scripts.test:backend",
+        "scripts/backend_test.py#backend-integration-test-runner",
+        "services/api/api/tests.py#test_admin_can_inspect_required_integration_boundaries",
+        "services/api/api/tests.py#LearningActivityEventTests",
+        "services/api/api/tests.py#AssessmentResultIngestionTests",
+        "apps/web/src/data/mockPlatform.ts#backendIntegrationTestTraceEvidence",
+        "apps/web/src/App.tsx#REQ-576 backend integration test evidence",
+        "apps/web/src/App.test.tsx#traces passing backend integration tests for REQ-576",
+        "apps/web/tests/e2e.spec.ts#REQ-576 backend integration test evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-576",
+        "validation#npm run test"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

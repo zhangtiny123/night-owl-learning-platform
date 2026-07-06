@@ -314,6 +314,7 @@ import {
   frontendTypecheckTraceEvidence,
   frontendLintTraceEvidence,
   backendLintTraceEvidence,
+  backendIntegrationTestTraceEvidence,
   backendTypecheckTraceEvidence,
   frontendUnitTestTraceEvidence,
   openCaseWorkflows,
@@ -13798,6 +13799,36 @@ describe("App", () => {
     expect(backendTestScript).toContain("def _validate_backend_tests_without_dependencies()");
     expect(traceability).toContain('"id": "REQ-575"');
     expect(traceability).toContain("scripts/backend_test.py#backend-unit-test-runner");
+  });
+
+  it("traces passing backend integration tests for REQ-576", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const rootPackage = JSON.parse(readFileSync(resolve(workspaceRoot, "package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    const backendTestScript = readFileSync(resolve(workspaceRoot, "scripts/backend_test.py"), "utf8");
+    const backendTests = readFileSync(resolve(workspaceRoot, "services/api/api/tests.py"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(rootPackage.scripts.test).toContain("npm run test:backend");
+    expect(backendTestScript).toContain("Backend integration test dependency fallback passed");
+    expect(backendTestScript).toContain("INTEGRATION_TEST_KEYWORDS");
+    expect(backendTests).toContain("test_admin_can_inspect_required_integration_boundaries");
+    expect(traceability).toContain('"id": "REQ-576"');
+    expect(traceability).toContain("services/api/api/tests.py#test_admin_can_inspect_required_integration_boundaries");
+    expect(backendIntegrationTestTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-576:backend-integration-test-runner",
+      "REQ-576:backend-integration-tests-pass",
+      "REQ-576:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/platform-health");
+    const backendIntegrationEvidence = await screen.findByRole("region", {
+      name: /REQ-576 backend integration test evidence/i
+    });
+    expect(backendIntegrationEvidence).toHaveTextContent("REQ-576:backend-integration-test-runner");
+    expect(backendIntegrationEvidence).toHaveTextContent("REQ-576:backend-integration-tests-pass");
+    expect(backendIntegrationEvidence).toHaveTextContent("REQ-576:target-validation");
   });
 
   it("traces first-release observability for REQ-386", async () => {

@@ -12646,6 +12646,30 @@ export const backendTypecheckTraceEvidence = [
   }
 ];
 
+export const backendIntegrationTestTraceEvidence = [
+  {
+    layer: "Backend integration test runner",
+    technology: "npm run test:backend",
+    evidence: "package.json wires npm run test through npm run test:backend so backend integration tests execute as part of the shared validation target.",
+    validation: "Backend integration validation uses pytest when available, Django's test runner when pytest is unavailable, and dependency-free integration test discovery only when local backend packages are absent.",
+    trace: "REQ-576:backend-integration-test-runner"
+  },
+  {
+    layer: "Backend integration coverage",
+    technology: "services/api/api/tests.py",
+    evidence: "Backend Django tests cover integration catalog boundaries, service-authenticated ingestion endpoints, adapter trace evidence, reliability controls, and admin integration health evidence.",
+    validation: "scripts/backend_test.py verifies integration-oriented Django test methods are discoverable before fallback validation can pass.",
+    trace: "REQ-576:backend-integration-tests-pass"
+  },
+  {
+    layer: "Target validation",
+    technology: "Backend integration validation gate",
+    evidence: "REQ-576 target validation requires npm run test to include backend integration validation plus npm run typecheck, npm run lint, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-576 is considered complete.",
+    trace: "REQ-576:target-validation"
+  }
+];
+
 export const frontendUnitTestTraceEvidence = [
   {
     layer: "Vitest runner",
