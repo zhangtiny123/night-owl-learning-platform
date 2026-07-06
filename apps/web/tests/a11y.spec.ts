@@ -33,6 +33,7 @@ for (const route of coreStudentFlowRoutes) {
 }
 
 const representativeStaffAndAdminRoutes = [
+  { name: "instructor roster", path: "/instructor", role: "instructor" },
   { name: "mentor requests", path: "/mentor/requests", role: "mentor" },
   { name: "instructor content health", path: "/instructor/content-health", role: "instructor" },
   { name: "support knowledge", path: "/support/knowledge", role: "support" },

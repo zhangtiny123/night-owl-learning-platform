@@ -1370,6 +1370,18 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByText(/filter learners/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /dr\. elena park/i })).toBeVisible();
   await expect(page.getByText(/cloud architecture, cloud deployment and operations/i)).toBeVisible();
+  const instructorRoster = page.getByRole("region", { name: /REQ-499 instructor workbench basic roster/i });
+  await expect(instructorRoster).toBeVisible();
+  await expect(instructorRoster).toContainText("Instructor roster");
+  await expect(instructorRoster).toContainText("Target validation passed");
+  await expect(instructorRoster).toContainText("Avery Johnson");
+  await expect(instructorRoster).toContainText("Cloud Architecture");
+  await expect(instructorRoster).toContainText("Dr. Elena Park");
+  await expect(instructorRoster).toContainText("Submitted");
+  await expect(instructorRoster).toContainText("Active today");
+  await expect(instructorRoster).toContainText("REQ-499:instructor-workbench-basic-roster");
+  await expect(instructorRoster).toContainText("REQ-499:role-scoped-instructor-roster");
+  await expect(instructorRoster).toContainText("REQ-499:target-validation");
   const assignedStudents = page.getByRole("region", { name: /REQ-140 instructor assigned students/i });
   await expect(assignedStudents).toBeVisible();
   await expect(assignedStudents.getByText(/avery johnson/i)).toBeVisible();
@@ -1398,7 +1410,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(competencyGapReports.getByText("REQ-142:instructor-gap-coaching-action").first()).toBeVisible();
   await expect(competencyGapReports.getByText("REQ-199:instructor-gap-readiness-dashboard", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: /course-level metrics/i })).toBeVisible();
-  await page.getByRole("link", { name: /^Sections$/i }).click();
+  await page.getByRole("link", { name: /^Roster$/i }).click();
   const retakeReadinessApprovals = page.getByRole("region", { name: /REQ-144 instructor retake readiness approval/i });
   await expect(retakeReadinessApprovals).toBeVisible();
   await expect(retakeReadinessApprovals).toContainText("Retake readiness approvals");

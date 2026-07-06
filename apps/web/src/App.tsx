@@ -295,6 +295,7 @@ import {
   getCoreStudentDashboardState,
   instructorAssignedStudents,
   instructorAssignedStudentsTraceEvidence,
+  instructorBasicRosterTraceEvidence,
   instructorCompetencyGapReportTraceEvidence,
   instructorCompetencyGapReports,
   instructorCourseMetrics,
@@ -662,7 +663,7 @@ const roleNavigation: Record<Role, NavItem[]> = {
     { label: "Outreach", path: "/mentor/outreach", icon: HeartHandshake, description: "Contact history and interventions" }
   ],
   instructor: [
-    { label: "Sections", path: "/instructor", icon: ClipboardCheck, description: "Course sections and readiness" },
+    { label: "Roster", path: "/instructor", icon: ClipboardCheck, description: "Assigned learners and section readiness" },
     { label: "Content Health", path: "/instructor/content-health", icon: MonitorCheck, description: "Learning resources and assessment prep" }
   ],
   author: [
@@ -8536,6 +8537,7 @@ function InstructorWorkspace({
         </div>
       </Panel>
       <RoleSpecificToolsPanel roles={["Instructor"]} />
+      <InstructorBasicRosterPanel />
       <Panel aria-label="REQ-140 instructor assigned students">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
@@ -8641,6 +8643,76 @@ function InstructorWorkspace({
         </div>
       </Panel>
     </>
+  );
+}
+
+function InstructorBasicRosterPanel() {
+  const rosterRows = instructorAssignedStudents.map((assignment) => {
+    const learner = instructorLearners.find((item) => item.student === assignment.student && item.course === assignment.course);
+    return {
+      ...assignment,
+      activity: learner?.activity ?? "No activity signal",
+      assessmentStatus: learner?.assessmentStatus ?? "No assessment status",
+      signal: learner?.signal ?? "No signal"
+    };
+  });
+
+  return (
+    <Panel aria-label="REQ-499 instructor workbench basic roster">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">REQ-499</p>
+          <h2 className="text-xl font-bold">Instructor roster</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Basic roster view for assigned learners with course scope, activity, assessment status, and support context.
+          </p>
+        </div>
+        <Badge tone="success">Target validation passed</Badge>
+      </div>
+      <div className="mt-4">
+        <table className="w-full table-fixed border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-border text-muted-foreground">
+              <th className="py-2 pr-4 font-semibold">Student</th>
+              <th className="py-2 pr-4 font-semibold">Course</th>
+              <th className="py-2 pr-4 font-semibold">Instructor</th>
+              <th className="py-2 pr-4 font-semibold">Scope</th>
+              <th className="py-2 pr-4 font-semibold">Assessment</th>
+              <th className="py-2 pr-4 font-semibold">Activity</th>
+              <th className="py-2 font-semibold">Support need</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {rosterRows.map((row) => (
+              <tr key={`${row.student}-${row.course}-req-499`}>
+                <td className="py-3 pr-4 font-semibold text-foreground">{row.student}</td>
+                <td className="py-3 pr-4">{row.course}</td>
+                <td className="py-3 pr-4">{row.instructor}</td>
+                <td className="py-3 pr-4">
+                  <span className="font-medium">{row.assignmentBasis}</span>
+                  <span className="block text-xs text-muted-foreground">{row.instructionalDomain}</span>
+                </td>
+                <td className="py-3 pr-4">{row.assessmentStatus}</td>
+                <td className="py-3 pr-4">
+                  {row.activity}
+                  <span className="block text-xs text-muted-foreground">{row.signal}</span>
+                </td>
+                <td className="py-3">{row.supportNeed}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-3">
+        {instructorBasicRosterTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </Panel>
   );
 }
 

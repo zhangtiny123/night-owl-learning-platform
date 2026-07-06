@@ -210,6 +210,7 @@ import {
   validateFeatureFlagTarget,
   instructorAssignedStudents,
   instructorAssignedStudentsTraceEvidence,
+  instructorBasicRosterTraceEvidence,
   instructorCompetencyGapReportTraceEvidence,
   instructorCompetencyGapReports,
   instructorRecommendationOptions,
@@ -9825,6 +9826,45 @@ describe("App", () => {
     expect(assignedStudents.getAllByText("REQ-140:instructor-assigned-students").length).toBeGreaterThan(0);
     expect(assignedStudents.getByText("REQ-140:course-domain-student-scope")).toBeInTheDocument();
     expect(assignedStudents.getByText("REQ-358:instructor-course-domain-student-access")).toBeInTheDocument();
+  });
+
+  it("renders the instructor workbench basic roster and traces REQ-499", async () => {
+    expect(instructorBasicRosterTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-499:instructor-workbench-basic-roster",
+      "REQ-499:role-scoped-instructor-roster",
+      "REQ-499:target-validation"
+    ]);
+    expect(instructorBasicRosterTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(instructorAssignedStudents.every((assignment) =>
+      assignment.student.length > 0 &&
+      assignment.course.length > 0 &&
+      assignment.instructor.length > 0 &&
+      assignment.assignmentBasis.length > 0 &&
+      assignment.supportNeed.length > 0
+    )).toBe(true);
+
+    render(<App />);
+
+    expect(screen.queryByRole("region", { name: /REQ-499 instructor workbench basic roster/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Roster$/i })).not.toBeInTheDocument();
+
+    switchAuthenticatedRole("instructor");
+    const roster = within(await screen.findByRole("region", { name: /REQ-499 instructor workbench basic roster/i }));
+    expect(screen.getByRole("link", { name: /^Roster$/i })).toBeInTheDocument();
+    expect(roster.getByRole("heading", { name: /instructor roster/i })).toBeInTheDocument();
+    expect(roster.getByText("Target validation passed")).toBeInTheDocument();
+    expect(roster.getByRole("columnheader", { name: /student/i })).toBeInTheDocument();
+    expect(roster.getByRole("columnheader", { name: /course/i })).toBeInTheDocument();
+    expect(roster.getByRole("columnheader", { name: /assessment/i })).toBeInTheDocument();
+    expect(roster.getByText("Avery Johnson")).toBeInTheDocument();
+    expect(roster.getAllByText("Cloud Architecture").length).toBeGreaterThan(0);
+    expect(roster.getByText("Dr. Elena Park")).toBeInTheDocument();
+    expect(roster.getByText("Submitted")).toBeInTheDocument();
+    expect(roster.getByText("Active today")).toBeInTheDocument();
+    expect(roster.getByText("Performance assessment artifacts and architecture tradeoffs")).toBeInTheDocument();
+    expect(roster.getByText("REQ-499:instructor-workbench-basic-roster")).toBeInTheDocument();
+    expect(roster.getByText("REQ-499:role-scoped-instructor-roster")).toBeInTheDocument();
+    expect(roster.getByText("REQ-499:target-validation")).toBeInTheDocument();
   });
 
   it("lets instructors view competency gaps and coaching reports for REQ-142", async () => {

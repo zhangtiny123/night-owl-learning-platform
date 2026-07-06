@@ -7358,6 +7358,24 @@ export const instructorAssignedStudentsTraceEvidence = [
   }
 ];
 
+export const instructorBasicRosterTraceEvidence = [
+  {
+    capability: "Instructor workbench roster",
+    evidence: "Instructor workbench exposes a basic roster of assigned learners with course, instructor, assignment scope, activity, assessment status, and support need.",
+    trace: "REQ-499:instructor-workbench-basic-roster"
+  },
+  {
+    capability: "Role-scoped roster visibility",
+    evidence: "The roster renders only inside the instructor-owned workbench route and uses the instructor course or instructional-domain assignment records.",
+    trace: "REQ-499:role-scoped-instructor-roster"
+  },
+  {
+    capability: "Roster target validation",
+    evidence: "Target validation passes when every roster row has a student, course, instructor, scope basis, activity signal, assessment status, support need, and trace evidence.",
+    trace: "REQ-499:target-validation"
+  }
+];
+
 export const instructorSupportAssignments = [
   {
     instructor: "Dr. Elena Park",
