@@ -192,6 +192,8 @@ import {
   evaluatorFeedbackTraceEvidence,
   evaluatorQueueWorkflowTraceEvidence,
   evaluatorQueueWorkflowValidation,
+  evaluatorSubmissionScoringTraceEvidence,
+  evaluatorSubmissionScoringValidation,
   evaluatorSubmissionIntegrityTraceEvidence,
   evaluatorWorkbenchTraceEvidence,
   exceptionalCompetencyReviews,
@@ -8453,6 +8455,43 @@ describe("App", () => {
     expect(submission?.auditTrail).toEqual(expect.arrayContaining(["assessment.rubric_scored"]));
   });
 
+  it("lets an evaluator score an assigned submission for REQ-522", async () => {
+    expect(evaluatorSubmissionScoringValidation).toMatchObject({
+      route: "/evaluator/rubrics",
+      scoreAction: "Update rubric dimension score",
+      targetValidation: "Passed",
+      trace: "REQ-522:evaluator-score-submission",
+      targetValidationTrace: "REQ-522:target-validation"
+    });
+    expect(evaluatorSubmissionScoringTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-522:evaluator-score-submission",
+      "REQ-522:target-validation",
+      "REQ-522:trace-evidence"
+    ]);
+
+    const state = await scoreSubmissionRubric({
+      criterionId: "tradeoffs",
+      score: 4,
+      submissionId: evaluatorSubmissionScoringValidation.submissionId
+    });
+    const submission = state.submissions.find((record) => record.id === evaluatorSubmissionScoringValidation.submissionId);
+    const scoredCriterion = submission?.rubricCriteria.find((criterion) => criterion.id === "tradeoffs");
+
+    expect(submission?.status).toBe("In Review");
+    expect(scoredCriterion).toMatchObject({
+      score: 4,
+      maxScore: 4,
+      status: "Exceeds",
+      feedback: "Document tradeoffs scored 4/4 (Exceeds) through structured rubric review."
+    });
+    expect(submission?.rubricAnalyticsResults.find((result) => result.competency === "cloud.tradeoffs")).toMatchObject({
+      score: 4,
+      status: "Exceeds",
+      sourceEvent: "assessment.rubric_scored"
+    });
+    expect(submission?.auditTrail).toEqual(expect.arrayContaining(["assessment.rubric_scored"]));
+  });
+
   it("evaluates rubric scores and target validation for REQ-459", async () => {
     expect(rubricEvaluatorTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-459:rubric-evaluator",
@@ -8518,6 +8557,19 @@ describe("App", () => {
     expect(within(evaluator).getAllByText("REQ-459:rubric-evaluator")).toHaveLength(2);
     expect(within(evaluator).getAllByText("REQ-459:target-validation")).toHaveLength(2);
     expect(within(evaluator).getByText("REQ-459:trace-evidence")).toBeInTheDocument();
+  });
+
+  it("renders evaluator submission scoring evidence for REQ-522", async () => {
+    renderAppAtPath("/evaluator/rubrics");
+
+    const scoring = await screen.findByRole("region", { name: /REQ-522 evaluator submission scoring/i });
+    expect(within(scoring).getByRole("heading", { name: /evaluator submission scoring/i })).toBeInTheDocument();
+    expect(within(scoring).getByText("Target validation Passed")).toBeInTheDocument();
+    expect(within(scoring).getByText("Update rubric dimension score")).toBeInTheDocument();
+    expect(within(scoring).getByText("assessment.rubric_scored")).toBeInTheDocument();
+    expect(within(scoring).getAllByText("REQ-522:evaluator-score-submission")).toHaveLength(2);
+    expect(within(scoring).getAllByText("REQ-522:target-validation")).toHaveLength(2);
+    expect(within(scoring).getByText("REQ-522:trace-evidence")).toBeInTheDocument();
   });
 
   it("stores rubric results as structured analytics data for REQ-158", async () => {

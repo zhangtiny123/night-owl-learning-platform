@@ -274,6 +274,8 @@ import {
   evaluatorArtifactAccessTraceEvidence,
   evaluatorFeedbackTraceEvidence,
   evaluatorSubmissionIntegrityTraceEvidence,
+  evaluatorSubmissionScoringTraceEvidence,
+  evaluatorSubmissionScoringValidation,
   evaluatorQueue,
   evaluatorQueueWorkflowTraceEvidence,
   evaluatorQueueWorkflowValidation,
@@ -10089,6 +10091,43 @@ function EvaluatorWorkspace({
                 />
               </fieldset>
             ))}
+          </section>
+          <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-522 evaluator submission scoring">
+            <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+              <div>
+                <h3 className="font-semibold">Evaluator submission scoring</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{evaluatorSubmissionScoringValidation.evidence}</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Badge tone="info">{evaluatorSubmissionScoringValidation.route}</Badge>
+                <Badge tone="success">Target validation {evaluatorSubmissionScoringValidation.targetValidation}</Badge>
+                <Badge tone="info">{evaluatorSubmissionScoringValidation.trace}</Badge>
+                <Badge tone="info">{evaluatorSubmissionScoringValidation.targetValidationTrace}</Badge>
+              </div>
+            </div>
+            <dl className="mt-4 grid gap-3 text-sm md:grid-cols-3">
+              <div className="rounded-md border border-border p-3">
+                <dt className="font-semibold">Submission</dt>
+                <dd className="mt-1 text-muted-foreground">{evaluatorSubmissionScoringValidation.submissionId}</dd>
+              </div>
+              <div className="rounded-md border border-border p-3">
+                <dt className="font-semibold">Score action</dt>
+                <dd className="mt-1 text-muted-foreground">{evaluatorSubmissionScoringValidation.scoreAction}</dd>
+              </div>
+              <div className="rounded-md border border-border p-3">
+                <dt className="font-semibold">Audit event</dt>
+                <dd className="mt-1 text-muted-foreground">assessment.rubric_scored</dd>
+              </div>
+            </dl>
+            <div className="mt-4 grid gap-3 md:grid-cols-3">
+              {evaluatorSubmissionScoringTraceEvidence.map((item) => (
+                <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+                  <p className="font-semibold">{item.capability}</p>
+                  <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+                  <Badge tone="info">{item.trace}</Badge>
+                </div>
+              ))}
+            </div>
           </section>
           {activeSubmission.evaluatorFeedback ? (
             <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-152 evaluator feedback">

@@ -1319,6 +1319,17 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(reviewTracking).toContainText("Not started");
   await expect(reviewTracking).toContainText("REQ-156:evaluator-timing-status-outcome");
   await expect(page.getByText(/Current structured score: 8\/12 across 3 rubric criteria/i)).toBeVisible();
+  const scoringControls = page.getByRole("region", { exact: true, name: "REQ-151 rubric dimension scoring" });
+  await scoringControls.getByLabel("Rubric dimension score").nth(2).fill("4");
+  await expect(page.getByRole("region", { name: /REQ-113 structured rubric scoring trace evidence/i })).toContainText("Current structured score: 10/12");
+  const evaluatorScoring = page.getByRole("region", { name: /REQ-522 evaluator submission scoring/i });
+  await expect(evaluatorScoring).toBeVisible();
+  await expect(evaluatorScoring).toContainText("Target validation Passed");
+  await expect(evaluatorScoring).toContainText("Update rubric dimension score");
+  await expect(evaluatorScoring).toContainText("assessment.rubric_scored");
+  await expect(evaluatorScoring).toContainText("REQ-522:evaluator-score-submission");
+  await expect(evaluatorScoring).toContainText("REQ-522:target-validation");
+  await expect(evaluatorScoring).toContainText("REQ-522:trace-evidence");
   const requiredReview = page.getByRole("region", { name: /REQ-155 required double or quality review/i });
   await expect(requiredReview).toBeVisible();
   await expect(requiredReview).toContainText("Quality review");
@@ -1340,7 +1351,7 @@ test("assessment submission and evaluator rubric finalization update audit trail
   await expect(page.getByText("assessment.feedback_updated", { exact: true })).toBeVisible();
   await page.getByLabel(/rubric dimension score/i).nth(2).fill("4");
   await expect(page.getByText(/Current structured score: 10\/12 across 3 rubric criteria/i)).toBeVisible();
-  await expect(page.getByText("assessment.rubric_scored", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: /evaluator decision evidence/i }).getByText("assessment.rubric_scored", { exact: true })).toBeVisible();
   await expect(page.getByLabel(/rubric feedback/i).first()).toHaveValue(/multi-zone redundancy/i);
   await requiredReview.getByRole("button", { name: /complete quality review/i }).click();
   await expect(requiredReview).toContainText("Completed");

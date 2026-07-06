@@ -11813,6 +11813,34 @@ export const rubricEvaluatorTraceEvidence = [
   }
 ];
 
+export const evaluatorSubmissionScoringValidation = {
+  submissionId: "SUB-1042",
+  route: "/evaluator/rubrics",
+  scoreAction: "Update rubric dimension score",
+  targetValidation: "Passed",
+  evidence: "Evaluator can score the active assigned submission by updating a rubric dimension score; the scoring action recalculates rubric status, analytics, review state, and audit evidence.",
+  trace: "REQ-522:evaluator-score-submission",
+  targetValidationTrace: "REQ-522:target-validation"
+} as const;
+
+export const evaluatorSubmissionScoringTraceEvidence = [
+  {
+    capability: "Evaluator scores submission",
+    evidence: "The evaluator rubric route exposes score inputs for each criterion on the assigned submission and persists changed scores through the structured rubric scoring workflow.",
+    trace: "REQ-522:evaluator-score-submission"
+  },
+  {
+    capability: "Evaluator scoring target validation",
+    evidence: "Target validation passes when an assigned evaluator can update a submission score, the review moves into In Review, rubric analytics are refreshed, and assessment.rubric_scored audit evidence is recorded.",
+    trace: "REQ-522:target-validation"
+  },
+  {
+    capability: "Evaluator scoring trace evidence",
+    evidence: "The evaluator rubric screen renders REQ-522 evidence next to the active scoring controls so the scoring workflow is traceable from the product surface.",
+    trace: "REQ-522:trace-evidence"
+  }
+];
+
 function artifactSecurityRecord(submissionId: string, artifactName: string): ArtifactSecurityRecord {
   const safeName = artifactName.toLowerCase().replace(/[^a-z0-9.-]+/g, "-");
 
