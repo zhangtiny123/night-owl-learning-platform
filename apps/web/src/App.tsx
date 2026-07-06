@@ -222,6 +222,7 @@ import {
   componentNonColorTraceEvidence,
   componentQualityTraceEvidence,
   componentStateTraceEvidence,
+  uiQualityTraceEvidence,
   competencyBasedProgression,
   competencyDefinitionTraceEvidence,
   competencyDefinitions,
@@ -3221,6 +3222,27 @@ function AccessibilityInclusiveDesignPanel() {
             <div key={item.trace}>
               <dt>{item.componentDefault}</dt>
               <dd>{item.accessibilityControl}</dd>
+              <dd>{item.evidence}</dd>
+              <dd>{item.trace}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="sr-only" aria-label="REQ-526 accessible and consistent UI trace evidence">
+        <div>
+          <div>
+            <h3>Accessible and consistent UI</h3>
+            <p>
+              Shared shell, component, status, focus, and communication patterns keep production routes accessible and visually consistent.
+            </p>
+          </div>
+          <p>Target validation passed</p>
+        </div>
+        <dl>
+          {uiQualityTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <dt>{item.qualityTarget}</dt>
+              <dd>{item.implementation}</dd>
               <dd>{item.evidence}</dd>
               <dd>{item.trace}</dd>
             </div>

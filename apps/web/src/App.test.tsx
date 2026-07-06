@@ -124,6 +124,7 @@ import {
   componentNonColorTraceEvidence,
   componentQualityTraceEvidence,
   componentStateTraceEvidence,
+  uiQualityTraceEvidence,
   coachingReportTraceEvidence,
   competencyGraphNodes,
   competencyGraphTraceEvidence,
@@ -5615,6 +5616,33 @@ describe("App", () => {
     expect(componentStates.getAllByText("REQ-430:error-state").length).toBeGreaterThan(0);
     expect(componentStates.getAllByText("REQ-430:success-state").length).toBeGreaterThan(0);
     expect(componentStates.getAllByText("REQ-430:target-validation").length).toBeGreaterThan(0);
+  });
+
+  it("traces accessible and consistent UI quality for REQ-526", () => {
+    expect(uiQualityTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-526:accessible-shell-structure",
+      "REQ-526:consistent-interaction-states",
+      "REQ-526:consistent-visual-language",
+      "REQ-526:non-color-motion-safe-communication",
+      "REQ-526:target-validation"
+    ]);
+    expect(uiQualityTraceEvidence.every((item) => (
+      item.qualityTarget.length > 0 &&
+      item.implementation.length > 0 &&
+      item.evidence.length > 0
+    ))).toBe(true);
+
+    render(<App />);
+
+    const uiQuality = within(screen.getByRole("region", { name: /REQ-526 accessible and consistent UI trace evidence/i }));
+    expect(uiQuality.getByRole("heading", { name: /accessible and consistent UI/i })).toBeInTheDocument();
+    expect(uiQuality.getByText(/shared shell, component, status, focus, and communication patterns/i)).toBeInTheDocument();
+    expect(uiQuality.getByText("Target validation passed")).toBeInTheDocument();
+    expect(uiQuality.getAllByText("REQ-526:accessible-shell-structure").length).toBeGreaterThan(0);
+    expect(uiQuality.getAllByText("REQ-526:consistent-interaction-states").length).toBeGreaterThan(0);
+    expect(uiQuality.getAllByText("REQ-526:consistent-visual-language").length).toBeGreaterThan(0);
+    expect(uiQuality.getAllByText("REQ-526:non-color-motion-safe-communication").length).toBeGreaterThan(0);
+    expect(uiQuality.getAllByText("REQ-526:target-validation").length).toBeGreaterThan(0);
   });
 
   it("traces consistent component spacing typography color tokens and status semantics for REQ-431", () => {

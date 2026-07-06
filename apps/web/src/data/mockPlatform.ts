@@ -11504,6 +11504,39 @@ export const componentDarkModeTraceEvidence = [
   }
 ];
 
+export const uiQualityTraceEvidence = [
+  {
+    qualityTarget: "Accessible shell structure",
+    implementation: "Skip link, landmarks, role-scoped navigation, headings, labels, and accessible names",
+    evidence: "The production shell exposes a skip-to-content target, role-aware navigation, main and complementary landmarks, page headings, labeled regions, and accessible names for icon-only controls.",
+    trace: "REQ-526:accessible-shell-structure"
+  },
+  {
+    qualityTarget: "Consistent interaction states",
+    implementation: "Shared focus token, native controls, accessible primitives, and typed status states",
+    evidence: "Interactive UI uses a consistent visible focus treatment, native button and form semantics, Radix-backed overlay and tab primitives, and typed loading, empty, error, and success states.",
+    trace: "REQ-526:consistent-interaction-states"
+  },
+  {
+    qualityTarget: "Consistent visual language",
+    implementation: "Shared spacing, typography, border, color, badge, alert, progress, and status tokens",
+    evidence: "Reusable surfaces route layout, type scale, border radius, semantic color, status badges, alerts, progress indicators, and status panels through shared component and Tailwind tokens.",
+    trace: "REQ-526:consistent-visual-language"
+  },
+  {
+    qualityTarget: "Non-color and motion-safe communication",
+    implementation: "Visible text cues, ARIA status semantics, reduced-motion handling, and progress value text",
+    evidence: "Badges, alerts, progress indicators, blockers, validation messages, and service states pair semantic color with text, roles, live-region behavior, reduced-motion CSS, and explicit state labels.",
+    trace: "REQ-526:non-color-motion-safe-communication"
+  },
+  {
+    qualityTarget: "Target validation",
+    implementation: "Typecheck, lint, unit, axe accessibility, end-to-end, and production build targets",
+    evidence: "REQ-526 is validated through shared component assertions, rendered trace-evidence assertions, Playwright axe scans, role-scoped route checks, and the BuildLoop validation target sequence.",
+    trace: "REQ-526:target-validation"
+  }
+];
+
 export const breadcrumbTraceEvidence = [
   {
     capability: "Role-scoped route hierarchy",

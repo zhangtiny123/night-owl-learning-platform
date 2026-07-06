@@ -67,6 +67,22 @@ test("student dashboard exposes REQ-213 WCAG 2.2 AA trace evidence", async ({ pa
   await expect(targetEvidence).toContainText("wcag22aa");
 });
 
+test("student dashboard exposes REQ-526 accessible and consistent UI evidence", async ({ page }) => {
+  await page.goto("/");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const uiQuality = page.getByRole("region", { name: /REQ-526 accessible and consistent UI trace evidence/i });
+  await expect(uiQuality).toContainText("Accessible and consistent UI");
+  await expect(uiQuality).toContainText("Target validation passed");
+  await expect(uiQuality).toContainText("REQ-526:accessible-shell-structure");
+  await expect(uiQuality).toContainText("REQ-526:consistent-interaction-states");
+  await expect(uiQuality).toContainText("REQ-526:consistent-visual-language");
+  await expect(uiQuality).toContainText("REQ-526:non-color-motion-safe-communication");
+  await expect(uiQuality).toContainText("REQ-526:target-validation");
+});
+
 test("student dashboard exposes REQ-221 required manual accessibility testing evidence", async ({ page }) => {
   await page.goto("/");
 
