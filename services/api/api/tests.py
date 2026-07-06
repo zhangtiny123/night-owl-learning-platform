@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.core.management import call_command
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase, override_settings
@@ -77,6 +78,25 @@ class DatabaseMigrationTests(TransactionTestCase):
             if app_label == "api"
         }
         self.assertIn("0021_auditevent_trace", applied_api_migrations)
+
+
+class SeedDataTests(TestCase):
+    def test_initial_seed_data_loads_successfully_for_req_567(self):
+        call_command("loaddata", "initial_seed", verbosity=0)
+
+        program = Program.objects.get(code="BSCC-SEED")
+        course = Course.objects.get(code="D567")
+        competency = Competency.objects.get(key="SEED-DATA-001")
+        learning_unit = LearningUnit.objects.get(key="seed-data-loading")
+        assessment = Assessment.objects.get(title="Seed Data Validation Check")
+
+        self.assertEqual(program.title, "Seeded B.S. Cloud Computing")
+        self.assertEqual(course.program, program)
+        self.assertEqual(competency.courses.get(), course)
+        self.assertEqual(learning_unit.course, course)
+        self.assertEqual(learning_unit.competencies.get(), competency)
+        self.assertEqual(assessment.course, course)
+        self.assertEqual(assessment.competencies.get(), competency)
 
 
 class HealthTests(TestCase):

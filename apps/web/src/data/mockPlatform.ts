@@ -12512,6 +12512,30 @@ export const databaseMigrationTraceEvidence = [
   }
 ];
 
+export const seedDataLoadTraceEvidence = [
+  {
+    layer: "Seed fixture",
+    technology: "Django loaddata fixture",
+    evidence: "services/api/api/fixtures/initial_seed.json defines a minimal connected program, course, competency, learning unit, and assessment seed set.",
+    validation: "services/api/api/tests.py loads the fixture through Django's loaddata command in the disposable test database.",
+    trace: "REQ-567:seed-fixture"
+  },
+  {
+    layer: "Successful seed load",
+    technology: "python manage.py loaddata initial_seed",
+    evidence: "REQ-567 validation confirms seeded records load successfully and retain expected foreign-key and many-to-many relationships.",
+    validation: "Seed data must load without fixture, model, or relationship errors before target validation is considered complete.",
+    trace: "REQ-567:seed-data-loads-successfully"
+  },
+  {
+    layer: "Target validation",
+    technology: "Seed data gate",
+    evidence: "REQ-567 target validation requires the seed load test plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-567 is considered complete.",
+    trace: "REQ-567:target-validation"
+  }
+];
+
 export const firstReleaseObservabilityTraceEvidence = [
   {
     layer: "Runtime health",

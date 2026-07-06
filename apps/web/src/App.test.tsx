@@ -308,6 +308,7 @@ import {
   openApiTraceEvidence,
   openApiSchemaGenerationTraceEvidence,
   databaseMigrationTraceEvidence,
+  seedDataLoadTraceEvidence,
   openCaseWorkflows,
   operationalDashboardMetrics,
   operationalDashboardQueues,
@@ -13529,6 +13530,42 @@ describe("App", () => {
     expect(migrationEvidence).toHaveTextContent("REQ-566:migration-graph");
     expect(migrationEvidence).toHaveTextContent("REQ-566:database-migrations-apply-cleanly");
     expect(migrationEvidence).toHaveTextContent("REQ-566:target-validation");
+  });
+
+  it("traces successful seed data loading for REQ-567", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const seedFixture = JSON.parse(
+      readFileSync(resolve(workspaceRoot, "services/api/api/fixtures/initial_seed.json"), "utf8")
+    ) as Array<{ model: string; fields: Record<string, unknown> }>;
+    const apiTests = readFileSync(resolve(workspaceRoot, "services/api/api/tests.py"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(seedFixture.map((item) => item.model)).toEqual([
+      "api.program",
+      "api.course",
+      "api.competency",
+      "api.learningunit",
+      "api.assessment"
+    ]);
+    expect(seedFixture.find((item) => item.model === "api.course")?.fields.program).toBe(56701);
+    expect(seedFixture.find((item) => item.model === "api.competency")?.fields.courses).toEqual([56702]);
+    expect(seedFixture.find((item) => item.model === "api.learningunit")?.fields.competencies).toEqual([56703]);
+    expect(apiTests).toContain("class SeedDataTests(TestCase)");
+    expect(apiTests).toContain('call_command("loaddata", "initial_seed", verbosity=0)');
+    expect(traceability).toContain('"id": "REQ-567"');
+    expect(seedDataLoadTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-567:seed-fixture",
+      "REQ-567:seed-data-loads-successfully",
+      "REQ-567:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/platform-health");
+    const seedEvidence = await screen.findByRole("region", {
+      name: /REQ-567 seed data load evidence/i
+    });
+    expect(seedEvidence).toHaveTextContent("REQ-567:seed-fixture");
+    expect(seedEvidence).toHaveTextContent("REQ-567:seed-data-loads-successfully");
+    expect(seedEvidence).toHaveTextContent("REQ-567:target-validation");
   });
 
   it("traces first-release observability for REQ-386", async () => {

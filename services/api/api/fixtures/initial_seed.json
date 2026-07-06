@@ -1,0 +1,63 @@
+[
+  {
+    "model": "api.program",
+    "pk": 56701,
+    "fields": {
+      "created_at": "2026-07-06T00:00:00Z",
+      "updated_at": "2026-07-06T00:00:00Z",
+      "code": "BSCC-SEED",
+      "title": "Seeded B.S. Cloud Computing",
+      "credential": "Bachelor of Science",
+      "description": "Minimal seed program used to validate initial platform data loading."
+    }
+  },
+  {
+    "model": "api.course",
+    "pk": 56702,
+    "fields": {
+      "created_at": "2026-07-06T00:00:00Z",
+      "updated_at": "2026-07-06T00:00:00Z",
+      "program": 56701,
+      "code": "D567",
+      "title": "Seed Data Validation",
+      "description": "Seeded course fixture for REQ-567 validation."
+    }
+  },
+  {
+    "model": "api.competency",
+    "pk": 56703,
+    "fields": {
+      "created_at": "2026-07-06T00:00:00Z",
+      "updated_at": "2026-07-06T00:00:00Z",
+      "key": "SEED-DATA-001",
+      "title": "Load seed platform data",
+      "plain_language": "Seed program, course, competency, learning unit, and assessment records load without errors.",
+      "courses": [56702]
+    }
+  },
+  {
+    "model": "api.learningunit",
+    "pk": 56704,
+    "fields": {
+      "created_at": "2026-07-06T00:00:00Z",
+      "updated_at": "2026-07-06T00:00:00Z",
+      "course": 56702,
+      "key": "seed-data-loading",
+      "title": "Seed data loading",
+      "description": "Fixture-backed learning unit proving seed data can be loaded into the Django API.",
+      "competencies": [56703]
+    }
+  },
+  {
+    "model": "api.assessment",
+    "pk": 56705,
+    "fields": {
+      "created_at": "2026-07-06T00:00:00Z",
+      "updated_at": "2026-07-06T00:00:00Z",
+      "course": 56702,
+      "title": "Seed Data Validation Check",
+      "assessment_type": "Objective",
+      "competencies": [56703]
+    }
+  }
+]

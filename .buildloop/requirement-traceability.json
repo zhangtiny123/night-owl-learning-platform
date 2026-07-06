@@ -2135,6 +2135,22 @@
       ]
     },
     {
+      "id": "REQ-567",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Seed data loads successfully.",
+      "coverage": [
+        "services/api/api/fixtures/initial_seed.json#initial-seed-fixture",
+        "services/api/api/tests.py#SeedDataTests",
+        "apps/web/src/data/mockPlatform.ts#seedDataLoadTraceEvidence",
+        "apps/web/src/App.tsx#REQ-567 seed data load evidence",
+        "apps/web/src/App.test.tsx#traces successful seed data loading for REQ-567",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-567",
+        "validation#python manage.py loaddata initial_seed"
+      ]
+    },
+    {
       "id": "REQ-437",
       "category": "workflow",
       "priority": "P1",
