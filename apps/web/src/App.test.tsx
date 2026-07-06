@@ -109,6 +109,7 @@ import {
   restrictedAssessmentContentExclusion,
   restrictedAssessmentContentTraceEvidence,
   requestAssessmentAppeal,
+  roleBasedAdminConsoleTraceEvidence,
   sensitiveAssessmentNotificationFields,
   validateAssessmentAccess,
   eligibleAssessmentValidations,
@@ -6824,6 +6825,41 @@ describe("App", () => {
     expect(adminConsole.getByText("REQ-203:admin-console-shell")).toBeInTheDocument();
     expect(adminConsole.getAllByText("REQ-203:governance-controls").length).toBeGreaterThan(0);
     expect(adminConsole.getAllByText("REQ-203:operational-observability").length).toBeGreaterThan(0);
+  });
+
+  it("keeps the admin console role-based for REQ-540", async () => {
+    expect(roleBasedAdminConsoleTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-540:admin-only-console-route",
+      "REQ-540:role-scoped-admin-navigation",
+      "REQ-540:unauthorized-admin-route-denial",
+      "REQ-540:target-validation"
+    ]);
+
+    const adminRoute = renderAppAtPath("/admin");
+    const adminNavigation = within(screen.getByRole("navigation", { name: /role-aware navigation/i }));
+    expect(adminNavigation.getByRole("link", { name: /^role assignments$/i })).toBeInTheDocument();
+    expect(adminNavigation.getByRole("link", { name: /^audit logs$/i })).toBeInTheDocument();
+    expect(adminNavigation.getByRole("link", { name: /^platform health$/i })).toBeInTheDocument();
+    expect(adminNavigation.queryByRole("link", { name: /^courses$/i })).not.toBeInTheDocument();
+
+    const adminConsole = within(await screen.findByRole("region", { name: /REQ-540 role-based admin console/i }));
+    expect(adminConsole.getByText("REQ-540:admin-only-console-route")).toBeInTheDocument();
+    expect(adminConsole.getByText("REQ-540:role-scoped-admin-navigation")).toBeInTheDocument();
+    expect(adminConsole.getByText("REQ-540:unauthorized-admin-route-denial")).toBeInTheDocument();
+    expect(adminConsole.getByText("REQ-540:target-validation")).toBeInTheDocument();
+    adminRoute.unmount();
+
+    window.history.pushState({}, "", "/admin");
+    authenticateAs("student");
+    render(<App />);
+
+    expect(await screen.findByRole("alert", { name: /access denied/i })).toHaveTextContent("Avery Johnson");
+    expect(screen.getByRole("alert", { name: /access denied/i })).toHaveTextContent("is not available to that role");
+    expect(screen.queryByRole("region", { name: /REQ-203 admin console/i })).not.toBeInTheDocument();
+    const studentNavigation = within(screen.getByRole("navigation", { name: /role-aware navigation/i }));
+    expect(studentNavigation.getByRole("link", { name: /^courses$/i })).toBeInTheDocument();
+    expect(studentNavigation.queryByRole("link", { name: /^audit logs$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /REQ-540 role-based admin console unauthorized-route evidence/i })).toHaveTextContent("REQ-540:unauthorized-admin-route-denial");
   });
 
   it("renders admin sibling routes with route-owned content and reduced context density", async () => {

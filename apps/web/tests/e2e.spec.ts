@@ -354,6 +354,12 @@ test("student session is denied on cross-role direct staff URLs", async ({ page 
   await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Requests$/ })).toHaveCount(0);
   await expect(page.getByLabel("Authenticated principal")).toContainText("Student authentication shell");
   await expect(page.getByRole("region", { name: /REQ-490 student authentication shell trace evidence/i })).toContainText("REQ-490:student-route-authorization");
+
+  await switchAuthenticatedRole(page, "student", "/admin/audit-logs");
+  await expect(page.getByRole("alert", { name: /access denied/i })).toContainText("The route /admin/audit-logs is not available to that role.");
+  await expect(page.getByRole("region", { name: /REQ-203 admin console/i })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Audit Logs$/ })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /REQ-540 role-based admin console unauthorized-route evidence/i })).toContainText("REQ-540:unauthorized-admin-route-denial");
 });
 
 test("student can review coaching reports", async ({ page }) => {
@@ -1784,6 +1790,10 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(adminConsole).toContainText("REQ-203:admin-console-shell");
   await expect(adminConsole).toContainText("REQ-203:governance-controls");
   await expect(adminConsole).toContainText("REQ-203:operational-observability");
+  await expect(adminConsole).toContainText("REQ-540:admin-only-console-route");
+  await expect(adminConsole).toContainText("REQ-540:role-scoped-admin-navigation");
+  await expect(adminConsole).toContainText("REQ-540:unauthorized-admin-route-denial");
+  await expect(adminConsole).toContainText("REQ-540:target-validation");
   await page.getByRole("link", { name: /curriculum content/i }).click();
   const policyRules = page.getByRole("region", { name: /REQ-205 assessment policy rule configuration admin/i });
   await expect(policyRules).toBeVisible();

@@ -8405,6 +8405,29 @@ export const adminConsoleTraceEvidence = [
   }
 ];
 
+export const roleBasedAdminConsoleTraceEvidence = [
+  {
+    capability: "Admin-only console route",
+    evidence: "The production shell resolves the authenticated principal before rendering admin navigation or /admin console content.",
+    trace: "REQ-540:admin-only-console-route"
+  },
+  {
+    capability: "Role-scoped admin navigation",
+    evidence: "Admin users see only administrator-owned console routes for role assignments, curriculum governance, feature flags, audit, integrations, reporting, and platform health.",
+    trace: "REQ-540:role-scoped-admin-navigation"
+  },
+  {
+    capability: "Unauthorized route handling",
+    evidence: "Non-admin authenticated users who request /admin routes receive an access-denied state and retain navigation scoped to their signed-in role.",
+    trace: "REQ-540:unauthorized-admin-route-denial"
+  },
+  {
+    capability: "Target validation",
+    evidence: "Automated unit and browser tests validate admin-only visibility, route ownership, and cross-role denial for the role-based admin console.",
+    trace: "REQ-540:target-validation"
+  }
+];
+
 export type FeatureFlagState = "Enabled" | "Testing" | "Disabled";
 export type FeatureFlagEnvironment = "Production" | "Staging";
 

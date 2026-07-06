@@ -2770,6 +2770,22 @@
       ]
     },
     {
+      "id": "REQ-540",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Role-based admin console.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#roleBasedAdminConsoleTraceEvidence",
+        "apps/web/src/App.tsx#AdminConsoleOverviewPanel",
+        "apps/web/src/App.tsx#AccessDenied",
+        "apps/web/src/App.test.tsx#keeps the admin console role-based for REQ-540",
+        "apps/web/tests/e2e.spec.ts#student session is denied on cross-role direct staff URLs",
+        "apps/web/tests/e2e.spec.ts#staff workbenches expose filters and admin-only platform controls",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-540"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

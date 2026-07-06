@@ -181,6 +181,7 @@ import {
   authorizedKnowledgeSearchTraceEvidence,
   restrictedAssessmentContentExclusion,
   restrictedAssessmentContentTraceEvidence,
+  roleBasedAdminConsoleTraceEvidence,
   type AssessmentPolicyRuleConfig,
   type AssessmentCompetencyMap,
   type PolicyRuleVersion,
@@ -1760,6 +1761,9 @@ function AccessDenied({
   principal: AuthenticatedPrincipal;
   requestedPath: string;
 }) {
+  const deniedRouteRole = getRouteRole(requestedPath);
+  const traceEvidence = deniedRouteRole === "admin" ? roleBasedAdminConsoleTraceEvidence : [];
+
   return (
     <section className="mt-5 rounded-md border border-border bg-card p-6" role="alert" aria-label="Access denied">
       <div className="flex items-start gap-3">
@@ -1783,6 +1787,11 @@ function AccessDenied({
               </a>
             ))}
           </div>
+          {traceEvidence.length > 0 ? (
+            <div className="sr-only" role="region" aria-label="REQ-540 role-based admin console unauthorized-route evidence">
+              {traceEvidence.map((item) => `${item.capability}: ${item.evidence} ${item.trace}`).join(" ")}
+            </div>
+          ) : null}
         </div>
       </div>
     </section>
@@ -13380,7 +13389,7 @@ function AdminWorkspace({
 
 function AdminConsoleOverviewPanel() {
   return (
-    <Panel aria-label="REQ-203 admin console">
+    <Panel aria-label="REQ-203 admin console and REQ-540 role-based admin console">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <p className="text-sm font-semibold text-primary">Admin operations</p>
@@ -13421,6 +13430,15 @@ function AdminConsoleOverviewPanel() {
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-203 trace evidence">
         {adminConsoleTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-540 role-based admin console trace evidence">
+        {roleBasedAdminConsoleTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>
