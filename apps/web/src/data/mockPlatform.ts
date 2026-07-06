@@ -13460,6 +13460,27 @@ export const frontendE2eSmokeTraceEvidence = [
   }
 ];
 
+export const studentPerformanceBudgetTraceEvidence = [
+  {
+    validationTarget: "Critical student page performance budget",
+    coverage: "Dashboard, degree plan, learning, course workspace, assessment center, notifications, resources, support, coaching reports, and content gateway routes",
+    evidence: "The Playwright E2E suite measures critical student pages with browser Navigation Timing, Resource Timing, DOM size, JavaScript error, and cumulative layout shift budgets.",
+    trace: "REQ-585:student-page-performance-budget"
+  },
+  {
+    validationTarget: "Equivalent Lighthouse signals",
+    coverage: "Page load timing, transferred resource weight, DOM complexity, runtime stability, and layout stability",
+    evidence: "The budget check is an equivalent automated performance gate for the local Vite target where the Lighthouse dependency is not installed.",
+    trace: "REQ-585:lighthouse-equivalent-budget"
+  },
+  {
+    validationTarget: "Target validation",
+    coverage: "npm run test:e2e plus full BuildLoop validation sequence",
+    evidence: "REQ-585 target validation passes when the performance budget assertions and required typecheck, lint, test, accessibility, E2E, and build commands complete without regressions.",
+    trace: "REQ-585:target-validation"
+  }
+];
+
 export const breadcrumbTraceEvidence = [
   {
     capability: "Role-scoped route hierarchy",

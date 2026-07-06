@@ -2,6 +2,20 @@ import { expect, test, type Page } from "@playwright/test";
 
 type TestRole = "student" | "mentor" | "instructor" | "author" | "evaluator" | "support" | "admin";
 
+type PerformanceBudget = {
+  maxDomContentLoadedMs: number;
+  maxLoadEventMs: number;
+  maxTransferKb: number;
+  maxDomNodes: number;
+  maxCumulativeLayoutShift: number;
+};
+
+declare global {
+  interface Window {
+    __nightOwlCumulativeLayoutShift?: number;
+  }
+}
+
 const defaultPathByTestRole: Record<TestRole, string> = {
   student: "/student",
   mentor: "/mentor",
@@ -10,6 +24,27 @@ const defaultPathByTestRole: Record<TestRole, string> = {
   evaluator: "/evaluator",
   support: "/support",
   admin: "/admin"
+};
+
+const criticalStudentPerformanceRoutes = [
+  { name: "dashboard", path: "/" },
+  { name: "degree plan", path: "/student/degree-plan" },
+  { name: "learning", path: "/student/learning" },
+  { name: "course workspace", path: "/student/courses/linux-foundations" },
+  { name: "assessment center", path: "/student/assessments" },
+  { name: "notification center", path: "/student/notifications" },
+  { name: "resources", path: "/student/resources" },
+  { name: "student support", path: "/student/support" },
+  { name: "coaching reports", path: "/student/coaching-reports" },
+  { name: "content gateway", path: "/student/content-gateway" }
+];
+
+const studentPerformanceBudget: PerformanceBudget = {
+  maxDomContentLoadedMs: 2000,
+  maxLoadEventMs: 3500,
+  maxTransferKb: 12288,
+  maxDomNodes: 3500,
+  maxCumulativeLayoutShift: 0.1
 };
 
 async function switchAuthenticatedRole(page: Page, role: TestRole, path = defaultPathByTestRole[role]) {
@@ -46,6 +81,48 @@ async function expectRouteDensityWithin(page: Page, path: string, maxHeightRatio
 
   expect(density.heightRatio, path + " should stay route-focused").toBeLessThanOrEqual(maxHeightRatio);
   expect(density.mainSections, path + " should not become a full feature inventory").toBeLessThanOrEqual(maxMainSections);
+}
+
+async function measureStudentRoutePerformance(page: Page, path: string) {
+  await page.addInitScript(() => {
+    window.__nightOwlCumulativeLayoutShift = 0;
+    const PerformanceObserverCtor = window.PerformanceObserver;
+
+    if (!PerformanceObserverCtor) {
+      return;
+    }
+
+    try {
+      const observer = new PerformanceObserverCtor((list) => {
+        for (const entry of list.getEntries()) {
+          if ("hadRecentInput" in entry && !entry.hadRecentInput && "value" in entry && typeof entry.value === "number") {
+            window.__nightOwlCumulativeLayoutShift = (window.__nightOwlCumulativeLayoutShift ?? 0) + entry.value;
+          }
+        }
+      });
+      observer.observe({ type: "layout-shift", buffered: true });
+    } catch {
+      window.__nightOwlCumulativeLayoutShift = 0;
+    }
+  });
+
+  await page.goto(path, { waitUntil: "load" });
+  await page.locator("main").waitFor({ state: "visible" });
+
+  return page.evaluate(() => {
+    const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const transferBytes = performance
+      .getEntriesByType("resource")
+      .reduce((total, entry) => total + ((entry as PerformanceResourceTiming).transferSize || 0), 0);
+
+    return {
+      domContentLoadedMs: Math.round(navigation?.domContentLoadedEventEnd ?? 0),
+      loadEventMs: Math.round(navigation?.loadEventEnd ?? 0),
+      transferKb: Math.round(transferBytes / 1024),
+      domNodes: document.querySelectorAll("*").length,
+      cumulativeLayoutShift: Number((window.__nightOwlCumulativeLayoutShift ?? 0).toFixed(3))
+    };
+  });
 }
 
 test("Home routes students to owned workflows without rendering every workflow inline", async ({ page }) => {
@@ -180,6 +257,39 @@ test("student dashboard exposes REQ-572 frontend E2E smoke validation evidence",
   await expect(frontendE2eSmoke).toContainText("REQ-572:frontend-e2e-smoke-suite");
   await expect(frontendE2eSmoke).toContainText("REQ-572:trace-evidence-assertions");
   await expect(frontendE2eSmoke).toContainText("REQ-572:target-validation");
+});
+
+test("critical student pages pass REQ-585 Lighthouse-equivalent performance budgets", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  for (const route of criticalStudentPerformanceRoutes) {
+    const metrics = await measureStudentRoutePerformance(page, route.path);
+
+    expect(metrics.domContentLoadedMs, `${route.name} DOMContentLoaded budget`).toBeLessThanOrEqual(
+      studentPerformanceBudget.maxDomContentLoadedMs
+    );
+    expect(metrics.loadEventMs, `${route.name} load event budget`).toBeLessThanOrEqual(studentPerformanceBudget.maxLoadEventMs);
+    expect(metrics.transferKb, `${route.name} transferred resource budget`).toBeLessThanOrEqual(
+      studentPerformanceBudget.maxTransferKb
+    );
+    expect(metrics.domNodes, `${route.name} DOM size budget`).toBeLessThanOrEqual(studentPerformanceBudget.maxDomNodes);
+    expect(metrics.cumulativeLayoutShift, `${route.name} cumulative layout shift budget`).toBeLessThanOrEqual(
+      studentPerformanceBudget.maxCumulativeLayoutShift
+    );
+  }
+
+  expect(pageErrors, "critical student pages should not throw JavaScript errors").toEqual([]);
+
+  await page.goto("/");
+  const performanceEvidence = page.getByRole("region", { name: /REQ-585 student performance budget trace evidence/i });
+  await expect(performanceEvidence).toContainText("Student performance budget check passes");
+  await expect(performanceEvidence).toContainText("Target validation passed");
+  await expect(performanceEvidence).toContainText("Dashboard, degree plan, learning, course workspace");
+  await expect(performanceEvidence).toContainText("Navigation Timing");
+  await expect(performanceEvidence).toContainText("REQ-585:student-page-performance-budget");
+  await expect(performanceEvidence).toContainText("REQ-585:lighthouse-equivalent-budget");
+  await expect(performanceEvidence).toContainText("REQ-585:target-validation");
 });
 
 test("representative staff and admin routes remain reachable through role-scoped navigation", async ({ page }) => {

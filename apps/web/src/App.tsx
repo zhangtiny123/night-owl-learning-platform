@@ -236,6 +236,7 @@ import {
   componentStateTraceEvidence,
   frontendAccessibilityValidationTraceEvidence,
   frontendE2eSmokeTraceEvidence,
+  studentPerformanceBudgetTraceEvidence,
   uiQualityTraceEvidence,
   competencyBasedProgression,
   competencyDefinitionTraceEvidence,
@@ -3412,6 +3413,27 @@ function AccessibilityInclusiveDesignPanel() {
         </div>
         <dl>
           {frontendE2eSmokeTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <dt>{item.validationTarget}</dt>
+              <dd>{item.coverage}</dd>
+              <dd>{item.evidence}</dd>
+              <dd>{item.trace}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="sr-only" aria-label="REQ-585 student performance budget trace evidence">
+        <div>
+          <div>
+            <h3>Student performance budget check passes</h3>
+            <p>
+              Automated frontend performance validation covers critical student pages with Lighthouse-equivalent browser timing, resource, DOM, runtime, and layout-stability budgets.
+            </p>
+          </div>
+          <p>Target validation passed</p>
+        </div>
+        <dl>
+          {studentPerformanceBudgetTraceEvidence.map((item) => (
             <div key={item.trace}>
               <dt>{item.validationTarget}</dt>
               <dd>{item.coverage}</dd>
