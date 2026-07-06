@@ -4,6 +4,11 @@ from datetime import datetime, timezone
 
 from django.conf import settings
 
+from .correlation import (
+    REQ_600_CORRELATION_TRACE,
+    get_or_create_correlation_id,
+)
+
 
 REQ_414_SNS_SQS_EVENT_BUS_TRACE = "REQ-414:sns-sqs-event-bus"
 REQ_414_EVENT_BUS_ENDPOINT_TRACE = "REQ-414:endpoint-configuration"
@@ -68,7 +73,7 @@ def build_event_bus_envelope(
     payload: dict[str, object],
 ) -> dict[str, object]:
     clean_event_type = event_type.strip()
-    clean_correlation_id = correlation_id.strip()
+    clean_correlation_id = get_or_create_correlation_id(correlation_id)
     clean_source_service = source_service.strip()
 
     if not all((clean_event_type, clean_correlation_id, clean_source_service)):
@@ -89,6 +94,7 @@ def build_event_bus_envelope(
         "payload": payload,
         "payload_hash": _payload_hash(payload),
         "trace": REQ_414_SNS_SQS_EVENT_BUS_TRACE,
+        "correlation_trace": REQ_600_CORRELATION_TRACE,
     }
 
 

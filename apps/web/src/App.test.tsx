@@ -616,6 +616,7 @@ import {
   verifyCoursewarePlatformUpgrade
 } from "./data/learningContentGateway";
 import { appendCanonicalEvents, canonicalEventModelFoundation, canonicalEventPiiMinimizationControls, canonicalEventReplayControls, canonicalEventRequiredFields, canonicalEventSchemaContract, canonicalEventSchemaDefinitions, canonicalEventSchemaVersion, canonicalEventSecretControls, canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType, planCanonicalEventReplay } from "./events/canonicalEvents";
+import { correlationIdTraceEvidence, createCorrelationHeaders, getOrCreateCorrelationId, normalizeCorrelationId } from "./events/correlation";
 import { redactLogRecord } from "./events/logRedaction";
 import { createNightOwlQueryClient } from "./queryClient";
 
@@ -12669,11 +12670,19 @@ describe("App", () => {
 
   it("propagates workflow correlation IDs for distributed tracing in REQ-340", async () => {
     expect(distributedTracingCorrelationTraceEvidence.map((item) => item.trace)).toEqual([
-      "REQ-340:distributed-correlation-id",
-      "REQ-340:target-validation",
-      "REQ-340:trace-evidence"
+      "REQ-600:correlation-id-propagation",
+      "REQ-600:target-validation",
+      "REQ-600:trace-evidence"
     ]);
     expect(distributedTracingCorrelationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(correlationIdTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-600:correlation-id-propagation",
+      "REQ-600:trace-evidence",
+      "REQ-600:target-validation"
+    ]);
+    expect(normalizeCorrelationId(" corr req/600 ")).toBe("corr-req-600");
+    expect(createCorrelationHeaders("corr-req-600")).toEqual({ "X-Correlation-ID": "corr-req-600" });
+    expect(getOrCreateCorrelationId("")).toMatch(/^ui-/);
 
     const syncedState = await requestDataResync({
       elevatedPermission: ADMIN_ACTION_ELEVATED_PERMISSION,
@@ -12695,10 +12704,11 @@ describe("App", () => {
 
     expect(workflow.correlationTrace).toMatchObject({
       correlationId: workflow.correlationId,
-      propagation: "request-to-workflow-to-events",
+      propagation: "frontend-to-backend-to-integration-to-event-pipeline",
       sourceService: "night-owl-web",
-      trace: "REQ-340:distributed-correlation-id"
+      trace: "REQ-600:correlation-id-propagation"
     });
+    expect(workflow.correlationTrace.requestHeaders).toEqual({ "X-Correlation-ID": workflow.correlationId });
     expect(workflow.correlationTrace.downstreamServices).toEqual([
       "integration-long-running-operations",
       workflow.sourceSystem
@@ -12720,9 +12730,9 @@ describe("App", () => {
 
     renderAppAtPath("/admin/platform-health");
     const traceEvidence = within(await screen.findByRole("region", { name: /REQ-340 distributed tracing correlation evidence/i }));
-    expect(traceEvidence.getByText("REQ-340:distributed-correlation-id")).toBeInTheDocument();
-    expect(traceEvidence.getByText("REQ-340:target-validation")).toBeInTheDocument();
-    expect(traceEvidence.getByText("REQ-340:trace-evidence")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-600:correlation-id-propagation")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-600:target-validation")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-600:trace-evidence")).toBeInTheDocument();
   });
 
   it("traces WGU public Open edX discussion evidence for REQ-020", async () => {

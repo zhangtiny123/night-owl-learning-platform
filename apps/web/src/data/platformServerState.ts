@@ -47,6 +47,11 @@ import {
   type CanonicalEvent,
   type CanonicalEventType
 } from "../events/canonicalEvents";
+import {
+  correlationTrace,
+  createCorrelationHeaders,
+  getOrCreateCorrelationId
+} from "../events/correlation";
 import { z } from "zod";
 
 const COACHING_REPORT_PRIVACY_TRACE = "REQ-375:assessment-item-details-redacted" as const;
@@ -219,8 +224,9 @@ export type DataResyncRequestRecord = DataResyncTarget & {
 
 export type CorrelationTraceContext = {
   correlationId: string;
-  trace: "REQ-340:distributed-correlation-id";
-  propagation: "request-to-workflow-to-events";
+  requestHeaders: Record<"X-Correlation-ID", string>;
+  trace: "REQ-340:distributed-correlation-id" | typeof correlationTrace;
+  propagation: "frontend-to-backend-to-integration-to-event-pipeline";
   sourceService: string;
   downstreamServices: string[];
 };
@@ -320,10 +326,13 @@ function createCorrelationTraceContext(input: {
   downstreamServices: string[];
   sourceService: string;
 }): CorrelationTraceContext {
+  const correlationId = getOrCreateCorrelationId(input.correlationId);
+
   return {
-    correlationId: input.correlationId,
-    trace: "REQ-340:distributed-correlation-id",
-    propagation: "request-to-workflow-to-events",
+    correlationId,
+    requestHeaders: createCorrelationHeaders(correlationId),
+    trace: correlationTrace,
+    propagation: "frontend-to-backend-to-integration-to-event-pipeline",
     sourceService: input.sourceService,
     downstreamServices: [...input.downstreamServices]
   };
@@ -428,6 +437,7 @@ function clonePlatformServerState(state: PlatformServerState): PlatformServerSta
       ...request,
       correlationTrace: {
         ...request.correlationTrace,
+        requestHeaders: { ...request.correlationTrace.requestHeaders },
         downstreamServices: [...request.correlationTrace.downstreamServices]
       },
       statusHistory: request.statusHistory.map((entry) => ({ ...entry }))
@@ -3207,18 +3217,18 @@ export const sensitiveLogRedactionTraceEvidence = [
 
 export const distributedTracingCorrelationTraceEvidence = [
   {
-    capability: "Distributed tracing correlation IDs",
-    evidence: "Workflow requests create one correlation trace context and reuse its correlation ID across queued workflow records, canonical events, and audit-log projections.",
-    trace: "REQ-340:distributed-correlation-id"
+    capability: "Cross-platform correlation ID propagation",
+    evidence: "Workflow requests reuse one X-Correlation-ID across frontend headers, queued work, canonical events, integrations, event pipeline metadata, and audit logs.",
+    trace: "REQ-600:correlation-id-propagation"
   },
   {
     capability: "Correlation propagation target validation",
-    evidence: "Target validation checks confirm a data re-sync request, its async queue event, and its audit records all carry the same correlation ID for distributed tracing.",
-    trace: "REQ-340:target-validation"
+    evidence: "Target validation confirms data re-sync headers, queue events, canonical events, and audit records carry the same correlation ID.",
+    trace: "REQ-600:target-validation"
   },
   {
     capability: "Requirement trace evidence",
-    evidence: "REQ-340 evidence is exposed in the admin traceability view and covered by tests that verify workflow-to-event correlation propagation.",
-    trace: "REQ-340:trace-evidence"
+    evidence: "REQ-600 evidence is exposed in the admin traceability view and covered by tests that verify workflow-to-event correlation propagation.",
+    trace: "REQ-600:trace-evidence"
   }
 ];

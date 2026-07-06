@@ -8,7 +8,8 @@
     "REQ-385:event-schema-definitions",
     "REQ-504:event-model-foundation",
     "REQ-565:event-schema-validation",
-    "REQ-578:event-contract-tests-pass"
+    "REQ-578:event-contract-tests-pass",
+    "REQ-600:correlation-id-propagation"
   ],
   "$defs": {
     "EventIdentity": {

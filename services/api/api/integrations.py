@@ -2,6 +2,12 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Protocol
 
+from .correlation import (
+    REQ_600_CORRELATION_TRACE,
+    correlation_headers,
+    get_or_create_correlation_id,
+)
+
 
 class IntegrationStatus(str, Enum):
     HEALTHY = "healthy"
@@ -73,6 +79,28 @@ ADAPTER_RESILIENCE_POLICY: dict[str, object] = {
 
 ADAPTER_RESILIENCE_CONTROL = "retry_timeout_circuit_breaker_and_error_classification"
 VENDOR_CREDENTIAL_SOURCE = "environment_reference"
+
+
+def build_integration_request_metadata(
+    *,
+    adapter_id: str,
+    operation: str,
+    correlation_id: str,
+) -> dict[str, object]:
+    clean_adapter_id = adapter_id.strip()
+    clean_operation = operation.strip()
+    clean_correlation_id = get_or_create_correlation_id(correlation_id)
+
+    if not clean_adapter_id or not clean_operation:
+        raise ValueError("Integration request metadata requires adapter ID and operation.")
+
+    return {
+        "adapter_id": clean_adapter_id,
+        "operation": clean_operation,
+        "correlation_id": clean_correlation_id,
+        "headers": correlation_headers(clean_correlation_id),
+        "trace": REQ_600_CORRELATION_TRACE,
+    }
 
 
 class LearningContentGateway:

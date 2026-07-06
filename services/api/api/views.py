@@ -18,6 +18,7 @@ from .artifact_storage import (
     s3_compatible_object_storage_trace_evidence,
     signed_artifact_url_trace_evidence,
 )
+from .correlation import correlation_trace_evidence
 from .event_bus import event_bus_config, event_bus_trace_evidence
 from .integrations import (
     api_first_backend_api_evidence,
@@ -530,6 +531,7 @@ REQ_365_TRACE_EVIDENCE = encrypted_artifact_storage_trace_evidence()
 REQ_366_TRACE_EVIDENCE = signed_artifact_url_trace_evidence()
 REQ_413_TRACE_EVIDENCE = s3_compatible_object_storage_trace_evidence()
 REQ_414_TRACE_EVIDENCE = event_bus_trace_evidence()
+REQ_600_TRACE_EVIDENCE = correlation_trace_evidence()
 REQ_530_RETAKE_REQUEST_TRACE_EVIDENCE = {
     "capability": "Retake request workflow",
     "evidence": (
@@ -797,10 +799,11 @@ class EventBusEvidenceView(views.APIView):
                         "SQS-compatible durable queue is configured for event consumption",
                         "event bus endpoint and resource names are environment-configurable",
                         "trace evidence excludes access keys and secret material",
+                        "event envelopes carry normalized correlation IDs for pipeline tracing",
                     ],
                     "trace": "REQ-414:target-validation",
                 },
-                "trace_evidence": REQ_414_TRACE_EVIDENCE,
+                "trace_evidence": [*REQ_414_TRACE_EVIDENCE, *REQ_600_TRACE_EVIDENCE],
             }
         )
 

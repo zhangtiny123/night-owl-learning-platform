@@ -12179,8 +12179,8 @@ export const eventBusTraceEvidence = [
   {
     layer: "Target validation",
     technology: "SNS/SQS event bus",
-    evidence: "Target validation must pass before REQ-414 is considered complete.",
-    validation: "Required BuildLoop validation targets are npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build.",
+    evidence: "Target validation must pass before REQ-414 is complete; envelopes also carry REQ-600 correlation IDs.",
+    validation: "Required BuildLoop validation targets are npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build. Tests verify headers, integration metadata, events, and envelopes.",
     trace: "REQ-414:target-validation"
   }
 ];

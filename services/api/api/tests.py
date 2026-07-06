@@ -107,10 +107,11 @@ class SeedDataTests(TestCase):
 
 class HealthTests(TestCase):
     def test_health_endpoint(self):
-        response = self.client.get(reverse("health"))
+        response = self.client.get(reverse("health"), headers={"X-Correlation-ID": "corr req/600"})
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "ok")
+        self.assertEqual(response["X-Correlation-ID"], "corr-req-600")
         self.assertEqual(
             response.json()["observability"],
             {
@@ -393,6 +394,12 @@ class S3CompatibleObjectStorageTests(TestCase):
 
 
 class EventBusTests(TestCase):
+    def test_correlation_middleware_generates_response_header_for_req_600(self):
+        response = self.client.get(reverse("health"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response["X-Correlation-ID"].startswith("corr-"))
+
     def test_event_bus_defaults_are_sns_sqs_compatible_for_req_414(self):
         self.assertEqual(settings.EVENT_BUS_PROVIDER, "sns-sqs")
         self.assertEqual(settings.EVENT_BUS_TOPIC_NAME, "night-owl-platform-events")
@@ -424,6 +431,7 @@ class EventBusTests(TestCase):
         self.assertEqual(envelope["endpoint_url"], "https://sns.campus-east-1.example.edu")
         self.assertEqual(envelope["event_type"], "assessment.submitted")
         self.assertEqual(envelope["correlation_id"], "corr-req-414")
+        self.assertEqual(envelope["correlation_trace"], "REQ-600:correlation-id-propagation")
         self.assertEqual(envelope["source_service"], "assessment-api")
         self.assertEqual(len(envelope["payload_hash"]), 64)
         self.assertEqual(envelope["trace"], "REQ-414:sns-sqs-event-bus")
@@ -455,6 +463,27 @@ class EventBusTests(TestCase):
             "REQ-414:target-validation",
             [item["trace"] for item in payload["trace_evidence"]],
         )
+        self.assertIn(
+            "REQ-600:correlation-id-propagation",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-600:target-validation",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+
+    def test_integration_request_metadata_carries_correlation_headers_for_req_600(self):
+        from .integrations import build_integration_request_metadata
+
+        metadata = build_integration_request_metadata(
+            adapter_id="assessment-vendor-adapter",
+            operation="scheduleAssessment",
+            correlation_id="corr req/600",
+        )
+
+        self.assertEqual(metadata["correlation_id"], "corr-req-600")
+        self.assertEqual(metadata["headers"], {"X-Correlation-ID": "corr-req-600"})
+        self.assertEqual(metadata["trace"], "REQ-600:correlation-id-propagation")
 
 
 class OpenTelemetryTests(TestCase):
