@@ -127,6 +127,22 @@ test("instructor roster exposes accessible REQ-533 study-plan recommendation evi
   await expect(recommendations).toContainText("REQ-533:target-validation");
 });
 
+test("instructor roster exposes accessible REQ-545 AI assist human review evidence", async ({ page }) => {
+  await switchAuthenticatedRole(page, "instructor", "/instructor");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const aiAssist = page.getByRole("region", { name: /REQ-545 AI mentor instructor assist human review/i });
+  await expect(aiAssist).toBeVisible();
+  await expect(aiAssist).toContainText("AI assist review queue");
+  await expect(aiAssist).toContainText("Pending human review");
+  await expect(aiAssist).toContainText("Hold from student until approved");
+  await expect(aiAssist).toContainText("REQ-545:ai-mentor-instructor-assist");
+  await expect(aiAssist).toContainText("REQ-545:human-review-gate");
+  await expect(aiAssist).toContainText("REQ-545:target-validation");
+});
+
 test("student dashboard exposes accessible REQ-542 native mobile app evidence", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");

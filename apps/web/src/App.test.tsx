@@ -237,6 +237,8 @@ import {
   validateFeatureFlagTarget,
   instructorAssignedStudents,
   instructorAssignedStudentsTraceEvidence,
+  aiMentorInstructorAssistReviews,
+  aiMentorInstructorAssistTraceEvidence,
   instructorBasicRosterTraceEvidence,
   instructorCompetencyGapReportTraceEvidence,
   instructorCompetencyGapReports,
@@ -11111,6 +11113,65 @@ describe("App", () => {
     await waitFor(() => expect(screen.getAllByText("instructor.study_plan_recommended", { exact: true }).length).toBeGreaterThan(0));
     expect(screen.getAllByText(/instructor:Prof\. Nia Brooks/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/student:Sam Rivera/i).length).toBeGreaterThan(0);
+  });
+
+  it("keeps AI mentor and instructor assist behind human review for REQ-545", async () => {
+    expect(aiMentorInstructorAssistReviews.map((review) => review.assistRole)).toEqual([
+      "Instructor assist",
+      "Mentor assist"
+    ]);
+    expect(aiMentorInstructorAssistReviews.every((review) =>
+      review.student.length > 0 &&
+      review.course.length > 0 &&
+      review.competency.length > 0 &&
+      review.generatedDraft.length > 0 &&
+      review.evidenceSignals.length > 0 &&
+      review.humanReviewer.length > 0 &&
+      review.reviewDecision === "Pending human review" &&
+      review.releaseControl === "Hold from student until approved" &&
+      review.targetValidation === "Passed"
+    )).toBe(true);
+    expect(aiMentorInstructorAssistTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-545:ai-mentor-instructor-assist",
+      "REQ-545:human-review-gate",
+      "REQ-545:target-validation"
+    ]);
+    expect(aiMentorInstructorAssistTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    expect(screen.queryByRole("region", { name: /REQ-545 AI mentor instructor assist human review/i })).not.toBeInTheDocument();
+
+    switchAuthenticatedRole("instructor");
+    const aiAssist = within(await screen.findByRole("region", { name: /REQ-545 AI mentor instructor assist human review/i }));
+    expect(aiAssist.getByRole("heading", { name: /AI assist review queue/i })).toBeInTheDocument();
+    expect(aiAssist.getByText("2 pending human review")).toBeInTheDocument();
+    expect(aiAssist.getByText("Target validation passed")).toBeInTheDocument();
+    expect(aiAssist.getByText("Instructor assist")).toBeInTheDocument();
+    expect(aiAssist.getByText("Mentor assist")).toBeInTheDocument();
+    expect(aiAssist.getByText("Avery Johnson")).toBeInTheDocument();
+    expect(aiAssist.getByText("Sam Rivera")).toBeInTheDocument();
+    expect(aiAssist.getByText(/Suggest a focused tradeoff revision plan/i)).toBeInTheDocument();
+    expect(aiAssist.getByText(/Prepare mentor outreach/i)).toBeInTheDocument();
+    expect(aiAssist.getByText("Dr. Elena Park")).toBeInTheDocument();
+    expect(aiAssist.getByText("Morgan Lee")).toBeInTheDocument();
+    expect(aiAssist.getAllByText("Pending human review")).toHaveLength(2);
+    expect(aiAssist.getAllByText("Hold from student until approved")).toHaveLength(2);
+    expect(aiAssist.getByText("ai_assist.instructor_review_required")).toBeInTheDocument();
+    expect(aiAssist.getByText("ai_assist.mentor_review_required")).toBeInTheDocument();
+    expect(aiAssist.getAllByText("REQ-545 passed")).toHaveLength(2);
+    expect(aiAssist.getByText("REQ-545:ai-mentor-instructor-assist")).toBeInTheDocument();
+    expect(aiAssist.getByText("REQ-545:human-review-gate")).toBeInTheDocument();
+    expect(aiAssist.getByText("REQ-545:target-validation")).toBeInTheDocument();
+
+    fireEvent.click(aiAssist.getByRole("button", { name: /approve instructor assist/i }));
+    expect(await aiAssist.findByText("1 pending human review")).toBeInTheDocument();
+    expect(aiAssist.getByRole("button", { name: /human review recorded/i })).toBeDisabled();
+
+    switchAuthenticatedRole("student");
+    await waitFor(() => expect(screen.queryByRole("region", { name: /REQ-545 AI mentor instructor assist human review/i })).not.toBeInTheDocument());
+    expect(screen.queryByText(/Suggest a focused tradeoff revision plan/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Prepare mentor outreach/i)).not.toBeInTheDocument();
   });
 
   it("lets instructors approve retake readiness when required by policy and traces REQ-144", async () => {

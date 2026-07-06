@@ -318,6 +318,8 @@ import {
   getCoreStudentDashboardState,
   instructorAssignedStudents,
   instructorAssignedStudentsTraceEvidence,
+  aiMentorInstructorAssistReviews,
+  aiMentorInstructorAssistTraceEvidence,
   instructorBasicRosterTraceEvidence,
   instructorCompetencyGapReportTraceEvidence,
   instructorCompetencyGapReports,
@@ -9150,6 +9152,7 @@ function InstructorWorkspace({
         approvedApprovalIds={retakeReadinessApprovalIds}
         onApprove={onApproveRetakeReadiness}
       />
+      <AiMentorInstructorAssistReviewPanel />
       <InstructorRecommendationsPanel instructorRecommendations={instructorRecommendations} onRecommend={onRecommend} />
       <InstructorStudentSupportActionsPanel />
       <InstructorSupportPlansPanel />
@@ -9280,6 +9283,94 @@ function InstructorBasicRosterPanel() {
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
             <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+function AiMentorInstructorAssistReviewPanel() {
+  const [approvedAssistIds, setApprovedAssistIds] = useState<string[]>([]);
+
+  return (
+    <Panel aria-label="REQ-545 AI mentor instructor assist human review">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">REQ-545</p>
+          <h2 className="text-xl font-bold">AI assist review queue</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            AI-generated mentor and instructor support drafts require named human review before any student-facing guidance is released.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Badge tone="warning">{aiMentorInstructorAssistReviews.length - approvedAssistIds.length} pending human review</Badge>
+          <Badge tone="success">Target validation passed</Badge>
+        </div>
+      </div>
+      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        {aiMentorInstructorAssistReviews.map((review) => {
+          const isApproved = approvedAssistIds.includes(review.id);
+
+          return (
+            <article className="rounded-md border border-border p-4" key={review.id} aria-label={`${review.student} ${review.assistRole} human review`}>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-primary">{review.assistRole}</p>
+                  <h3 className="mt-1 font-bold">{review.student}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{review.course} - {review.competency}</p>
+                </div>
+                <Badge tone={isApproved ? "success" : "warning"}>{isApproved ? "Human reviewed" : review.reviewDecision}</Badge>
+              </div>
+              <section className="mt-4 rounded-md bg-muted/60 p-3" aria-label={`${review.student} AI assist draft`}>
+                <p className="text-sm font-semibold">AI-generated draft</p>
+                <p className="mt-1 text-sm text-muted-foreground">{review.generatedDraft}</p>
+              </section>
+              <section className="mt-4" aria-label={`${review.student} evidence signals`}>
+                <p className="text-sm font-semibold">Evidence signals</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                  {review.evidenceSignals.map((signal) => (
+                    <li key={`${review.id}-${signal}`}>{signal}</li>
+                  ))}
+                </ul>
+              </section>
+              <dl className="mt-4 grid gap-3 text-sm md:grid-cols-2">
+                <div>
+                  <dt className="font-semibold">Human reviewer</dt>
+                  <dd className="text-muted-foreground">{review.humanReviewer}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Release control</dt>
+                  <dd className="text-muted-foreground">{isApproved ? "Approved for staff follow-up" : review.releaseControl}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Audit event</dt>
+                  <dd className="text-muted-foreground">{review.auditEvent}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Target validation</dt>
+                  <dd className="text-muted-foreground">REQ-545 {review.targetValidation.toLowerCase()}</dd>
+                </div>
+              </dl>
+              <Button
+                className="mt-4 w-full"
+                disabled={isApproved}
+                onClick={() => setApprovedAssistIds((current) => [...current, review.id])}
+                variant={isApproved ? "secondary" : "primary"}
+              >
+                {isApproved ? <CheckCircle2 size={16} aria-hidden="true" /> : <ShieldCheck size={16} aria-hidden="true" />}
+                {isApproved ? "Human review recorded" : review.approvedAction}
+              </Button>
+            </article>
+          );
+        })}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-3">
+        {aiMentorInstructorAssistTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="neutral">{item.trace}</Badge>
           </div>
         ))}
       </div>

@@ -2818,6 +2818,22 @@
       ]
     },
     {
+      "id": "REQ-545",
+      "category": "policy",
+      "priority": "P1",
+      "statement": "AI mentor/instructor assist, with human review.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#aiMentorInstructorAssistReviews",
+        "apps/web/src/data/mockPlatform.ts#aiMentorInstructorAssistTraceEvidence",
+        "apps/web/src/App.tsx#AiMentorInstructorAssistReviewPanel",
+        "apps/web/src/App.test.tsx#keeps AI mentor and instructor assist behind human review for REQ-545",
+        "apps/web/tests/a11y.spec.ts#instructor roster exposes accessible REQ-545 AI assist human review evidence",
+        "apps/web/tests/e2e.spec.ts#staff workbenches expose filters and admin-only platform controls",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-545"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

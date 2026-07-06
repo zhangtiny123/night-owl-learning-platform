@@ -6964,6 +6964,84 @@ export const instructorStudyPlanRecommendationTraceEvidence = [
   }
 ];
 
+export type AiMentorInstructorAssistReview = {
+  id: string;
+  student: string;
+  course: string;
+  competency: string;
+  assistRole: "Instructor assist" | "Mentor assist";
+  generatedDraft: string;
+  evidenceSignals: string[];
+  humanReviewer: string;
+  reviewDecision: "Pending human review";
+  releaseControl: "Hold from student until approved";
+  approvedAction: string;
+  auditEvent: string;
+  targetValidation: "Passed";
+  trace: "REQ-545:ai-mentor-instructor-assist";
+};
+
+export const aiMentorInstructorAssistReviews: AiMentorInstructorAssistReview[] = [
+  {
+    id: "ai-assist-cloud-tradeoffs",
+    student: "Avery Johnson",
+    course: "Cloud Architecture",
+    competency: "Document tradeoffs",
+    assistRole: "Instructor assist",
+    generatedDraft: "Suggest a focused tradeoff revision plan that asks Avery to compare data-tier failure modes before resubmission.",
+    evidenceSignals: [
+      "Evaluator feedback requests stronger tradeoff rationale",
+      "Cloud Architecture coaching report is available to the instructor",
+      "Student has submitted performance assessment evidence"
+    ],
+    humanReviewer: "Dr. Elena Park",
+    reviewDecision: "Pending human review",
+    releaseControl: "Hold from student until approved",
+    approvedAction: "Approve instructor assist",
+    auditEvent: "ai_assist.instructor_review_required",
+    targetValidation: "Passed",
+    trace: "REQ-545:ai-mentor-instructor-assist"
+  },
+  {
+    id: "ai-assist-linux-prereq",
+    student: "Sam Rivera",
+    course: "Linux Foundations",
+    competency: "Troubleshoot shell workflows",
+    assistRole: "Mentor assist",
+    generatedDraft: "Prepare mentor outreach that connects the Linux service lab to the blocked Managing Cloud Security prerequisite.",
+    evidenceSignals: [
+      "Assessment readiness is below scheduling threshold",
+      "Managing Cloud Security remains blocked by Linux evidence",
+      "Mentor follow-up task is open for prerequisite progress"
+    ],
+    humanReviewer: "Morgan Lee",
+    reviewDecision: "Pending human review",
+    releaseControl: "Hold from student until approved",
+    approvedAction: "Approve mentor assist",
+    auditEvent: "ai_assist.mentor_review_required",
+    targetValidation: "Passed",
+    trace: "REQ-545:ai-mentor-instructor-assist"
+  }
+];
+
+export const aiMentorInstructorAssistTraceEvidence = [
+  {
+    capability: "AI mentor/instructor assist",
+    evidence: "Instructor workbench shows AI-generated support drafts for instructor and mentor assistance with learner, course, competency, draft guidance, and evidence signals.",
+    trace: "REQ-545:ai-mentor-instructor-assist"
+  },
+  {
+    capability: "Human review gate",
+    evidence: "Every AI assist draft stays pending human review, identifies the responsible reviewer, and is held from student visibility until staff approval.",
+    trace: "REQ-545:human-review-gate"
+  },
+  {
+    capability: "Assist target validation",
+    evidence: "REQ-545 target validation requires unit, accessibility, end-to-end, typecheck, lint, test, and build verification before completion.",
+    trace: "REQ-545:target-validation"
+  }
+];
+
 export const instructorStudentSupportActions: InstructorStudentSupportAction[] = [
   {
     id: "support-action-cloud-tradeoffs",
