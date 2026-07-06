@@ -155,6 +155,20 @@ test("representative staff and admin routes remain reachable through role-scoped
   await expect(page.getByRole("region", { name: /REQ-199 instructor competency gaps and assessment readiness/i })).toBeVisible();
   await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Resources$/ })).toHaveCount(0);
 
+  await switchAuthenticatedRole(page, "author");
+  const authoring = page.getByRole("region", { name: /REQ-514 advanced curriculum authoring/i });
+  await expect(authoring).toBeVisible();
+  await expect(authoring).toContainText("Advanced curriculum authoring");
+  await expect(authoring).toContainText("Versioned blueprints");
+  await expect(authoring).toContainText("CLOUD-SVC-002 managed service tradeoffs");
+  await expect(authoring).toContainText("Practice decision checkpoint");
+  await expect(authoring).toContainText("Assessment alignment");
+  await expect(authoring).toContainText("Target validation passed");
+  await expect(authoring).toContainText("REQ-514:advanced-curriculum-authoring");
+  await expect(authoring).toContainText("REQ-514:authoring-validation-gates");
+  await expect(authoring).toContainText("REQ-514:target-validation");
+  await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Platform Health$/ })).toHaveCount(0);
+
   await switchAuthenticatedRole(page, "support");
   await page.getByRole("link", { name: /^Knowledge$/i }).click();
   await expect(page).toHaveURL(/\/support\/knowledge$/);

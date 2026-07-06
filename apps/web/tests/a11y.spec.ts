@@ -36,6 +36,7 @@ const representativeStaffAndAdminRoutes = [
   { name: "instructor roster", path: "/instructor", role: "instructor" },
   { name: "mentor requests", path: "/mentor/requests", role: "mentor" },
   { name: "instructor content health", path: "/instructor/content-health", role: "instructor" },
+  { name: "curriculum authoring", path: "/author", role: "author" },
   { name: "support knowledge", path: "/support/knowledge", role: "support" },
   { name: "evaluator rubrics", path: "/evaluator/rubrics", role: "evaluator" },
   { name: "admin integration health", path: "/admin/integration-health", role: "admin" },

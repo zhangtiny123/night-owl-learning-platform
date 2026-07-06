@@ -7710,6 +7710,111 @@ export const curriculumDesignReviews = [
   }
 ];
 
+export type CurriculumAuthoringGateStatus = "Passed" | "Needs work" | "Blocked";
+
+export type CurriculumAuthoringBlueprint = {
+  id: string;
+  course: string;
+  blueprint: string;
+  owner: string;
+  version: string;
+  authoringMode: "Blueprint" | "Revision";
+  competencyThreads: string[];
+  learningActivities: string[];
+  assessmentLinks: string[];
+  validationGates: Array<{
+    gate: string;
+    status: CurriculumAuthoringGateStatus;
+    evidence: string;
+  }>;
+  publishReadiness: CurriculumAuthoringGateStatus;
+  targetValidation: "Passed";
+  trace: "REQ-514:advanced-curriculum-authoring";
+};
+
+export const curriculumAuthoringBlueprints: CurriculumAuthoringBlueprint[] = [
+  {
+    id: "authoring-cloud-architecture-2026-08",
+    course: "Cloud Architecture",
+    blueprint: "Cloud curriculum blueprint",
+    owner: "Riley Chen",
+    version: "2026.08-candidate",
+    authoringMode: "Revision",
+    competencyThreads: ["CLOUD-RES-001 resilient workloads", "CLOUD-SVC-002 managed service tradeoffs"],
+    learningActivities: ["Scenario sequence", "Practice decision checkpoint", "Evaluator example refresh"],
+    assessmentLinks: ["Cloud architecture performance task", "Managed-service rationale rubric"],
+    validationGates: [
+      {
+        gate: "Competency coverage",
+        status: "Passed",
+        evidence: "All changed learning activities map to required competency threads."
+      },
+      {
+        gate: "Assessment alignment",
+        status: "Passed",
+        evidence: "Rubric criteria and practice checkpoints reference the same competency outcomes."
+      },
+      {
+        gate: "Accessibility review",
+        status: "Passed",
+        evidence: "Instructional content includes accessible alternatives and keyboard-safe lab launch instructions."
+      }
+    ],
+    publishReadiness: "Passed",
+    targetValidation: "Passed",
+    trace: "REQ-514:advanced-curriculum-authoring"
+  },
+  {
+    id: "authoring-linux-foundations-2026-08",
+    course: "Linux Foundations",
+    blueprint: "Linux Foundations redesign",
+    owner: "Dr. Hana Okafor",
+    version: "2026.08-draft",
+    authoringMode: "Blueprint",
+    competencyThreads: ["LINUX-SHELL-001 shell navigation", "LINUX-OPS-002 troubleshooting workflow"],
+    learningActivities: ["Guided terminal lab", "Recovery practice branch", "Knowledge check refresh"],
+    assessmentLinks: ["Linux operations lab task", "Shell troubleshooting rubric"],
+    validationGates: [
+      {
+        gate: "Competency coverage",
+        status: "Passed",
+        evidence: "Draft covers all terminal operations outcomes planned for this release."
+      },
+      {
+        gate: "Assessment alignment",
+        status: "Needs work",
+        evidence: "Practice branch needs one additional failed-service troubleshooting example."
+      },
+      {
+        gate: "Accessibility review",
+        status: "Needs work",
+        evidence: "Lab transcript alternative is queued for final author review."
+      }
+    ],
+    publishReadiness: "Needs work",
+    targetValidation: "Passed",
+    trace: "REQ-514:advanced-curriculum-authoring"
+  }
+];
+
+export const curriculumAuthoringTraceEvidence = [
+  {
+    capability: "Advanced authoring workspace",
+    evidence: "Curriculum authors can manage versioned blueprints with competency threads, learning activities, assessment links, and readiness gates in one role-scoped workspace.",
+    trace: "REQ-514:advanced-curriculum-authoring"
+  },
+  {
+    capability: "Authoring validation gates",
+    evidence: "Blueprints expose competency coverage, assessment alignment, accessibility review, and publish readiness before curriculum changes move to governance.",
+    trace: "REQ-514:authoring-validation-gates"
+  },
+  {
+    capability: "Target validation",
+    evidence: "Authoring records carry target validation status and REQ-514 trace evidence for BuildLoop requirement validation.",
+    trace: "REQ-514:target-validation"
+  }
+];
+
 export type CurriculumContentAdminStatus =
   | "Published"
   | "In Review"

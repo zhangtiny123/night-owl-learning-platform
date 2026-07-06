@@ -157,6 +157,8 @@ import {
   courseWorkspaceTraceEvidence,
   courseProgramCompletionTraceEvidence,
   courseAddRequestTraceEvidence,
+  curriculumAuthoringBlueprints,
+  curriculumAuthoringTraceEvidence,
   curriculumAssessmentPatterns,
   curriculumContentAdminItems,
   curriculumContentAdminTraceEvidence,
@@ -5710,12 +5712,31 @@ describe("App", () => {
     expect(screen.getByText(/authors and designers own curriculum blueprints/i)).toBeInTheDocument();
     expect(screen.getAllByText(/riley chen/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/cloud curriculum blueprint/i).length).toBeGreaterThan(0);
+    expect(curriculumAuthoringTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-514:advanced-curriculum-authoring",
+      "REQ-514:authoring-validation-gates",
+      "REQ-514:target-validation"
+    ]);
+    expect(curriculumAuthoringBlueprints.every((blueprint) => blueprint.targetValidation === "Passed" && blueprint.trace === "REQ-514:advanced-curriculum-authoring")).toBe(true);
+    const advancedAuthoring = within(screen.getByRole("region", { name: /REQ-514 advanced curriculum authoring/i }));
+    expect(advancedAuthoring.getByRole("heading", { name: /advanced curriculum authoring/i })).toBeInTheDocument();
+    expect(advancedAuthoring.getByText(/versioned blueprints connect competency threads/i)).toBeInTheDocument();
+    expect(advancedAuthoring.getByText(/2026\.08-candidate/i)).toBeInTheDocument();
+    expect(advancedAuthoring.getByText(/CLOUD-SVC-002 managed service tradeoffs/i)).toBeInTheDocument();
+    expect(advancedAuthoring.getByText(/Practice decision checkpoint/i)).toBeInTheDocument();
+    expect(advancedAuthoring.getByText(/Managed-service rationale rubric/i)).toBeInTheDocument();
+    expect(advancedAuthoring.getByLabelText(/Cloud Architecture authoring validation gates/i)).toBeInTheDocument();
+    expect(advancedAuthoring.getAllByText(/Assessment alignment/i).length).toBeGreaterThan(0);
+    expect(advancedAuthoring.getAllByText(/Accessibility review/i).length).toBeGreaterThan(0);
+    expect(advancedAuthoring.getAllByText("REQ-514:advanced-curriculum-authoring").length).toBeGreaterThan(0);
+    expect(advancedAuthoring.getByText("REQ-514:authoring-validation-gates")).toBeInTheDocument();
+    expect(advancedAuthoring.getAllByText("REQ-514:target-validation").length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: /course design review/i })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^program$/i), { target: { value: "Technology college" } });
     expect(screen.getAllByText(/linux foundations redesign/i).length).toBeGreaterThan(0);
     expect(screen.queryByRole("heading", { name: /^managing cloud security$/i })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^publishing state$/i), { target: { value: "Draft" } });
-    expect(screen.getByRole("heading", { name: /^linux foundations$/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { name: /^linux foundations$/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/assessment alignment/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/accessibility review/i).length).toBeGreaterThan(0);
     expect(curriculumContentAdminTraceEvidence.map((item) => item.trace)).toEqual([

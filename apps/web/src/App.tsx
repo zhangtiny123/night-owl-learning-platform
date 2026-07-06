@@ -258,6 +258,8 @@ import {
   transferWaivedRequirements,
   transferWaivedRequirementsTraceEvidence,
   competencyGraphTraceEvidence,
+  curriculumAuthoringBlueprints,
+  curriculumAuthoringTraceEvidence,
   degreePlan,
   degreePlanTraceEvidence,
   dataResyncTargets,
@@ -9380,6 +9382,11 @@ function FacultyEvidenceDetailPanel() {
 function CurriculumAuthorWorkspace() {
   const [programFilter, setProgramFilter] = useState("All programs");
   const [stateFilter, setStateFilter] = useState("All states");
+  const readyBlueprints = curriculumAuthoringBlueprints.filter((blueprint) => blueprint.publishReadiness === "Passed").length;
+  const pendingGateCount = curriculumAuthoringBlueprints.reduce(
+    (count, blueprint) => count + blueprint.validationGates.filter((gate) => gate.status !== "Passed").length,
+    0
+  );
   const filteredReviews = curriculumDesignReviews.filter((review) => {
     const assignment = curriculumAuthorAssignments.find((item) => item.courses.includes(review.course));
     const programMatches = programFilter === "All programs" || assignment?.program === programFilter;
@@ -9411,6 +9418,80 @@ function CurriculumAuthorWorkspace() {
                 ))}
               </div>
             </article>
+          ))}
+        </div>
+      </Panel>
+      <Panel aria-label="REQ-514 advanced curriculum authoring">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">Authoring operations</p>
+            <h2 className="mt-1 text-xl font-bold">Advanced curriculum authoring</h2>
+            <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+              Versioned blueprints connect competency threads, learning activities, assessment links, and validation gates before publishing review.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Badge tone="success">Target validation passed</Badge>
+            <Badge tone="info">REQ-514:target-validation</Badge>
+          </div>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          <DashboardMetric label="Blueprints" value={`${curriculumAuthoringBlueprints.length}`} detail="Versioned authoring records" />
+          <DashboardMetric label="Ready" value={`${readyBlueprints}`} detail="Publish readiness passed" />
+          <DashboardMetric label="Open gates" value={`${pendingGateCount}`} detail="Validation gates needing work" />
+        </div>
+        <div className="mt-5 grid gap-4 xl:grid-cols-2">
+          {curriculumAuthoringBlueprints.map((blueprint) => (
+            <article className="rounded-md border border-border p-4" key={blueprint.id}>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="text-sm font-semibold text-muted-foreground">{blueprint.blueprint} - {blueprint.version}</p>
+                  <h3 className="mt-1 font-bold">{blueprint.course}</h3>
+                </div>
+                <div className="flex flex-wrap gap-2 sm:justify-end">
+                  <Badge tone={statusTone(blueprint.publishReadiness)}>Readiness {blueprint.publishReadiness}</Badge>
+                  <Badge tone="neutral">{blueprint.authoringMode}</Badge>
+                </div>
+              </div>
+              <dl className="mt-4 grid gap-3 text-sm md:grid-cols-3">
+                <div>
+                  <dt className="font-semibold">Competency threads</dt>
+                  <dd className="mt-1 text-muted-foreground">{blueprint.competencyThreads.join("; ")}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Learning activities</dt>
+                  <dd className="mt-1 text-muted-foreground">{blueprint.learningActivities.join("; ")}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Assessment links</dt>
+                  <dd className="mt-1 text-muted-foreground">{blueprint.assessmentLinks.join("; ")}</dd>
+                </div>
+              </dl>
+              <div className="mt-4 grid gap-2 md:grid-cols-3" aria-label={`${blueprint.course} authoring validation gates`}>
+                {blueprint.validationGates.map((gate) => (
+                  <div className="rounded-md border border-border p-3 text-sm" key={gate.gate}>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-semibold">{gate.gate}</p>
+                      <Badge tone={statusTone(gate.status)}>{gate.status}</Badge>
+                    </div>
+                    <p className="mt-2 text-muted-foreground">{gate.evidence}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Badge tone="success">Target validation {blueprint.targetValidation.toLowerCase()}</Badge>
+                <Badge tone="info">{blueprint.trace}</Badge>
+              </div>
+            </article>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-514 trace evidence">
+          {curriculumAuthoringTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
           ))}
         </div>
       </Panel>
