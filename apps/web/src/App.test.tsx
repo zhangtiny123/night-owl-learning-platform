@@ -309,6 +309,7 @@ import {
   multiInstitutionTenancyTraceEvidence,
   predictiveRiskScoringModel,
   predictiveRiskScoringTraceEvidence,
+  staffRosterPaginationTraceEvidence,
   nextBestActionCardTraceEvidence,
   nativeMobileAppTraceEvidence,
   newCaseFormTraceEvidence,
@@ -11460,6 +11461,13 @@ describe("App", () => {
     expect(roster.getByText("REQ-499:instructor-workbench-basic-roster")).toBeInTheDocument();
     expect(roster.getByText("REQ-499:role-scoped-instructor-roster")).toBeInTheDocument();
     expect(roster.getByText("REQ-499:target-validation")).toBeInTheDocument();
+    expect(roster.getByText(/Showing 1-2 of 3 instructor rows/i)).toBeInTheDocument();
+    expect(roster.getByRole("button", { name: /previous instructor roster page/i })).toBeDisabled();
+    fireEvent.click(roster.getByRole("button", { name: /next instructor roster page/i }));
+    expect(roster.getByText(/Showing 3-3 of 3 instructor rows/i)).toBeInTheDocument();
+    expect(roster.getByText("Taylor Kim")).toBeInTheDocument();
+    expect(roster.getByText("REQ-597:staff-roster-pagination")).toBeInTheDocument();
+    expect(roster.getByText("REQ-597:target-validation")).toBeInTheDocument();
   });
 
   it("lets instructors view competency gaps and coaching reports for REQ-142", async () => {
@@ -11785,6 +11793,11 @@ describe("App", () => {
       expect.arrayContaining(["Assessment blocker", "Blocker", "Deadline", "Inactivity", "Pace"])
     );
     expect(mentorRosterTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(staffRosterPaginationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-597:staff-roster-pagination",
+      "REQ-597:target-validation"
+    ]);
+    expect(staffRosterPaginationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
     render(<App />);
 
@@ -11839,12 +11852,25 @@ describe("App", () => {
     expect(roster.getByText("REQ-136:urgent-outreach-highlights")).toBeInTheDocument();
     expect(roster.getByText("REQ-198:risk-signal-prioritization")).toBeInTheDocument();
     expect(roster.getByText("REQ-198:risk-signal-transparency")).toBeInTheDocument();
+    expect(roster.getByText("REQ-597:staff-roster-pagination")).toBeInTheDocument();
+    expect(roster.getByText("REQ-597:target-validation")).toBeInTheDocument();
 
     const visibleRows = () => roster.getAllByRole("group", { name: /roster row/i });
     expect(visibleRows().map((row) => row.getAttribute("aria-label"))).toEqual([
       "Taylor Kim roster row - urgent outreach",
-      "Sam Rivera roster row - urgent outreach",
-      "Avery Johnson roster row"
+      "Sam Rivera roster row - urgent outreach"
+    ]);
+    expect(roster.getByText(/Showing 1-2 of 3 mentor rows/i)).toBeInTheDocument();
+    expect(roster.getByRole("button", { name: /previous mentor roster page/i })).toBeDisabled();
+
+    fireEvent.click(roster.getByRole("button", { name: /next mentor roster page/i }));
+    expect(visibleRows().map((row) => row.getAttribute("aria-label"))).toEqual(["Avery Johnson roster row"]);
+    expect(roster.getByText(/Showing 3-3 of 3 mentor rows/i)).toBeInTheDocument();
+
+    fireEvent.click(roster.getByRole("button", { name: /previous mentor roster page/i }));
+    expect(visibleRows().map((row) => row.getAttribute("aria-label"))).toEqual([
+      "Taylor Kim roster row - urgent outreach",
+      "Sam Rivera roster row - urgent outreach"
     ]);
 
     fireEvent.change(roster.getByLabelText(/^signal$/i), { target: { value: "Blocker" } });

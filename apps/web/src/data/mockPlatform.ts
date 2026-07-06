@@ -7909,6 +7909,19 @@ export const mentorRosterTraceEvidence = [
   }
 ];
 
+export const staffRosterPaginationTraceEvidence = [
+  {
+    capability: "Staff roster pagination",
+    evidence: "Mentor and instructor roster surfaces page staff roster rows so large assigned-learner rosters do not render as one unbounded table or list.",
+    trace: "REQ-597:staff-roster-pagination"
+  },
+  {
+    capability: "Pagination target validation",
+    evidence: "Target validation passes when staff roster views expose page counts, bounded visible rows, previous and next controls, and browser-visible trace evidence.",
+    trace: "REQ-597:target-validation"
+  }
+];
+
 export const predictiveRiskScoringTraceEvidence = mentorRosterTraceEvidence.filter((item) =>
   item.trace.startsWith("REQ-512:")
 );

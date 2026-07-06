@@ -20,6 +20,8 @@ import {
   BookOpen,
   CalendarCheck,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ClipboardCheck,
   ExternalLink,
   Flag,
@@ -497,6 +499,7 @@ import {
   startAssessmentPolicyFlow,
   submissionVersionTraceEvidence,
   staffAuthorizationScopes,
+  staffRosterPaginationTraceEvidence,
   student,
   studentConfirmationNotificationTraceEvidence,
   studentAuthenticationShellTraceEvidence,
@@ -8667,6 +8670,7 @@ function MentorWorkspace({
   const [taskPriority, setTaskPriority] = useState<MentorFollowUpTaskInput["priority"]>("Medium");
   const [taskError, setTaskError] = useState("");
   const [lastInterventionStudent, setLastInterventionStudent] = useState("");
+  const [mentorRosterPage, setMentorRosterPage] = useState(1);
   const riskRank: Record<string, number> = { Blocked: 0, "Needs outreach": 1, "On track": 2 };
   const pendingAccelerationCount = accelerationRequests.filter((request) => request.status === "Pending").length;
   const inactiveLearnerCount = mentorRoster.filter((row) => row.inactivityDays > 0).length;
@@ -8691,6 +8695,7 @@ function MentorWorkspace({
       if (sortBy === "deadline") return a.upcomingDeadline.localeCompare(b.upcomingDeadline);
       return a.pace.localeCompare(b.pace);
     });
+  const paginatedMentorRoster = getPaginatedRows(filteredRoster, mentorRosterPage, staffRosterPageSize);
   const taskErrorId = "mentor-follow-up-task-error";
   const noteErrorId = "mentor-interaction-note-error";
   const taskTitleInvalid = Boolean(taskError && !taskTitle.trim());
@@ -8700,6 +8705,16 @@ function MentorWorkspace({
   const isOutreachRoute = currentPath === "/mentor/outreach";
   const isRequestsRoute = currentPath === "/mentor/requests";
   const isStudent360Route = currentPath === "/mentor/student-360";
+
+  useEffect(() => {
+    setMentorRosterPage(1);
+  }, [onlyInactive, riskFilter, riskSignalFilter, sortBy]);
+
+  useEffect(() => {
+    if (mentorRosterPage !== paginatedMentorRoster.currentPage) {
+      setMentorRosterPage(paginatedMentorRoster.currentPage);
+    }
+  }, [mentorRosterPage, paginatedMentorRoster.currentPage]);
 
   if (isRequestsRoute) {
     return (
@@ -9420,7 +9435,7 @@ function MentorWorkspace({
           </div>
         </section>
         <div className="mt-4 divide-y divide-border">
-          {filteredRoster.map((row) => (
+          {paginatedMentorRoster.rows.map((row) => (
             <div
               aria-label={`${row.name} roster row${row.urgentOutreach ? " - urgent outreach" : ""}`}
               className={`grid gap-3 py-4 md:grid-cols-[1fr_auto_auto] ${
@@ -9463,8 +9478,17 @@ function MentorWorkspace({
             </div>
           ))}
         </div>
+        <StaffRosterPaginationControls
+          currentPage={paginatedMentorRoster.currentPage}
+          endItem={paginatedMentorRoster.endItem}
+          onPageChange={setMentorRosterPage}
+          pageCount={paginatedMentorRoster.pageCount}
+          rosterLabel="mentor"
+          startItem={paginatedMentorRoster.startItem}
+          totalRows={filteredRoster.length}
+        />
         <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {mentorRosterTraceEvidence.map((item) => (
+          {[...mentorRosterTraceEvidence, ...staffRosterPaginationTraceEvidence].map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
@@ -9689,6 +9713,7 @@ function InstructorWorkspace({
 }
 
 function InstructorBasicRosterPanel() {
+  const [instructorRosterPage, setInstructorRosterPage] = useState(1);
   const rosterRows = instructorAssignedStudents.map((assignment) => {
     const learner = instructorLearners.find((item) => item.student === assignment.student && item.course === assignment.course);
     return {
@@ -9698,6 +9723,7 @@ function InstructorBasicRosterPanel() {
       signal: learner?.signal ?? "No signal"
     };
   });
+  const paginatedRosterRows = getPaginatedRows(rosterRows, instructorRosterPage, staffRosterPageSize);
 
   return (
     <Panel aria-label="REQ-499 instructor workbench basic roster">
@@ -9725,7 +9751,7 @@ function InstructorBasicRosterPanel() {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {rosterRows.map((row) => (
+            {paginatedRosterRows.rows.map((row) => (
               <tr key={`${row.student}-${row.course}-req-499`}>
                 <td className="py-3 pr-4 font-semibold text-foreground">{row.student}</td>
                 <td className="py-3 pr-4">{row.course}</td>
@@ -9745,8 +9771,17 @@ function InstructorBasicRosterPanel() {
           </tbody>
         </table>
       </div>
+      <StaffRosterPaginationControls
+        currentPage={paginatedRosterRows.currentPage}
+        endItem={paginatedRosterRows.endItem}
+        onPageChange={setInstructorRosterPage}
+        pageCount={paginatedRosterRows.pageCount}
+        rosterLabel="instructor"
+        startItem={paginatedRosterRows.startItem}
+        totalRows={rosterRows.length}
+      />
       <div className="mt-4 grid gap-3 md:grid-cols-3">
-        {instructorBasicRosterTraceEvidence.map((item) => (
+        {[...instructorBasicRosterTraceEvidence, ...staffRosterPaginationTraceEvidence].map((item) => (
           <div className="rounded-md border border-border p-3" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
@@ -10639,6 +10674,66 @@ function FilterSelect({
         ))}
       </select>
     </label>
+  );
+}
+
+const staffRosterPageSize = 2;
+
+function getPaginatedRows<T>(rows: T[], page: number, pageSize: number) {
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(Math.max(page, 1), pageCount);
+  const startIndex = (currentPage - 1) * pageSize;
+
+  return {
+    currentPage,
+    pageCount,
+    rows: rows.slice(startIndex, startIndex + pageSize),
+    startItem: rows.length === 0 ? 0 : startIndex + 1,
+    endItem: Math.min(startIndex + pageSize, rows.length)
+  };
+}
+
+function StaffRosterPaginationControls({
+  currentPage,
+  endItem,
+  onPageChange,
+  pageCount,
+  rosterLabel,
+  startItem,
+  totalRows
+}: {
+  currentPage: number;
+  endItem: number;
+  onPageChange: (page: number) => void;
+  pageCount: number;
+  rosterLabel: string;
+  startItem: number;
+  totalRows: number;
+}) {
+  return (
+    <div className="mt-4 flex flex-col gap-3 rounded-md border border-border bg-muted/40 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+      <p aria-live="polite">
+        Showing {startItem}-{endItem} of {totalRows} {rosterLabel} rows. Page {currentPage} of {pageCount}.
+      </p>
+      <div className="flex gap-2">
+        <Button
+          aria-label={`Previous ${rosterLabel} roster page`}
+          disabled={currentPage === 1}
+          onClick={() => onPageChange(currentPage - 1)}
+          variant="secondary"
+        >
+          <ChevronLeft size={16} aria-hidden="true" />Previous
+        </Button>
+        <Button
+          aria-label={`Next ${rosterLabel} roster page`}
+          disabled={currentPage === pageCount}
+          onClick={() => onPageChange(currentPage + 1)}
+          variant="secondary"
+        >
+          Next<ChevronRight size={16} aria-hidden="true" />
+        </Button>
+      </div>
+    </div>
   );
 }
 

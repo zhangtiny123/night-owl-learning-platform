@@ -632,6 +632,24 @@
       ]
     },
     {
+      "id": "REQ-597",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Staff tables should use pagination or virtualization for large rosters.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#staffRosterPaginationTraceEvidence",
+        "apps/web/src/App.tsx#StaffRosterPaginationControls",
+        "apps/web/src/App.tsx#MentorWorkspace",
+        "apps/web/src/App.tsx#InstructorBasicRosterPanel",
+        "apps/web/src/App.test.tsx#lets mentors view their assigned student roster and traces REQ-129",
+        "apps/web/src/App.test.tsx#renders the instructor workbench basic roster and traces REQ-499",
+        "apps/web/tests/e2e.spec.ts#mentor can approve acceleration requests",
+        "apps/web/tests/e2e.spec.ts#staff workbenches expose filters and admin-only platform controls",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-597"
+      ]
+    },
+    {
       "id": "REQ-115",
       "category": "workflow",
       "priority": "P1",

@@ -726,6 +726,9 @@ test("mentor can approve acceleration requests", async ({ page }) => {
   await expect(roster).toContainText("REQ-129:assigned-student-roster");
   await expect(roster).toContainText("REQ-129:roster-review-controls");
   await expect(roster).toContainText("REQ-136:urgent-outreach-highlights");
+  await expect(roster).toContainText("Showing 1-2 of 3 mentor rows");
+  await expect(roster).toContainText("REQ-597:staff-roster-pagination");
+  await expect(roster).toContainText("REQ-597:target-validation");
   await expect(roster.getByRole("group", { name: /sam rivera roster row - urgent outreach/i }).getByRole("button", { name: /open 360 view/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-131 360-degree student view/i })).toBeHidden();
 
@@ -1801,6 +1804,12 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(instructorRoster).toContainText("REQ-499:instructor-workbench-basic-roster");
   await expect(instructorRoster).toContainText("REQ-499:role-scoped-instructor-roster");
   await expect(instructorRoster).toContainText("REQ-499:target-validation");
+  await expect(instructorRoster).toContainText("Showing 1-2 of 3 instructor rows");
+  await expect(instructorRoster).toContainText("REQ-597:staff-roster-pagination");
+  await expect(instructorRoster).toContainText("REQ-597:target-validation");
+  await instructorRoster.getByRole("button", { name: /next instructor roster page/i }).click();
+  await expect(instructorRoster).toContainText("Showing 3-3 of 3 instructor rows");
+  await expect(instructorRoster).toContainText("Taylor Kim");
   const assignedStudents = page.getByRole("region", { name: /REQ-140 instructor assigned students/i });
   await expect(assignedStudents).toBeVisible();
   await expect(assignedStudents.getByText(/avery johnson/i)).toBeVisible();
