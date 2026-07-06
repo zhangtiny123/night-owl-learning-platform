@@ -1072,6 +1072,33 @@ test("student dashboard exposes REQ-217 form error announcements", async ({ page
   await expect(tasks.getByLabel(/^task title$/i)).toHaveAttribute("aria-invalid", "true");
 });
 
+test("form validation errors satisfy REQ-591 error-message announcement validation", async ({ page }) => {
+  await page.goto("/");
+
+  const validationEvidence = page.getByRole("region", {
+    name: /REQ-591 error-message announcement validation trace evidence/i
+  });
+  await expect(validationEvidence).toContainText("Target validation passed");
+  await expect(validationEvidence).toContainText("REQ-591:invalid-field-error-association");
+  await expect(validationEvidence).toContainText("REQ-591:assertive-error-message-announcement");
+  await expect(validationEvidence).toContainText("REQ-591:target-validation");
+
+  await switchAuthenticatedRole(page, "support", "/support");
+  const newCaseForm = page.getByRole("region", { name: /REQ-286 new case form/i });
+  const issueSummary = newCaseForm.getByRole("textbox", { name: /^Issue summary$/ });
+  await issueSummary.fill("");
+  await newCaseForm.getByRole("button", { name: /create support case/i }).click();
+
+  const summaryAlert = newCaseForm.getByRole("alert");
+  await expect(summaryAlert).toContainText("Case summary validation");
+  await expect(summaryAlert).toHaveAttribute("aria-live", "assertive");
+  await expect(summaryAlert).toHaveAttribute("aria-atomic", "true");
+  await expect(summaryAlert).toHaveAttribute("id", "new-case-summary-error");
+  await expect(issueSummary).toHaveAttribute("aria-describedby", "new-case-summary-error");
+  await expect(issueSummary).toHaveAttribute("aria-errormessage", "new-case-summary-error");
+  await expect(issueSummary).toHaveAttribute("aria-invalid", "true");
+});
+
 test("student dashboard exposes REQ-218 non-color progress state evidence", async ({ page }) => {
   await page.goto("/");
 

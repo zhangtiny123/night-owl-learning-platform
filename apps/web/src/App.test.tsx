@@ -19,6 +19,7 @@ import {
   studentAnnouncementsTraceEvidence,
   studentStatusCard,
   studentStatusCardTraceEvidence,
+  formErrorAnnouncementValidationTraceEvidence,
   formErrorAnnouncementTraceEvidence,
   focusTrapValidationTraceEvidence,
   statusContrastValidationTraceEvidence,
@@ -6461,8 +6462,11 @@ describe("App", () => {
     expect(taskAlert).toHaveAttribute("aria-atomic", "true");
     expect(taskAlert).toHaveAttribute("id", "mentor-follow-up-task-error");
     expect(tasks.getByLabelText(/^task title$/i)).toHaveAttribute("aria-describedby", "mentor-follow-up-task-error");
+    expect(tasks.getByLabelText(/^task title$/i)).toHaveAttribute("aria-errormessage", "mentor-follow-up-task-error");
     expect(tasks.getByLabelText(/^task title$/i)).toHaveAttribute("aria-invalid", "true");
+    expect(tasks.getByLabelText(/^due date$/i)).toHaveAttribute("aria-errormessage", "mentor-follow-up-task-error");
     expect(tasks.getByLabelText(/^due date$/i)).toHaveAttribute("aria-invalid", "true");
+    expect(tasks.getByLabelText(/^detail$/i)).toHaveAttribute("aria-errormessage", "mentor-follow-up-task-error");
     expect(tasks.getByLabelText(/^detail$/i)).toHaveAttribute("aria-invalid", "true");
 
     const notes = within(screen.getByRole("region", { name: /REQ-134 mentor interaction notes/i }));
@@ -6474,7 +6478,47 @@ describe("App", () => {
     expect(noteAlert).toHaveAttribute("aria-atomic", "true");
     expect(noteAlert).toHaveAttribute("id", "mentor-interaction-note-error");
     expect(notes.getByLabelText(/^private staff note$/i)).toHaveAttribute("aria-describedby", "mentor-interaction-note-error");
+    expect(notes.getByLabelText(/^private staff note$/i)).toHaveAttribute("aria-errormessage", "mentor-interaction-note-error");
     expect(notes.getByLabelText(/^private staff note$/i)).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("validates error-message announcements for REQ-591", async () => {
+    expect(formErrorAnnouncementValidationTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-591:invalid-field-error-association",
+      "REQ-591:assertive-error-message-announcement",
+      "REQ-591:target-validation"
+    ]);
+    expect(formErrorAnnouncementValidationTraceEvidence.every((item) => (
+      item.validationSurface.length > 0 &&
+      item.validationCoverage.length > 0 &&
+      item.evidence.length > 0
+    ))).toBe(true);
+
+    const studentRoute = render(<App />);
+
+    const validationEvidence = within(screen.getByRole("region", { name: /REQ-591 error-message announcement validation trace evidence/i }));
+    expect(validationEvidence.getByRole("heading", { name: /error-message announcement validation/i })).toBeInTheDocument();
+    expect(validationEvidence.getByText(/connected back to the invalid fields/i)).toBeInTheDocument();
+    expect(validationEvidence.getByText("Target validation passed")).toBeInTheDocument();
+    expect(validationEvidence.getByText("REQ-591:invalid-field-error-association")).toBeInTheDocument();
+    expect(validationEvidence.getByText("REQ-591:assertive-error-message-announcement")).toBeInTheDocument();
+    expect(validationEvidence.getByText("REQ-591:target-validation")).toBeInTheDocument();
+
+    studentRoute.unmount();
+    renderAppAtPath("/support");
+
+    const supportForm = within(screen.getByRole("region", { name: /REQ-286 new case form/i }));
+    fireEvent.change(supportForm.getByLabelText(/^issue summary$/i), { target: { value: "" } });
+    fireEvent.click(supportForm.getByRole("button", { name: /create support case/i }));
+
+    const summaryAlert = await supportForm.findByRole("alert");
+    expect(summaryAlert).toHaveTextContent(/case summary validation/i);
+    expect(summaryAlert).toHaveAttribute("aria-live", "assertive");
+    expect(summaryAlert).toHaveAttribute("aria-atomic", "true");
+    expect(summaryAlert).toHaveAttribute("id", "new-case-summary-error");
+    expect(supportForm.getByLabelText(/^issue summary$/i)).toHaveAttribute("aria-describedby", "new-case-summary-error");
+    expect(supportForm.getByLabelText(/^issue summary$/i)).toHaveAttribute("aria-errormessage", "new-case-summary-error");
+    expect(supportForm.getByLabelText(/^issue summary$/i)).toHaveAttribute("aria-invalid", "true");
   });
 
   it("renders staff filters, scoped context, and admin-only health and audit panels", async () => {

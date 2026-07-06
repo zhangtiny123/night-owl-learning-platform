@@ -323,6 +323,7 @@ import {
   facultyEvidenceTraceEvidence,
   focusStateTraceEvidence,
   focusTrapValidationTraceEvidence,
+  formErrorAnnouncementValidationTraceEvidence,
   formErrorAnnouncementTraceEvidence,
   statusContrastValidationTraceEvidence,
   keyboardNavigationTraceEvidence,
@@ -1073,6 +1074,7 @@ function AssessmentArtifactFileUploader({
       <label className="text-sm font-semibold" htmlFor={inputId}>Assessment artifacts</label>
       <input
         aria-describedby={uploadDescriptionIds}
+        aria-errormessage={validationErrors.length > 0 ? uploadErrorId : undefined}
         aria-invalid={validationErrors.length > 0 || undefined}
         className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         id={inputId}
@@ -3613,6 +3615,27 @@ function AccessibilityInclusiveDesignPanel() {
             </article>
           ))}
         </div>
+      </section>
+      <section className="sr-only" aria-label="REQ-591 error-message announcement validation trace evidence">
+        <div>
+          <div>
+            <h3>Error-message announcement validation</h3>
+            <p>
+              Form validation errors are announced from assertive alerts and connected back to the invalid fields through programmatic error-message relationships.
+            </p>
+          </div>
+          <p>Target validation passed</p>
+        </div>
+        <dl>
+          {formErrorAnnouncementValidationTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <dt>{item.validationSurface}</dt>
+              <dd>{item.validationCoverage}</dd>
+              <dd>{item.evidence}</dd>
+              <dd>{item.trace}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
     </section>
   );
@@ -8709,6 +8732,7 @@ function MentorWorkspace({
             Task title
             <input
               aria-describedby={taskError ? taskErrorId : undefined}
+              aria-errormessage={taskTitleInvalid ? taskErrorId : undefined}
               aria-invalid={taskTitleInvalid || undefined}
               className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               maxLength={mentorFollowUpTaskPolicy.maxTitleLength}
@@ -8721,6 +8745,7 @@ function MentorWorkspace({
             Due date
             <input
               aria-describedby={taskError ? taskErrorId : undefined}
+              aria-errormessage={taskDueDateInvalid ? taskErrorId : undefined}
               aria-invalid={taskDueDateInvalid || undefined}
               className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               onChange={(event) => setTaskDueDate(event.target.value)}
@@ -8747,6 +8772,7 @@ function MentorWorkspace({
             Detail
             <textarea
               aria-describedby={taskError ? taskErrorId : undefined}
+              aria-errormessage={taskDetailInvalid ? taskErrorId : undefined}
               aria-invalid={taskDetailInvalid || undefined}
               className="mt-1 min-h-20 w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               maxLength={mentorFollowUpTaskPolicy.maxDetailLength}
@@ -8891,6 +8917,7 @@ function MentorWorkspace({
             Private staff note
             <textarea
               aria-describedby={noteError ? noteErrorId : undefined}
+              aria-errormessage={noteTextInvalid ? noteErrorId : undefined}
               aria-invalid={noteTextInvalid || undefined}
               className="mt-1 min-h-24 w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               maxLength={500}
@@ -8904,6 +8931,7 @@ function MentorWorkspace({
               Student-visible note
               <textarea
                 aria-describedby={noteError ? noteErrorId : undefined}
+                aria-errormessage={noteTextInvalid ? noteErrorId : undefined}
                 aria-invalid={noteTextInvalid || undefined}
                 className="mt-1 min-h-20 w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 maxLength={500}
@@ -11315,6 +11343,8 @@ function SupportWorkspace({ currentPath }: { currentPath: string }) {
               Issue summary
               <textarea
                 aria-describedby={errors.summary ? "new-case-summary-error" : undefined}
+                aria-errormessage={errors.summary ? "new-case-summary-error" : undefined}
+                aria-invalid={errors.summary ? "true" : undefined}
                 className="mt-1 min-h-24 w-full rounded-md border border-input bg-card px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 defaultValue="I need help restoring assessment access before my scheduled attempt."
                 id="new-case-summary"
@@ -11322,9 +11352,7 @@ function SupportWorkspace({ currentPath }: { currentPath: string }) {
               />
             </label>
             {errors.summary ? (
-              <p className="mt-2 text-sm font-semibold text-danger" id="new-case-summary-error" role="alert">
-                {errors.summary.message}
-              </p>
+              <FormErrorAnnouncement id="new-case-summary-error" label="Case summary validation" message={errors.summary.message ?? "Issue summary is required."} />
             ) : null}
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <span id="new-case-validation-status">

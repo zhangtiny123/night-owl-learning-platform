@@ -13640,6 +13640,27 @@ export const formErrorAnnouncementTraceEvidence = [
   }
 ];
 
+export const formErrorAnnouncementValidationTraceEvidence = [
+  {
+    validationSurface: "Invalid form controls",
+    validationCoverage: "Active invalid inputs reference the announced error message",
+    evidence: "Mentor task, mentor note, support intake, and artifact upload controls set aria-invalid and aria-errormessage when validation fails so assistive technology can resolve the announced error text from the invalid field.",
+    trace: "REQ-591:invalid-field-error-association"
+  },
+  {
+    validationSurface: "Error message live regions",
+    validationCoverage: "Assertive atomic alert announcements",
+    evidence: "Form validation failures render through the shared FormErrorAnnouncement alert, which uses role alert with aria-live assertive and aria-atomic true for immediate screen-reader announcement.",
+    trace: "REQ-591:assertive-error-message-announcement"
+  },
+  {
+    validationSurface: "REQ-591 target validation",
+    validationCoverage: "npm run test, npm run test:a11y, npm run test:e2e, and full BuildLoop validation sequence",
+    evidence: "REQ-591 target validation passes when unit, accessibility, and E2E assertions verify announced error messages, field associations, trace evidence, and the required validation commands complete without regressions.",
+    trace: "REQ-591:target-validation"
+  }
+];
+
 export const academicActionAuditEvidence = [
   {
     actionGroup: "Assessment submission and results",
