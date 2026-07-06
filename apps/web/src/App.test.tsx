@@ -10543,10 +10543,12 @@ describe("App", () => {
     expect(integrationHealth.every((integration) => integration.lmsOnlyRiskReduction.length > 0)).toBe(true);
   });
 
-  it("lets admins view integration health for REQ-206", async () => {
+  it("lets admins view integration health for REQ-206 and REQ-505", async () => {
     expect(integrationHealthTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-206:admin-integration-health",
-      "REQ-206:integration-health-triage"
+      "REQ-206:integration-health-triage",
+      "REQ-505:admin-integration-health-page",
+      "REQ-505:target-validation"
     ]);
     expect(integrationHealthTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(integrationHealth.every((integration) => integration.status.length > 0)).toBe(true);
@@ -10554,11 +10556,14 @@ describe("App", () => {
     expect(integrationHealth.every((integration) => integration.metrics.queueDepth >= 0)).toBe(true);
     expect(integrationHealth.some((integration) => integration.lastFailure?.safeRequestRef)).toBe(true);
 
-    renderAppAtPath("/admin/platform-health");
-    const adminHealth = within(await screen.findByRole("region", { name: /REQ-206 admin integration health/i }));
+    renderAppAtPath("/admin/integration-health");
+    expect(await screen.findByRole("heading", { level: 1, name: /integration health/i })).toBeInTheDocument();
+    const adminHealth = within(await screen.findByRole("region", { name: /REQ-206 admin integration health REQ-505 admin integration health/i }));
     expect(adminHealth.getByRole("heading", { name: /admin integration health/i })).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-206:admin-integration-health")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-206:integration-health-triage")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-505:admin-integration-health-page")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-505:target-validation")).toBeInTheDocument();
     const healthAdapters = screen.getByLabelText("Integration health adapters");
     expect(within(healthAdapters).getByText(/Open edX adapter - Mock adapter/i)).toBeInTheDocument();
     expect(within(healthAdapters).getByText(/Proctoring vendor adapter - Mock adapter/i)).toBeInTheDocument();

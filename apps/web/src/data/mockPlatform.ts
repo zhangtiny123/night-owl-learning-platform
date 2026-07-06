@@ -9161,6 +9161,16 @@ export const integrationHealthTraceEvidence = [
     capability: "Operational triage context",
     evidence: "Integration health includes reliability controls, extraction feeds, upgrade contracts, degraded-state detail, and safe failure references without exposing secrets or student PII.",
     trace: "REQ-206:integration-health-triage"
+  },
+  {
+    capability: "Dedicated admin integration health page",
+    evidence: "The admin navigation owns a dedicated Integration Health page that renders vendor adapter health status, telemetry, reliability controls, upgrade contracts, extraction feeds, and safe failure details.",
+    trace: "REQ-505:admin-integration-health-page"
+  },
+  {
+    capability: "Integration health target validation",
+    evidence: "REQ-505 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-505:target-validation"
   }
 ];
 

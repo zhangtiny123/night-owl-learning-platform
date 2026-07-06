@@ -173,6 +173,10 @@ test("representative staff and admin routes remain reachable through role-scoped
   await expect(page.getByRole("heading", { name: /performance assessment rubric review/i })).toBeVisible();
 
   await switchAuthenticatedRole(page, "admin");
+  await page.getByRole("link", { name: /^Integration Health$/i }).click();
+  await expect(page).toHaveURL(/\/admin\/integration-health$/);
+  await expect(page.getByRole("region", { name: /REQ-505 admin integration health page/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-206 admin integration health REQ-505 admin integration health/i })).toContainText("REQ-505:target-validation");
   await page.getByRole("link", { name: /^Platform Health$/i }).click();
   await expect(page).toHaveURL(/\/admin\/platform-health$/);
   await expect(page.getByRole("region", { name: /REQ-209 admin data re-sync/i })).toBeVisible();
@@ -214,6 +218,7 @@ test("primary routes stay within focused route-density budgets", async ({ page }
     { path: "/instructor/content-health", role: "instructor", maxHeightRatio: 12, maxMainSections: 32 },
     { path: "/support/knowledge", role: "support", maxHeightRatio: 15, maxMainSections: 34 },
     { path: "/evaluator/rubrics", role: "evaluator", maxHeightRatio: 13, maxMainSections: 38 },
+    { path: "/admin/integration-health", role: "admin", maxHeightRatio: 24, maxMainSections: 2 },
     { path: "/admin/platform-health", role: "admin", maxHeightRatio: 46, maxMainSections: 36 }
   ] as const;
 
@@ -1897,6 +1902,14 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(adminAuditLogs).toContainText("reasonCode: vendor_incident_recovery");
   await expect(adminAuditLogs).toContainText("syncStatus: No queued admin re-sync");
   await expect(adminAuditLogs).toContainText("syncStatus: Queued");
+  await page.getByRole("link", { name: /integration health/i }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /integration health/i })).toBeVisible();
+  const dedicatedIntegrationHealth = page.getByRole("region", { name: /REQ-206 admin integration health REQ-505 admin integration health/i });
+  await expect(dedicatedIntegrationHealth).toBeVisible();
+  await expect(dedicatedIntegrationHealth).toContainText("REQ-505:admin-integration-health-page");
+  await expect(dedicatedIntegrationHealth).toContainText("REQ-505:target-validation");
+  await expect(page.getByLabel("Integration health adapters")).toContainText("Open edX adapter - Mock adapter");
+  await expect(page.getByLabel("Integration health adapters")).toContainText(/integration\.request_failed: 503 vendor unavailable/i);
   await page.getByRole("link", { name: /platform health/i }).click();
   await expect(page.getByRole("heading", { level: 1, name: /platform health/i })).toBeVisible();
   const integrationHealth = page.getByRole("region", { name: /REQ-206 admin integration health/i });

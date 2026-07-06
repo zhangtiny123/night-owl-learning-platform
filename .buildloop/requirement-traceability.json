@@ -2445,6 +2445,26 @@
       ]
     },
     {
+      "id": "REQ-505",
+      "category": "integration",
+      "priority": "P1",
+      "statement": "Admin integration health page.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#integrationHealth",
+        "apps/web/src/data/mockPlatform.ts#integrationHealthTraceEvidence",
+        "apps/web/src/App.tsx#/admin/integration-health",
+        "apps/web/src/App.tsx#AdminIntegrationHealthPage",
+        "apps/web/src/App.tsx#AdminIntegrationHealthPanel",
+        "apps/web/src/App.tsx#IntegrationHealthAdapterGrid",
+        "apps/web/src/App.test.tsx#lets admins view integration health for REQ-206 and REQ-505",
+        "apps/web/tests/a11y.spec.ts#representative admin integration health route meets WCAG A/AA axe rules",
+        "apps/web/tests/e2e.spec.ts#representative staff and admin routes remain reachable through role-scoped navigation",
+        "apps/web/tests/e2e.spec.ts#primary routes stay within focused route-density budgets",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-505"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",
