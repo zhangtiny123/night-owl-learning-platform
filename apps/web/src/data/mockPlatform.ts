@@ -12584,6 +12584,30 @@ export const frontendLintTraceEvidence = [
   }
 ];
 
+export const frontendUnitTestTraceEvidence = [
+  {
+    layer: "Vitest runner",
+    technology: "npm run test",
+    evidence: "package.json delegates npm run test to the web package and apps/web/package.json runs vitest run for frontend unit tests.",
+    validation: "npm run test must pass before REQ-570 target validation is considered complete.",
+    trace: "REQ-570:vitest-runner"
+  },
+  {
+    layer: "Frontend unit test coverage",
+    technology: "apps/web/src/**/*.test.{ts,tsx}",
+    evidence: "apps/web/vite.config.ts includes src/**/*.test.{ts,tsx} so component and application unit tests are included in frontend validation.",
+    validation: "Frontend unit tests cover route-scoped UI evidence and reusable UI component behavior.",
+    trace: "REQ-570:frontend-unit-tests-pass"
+  },
+  {
+    layer: "Target validation",
+    technology: "Frontend validation gate",
+    evidence: "REQ-570 target validation requires npm run test plus npm run typecheck, npm run lint, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-570 is considered complete.",
+    trace: "REQ-570:target-validation"
+  }
+];
+
 export const firstReleaseObservabilityTraceEvidence = [
   {
     layer: "Runtime health",

@@ -2185,6 +2185,23 @@
       ]
     },
     {
+      "id": "REQ-570",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "Frontend unit tests pass.",
+      "coverage": [
+        "package.json#scripts.test",
+        "apps/web/package.json#scripts.test",
+        "apps/web/vite.config.ts#test.include",
+        "apps/web/src/data/mockPlatform.ts#frontendUnitTestTraceEvidence",
+        "apps/web/src/App.tsx#REQ-570 frontend unit test evidence",
+        "apps/web/src/App.test.tsx#traces passing frontend unit tests for REQ-570",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-570",
+        "validation#npm run test"
+      ]
+    },
+    {
       "id": "REQ-437",
       "category": "workflow",
       "priority": "P1",

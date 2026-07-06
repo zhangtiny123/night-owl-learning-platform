@@ -311,6 +311,7 @@ import {
   seedDataLoadTraceEvidence,
   frontendTypecheckTraceEvidence,
   frontendLintTraceEvidence,
+  frontendUnitTestTraceEvidence,
   openCaseWorkflows,
   operationalDashboardMetrics,
   operationalDashboardQueues,
@@ -13630,6 +13631,36 @@ describe("App", () => {
     expect(lintEvidence).toHaveTextContent("REQ-569:eslint-configuration");
     expect(lintEvidence).toHaveTextContent("REQ-569:frontend-lint-passes");
     expect(lintEvidence).toHaveTextContent("REQ-569:target-validation");
+  });
+
+  it("traces passing frontend unit tests for REQ-570", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const rootPackage = JSON.parse(readFileSync(resolve(workspaceRoot, "package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    const webPackage = JSON.parse(readFileSync(resolve(workspaceRoot, "apps/web/package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    const viteConfig = readFileSync(resolve(workspaceRoot, "apps/web/vite.config.ts"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(rootPackage.scripts.test).toBe("pnpm --filter @night-owl/web test");
+    expect(webPackage.scripts.test).toBe("vitest run");
+    expect(viteConfig).toContain('include: ["src/**/*.test.{ts,tsx}"]');
+    expect(traceability).toContain('"id": "REQ-570"');
+    expect(frontendUnitTestTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-570:vitest-runner",
+      "REQ-570:frontend-unit-tests-pass",
+      "REQ-570:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/platform-health");
+    const unitTestEvidence = await screen.findByRole("region", {
+      name: /REQ-570 frontend unit test evidence/i
+    });
+    expect(unitTestEvidence).toHaveTextContent("REQ-570:vitest-runner");
+    expect(unitTestEvidence).toHaveTextContent("REQ-570:frontend-unit-tests-pass");
+    expect(unitTestEvidence).toHaveTextContent("REQ-570:target-validation");
   });
 
   it("traces first-release observability for REQ-386", async () => {
