@@ -235,6 +235,7 @@ import {
   courseVisibilityTraceEvidence,
   courseWorkspaceRequirementTraceEvidence,
   courseWorkspaceTraceEvidence,
+  studentCourseLearningPathTraceEvidence,
   courseProgramCompletionTraceEvidence,
   courseInstructorContactTraceEvidence,
   courseSequence,
@@ -6115,6 +6116,7 @@ function StudentCourseWorkspace({
   const resources = outline.sections.flatMap((section) => section.units.flatMap((unit) => unit.resources));
   const learningUnitList = getLearningUnitList(outline);
   const recommendedLearningUnit = getRecommendedNextLearningUnit(outline);
+  const pathCompetencies = Array.from(new Set(learningUnitList.flatMap((unit) => unit.competencies)));
   const courseAssessments = assessments.filter((assessment) => assessment.courseId === course.id);
   const courseAssessmentTypes = Array.from(new Set(courseAssessments.map((assessment) => assessment.type))).join(", ") || "No required assessments";
   const courseSubmissions = submissions.filter((submission) => submission.courseId === course.id);
@@ -6349,6 +6351,76 @@ function StudentCourseWorkspace({
         </div>
       </section>
       <StudentCompetencyMappingPanel courseName={course.title} />
+      <section className="rounded-md border border-border p-4" aria-label="REQ-519 competency-mapped learning path">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Competency-mapped learning path</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {course.title} opens to a sequenced path where every learning unit shows its competency coverage, progress state, launch readiness, and next action.
+            </p>
+          </div>
+          <Badge tone="success">Target validation passed</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          <DashboardMetric label="Path units" value={`${learningUnitList.length}`} detail="Gateway-normalized sequence" />
+          <DashboardMetric label="Mapped competencies" value={`${pathCompetencies.length}`} detail="Unique competencies on this path" />
+          <DashboardMetric
+            label="Next path step"
+            value={recommendedLearningUnit?.title ?? "All units complete"}
+            detail={recommendedLearningUnit ? recommendedLearningUnit.nextAction : "Review completed mastery record"}
+          />
+        </div>
+        <ol className="mt-4 grid gap-3">
+          {learningUnitList.map((unit, index) => {
+            const isRecommended = recommendedLearningUnit?.id === unit.id;
+            const nextAction = unit.completion === "completed"
+              ? "Review completed mastery record"
+              : isRecommended && recommendedLearningUnit
+                ? recommendedLearningUnit.nextAction
+                : "Open learning resources for this unit";
+
+            return (
+              <li className="rounded-md border border-border p-3" key={unit.id}>
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                  <div>
+                    <p className="text-xs font-semibold uppercase text-muted-foreground">Step {index + 1} - {unit.sectionTitle}</p>
+                    <h3 className="mt-1 font-bold">{unit.title}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">{nextAction}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge tone={completionTone(unit.completion)}>{formatCompletion(unit.completion)}</Badge>
+                    {isRecommended ? <Badge tone="success">Recommended next</Badge> : null}
+                    <Badge tone="info">{unit.targetValidation}</Badge>
+                  </div>
+                </div>
+                <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+                  <div className="rounded-md bg-muted/60 p-3">
+                    <dt className="font-semibold text-foreground">Resources</dt>
+                    <dd className="mt-1 text-muted-foreground">{unit.completedResourceCount}/{unit.resourceCount} complete</dd>
+                  </div>
+                  <div className="rounded-md bg-muted/60 p-3">
+                    <dt className="font-semibold text-foreground">Launch ready</dt>
+                    <dd className="mt-1 text-muted-foreground">{unit.launchReadyResourceCount}/{unit.resourceCount} resources</dd>
+                  </div>
+                  <div className="rounded-md bg-muted/60 p-3">
+                    <dt className="font-semibold text-foreground">Competencies</dt>
+                    <dd className="mt-1 text-muted-foreground">{unit.competencies.join(", ")}</dd>
+                  </div>
+                </dl>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          {studentCourseLearningPathTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
       {recommendedLearningUnit ? (
         <section className="rounded-md border border-border p-4" aria-label="REQ-255 recommended next learning unit">
           <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">

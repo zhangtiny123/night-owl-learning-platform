@@ -157,6 +157,7 @@ import {
   courseVisibilityTraceEvidence,
   courseWorkspaceRequirementTraceEvidence,
   courseWorkspaceTraceEvidence,
+  studentCourseLearningPathTraceEvidence,
   courseProgramCompletionTraceEvidence,
   courseAddRequestTraceEvidence,
   curriculumAuthoringBlueprints,
@@ -2382,6 +2383,28 @@ describe("App", () => {
     expect(workspace.getByText("REQ-493:course-workspace-route")).toBeInTheDocument();
     expect(workspace.getByText("REQ-493:learning-assessment-context")).toBeInTheDocument();
     expect(workspace.getByText("REQ-493:target-validation")).toBeInTheDocument();
+  });
+
+  it("shows a competency-mapped learning path when a student opens a course for REQ-519", async () => {
+    expect(studentCourseLearningPathTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-519:open-course-learning-path",
+      "REQ-519:competency-mapped-learning-path",
+      "REQ-519:target-validation"
+    ]);
+    expect(studentCourseLearningPathTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    renderAppAtPath("/student/courses/linux-foundations");
+
+    const learningPath = within(await screen.findByRole("region", { name: /REQ-519 competency-mapped learning path/i }));
+    expect(learningPath.getByRole("heading", { name: /competency-mapped learning path/i })).toBeInTheDocument();
+    expect(learningPath.getByText("Target validation passed")).toBeInTheDocument();
+    expect(learningPath.getAllByText("Users, permissions, and services").length).toBeGreaterThan(0);
+    expect(learningPath.getByText(/Linux command workflows, Service configuration/i)).toBeInTheDocument();
+    expect(learningPath.getAllByText(/Continue practice: Command-line practice set/i).length).toBeGreaterThan(0);
+    expect(learningPath.getByText("Recommended next")).toBeInTheDocument();
+    expect(learningPath.getByText("REQ-519:open-course-learning-path")).toBeInTheDocument();
+    expect(learningPath.getByText("REQ-519:competency-mapped-learning-path")).toBeInTheDocument();
+    expect(learningPath.getByText("REQ-519:target-validation")).toBeInTheDocument();
   });
 
   it("lets students contact instructors from course context for REQ-280", async () => {

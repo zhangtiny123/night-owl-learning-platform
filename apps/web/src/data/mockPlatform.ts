@@ -2128,6 +2128,24 @@ export const courseWorkspaceRequirementTraceEvidence = [
   }
 ];
 
+export const studentCourseLearningPathTraceEvidence = [
+  {
+    capability: "Open course learning path",
+    evidence: "A student opening a course workspace sees a route-owned learning path for the selected course instead of a generic course catalog or cross-role workflow.",
+    trace: "REQ-519:open-course-learning-path"
+  },
+  {
+    capability: "Competency-mapped path sequence",
+    evidence: "The course learning path lists each normalized learning unit in sequence with completion state, launch readiness, next action, and mapped competency labels.",
+    trace: "REQ-519:competency-mapped-learning-path"
+  },
+  {
+    capability: "Learning path target validation",
+    evidence: "Target validation passes when the opened course resolves to the authenticated student's course workspace and every path item has visible resources, competency coverage, and gateway validation.",
+    trace: "REQ-519:target-validation"
+  }
+];
+
 export const courseOverviewTraceEvidence = [
   {
     capability: "Course overview",

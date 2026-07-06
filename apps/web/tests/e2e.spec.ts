@@ -283,6 +283,13 @@ test("student Learning workflow exposes REQ-471 target validation and course act
   await courses.getByRole("button", { name: /open course workspace/i }).nth(1).click();
   await expect(page).toHaveURL(/\/student\/courses\/linux-foundations$/);
   await expect(page.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeVisible();
+  const learningPath = page.getByRole("region", { name: /REQ-519 competency-mapped learning path/i });
+  await expect(learningPath).toContainText("Target validation passed");
+  await expect(learningPath).toContainText("Users, permissions, and services");
+  await expect(learningPath).toContainText("Linux command workflows, Service configuration");
+  await expect(learningPath).toContainText("Continue practice: Command-line practice set");
+  await expect(learningPath).toContainText("REQ-519:competency-mapped-learning-path");
+  await expect(learningPath).toContainText("REQ-519:target-validation");
 });
 
 test("student resources workflow exposes target validation and route-owned actions", async ({ page }) => {
