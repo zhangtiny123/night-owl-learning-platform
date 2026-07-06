@@ -491,6 +491,7 @@ import {
   salesforceContactCenterAdapterTraceEvidence,
   sisAdapter,
   sisAdapterTraceEvidence,
+  supportCaseAdapterTraceEvidence,
   type AssessmentAdapter,
   type DataWarehouseAdapter,
   type EmailProviderAdapter,
@@ -502,6 +503,7 @@ import {
   type RealAssessmentProctoringVendorAdapter,
   type SalesforceAdapter,
   type SisAdapter,
+  type SupportAdapter,
   validateReplaceableAdapterBoundaries
 } from "./integrations/adapters";
 import {
@@ -3643,6 +3645,81 @@ describe("App", () => {
         "Salesforce and REQ-509 target validation"
       ])
     );
+  });
+
+  it("implements support-case integration for REQ-534", () => {
+    expect(supportCaseAdapterTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-534:support-case-integration",
+      "REQ-534:support-case-status-webhook",
+      "REQ-534:target-validation",
+      "REQ-534:trace-evidence"
+    ]);
+
+    const supportIntegration = integrationHealth.find((integration) => integration.id === "contact-center");
+    expect(supportIntegration).toEqual(
+      expect.objectContaining({
+        vendor: "Salesforce/contact-center",
+        status: "Mock adapter",
+        domain: "support",
+        upgradeContract: "SupportCaseAdapter v1",
+        extractionFeeds: ["support_case_event"]
+      })
+    );
+
+    const supportAdapter = supportIntegration?.adapter as SupportAdapter;
+    expect(supportAdapter.operations).toEqual(["createCase", "verifyStatusEvent", "validateTarget"]);
+    expect(supportAdapter.getTraceEvidence()).toEqual(supportCaseAdapterTraceEvidence);
+
+    const supportCase = supportAdapter.createCase("student:demo", "Courseware access", "urgent");
+    expect(supportCase).toEqual({
+      studentRef: "student:demo",
+      topic: "Courseware access",
+      priority: "urgent",
+      caseId: "CASE-COURSEWARE-ACCESS",
+      status: "open",
+      routingQueue: "contact-center-support",
+      correlationId: "support-case:student:demo:courseware-access",
+      controls: {
+        piiMinimized: true,
+        statusWebhookConfigured: true,
+        studentVisibleStatusTracking: true,
+        salesforceBoundaryLinked: true
+      },
+      trace: "REQ-534:support-case-integration"
+    });
+    expect(
+      supportAdapter.verifyStatusEvent(
+        "CASE-COURSEWARE-ACCESS",
+        "support.case_created",
+        "X-Support-Case-Signature"
+      )
+    ).toEqual({
+      caseId: "CASE-COURSEWARE-ACCESS",
+      eventType: "support.case_created",
+      signatureHeader: "X-Support-Case-Signature",
+      verified: true,
+      safeEventRef: "support-case-event:CASE-COURSEWARE-ACCESS:support.case_created",
+      trace: "REQ-534:support-case-status-webhook"
+    });
+
+    const validation = supportAdapter.validateTarget();
+    expect(validation.targetValidation).toBe("Passed");
+    expect(validation.checks.map((check) => check.check)).toEqual([
+      "Support case creation",
+      "Support case status webhook",
+      "Adapter reliability controls"
+    ]);
+    expect(supportIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
+      expect.arrayContaining([
+        "Case creation boundary",
+        "Support status event stream",
+        "REQ-534 support-case target validation"
+      ])
+    );
+    expect(hasRequiredAdapterHealthEventEmitter(supportAdapter)).toBe(true);
+    expect(hasRequiredAdapterLogRedactionBehavior(supportAdapter)).toBe(true);
+    expect(hasRequiredAdapterResilienceBehavior(supportAdapter)).toBe(true);
+    expect(JSON.stringify(supportCaseAdapterTraceEvidence)).not.toMatch(/(client_secret=|api_key=|access_key=|private_key=|password=|Bearer )/i);
   });
 
   it("implements the student information system adapter for REQ-327", () => {
@@ -11434,7 +11511,9 @@ describe("App", () => {
       "REQ-509:real-salesforce-integration",
       "REQ-509:target-validation",
       "REQ-510:real-sis-integration",
-      "REQ-510:target-validation"
+      "REQ-510:target-validation",
+      "REQ-534:support-case-integration",
+      "REQ-534:target-validation"
     ]);
     expect(integrationHealthTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(integrationHealth.every((integration) => integration.status.length > 0)).toBe(true);
@@ -11458,6 +11537,8 @@ describe("App", () => {
     expect(adminHealth.getByText("REQ-509:target-validation")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-510:real-sis-integration")).toBeInTheDocument();
     expect(adminHealth.getByText("REQ-510:target-validation")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-534:support-case-integration")).toBeInTheDocument();
+    expect(adminHealth.getByText("REQ-534:target-validation")).toBeInTheDocument();
     const healthAdapters = screen.getByLabelText("Integration health adapters");
     expect(within(healthAdapters).getByText(/Open edX adapter - Mock adapter/i)).toBeInTheDocument();
     expect(within(healthAdapters).getByText(/Proctoring vendor adapter - Healthy/i)).toBeInTheDocument();
@@ -11484,6 +11565,7 @@ describe("App", () => {
       "REQ-327:student-information-system-adapter",
       "REQ-510:real-sis-integration",
       "REQ-328:salesforce-contact-center-adapter",
+      "REQ-534:support-case-integration",
       "REQ-329:email-provider-adapter",
       "REQ-330:identity-provider-adapter",
       "REQ-349:oidc-saml-sso",
@@ -11523,6 +11605,7 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-528:real-assessment-proctoring-vendor-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-327:student-information-system-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-328:salesforce-contact-center-adapter/)).toBeInTheDocument();
+    expect(integrations.getByText(/REQ-534:support-case-integration/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-329:email-provider-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-330:identity-provider-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-349:oidc-saml-sso/)).toBeInTheDocument();

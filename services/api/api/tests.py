@@ -2153,6 +2153,8 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "resolve_user",
                 "rotate_refresh_token",
                 "publish_analytics_batch",
+                "create_case",
+                "verify_status_event",
                 "validate_target",
             },
         )
@@ -2166,7 +2168,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("adapter_fallbacks", evidence["reliability"])
         self.assertIn("versioned_adapter_contracts", evidence["upgradeability"])
         self.assertIn("without_lms_scraping", evidence["data_extraction"])
-        self.assertEqual(evidence["adapter_contracts"], 9)
+        self.assertEqual(evidence["adapter_contracts"], 10)
         self.assertIn("course_resource_day", evidence["extraction_feeds"])
         self.assertIn("assessment_attempt", evidence["extraction_feeds"])
         self.assertIn("cached_course_outline_fallback", evidence["reliability_controls"])
@@ -2221,6 +2223,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-510:real-sis-integration",
                 "REQ-328:salesforce-contact-center-adapter",
                 "REQ-509:real-salesforce-integration",
+                "REQ-534:support-case-integration",
                 "REQ-329:email-provider-adapter",
                 "REQ-330:identity-provider-adapter",
                 "REQ-352:refresh-token-rotation",
@@ -2242,13 +2245,55 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("target_validation", trace_evidence[6]["integration_coverage"])
         self.assertIn("Salesforce/contact-center", trace_evidence[6]["integration_coverage"])
         self.assertIn("Salesforce Service Cloud", trace_evidence[7]["integration_coverage"])
-        self.assertIn("Email provider", trace_evidence[8]["integration_coverage"])
-        self.assertIn("Identity provider", trace_evidence[9]["integration_coverage"])
-        self.assertIn("refresh_token_rotation", trace_evidence[9]["integration_coverage"])
-        self.assertIn("refresh_tokens", trace_evidence[10]["integration_coverage"])
-        self.assertIn("Data warehouse", trace_evidence[11]["integration_coverage"])
-        self.assertIn("circuit_breaker", trace_evidence[12]["integration_coverage"])
-        self.assertIn("target_validation", trace_evidence[13]["integration_coverage"])
+        self.assertIn("support_cases", trace_evidence[8]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[8]["integration_coverage"])
+        self.assertIn("Email provider", trace_evidence[9]["integration_coverage"])
+        self.assertIn("Identity provider", trace_evidence[10]["integration_coverage"])
+        self.assertIn("refresh_token_rotation", trace_evidence[10]["integration_coverage"])
+        self.assertIn("refresh_tokens", trace_evidence[11]["integration_coverage"])
+        self.assertIn("Data warehouse", trace_evidence[12]["integration_coverage"])
+        self.assertIn("circuit_breaker", trace_evidence[13]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[14]["integration_coverage"])
+
+    def test_support_case_adapter_validates_req_534(self):
+        from .integrations import SupportCaseAdapter
+
+        adapter = SupportCaseAdapter()
+        support_case = adapter.create_case("student:demo", "Courseware access", "urgent")
+
+        self.assertEqual(support_case["case_id"], "CASE-COURSEWARE-ACCESS")
+        self.assertEqual(support_case["status"], "open")
+        self.assertEqual(support_case["routing_queue"], "contact-center-support")
+        self.assertEqual(support_case["trace"], "REQ-534:support-case-integration")
+        self.assertEqual(
+            support_case["controls"],
+            {
+                "pii_minimized": True,
+                "status_webhook_configured": True,
+                "student_visible_status_tracking": True,
+                "salesforce_boundary_linked": True,
+            },
+        )
+
+        status_event = adapter.verify_status_event(
+            "CASE-COURSEWARE-ACCESS",
+            "support.case_created",
+            "X-Support-Case-Signature",
+        )
+        self.assertTrue(status_event["verified"])
+        self.assertEqual(status_event["trace"], "REQ-534:support-case-status-webhook")
+        self.assertEqual(
+            status_event["safe_event_ref"],
+            "support-case-event:CASE-COURSEWARE-ACCESS:support.case_created",
+        )
+
+        validation = adapter.validate_target()
+        self.assertEqual(validation["target_validation"], "passed")
+        self.assertEqual(validation["trace"], "REQ-534:target-validation")
+        self.assertIn(
+            "REQ-534:support-case-integration",
+            [item["trace"] for item in adapter.trace_evidence()],
+        )
 
     def test_admin_integration_catalog_exposes_real_open_edx_content_integration(self):
         response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})

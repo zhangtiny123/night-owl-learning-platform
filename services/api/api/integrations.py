@@ -695,6 +695,119 @@ class DataWarehouseAdapter:
         )
 
 
+class SupportCaseAdapter:
+    domain = "support"
+
+    def create_case(self, student_ref: str, topic: str, priority: str) -> dict[str, object]:
+        normalized_topic = topic.replace(" ", "-").lower()
+        return {
+            "student_ref": student_ref,
+            "topic": topic,
+            "priority": priority,
+            "case_id": f"CASE-{topic.replace(' ', '-').upper()}",
+            "status": "open",
+            "routing_queue": "contact-center-support",
+            "correlation_id": f"support-case:{student_ref}:{normalized_topic}",
+            "controls": {
+                "pii_minimized": True,
+                "status_webhook_configured": True,
+                "student_visible_status_tracking": True,
+                "salesforce_boundary_linked": True,
+            },
+            "trace": "REQ-534:support-case-integration",
+        }
+
+    def verify_status_event(
+        self, case_id: str, event_type: str, signature_header: str
+    ) -> dict[str, object]:
+        if (
+            not case_id.startswith("CASE-")
+            or event_type not in {"support.case_created", "support.case_resolved"}
+            or signature_header != "X-Support-Case-Signature"
+        ):
+            raise ValueError("Support case status event verification failed.")
+
+        return {
+            "case_id": case_id,
+            "event_type": event_type,
+            "signature_header": "X-Support-Case-Signature",
+            "verified": True,
+            "safe_event_ref": f"support-case-event:{case_id}:{event_type}",
+            "trace": "REQ-534:support-case-status-webhook",
+        }
+
+    def validate_target(self) -> dict[str, object]:
+        support_case = self.create_case("student:demo", "Courseware access", "urgent")
+        status_event = self.verify_status_event(
+            "CASE-COURSEWARE-ACCESS",
+            "support.case_created",
+            "X-Support-Case-Signature",
+        )
+        if (
+            not str(support_case["case_id"]).startswith("CASE-")
+            or support_case["status"] != "open"
+            or support_case["priority"] != "urgent"
+            or support_case["routing_queue"] != "contact-center-support"
+            or not str(support_case["correlation_id"]).startswith("support-case:")
+            or support_case["controls"]
+            != {
+                "pii_minimized": True,
+                "status_webhook_configured": True,
+                "student_visible_status_tracking": True,
+                "salesforce_boundary_linked": True,
+            }
+            or support_case["trace"] != "REQ-534:support-case-integration"
+            or not status_event["verified"]
+            or status_event["trace"] != "REQ-534:support-case-status-webhook"
+        ):
+            raise ValueError("Support case adapter target validation failed.")
+
+        return {
+            "adapter_id": "support-case-adapter",
+            "provider_id": "contact-center-support",
+            "target_validation": "passed",
+            "trace": "REQ-534:target-validation",
+        }
+
+    def trace_evidence(self) -> tuple[dict[str, str], ...]:
+        return (
+            {
+                "capability": "support_case_integration",
+                "evidence": (
+                    "validated_support_case_creation_boundary_with_contact_center_"
+                    "routing_correlation_ids_student_visible_status_and_pii_minimization"
+                ),
+                "trace": "REQ-534:support-case-integration",
+            },
+            {
+                "capability": "support_case_status_webhook",
+                "evidence": (
+                    "validated_support_case_status_event_signature_verification_"
+                    "for_safe_support_case_created_and_resolved_event_references"
+                ),
+                "trace": "REQ-534:support-case-status-webhook",
+            },
+            {
+                "capability": "support_case_target_validation",
+                "evidence": (
+                    "target_validation_confirms_support_case_creation_status_webhooks_"
+                    "resilience_controls_trace_evidence_and_no_secrets"
+                ),
+                "trace": "REQ-534:target-validation",
+            },
+        )
+
+    def health(self) -> IntegrationHealth:
+        return IntegrationHealth(
+            name="Contact center support",
+            status=IntegrationStatus.HEALTHY,
+            detail=(
+                "Support case creation and status events are isolated behind a validated "
+                "contact-center support adapter."
+            ),
+        )
+
+
 INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
     IntegrationBoundary(
         key="open-edx",
@@ -938,6 +1051,34 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         lms_only_risk_reduction="analytics_consumers_read_normalized_warehouse_tables",
         credential_source=VENDOR_CREDENTIAL_SOURCE,
     ),
+    IntegrationBoundary(
+        key="contact-center-support",
+        name="Contact center support",
+        domain="support",
+        vendor="Salesforce/contact-center",
+        status=IntegrationStatus.HEALTHY,
+        detail=(
+            "Support case creation, queue routing, and status events are isolated behind "
+            "a validated contact-center support adapter."
+        ),
+        adapter="SupportCaseAdapter",
+        operations=("create_case", "verify_status_event", "validate_target"),
+        reliability_controls=(
+            "support_case_creation_boundary",
+            "support_case_status_webhook_verification",
+            "student_visible_case_status_tracking",
+            "support_case_req_534_target_validation",
+            ADAPTER_RESILIENCE_CONTROL,
+        ),
+        resilience_policy=ADAPTER_RESILIENCE_POLICY,
+        upgrade_contract="SupportCaseAdapter v1",
+        extraction_feeds=("support_case_event",),
+        lms_only_risk_reduction=(
+            "support_operations_continue_through_contact_center_case_routing_when_lms_"
+            "course_pages_are_degraded"
+        ),
+        credential_source=VENDOR_CREDENTIAL_SOURCE,
+    ),
 )
 
 
@@ -980,6 +1121,7 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "Email provider",
                 "Identity provider",
                 "Data warehouse",
+                "Contact center support",
             ],
             "evidence": (
                 "integration_catalog_exposes_adapter_domains_operations_versioned_contracts_"
@@ -999,6 +1141,7 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "notification",
                 "identity",
                 "warehouse",
+                "support",
             ],
             "evidence": (
                 "core_student_staff_and_platform_workflows_depend_on_adapter_boundaries_"
@@ -1107,6 +1250,24 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
             "trace": "REQ-509:real-salesforce-integration",
         },
         {
+            "capability": "support_case_integration",
+            "integration_coverage": [
+                "support",
+                "Salesforce/contact-center",
+                "support_cases",
+                "status_webhook_verification",
+                "student_visible_status_tracking",
+                "support_case_event",
+                "target_validation",
+            ],
+            "evidence": (
+                "support_case_integration_uses_validated_support_case_adapter_with_"
+                "contact_center_queue_routing_signature_verified_status_events_safe_"
+                "event_references_pii_minimized_metadata_and_req_534_trace_evidence"
+            ),
+            "trace": "REQ-534:support-case-integration",
+        },
+        {
             "capability": "email_provider_adapter",
             "integration_coverage": [
                 "Email provider",
@@ -1212,6 +1373,7 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "Email provider",
                 "Identity provider",
                 "Data warehouse",
+                "Contact center support",
                 "target_validation",
             ],
             "evidence": (

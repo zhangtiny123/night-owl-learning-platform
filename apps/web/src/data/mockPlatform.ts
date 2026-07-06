@@ -10012,6 +10012,16 @@ export const integrationHealthTraceEvidence = [
     capability: "Real SIS target validation",
     evidence: "REQ-510 target validation requires the Ellucian Banner SIS adapter contract, OAuth environment credential references, enrollment normalization, webhook verification, secret-free configuration, trace evidence, and full BuildLoop validation commands to pass.",
     trace: "REQ-510:target-validation"
+  },
+  {
+    capability: "Support-case integration",
+    evidence: "Admin integration health exposes the support-case adapter as a contact-center integration with case creation, status webhook verification, student-visible status tracking, reliability controls, and support_case_event extraction feeds.",
+    trace: "REQ-534:support-case-integration"
+  },
+  {
+    capability: "Support-case target validation",
+    evidence: "REQ-534 target validation requires the SupportCaseAdapter contract, queue-routed case creation, signature-verified support case status events, secret-free evidence, trace evidence, and full BuildLoop validation commands to pass.",
+    trace: "REQ-534:target-validation"
   }
 ];
 
@@ -10311,6 +10321,12 @@ export const integrationRequirementTraceEvidence = [
     integrationCoverage: ["Salesforce/contact-center", "Salesforce Service Cloud", "CRM interactions", "contact-center cases", "target validation"],
     evidence: "The Salesforce/contact-center integration uses a validated SalesforceContactCenterAdapter v2 contract with Salesforce Service Cloud configuration, normalized student-service interactions, contact-center case routing, correlation identifiers, webhook verification, and REQ-328/REQ-509 trace evidence.",
     trace: "REQ-328:salesforce-contact-center-adapter"
+  },
+  {
+    capability: "Support-case integration",
+    integrationCoverage: ["support", "Salesforce/contact-center", "support cases", "status webhook verification", "student-visible status tracking", "support_case_event", "target validation"],
+    evidence: "The support-case integration uses a validated SupportCaseAdapter v1 contract with contact-center queue routing, status webhook verification, safe event references, PII-minimized case metadata, and REQ-534 trace evidence.",
+    trace: "REQ-534:support-case-integration"
   },
   {
     capability: "Email provider adapter",
