@@ -515,6 +515,21 @@
       ]
     },
     {
+      "id": "REQ-497",
+      "category": "integration",
+      "priority": "P1",
+      "statement": "Objective assessment scheduling stub or adapter interface.",
+      "coverage": [
+        "apps/web/src/integrations/adapters.ts#ObjectiveAssessmentSchedulingAdapter",
+        "apps/web/src/integrations/adapters.ts#objectiveAssessmentSchedulingAdapter",
+        "apps/web/src/integrations/adapters.ts#objectiveAssessmentSchedulingAdapterTraceEvidence",
+        "apps/web/src/integrations/adapters.ts#createMockIntegrationBoundaries",
+        "apps/web/src/App.test.tsx#implements the objective assessment scheduling adapter for REQ-497",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-497"
+      ]
+    },
+    {
       "id": "REQ-115",
       "category": "workflow",
       "priority": "P1",

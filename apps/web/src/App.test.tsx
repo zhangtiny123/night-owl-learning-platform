@@ -450,6 +450,8 @@ import {
   identityProviderAdapterTraceEvidence,
   ltiToolAdapter,
   ltiToolAdapterTraceEvidence,
+  objectiveAssessmentSchedulingAdapter,
+  objectiveAssessmentSchedulingAdapterTraceEvidence,
   proctoringAdapter,
   proctoringAdapterTraceEvidence,
   salesforceContactCenterAdapter,
@@ -462,6 +464,7 @@ import {
   type IdentityProviderAdapter,
   type LearningLmsAdapter,
   type LtiToolAdapter,
+  type ObjectiveAssessmentSchedulingAdapter,
   type ProctoringAdapter,
   type SalesforceAdapter,
   type SisAdapter,
@@ -2952,6 +2955,80 @@ describe("App", () => {
     expect(assessmentIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
       expect.arrayContaining(["Assessment target validation"])
     );
+  });
+
+  it("implements the objective assessment scheduling adapter for REQ-497", () => {
+    expect(objectiveAssessmentSchedulingAdapterTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-497:objective-assessment-scheduling-stub",
+      "REQ-497:scheduling-target-validation",
+      "REQ-497:adapter-trace-evidence"
+    ]);
+    expect(objectiveAssessmentSchedulingAdapter.getTraceEvidence()).toEqual(
+      objectiveAssessmentSchedulingAdapterTraceEvidence
+    );
+    expect(objectiveAssessmentSchedulingAdapter).toEqual(
+      expect.objectContaining({
+        adapterId: "objective-assessment-scheduling-adapter",
+        providerId: "night-owl-objective-assessments",
+        vendor: "Assessment vendor",
+        domain: "assessment",
+        contractVersion: "ObjectiveAssessmentSchedulingAdapter v1"
+      })
+    );
+    expect(objectiveAssessmentSchedulingAdapter.operations).toEqual([
+      "scheduleObjectiveAssessment",
+      "validateTarget"
+    ]);
+
+    const session = objectiveAssessmentSchedulingAdapter.scheduleObjectiveAssessment({
+      assessmentId: "OA-LINUX",
+      studentRef: "student:demo",
+      idempotencyKey: "attempt-1",
+      requestedWindowId: "on-demand"
+    });
+
+    expect(session).toEqual(
+      expect.objectContaining({
+        assessmentId: "OA-LINUX",
+        studentRef: "student:demo",
+        deliveryMode: "objective",
+        sessionId: "objective-OA-LINUX-attempt-1",
+        idempotencyKey: "attempt-1",
+        requestedWindowId: "on-demand",
+        launchUrl: "https://assessment-vendor.example/objective/schedule/OA-LINUX",
+        vendorStatusWebhook: "/integrations/assessments/objective-session-events",
+        eligibilityTokenRef: "objective-eligibility:OA-LINUX:on-demand",
+        trace: "REQ-497:objective-assessment-scheduling-stub"
+      })
+    );
+    expect(session.controls).toEqual({
+      idempotentScheduling: true,
+      eligibilityChecked: true,
+      objectiveItemContentHidden: true,
+      piiMinimized: true
+    });
+
+    const validation = objectiveAssessmentSchedulingAdapter.validateTarget();
+    expect(validation.targetValidation).toBe("Passed");
+    expect(validation.checks.map((check) => check.check)).toEqual(
+      expect.arrayContaining([
+        "Objective assessment scheduling",
+        "Objective assessment safety controls",
+        "Adapter resilience behavior",
+        "Adapter log redaction"
+      ])
+    );
+    expect(hasRequiredAdapterHealthEventEmitter(objectiveAssessmentSchedulingAdapter)).toBe(true);
+    expect(hasRequiredAdapterLogRedactionBehavior(objectiveAssessmentSchedulingAdapter)).toBe(true);
+    expect(hasRequiredAdapterResilienceBehavior(objectiveAssessmentSchedulingAdapter)).toBe(true);
+
+    const assessmentIntegration = integrationHealth.find((integration) => integration.id === "assessment-vendor");
+    expect(assessmentIntegration?.reliabilityControls.map((control) => control.label)).toEqual(
+      expect.arrayContaining(["Objective assessment scheduling target validation"])
+    );
+    expect(assessmentIntegration?.adapter).toBe(assessmentAdapter as AssessmentAdapter);
+    const typedAdapter: ObjectiveAssessmentSchedulingAdapter = objectiveAssessmentSchedulingAdapter;
+    expect(typedAdapter.adapterId).toBe("objective-assessment-scheduling-adapter");
   });
 
   it("implements the proctoring vendor adapter for REQ-325", () => {

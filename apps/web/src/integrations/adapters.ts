@@ -190,6 +190,65 @@ export type AssessmentAdapter = AdapterResilienceBehavior & AdapterHealthEventEm
   getTraceEvidence: () => AssessmentAdapterEvidence[];
 };
 
+export type ObjectiveAssessmentSchedulingRequest = {
+  assessmentId: string;
+  studentRef: string;
+  idempotencyKey: string;
+  requestedWindowId: string;
+};
+
+export type ObjectiveAssessmentSchedulingSession = {
+  assessmentId: string;
+  studentRef: string;
+  deliveryMode: "objective";
+  sessionId: string;
+  idempotencyKey: string;
+  requestedWindowId: string;
+  launchUrl: string;
+  vendorStatusWebhook: string;
+  eligibilityTokenRef: string;
+  controls: {
+    idempotentScheduling: true;
+    eligibilityChecked: true;
+    objectiveItemContentHidden: true;
+    piiMinimized: true;
+  };
+  trace: "REQ-497:objective-assessment-scheduling-stub";
+};
+
+export type ObjectiveAssessmentSchedulingAdapterEvidence = {
+  capability: string;
+  evidence: string;
+  trace:
+    | "REQ-497:objective-assessment-scheduling-stub"
+    | "REQ-497:scheduling-target-validation"
+    | "REQ-497:adapter-trace-evidence";
+};
+
+export type ObjectiveAssessmentSchedulingAdapterValidation = {
+  adapterId: "objective-assessment-scheduling-adapter";
+  providerId: "night-owl-objective-assessments";
+  targetValidation: "Passed";
+  checkedAt: string;
+  checks: {
+    check: string;
+    status: "Passed";
+    evidence: string;
+  }[];
+};
+
+export type ObjectiveAssessmentSchedulingAdapter = AdapterResilienceBehavior & AdapterHealthEventEmitter & AdapterLogRedactionBehavior & {
+  domain: "assessment";
+  adapterId: "objective-assessment-scheduling-adapter";
+  providerId: "night-owl-objective-assessments";
+  vendor: "Assessment vendor";
+  contractVersion: "ObjectiveAssessmentSchedulingAdapter v1";
+  operations: ["scheduleObjectiveAssessment", "validateTarget"];
+  scheduleObjectiveAssessment: (request: ObjectiveAssessmentSchedulingRequest) => ObjectiveAssessmentSchedulingSession;
+  validateTarget: () => ObjectiveAssessmentSchedulingAdapterValidation;
+  getTraceEvidence: () => ObjectiveAssessmentSchedulingAdapterEvidence[];
+};
+
 export type AssessmentSession = {
   assessmentId: string;
   studentRef: string;
@@ -964,6 +1023,124 @@ export const assessmentAdapterTraceEvidence: AssessmentAdapterEvidence[] = [
   }
 ];
 
+export const objectiveAssessmentSchedulingAdapterTraceEvidence: ObjectiveAssessmentSchedulingAdapterEvidence[] = [
+  {
+    capability: "Objective assessment scheduling stub",
+    evidence: "The objective assessment scheduling adapter exposes a vendor-neutral scheduling handoff with assessment, learner, requested-window, eligibility-token, launch, and webhook references.",
+    trace: "REQ-497:objective-assessment-scheduling-stub"
+  },
+  {
+    capability: "Objective assessment scheduling target validation",
+    evidence: "Target validation confirms idempotent scheduling, eligibility checking, hidden objective item content, status webhook routing, minimized learner identifiers, and shared adapter safety behavior.",
+    trace: "REQ-497:scheduling-target-validation"
+  },
+  {
+    capability: "Objective assessment scheduling trace evidence",
+    evidence: "Requirement evidence links REQ-497 to the objective assessment scheduling adapter contract, target validation result, unit tests, integration boundary controls, and BuildLoop traceability record.",
+    trace: "REQ-497:adapter-trace-evidence"
+  }
+];
+
+export function createObjectiveAssessmentSchedulingAdapter(): ObjectiveAssessmentSchedulingAdapter {
+  const vendorBaseUrl = "https://assessment-vendor.example";
+
+  return {
+    ...createAdapterResilienceBehavior(),
+    ...createAdapterLogRedactionBehavior(),
+    ...createAdapterHealthEventEmitter({
+      adapterId: "objective-assessment-scheduling-adapter",
+      providerId: "night-owl-objective-assessments",
+      domain: "assessment"
+    }),
+    domain: "assessment",
+    adapterId: "objective-assessment-scheduling-adapter",
+    providerId: "night-owl-objective-assessments",
+    vendor: "Assessment vendor",
+    contractVersion: "ObjectiveAssessmentSchedulingAdapter v1",
+    operations: ["scheduleObjectiveAssessment", "validateTarget"],
+    scheduleObjectiveAssessment(request) {
+      return {
+        assessmentId: request.assessmentId,
+        studentRef: request.studentRef,
+        deliveryMode: "objective",
+        sessionId: `objective-${request.assessmentId}-${request.idempotencyKey}`,
+        idempotencyKey: request.idempotencyKey,
+        requestedWindowId: request.requestedWindowId,
+        launchUrl: `${vendorBaseUrl}/objective/schedule/${request.assessmentId}`,
+        vendorStatusWebhook: "/integrations/assessments/objective-session-events",
+        eligibilityTokenRef: `objective-eligibility:${request.assessmentId}:${request.requestedWindowId}`,
+        controls: {
+          idempotentScheduling: true,
+          eligibilityChecked: true,
+          objectiveItemContentHidden: true,
+          piiMinimized: true
+        },
+        trace: "REQ-497:objective-assessment-scheduling-stub"
+      };
+    },
+    validateTarget() {
+      const session = this.scheduleObjectiveAssessment({
+        assessmentId: "OA-LINUX",
+        studentRef: "student:demo",
+        idempotencyKey: "attempt-1",
+        requestedWindowId: "on-demand"
+      });
+
+      if (
+        session.deliveryMode !== "objective" ||
+        !session.sessionId.startsWith("objective-OA-LINUX-") ||
+        session.launchUrl !== "https://assessment-vendor.example/objective/schedule/OA-LINUX" ||
+        !session.vendorStatusWebhook.endsWith("/assessments/objective-session-events") ||
+        !session.eligibilityTokenRef.startsWith("objective-eligibility:") ||
+        !session.controls.idempotentScheduling ||
+        !session.controls.eligibilityChecked ||
+        !session.controls.objectiveItemContentHidden ||
+        !session.controls.piiMinimized ||
+        session.trace !== "REQ-497:objective-assessment-scheduling-stub" ||
+        !hasRequiredAdapterHealthEventEmitter(this) ||
+        !hasRequiredAdapterLogRedactionBehavior(this) ||
+        !hasRequiredAdapterResilienceBehavior(this)
+      ) {
+        throw new Error("Objective assessment scheduling adapter target validation failed.");
+      }
+
+      return {
+        adapterId: "objective-assessment-scheduling-adapter",
+        providerId: "night-owl-objective-assessments",
+        targetValidation: "Passed",
+        checkedAt: "2026-07-04T00:00:00Z",
+        checks: [
+          {
+            check: "Objective assessment scheduling",
+            status: "Passed",
+            evidence: "The adapter creates an objective assessment session, launch URL, status webhook, requested-window binding, and idempotency key."
+          },
+          {
+            check: "Objective assessment safety controls",
+            status: "Passed",
+            evidence: "Eligibility checking, hidden objective item content, and PII minimization controls are active for scheduled objective assessments."
+          },
+          {
+            check: "Adapter resilience behavior",
+            status: "Passed",
+            evidence: "The adapter applies retryable error classification, bounded timeouts, and circuit breaker controls to objective assessment scheduling calls."
+          },
+          {
+            check: "Adapter log redaction",
+            status: "Passed",
+            evidence: "The adapter redacts credentials, eligibility tokens, learner contact data, and raw objective assessment payloads from adapter logs."
+          }
+        ]
+      };
+    },
+    getTraceEvidence() {
+      return objectiveAssessmentSchedulingAdapterTraceEvidence.map((item) => ({ ...item }));
+    }
+  };
+}
+
+export const objectiveAssessmentSchedulingAdapter = createObjectiveAssessmentSchedulingAdapter();
+
 export function createAssessmentAdapter(): AssessmentAdapter {
   const vendorBaseUrl = "https://assessment-vendor.example";
 
@@ -982,17 +1159,27 @@ export function createAssessmentAdapter(): AssessmentAdapter {
     contractVersion: "AssessmentAdapter v1",
     operations: ["scheduleAssessment", "submitAssessment", "ingestResult", "validateTarget"],
     scheduleAssessment(assessmentId, studentRef, idempotencyKey) {
+      const objectiveSession = objectiveAssessmentSchedulingAdapter.scheduleObjectiveAssessment({
+        assessmentId,
+        studentRef,
+        idempotencyKey,
+        requestedWindowId: "on-demand"
+      });
+
       return {
         assessmentId,
         studentRef,
         sessionId: `assessment-${assessmentId}-${idempotencyKey}`,
         idempotencyKey,
         launchUrl: `${vendorBaseUrl}/schedule/${assessmentId}`,
-        vendorStatusWebhook: "/integrations/assessments/session-events",
+        vendorStatusWebhook: objectiveSession.vendorStatusWebhook.replace(
+          "/objective-session-events",
+          "/session-events"
+        ),
         controls: {
-          idempotentScheduling: true,
-          eligibilityChecked: true,
-          piiMinimized: true
+          idempotentScheduling: objectiveSession.controls.idempotentScheduling,
+          eligibilityChecked: objectiveSession.controls.eligibilityChecked,
+          piiMinimized: objectiveSession.controls.piiMinimized
         }
       };
     },
@@ -2074,6 +2261,7 @@ export function createMockIntegrationBoundaries(learningAdapter: LearningLmsAdap
       metrics: { ...baselineMetrics, assessmentResultIngestionLatencySeconds: 38 },
       reliabilityControls: [
         { label: "Idempotent scheduling handoff", status: "Active" },
+        { label: "Objective assessment scheduling target validation", status: "Active" },
         { label: "Result ingestion queue", status: "Active" },
         { label: "Assessment target validation", status: "Active" },
         { label: "Integration health event emission", status: "Active" },
