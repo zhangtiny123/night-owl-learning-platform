@@ -1056,6 +1056,70 @@ test("assessment center exposes REQ-219 screen-reader and keyboard assessment fl
   await expect(center.getByLabel(/assessment artifacts/i)).toHaveAttribute("aria-describedby", /artifact-upload-help/);
 });
 
+test("assessment scheduling and submission expose REQ-588 screen-reader smoke coverage", async ({ page }) => {
+  await page.goto("/student/assessments");
+
+  const center = page.getByRole("region", { exact: true, name: "REQ-495 assessment center" });
+  await expect(center.getByRole("heading", { name: /assessment center/i })).toBeVisible();
+
+  const scheduling = center.getByRole("region", { name: /REQ-089 objective assessment scheduling/i });
+  await expect(scheduling).toBeVisible();
+  await expect(scheduling).toContainText("Vendor appointment and proctoring session are confirmed together");
+  const linuxSchedulingCard = scheduling.getByLabel("Linux Foundations");
+  await expect(linuxSchedulingCard).toContainText("Night Owl Proctoring");
+  await expect(linuxSchedulingCard).toContainText("Appointment window");
+
+  const scheduleButton = linuxSchedulingCard.getByRole("button", { name: /schedule through secureexam assessment vendor/i });
+  await expect(scheduleButton).toBeEnabled();
+  await scheduleButton.focus();
+  await expect(scheduleButton).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(linuxSchedulingCard.getByRole("button", { name: /appointment scheduled/i })).toBeDisabled();
+  await expect(linuxSchedulingCard).toContainText("Scheduled");
+
+  const uploader = center.getByRole("region", { name: /REQ-458 file uploader/i }).first();
+  await expect(uploader).toBeVisible();
+  const artifactInput = uploader.getByLabel(/^Assessment artifacts$/);
+  await expect(artifactInput).toHaveAttribute("aria-describedby", /-help/);
+  await expect(uploader.locator("[id$='-help']")).toContainText("Complete submissions require at least 2 artifacts");
+  await expect(uploader.getByRole("button", { name: /^Submit (performance )?artifacts$/ })).toBeDisabled();
+
+  await artifactInput.setInputFiles({
+    name: "single-artifact.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("artifact")
+  });
+  await expect(uploader.getByRole("alert")).toContainText("upload at least 2 artifacts");
+  await expect(artifactInput).toHaveAttribute("aria-invalid", "true");
+  await expect(artifactInput).toHaveAttribute("aria-describedby", /-error/);
+
+  await artifactInput.setInputFiles([
+    {
+      name: "implementation-evidence.zip",
+      mimeType: "application/zip",
+      buffer: Buffer.from("implementation evidence")
+    },
+    {
+      name: "deployment-notes.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("deployment notes")
+    }
+  ]);
+  await expect(uploader).toContainText("Selected: implementation-evidence.zip, deployment-notes.pdf");
+  const submitButton = uploader.getByRole("button", { name: /^Submit (performance )?artifacts$/ });
+  await expect(submitButton).toBeEnabled();
+  await submitButton.focus();
+  await expect(submitButton).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(center).toContainText("implementation-evidence.zip");
+  await expect(center).toContainText("deployment-notes.pdf");
+
+  const traceEvidence = center.getByRole("region", { name: /REQ-495 assessment center trace evidence/i });
+  await expect(traceEvidence).toContainText("REQ-588:assessment-scheduling-screen-reader-smoke");
+  await expect(traceEvidence).toContainText("REQ-588:assessment-submission-screen-reader-smoke");
+  await expect(traceEvidence).toContainText("REQ-588:target-validation");
+});
+
 async function getVisibleFocusStyle(target: Locator) {
   await target.focus();
   await expect(target).toBeFocused();

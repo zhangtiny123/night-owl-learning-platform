@@ -96,6 +96,7 @@ import {
   assessmentResultDeliveryTraceEvidence,
   assessmentSchedulingActionTraceEvidence,
   assessmentSchedulingTraceEvidence,
+  screenReaderAssessmentSmokeTraceEvidence,
   assessmentTypeCatalog,
   assessmentTypeTraceEvidence,
   approvedContentIndexTraceEvidence,
@@ -2895,6 +2896,23 @@ describe("App", () => {
     expect(traceEvidence.getByText("REQ-219:screen-reader-assessment-flow")).toBeInTheDocument();
     expect(traceEvidence.getByText("REQ-219:keyboard-assessment-flow")).toBeInTheDocument();
     expect(traceEvidence.getByText("REQ-219:vendor-constraint-accommodations-path")).toBeInTheDocument();
+  });
+
+  it("traces screen-reader smoke coverage for REQ-588 assessment scheduling and submission", async () => {
+    expect(screenReaderAssessmentSmokeTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-588:assessment-scheduling-screen-reader-smoke",
+      "REQ-588:assessment-submission-screen-reader-smoke",
+      "REQ-588:target-validation"
+    ]);
+    expect(screenReaderAssessmentSmokeTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    window.history.pushState({}, "", "/student/assessments");
+    render(<App />);
+
+    const traceEvidence = within(await screen.findByRole("region", { name: /REQ-495 assessment center trace evidence/i }));
+    expect(traceEvidence.getByText("REQ-588:assessment-scheduling-screen-reader-smoke")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-588:assessment-submission-screen-reader-smoke")).toBeInTheDocument();
+    expect(traceEvidence.getByText("REQ-588:target-validation")).toBeInTheDocument();
   });
 
   it("shows content from multiple providers through a normalized course-content API for REQ-074", async () => {

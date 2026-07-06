@@ -167,6 +167,7 @@ import {
   assessmentResultStateTraceEvidence,
   assessmentSchedulingActionTraceEvidence,
   assessmentSchedulingTraceEvidence,
+  screenReaderAssessmentSmokeTraceEvidence,
   authorizedCoachingReportTraceEvidence,
   coachingReportTraceEvidence,
   structuredRubricScoringTraceEvidence,
@@ -18365,6 +18366,15 @@ function AssessmentCenter({
               </div>
             );
           })}
+        </div>
+        <div className="sr-only">
+          {screenReaderAssessmentSmokeTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p>{item.capability}</p>
+              <p>{item.evidence}</p>
+              <p>{item.trace}</p>
+            </div>
+          ))}
         </div>
       </section>
     </Panel>

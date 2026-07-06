@@ -137,6 +137,15 @@ export type ManualAccessibilityTestingRequirement = {
   trace: string;
 };
 
+export type ScreenReaderAssessmentSmokeTraceEvidence = {
+  capability: string;
+  evidence: string;
+  trace:
+    | "REQ-588:assessment-scheduling-screen-reader-smoke"
+    | "REQ-588:assessment-submission-screen-reader-smoke"
+    | "REQ-588:target-validation";
+};
+
 export type StudentConfirmationNotification = {
   id: string;
   assessmentId: string;
@@ -5269,6 +5278,24 @@ export const assessmentAccessibilityTraceEvidence = [
     capability: "Vendor constraint accommodations path",
     evidence: "Assessment vendor constraints must be documented with a named accommodation path before an external assessment flow can diverge from screen-reader or keyboard support expectations.",
     trace: "REQ-219:vendor-constraint-accommodations-path"
+  }
+];
+
+export const screenReaderAssessmentSmokeTraceEvidence: ScreenReaderAssessmentSmokeTraceEvidence[] = [
+  {
+    capability: "Assessment scheduling screen-reader smoke",
+    evidence: "Playwright accessibility smoke coverage verifies the assessment scheduling region, Linux Foundations scheduling card, vendor button accessible name, and post-activation appointment scheduled state are exposed through roles and labels.",
+    trace: "REQ-588:assessment-scheduling-screen-reader-smoke"
+  },
+  {
+    capability: "Assessment submission screen-reader smoke",
+    evidence: "Playwright accessibility smoke coverage verifies the performance artifact uploader has a programmatic label, helper description, validation announcement wiring, selected-file feedback, and submitted status text.",
+    trace: "REQ-588:assessment-submission-screen-reader-smoke"
+  },
+  {
+    capability: "REQ-588 target validation",
+    evidence: "REQ-588 target validation passes when the screen-reader smoke test, trace evidence assertions, and required typecheck, lint, unit, accessibility, E2E, and build commands complete without regressions.",
+    trace: "REQ-588:target-validation"
   }
 ];
 
