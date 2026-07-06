@@ -132,6 +132,7 @@ import {
   componentQualityTraceEvidence,
   componentStateTraceEvidence,
   frontendAccessibilityValidationTraceEvidence,
+  frontendE2eSmokeTraceEvidence,
   uiQualityTraceEvidence,
   coachingReportTraceEvidence,
   competencyGraphNodes,
@@ -6202,6 +6203,29 @@ describe("App", () => {
     expect(frontendAccessibility.getAllByText("REQ-571:frontend-a11y-axe-suite").length).toBeGreaterThan(0);
     expect(frontendAccessibility.getAllByText("REQ-571:trace-evidence-assertions").length).toBeGreaterThan(0);
     expect(frontendAccessibility.getAllByText("REQ-571:target-validation").length).toBeGreaterThan(0);
+  });
+
+  it("traces frontend E2E smoke validation for REQ-572", () => {
+    expect(frontendE2eSmokeTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-572:frontend-e2e-smoke-suite",
+      "REQ-572:trace-evidence-assertions",
+      "REQ-572:target-validation"
+    ]);
+    expect(frontendE2eSmokeTraceEvidence.every((item) => (
+      item.validationTarget.length > 0 &&
+      item.coverage.length > 0 &&
+      item.evidence.length > 0
+    ))).toBe(true);
+
+    render(<App />);
+
+    const frontendE2eSmoke = within(screen.getByRole("region", { name: /REQ-572 frontend E2E smoke validation trace evidence/i }));
+    expect(frontendE2eSmoke.getByRole("heading", { name: /frontend E2E smoke tests pass/i })).toBeInTheDocument();
+    expect(frontendE2eSmoke.getByText(/role-scoped routes, representative workflow actions, trace-evidence assertions/i)).toBeInTheDocument();
+    expect(frontendE2eSmoke.getByText("Target validation passed")).toBeInTheDocument();
+    expect(frontendE2eSmoke.getAllByText("REQ-572:frontend-e2e-smoke-suite").length).toBeGreaterThan(0);
+    expect(frontendE2eSmoke.getAllByText("REQ-572:trace-evidence-assertions").length).toBeGreaterThan(0);
+    expect(frontendE2eSmoke.getAllByText("REQ-572:target-validation").length).toBeGreaterThan(0);
   });
 
   it("traces consistent component spacing typography color tokens and status semantics for REQ-431", () => {

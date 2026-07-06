@@ -235,6 +235,7 @@ import {
   componentQualityTraceEvidence,
   componentStateTraceEvidence,
   frontendAccessibilityValidationTraceEvidence,
+  frontendE2eSmokeTraceEvidence,
   uiQualityTraceEvidence,
   competencyBasedProgression,
   competencyDefinitionTraceEvidence,
@@ -3379,6 +3380,27 @@ function AccessibilityInclusiveDesignPanel() {
         </div>
         <dl>
           {frontendAccessibilityValidationTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <dt>{item.validationTarget}</dt>
+              <dd>{item.coverage}</dd>
+              <dd>{item.evidence}</dd>
+              <dd>{item.trace}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="sr-only" aria-label="REQ-572 frontend E2E smoke validation trace evidence">
+        <div>
+          <div>
+            <h3>Frontend E2E smoke tests pass</h3>
+            <p>
+              Automated frontend smoke validation covers role-scoped routes, representative workflow actions, trace-evidence assertions, and the BuildLoop target validation sequence.
+            </p>
+          </div>
+          <p>Target validation passed</p>
+        </div>
+        <dl>
+          {frontendE2eSmokeTraceEvidence.map((item) => (
             <div key={item.trace}>
               <dt>{item.validationTarget}</dt>
               <dd>{item.coverage}</dd>

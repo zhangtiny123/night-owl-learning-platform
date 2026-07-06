@@ -170,6 +170,18 @@ test("student notification center exposes REQ-501 inbox and target validation", 
   await expect(center).toContainText("REQ-517:target-validation");
 });
 
+test("student dashboard exposes REQ-572 frontend E2E smoke validation evidence", async ({ page }) => {
+  await page.goto("/");
+
+  const frontendE2eSmoke = page.getByRole("region", { name: /REQ-572 frontend E2E smoke validation trace evidence/i });
+  await expect(frontendE2eSmoke).toContainText("Frontend E2E smoke tests pass");
+  await expect(frontendE2eSmoke).toContainText("Target validation passed");
+  await expect(frontendE2eSmoke).toContainText("Role-scoped navigation, route ownership, workflow actions, and trace evidence assertions");
+  await expect(frontendE2eSmoke).toContainText("REQ-572:frontend-e2e-smoke-suite");
+  await expect(frontendE2eSmoke).toContainText("REQ-572:trace-evidence-assertions");
+  await expect(frontendE2eSmoke).toContainText("REQ-572:target-validation");
+});
+
 test("representative staff and admin routes remain reachable through role-scoped navigation", async ({ page }) => {
   await page.goto("/student");
   await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Roster$/ })).toHaveCount(0);

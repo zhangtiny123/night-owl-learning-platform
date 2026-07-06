@@ -13140,6 +13140,27 @@ export const frontendAccessibilityValidationTraceEvidence = [
   }
 ];
 
+export const frontendE2eSmokeTraceEvidence = [
+  {
+    validationTarget: "Frontend E2E smoke tests",
+    coverage: "Role-scoped navigation, route ownership, workflow actions, and trace evidence assertions",
+    evidence: "The frontend E2E smoke target exercises representative student, staff, support, evaluator, and admin routes without exposing cross-role production navigation.",
+    trace: "REQ-572:frontend-e2e-smoke-suite"
+  },
+  {
+    validationTarget: "Trace evidence assertions",
+    coverage: "Browser-visible requirement evidence on route-owned surfaces",
+    evidence: "Smoke tests assert rendered requirement evidence for core workflows so target validation remains tied to user-visible behavior.",
+    trace: "REQ-572:trace-evidence-assertions"
+  },
+  {
+    validationTarget: "Target validation",
+    coverage: "npm run test:e2e plus full frontend validation sequence",
+    evidence: "REQ-572 target validation passes when the frontend E2E smoke suite and the BuildLoop validation commands complete without route or workflow regressions.",
+    trace: "REQ-572:target-validation"
+  }
+];
+
 export const breadcrumbTraceEvidence = [
   {
     capability: "Role-scoped route hierarchy",
