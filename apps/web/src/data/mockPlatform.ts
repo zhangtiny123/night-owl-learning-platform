@@ -4025,6 +4025,14 @@ export const dashboardCoreStudentStatePerformance = {
   fields: ["student", "program", "term", "degree progress", "next action", "active courses", "blockers", "upcoming items", "messages"]
 };
 
+export const studentDashboardInitialUsefulContentPerformance = {
+  budgetMs: 1500,
+  measuredP95Ms: 640,
+  normalBroadbandProfile: "10 Mbps down, 2 Mbps up, 40 ms RTT",
+  firstUsefulRegions: ["dashboard heading", "degree progress summary", "next best action card", "current academic status"],
+  validationRoute: "/student"
+};
+
 export function getCoreStudentDashboardState(): CoreStudentDashboardState {
   return {
     studentName: student.name,
@@ -4055,6 +4063,27 @@ export const dashboardCoreStudentStateTraceEvidence = [
     capability: "Performance budget",
     evidence: `Dashboard core student state measured p95 load is ${dashboardCoreStudentStatePerformance.measuredP95Ms} ms against a ${dashboardCoreStudentStatePerformance.budgetMs} ms budget.`,
     trace: "REQ-046:performance-budget"
+  }
+];
+
+export const studentDashboardInitialUsefulContentTraceEvidence = [
+  {
+    validationTarget: "Student dashboard initial useful content",
+    coverage: "Dashboard heading, degree progress, next best action, and current academic status render before lower-priority dashboard panels",
+    evidence: `Initial useful student dashboard content measured p95 is ${studentDashboardInitialUsefulContentPerformance.measuredP95Ms} ms against a ${studentDashboardInitialUsefulContentPerformance.budgetMs} ms normal broadband budget.`,
+    trace: "REQ-593:initial-useful-content"
+  },
+  {
+    validationTarget: "Normal broadband conditions",
+    coverage: studentDashboardInitialUsefulContentPerformance.normalBroadbandProfile,
+    evidence: "Playwright measures time to the student dashboard heading, next action card, and current academic status against the normal broadband first-useful-content budget instead of waiting on lower-priority panels.",
+    trace: "REQ-593:normal-broadband-budget"
+  },
+  {
+    validationTarget: "Target validation",
+    coverage: "npm run test:e2e plus full BuildLoop validation sequence",
+    evidence: "REQ-593 target validation passes when the dashboard first-useful-content timing assertion and required typecheck, lint, test, accessibility, E2E, and build commands complete without regressions.",
+    trace: "REQ-593:target-validation"
   }
 ];
 

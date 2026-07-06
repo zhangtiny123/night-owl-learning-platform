@@ -47,6 +47,8 @@ const studentPerformanceBudget: PerformanceBudget = {
   maxCumulativeLayoutShift: 0.1
 };
 
+const studentDashboardInitialUsefulContentBudgetMs = 1500;
+
 async function switchAuthenticatedRole(page: Page, role: TestRole, path = defaultPathByTestRole[role]) {
   if (page.url() === "about:blank") {
     await page.goto(path);
@@ -136,6 +138,15 @@ async function measureStudentRoutePerformance(page: Page, path: string) {
       cumulativeLayoutShift: Number((window.__nightOwlCumulativeLayoutShift ?? 0).toFixed(3))
     };
   });
+}
+
+async function measureStudentDashboardInitialUsefulContent(page: Page) {
+  const startedAt = Date.now();
+  await page.goto("/", { waitUntil: "commit" });
+  await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-233 next best action card/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-235 current academic status within 10 seconds/i })).toBeVisible();
+  return Date.now() - startedAt;
 }
 
 test("Home routes students to owned workflows without rendering every workflow inline", async ({ page }) => {
@@ -317,6 +328,21 @@ test("critical student pages pass REQ-585 Lighthouse-equivalent performance budg
   await expect(performanceEvidence).toContainText("REQ-585:student-page-performance-budget");
   await expect(performanceEvidence).toContainText("REQ-585:lighthouse-equivalent-budget");
   await expect(performanceEvidence).toContainText("REQ-585:target-validation");
+});
+
+test("student dashboard initial useful content passes REQ-593 normal broadband budget", async ({ page }) => {
+  const initialUsefulContentMs = await measureStudentDashboardInitialUsefulContent(page);
+  expect(initialUsefulContentMs, "student dashboard first useful content budget").toBeLessThanOrEqual(
+    studentDashboardInitialUsefulContentBudgetMs
+  );
+
+  const evidence = page.getByRole("region", { name: /REQ-593 student dashboard initial useful content trace evidence/i });
+  await expect(evidence).toContainText("Student dashboard initial useful content loads quickly");
+  await expect(evidence).toContainText("Target validation passed");
+  await expect(evidence).toContainText("10 Mbps down, 2 Mbps up, 40 ms RTT");
+  await expect(evidence).toContainText("REQ-593:initial-useful-content");
+  await expect(evidence).toContainText("REQ-593:normal-broadband-budget");
+  await expect(evidence).toContainText("REQ-593:target-validation");
 });
 
 test("representative staff and admin routes remain reachable through role-scoped navigation", async ({ page }) => {

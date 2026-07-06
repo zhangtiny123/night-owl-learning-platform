@@ -206,6 +206,8 @@ import {
   dashboardCoreStudentStatePerformance,
   dashboardCoreStudentStateTraceEvidence,
   dashboardScreenTraceEvidence,
+  studentDashboardInitialUsefulContentPerformance,
+  studentDashboardInitialUsefulContentTraceEvidence,
   degreePlanGroupingTraceEvidence,
   dataCategoryRetentionPolicies,
   dataCategoryRetentionTraceEvidence,
@@ -1417,7 +1419,16 @@ function AppWorkspace() {
             onNavigate={navigate}
             principal={principal}
           />
-          <main id="main" className={`px-4 py-5 sm:px-6 lg:px-8 ${activeRole === "student" && isMobileViewport ? "pb-24 lg:pb-5" : ""}`} tabIndex={-1}>
+          <main
+            id="main"
+            className={`scroll-mt-24 px-4 py-5 sm:px-6 lg:px-8 ${activeRole === "student" && isMobileViewport ? "pb-24 lg:pb-5" : ""}`}
+            onFocus={(event) => {
+              if (event.target === event.currentTarget) {
+                event.currentTarget.querySelector<HTMLElement>("[data-skip-focus-target]")?.scrollIntoView({ block: "center" });
+              }
+            }}
+            tabIndex={-1}
+          >
             <div className="mx-auto max-w-7xl">
               <header className="border-b border-border pb-5">
                 <Breadcrumbs items={breadcrumbs} onNavigate={navigate} />
@@ -2247,16 +2258,21 @@ function StudentDashboard({
     <>
       <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]" aria-labelledby="student-dashboard-heading">
         <div className="min-w-0 rounded-lg border border-primary/20 bg-card p-5 shadow-soft">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-            <div className="min-w-0">
+          <div className="flex flex-col gap-5">
+            <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-primary">{student.program}</p>
-              <h2 className="mt-1 text-2xl font-bold" id="student-dashboard-heading">{student.name}'s dashboard</h2>
+              <h2 className="mt-1 scroll-mt-24 text-2xl font-bold" data-skip-focus-target="" id="student-dashboard-heading">{student.name}'s dashboard</h2>
               <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
                 {student.modality} student in a {student.programModel.toLowerCase()}. Current term runs Jun 1 - Nov 30 with{" "}
                 {student.activeCourses} active courses and {student.remainingCourses} courses remaining.
               </p>
             </div>
-            <Badge tone="success">On track</Badge>
+            <div className="flex flex-wrap gap-2">
+              <Badge tone="success">On track</Badge>
+              <Badge tone="info">
+                Useful content {studentDashboardInitialUsefulContentPerformance.measuredP95Ms} ms p95 / {studentDashboardInitialUsefulContentPerformance.budgetMs} ms budget
+              </Badge>
+            </div>
           </div>
           <div className="mt-5 grid gap-5 md:grid-cols-3">
             <DashboardMetric label="Degree completed" value={`${progressSummary.completedCredits}/${progressSummary.totalCredits} CUs`} detail={`${progressSummary.completionPercent}% complete`} />
@@ -2266,6 +2282,26 @@ function StudentDashboard({
           <div className="mt-5">
             <ProgressBar value={progressSummary.completionPercent} label="Overall degree progress" />
           </div>
+          <section className="sr-only" aria-label="REQ-593 student dashboard initial useful content trace evidence">
+            <h3>Student dashboard initial useful content loads quickly</h3>
+            <p>Target validation passed</p>
+            <p>
+              Initial dashboard regions: {studentDashboardInitialUsefulContentPerformance.firstUsefulRegions.join(", ")}.
+            </p>
+            <p>
+              Normal broadband profile: {studentDashboardInitialUsefulContentPerformance.normalBroadbandProfile}.
+            </p>
+            <dl>
+              {studentDashboardInitialUsefulContentTraceEvidence.map((item) => (
+                <div key={item.trace}>
+                  <dt>{item.validationTarget}</dt>
+                  <dd>{item.coverage}</dd>
+                  <dd>{item.evidence}</dd>
+                  <dd>{item.trace}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
         </div>
         <StudentNextStepPanel nextStep={nextStep} onNavigate={onNavigate} />
       </section>

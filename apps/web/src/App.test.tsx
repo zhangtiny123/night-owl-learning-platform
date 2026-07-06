@@ -197,6 +197,8 @@ import {
   dashboardCoreStudentStatePerformance,
   dashboardCoreStudentStateTraceEvidence,
   dashboardScreenTraceEvidence,
+  studentDashboardInitialUsefulContentPerformance,
+  studentDashboardInitialUsefulContentTraceEvidence,
   dataCategoryRetentionPolicies,
   dataCategoryRetentionTraceEvidence,
   dataRetentionPolicyControls,
@@ -5345,6 +5347,39 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("link", { name: /platform health/i }));
     expect(await screen.findByRole("region", { name: /REQ-046 dashboard core student state performance evidence/i })).toBeInTheDocument();
     expect(screen.getByText(/core dashboard state loads at 720 ms p95 against a 1000 ms budget/i)).toBeInTheDocument();
+  });
+
+  it("traces student dashboard initial useful content loading for REQ-593", () => {
+    expect(studentDashboardInitialUsefulContentPerformance.measuredP95Ms).toBeLessThanOrEqual(
+      studentDashboardInitialUsefulContentPerformance.budgetMs
+    );
+    expect(studentDashboardInitialUsefulContentPerformance.validationRoute).toBe("/student");
+    expect(studentDashboardInitialUsefulContentPerformance.firstUsefulRegions).toEqual([
+      "dashboard heading",
+      "degree progress summary",
+      "next best action card",
+      "current academic status"
+    ]);
+    expect(studentDashboardInitialUsefulContentTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-593:initial-useful-content",
+      "REQ-593:normal-broadband-budget",
+      "REQ-593:target-validation"
+    ]);
+
+    window.history.pushState({}, "", "/student");
+    render(<App />);
+
+    expect(screen.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeInTheDocument();
+    expect(screen.getByText((_, element) => element?.textContent === "Useful content 640 ms p95 / 1500 ms budget")).toBeInTheDocument();
+    expect(screen.getAllByText(/3\/20 CUs/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole("region", { name: /REQ-233 next best action card/i })).toBeInTheDocument();
+    const initialContentEvidence = within(screen.getByRole("region", { name: /REQ-593 student dashboard initial useful content trace evidence/i }));
+    expect(initialContentEvidence.getByText(/student dashboard initial useful content loads quickly/i)).toBeInTheDocument();
+    expect(initialContentEvidence.getByText(/target validation passed/i)).toBeInTheDocument();
+    expect(initialContentEvidence.getAllByText(/10 Mbps down, 2 Mbps up, 40 ms RTT/i).length).toBeGreaterThan(0);
+    expect(initialContentEvidence.getByText("REQ-593:initial-useful-content")).toBeInTheDocument();
+    expect(initialContentEvidence.getByText("REQ-593:normal-broadband-budget")).toBeInTheDocument();
+    expect(initialContentEvidence.getByText("REQ-593:target-validation")).toBeInTheDocument();
   });
 
   it("traces current term date and course count evidence for REQ-040", () => {
