@@ -3520,18 +3520,18 @@ function AccessibilityInclusiveDesignPanel() {
           ))}
         </div>
       </section>
-      <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-428 keyboard navigation trace evidence">
+      <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-428 REQ-587 keyboard navigation trace evidence">
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div>
             <h3 className="font-bold">Keyboard navigation support</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Shared controls, overlays, tabbed queues, and focusable data regions remain reachable and operable through keyboard input.
+              Shared controls, overlays, tabbed queues, focusable data regions, and critical flows remain reachable and operable through keyboard input.
             </p>
           </div>
           <Badge tone="success">Target validation passed</Badge>
         </div>
         <div className="mt-3 flex flex-wrap gap-2" aria-hidden="true">
-          {keyboardNavigationTraceEvidence.map((item) => (
+          {keyboardNavigationTraceEvidence.filter((item) => item.trace.startsWith("REQ-428:")).map((item) => (
             <Badge key={item.trace} tone="info">{item.trace}</Badge>
           ))}
         </div>

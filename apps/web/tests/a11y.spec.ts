@@ -45,6 +45,115 @@ const representativeStaffAndAdminRoutes = [
   { name: "admin platform health", path: "/admin/platform-health", role: "admin" }
 ];
 
+const keyboardNavigableStudentRoutes = [
+  { label: "Degree Plan", path: /\/student\/degree-plan$/, heading: /^Degree Plan$/i },
+  { label: "Learning", path: /\/student\/learning$/, heading: /^Learning$/i },
+  { label: "Courses", path: /\/student\/courses$/, heading: /^Courses$/i },
+  { label: "Assessments", path: /\/student\/assessments$/, heading: /^Assessments$/i },
+  { label: "Notifications", path: /\/student\/notifications$/, heading: /^Notifications$/i },
+  { label: "Resources", path: /\/student\/resources$/, heading: /^Resources$/i },
+  { label: "Support", path: /\/student\/support$/, heading: /^Support$/i },
+  { label: "Coaching Reports", path: /\/student\/coaching-reports$/, heading: /^Coaching Reports$/i },
+  { label: "Content Gateway", path: /\/student\/content-gateway$/, heading: /^Content Gateway$/i }
+];
+
+const keyboardNavigableStaffAndAdminRoutes = [
+  {
+    role: "mentor",
+    startPath: "/mentor",
+    label: "Requests",
+    path: /\/mentor\/requests$/,
+    region: /REQ-053 mentor acceleration request review/i
+  },
+  {
+    role: "instructor",
+    startPath: "/instructor",
+    label: "Content Health",
+    path: /\/instructor\/content-health$/,
+    region: /REQ-199 instructor competency gaps and assessment readiness/i
+  },
+  {
+    role: "support",
+    startPath: "/support",
+    label: "Knowledge",
+    path: /\/support\/knowledge$/,
+    region: /REQ-287 support path finder/i
+  },
+  {
+    role: "evaluator",
+    startPath: "/evaluator",
+    label: "Rubrics",
+    path: /\/evaluator\/rubrics$/,
+    region: /performance assessment rubric review/i
+  },
+  {
+    role: "admin",
+    startPath: "/admin",
+    label: "Integration Health",
+    path: /\/admin\/integration-health$/,
+    region: /REQ-505 admin integration health page/i
+  },
+  {
+    role: "admin",
+    startPath: "/admin",
+    label: "Reporting Warehouse",
+    path: /\/admin\/reporting-warehouse$/,
+    region: /REQ-515 full reporting warehouse evidence/i
+  },
+  {
+    role: "admin",
+    startPath: "/admin",
+    label: "Platform Health",
+    path: /\/admin\/platform-health$/,
+    region: /REQ-209 admin data re-sync/i
+  }
+] as const;
+
+async function focusWithTab(page: Page, target: Locator, maxTabs = 80, waitState: "attached" | "visible" = "visible") {
+  await target.waitFor({ state: waitState });
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  });
+
+  for (let index = 0; index < maxTabs; index += 1) {
+    await page.keyboard.press("Tab");
+    const targetHasFocus = await target.evaluate((element) => element === document.activeElement);
+
+    if (targetHasFocus) {
+      return;
+    }
+  }
+
+  const activeElement = await page.evaluate(() => {
+    const element = document.activeElement;
+
+    if (!element) {
+      return "none";
+    }
+
+    return [
+      element.tagName.toLowerCase(),
+      element.getAttribute("aria-label"),
+      element.textContent?.trim().slice(0, 80)
+    ].filter(Boolean).join(" ");
+  });
+
+  throw new Error(`Unable to reach target with Tab. Active element: ${activeElement}`);
+}
+
+async function activateWithKeyboard(
+  page: Page,
+  target: Locator,
+  key: "Enter" | "Space" = "Enter",
+  waitState: "attached" | "visible" = "visible"
+) {
+  await focusWithTab(page, target, 80, waitState);
+  await expect(target).toBeFocused();
+  await page.keyboard.press(key);
+}
+
 for (const route of representativeStaffAndAdminRoutes) {
   test(`representative ${route.name} route meets WCAG A/AA axe rules`, async ({ page }) => {
     await switchAuthenticatedRole(page, route.role, route.path);
@@ -52,6 +161,55 @@ for (const route of representativeStaffAndAdminRoutes) {
     expect(results.violations).toEqual([]);
   });
 }
+
+test("critical flows are reachable and operable with keyboard-only navigation for REQ-587", async ({ page }) => {
+  await page.goto("/");
+  await activateWithKeyboard(page, page.getByRole("link", { name: /skip to content/i }), "Enter", "attached");
+  await expect(page.locator("main")).toBeFocused();
+  await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeVisible();
+
+  for (const route of keyboardNavigableStudentRoutes) {
+    await page.goto("/student");
+    const roleNavigation = page.getByRole("navigation", { name: /role-aware navigation/i });
+    await activateWithKeyboard(page, roleNavigation.getByRole("link", { name: new RegExp(`^${route.label}$`, "i") }));
+    await expect(page).toHaveURL(route.path);
+    await expect(page.getByRole("heading", { level: 1, name: route.heading })).toBeVisible();
+  }
+
+  await page.goto("/student/learning");
+  await activateWithKeyboard(page, page.getByRole("region", { name: /REQ-471 active learning courses/i }).getByRole("button", { name: /open course workspace/i }).nth(1));
+  await expect(page).toHaveURL(/\/student\/courses\/linux-foundations$/);
+  await expect(page.getByRole("heading", { name: /course workspace: linux foundations/i })).toBeVisible();
+
+  await page.goto("/student");
+  const notificationsButton = page.getByRole("button", { name: /notifications, 1 unread/i });
+  await activateWithKeyboard(page, notificationsButton);
+  const notificationMenu = page.getByRole("menu", { name: /notifications/i });
+  await expect(notificationMenu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(notificationMenu).toHaveCount(0);
+  await expect(notificationsButton).toBeFocused();
+
+  await page.goto("/student");
+  await activateWithKeyboard(page, page.getByRole("button", { name: /contact support/i }), "Space");
+  await expect(page).toHaveURL(/\/student\/support$/);
+  await expect(page.getByRole("region", { name: /REQ-289 student case status tracker/i })).toBeVisible();
+
+  for (const route of keyboardNavigableStaffAndAdminRoutes) {
+    await switchAuthenticatedRole(page, route.role, route.startPath);
+    const roleNavigation = page.getByRole("navigation", { name: /role-aware navigation/i });
+    await activateWithKeyboard(page, roleNavigation.getByRole("link", { name: new RegExp(`^${route.label}$`, "i") }));
+    await expect(page).toHaveURL(route.path);
+    await expect(page.getByRole("region", { name: route.region }).or(page.getByRole("heading", { name: route.region }))).toBeVisible();
+  }
+
+  await switchAuthenticatedRole(page, "student", "/");
+  const keyboardNavigation = page.getByRole("region", { name: /REQ-428 REQ-587 keyboard navigation trace evidence/i });
+  await expect(keyboardNavigation).toContainText("REQ-587:student-critical-flow-keyboard-navigation");
+  await expect(keyboardNavigation).toContainText("REQ-587:staff-admin-critical-flow-keyboard-navigation");
+  await expect(keyboardNavigation).toContainText("REQ-587:keyboard-action-and-overlay-validation");
+  await expect(keyboardNavigation).toContainText("REQ-587:target-validation");
+});
 
 test("student dashboard exposes REQ-213 WCAG 2.2 AA trace evidence", async ({ page }) => {
   await page.goto("/");
@@ -790,7 +948,7 @@ test("student dashboard exposes REQ-430 component state evidence", async ({ page
 test("components support REQ-428 keyboard navigation", async ({ page }) => {
   await page.goto("/");
 
-  const keyboardNavigation = page.getByRole("region", { name: /REQ-428 keyboard navigation trace evidence/i });
+  const keyboardNavigation = page.getByRole("region", { name: /REQ-428 REQ-587 keyboard navigation trace evidence/i });
   await expect(keyboardNavigation).toBeVisible();
   await expect(keyboardNavigation).toContainText("Native action and navigation controls");
   await expect(keyboardNavigation).toContainText("Overlay menus and dialogs");
@@ -800,6 +958,10 @@ test("components support REQ-428 keyboard navigation", async ({ page }) => {
   await expect(keyboardNavigation).toContainText("REQ-428:overlay-keyboard-support");
   await expect(keyboardNavigation).toContainText("REQ-428:tab-and-region-keyboard-support");
   await expect(keyboardNavigation).toContainText("REQ-428:target-validation");
+  await expect(keyboardNavigation).toContainText("REQ-587:student-critical-flow-keyboard-navigation");
+  await expect(keyboardNavigation).toContainText("REQ-587:staff-admin-critical-flow-keyboard-navigation");
+  await expect(keyboardNavigation).toContainText("REQ-587:keyboard-action-and-overlay-validation");
+  await expect(keyboardNavigation).toContainText("REQ-587:target-validation");
 
   const notifications = page.getByRole("button", { name: /notifications/i });
   await notifications.focus();

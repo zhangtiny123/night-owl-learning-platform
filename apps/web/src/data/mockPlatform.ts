@@ -13523,6 +13523,30 @@ export const keyboardNavigationTraceEvidence = [
     keyboardSupport: "Unit and browser keyboard interaction checks",
     evidence: "Component tests and Playwright accessibility coverage validate keyboard operation for representative buttons, links, dropdown menus, tabs, popovers, skip navigation, and assessment workflow actions.",
     trace: "REQ-428:target-validation"
+  },
+  {
+    componentSurface: "Critical student flows",
+    keyboardSupport: "Tab traversal with Enter activation across route-owned workflows",
+    evidence: "Playwright keyboard-only coverage tabs to and activates dashboard, degree plan, learning, courses, assessments, notifications, resources, support, coaching report, and content gateway navigation without pointer input.",
+    trace: "REQ-587:student-critical-flow-keyboard-navigation"
+  },
+  {
+    componentSurface: "Critical staff and admin flows",
+    keyboardSupport: "Role-scoped Tab traversal with Enter activation",
+    evidence: "Representative mentor, instructor, author, support, evaluator, and admin workflows are opened through role-scoped keyboard navigation while unauthorized all-role navigation remains absent.",
+    trace: "REQ-587:staff-admin-critical-flow-keyboard-navigation"
+  },
+  {
+    componentSurface: "Overlay and action flows",
+    keyboardSupport: "Enter, Space, and Escape operation without pointer input",
+    evidence: "Keyboard-only browser coverage opens and dismisses notification overlays, activates dashboard action buttons, and verifies focus remains on operable controls for critical workflows.",
+    trace: "REQ-587:keyboard-action-and-overlay-validation"
+  },
+  {
+    componentSurface: "REQ-587 target validation",
+    keyboardSupport: "npm run test:a11y and full BuildLoop validation sequence",
+    evidence: "REQ-587 target validation passes when the keyboard-only critical-flow Playwright test, trace evidence assertions, and required typecheck, lint, test, accessibility, E2E, and build commands complete without regressions.",
+    trace: "REQ-587:target-validation"
   }
 ];
 

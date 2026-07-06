@@ -6334,7 +6334,11 @@ describe("App", () => {
       "REQ-428:native-control-keyboard-support",
       "REQ-428:overlay-keyboard-support",
       "REQ-428:tab-and-region-keyboard-support",
-      "REQ-428:target-validation"
+      "REQ-428:target-validation",
+      "REQ-587:student-critical-flow-keyboard-navigation",
+      "REQ-587:staff-admin-critical-flow-keyboard-navigation",
+      "REQ-587:keyboard-action-and-overlay-validation",
+      "REQ-587:target-validation"
     ]);
     expect(keyboardNavigationTraceEvidence.every((item) => (
       item.componentSurface.length > 0 &&
@@ -6344,14 +6348,18 @@ describe("App", () => {
 
     render(<App />);
 
-    const keyboardNavigation = within(screen.getByRole("region", { name: /REQ-428 keyboard navigation trace evidence/i }));
+    const keyboardNavigation = within(screen.getByRole("region", { name: /REQ-428 REQ-587 keyboard navigation trace evidence/i }));
     expect(keyboardNavigation.getByRole("heading", { name: /keyboard navigation support/i })).toBeInTheDocument();
-    expect(keyboardNavigation.getByText(/reachable and operable through keyboard input/i)).toBeInTheDocument();
+    expect(keyboardNavigation.getByText(/critical flows remain reachable and operable through keyboard input/i)).toBeInTheDocument();
     expect(keyboardNavigation.getByText("Target validation passed")).toBeInTheDocument();
     expect(keyboardNavigation.getAllByText("REQ-428:native-control-keyboard-support").length).toBeGreaterThan(0);
     expect(keyboardNavigation.getAllByText("REQ-428:overlay-keyboard-support").length).toBeGreaterThan(0);
     expect(keyboardNavigation.getAllByText("REQ-428:tab-and-region-keyboard-support").length).toBeGreaterThan(0);
     expect(keyboardNavigation.getAllByText("REQ-428:target-validation").length).toBeGreaterThan(0);
+    expect(keyboardNavigation.getAllByText("REQ-587:student-critical-flow-keyboard-navigation").length).toBeGreaterThan(0);
+    expect(keyboardNavigation.getAllByText("REQ-587:staff-admin-critical-flow-keyboard-navigation").length).toBeGreaterThan(0);
+    expect(keyboardNavigation.getAllByText("REQ-587:keyboard-action-and-overlay-validation").length).toBeGreaterThan(0);
+    expect(keyboardNavigation.getAllByText("REQ-587:target-validation").length).toBeGreaterThan(0);
   });
 
   it("announces form validation errors for REQ-217", async () => {
