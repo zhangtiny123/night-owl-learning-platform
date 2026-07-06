@@ -4,6 +4,8 @@ REQ_416_OPENAPI_TARGET_VALIDATION_TRACE = "REQ-416:target-validation"
 REQ_564_OPENAPI_GENERATION_DEPENDENCIES_TRACE = "REQ-564:openapi-generation-dependencies"
 REQ_564_OPENAPI_SCHEMA_GENERATION_TRACE = "REQ-564:openapi-schema-generation"
 REQ_564_OPENAPI_TARGET_VALIDATION_TRACE = "REQ-564:target-validation"
+REQ_577_API_CONTRACT_TESTS_TRACE = "REQ-577:api-contract-tests-pass"
+REQ_577_API_CONTRACT_TARGET_VALIDATION_TRACE = "REQ-577:target-validation"
 
 OPENAPI_SPEC_PATH = "packages/schemas/openapi/night-owl-api.yaml"
 OPENAPI_SOURCE_ROUTE_PATH = "services/api/api/urls.py"
@@ -78,5 +80,23 @@ def openapi_trace_evidence() -> list[dict[str, str]]:
                 "test:e2e, and npm run build before completion."
             ),
             "trace": REQ_564_OPENAPI_TARGET_VALIDATION_TRACE,
+        },
+        {
+            "capability": "API contract tests",
+            "evidence": (
+                "services/api/api/tests.py verifies the OpenAPI artifact metadata, documented "
+                "API consumers, route-owned admin evidence endpoints, mobile-ready contract "
+                "surface, and contract trace evidence before backend validation can pass."
+            ),
+            "trace": REQ_577_API_CONTRACT_TESTS_TRACE,
+        },
+        {
+            "capability": "API contract test target validation",
+            "evidence": (
+                "REQ-577 target validation requires npm run test to include backend API "
+                "contract tests plus npm run typecheck, npm run lint, npm run test:a11y, "
+                "npm run test:e2e, and npm run build before completion."
+            ),
+            "trace": REQ_577_API_CONTRACT_TARGET_VALIDATION_TRACE,
         },
     ]

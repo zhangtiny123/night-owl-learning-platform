@@ -3176,6 +3176,27 @@
       ]
     },
     {
+      "id": "REQ-577",
+      "category": "validation",
+      "priority": "P1",
+      "statement": "API contract tests pass.",
+      "coverage": [
+        "package.json#scripts.test",
+        "package.json#scripts.test:backend",
+        "scripts/backend_test.py#api-contract-test-runner",
+        "services/api/api/openapi.py#REQ_577_API_CONTRACT_TESTS_TRACE",
+        "services/api/api/tests.py#test_api_contract_tests_pass_for_req_577",
+        "services/api/api/tests.py#test_api_contract_trace_evidence_exposes_req_577",
+        "apps/web/src/data/mockPlatform.ts#apiContractTestTraceEvidence",
+        "apps/web/src/App.tsx#REQ-577 API contract test evidence",
+        "apps/web/src/App.test.tsx#traces passing API contract tests for REQ-577",
+        "apps/web/tests/e2e.spec.ts#REQ-577 API contract test evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-577",
+        "validation#npm run test"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

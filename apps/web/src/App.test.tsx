@@ -313,6 +313,7 @@ import {
   seedDataLoadTraceEvidence,
   frontendTypecheckTraceEvidence,
   frontendLintTraceEvidence,
+  apiContractTestTraceEvidence,
   backendLintTraceEvidence,
   backendIntegrationTestTraceEvidence,
   backendTypecheckTraceEvidence,
@@ -13829,6 +13830,35 @@ describe("App", () => {
     expect(backendIntegrationEvidence).toHaveTextContent("REQ-576:backend-integration-test-runner");
     expect(backendIntegrationEvidence).toHaveTextContent("REQ-576:backend-integration-tests-pass");
     expect(backendIntegrationEvidence).toHaveTextContent("REQ-576:target-validation");
+  });
+
+  it("traces passing API contract tests for REQ-577", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const backendTestScript = readFileSync(resolve(workspaceRoot, "scripts/backend_test.py"), "utf8");
+    const backendTests = readFileSync(resolve(workspaceRoot, "services/api/api/tests.py"), "utf8");
+    const openApiEvidence = readFileSync(resolve(workspaceRoot, "services/api/api/openapi.py"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(backendTestScript).toContain("API_CONTRACT_TEST_KEYWORDS");
+    expect(backendTestScript).toContain("Backend API contract test dependency fallback passed");
+    expect(backendTests).toContain("test_api_contract_tests_pass_for_req_577");
+    expect(backendTests).toContain("test_api_contract_trace_evidence_exposes_req_577");
+    expect(openApiEvidence).toContain('REQ_577_API_CONTRACT_TESTS_TRACE = "REQ-577:api-contract-tests-pass"');
+    expect(traceability).toContain('"id": "REQ-577"');
+    expect(traceability).toContain("services/api/api/tests.py#test_api_contract_tests_pass_for_req_577");
+    expect(apiContractTestTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-577:api-contract-test-runner",
+      "REQ-577:api-contract-tests-pass",
+      "REQ-577:target-validation"
+    ]);
+
+    renderAppAtPath("/admin/platform-health");
+    const apiContractEvidence = await screen.findByRole("region", {
+      name: /REQ-577 API contract test evidence/i
+    });
+    expect(apiContractEvidence).toHaveTextContent("REQ-577:api-contract-test-runner");
+    expect(apiContractEvidence).toHaveTextContent("REQ-577:api-contract-tests-pass");
+    expect(apiContractEvidence).toHaveTextContent("REQ-577:target-validation");
   });
 
   it("traces first-release observability for REQ-386", async () => {

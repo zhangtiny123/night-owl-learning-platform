@@ -2490,6 +2490,11 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(backendIntegrationEvidence).toContainText("REQ-576:backend-integration-test-runner");
   await expect(backendIntegrationEvidence).toContainText("REQ-576:backend-integration-tests-pass");
   await expect(backendIntegrationEvidence).toContainText("REQ-576:target-validation");
+  const apiContractEvidence = page.getByRole("region", { name: /REQ-577 API contract test evidence/i });
+  await expect(apiContractEvidence).toBeVisible();
+  await expect(apiContractEvidence).toContainText("REQ-577:api-contract-test-runner");
+  await expect(apiContractEvidence).toContainText("REQ-577:api-contract-tests-pass");
+  await expect(apiContractEvidence).toContainText("REQ-577:target-validation");
   await expect(page.getByRole("region", { name: /REQ-562 mypy evidence/i })).toBeVisible();
   await expect(page.getByText(/REQ-562:mypy-dependency/i)).toBeVisible();
   await expect(page.getByText(/REQ-562:mypy-configuration/i)).toBeVisible();

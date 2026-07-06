@@ -12670,6 +12670,30 @@ export const backendIntegrationTestTraceEvidence = [
   }
 ];
 
+export const apiContractTestTraceEvidence = [
+  {
+    layer: "API contract test runner",
+    technology: "npm run test:backend",
+    evidence: "package.json wires npm run test through npm run test:backend so backend API contract tests execute as part of the shared validation target.",
+    validation: "Backend API contract validation uses pytest when available, Django's test runner when pytest is unavailable, and dependency-free contract test discovery only when local backend packages are absent.",
+    trace: "REQ-577:api-contract-test-runner"
+  },
+  {
+    layer: "API contract coverage",
+    technology: "OpenAPI 3.1 contract",
+    evidence: "services/api/api/tests.py verifies OpenAPI contract metadata, documented consumers, route-owned evidence endpoints, mobile-ready API contract coverage, and REQ-577 trace evidence.",
+    validation: "scripts/backend_test.py verifies contract-oriented Django test methods are discoverable before fallback validation can pass.",
+    trace: "REQ-577:api-contract-tests-pass"
+  },
+  {
+    layer: "Target validation",
+    technology: "API contract validation gate",
+    evidence: "REQ-577 target validation requires npm run test to include backend API contract validation plus npm run typecheck, npm run lint, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-577 is considered complete.",
+    trace: "REQ-577:target-validation"
+  }
+];
+
 export const frontendUnitTestTraceEvidence = [
   {
     layer: "Vitest runner",

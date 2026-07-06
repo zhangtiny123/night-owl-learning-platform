@@ -490,8 +490,40 @@ class OpenApiTests(TestCase):
                 "REQ-564:openapi-generation-dependencies",
                 "REQ-564:openapi-schema-generation",
                 "REQ-564:target-validation",
+                "REQ-577:api-contract-tests-pass",
+                "REQ-577:target-validation",
             ],
         )
+
+    def test_api_contract_tests_pass_for_req_577(self):
+        contract_config = openapi_contract_config()
+
+        self.assertEqual(contract_config["version"], "3.1.0")
+        self.assertEqual(contract_config["served_api_prefix"], "/api")
+        self.assertEqual(contract_config["documented_consumers"], ["web", "mobile", "staff", "integrations"])
+        self.assertEqual(contract_config["spec_artifact"], "packages/schemas/openapi/night-owl-api.yaml")
+        self.assertEqual(contract_config["source_routes"], "services/api/api/urls.py")
+        self.assertEqual(contract_config["trace"], "REQ-416:openapi-contract")
+
+        with open(contract_config["spec_artifact"], encoding="utf-8") as spec_file:
+            openapi_spec = spec_file.read()
+        with open(contract_config["source_routes"], encoding="utf-8") as routes_file:
+            route_source = routes_file.read()
+
+        self.assertIn("openapi: 3.1.0", openapi_spec)
+        self.assertIn("x-night-owl-api-contract:", openapi_spec)
+        self.assertIn("openapi_trace: REQ-416:openapi-contract", openapi_spec)
+        self.assertIn("mobile_ready_trace: REQ-541:mobile-ready-api-contract", openapi_spec)
+        self.assertIn("/admin/openapi:", openapi_spec)
+        self.assertIn("/admin/mobile-ready-apis:", openapi_spec)
+        self.assertIn("name=\"openapi-evidence\"", route_source)
+        self.assertIn("name=\"mobile-ready-apis\"", route_source)
+
+    def test_api_contract_trace_evidence_exposes_req_577(self):
+        evidence_traces = [item["trace"] for item in openapi_trace_evidence()]
+
+        self.assertIn("REQ-577:api-contract-tests-pass", evidence_traces)
+        self.assertIn("REQ-577:target-validation", evidence_traces)
 
     def test_admin_openapi_evidence_exposes_req_416(self):
         response = self.client.get(reverse("openapi-evidence"), headers={"X-Night-Owl-Role": "admin"})
@@ -528,6 +560,14 @@ class OpenApiTests(TestCase):
         )
         self.assertIn(
             "REQ-564:target-validation",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-577:api-contract-tests-pass",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-577:target-validation",
             [item["trace"] for item in payload["trace_evidence"]],
         )
 
