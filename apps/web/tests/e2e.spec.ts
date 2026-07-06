@@ -2207,6 +2207,9 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(contentEffectivenessAdmin).toContainText("REQ-163:content-effectiveness-dashboard");
   await expect(contentEffectivenessAdmin).toContainText("REQ-163:content-effectiveness-metric");
   await expect(contentEffectivenessAdmin).toContainText("REQ-163:content-effectiveness-filter");
+  await expect(contentEffectivenessAdmin).toContainText("REQ-539:content-effectiveness-analytics");
+  await expect(contentEffectivenessAdmin).toContainText("REQ-539:outcome-linked-content-measures");
+  await expect(contentEffectivenessAdmin).toContainText("REQ-539:target-validation");
   const curriculumDashboard = page.getByRole("region", { name: /REQ-200 curriculum dashboard assessment patterns/i });
   await expect(curriculumDashboard).toBeVisible();
   await expect(curriculumDashboard.getByRole("heading", { name: /curriculum dashboard/i })).toBeVisible();

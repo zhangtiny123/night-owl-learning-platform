@@ -9473,6 +9473,8 @@ export type ContentEffectivenessMetric = {
   insight: string;
   recommendedAction: string;
   trace: "REQ-163:content-effectiveness-metric";
+  analyticsTrace: "REQ-539:content-effectiveness-analytics";
+  validationTrace: "REQ-539:target-validation";
 };
 
 export const contentEffectivenessMetrics: ContentEffectivenessMetric[] = [
@@ -9494,7 +9496,9 @@ export const contentEffectivenessMetrics: ContentEffectivenessMetric[] = [
     status: "Effective",
     insight: "Learners who complete the recovery objective practice show stronger resilience rubric performance.",
     recommendedAction: "Keep current content and monitor next cohort.",
-    trace: "REQ-163:content-effectiveness-metric"
+    trace: "REQ-163:content-effectiveness-metric",
+    analyticsTrace: "REQ-539:content-effectiveness-analytics",
+    validationTrace: "REQ-539:target-validation"
   },
   {
     id: "content-effectiveness-service-tradeoffs",
@@ -9514,7 +9518,9 @@ export const contentEffectivenessMetrics: ContentEffectivenessMetric[] = [
     status: "Needs intervention",
     insight: "Assessment attempts still miss managed-service tradeoff evidence after the learning unit is completed.",
     recommendedAction: "Send to curriculum review queue with assessment example refresh.",
-    trace: "REQ-163:content-effectiveness-metric"
+    trace: "REQ-163:content-effectiveness-metric",
+    analyticsTrace: "REQ-539:content-effectiveness-analytics",
+    validationTrace: "REQ-539:target-validation"
   },
   {
     id: "content-effectiveness-linux-users",
@@ -9534,7 +9540,9 @@ export const contentEffectivenessMetrics: ContentEffectivenessMetric[] = [
     status: "Watch",
     insight: "Learners complete the lab sequence but still request command syntax support before objective checks.",
     recommendedAction: "Add a short command-reference practice item.",
-    trace: "REQ-163:content-effectiveness-metric"
+    trace: "REQ-163:content-effectiveness-metric",
+    analyticsTrace: "REQ-539:content-effectiveness-analytics",
+    validationTrace: "REQ-539:target-validation"
   }
 ];
 
@@ -9553,6 +9561,24 @@ export const contentEffectivenessTraceEvidence = [
     capability: "Effectiveness filtering",
     evidence: "Administrators can filter effectiveness metrics by program and status to focus review on weak or at-risk content.",
     trace: "REQ-163:content-effectiveness-filter"
+  }
+];
+
+export const contentEffectivenessAnalyticsTraceEvidence = [
+  {
+    capability: "Content effectiveness analytics",
+    evidence: "Admin workflow aggregates content completion, assessment pass rate, competency gap closure, learner rating, support load, trend, status, insight, and recommended action for each tracked content item.",
+    trace: "REQ-539:content-effectiveness-analytics"
+  },
+  {
+    capability: "Outcome-linked content measures",
+    evidence: "Each tracked metric links a content item to course, program, provider, competency, cohort, learner count, completion, assessment outcome, and competency improvement measures.",
+    trace: "REQ-539:outcome-linked-content-measures"
+  },
+  {
+    capability: "Target validation",
+    evidence: "Unit and browser validation cover admin-visible content effectiveness analytics, filtering, trace evidence, and role-scoped access.",
+    trace: "REQ-539:target-validation"
   }
 ];
 

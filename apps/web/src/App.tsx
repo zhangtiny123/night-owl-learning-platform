@@ -232,6 +232,7 @@ import {
   competencyDefinitionTraceEvidence,
   competencyDefinitions,
   competencyFirstProgressPolicy,
+  contentEffectivenessAnalyticsTraceEvidence,
   contentEffectivenessMetrics,
   contentEffectivenessTraceEvidence,
   coreStudentFlowWcagTraceEvidence,
@@ -12798,10 +12799,10 @@ function ContentEffectivenessMetricsPanel() {
   const interventionCount = contentEffectivenessMetrics.filter((metric) => metric.status === "Needs intervention").length;
 
   return (
-    <Panel aria-label="REQ-163 content effectiveness metrics admin">
+    <Panel aria-label="REQ-163 content effectiveness metrics admin REQ-539 content effectiveness analytics">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-sm font-semibold text-primary">REQ-163</p>
+          <p className="text-sm font-semibold text-primary">REQ-163 / REQ-539</p>
           <h2 className="mt-1 text-xl font-bold">Content effectiveness metrics</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Administrators compare learning content completion, assessment outcomes, competency gap closure, learner feedback, support load, and review status.
@@ -12850,6 +12851,7 @@ function ContentEffectivenessMetricsPanel() {
                   <p className="text-muted-foreground">{metric.course} - {metric.provider}</p>
                   <p className="text-muted-foreground">{metric.program} - {metric.competency}</p>
                   <Badge className="mt-2" tone="neutral">{metric.trace}</Badge>
+                  <Badge className="ml-2 mt-2" tone="info">{metric.analyticsTrace}</Badge>
                 </td>
                 <td className="py-3 pr-4">
                   <p>{metric.cohort}</p>
@@ -12878,8 +12880,8 @@ function ContentEffectivenessMetricsPanel() {
         </table>
       </section>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-163 trace evidence">
-        {contentEffectivenessTraceEvidence.map((item) => (
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-163 and REQ-539 trace evidence">
+        {[...contentEffectivenessTraceEvidence, ...contentEffectivenessAnalyticsTraceEvidence].map((item) => (
           <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>

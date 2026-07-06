@@ -2755,6 +2755,21 @@
       ]
     },
     {
+      "id": "REQ-539",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Content effectiveness analytics.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#contentEffectivenessMetrics",
+        "apps/web/src/data/mockPlatform.ts#contentEffectivenessAnalyticsTraceEvidence",
+        "apps/web/src/App.tsx#ContentEffectivenessMetricsPanel",
+        "apps/web/src/App.test.tsx#lets admins view content effectiveness metrics and analytics for REQ-163 and REQ-539",
+        "apps/web/tests/e2e.spec.ts#admin can manage curriculum content",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-539"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

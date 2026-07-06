@@ -143,6 +143,7 @@ import {
   transferWaivedRequirements,
   transferWaivedRequirementsTraceEvidence,
   competencyFirstProgressPolicy,
+  contentEffectivenessAnalyticsTraceEvidence,
   contentEffectivenessMetrics,
   contentEffectivenessTraceEvidence,
   coreStudentFlowWcagTraceEvidence,
@@ -6716,14 +6717,21 @@ describe("App", () => {
     expect(mappingVersionAdmin.getAllByText("Managed service decision patterns: CLOUD-SVC-002").length).toBeGreaterThan(0);
   });
 
-  it("lets admins view content effectiveness metrics for REQ-163", async () => {
+  it("lets admins view content effectiveness metrics and analytics for REQ-163 and REQ-539", async () => {
     expect(contentEffectivenessTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-163:content-effectiveness-dashboard",
       "REQ-163:content-effectiveness-metric",
       "REQ-163:content-effectiveness-filter"
     ]);
+    expect(contentEffectivenessAnalyticsTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-539:content-effectiveness-analytics",
+      "REQ-539:outcome-linked-content-measures",
+      "REQ-539:target-validation"
+    ]);
     expect(contentEffectivenessMetrics.some((metric) => metric.status === "Needs intervention")).toBe(true);
     expect(contentEffectivenessMetrics.every((metric) => metric.trace === "REQ-163:content-effectiveness-metric")).toBe(true);
+    expect(contentEffectivenessMetrics.every((metric) => metric.analyticsTrace === "REQ-539:content-effectiveness-analytics")).toBe(true);
+    expect(contentEffectivenessMetrics.every((metric) => metric.validationTrace === "REQ-539:target-validation")).toBe(true);
 
     render(<App />);
     switchAuthenticatedRole("admin");
@@ -6743,8 +6751,11 @@ describe("App", () => {
     expect(effectivenessAdmin.getByText("Assessment attempts still miss managed-service tradeoff evidence after the learning unit is completed.")).toBeInTheDocument();
     expect(effectivenessAdmin.getByText("Send to curriculum review queue with assessment example refresh.")).toBeInTheDocument();
     expect(effectivenessAdmin.getAllByText("REQ-163:content-effectiveness-metric").length).toBeGreaterThan(0);
+    expect(effectivenessAdmin.getAllByText("REQ-539:content-effectiveness-analytics").length).toBeGreaterThan(0);
     expect(effectivenessAdmin.getByText("REQ-163:content-effectiveness-dashboard")).toBeInTheDocument();
     expect(effectivenessAdmin.getByText("REQ-163:content-effectiveness-filter")).toBeInTheDocument();
+    expect(effectivenessAdmin.getByText("REQ-539:outcome-linked-content-measures")).toBeInTheDocument();
+    expect(effectivenessAdmin.getByText("REQ-539:target-validation")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/^effectiveness status$/i), { target: { value: "Needs intervention" } });
     expect(effectivenessAdmin.getByText("Cost, reliability, and operations tradeoffs")).toBeInTheDocument();
