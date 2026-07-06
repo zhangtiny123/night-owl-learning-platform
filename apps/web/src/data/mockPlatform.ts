@@ -10562,6 +10562,28 @@ export type DataWarehouseIngestionValidation = {
   trace: "REQ-538:ingestion-validation";
 };
 
+export type AccreditationReportingExport = {
+  id: string;
+  packageName: string;
+  audience: "Accreditor" | "State reporting" | "Institutional research";
+  outputFormat: "CSV bundle" | "JSONL archive" | "PDF summary";
+  reportingPeriod: string;
+  warehouseSources: string[];
+  includedEvidence: string[];
+  controls: string[];
+  owner: string;
+  targetValidation: "Passed";
+  trace: "REQ-551:accreditation-reporting-export";
+  validationTrace: "REQ-551:target-validation";
+};
+
+export type AccreditationReportingExportValidation = {
+  check: string;
+  evidence: string;
+  status: "Passed";
+  trace: "REQ-551:export-validation";
+};
+
 export type AssessmentQualityAnalyticsStatus =
   | "Healthy"
   | "Watch"
@@ -10730,6 +10752,72 @@ export const assessmentQualityAnalyticsTraceEvidence = [
   }
 ];
 
+export const accreditationReportingExports: AccreditationReportingExport[] = [
+  {
+    id: "accreditation-export-program-outcomes",
+    packageName: "Program outcomes accreditation packet",
+    audience: "Accreditor",
+    outputFormat: "CSV bundle",
+    reportingPeriod: "2026 Q3",
+    warehouseSources: ["analytics.fact_competency_progress", "analytics.fact_assessment_outcome", "analytics.dim_student_program"],
+    includedEvidence: ["competency mastery rates", "assessment outcome distribution", "program cohort completion summary"],
+    controls: ["PII-minimized subject keys", "lineage manifest", "role-scoped approval"],
+    owner: "Institutional effectiveness",
+    targetValidation: "Passed",
+    trace: "REQ-551:accreditation-reporting-export",
+    validationTrace: "REQ-551:target-validation"
+  },
+  {
+    id: "accreditation-export-state-progress",
+    packageName: "State progress reporting extract",
+    audience: "State reporting",
+    outputFormat: "JSONL archive",
+    reportingPeriod: "July 2026 census",
+    warehouseSources: ["analytics.fact_learning_activity", "analytics.dim_student_program", "analytics.dim_course"],
+    includedEvidence: ["enrollment status counts", "credit-unit progress", "course activity freshness"],
+    controls: ["approved schema version", "zero rejected records", "export audit event"],
+    owner: "Registrar reporting",
+    targetValidation: "Passed",
+    trace: "REQ-551:accreditation-reporting-export",
+    validationTrace: "REQ-551:target-validation"
+  },
+  {
+    id: "accreditation-export-board-summary",
+    packageName: "Board accreditation summary",
+    audience: "Institutional research",
+    outputFormat: "PDF summary",
+    reportingPeriod: "2026 Q3",
+    warehouseSources: ["analytics.fact_assessment_outcome", "analytics.fact_support_case", "analytics.fact_competency_progress"],
+    includedEvidence: ["assessment quality trends", "support response aggregates", "competency progression trend"],
+    controls: ["aggregate-only outputs", "reviewer sign-off", "lineage manifest"],
+    owner: "Academic analytics",
+    targetValidation: "Passed",
+    trace: "REQ-551:accreditation-reporting-export",
+    validationTrace: "REQ-551:target-validation"
+  }
+];
+
+export const accreditationReportingExportValidations: AccreditationReportingExportValidation[] = [
+  {
+    check: "Warehouse source coverage",
+    evidence: "Every accreditation/reporting export uses governed reporting warehouse fact or dimension tables with source lineage.",
+    status: "Passed",
+    trace: "REQ-551:export-validation"
+  },
+  {
+    check: "Export controls",
+    evidence: "Exports require PII-minimized keys or aggregate-only output, an approval path, a lineage manifest, and an audit event before release.",
+    status: "Passed",
+    trace: "REQ-551:export-validation"
+  },
+  {
+    check: "Target validation",
+    evidence: "Target validation confirms package scope, reporting period, schema/control evidence, admin-only route visibility, tests, and build validation.",
+    status: "Passed",
+    trace: "REQ-551:export-validation"
+  }
+];
+
 export const reportingWarehouseLoads: ReportingWarehouseLoad[] = [
   {
     pipeline: "Canonical event fact loader",
@@ -10882,6 +10970,24 @@ export const dataWarehouseIngestionTraceEvidence = [
     capability: "Warehouse ingestion trace evidence",
     evidence: "REQ-538 evidence is covered by typed ingestion run data, browser-visible admin warehouse evidence, unit and e2e tests, README traceability, and BuildLoop metadata.",
     trace: "REQ-538:trace-evidence"
+  }
+];
+
+export const accreditationReportingExportTraceEvidence = [
+  {
+    capability: "Accreditation/reporting exports",
+    evidence: "Admin reporting warehouse exposes accreditation, state-reporting, and institutional-research export packages with reporting period, output format, governed warehouse sources, included evidence, controls, owner, and validation trace.",
+    trace: "REQ-551:accreditation-reporting-export"
+  },
+  {
+    capability: "Export validation controls",
+    evidence: "Export validations confirm warehouse source coverage, PII-minimized or aggregate-only outputs, role-scoped approval, lineage manifests, audit events, and schema/control evidence before release.",
+    trace: "REQ-551:export-validation"
+  },
+  {
+    capability: "Accreditation export target validation",
+    evidence: "REQ-551 target validation requires typed export package data, browser-visible admin reporting evidence, role-scoped access checks, unit coverage, accessibility coverage, end-to-end coverage, and the full BuildLoop validation command sequence.",
+    trace: "REQ-551:target-validation"
   }
 ];
 

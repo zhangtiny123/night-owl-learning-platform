@@ -347,6 +347,9 @@ import {
   integrationHealth,
   integrationRequirementTraceEvidence,
   integrationHealthTraceEvidence,
+  accreditationReportingExports,
+  accreditationReportingExportTraceEvidence,
+  accreditationReportingExportValidations,
   fieldLevelControls,
   fieldLevelControlTraceEvidence,
   lastActivityResume,
@@ -20003,9 +20006,78 @@ function ReportingWarehousePanel() {
           ))}
         </div>
       </section>
+      <AccreditationReportingExportsPanel />
       <AssessmentQualityAnalyticsPanel />
       <DataWarehouseIngestionPanel />
     </>
+  );
+}
+
+function AccreditationReportingExportsPanel() {
+  return (
+    <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-551 accreditation reporting exports">
+      <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+        <div>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Accreditation/reporting exports</h3>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Admin-approved export packages assemble governed warehouse evidence for accreditation, state reporting, and institutional research.
+          </p>
+        </div>
+        <Badge tone="success">Target validation Passed</Badge>
+      </div>
+      <div className="mt-3 overflow-x-auto" {...keyboardScrollableRegionProps}>
+        <table className="w-full min-w-[980px] text-left text-xs">
+          <thead className="border-b border-border text-muted-foreground">
+            <tr>
+              <th className="py-2 pr-3 font-semibold">Package</th>
+              <th className="py-2 pr-3 font-semibold">Sources</th>
+              <th className="py-2 pr-3 font-semibold">Evidence</th>
+              <th className="py-2 pr-3 font-semibold">Controls</th>
+              <th className="py-2 font-semibold">Validation</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {accreditationReportingExports.map((exportPackage) => (
+              <tr key={exportPackage.id}>
+                <td className="py-2 pr-3">
+                  <p className="font-semibold">{exportPackage.packageName}</p>
+                  <p className="text-muted-foreground">
+                    {exportPackage.audience} - {exportPackage.outputFormat} - {exportPackage.reportingPeriod}
+                  </p>
+                  <p className="mt-1 text-muted-foreground">Owner: {exportPackage.owner}</p>
+                  <Badge className="mt-2" tone="info">{exportPackage.trace}</Badge>
+                </td>
+                <td className="py-2 pr-3 text-muted-foreground">{exportPackage.warehouseSources.join(", ")}</td>
+                <td className="py-2 pr-3 text-muted-foreground">{exportPackage.includedEvidence.join(", ")}</td>
+                <td className="py-2 pr-3 text-muted-foreground">{exportPackage.controls.join(", ")}</td>
+                <td className="py-2">
+                  <Badge tone="success">{exportPackage.targetValidation}</Badge>
+                  <p className="mt-2 text-muted-foreground">{exportPackage.validationTrace}</p>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+        {accreditationReportingExportValidations.map((validation) => (
+          <div key={validation.check}>
+            <p className="font-semibold">{validation.check}</p>
+            <p className="mt-1 text-muted-foreground">{validation.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{validation.status} - {validation.trace}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+        {accreditationReportingExportTraceEvidence.map((item) => (
+          <div key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 

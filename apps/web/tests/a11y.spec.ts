@@ -128,6 +128,22 @@ test("admin reporting warehouse exposes accessible REQ-548 assessment quality an
   await expect(assessmentQuality).toContainText("REQ-548:target-validation");
 });
 
+test("admin reporting warehouse exposes accessible REQ-551 accreditation reporting exports", async ({ page }) => {
+  await switchAuthenticatedRole(page, "admin", "/admin/reporting-warehouse");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const exports = page.getByRole("region", { name: /REQ-551 accreditation reporting exports/i });
+  await expect(exports).toBeVisible();
+  await expect(exports).toContainText("Accreditation/reporting exports");
+  await expect(exports).toContainText("Program outcomes accreditation packet");
+  await expect(exports).toContainText("State progress reporting extract");
+  await expect(exports).toContainText("REQ-551:accreditation-reporting-export");
+  await expect(exports).toContainText("REQ-551:export-validation");
+  await expect(exports).toContainText("REQ-551:target-validation");
+});
+
 test("instructor roster exposes accessible REQ-533 study-plan recommendation evidence", async ({ page }) => {
   await switchAuthenticatedRole(page, "instructor", "/instructor");
 

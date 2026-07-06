@@ -224,6 +224,9 @@ import {
   reportingWarehouseGovernanceChecks,
   reportingWarehouseLoads,
   reportingWarehouseTraceEvidence,
+  accreditationReportingExports,
+  accreditationReportingExportTraceEvidence,
+  accreditationReportingExportValidations,
   dataWarehouseIngestionRuns,
   dataWarehouseIngestionTraceEvidence,
   dataWarehouseIngestionValidations,
@@ -12074,7 +12077,34 @@ describe("App", () => {
       "Lineage and replay safety",
       "Privacy and role scope"
     ]);
+    expect(accreditationReportingExportTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-551:accreditation-reporting-export",
+      "REQ-551:export-validation",
+      "REQ-551:target-validation"
+    ]);
+    expect(accreditationReportingExports.map((item) => item.packageName)).toEqual([
+      "Program outcomes accreditation packet",
+      "State progress reporting extract",
+      "Board accreditation summary"
+    ]);
+    expect(accreditationReportingExports.every((item) =>
+      item.warehouseSources.length > 0 &&
+      item.includedEvidence.length > 0 &&
+      item.controls.length > 0 &&
+      item.owner.length > 0 &&
+      item.targetValidation === "Passed" &&
+      item.validationTrace === "REQ-551:target-validation"
+    )).toBe(true);
+    expect(accreditationReportingExports.flatMap((item) => item.warehouseSources)).toEqual(
+      expect.arrayContaining(["analytics.fact_competency_progress", "analytics.fact_assessment_outcome", "analytics.dim_student_program"])
+    );
+    expect(accreditationReportingExportValidations.map((validation) => validation.check)).toEqual([
+      "Warehouse source coverage",
+      "Export controls",
+      "Target validation"
+    ]);
     expect(JSON.stringify({ reportingWarehouseDatasets, dataWarehouseIngestionRuns, assessmentQualityAnalytics })).not.toMatch(/(client_secret=|api_key=|access_key=|private_key=|password=|Bearer )/i);
+    expect(JSON.stringify({ accreditationReportingExports })).not.toMatch(/(client_secret=|api_key=|access_key=|private_key=|password=|Bearer )/i);
 
     const { unmount } = renderAppAtPath("/admin/reporting-warehouse");
     const warehouse = within(await screen.findByRole("region", { name: /REQ-515 full reporting warehouse evidence/i }));
@@ -12087,6 +12117,16 @@ describe("App", () => {
     expect(warehouse.getByText("REQ-515:warehouse-loads")).toBeInTheDocument();
     expect(warehouse.getByText("REQ-515:warehouse-governance")).toBeInTheDocument();
     expect(warehouse.getByText("REQ-515:target-validation")).toBeInTheDocument();
+    const accreditationExports = within(screen.getByRole("region", { name: /REQ-551 accreditation reporting exports/i }));
+    expect(accreditationExports.getByText("Target validation Passed")).toBeInTheDocument();
+    expect(accreditationExports.getByText("Program outcomes accreditation packet")).toBeInTheDocument();
+    expect(accreditationExports.getByText("State progress reporting extract")).toBeInTheDocument();
+    expect(accreditationExports.getByText("Board accreditation summary")).toBeInTheDocument();
+    expect(accreditationExports.getAllByText(/analytics.fact_competency_progress/i).length).toBeGreaterThan(0);
+    expect(accreditationExports.getAllByText(/lineage manifest/i).length).toBeGreaterThan(0);
+    expect(accreditationExports.getAllByText("REQ-551:accreditation-reporting-export").length).toBeGreaterThan(0);
+    expect(accreditationExports.getAllByText("REQ-551:export-validation").length).toBeGreaterThan(0);
+    expect(accreditationExports.getAllByText("REQ-551:target-validation").length).toBeGreaterThan(0);
     const qualityAnalytics = within(screen.getByRole("region", { name: /REQ-548 assessment quality analytics/i }));
     expect(qualityAnalytics.getByText("Target validation Passed")).toBeInTheDocument();
     expect(qualityAnalytics.getByText("Cloud architecture performance task")).toBeInTheDocument();
@@ -12109,6 +12149,7 @@ describe("App", () => {
     renderAppAtPath("/student");
     expect(screen.queryByRole("link", { name: /^Reporting Warehouse$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /REQ-515 full reporting warehouse evidence/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /REQ-551 accreditation reporting exports/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /REQ-548 assessment quality analytics/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /REQ-538 data warehouse ingestion evidence/i })).not.toBeInTheDocument();
   });

@@ -236,6 +236,7 @@ test("representative staff and admin routes remain reachable through role-scoped
   await page.getByRole("link", { name: /^Reporting Warehouse$/i }).click();
   await expect(page).toHaveURL(/\/admin\/reporting-warehouse$/);
   await expect(page.getByRole("region", { name: /REQ-515 full reporting warehouse evidence/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-551 accreditation reporting exports/i })).toBeVisible();
   await page.getByRole("link", { name: /^Platform Health$/i }).click();
   await expect(page).toHaveURL(/\/admin\/platform-health$/);
   await expect(page.getByRole("region", { name: /REQ-209 admin data re-sync/i })).toBeVisible();
@@ -2339,6 +2340,17 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(reportingWarehouse).toContainText("REQ-515:warehouse-loads");
   await expect(reportingWarehouse).toContainText("REQ-515:warehouse-governance");
   await expect(reportingWarehouse).toContainText("REQ-515:target-validation");
+  const accreditationExports = page.getByRole("region", { name: /REQ-551 accreditation reporting exports/i });
+  await expect(accreditationExports).toBeVisible();
+  await expect(accreditationExports).toContainText("Target validation Passed");
+  await expect(accreditationExports).toContainText("Program outcomes accreditation packet");
+  await expect(accreditationExports).toContainText("State progress reporting extract");
+  await expect(accreditationExports).toContainText("Board accreditation summary");
+  await expect(accreditationExports).toContainText("analytics.fact_competency_progress");
+  await expect(accreditationExports).toContainText("lineage manifest");
+  await expect(accreditationExports).toContainText("REQ-551:accreditation-reporting-export");
+  await expect(accreditationExports).toContainText("REQ-551:export-validation");
+  await expect(accreditationExports).toContainText("REQ-551:target-validation");
   const assessmentQuality = page.getByRole("region", { name: /REQ-548 assessment quality analytics/i });
   await expect(assessmentQuality).toBeVisible();
   await expect(assessmentQuality).toContainText("Target validation Passed");
@@ -2552,6 +2564,7 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Platform Health$/ })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Reporting Warehouse$/ })).toHaveCount(0);
   await expect(page.getByRole("region", { name: /REQ-515 full reporting warehouse evidence/i })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /REQ-551 accreditation reporting exports/i })).toHaveCount(0);
   await expect(page.getByRole("region", { name: /REQ-548 assessment quality analytics/i })).toHaveCount(0);
   await expect(page.getByRole("region", { name: /REQ-538 data warehouse ingestion evidence/i })).toHaveCount(0);
 });
