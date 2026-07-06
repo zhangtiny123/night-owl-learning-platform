@@ -189,6 +189,8 @@ import {
   type PolicyRuleVersion,
   curriculumAssessmentPatterns,
   curriculumAuthorAssignments,
+  curriculumAuthoringWorkflows,
+  curriculumAuthoringWorkflowTraceEvidence,
   curriculumContentAdminChangeQueue,
   curriculumContentAdminItems,
   curriculumContentAdminTraceEvidence,
@@ -10065,6 +10067,7 @@ function CurriculumAuthorWorkspace() {
           ))}
         </div>
       </Panel>
+      <CurriculumAuthoringWorkflowPanel />
       <Panel>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -10108,6 +10111,104 @@ function CurriculumAuthorWorkspace() {
       </Panel>
       <StatusGrid />
     </>
+  );
+}
+
+function CurriculumAuthoringWorkflowPanel() {
+  const publishReadyCount = curriculumAuthoringWorkflows.filter((workflow) => workflow.workflowState === "Publish ready").length;
+  const activeReviewCount = curriculumAuthoringWorkflows.filter((workflow) => workflow.workflowState === "In Review").length;
+  const completedStageCount = curriculumAuthoringWorkflows.reduce(
+    (count, workflow) => count + workflow.stages.filter((stage) => stage.status === "Complete").length,
+    0
+  );
+
+  return (
+    <Panel aria-label="REQ-547 curriculum authoring workflows">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">REQ-547</p>
+          <h2 className="mt-1 text-xl font-bold">Curriculum authoring workflows</h2>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+            Curriculum authors move course changes through draft, peer design review, assessment alignment, accessibility checks, and governance handoff.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Badge tone="success">Target validation passed</Badge>
+          <Badge tone="info">REQ-547:target-validation</Badge>
+        </div>
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-3">
+        <DashboardMetric label="Workflows" value={`${curriculumAuthoringWorkflows.length}`} detail="Author-owned course changes" />
+        <DashboardMetric label="Publish ready" value={`${publishReadyCount}`} detail="Governance handoff prepared" />
+        <DashboardMetric label="In review" value={`${activeReviewCount}`} detail={`${completedStageCount} completed stages`} />
+      </div>
+      <div className="mt-5 grid gap-4 xl:grid-cols-2">
+        {curriculumAuthoringWorkflows.map((workflow) => (
+          <article className="rounded-md border border-border p-4" key={workflow.id}>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-primary">{workflow.program}</p>
+                <h3 className="mt-1 font-bold">{workflow.course}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{workflow.owner} - {workflow.activeStep}</p>
+              </div>
+              <Badge tone={statusTone(workflow.workflowState)}>{workflow.workflowState}</Badge>
+            </div>
+            <p className="mt-3 text-sm"><span className="font-semibold">Next action:</span> {workflow.nextAction}</p>
+            <div className="mt-4 grid gap-2" aria-label={`${workflow.course} curriculum authoring stages`}>
+              {workflow.stages.map((stage) => (
+                <div className="rounded-md border border-border p-3 text-sm" key={`${workflow.id}-${stage.label}`}>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <p className="font-semibold">{stage.label}</p>
+                      <p className="text-muted-foreground">{stage.owner}</p>
+                    </div>
+                    <Badge tone={statusTone(stage.status)}>{stage.status}</Badge>
+                  </div>
+                  <p className="mt-2 text-muted-foreground">{stage.evidence}</p>
+                </div>
+              ))}
+            </div>
+            <dl className="mt-4 grid gap-3 text-sm md:grid-cols-2">
+              <div>
+                <dt className="font-semibold">Collaboration</dt>
+                <dd className="mt-1 text-muted-foreground">{workflow.collaboration.reviewer} - {workflow.collaboration.reviewChannel}</dd>
+                <dd className="mt-1 text-muted-foreground">{workflow.collaboration.changeRequest}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Governance handoff</dt>
+                <dd className="mt-1 text-muted-foreground">{workflow.governance.publishHandoff}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Competency map</dt>
+                <dd className="mt-1 text-muted-foreground">{workflow.governance.competencyMap}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Assessment alignment</dt>
+                <dd className="mt-1 text-muted-foreground">{workflow.governance.assessmentAlignment}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Accessibility review</dt>
+                <dd className="mt-1 text-muted-foreground">{workflow.governance.accessibilityReview}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Target validation</dt>
+                <dd className="mt-1 text-muted-foreground">{workflow.targetValidation}</dd>
+              </div>
+            </dl>
+            <Badge className="mt-4" tone="info">{workflow.trace}</Badge>
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-547 trace evidence">
+        {curriculumAuthoringWorkflowTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+    </Panel>
   );
 }
 

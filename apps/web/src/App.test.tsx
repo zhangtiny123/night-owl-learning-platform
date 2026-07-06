@@ -172,6 +172,8 @@ import {
   courseAddRequestTraceEvidence,
   curriculumAuthoringBlueprints,
   curriculumAuthoringTraceEvidence,
+  curriculumAuthoringWorkflows,
+  curriculumAuthoringWorkflowTraceEvidence,
   curriculumAssessmentPatterns,
   curriculumContentAdminItems,
   curriculumContentAdminTraceEvidence,
@@ -6323,6 +6325,28 @@ describe("App", () => {
     expect(advancedAuthoring.getAllByText("REQ-514:advanced-curriculum-authoring").length).toBeGreaterThan(0);
     expect(advancedAuthoring.getByText("REQ-514:authoring-validation-gates")).toBeInTheDocument();
     expect(advancedAuthoring.getAllByText("REQ-514:target-validation").length).toBeGreaterThan(0);
+    expect(curriculumAuthoringWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-547:curriculum-authoring-workflow",
+      "REQ-547:authoring-governance-handoff",
+      "REQ-547:target-validation"
+    ]);
+    expect(curriculumAuthoringWorkflows.every((workflow) =>
+      workflow.targetValidation === "Passed" &&
+      workflow.trace === "REQ-547:curriculum-authoring-workflow" &&
+      workflow.stages.length >= 4
+    )).toBe(true);
+    const authoringWorkflows = within(screen.getByRole("region", { name: /REQ-547 curriculum authoring workflows/i }));
+    expect(authoringWorkflows.getByRole("heading", { name: /curriculum authoring workflows/i })).toBeInTheDocument();
+    expect(authoringWorkflows.getByText(/draft, peer design review, assessment alignment/i)).toBeInTheDocument();
+    expect(authoringWorkflows.getAllByText("Publish ready").length).toBeGreaterThan(0);
+    expect(authoringWorkflows.getByText("Send approved blueprint to curriculum content governance queue.")).toBeInTheDocument();
+    expect(authoringWorkflows.getByLabelText(/Cloud Architecture curriculum authoring stages/i)).toBeInTheDocument();
+    expect(authoringWorkflows.getAllByText("Peer design review").length).toBeGreaterThan(0);
+    expect(authoringWorkflows.getAllByText("Assessment alignment").length).toBeGreaterThan(0);
+    expect(authoringWorkflows.getByText("Ready for Curriculum and Content Admin queue.")).toBeInTheDocument();
+    expect(authoringWorkflows.getAllByText("REQ-547:curriculum-authoring-workflow").length).toBeGreaterThan(0);
+    expect(authoringWorkflows.getByText("REQ-547:authoring-governance-handoff")).toBeInTheDocument();
+    expect(authoringWorkflows.getAllByText("REQ-547:target-validation").length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: /course design review/i })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^program$/i), { target: { value: "Technology college" } });
     expect(screen.getAllByText(/linux foundations redesign/i).length).toBeGreaterThan(0);

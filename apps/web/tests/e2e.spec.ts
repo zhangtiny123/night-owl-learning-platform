@@ -199,6 +199,16 @@ test("representative staff and admin routes remain reachable through role-scoped
   await expect(authoring).toContainText("REQ-514:advanced-curriculum-authoring");
   await expect(authoring).toContainText("REQ-514:authoring-validation-gates");
   await expect(authoring).toContainText("REQ-514:target-validation");
+  const authoringWorkflows = page.getByRole("region", { name: /REQ-547 curriculum authoring workflows/i });
+  await expect(authoringWorkflows).toBeVisible();
+  await expect(authoringWorkflows).toContainText("Curriculum authoring workflows");
+  await expect(authoringWorkflows).toContainText("Target validation passed");
+  await expect(authoringWorkflows).toContainText("Publish handoff");
+  await expect(authoringWorkflows).toContainText("Peer design review");
+  await expect(authoringWorkflows).toContainText("Ready for Curriculum and Content Admin queue.");
+  await expect(authoringWorkflows).toContainText("REQ-547:curriculum-authoring-workflow");
+  await expect(authoringWorkflows).toContainText("REQ-547:authoring-governance-handoff");
+  await expect(authoringWorkflows).toContainText("REQ-547:target-validation");
   await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Platform Health$/ })).toHaveCount(0);
 
   await switchAuthenticatedRole(page, "support");

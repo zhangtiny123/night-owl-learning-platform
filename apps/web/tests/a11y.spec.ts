@@ -159,6 +159,21 @@ test("mentor workbench exposes accessible REQ-546 advanced risk modeling evidenc
   await expect(advancedRisk).toContainText("REQ-546:target-validation");
 });
 
+test("author workspace exposes accessible REQ-547 curriculum authoring workflow evidence", async ({ page }) => {
+  await switchAuthenticatedRole(page, "author", "/author");
+
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  expect(results.violations).toEqual([]);
+
+  const authoringWorkflows = page.getByRole("region", { name: /REQ-547 curriculum authoring workflows/i });
+  await expect(authoringWorkflows).toBeVisible();
+  await expect(authoringWorkflows).toContainText("Curriculum authoring workflows");
+  await expect(authoringWorkflows).toContainText("Target validation passed");
+  await expect(authoringWorkflows).toContainText("REQ-547:curriculum-authoring-workflow");
+  await expect(authoringWorkflows).toContainText("REQ-547:authoring-governance-handoff");
+  await expect(authoringWorkflows).toContainText("REQ-547:target-validation");
+});
+
 test("student dashboard exposes accessible REQ-542 native mobile app evidence", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");

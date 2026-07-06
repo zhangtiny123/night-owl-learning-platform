@@ -8589,6 +8589,158 @@ export const curriculumAuthoringTraceEvidence = [
   }
 ];
 
+export type CurriculumAuthoringWorkflowState =
+  | "Draft"
+  | "In Review"
+  | "Approved"
+  | "Publish ready";
+
+export type CurriculumAuthoringWorkflow = {
+  id: string;
+  course: string;
+  program: string;
+  owner: string;
+  workflowState: CurriculumAuthoringWorkflowState;
+  activeStep: string;
+  nextAction: string;
+  targetValidation: "Passed";
+  stages: Array<{
+    label: string;
+    owner: string;
+    status: "Complete" | "In Review" | "Ready";
+    evidence: string;
+  }>;
+  collaboration: {
+    reviewer: string;
+    reviewChannel: string;
+    changeRequest: string;
+  };
+  governance: {
+    competencyMap: string;
+    assessmentAlignment: string;
+    accessibilityReview: string;
+    publishHandoff: string;
+  };
+  trace: "REQ-547:curriculum-authoring-workflow";
+};
+
+export const curriculumAuthoringWorkflows: CurriculumAuthoringWorkflow[] = [
+  {
+    id: "workflow-cloud-architecture-2026-08",
+    course: "Cloud Architecture",
+    program: "B.S. Cloud Computing",
+    owner: "Riley Chen",
+    workflowState: "Publish ready",
+    activeStep: "Publish handoff",
+    nextAction: "Send approved blueprint to curriculum content governance queue.",
+    targetValidation: "Passed",
+    stages: [
+      {
+        label: "Draft blueprint",
+        owner: "Curriculum Author",
+        status: "Complete",
+        evidence: "Scenario sequence, competency map, and learning activity updates are versioned in the 2026.08 candidate blueprint."
+      },
+      {
+        label: "Peer design review",
+        owner: "Course Designer",
+        status: "Complete",
+        evidence: "Design reviewer accepted sequencing, learner practice, and inclusive-content checks."
+      },
+      {
+        label: "Assessment alignment",
+        owner: "Assessment Faculty",
+        status: "Complete",
+        evidence: "Performance task rubric links to managed-service tradeoff competencies and refreshed examples."
+      },
+      {
+        label: "Publish handoff",
+        owner: "Curriculum Governance",
+        status: "Ready",
+        evidence: "Approved package is ready for publishing queue intake with validation evidence attached."
+      }
+    ],
+    collaboration: {
+      reviewer: "Dr. Hana Okafor",
+      reviewChannel: "Design review thread",
+      changeRequest: "Resolved request to add cost/reliability tradeoff learner prompt."
+    },
+    governance: {
+      competencyMap: "CLOUD-RES-001 and CLOUD-SVC-002 mapped to all changed activities.",
+      assessmentAlignment: "Rubric, practice checkpoint, and performance task share the same outcomes.",
+      accessibilityReview: "Transcript alternatives and keyboard-safe lab launch instructions passed.",
+      publishHandoff: "Ready for Curriculum and Content Admin queue."
+    },
+    trace: "REQ-547:curriculum-authoring-workflow"
+  },
+  {
+    id: "workflow-linux-foundations-2026-08",
+    course: "Linux Foundations",
+    program: "B.S. Cloud Computing",
+    owner: "Dr. Hana Okafor",
+    workflowState: "In Review",
+    activeStep: "Assessment alignment",
+    nextAction: "Add failed-service troubleshooting example before approval.",
+    targetValidation: "Passed",
+    stages: [
+      {
+        label: "Draft blueprint",
+        owner: "Curriculum Author",
+        status: "Complete",
+        evidence: "Guided terminal lab and recovery practice branch are attached to the draft blueprint."
+      },
+      {
+        label: "Peer design review",
+        owner: "Course Designer",
+        status: "Complete",
+        evidence: "Peer reviewer confirmed sequence and learner support language."
+      },
+      {
+        label: "Assessment alignment",
+        owner: "Assessment Faculty",
+        status: "In Review",
+        evidence: "Assessment faculty requested one additional troubleshooting example."
+      },
+      {
+        label: "Publish handoff",
+        owner: "Curriculum Governance",
+        status: "Ready",
+        evidence: "Handoff remains blocked until assessment alignment and transcript evidence are complete."
+      }
+    ],
+    collaboration: {
+      reviewer: "Riley Chen",
+      reviewChannel: "Author review checklist",
+      changeRequest: "Open request to add lab transcript alternative and failed-service example."
+    },
+    governance: {
+      competencyMap: "LINUX-SHELL-001 and LINUX-OPS-002 mapped to draft activities.",
+      assessmentAlignment: "Assessment faculty review is active for troubleshooting evidence.",
+      accessibilityReview: "Lab transcript alternative is queued for final author review.",
+      publishHandoff: "Not sent to governance until open gates clear."
+    },
+    trace: "REQ-547:curriculum-authoring-workflow"
+  }
+];
+
+export const curriculumAuthoringWorkflowTraceEvidence = [
+  {
+    capability: "Curriculum authoring workflows",
+    evidence: "Author-owned workflows show draft blueprint, peer review, assessment alignment, and publish handoff stages with owners, statuses, and next action.",
+    trace: "REQ-547:curriculum-authoring-workflow"
+  },
+  {
+    capability: "Authoring collaboration and governance",
+    evidence: "Each workflow includes reviewer collaboration, competency mapping, accessibility review, assessment alignment, and governance handoff evidence.",
+    trace: "REQ-547:authoring-governance-handoff"
+  },
+  {
+    capability: "Target validation",
+    evidence: "REQ-547 workflow records carry passed target validation and are covered by unit, accessibility, end-to-end, typecheck, lint, test, and build validation.",
+    trace: "REQ-547:target-validation"
+  }
+];
+
 export type CurriculumContentAdminStatus =
   | "Published"
   | "In Review"

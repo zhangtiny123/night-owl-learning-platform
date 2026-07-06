@@ -2851,6 +2851,22 @@
       ]
     },
     {
+      "id": "REQ-547",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Curriculum authoring workflows.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#curriculumAuthoringWorkflows",
+        "apps/web/src/data/mockPlatform.ts#curriculumAuthoringWorkflowTraceEvidence",
+        "apps/web/src/App.tsx#REQ-547 curriculum authoring workflows",
+        "apps/web/src/App.test.tsx#lets instructors and authors access their role-specific workspaces",
+        "apps/web/tests/a11y.spec.ts#author workspace exposes accessible REQ-547 curriculum authoring workflow evidence",
+        "apps/web/tests/e2e.spec.ts#representative staff and admin routes remain reachable through role-scoped navigation",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-547"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",
