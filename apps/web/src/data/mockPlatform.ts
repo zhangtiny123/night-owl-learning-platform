@@ -2569,6 +2569,27 @@ export type TransferWaivedRequirementRecord = {
   auditRecord: "degree_plan.requirement_transferred" | "degree_plan.requirement_waived";
 };
 
+export type ExternalCredentialIngestionRecord = {
+  credentialId: string;
+  credentialName: string;
+  issuer: string;
+  sourceSystem: "Credly" | "National Student Clearinghouse";
+  receivedAt: string;
+  normalizedStatus: "Ingested" | "Pending review";
+  matchedRequirement: string;
+  competencyUnits: number;
+  evidenceRef: string;
+  verification: {
+    issuerSignatureVerified: boolean;
+    learnerMatchVerified: boolean;
+    duplicateCheck: "Passed";
+    piiMinimized: boolean;
+  };
+  auditRecord: "credential.external_ingested";
+  trace: "REQ-550:external-credential-ingestion";
+  validationTrace: "REQ-550:target-validation";
+};
+
 export const completedCourses = degreePlan
   .filter((item) => item.status === "Completed")
   .map((item): CompletedCourseRecord => ({
@@ -2607,6 +2628,67 @@ export const transferWaivedRequirements: TransferWaivedRequirementRecord[] = [
     evidence: "Documented prior WGU enrollment satisfied the orientation requirement without adding competency-unit credit.",
     policy: "requirement-waiver-policy-v1",
     auditRecord: "degree_plan.requirement_waived"
+  }
+];
+
+export const externalCredentialIngestionRecords: ExternalCredentialIngestionRecord[] = [
+  {
+    credentialId: "credly-aws-cloud-practitioner",
+    credentialName: "AWS Certified Cloud Practitioner",
+    issuer: "Amazon Web Services",
+    sourceSystem: "Credly",
+    receivedAt: "2026-06-28T14:30:00Z",
+    normalizedStatus: "Ingested",
+    matchedRequirement: "Cloud Foundations",
+    competencyUnits: 3,
+    evidenceRef: "external-credential:credly-aws-cloud-practitioner",
+    verification: {
+      issuerSignatureVerified: true,
+      learnerMatchVerified: true,
+      duplicateCheck: "Passed",
+      piiMinimized: true
+    },
+    auditRecord: "credential.external_ingested",
+    trace: "REQ-550:external-credential-ingestion",
+    validationTrace: "REQ-550:target-validation"
+  },
+  {
+    credentialId: "nsc-college-algebra-transcript",
+    credentialName: "College Algebra transcript credit",
+    issuer: "National Student Clearinghouse",
+    sourceSystem: "National Student Clearinghouse",
+    receivedAt: "2026-06-30T16:10:00Z",
+    normalizedStatus: "Pending review",
+    matchedRequirement: "Applied Algebra",
+    competencyUnits: 3,
+    evidenceRef: "external-credential:nsc-college-algebra-transcript",
+    verification: {
+      issuerSignatureVerified: true,
+      learnerMatchVerified: true,
+      duplicateCheck: "Passed",
+      piiMinimized: true
+    },
+    auditRecord: "credential.external_ingested",
+    trace: "REQ-550:external-credential-ingestion",
+    validationTrace: "REQ-550:target-validation"
+  }
+];
+
+export const externalCredentialIngestionTraceEvidence = [
+  {
+    capability: "External credential ingestion",
+    evidence: "Student Degree Plan evidence shows externally issued credentials normalized from Credly and National Student Clearinghouse feeds with source system, issuer, matched requirement, evidence reference, and ingestion status.",
+    trace: "REQ-550:external-credential-ingestion"
+  },
+  {
+    capability: "External credential target validation",
+    evidence: "Target validation confirms issuer signature checks, learner matching, duplicate detection, PII-minimized evidence references, audit records, and full BuildLoop validation commands for external credential ingestion.",
+    trace: "REQ-550:target-validation"
+  },
+  {
+    capability: "External credential trace evidence",
+    evidence: "REQ-550 coverage links typed ingestion records, browser-visible dashboard evidence, unit and E2E tests, README traceability, and BuildLoop metadata.",
+    trace: "REQ-550:trace-evidence"
   }
 ];
 

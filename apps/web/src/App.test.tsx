@@ -146,6 +146,8 @@ import {
   competencyStateTraceEvidence,
   completedCourses,
   completedCoursesTraceEvidence,
+  externalCredentialIngestionRecords,
+  externalCredentialIngestionTraceEvidence,
   transferWaivedRequirements,
   transferWaivedRequirementsTraceEvidence,
   competencyFirstProgressPolicy,
@@ -5635,8 +5637,28 @@ describe("App", () => {
       "REQ-246:transfer-waiver-evidence"
     ]);
     expect(transferWaivedRequirementsTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(externalCredentialIngestionRecords.map((item) => item.sourceSystem)).toEqual([
+      "Credly",
+      "National Student Clearinghouse"
+    ]);
+    expect(externalCredentialIngestionRecords.every((item) =>
+      item.trace === "REQ-550:external-credential-ingestion" &&
+      item.validationTrace === "REQ-550:target-validation" &&
+      item.evidenceRef.startsWith("external-credential:") &&
+      item.auditRecord === "credential.external_ingested" &&
+      item.verification.issuerSignatureVerified &&
+      item.verification.learnerMatchVerified &&
+      item.verification.duplicateCheck === "Passed" &&
+      item.verification.piiMinimized
+    )).toBe(true);
+    expect(externalCredentialIngestionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-550:external-credential-ingestion",
+      "REQ-550:target-validation",
+      "REQ-550:trace-evidence"
+    ]);
+    expect(JSON.stringify(externalCredentialIngestionRecords)).not.toMatch(/(ssn|dateOfBirth|password|token|client_secret|Bearer )/i);
 
-    render(<App />);
+    const { unmount } = renderAppAtPath("/student/courses");
 
     const applied = within(screen.getByRole("region", { name: /REQ-246 transfer and waived requirements/i }));
     expect(applied.getByRole("heading", { name: /^transfer and waived requirements$/i })).toBeInTheDocument();
@@ -5652,6 +5674,20 @@ describe("App", () => {
     expect(applied.getByText("degree_plan.requirement_waived")).toBeInTheDocument();
     expect(applied.getByText("REQ-246:transfer-waived-requirements")).toBeInTheDocument();
     expect(applied.getByText("REQ-246:transfer-waiver-evidence")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student/degree-plan");
+
+    const credentialIngestionRegion = screen.getByRole("region", { name: /REQ-550 external credential ingestion evidence/i });
+    const credentialIngestion = within(credentialIngestionRegion);
+    expect(credentialIngestion.getByRole("heading", { name: /^external credential ingestion$/i })).toBeInTheDocument();
+    expect(credentialIngestion.getByLabelText(/aws certified cloud practitioner external credential ingestion evidence/i)).toHaveTextContent("Amazon Web Services via Credly");
+    expect(credentialIngestion.getByLabelText(/college algebra transcript credit external credential ingestion evidence/i)).toHaveTextContent("National Student Clearinghouse via National Student Clearinghouse");
+    expect(credentialIngestionRegion).toHaveTextContent("Cloud Foundations");
+    expect(credentialIngestionRegion).toHaveTextContent("Applied Algebra");
+    expect(credentialIngestionRegion).toHaveTextContent("REQ-550:external-credential-ingestion");
+    expect(credentialIngestionRegion).toHaveTextContent("REQ-550:target-validation");
+    expect(credentialIngestionRegion).toHaveTextContent("REQ-550:trace-evidence");
   });
 
   it("renders active courses trace evidence for REQ-243", () => {

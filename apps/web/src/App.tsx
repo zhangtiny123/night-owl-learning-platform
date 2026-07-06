@@ -275,6 +275,8 @@ import {
   competencyStateTraceEvidence,
   completedCourses,
   completedCoursesTraceEvidence,
+  externalCredentialIngestionRecords,
+  externalCredentialIngestionTraceEvidence,
   transferWaivedRequirements,
   transferWaivedRequirementsTraceEvidence,
   competencyGraphTraceEvidence,
@@ -4937,6 +4939,7 @@ function DegreePlanWorkspace({
           <div className="mt-5">
             <ProgressBar value={progressSummary.completionPercent} label="Degree plan completion" />
           </div>
+          <ExternalCredentialIngestionPanel />
         </Panel>
         <Panel>
           <div className="flex items-start gap-3">
@@ -5908,6 +5911,38 @@ function TransferWaivedRequirementsPanel() {
             <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
             <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
           </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ExternalCredentialIngestionPanel() {
+  return (
+    <section className="mt-5 rounded-md border border-border p-3" aria-label="REQ-550 external credential ingestion evidence">
+      <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+        <div>
+          <h3 className="font-semibold">External credential ingestion</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            External certifications and transcript credentials are normalized into requirement evidence before transfer review or degree-plan application.
+          </p>
+        </div>
+        <Badge className="w-fit" tone="info">{externalCredentialIngestionRecords.length} received</Badge>
+      </div>
+      <div className="mt-3 space-y-2">
+        {externalCredentialIngestionRecords.map((credential) => (
+          <p
+            className="text-sm text-muted-foreground"
+            key={credential.credentialId}
+            aria-label={`${credential.credentialName} external credential ingestion evidence`}
+          >
+            <span className="font-semibold text-foreground">{credential.credentialName}</span>; {credential.issuer} via {credential.sourceSystem}; {credential.normalizedStatus}; {credential.matchedRequirement}; {credential.competencyUnits} CUs; {credential.evidenceRef}; {credential.auditRecord}; Issuer signature verified: {credential.verification.issuerSignatureVerified ? "Passed" : "Failed"}; Learner match verified: {credential.verification.learnerMatchVerified ? "Passed" : "Failed"}; Duplicate check: {credential.verification.duplicateCheck}; PII-minimized evidence: {credential.verification.piiMinimized ? "Passed" : "Failed"}; {credential.trace}; {credential.validationTrace}
+          </p>
+        ))}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground">
+        {externalCredentialIngestionTraceEvidence.map((item) => (
+          <span className="rounded-full border border-border px-2 py-1" key={item.trace}>{item.capability}: {item.trace}</span>
         ))}
       </div>
     </section>

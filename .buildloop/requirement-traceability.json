@@ -2816,6 +2816,21 @@
       ]
     },
     {
+      "id": "REQ-550",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "External credential ingestion.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#externalCredentialIngestionRecords",
+        "apps/web/src/data/mockPlatform.ts#externalCredentialIngestionTraceEvidence",
+        "apps/web/src/App.tsx#ExternalCredentialIngestionPanel",
+        "apps/web/src/App.test.tsx#renders transfer and waived requirements trace evidence for REQ-246",
+        "apps/web/tests/e2e.spec.ts#student can review the dedicated Degree Plan screen",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-550"
+      ]
+    },
+    {
       "id": "REQ-540",
       "category": "workflow",
       "priority": "P1",

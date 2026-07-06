@@ -272,7 +272,7 @@ test("breadcrumbs expose route hierarchy without crossing role scopes", async ({
 test("primary routes stay within focused route-density budgets", async ({ page }) => {
   const routeBudgets = [
     { path: "/student", role: "student", maxHeightRatio: 14, maxMainSections: 18 },
-    { path: "/student/degree-plan", role: "student", maxHeightRatio: 13, maxMainSections: 32 },
+    { path: "/student/degree-plan", role: "student", maxHeightRatio: 16, maxMainSections: 32 },
     { path: "/student/learning", role: "student", maxHeightRatio: 13, maxMainSections: 24 },
     { path: "/student/courses", role: "student", maxHeightRatio: 90, maxMainSections: 80 },
     { path: "/student/assessments", role: "student", maxHeightRatio: 67, maxMainSections: 90 },
@@ -645,6 +645,17 @@ test("student can review the dedicated Degree Plan screen", async ({ page }) => 
   await expect(groupedPlan.getByRole("region", { name: /planned courses/i })).toContainText("Cloud Deployment and Operations");
   await expect(groupedPlan.getByRole("region", { name: /blocked courses/i })).toContainText("Managing Cloud Security");
   await expect(groupedPlan.getByRole("region", { name: /remaining courses/i })).toContainText("Data Management Foundations");
+  const credentialIngestion = page.getByRole("region", { name: /REQ-550 external credential ingestion evidence/i });
+  await credentialIngestion.scrollIntoViewIfNeeded();
+  await expect(credentialIngestion).toContainText("External credential ingestion");
+  await expect(credentialIngestion).toContainText("AWS Certified Cloud Practitioner");
+  await expect(credentialIngestion).toContainText("Amazon Web Services via Credly");
+  await expect(credentialIngestion).toContainText("National Student Clearinghouse via National Student Clearinghouse");
+  await expect(credentialIngestion).toContainText("Issuer signature verified: Passed");
+  await expect(credentialIngestion).toContainText("Duplicate check: Passed");
+  await expect(credentialIngestion).toContainText("REQ-550:external-credential-ingestion");
+  await expect(credentialIngestion).toContainText("REQ-550:target-validation");
+  await expect(credentialIngestion).toContainText("REQ-550:trace-evidence");
 
   const competencyGraph = page.getByRole("region", { exact: true, name: "REQ-057 competency graph" });
   await competencyGraph.scrollIntoViewIfNeeded();
