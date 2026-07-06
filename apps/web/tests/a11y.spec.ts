@@ -706,7 +706,7 @@ test("student dashboard exposes REQ-218 non-color progress state evidence", asyn
 test("assessment center exposes REQ-219 screen-reader and keyboard assessment flow evidence", async ({ page }) => {
   await page.goto("/student/assessments");
 
-  const center = page.getByRole("region", { exact: true, name: "REQ-085 assessment center" });
+  const center = page.getByRole("region", { exact: true, name: "REQ-495 assessment center" });
   const accessibleFlows = center.getByRole("region", { name: /REQ-219 accessible assessment flows/i });
   await expect(accessibleFlows).toBeVisible();
   await expect(accessibleFlows).toContainText("REQ-219:screen-reader-assessment-flow");

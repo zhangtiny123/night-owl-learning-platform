@@ -15820,10 +15820,10 @@ function AssessmentCenter({
   }, []);
 
   return (
-    <Panel aria-label="REQ-085 assessment center" className={fullPage ? "space-y-5" : undefined}>
+    <Panel aria-label="REQ-495 assessment center" className={fullPage ? "space-y-5" : undefined}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          {fullPage ? <p className="text-sm font-semibold text-primary">REQ-085</p> : null}
+          {fullPage ? <p className="text-sm font-semibold text-primary">REQ-495</p> : null}
           <h2 className="text-xl font-bold">Assessment center</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Track assessment readiness, submissions, evaluator feedback, and issue resolution from one student workflow.
@@ -16928,7 +16928,7 @@ function AssessmentCenter({
           </StatusState>
         </TabsContent>
       </Tabs>
-      <section className="rounded-md border border-border p-3" aria-label="REQ-085 assessment center trace evidence">
+      <section className="rounded-md border border-border p-3" aria-label="REQ-495 assessment center trace evidence">
         <h3 className="font-bold">Requirement trace evidence</h3>
         <div className="mt-3 grid gap-3">
           {[

@@ -4065,17 +4065,22 @@ export const assessmentCenterTraceEvidence = [
   {
     capability: "Assessment readiness queue",
     evidence: "Assessment Center lists eligible assessments with course, assessment type, eligibility basis, status, and scheduling action.",
-    trace: "REQ-085:assessment-readiness-queue"
+    trace: "REQ-495:assessment-readiness-queue"
   },
   {
     capability: "Submission and feedback tracking",
     evidence: "Assessment Center shows submitted assessment artifacts, audit trail events, evaluator status, and feedback access from the student workflow.",
-    trace: "REQ-085:submission-feedback-tracking"
+    trace: "REQ-495:submission-feedback-tracking"
   },
   {
     capability: "Assessment issue resolution",
     evidence: "Assessment Center separates assessment issues and revision needs so students can identify and resolve blocked assessment work.",
-    trace: "REQ-085:assessment-issue-resolution"
+    trace: "REQ-495:assessment-issue-resolution"
+  },
+  {
+    capability: "Assessment center target validation",
+    evidence: "Assessment Center is route-owned, student-scoped, and verified with readiness, submission, feedback, issue, and trace-evidence coverage.",
+    trace: "REQ-495:target-validation"
   }
 ];
 

@@ -77,14 +77,14 @@ test("Home routes students to owned workflows without rendering every workflow i
   await expect(page.getByRole("region", { name: /REQ-235 current academic status within 10 seconds/i })).toContainText("3/20 CUs complete (15%)");
   await expect(page.getByRole("region", { name: /Assessment readiness summary/i })).toContainText("Summary only: use the assessment route");
   await expect(page.getByRole("region", { name: /Mentor and support snapshot/i })).toContainText("Support route");
-  await expect(page.getByRole("region", { exact: true, name: "REQ-085 assessment center" })).toHaveCount(0);
+  await expect(page.getByRole("region", { exact: true, name: "REQ-495 assessment center" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: /REQ-048 degree plan screen/i })).toHaveCount(0);
 
   const studentRoutes = [
     { label: "Degree Plan", path: /\/student\/degree-plan$/, heading: /^Degree Plan$/i, region: /REQ-048 degree plan screen/i },
     { label: "Learning", path: /\/student\/learning$/, heading: /^Learning$/i, region: /REQ-471 learning workflow/i },
     { label: "Courses", path: /\/student\/courses$/, heading: /^Courses$/i, region: /REQ-243 active courses/i },
-    { label: "Assessments", path: /\/student\/assessments$/, heading: /^Assessments$/i, region: /REQ-085 assessment center/i },
+    { label: "Assessments", path: /\/student\/assessments$/, heading: /^Assessments$/i, region: /REQ-495 assessment center/i },
     { label: "Notifications", path: /\/student\/notifications$/, heading: /^Notifications$/i, region: /REQ-460 notification center/i },
     { label: "Resources", path: /\/student\/resources$/, heading: /^Resources$/i, headingLevel: 1, region: /REQ-256 resources/i },
     { label: "Support", path: /\/student\/support$/, heading: /^Support$/i, region: /REQ-289 student case status tracker/i }
@@ -795,7 +795,7 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await page.goto("/student/assessments");
 
   await expect(page.getByRole("heading", { name: /^assessments$/i })).toBeVisible();
-  const center = page.getByRole("region", { exact: true, name: "REQ-085 assessment center" });
+  const center = page.getByRole("region", { exact: true, name: "REQ-495 assessment center" });
   await expect(center).toBeVisible();
   await expect(center).toContainText("Assessment center");
   await expect(center).toContainText("Track assessment readiness, submissions, evaluator feedback, and issue resolution");
@@ -990,9 +990,10 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("REQ-488:retake-available");
   await expect(center).toContainText("Cloud Architecture");
   await expect(center).toContainText("architecture-diagram.pdf, tradeoff-analysis.docx");
-  await expect(center).toContainText("REQ-085:assessment-readiness-queue");
-  await expect(center).toContainText("REQ-085:submission-feedback-tracking");
-  await expect(center).toContainText("REQ-085:assessment-issue-resolution");
+  await expect(center).toContainText("REQ-495:assessment-readiness-queue");
+  await expect(center).toContainText("REQ-495:submission-feedback-tracking");
+  await expect(center).toContainText("REQ-495:assessment-issue-resolution");
+  await expect(center).toContainText("REQ-495:target-validation");
   await expect(center).toContainText("REQ-277:available-feedback-visibility");
   await expect(center).toContainText("REQ-277:available-result-visibility");
   await expect(center).toContainText("REQ-087:assessment-type-catalog");
@@ -2389,7 +2390,7 @@ test("student dashboard exposes accessible component defaults for REQ-427", asyn
 test("student assessment center supports tabs for REQ-454", async ({ page }) => {
   await page.goto("/student/assessments");
 
-  const centerTraceEvidence = page.getByRole("region", { name: /REQ-085 assessment center trace evidence/i });
+  const centerTraceEvidence = page.getByRole("region", { name: /REQ-495 assessment center trace evidence/i });
   await expect(centerTraceEvidence).toContainText("Target validation");
   await expect(centerTraceEvidence).toContainText("REQ-454:assessment-queue-tabs");
   await expect(centerTraceEvidence).toContainText("REQ-454:accessible-tabs");

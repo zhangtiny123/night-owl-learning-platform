@@ -556,7 +556,7 @@ describe("App", () => {
     expect(screen.queryByRole("link", { name: /audit logs/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/switch role/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^mentor$/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: /^REQ-085 assessment center$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /^REQ-495 assessment center$/i })).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: /^student context rail$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /workflow events/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /access scope/i })).toBeInTheDocument();
@@ -1051,7 +1051,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("link", { name: /coaching reports/i }));
     await waitFor(() => expect(window.location.pathname).toBe("/student/coaching-reports"));
     expect(screen.getAllByRole("heading", { name: /^coaching reports$/i }).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("region", { name: /^REQ-085 assessment center$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /^REQ-495 assessment center$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /REQ-089 objective assessment scheduling/i })).not.toBeInTheDocument();
     const contextRail = within(screen.getByRole("region", { name: /^student context rail$/i }));
     expect(contextRail.getByRole("heading", { name: /assessment and support snapshot/i })).toBeInTheDocument();
@@ -1416,7 +1416,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /open assessment actions/i }));
     expect(await screen.findByRole("heading", { name: /^assessments$/i })).toBeInTheDocument();
     expect(window.location.pathname).toBe(eligibleAssessmentActionShortcut.targetPath);
-    const fullAssessmentCenter = within(screen.getByRole("region", { name: /^REQ-085 assessment center$/i }));
+    const fullAssessmentCenter = within(screen.getByRole("region", { name: /^REQ-495 assessment center$/i }));
     expect(fullAssessmentCenter.getByRole("heading", { name: /assessment center/i })).toBeInTheDocument();
     expect(fullAssessmentCenter.getByRole("region", { name: /REQ-089 objective assessment scheduling/i })).toHaveTextContent(/Linux Foundations/);
 
@@ -1480,7 +1480,7 @@ describe("App", () => {
     expect(screen.getByRole("region", { name: /assessment readiness summary/i })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /mentor and support snapshot/i })).toBeInTheDocument();
 
-    expect(screen.queryByRole("region", { name: /^REQ-085 assessment center$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /^REQ-495 assessment center$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /^degree plan$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /^assessment center$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /^platform health$/i })).not.toBeInTheDocument();
@@ -1491,7 +1491,7 @@ describe("App", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /open assessments/i }));
     expect(await screen.findByRole("heading", { name: /^assessments$/i })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: /^REQ-085 assessment center$/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /^REQ-495 assessment center$/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("link", { name: /^Home$/i }));
     fireEvent.click(await screen.findByRole("button", { name: /contact support/i }));
@@ -2408,8 +2408,8 @@ describe("App", () => {
     expect(screen.getAllByText("No missing prerequisites").length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("link", { name: /assessments/i }));
-    const assessmentCenterElement = (await screen.findAllByRole("region", { name: /REQ-085 assessment center/i }))
-      .find((element) => element.getAttribute("aria-label") === "REQ-085 assessment center");
+    const assessmentCenterElement = (await screen.findAllByRole("region", { name: /REQ-495 assessment center/i }))
+      .find((element) => element.getAttribute("aria-label") === "REQ-495 assessment center");
     expect(assessmentCenterElement).toBeDefined();
     if (!assessmentCenterElement) throw new Error("Assessment Center region was not found");
     const assessmentCenter = within(assessmentCenterElement);
@@ -2435,8 +2435,8 @@ describe("App", () => {
     render(<App />);
 
     fireEvent.click(screen.getByRole("link", { name: /assessments/i }));
-    const assessmentCenterElement = (await screen.findAllByRole("region", { name: /REQ-085 assessment center/i }))
-      .find((element) => element.getAttribute("aria-label") === "REQ-085 assessment center");
+    const assessmentCenterElement = (await screen.findAllByRole("region", { name: /REQ-495 assessment center/i }))
+      .find((element) => element.getAttribute("aria-label") === "REQ-495 assessment center");
     expect(assessmentCenterElement).toBeDefined();
     if (!assessmentCenterElement) throw new Error("Assessment Center region was not found");
     const assessmentCenter = within(assessmentCenterElement);
@@ -2468,8 +2468,8 @@ describe("App", () => {
     render(<App />);
 
     fireEvent.click(screen.getByRole("link", { name: /assessments/i }));
-    const assessmentCenterElement = (await screen.findAllByRole("region", { name: /REQ-085 assessment center/i }))
-      .find((element) => element.getAttribute("aria-label") === "REQ-085 assessment center");
+    const assessmentCenterElement = (await screen.findAllByRole("region", { name: /REQ-495 assessment center/i }))
+      .find((element) => element.getAttribute("aria-label") === "REQ-495 assessment center");
     expect(assessmentCenterElement).toBeDefined();
     if (!assessmentCenterElement) throw new Error("Assessment Center region was not found");
     const assessmentCenter = within(assessmentCenterElement);
@@ -2515,8 +2515,8 @@ describe("App", () => {
     render(<App />);
 
     fireEvent.click(screen.getByRole("link", { name: /assessments/i }));
-    const assessmentCenterElement = (await screen.findAllByRole("region", { name: /REQ-085 assessment center/i }))
-      .find((element) => element.getAttribute("aria-label") === "REQ-085 assessment center");
+    const assessmentCenterElement = (await screen.findAllByRole("region", { name: /REQ-495 assessment center/i }))
+      .find((element) => element.getAttribute("aria-label") === "REQ-495 assessment center");
     expect(assessmentCenterElement).toBeDefined();
     if (!assessmentCenterElement) throw new Error("Assessment Center region was not found");
     const assessmentCenter = within(assessmentCenterElement);
@@ -2531,7 +2531,7 @@ describe("App", () => {
     expect(accessibleFlows.getByText("Assessment queues, issues, and policy requests")).toBeInTheDocument();
     expect(accessibleFlows.getByText(/shared accessible tab primitive/i)).toBeInTheDocument();
 
-    const traceEvidence = within(assessmentCenter.getByRole("region", { name: /REQ-085 assessment center trace evidence/i }));
+    const traceEvidence = within(assessmentCenter.getByRole("region", { name: /REQ-495 assessment center trace evidence/i }));
     expect(traceEvidence.getByText("REQ-219:screen-reader-assessment-flow")).toBeInTheDocument();
     expect(traceEvidence.getByText("REQ-219:keyboard-assessment-flow")).toBeInTheDocument();
     expect(traceEvidence.getByText("REQ-219:vendor-constraint-accommodations-path")).toBeInTheDocument();
@@ -4105,7 +4105,7 @@ describe("App", () => {
     render(<App />);
 
     expect(screen.getByRole("heading", { name: /^content gateway$/i })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: /^REQ-085 assessment center$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /^REQ-495 assessment center$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /REQ-089 objective assessment scheduling/i })).not.toBeInTheDocument();
     const contextRail = within(screen.getByRole("region", { name: /^student context rail$/i }));
     expect(contextRail.getByRole("heading", { name: /assessment and support snapshot/i })).toBeInTheDocument();
@@ -8606,11 +8606,12 @@ describe("App", () => {
     expect(studentSupportPathTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
   });
 
-  it("renders the dedicated Assessment Center screen and traces REQ-085", async () => {
+  it("renders the dedicated Assessment Center screen and traces REQ-495", async () => {
     expect(assessmentCenterTraceEvidence.map((item) => item.trace)).toEqual([
-      "REQ-085:assessment-readiness-queue",
-      "REQ-085:submission-feedback-tracking",
-      "REQ-085:assessment-issue-resolution"
+      "REQ-495:assessment-readiness-queue",
+      "REQ-495:submission-feedback-tracking",
+      "REQ-495:assessment-issue-resolution",
+      "REQ-495:target-validation"
     ]);
     expect(assessmentCenterTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentSupportChannels).toEqual(
@@ -9237,8 +9238,8 @@ describe("App", () => {
     expect(screen.getByRole("navigation", { name: /role-aware navigation/i })).toHaveTextContent(/Assessments/);
     expect(screen.queryByRole("region", { name: /^student context rail$/i })).not.toBeInTheDocument();
     const centerElement = screen
-      .getAllByRole("region", { name: /REQ-085 assessment center/i })
-      .find((element) => element.getAttribute("aria-label") === "REQ-085 assessment center");
+      .getAllByRole("region", { name: /REQ-495 assessment center/i })
+      .find((element) => element.getAttribute("aria-label") === "REQ-495 assessment center");
     expect(centerElement).toBeDefined();
     const center = within(centerElement as HTMLElement);
     expect(center.getByRole("heading", { name: /assessment center/i })).toBeInTheDocument();
@@ -9543,10 +9544,11 @@ describe("App", () => {
     expect(center.getByText("REQ-099:active-enrollment-validation")).toBeInTheDocument();
     expect(center.getAllByText("Cloud Architecture").length).toBeGreaterThan(0);
     expect(center.getAllByText(/architecture-diagram\.pdf, tradeoff-analysis\.docx/i).length).toBeGreaterThan(0);
-    expect(center.getByRole("region", { name: /REQ-085 assessment center trace evidence/i })).toBeInTheDocument();
-    expect(center.getByText("REQ-085:assessment-readiness-queue")).toBeInTheDocument();
-    expect(center.getByText("REQ-085:submission-feedback-tracking")).toBeInTheDocument();
-    expect(center.getByText("REQ-085:assessment-issue-resolution")).toBeInTheDocument();
+    expect(center.getByRole("region", { name: /REQ-495 assessment center trace evidence/i })).toBeInTheDocument();
+    expect(center.getByText("REQ-495:assessment-readiness-queue")).toBeInTheDocument();
+    expect(center.getByText("REQ-495:submission-feedback-tracking")).toBeInTheDocument();
+    expect(center.getByText("REQ-495:assessment-issue-resolution")).toBeInTheDocument();
+    expect(center.getByText("REQ-495:target-validation")).toBeInTheDocument();
     const studentFeedback = within(center.getByRole("region", { name: /REQ-271 student feedback/i }));
     expect(studentFeedback.getByText("Student feedback")).toBeInTheDocument();
     expect(studentFeedback.getByText("Needs acknowledgement")).toBeInTheDocument();
@@ -9804,7 +9806,7 @@ describe("App", () => {
 
     switchAuthenticatedRole("student");
     fireEvent.click(screen.getByRole("link", { name: /^Assessments$/i }));
-    const center = within(await screen.findByRole("region", { name: "REQ-085 assessment center" }));
+    const center = within(await screen.findByRole("region", { name: "REQ-495 assessment center" }));
     const accessValidations = within(center.getByRole("region", { name: /REQ-099 assessment access validations/i }));
     expect(accessValidations.getAllByText(/Objective assessment retake/).length).toBeGreaterThan(0);
     expect(accessValidations.getByText(/Attempt 2 of 2\. Next eligible: 2026-07-03\. Instructor approval: Approved/i)).toBeInTheDocument();
