@@ -7286,6 +7286,63 @@ export const mentorStudent360TraceEvidence = [
   }
 ];
 
+export const mentorProgressInterventionRows = [
+  {
+    studentName: "Avery Johnson",
+    degreeProgress: 15,
+    termProgress: 54,
+    assessmentReadiness: 82,
+    pace: "8 days ahead",
+    status: "Monitor",
+    progressSignal: "Cloud Architecture performance assessment is due Jul 8.",
+    intervention: "Keep current check-in and review evaluator feedback after submission.",
+    dueDate: "2026-07-08",
+    priority: "Low" as const
+  },
+  {
+    studentName: "Sam Rivera",
+    degreeProgress: 10,
+    termProgress: 37,
+    assessmentReadiness: 61,
+    pace: "Behind by 11 days",
+    status: "Intervene",
+    progressSignal: "Linux objective assessment window closes Jul 5 with retake approval still blocked.",
+    intervention: "Create a retake readiness intervention and confirm approval evidence before the assessment window closes.",
+    dueDate: "2026-07-05",
+    priority: "High" as const
+  },
+  {
+    studentName: "Taylor Kim",
+    degreeProgress: 8,
+    termProgress: 24,
+    assessmentReadiness: 48,
+    pace: "Behind by 19 days",
+    status: "Intervene",
+    progressSignal: "No activity for 9 days and eligibility review blocks assessment progress.",
+    intervention: "Create an intervention plan to coordinate eligibility review, support case update, and next learner contact.",
+    dueDate: "2026-07-03",
+    priority: "High" as const
+  }
+];
+
+export const mentorProgressInterventionTraceEvidence = [
+  {
+    capability: "Assigned student progress visibility",
+    evidence: "Mentor workbench shows assigned learners' degree progress, term progress, assessment readiness, pace, and current blocker context before the mentor takes action.",
+    trace: "REQ-524:mentor-student-progress"
+  },
+  {
+    capability: "Mentor intervention action",
+    evidence: "Mentors can create a learner-specific intervention follow-up task directly from the progress review surface using the existing audited follow-up workflow.",
+    trace: "REQ-524:mentor-intervention-action"
+  },
+  {
+    capability: "Target validation",
+    evidence: "REQ-524 mentor progress intervention coverage is backed by role-scoped unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets.",
+    trace: "REQ-524:target-validation"
+  }
+];
+
 export type MentorInteractionNoteVisibility = "mentor_private" | "student_shared" | "support_shared";
 
 export type MentorInteractionNote = {

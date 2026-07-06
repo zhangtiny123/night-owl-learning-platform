@@ -448,6 +448,19 @@ test("mentor can approve acceleration requests", async ({ page }) => {
   await expect(targetValidation).toContainText("REQ-498:role-scoped-mentor-workbench");
   await expect(targetValidation).toContainText("REQ-498:target-validation");
 
+  const progressIntervention = page.getByRole("region", { name: /REQ-524 mentor progress intervention/i });
+  await expect(progressIntervention).toBeVisible();
+  await expect(progressIntervention).toContainText("Student progress and intervention");
+  await expect(progressIntervention).toContainText("2 interventions needed");
+  await expect(progressIntervention).toContainText("REQ-524:mentor-student-progress");
+  await expect(progressIntervention).toContainText("REQ-524:mentor-intervention-action");
+  await expect(progressIntervention).toContainText("REQ-524:target-validation");
+  const taylorProgress = progressIntervention.getByRole("article", { name: /taylor kim progress intervention/i });
+  await expect(taylorProgress.getByRole("progressbar", { name: /taylor kim degree progress/i })).toHaveAttribute("aria-valuetext", "8% in progress");
+  await expect(taylorProgress).toContainText("No activity for 9 days and eligibility review blocks assessment progress.");
+  await taylorProgress.getByRole("button", { name: /create intervention/i }).click();
+  await expect(progressIntervention.getByRole("status")).toContainText("Intervention queued for Taylor Kim.");
+
   const roster = page.getByRole("region", { name: /REQ-129 assigned student roster/i });
   await expect(roster).toBeVisible();
   await expect(roster.getByRole("heading", { name: /mentor roster/i })).toBeVisible();

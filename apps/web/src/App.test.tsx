@@ -255,6 +255,8 @@ import {
   mentorFollowUpTaskPolicy,
   mentorFollowUpTaskTraceEvidence,
   mentorFollowUpTasks,
+  mentorProgressInterventionRows,
+  mentorProgressInterventionTraceEvidence,
   mentorRoster,
   mentorRosterTraceEvidence,
   mentorStudent360TraceEvidence,
@@ -10280,6 +10282,46 @@ describe("App", () => {
     expect(workbench.getByText("REQ-498:role-scoped-mentor-workbench")).toBeInTheDocument();
     expect(workbench.getByText("REQ-498:target-validation")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^Roster$/i })).toBeInTheDocument();
+  });
+
+  it("lets mentors see student progress and create interventions for REQ-524", async () => {
+    expect(mentorProgressInterventionRows.map((row) => row.studentName)).toEqual([
+      "Avery Johnson",
+      "Sam Rivera",
+      "Taylor Kim"
+    ]);
+    expect(mentorProgressInterventionRows.filter((row) => row.status === "Intervene").map((row) => row.studentName)).toEqual([
+      "Sam Rivera",
+      "Taylor Kim"
+    ]);
+    expect(mentorProgressInterventionTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-524:mentor-student-progress",
+      "REQ-524:mentor-intervention-action",
+      "REQ-524:target-validation"
+    ]);
+    expect(mentorProgressInterventionTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    expect(screen.queryByRole("region", { name: /REQ-524 mentor progress intervention/i })).not.toBeInTheDocument();
+
+    switchAuthenticatedRole("mentor");
+    const progress = within(await screen.findByRole("region", { name: /REQ-524 mentor progress intervention/i }));
+    expect(progress.getByRole("heading", { name: /student progress and intervention/i })).toBeInTheDocument();
+    expect(progress.getByText("2 interventions needed")).toBeInTheDocument();
+    expect(progress.getByText("REQ-524:mentor-student-progress")).toBeInTheDocument();
+    expect(progress.getByText("REQ-524:mentor-intervention-action")).toBeInTheDocument();
+    expect(progress.getByText("REQ-524:target-validation")).toBeInTheDocument();
+
+    const taylor = within(progress.getByRole("article", { name: /taylor kim progress intervention/i }));
+    expect(taylor.getByText("Behind by 19 days")).toBeInTheDocument();
+    expect(taylor.getByRole("progressbar", { name: /taylor kim degree progress/i })).toHaveAttribute("aria-valuetext", "8% in progress");
+    expect(taylor.getByRole("progressbar", { name: /taylor kim term progress/i })).toHaveAttribute("aria-valuetext", "24% in progress");
+    expect(taylor.getByRole("progressbar", { name: /taylor kim assessment readiness/i })).toHaveAttribute("aria-valuetext", "48% in progress");
+    expect(taylor.getByText(/eligibility review blocks assessment progress/i)).toBeInTheDocument();
+
+    fireEvent.click(taylor.getByRole("button", { name: /create intervention/i }));
+    expect(await progress.findByRole("status")).toHaveTextContent("Intervention queued for Taylor Kim.");
   });
 
   it("renders the Instructor Workbench and traces REQ-139", async () => {

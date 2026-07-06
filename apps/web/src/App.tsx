@@ -342,6 +342,8 @@ import {
   mentorFollowUpTaskTraceEvidence,
   mentorInteractionNotePolicy,
   mentorInteractionNoteTraceEvidence,
+  mentorProgressInterventionRows,
+  mentorProgressInterventionTraceEvidence,
   mentorRosterTraceEvidence,
   mentorRoster,
   mentorStudent360TraceEvidence,
@@ -8042,6 +8044,7 @@ function MentorWorkspace({
   const [taskDueDate, setTaskDueDate] = useState("2026-07-08");
   const [taskPriority, setTaskPriority] = useState<MentorFollowUpTaskInput["priority"]>("Medium");
   const [taskError, setTaskError] = useState("");
+  const [lastInterventionStudent, setLastInterventionStudent] = useState("");
   const riskRank: Record<string, number> = { Blocked: 0, "Needs outreach": 1, "On track": 2 };
   const pendingAccelerationCount = accelerationRequests.filter((request) => request.status === "Pending").length;
   const inactiveLearnerCount = mentorRoster.filter((row) => row.inactivityDays > 0).length;
@@ -8053,6 +8056,7 @@ function MentorWorkspace({
   const visibleMentorActionAuditLog = mentorActionAuditLog.slice(0, 5);
   const mentorNoteFieldControls = fieldLevelControls.filter((control) => control.target === "mentor_notes");
   const riskSignalOptions = Array.from(new Set(mentorRoster.flatMap((row) => row.riskSignals.map((signal) => signal.label)))).sort();
+  const interventionNeededCount = mentorProgressInterventionRows.filter((row) => row.status === "Intervene").length;
   const prioritizedRiskRoster = [...mentorRoster].sort((a, b) => b.priorityScore - a.priorityScore);
   const filteredRoster = [...mentorRoster]
     .filter((row) => riskFilter === "All risks" || row.risk === riskFilter)
@@ -8510,6 +8514,71 @@ function MentorWorkspace({
         </>
       ) : null}
       {!isOutreachRoute ? (
+      <>
+      <Panel aria-label="REQ-524 mentor progress intervention">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">REQ-524</p>
+            <h2 className="mt-1 text-xl font-bold">Student progress and intervention</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Assigned learners are reviewed by progress, readiness, pace, blocker signal, and the next mentor action.
+            </p>
+          </div>
+          <Badge tone={interventionNeededCount > 0 ? "warning" : "success"}>
+            {interventionNeededCount} intervention{interventionNeededCount === 1 ? "" : "s"} needed
+          </Badge>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-3">
+          {mentorProgressInterventionRows.map((row) => (
+            <article className="rounded-md border border-border p-3" key={row.studentName} aria-label={`${row.studentName} progress intervention`}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-bold">{row.studentName}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{row.pace}</p>
+                </div>
+                <Badge tone={row.status === "Intervene" ? "warning" : "success"}>{row.status}</Badge>
+              </div>
+              <div className="mt-3 space-y-3">
+                <ProgressBar value={row.degreeProgress} label={`${row.studentName} degree progress`} />
+                <ProgressBar value={row.termProgress} label={`${row.studentName} term progress`} />
+                <ProgressBar value={row.assessmentReadiness} label={`${row.studentName} assessment readiness`} />
+              </div>
+              <p className="mt-3 text-sm font-semibold">{row.progressSignal}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{row.intervention}</p>
+              <Button
+                className="mt-3 w-full justify-center"
+                onClick={() => {
+                  onAddFollowUpTask({
+                    detail: row.intervention,
+                    dueDate: row.dueDate,
+                    priority: row.priority,
+                    studentName: row.studentName,
+                    title: `${row.studentName} intervention plan`
+                  });
+                  setLastInterventionStudent(row.studentName);
+                }}
+                variant={row.status === "Intervene" ? "primary" : "secondary"}
+              >
+                <Flag size={16} aria-hidden="true" />Create intervention
+              </Button>
+            </article>
+          ))}
+        </div>
+        {lastInterventionStudent ? (
+          <div className="mt-4 rounded-md border border-success/40 bg-success-muted p-3 text-sm font-semibold text-success" role="status">
+            Intervention queued for {lastInterventionStudent}.
+          </div>
+        ) : null}
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          {mentorProgressInterventionTraceEvidence.map((item) => (
+            <div className="rounded-md bg-muted/60 p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </Panel>
       <Panel aria-label="REQ-129 assigned student roster">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -8716,6 +8785,7 @@ function MentorWorkspace({
           ))}
         </div>
       </Panel>
+      </>
       ) : null}
     </>
   );
