@@ -8636,13 +8636,98 @@ function getLearningSourceLabel(outline: CourseOutline) {
 }
 
 function SupportDirectory({ compact = false }: { compact?: boolean }) {
+  const instructorContacts = courses.flatMap((course) => (
+    course.instructorContacts.map((contact) => ({
+      ...contact,
+      courseCode: course.code,
+      courseTitle: course.title
+    }))
+  ));
+  const primaryInstructorContacts = instructorContacts.filter((contact) => contact.role.includes("Instructor"));
+  const supportHubEvidence = [
+    {
+      capability: "Student Support Hub",
+      evidence: "The student support route consolidates assigned mentor, course instructor contacts, assessment support, technical support, accessibility resources, library resources, and general student services.",
+      trace: "REQ-169:student-support-hub"
+    },
+    {
+      capability: "Support journey coverage",
+      evidence: "Students can identify the correct support owner and expected response path without leaving the role-scoped student support route.",
+      trace: "REQ-170:support-contact-workflow"
+    }
+  ];
+
   return (
-    <Panel className="relative">
-      <div className="flex items-center gap-2">
-        <LifeBuoy className="text-primary" size={20} aria-hidden="true" />
-        <h2 className="text-xl font-bold">Student support</h2>
+    <Panel aria-label="REQ-169 Student Support Hub" className="relative">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <LifeBuoy className="text-primary" size={20} aria-hidden="true" />
+            <p className="text-sm font-semibold text-primary">Student Support Hub</p>
+          </div>
+          <h2 className="mt-1 text-xl font-bold">Student support</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Find the right student-owned contact path for mentor, instructor, assessment, technical, accessibility, library, and general services support.
+          </p>
+        </div>
+        <Badge tone="info">REQ-169</Badge>
       </div>
-      <div className={`mt-4 grid gap-3 ${compact ? "" : "md:grid-cols-2 xl:grid-cols-3"}`}>
+      <dl className="mt-4 grid gap-3 md:grid-cols-3">
+        <div className="rounded-md border border-border p-3">
+          <dt className="text-xs font-semibold text-muted-foreground">Assigned mentor</dt>
+          <dd className="mt-1 text-sm font-bold">{assignedMentor.mentorName}</dd>
+          <dd className="mt-1 text-xs text-muted-foreground">{assignedMentor.availability}</dd>
+        </div>
+        <div className="rounded-md border border-border p-3">
+          <dt className="text-xs font-semibold text-muted-foreground">Course instructors</dt>
+          <dd className="mt-1 text-sm font-bold">{primaryInstructorContacts.length} available contacts</dd>
+          <dd className="mt-1 text-xs text-muted-foreground">Current course workspaces keep instructor context attached</dd>
+        </div>
+        <div className="rounded-md border border-border p-3">
+          <dt className="text-xs font-semibold text-muted-foreground">Support paths</dt>
+          <dd className="mt-1 text-sm font-bold">{supportResources.length} student services</dd>
+          <dd className="mt-1 text-xs text-muted-foreground">Assessment, technical, accessibility, library, and general services</dd>
+        </div>
+      </dl>
+      <div className={`mt-4 grid gap-3 ${compact ? "" : "md:grid-cols-2 xl:grid-cols-3"}`} aria-label="REQ-170 student support contact paths">
+        <div className="rounded-md border border-border p-3">
+          <div className="flex items-start gap-2">
+            <HeartHandshake className="mt-0.5 shrink-0 text-primary" size={18} aria-hidden="true" />
+            <div>
+              <p className="font-semibold">Assigned mentor</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {assignedMentor.mentorName}, {assignedMentor.role}; {assignedMentor.nextCheckIn}.
+              </p>
+            </div>
+          </div>
+          <p className="mt-3 text-sm"><span className="font-semibold">Action:</span> {assignedMentor.primaryChannel}</p>
+        </div>
+        <div className="rounded-md border border-border p-3">
+          <div className="flex items-start gap-2">
+            <MessageSquare className="mt-0.5 shrink-0 text-primary" size={18} aria-hidden="true" />
+            <div>
+              <p className="font-semibold">Course instructor contacts</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {primaryInstructorContacts.map((contact) => `${contact.name} for ${contact.courseCode}`).join("; ")}.
+              </p>
+            </div>
+          </div>
+          <p className="mt-3 text-sm"><span className="font-semibold">Response target:</span> {primaryInstructorContacts[0]?.responseTarget ?? "1 business day"}</p>
+        </div>
+        <div className="rounded-md border border-border p-3">
+          <div className="flex items-start gap-2">
+            <ClipboardCheck className="mt-0.5 shrink-0 text-primary" size={18} aria-hidden="true" />
+            <div>
+              <p className="font-semibold">Assessment support</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {assessmentSupportChannels.map((channel) => channel.label).join(", ")}.
+              </p>
+            </div>
+          </div>
+          <p className="mt-3 text-sm"><span className="font-semibold">Action:</span> {assessmentSupportChannels[0]?.studentFacingAction ?? "Request assessment help"}</p>
+        </div>
+      </div>
+      <div className={`mt-3 grid gap-3 ${compact ? "" : "md:grid-cols-2 xl:grid-cols-3"}`}>
         {supportResources.map((resource) => (
           <div className="rounded-md border border-border p-3" key={resource.label}>
             <div className="flex items-start gap-2">
@@ -8653,6 +8738,15 @@ function SupportDirectory({ compact = false }: { compact?: boolean }) {
               </div>
             </div>
             <Button className="mt-3 w-full" variant="secondary">{resource.channel}</Button>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2" aria-label="REQ-169 REQ-170 student support hub trace evidence">
+        {supportHubEvidence.map((item) => (
+          <div className="rounded-md bg-muted/60 p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
           </div>
         ))}
       </div>

@@ -567,6 +567,17 @@ test("support workspace exposes REQ-289 student case status tracking evidence", 
   await expect(caseStatusTracker).toContainText("Assessment support is verifying eligibility data");
   await expect(caseStatusTracker).toContainText("REQ-289:case-status-tracking");
   await expect(caseStatusTracker).toContainText("REQ-289:student-visible-status-history");
+  const studentSupportHub = page.getByRole("region", { name: /REQ-169 Student Support Hub/i });
+  await expect(studentSupportHub).toBeVisible();
+  await expect(studentSupportHub).toContainText("Student Support Hub");
+  await expect(studentSupportHub).toContainText("Course instructor contacts");
+  await expect(studentSupportHub).toContainText("Assessment support");
+  await expect(studentSupportHub).toContainText("Technical support");
+  await expect(studentSupportHub).toContainText("Accessibility resources");
+  await expect(studentSupportHub).toContainText("Library resources");
+  await expect(studentSupportHub).toContainText("Student services");
+  await expect(studentSupportHub).toContainText("REQ-169:student-support-hub");
+  await expect(studentSupportHub).toContainText("REQ-170:support-contact-workflow");
 });
 
 test("support workspace exposes REQ-286 new case form evidence", async ({ page }) => {

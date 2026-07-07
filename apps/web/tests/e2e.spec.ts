@@ -98,6 +98,24 @@ async function expectRouteDensityWithin(page: Page, path: string, maxHeightRatio
   expect(density.mainSections, path + " should not become a full feature inventory").toBeLessThanOrEqual(maxMainSections);
 }
 
+async function expectStudentSupportHub(page: Page) {
+  const studentSupportHub = page.getByRole("region", { name: /REQ-169 Student Support Hub/i });
+  await expect(studentSupportHub).toBeVisible();
+  await expect(studentSupportHub).toContainText("Student Support Hub");
+  await expect(studentSupportHub).toContainText("Assigned mentor");
+  await expect(studentSupportHub).toContainText("Course instructor contacts");
+  await expect(studentSupportHub).toContainText("Dr. Elena Park for D338");
+  await expect(studentSupportHub).toContainText("Prof. Nia Brooks for D281");
+  await expect(studentSupportHub).toContainText("Dr. Mateo Singh for D320");
+  await expect(studentSupportHub).toContainText("Assessment support");
+  await expect(studentSupportHub).toContainText("Technical support");
+  await expect(studentSupportHub).toContainText("Accessibility resources");
+  await expect(studentSupportHub).toContainText("Library resources");
+  await expect(studentSupportHub).toContainText("Student services");
+  await expect(studentSupportHub).toContainText("REQ-169:student-support-hub");
+  await expect(studentSupportHub).toContainText("REQ-170:support-contact-workflow");
+}
+
 async function measureStudentRoutePerformance(page: Page, path: string) {
   await page.addInitScript(() => {
     window.__nightOwlCumulativeLayoutShift = 0;
@@ -238,6 +256,7 @@ test("Home routes students to owned workflows without rendering every workflow i
   await page.getByRole("link", { name: /^Home$/i }).click();
   await page.getByRole("button", { name: /contact support/i }).click();
   await expect(page).toHaveURL(/\/student\/support$/);
+  await expectStudentSupportHub(page);
 });
 
 test("student can log in to the dashboard for REQ-603", async ({ page }) => {
