@@ -28,6 +28,7 @@ import {
   SheetDescription,
   SheetTitle,
   StatusState,
+  Stepper,
   statusStateKinds,
   Tabs,
   TabsContent,
@@ -356,5 +357,29 @@ describe("UI component variants", () => {
       "aria-valuetext",
       "42% in progress"
     );
+  });
+
+  it("renders an accessible stepper with current-step semantics", () => {
+    render(
+      <Stepper
+        activeStepId="submit"
+        label="Assessment submission progress"
+        steps={[
+          { id: "prepare", label: "Prepare files" },
+          { id: "submit", label: "Submit assessment", description: "Upload package is under review." },
+          { id: "review", label: "Evaluator review" },
+          { id: "resolve", label: "Resolve issue", status: "error" }
+        ]}
+      />
+    );
+
+    expect(screen.getByRole("list", { name: /assessment submission progress/i })).toBeInTheDocument();
+    expect(screen.getByText("Prepare files").closest("li")).toHaveAttribute("data-state", "complete");
+    expect(screen.getByText("Submit assessment").closest("li")).toHaveAttribute("aria-current", "step");
+    expect(screen.getByText("Submit assessment").closest("li")).toHaveAttribute("data-state", "current");
+    expect(screen.getByText("Evaluator review").closest("li")).toHaveAttribute("data-state", "upcoming");
+    expect(screen.getByText("Resolve issue").closest("li")).toHaveAttribute("data-state", "error");
+    expect(screen.getByText("Current step")).toBeInTheDocument();
+    expect(screen.getByText("Needs attention")).toBeInTheDocument();
   });
 });

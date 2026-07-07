@@ -2820,6 +2820,24 @@ export const accordionTraceEvidence = [
   }
 ];
 
+export const stepperTraceEvidence = [
+  {
+    capability: "Stepper",
+    evidence: "The admin audit-log workspace renders a shared Stepper that communicates audit review progress as ordered workflow steps with complete, current, upcoming, and attention states.",
+    trace: "REQ-445:stepper"
+  },
+  {
+    capability: "Accessible stepper semantics",
+    evidence: "Stepper uses ordered-list semantics, visible non-color status labels, stable step markers, and aria-current=\"step\" on the active workflow step.",
+    trace: "REQ-445:accessible-stepper-semantics"
+  },
+  {
+    capability: "Stepper target validation",
+    evidence: "REQ-445 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-445:target-validation"
+  }
+];
+
 export const toastTraceEvidence = [
   {
     capability: "Toast",

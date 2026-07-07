@@ -641,6 +641,7 @@ import {
   scheduledPolicyTraceEvidence,
   searchInputTraceEvidence,
   sheetTraceEvidence,
+  stepperTraceEvidence,
   submittedWorkflowTraceEvidence,
   underReviewWorkflowTraceEvidence,
   toastTraceEvidence,
@@ -714,6 +715,7 @@ import {
   SheetTrigger,
   Skeleton,
   StatusState,
+  Stepper,
   Tabs,
   TabsContent,
   TabsList,
@@ -16202,6 +16204,60 @@ function AuditRecordAccordion({ events }: { events: AuditLogEvent[] }) {
   );
 }
 
+function AuditWorkflowStepperDemo() {
+  return (
+    <section className="mt-4 rounded-md border border-border p-4" aria-label="REQ-445 stepper">
+      <div className="flex flex-col gap-1">
+        <h3 className="font-bold">Audit workflow stepper</h3>
+        <p className="text-sm text-muted-foreground">
+          Track administrative review progress without leaving the audit-log workspace.
+        </p>
+      </div>
+      <Stepper
+        activeStepId="review"
+        className="mt-4"
+        label="Audit review progress"
+        steps={[
+          {
+            id: "ingest",
+            label: "Capture audit event",
+            description: "Event source, actor, and correlation context are available.",
+            status: "complete"
+          },
+          {
+            id: "review",
+            label: "Review policy reason",
+            description: "Administrator verifies the selected event against the recorded reason."
+          },
+          {
+            id: "approve",
+            label: "Record decision",
+            description: "Decision remains pending until evidence review is complete."
+          },
+          {
+            id: "exception",
+            label: "Resolve exception",
+            description: "Attention state is available when a workflow step needs escalation.",
+            status: "error"
+          }
+        ]}
+      />
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-445 stepper trace evidence">
+        {stepperTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {item.trace === "REQ-445:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+              <Badge tone="info">{item.trace}</Badge>
+            </div>
+          </div>
+        ))}
+      </section>
+    </section>
+  );
+}
+
 function AuditToastDemo() {
   const [toastIsVisible, setToastIsVisible] = useState(false);
 
@@ -16491,6 +16547,7 @@ function AdminAuditDataTable({
         </StatusState>
       ) : null}
       {!hasLoadError && visibleRows.length > 0 ? <AuditRecordAccordion events={visibleRows.map((row) => row.original)} /> : null}
+      <AuditWorkflowStepperDemo />
       <AuditToastDemo />
       <AuditFormControlsDemo />
       <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-446 data table trace evidence">

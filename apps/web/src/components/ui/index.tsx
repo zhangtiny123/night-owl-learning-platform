@@ -6,6 +6,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type {
   ButtonHTMLAttributes,
   ComponentPropsWithoutRef,
+  CSSProperties,
   ElementRef,
   HTMLAttributes,
   InputHTMLAttributes,
@@ -399,6 +400,109 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
         />
       </ProgressPrimitive.Root>
     </div>
+  );
+}
+
+export type StepperStepStatus = "complete" | "current" | "upcoming" | "error";
+
+export type StepperStep = {
+  id: string;
+  label: ReactNode;
+  description?: ReactNode;
+  status?: StepperStepStatus;
+};
+
+const stepperStateClasses: Record<StepperStepStatus, { marker: string; connector: string; label: string }> = {
+  complete: {
+    marker: "border-success bg-success text-success-foreground",
+    connector: "bg-success",
+    label: "text-foreground"
+  },
+  current: {
+    marker: "border-primary bg-primary text-primary-foreground",
+    connector: "bg-border",
+    label: "text-foreground"
+  },
+  upcoming: {
+    marker: "border-border bg-card text-muted-foreground",
+    connector: "bg-border",
+    label: "text-muted-foreground"
+  },
+  error: {
+    marker: "border-danger bg-danger text-danger-foreground",
+    connector: "bg-danger",
+    label: "text-foreground"
+  }
+};
+
+const stepperStatusLabels: Record<StepperStepStatus, string> = {
+  complete: "Complete",
+  current: "Current step",
+  upcoming: "Not started",
+  error: "Needs attention"
+};
+
+export function Stepper({
+  activeStepId,
+  className,
+  label = "Workflow progress",
+  steps,
+  ...props
+}: HTMLAttributes<HTMLOListElement> & {
+  activeStepId?: string;
+  label?: string;
+  steps: StepperStep[];
+}) {
+  const activeStepIndex = activeStepId ? steps.findIndex((step) => step.id === activeStepId) : -1;
+  const currentStepIndex = activeStepIndex >= 0
+    ? activeStepIndex
+    : Math.max(0, steps.findIndex((step) => step.status === "current"));
+
+  const getStepStatus = (step: StepperStep, index: number): StepperStepStatus => {
+    if (step.status) {
+      return step.status;
+    }
+
+    if (index < currentStepIndex) {
+      return "complete";
+    }
+
+    return index === currentStepIndex ? "current" : "upcoming";
+  };
+
+  return (
+    <ol aria-label={label} className={cn("grid gap-4 md:grid-cols-[repeat(var(--step-count),minmax(0,1fr))]", className)} style={{ "--step-count": steps.length } as CSSProperties} {...props}>
+      {steps.map((step, index) => {
+        const status = getStepStatus(step, index);
+        const isCurrent = status === "current";
+        const stateClasses = stepperStateClasses[status];
+
+        return (
+          <li
+            aria-current={isCurrent ? "step" : undefined}
+            className="relative grid gap-2 md:pr-4"
+            data-state={status}
+            key={step.id}
+          >
+            {index < steps.length - 1 ? (
+              <span className={cn("absolute left-5 top-5 hidden h-0.5 w-[calc(100%-1.5rem)] md:block", stateClasses.connector)} aria-hidden="true" />
+            ) : null}
+            <div className="relative z-10 flex items-start gap-3">
+              <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold", stateClasses.marker)}>
+                <span aria-hidden="true">{index + 1}</span>
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {stepperStatusLabels[status]}
+                </span>
+                <span className={cn("block text-sm font-semibold", stateClasses.label)}>{step.label}</span>
+                {step.description ? <span className="mt-1 block text-sm text-muted-foreground">{step.description}</span> : null}
+              </span>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

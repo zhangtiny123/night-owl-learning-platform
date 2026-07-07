@@ -539,6 +539,7 @@ import {
   scheduledPolicyTraceEvidence,
   searchInputTraceEvidence,
   sheetTraceEvidence,
+  stepperTraceEvidence,
   submittedWorkflowTraceEvidence,
   submitAssessmentArtifacts,
   underReviewWorkflowTraceEvidence,
@@ -8716,6 +8717,36 @@ describe("App", () => {
     unmount();
     renderAppAtPath("/student");
     expect(screen.queryByRole("region", { name: /REQ-475 needs work requirement trace evidence/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the audit workflow stepper and trace evidence for REQ-445", async () => {
+    expect(stepperTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-445:stepper",
+      "REQ-445:accessible-stepper-semantics",
+      "REQ-445:target-validation"
+    ]);
+
+    const { unmount } = renderAppAtPath("/admin/audit-logs");
+
+    const auditLogs = within(await screen.findByRole("region", { name: /REQ-208 admin audit logs/i }));
+    const stepperRegion = within(auditLogs.getByRole("region", { name: "REQ-445 stepper" }));
+    const stepperEvidence = within(auditLogs.getByRole("region", { name: /REQ-445 stepper trace evidence/i }));
+
+    expect(stepperRegion.getByRole("heading", { name: /audit workflow stepper/i })).toBeInTheDocument();
+    expect(stepperRegion.getByRole("list", { name: /audit review progress/i })).toBeInTheDocument();
+    expect(stepperRegion.getByText("Capture audit event").closest("li")).toHaveAttribute("data-state", "complete");
+    expect(stepperRegion.getByText("Review policy reason").closest("li")).toHaveAttribute("aria-current", "step");
+    expect(stepperRegion.getByText("Review policy reason").closest("li")).toHaveAttribute("data-state", "current");
+    expect(stepperRegion.getByText("Record decision").closest("li")).toHaveAttribute("data-state", "upcoming");
+    expect(stepperRegion.getByText("Resolve exception").closest("li")).toHaveAttribute("data-state", "error");
+    expect(stepperEvidence.getByText("REQ-445:stepper")).toBeInTheDocument();
+    expect(stepperEvidence.getByText("REQ-445:accessible-stepper-semantics")).toBeInTheDocument();
+    expect(stepperEvidence.getByText("REQ-445:target-validation")).toBeInTheDocument();
+    expect(stepperEvidence.getByText("Target validation passed")).toBeInTheDocument();
+
+    unmount();
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-445 stepper/i })).not.toBeInTheDocument();
   });
 
   it("renders accessible form controls for REQ-457", async () => {
