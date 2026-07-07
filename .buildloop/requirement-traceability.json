@@ -2115,6 +2115,30 @@
       ]
     },
     {
+      "id": "REQ-421",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Argo CD or Flux",
+      "coverage": [
+        "infra/gitops/argocd-application.yaml#AppProject",
+        "infra/gitops/argocd-application.yaml#Application",
+        "infra/gitops/argocd-application.yaml#syncPolicy.automated",
+        "infra/k8s/README.md#Argo CD GitOps",
+        "apps/web/src/data/mockPlatform.ts#argoCdGitOpsTraceEvidence",
+        "apps/web/src/App.tsx#REQ-421 Argo CD GitOps evidence",
+        "apps/web/src/App.test.tsx#traces Argo CD GitOps support for REQ-421",
+        "apps/web/tests/e2e.spec.ts#REQ-421 Argo CD GitOps evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-421",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "REQ-382",
       "category": "workflow",
       "priority": "P0",

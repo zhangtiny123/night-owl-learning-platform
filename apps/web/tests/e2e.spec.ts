@@ -2930,6 +2930,12 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(terraformEvidence).toContainText("Terraform configuration");
   await expect(terraformEvidence).toContainText("Variable-driven provisioning");
   await expect(terraformEvidence).toContainText("REQ-420:target-validation");
+  const gitOpsEvidence = page.getByRole("region", { name: /REQ-421 Argo CD GitOps evidence/i });
+  await expect(gitOpsEvidence).toBeVisible();
+  await expect(gitOpsEvidence).toContainText("Argo CD project");
+  await expect(gitOpsEvidence).toContainText("Argo CD application");
+  await expect(gitOpsEvidence).toContainText("Automated sync policy");
+  await expect(gitOpsEvidence).toContainText("REQ-421:target-validation");
   await expect(page.getByRole("region", { name: /REQ-382 infrastructure as code evidence/i })).toBeVisible();
   await expect(page.getByText(/REQ-382:target-validation/i)).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-383 CI\/CD automated validation evidence/i })).toBeVisible();

@@ -343,6 +343,7 @@ import {
   operationalDashboardQueues,
   operationalDashboardRunbooks,
   operationalDashboardTraceEvidence,
+  argoCdGitOpsTraceEvidence,
   awsCompatibleInfrastructureTraceEvidence,
   awsTraceEvidence,
   backendTechnologyTraceEvidence,
@@ -14596,6 +14597,49 @@ describe("App", () => {
     expect(within(terraformEvidence).getByText("Variable-driven provisioning")).toBeInTheDocument();
     expect(within(terraformEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(terraformEvidence).toHaveTextContent("REQ-420:target-validation");
+  });
+
+  it("traces Argo CD GitOps support for REQ-421", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const argoCdApplication = readFileSync(resolve(workspaceRoot, "infra/gitops/argocd-application.yaml"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(argoCdApplication).toContain("apiVersion: argoproj.io/v1alpha1");
+    expect(argoCdApplication).toContain("kind: AppProject");
+    expect(argoCdApplication).toContain("kind: Application");
+    expect(argoCdApplication).toContain("namespace: argocd");
+    expect(argoCdApplication).toContain("name: night-owl-platform");
+    expect(argoCdApplication).toContain("path: infra/k8s");
+    expect(argoCdApplication).toContain("targetRevision: main");
+    expect(argoCdApplication).toContain("namespace: night-owl");
+    expect(argoCdApplication).toContain("automated:");
+    expect(argoCdApplication).toContain("prune: true");
+    expect(argoCdApplication).toContain("selfHeal: true");
+    expect(argoCdApplication).toContain("CreateNamespace=true");
+    expect(argoCdApplication).toContain("buildloop.dev/trace: REQ-421:argocd-application");
+    expect(argoCdApplication).toContain("buildloop.dev/validation-trace: REQ-421:target-validation");
+    expect(traceability).toContain('"id": "REQ-421"');
+    expect(traceability).toContain("infra/gitops/argocd-application.yaml#Application");
+    expect(argoCdGitOpsTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-421:argocd-project",
+      "REQ-421:argocd-application",
+      "REQ-421:argocd-sync-policy",
+      "REQ-421:target-validation"
+    ]);
+    expect(argoCdGitOpsTraceEvidence.find((item) => item.trace === "REQ-421:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const gitOpsEvidence = await screen.findByRole("region", {
+      name: /REQ-421 Argo CD GitOps evidence/i
+    });
+    expect(gitOpsEvidence).toBeInTheDocument();
+    expect(within(gitOpsEvidence).getByText("Argo CD project")).toBeInTheDocument();
+    expect(within(gitOpsEvidence).getByText("Argo CD application")).toBeInTheDocument();
+    expect(within(gitOpsEvidence).getByText("Automated sync policy")).toBeInTheDocument();
+    expect(within(gitOpsEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(gitOpsEvidence).toHaveTextContent("REQ-421:target-validation");
   });
 
   it("traces infrastructure as code support for REQ-382", async () => {

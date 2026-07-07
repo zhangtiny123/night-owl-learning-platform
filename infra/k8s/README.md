@@ -15,6 +15,16 @@ kubectl apply -k infra/k8s
 
 `secrets.example.yaml` documents the required keys for external secret managers and review environments.
 
+## Argo CD GitOps
+
+`infra/gitops/argocd-application.yaml` defines the REQ-421 Argo CD GitOps workflow for the same Kubernetes bundle. Apply it to a cluster with Argo CD installed after updating the `repoURL` if the repository remote differs:
+
+```sh
+kubectl apply -f infra/gitops/argocd-application.yaml
+```
+
+The Argo CD Application syncs `infra/k8s` into the `night-owl` namespace with automated prune and self-heal. It does not contain cluster credentials or runtime secrets.
+
 ## Amazon EKS
 
 The same bundle is ready for Amazon EKS through `kubectl apply -k infra/k8s` after the cluster and managed node group are provisioned by `infra/terraform/main.tf`.

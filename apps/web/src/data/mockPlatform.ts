@@ -13189,6 +13189,37 @@ export const terraformTraceEvidence = [
   }
 ];
 
+export const argoCdGitOpsTraceEvidence = [
+  {
+    layer: "Argo CD project",
+    technology: "Argo CD AppProject",
+    evidence: "infra/gitops/argocd-application.yaml defines the night-owl AppProject with an explicit repository allow-list, night-owl namespace destination, and Kubernetes resource allow-list for the deployment bundle.",
+    validation: "Source assertions verify the AppProject apiVersion, namespace, source repository, destination namespace, and resource allow-list before target validation runs.",
+    trace: "REQ-421:argocd-project"
+  },
+  {
+    layer: "Argo CD application",
+    technology: "Argo CD Application",
+    evidence: "infra/gitops/argocd-application.yaml defines the night-owl-platform Application that syncs the existing infra/k8s Kustomize path to the night-owl namespace.",
+    validation: "Source assertions verify repoURL, targetRevision, Kustomize path, destination server and namespace, and sync policy without committing cluster credentials.",
+    trace: "REQ-421:argocd-application"
+  },
+  {
+    layer: "Automated sync policy",
+    technology: "Argo CD automated sync",
+    evidence: "The Application enables automated prune and self-heal with CreateNamespace and PruneLast sync options so cluster state is continuously reconciled from versioned manifests.",
+    validation: "Tests verify automated sync, self-heal, prune, and validation trace annotations for the GitOps workflow.",
+    trace: "REQ-421:argocd-sync-policy"
+  },
+  {
+    layer: "Target validation",
+    technology: "Argo CD GitOps",
+    evidence: "REQ-421 target validation requires Argo CD source assertions plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-421 is considered complete.",
+    trace: "REQ-421:target-validation"
+  }
+];
+
 export const infrastructureAsCodeTraceEvidence = [
   {
     layer: "Provisioning source",
