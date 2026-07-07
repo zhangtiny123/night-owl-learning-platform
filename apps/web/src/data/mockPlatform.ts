@@ -11807,6 +11807,12 @@ export const integrationRequirementTraceEvidence = [
     trace: "REQ-528:real-assessment-proctoring-vendor-adapter"
   },
   {
+    capability: "First supported assessment providers",
+    integrationCoverage: ["Meazure Learning", "ProctorU", "objective assessment delivery", "performance assessment workflow", "target validation"],
+    evidence: "REQ-627 identifies Meazure Learning and ProctorU as the first external assessment and proctoring providers, while performance assessments use the internal evaluator submission workflow first.",
+    trace: "REQ-627:first-supported-providers"
+  },
+  {
     capability: "Student information system adapter",
     integrationCoverage: ["SIS", "Ellucian Banner SIS", "enrollment", "program facts", "academic standing", "effective term"],
     evidence: "The SIS integration uses a validated StudentInformationSystemAdapter v2 contract with read-only enrollment lookup, normalized program facts, target validation, and REQ-327/REQ-510 trace evidence.",
@@ -12065,6 +12071,62 @@ export const openEdxIntegrationUsageScope: OpenEdxIntegrationUsageScope[] = [
     evidence: "REQ-626 target evidence is exposed in admin platform health, backend integration catalog, README traceability, and BuildLoop trace metadata.",
     currentCoverage: "Target validation requires typecheck, lint, unit, accessibility, e2e, and build before completion.",
     trace: "REQ-626:target-validation"
+  }
+];
+
+export type AssessmentProviderSupportLevel = "Supported first" | "Planned later" | "Target validation";
+
+export type AssessmentProviderPriority = {
+  priority: number;
+  assessmentVendor: string;
+  proctoringProvider: string;
+  supportLevel: AssessmentProviderSupportLevel;
+  adapterContract: string;
+  integrationCoverage: string[];
+  evidence: string;
+  trace: "REQ-627:first-supported-providers" | "REQ-627:performance-assessment-support" | "REQ-627:later-provider-expansion" | "REQ-627:target-validation";
+};
+
+export const assessmentProviderPriority: AssessmentProviderPriority[] = [
+  {
+    priority: 1,
+    assessmentVendor: "Meazure Learning",
+    proctoringProvider: "ProctorU",
+    supportLevel: "Supported first",
+    adapterContract: "AssessmentAdapter v1 + ProctoringAdapter v1",
+    integrationCoverage: ["Objective assessment delivery", "Secure proctoring launch", "Appointment scheduling", "Result ingestion", "Webhook signature verification", "Environment credential references"],
+    evidence: "Meazure Learning and ProctorU are the first external assessment vendor and proctoring provider supported for objective assessment scheduling, secure launch, result ingestion, and vendor webhooks.",
+    trace: "REQ-627:first-supported-providers"
+  },
+  {
+    priority: 2,
+    assessmentVendor: "Performance assessment evaluator workflow",
+    proctoringProvider: "Not required",
+    supportLevel: "Supported first",
+    adapterContract: "AssessmentSubmissionAdapter v1",
+    integrationCoverage: ["Performance artifact submission", "Rubric evaluation", "Result posting", "Integrity concern flagging"],
+    evidence: "Performance assessments are supported first through internal submission, evaluator, and result-posting workflows without a proctoring provider dependency.",
+    trace: "REQ-627:performance-assessment-support"
+  },
+  {
+    priority: 3,
+    assessmentVendor: "Additional assessment vendors",
+    proctoringProvider: "Additional proctoring providers",
+    supportLevel: "Planned later",
+    adapterContract: "Replaceable adapter contracts",
+    integrationCoverage: ["Vendor replacement", "Contract versioning", "Secret-free configuration", "Target validation"],
+    evidence: "Additional assessment and proctoring vendors are planned behind the same replaceable adapter contracts after the first Meazure Learning and ProctorU boundary.",
+    trace: "REQ-627:later-provider-expansion"
+  },
+  {
+    priority: 4,
+    assessmentVendor: "All first-wave assessment providers",
+    proctoringProvider: "All first-wave proctoring providers",
+    supportLevel: "Target validation",
+    adapterContract: "BuildLoop validation",
+    integrationCoverage: ["Admin platform health", "Backend integration catalog", "Traceability record", "Full validation commands"],
+    evidence: "REQ-627 target validation requires admin-visible provider priority evidence, backend catalog evidence, traceability metadata, and full BuildLoop validation commands.",
+    trace: "REQ-627:target-validation"
   }
 ];
 

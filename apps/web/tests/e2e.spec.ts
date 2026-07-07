@@ -2682,6 +2682,13 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(openEdxUsageScope).toContainText("Content APIs");
   await expect(openEdxUsageScope).toContainText("Event tracking");
   await expect(openEdxUsageScope).toContainText("REQ-626:target-validation");
+  const assessmentProviderPriority = page.getByRole("region", { name: /REQ-627 assessment vendor and proctoring provider priority evidence/i });
+  await expect(assessmentProviderPriority).toBeVisible();
+  await expect(assessmentProviderPriority).toContainText("Meazure Learning");
+  await expect(assessmentProviderPriority).toContainText("ProctorU");
+  await expect(assessmentProviderPriority).toContainText("Supported first");
+  await expect(assessmentProviderPriority).toContainText("Performance assessment evaluator workflow");
+  await expect(assessmentProviderPriority).toContainText("REQ-627:target-validation");
   await expect(page.getByRole("region", { name: /REQ-376 TypeScript React frontend evidence/i })).toBeVisible();
   await expect(page.getByText(/The web frontend declares react and react-dom dependencies/i)).toBeVisible();
   await expect(page.getByText(/strict TypeScript settings/i)).toBeVisible();

@@ -22,6 +22,7 @@ from .correlation import correlation_trace_evidence
 from .event_bus import event_bus_config, event_bus_trace_evidence
 from .integrations import (
     api_first_backend_api_evidence,
+    assessment_provider_priority_evidence,
     integration_catalog,
     integration_requirement_trace_evidence,
     open_edx_documented_stack_evidence,
@@ -3245,6 +3246,7 @@ class IntegrationCatalogView(views.APIView):
             {
                 "integrations": integration_catalog(),
                 "api_first_backend_api_evidence": api_first_backend_api_evidence(),
+                "assessment_provider_priority_evidence": assessment_provider_priority_evidence(),
                 "integration_requirement_trace_evidence": integration_requirement_trace_evidence(),
                 "open_edx_documented_stack_evidence": open_edx_documented_stack_evidence(),
                 "open_edx_integration_usage_scope": open_edx_integration_usage_scope(),

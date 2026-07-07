@@ -1174,6 +1174,89 @@ def platform_reliability_evidence() -> dict[str, object]:
     }
 
 
+def assessment_provider_priority_evidence() -> list[dict[str, object]]:
+    return [
+        {
+            "priority": 1,
+            "assessment_vendor": "Meazure Learning",
+            "proctoring_provider": "ProctorU",
+            "support_level": "supported_first",
+            "adapter_contract": "AssessmentAdapter v1 + ProctoringAdapter v1",
+            "integration_coverage": [
+                "objective_assessment_delivery",
+                "secure_proctoring_launch",
+                "appointment_scheduling",
+                "result_ingestion",
+                "webhook_signature_verification",
+                "environment_credential_references",
+            ],
+            "evidence": (
+                "meazure_learning_and_proctoru_are_the_first_supported_assessment_"
+                "vendor_and_proctoring_provider_for_objective_assessment_scheduling_"
+                "secure_launch_result_ingestion_and_vendor_webhooks"
+            ),
+            "trace": "REQ-627:first-supported-providers",
+        },
+        {
+            "priority": 2,
+            "assessment_vendor": "Performance assessment evaluator workflow",
+            "proctoring_provider": "Not required",
+            "support_level": "supported_first",
+            "adapter_contract": "AssessmentSubmissionAdapter v1",
+            "integration_coverage": [
+                "performance_artifact_submission",
+                "rubric_evaluation",
+                "result_posting",
+                "integrity_concern_flagging",
+            ],
+            "evidence": (
+                "performance_assessments_are_supported_first_through_internal_"
+                "submission_evaluator_and_result_posting_workflows_without_a_"
+                "proctoring_provider_dependency"
+            ),
+            "trace": "REQ-627:performance-assessment-support",
+        },
+        {
+            "priority": 3,
+            "assessment_vendor": "Additional assessment vendors",
+            "proctoring_provider": "Additional proctoring providers",
+            "support_level": "planned_later",
+            "adapter_contract": "Replaceable adapter contracts",
+            "integration_coverage": [
+                "vendor_replacement",
+                "contract_versioning",
+                "secret_free_configuration",
+                "target_validation",
+            ],
+            "evidence": (
+                "additional_assessment_and_proctoring_vendors_are_planned_behind_"
+                "the_same_replaceable_adapter_contracts_after_the_first_supported_"
+                "meazure_learning_proctoru_boundary"
+            ),
+            "trace": "REQ-627:later-provider-expansion",
+        },
+        {
+            "priority": 4,
+            "assessment_vendor": "All first-wave assessment providers",
+            "proctoring_provider": "All first-wave proctoring providers",
+            "support_level": "target_validation",
+            "adapter_contract": "BuildLoop validation",
+            "integration_coverage": [
+                "admin_platform_health",
+                "backend_integration_catalog",
+                "traceability_record",
+                "full_validation_commands",
+            ],
+            "evidence": (
+                "req_627_target_validation_requires_admin_visible_provider_priority_"
+                "evidence_backend_catalog_evidence_traceability_metadata_and_full_"
+                "buildloop_validation_commands"
+            ),
+            "trace": "REQ-627:target-validation",
+        },
+    ]
+
+
 def integration_requirement_trace_evidence() -> list[dict[str, object]]:
     return [
         {
@@ -1249,6 +1332,22 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "signature_verified_content_events_and_normalized_course_v1_block_v1_feeds"
             ),
             "trace": "REQ-527:real-open-edx-content-integration",
+        },
+        {
+            "capability": "first_supported_assessment_providers",
+            "integration_coverage": [
+                "Meazure Learning",
+                "ProctorU",
+                "objective_assessment_delivery",
+                "performance_assessment_workflow",
+                "target_validation",
+            ],
+            "evidence": (
+                "req_627_identifies_meazure_learning_and_proctoru_as_the_first_"
+                "external_assessment_and_proctoring_providers_while_performance_"
+                "assessments_use_the_internal_evaluator_submission_workflow_first"
+            ),
+            "trace": "REQ-627:first-supported-providers",
         },
         {
             "capability": "student_information_system_adapter",

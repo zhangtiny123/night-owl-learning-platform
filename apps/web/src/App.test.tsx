@@ -230,6 +230,7 @@ import {
   generateAdaptiveLearningPath,
   getCoreStudentDashboardState,
   humanSupportRoleTools,
+  assessmentProviderPriority,
   integrationHealth,
   integrationRequirementTraceEvidence,
   integrationHealthTraceEvidence,
@@ -12807,6 +12808,7 @@ describe("App", () => {
       "REQ-231:operational-evidence",
       "REQ-335:replaceable-adapter-contracts",
       "REQ-528:real-assessment-proctoring-vendor-adapter",
+      "REQ-627:first-supported-providers",
       "REQ-327:student-information-system-adapter",
       "REQ-510:real-sis-integration",
       "REQ-620:sis-adapter",
@@ -12850,6 +12852,7 @@ describe("App", () => {
     expect(integrations.getByText(/REQ-231:operational-evidence/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-335:replaceable-adapter-contracts/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-528:real-assessment-proctoring-vendor-adapter/)).toBeInTheDocument();
+    expect(integrations.getByText(/REQ-627:first-supported-providers/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-327:student-information-system-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-620:sis-adapter/)).toBeInTheDocument();
     expect(integrations.getByText(/REQ-328:salesforce-contact-center-adapter/)).toBeInTheDocument();
@@ -13253,6 +13256,35 @@ describe("App", () => {
     expect(within(usageScope).getByText("Content APIs")).toBeInTheDocument();
     expect(within(usageScope).getByText("Event tracking")).toBeInTheDocument();
     expect(usageScope).toHaveTextContent("REQ-626:target-validation");
+  });
+
+  it("answers which assessment vendors and proctoring providers are supported first for REQ-627", async () => {
+    expect(assessmentProviderPriority.map((item) => [item.assessmentVendor, item.proctoringProvider, item.supportLevel])).toEqual([
+      ["Meazure Learning", "ProctorU", "Supported first"],
+      ["Performance assessment evaluator workflow", "Not required", "Supported first"],
+      ["Additional assessment vendors", "Additional proctoring providers", "Planned later"],
+      ["All first-wave assessment providers", "All first-wave proctoring providers", "Target validation"]
+    ]);
+    expect(assessmentProviderPriority.map((item) => item.trace)).toEqual([
+      "REQ-627:first-supported-providers",
+      "REQ-627:performance-assessment-support",
+      "REQ-627:later-provider-expansion",
+      "REQ-627:target-validation"
+    ]);
+    expect(assessmentProviderPriority[0].integrationCoverage).toEqual(
+      expect.arrayContaining(["Objective assessment delivery", "Secure proctoring launch", "Webhook signature verification"])
+    );
+    expect(assessmentProviderPriority[1].evidence).toContain("without a proctoring provider dependency");
+
+    renderAppAtPath("/admin/platform-health");
+    const providerPriority = await screen.findByRole("region", {
+      name: /REQ-627 assessment vendor and proctoring provider priority evidence/i
+    });
+    expect(within(providerPriority).getByText(/1\. Meazure Learning/i)).toBeInTheDocument();
+    expect(within(providerPriority).getByText(/ProctorU - Supported first/i)).toBeInTheDocument();
+    expect(within(providerPriority).getByText(/Performance assessment evaluator workflow/i)).toBeInTheDocument();
+    expect(within(providerPriority).getByText(/Not required - Supported first/i)).toBeInTheDocument();
+    expect(providerPriority).toHaveTextContent("REQ-627:target-validation");
   });
 
   it("advertises OpenSearch browser discovery metadata for REQ-412", async () => {

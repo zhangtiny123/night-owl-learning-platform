@@ -2768,6 +2768,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-231:adapter-boundaries",
                 "REQ-231:operational-evidence",
                 "REQ-527:real-open-edx-content-integration",
+                "REQ-627:first-supported-providers",
                 "REQ-327:student-information-system-adapter",
                 "REQ-510:real-sis-integration",
                 "REQ-620:sis-adapter",
@@ -2791,24 +2792,55 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("safe_failure_references", trace_evidence[2]["integration_coverage"])
         self.assertIn("course_blocks_api", trace_evidence[3]["integration_coverage"])
         self.assertIn("target_validation", trace_evidence[3]["integration_coverage"])
-        self.assertIn("SIS", trace_evidence[4]["integration_coverage"])
-        self.assertIn("Ellucian Banner SIS", trace_evidence[5]["integration_coverage"])
-        self.assertIn("StudentInformationSystemAdapter v2", trace_evidence[6]["integration_coverage"])
-        self.assertIn("target_validation", trace_evidence[6]["integration_coverage"])
+        self.assertIn("Meazure Learning", trace_evidence[4]["integration_coverage"])
+        self.assertIn("ProctorU", trace_evidence[4]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[4]["integration_coverage"])
+        self.assertIn("SIS", trace_evidence[5]["integration_coverage"])
+        self.assertIn("Ellucian Banner SIS", trace_evidence[6]["integration_coverage"])
+        self.assertIn("StudentInformationSystemAdapter v2", trace_evidence[7]["integration_coverage"])
         self.assertIn("target_validation", trace_evidence[7]["integration_coverage"])
-        self.assertIn("Salesforce/contact-center", trace_evidence[7]["integration_coverage"])
-        self.assertIn("Salesforce Service Cloud", trace_evidence[8]["integration_coverage"])
-        self.assertIn("support_cases", trace_evidence[9]["integration_coverage"])
-        self.assertIn("target_validation", trace_evidence[9]["integration_coverage"])
-        self.assertIn("Email provider", trace_evidence[10]["integration_coverage"])
-        self.assertIn("Identity provider", trace_evidence[11]["integration_coverage"])
-        self.assertIn("refresh_token_rotation", trace_evidence[11]["integration_coverage"])
-        self.assertIn("refresh_tokens", trace_evidence[12]["integration_coverage"])
-        self.assertIn("Data warehouse", trace_evidence[13]["integration_coverage"])
-        self.assertIn("DataWarehouseAdapter v1", trace_evidence[14]["integration_coverage"])
-        self.assertIn("target_validation", trace_evidence[14]["integration_coverage"])
-        self.assertIn("circuit_breaker", trace_evidence[15]["integration_coverage"])
-        self.assertIn("target_validation", trace_evidence[16]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[8]["integration_coverage"])
+        self.assertIn("Salesforce/contact-center", trace_evidence[8]["integration_coverage"])
+        self.assertIn("Salesforce Service Cloud", trace_evidence[9]["integration_coverage"])
+        self.assertIn("support_cases", trace_evidence[10]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[10]["integration_coverage"])
+        self.assertIn("Email provider", trace_evidence[11]["integration_coverage"])
+        self.assertIn("Identity provider", trace_evidence[12]["integration_coverage"])
+        self.assertIn("refresh_token_rotation", trace_evidence[12]["integration_coverage"])
+        self.assertIn("refresh_tokens", trace_evidence[13]["integration_coverage"])
+        self.assertIn("Data warehouse", trace_evidence[14]["integration_coverage"])
+        self.assertIn("DataWarehouseAdapter v1", trace_evidence[15]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[15]["integration_coverage"])
+        self.assertIn("circuit_breaker", trace_evidence[16]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[17]["integration_coverage"])
+
+    def test_admin_integration_catalog_exposes_first_assessment_provider_priority_for_req_627(self):
+        response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        provider_priority = response.json()["assessment_provider_priority_evidence"]
+        self.assertEqual(
+            [(item["assessment_vendor"], item["proctoring_provider"], item["support_level"]) for item in provider_priority],
+            [
+                ("Meazure Learning", "ProctorU", "supported_first"),
+                ("Performance assessment evaluator workflow", "Not required", "supported_first"),
+                ("Additional assessment vendors", "Additional proctoring providers", "planned_later"),
+                ("All first-wave assessment providers", "All first-wave proctoring providers", "target_validation"),
+            ],
+        )
+        self.assertEqual(
+            [item["trace"] for item in provider_priority],
+            [
+                "REQ-627:first-supported-providers",
+                "REQ-627:performance-assessment-support",
+                "REQ-627:later-provider-expansion",
+                "REQ-627:target-validation",
+            ],
+        )
+        self.assertIn("objective_assessment_delivery", provider_priority[0]["integration_coverage"])
+        self.assertIn("webhook_signature_verification", provider_priority[0]["integration_coverage"])
+        self.assertIn("performance_artifact_submission", provider_priority[1]["integration_coverage"])
+        self.assertIn("target_validation", provider_priority[2]["integration_coverage"])
 
     def test_support_case_adapter_validates_req_534(self):
         from .integrations import SupportCaseAdapter

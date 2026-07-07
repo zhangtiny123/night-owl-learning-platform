@@ -365,6 +365,7 @@ import {
   instructorWorkbenchTraceEvidence,
   institutionTenantGuardrails,
   institutionTenants,
+  assessmentProviderPriority,
   integrationHealth,
   integrationRequirementTraceEvidence,
   integrationHealthTraceEvidence,
@@ -20106,6 +20107,19 @@ function PlatformHealth() {
               <p className="font-semibold">{item.part}</p>
               <p className="mt-1 text-muted-foreground">{item.status} - {item.trace}</p>
               <p className="sr-only">{item.evidence} {item.currentCoverage}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-2 rounded-md border border-border p-2" aria-label="REQ-627 assessment vendor and proctoring provider priority evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Assessment provider priority</p>
+        <div className="mt-2 grid gap-2 text-xs md:grid-cols-4">
+          {assessmentProviderPriority.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.priority}. {item.assessmentVendor}</p>
+              <p className="mt-1 text-muted-foreground">{item.proctoringProvider} - {item.supportLevel}</p>
+              <p className="mt-1 text-[10px] text-muted-foreground">{item.adapterContract} - {item.trace}</p>
+              <p className="sr-only">{item.evidence} {item.integrationCoverage.join(", ")}</p>
             </div>
           ))}
         </div>
