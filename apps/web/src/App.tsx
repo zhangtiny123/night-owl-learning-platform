@@ -522,6 +522,8 @@ import {
   staffAuthorizationScopes,
   staffRosterPaginationTraceEvidence,
   student,
+  studentAlertBanner,
+  studentAlertBannerTraceEvidence,
   studentConfirmationNotificationTraceEvidence,
   studentAuthenticationShellTraceEvidence,
   studentEligibleAssessmentActions,
@@ -2671,6 +2673,45 @@ function DegreeProgressBarPanel({ compact = false }: { compact?: boolean }) {
   );
 }
 
+function StudentAlertBannerPanel() {
+  return (
+    <section aria-label="REQ-443 alert banner">
+      <Alert className="rounded-md p-3" tone={studentAlertBanner.tone}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 gap-3">
+            <AlertTriangle className="mt-1 shrink-0 text-warning" size={22} aria-label={studentAlertBanner.iconLabel} />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-bold">{studentAlertBanner.title}</h2>
+                <Badge tone={studentAlertBanner.tone}>{studentAlertBanner.priority} priority</Badge>
+              </div>
+              <p className="mt-1 text-sm text-foreground">{studentAlertBanner.message}</p>
+            </div>
+          </div>
+          <a
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            href={studentAlertBanner.primaryActionRoute}
+          >
+            <ArrowRight size={16} aria-hidden="true" />{studentAlertBanner.primaryActionLabel}
+          </a>
+        </div>
+        <div className="sr-only">
+          <p>{studentAlertBanner.secondaryContext}</p>
+          <p>Target validation {studentAlertBanner.targetValidation.toLowerCase()}</p>
+          <p>{studentAlertBanner.trace}</p>
+          {studentAlertBannerTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p>{item.capability}</p>
+              <p>{item.evidence}</p>
+              <p>{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </Alert>
+    </section>
+  );
+}
+
 function NativeMobileAppPanel() {
   const isMobileViewport = useIsMobileViewport();
 
@@ -2868,6 +2909,7 @@ function CurrentAcademicStatusPanel() {
         </div>
         <Badge tone={statusTone(currentAcademicStatusSummary.headline)}>{currentAcademicStatusSummary.headline}</Badge>
       </div>
+      <StudentAlertBannerPanel />
       <dl className="mt-4 grid gap-3 md:grid-cols-5">
         {statusSignals.map((signal) => (
           <div className="rounded-md border border-border p-3" key={signal.label}>

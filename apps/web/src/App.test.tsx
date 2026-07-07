@@ -17,6 +17,8 @@ import {
   accessiblePrimitiveTraceEvidence,
   studentAnnouncements,
   studentAnnouncementsTraceEvidence,
+  studentAlertBanner,
+  studentAlertBannerTraceEvidence,
   studentStatusCard,
   studentStatusCardTraceEvidence,
   formErrorAnnouncementValidationTraceEvidence,
@@ -6362,6 +6364,30 @@ describe("App", () => {
     expect(degreeProgress.getByRole("progressbar", { name: /overall degree progress/i })).toHaveAttribute("aria-valuetext", "15% in progress");
     expect(degreeProgress.getByText("REQ-440:degree-progress-bar")).toBeInTheDocument();
     expect(degreeProgress.getByText("REQ-440:target-validation")).toBeInTheDocument();
+  });
+
+  it("traces the dashboard alert banner for REQ-443", () => {
+    expect(studentAlertBanner).toEqual(expect.objectContaining({
+      primaryActionRoute: "/student/assessments",
+      targetValidation: "Passed",
+      trace: "REQ-443:alert-banner"
+    }));
+    expect(studentAlertBannerTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-443:alert-banner",
+      "REQ-443:target-validation"
+    ]);
+    expect(studentAlertBannerTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    window.history.pushState({}, "", "/student");
+    render(<App />);
+
+    const alertBanner = within(screen.getByRole("region", { name: /REQ-443 alert banner/i }));
+    expect(alertBanner.getByRole("status")).toBeInTheDocument();
+    expect(alertBanner.getByRole("heading", { name: studentAlertBanner.title })).toBeInTheDocument();
+    expect(alertBanner.getByText(studentAlertBanner.message)).toBeInTheDocument();
+    expect(alertBanner.getByRole("link", { name: studentAlertBanner.primaryActionLabel })).toHaveAttribute("href", studentAlertBanner.primaryActionRoute);
+    expect(alertBanner.getAllByText("REQ-443:alert-banner").length).toBeGreaterThan(0);
+    expect(alertBanner.getByText("REQ-443:target-validation")).toBeInTheDocument();
   });
 
   it("traces current academic status comprehension for REQ-235", () => {

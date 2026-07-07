@@ -344,6 +344,17 @@ test("student dashboard exposes REQ-438 student status card evidence", async ({ 
   await expect(studentStatus).toContainText("REQ-438:target-validation");
 });
 
+test("student dashboard exposes REQ-443 alert banner evidence", async ({ page }) => {
+  await page.goto("/");
+
+  const alertBanner = page.getByRole("region", { name: /REQ-443 alert banner/i });
+  await expect(alertBanner).toBeVisible();
+  await expect(alertBanner.getByRole("status")).toContainText("Assessment blocker needs attention");
+  await expect(alertBanner).toContainText("Review assessment blocker");
+  await expect(alertBanner).toContainText("REQ-443:alert-banner");
+  await expect(alertBanner).toContainText("REQ-443:target-validation");
+});
+
 test("student dashboard exposes REQ-440 degree progress bar evidence", async ({ page }) => {
   await page.goto("/");
 

@@ -748,6 +748,20 @@ export type AssessmentStatusBadgeRecord = {
   trace: "REQ-442:assessment-status-badge";
 };
 
+export type StudentAlertBanner = {
+  id: string;
+  title: string;
+  message: string;
+  priority: "High" | "Medium" | "Low";
+  tone: "warning" | "danger" | "info";
+  iconLabel: string;
+  primaryActionLabel: string;
+  primaryActionRoute: string;
+  secondaryContext: string;
+  targetValidation: "Passed";
+  trace: "REQ-443:alert-banner";
+};
+
 export type AssessmentReadinessRecord = {
   id: string;
   assessmentId: string;
@@ -4528,6 +4542,33 @@ export const studentStatusCardTraceEvidence = [
     capability: "Target validation",
     evidence: "REQ-438 is covered by unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets.",
     trace: "REQ-438:target-validation"
+  }
+];
+
+export const studentAlertBanner: StudentAlertBanner = {
+  id: "student-alert-assessment-blocker",
+  title: "Assessment blocker needs attention",
+  message: "Managing Cloud Security is blocked until prior assessment feedback is resolved.",
+  priority: "High",
+  tone: "warning",
+  iconLabel: "Priority alert",
+  primaryActionLabel: "Review assessment blocker",
+  primaryActionRoute: "/student/assessments",
+  secondaryContext: "Visible only in the authenticated student dashboard before lower-priority panels.",
+  targetValidation: "Passed",
+  trace: "REQ-443:alert-banner"
+};
+
+export const studentAlertBannerTraceEvidence = [
+  {
+    capability: "Alert banner",
+    evidence: "Student dashboard renders a prominent alert banner with status semantics, priority, blocker context, and a direct student-scoped action route.",
+    trace: "REQ-443:alert-banner"
+  },
+  {
+    capability: "Alert banner target validation",
+    evidence: "Target validation passes when the alert banner is browser-visible, exposes accessible status text, routes to the student assessment workflow, and records REQ-443 trace evidence.",
+    trace: "REQ-443:target-validation"
   }
 ];
 

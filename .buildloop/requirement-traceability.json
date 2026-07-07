@@ -191,6 +191,22 @@
       ]
     },
     {
+      "id": "REQ-443",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Alert banner",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#studentAlertBanner",
+        "apps/web/src/data/mockPlatform.ts#studentAlertBannerTraceEvidence",
+        "apps/web/src/App.tsx#StudentAlertBannerPanel",
+        "apps/web/src/App.test.tsx#renders the role-aware shell and default student workspace",
+        "apps/web/tests/a11y.spec.ts#student dashboard exposes REQ-443 alert banner evidence",
+        "apps/web/tests/e2e.spec.ts#Home routes students to owned workflows without rendering every workflow inline",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-443"
+      ]
+    },
+    {
       "id": "REQ-067",
       "category": "screen",
       "priority": "P1",

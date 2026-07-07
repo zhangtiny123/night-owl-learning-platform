@@ -178,6 +178,12 @@ test("Home routes students to owned workflows without rendering every workflow i
   await expect(studentStatus).toContainText("Support status");
   await expect(studentStatus).toContainText("REQ-438:student-status-card");
   await expect(studentStatus).toContainText("REQ-438:target-validation");
+  const alertBanner = page.getByRole("region", { name: /REQ-443 alert banner/i });
+  await expect(alertBanner).toBeVisible();
+  await expect(alertBanner.getByRole("status")).toContainText("Assessment blocker needs attention");
+  await expect(alertBanner).toContainText("Managing Cloud Security is blocked until prior assessment feedback is resolved.");
+  await expect(alertBanner).toContainText("REQ-443:alert-banner");
+  await expect(alertBanner).toContainText("REQ-443:target-validation");
   const degreeProgress = page.getByRole("region", { name: /REQ-440 degree progress bar/i });
   await expect(degreeProgress).toContainText("Degree progress");
   await expect(degreeProgress).toContainText("3 of 20 competency units complete; 17 CUs remaining.");
