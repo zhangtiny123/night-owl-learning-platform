@@ -29,6 +29,7 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "api.correlation.CorrelationIdMiddleware",
+    "api.security.WafRateLimitMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -102,6 +103,14 @@ CELERY_TASK_SOFT_TIME_LIMIT = int(os.getenv("CELERY_TASK_SOFT_TIME_LIMIT", "840"
 REDIS_CACHE_URL = os.getenv("REDIS_CACHE_URL", CELERY_BROKER_URL)
 REDIS_CACHE_KEY_PREFIX = os.getenv("REDIS_CACHE_KEY_PREFIX", "night-owl")
 REDIS_CACHE_TIMEOUT_SECONDS = int(os.getenv("REDIS_CACHE_TIMEOUT_SECONDS", "300"))
+
+NIGHT_OWL_WAF_RATE_LIMIT_ENABLED = env_bool("NIGHT_OWL_WAF_RATE_LIMIT_ENABLED", True)
+NIGHT_OWL_RATE_LIMIT_REQUESTS = int(os.getenv("NIGHT_OWL_RATE_LIMIT_REQUESTS", "10000"))
+NIGHT_OWL_RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("NIGHT_OWL_RATE_LIMIT_WINDOW_SECONDS", "60"))
+NIGHT_OWL_WAF_BLOCKED_QUERY_PATTERN = os.getenv(
+    "NIGHT_OWL_WAF_BLOCKED_QUERY_PATTERN",
+    r"(?i)(<script|union(?:\s|\+|%20)+select|/\*|\*/|\bor\b(?:\s|\+|%20)+1=1|drop(?:\s|\+|%20)+table)",
+)
 
 CACHES = {
     "default": {

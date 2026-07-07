@@ -273,6 +273,102 @@ resource "aws_cloudwatch_log_group" "service_logs" {
   }
 }
 
+resource "aws_wafv2_web_acl" "edge" {
+  name        = "${var.project_name}-edge"
+  description = "REQ-425 WAF and rate limiting for public Night Owl ingress."
+  scope       = "REGIONAL"
+
+  default_action {
+    allow {}
+  }
+
+  rule {
+    name     = "AWSManagedRulesCommonRuleSet"
+    priority = 10
+
+    override_action {
+      none {}
+    }
+
+    statement {
+      managed_rule_group_statement {
+        name        = "AWSManagedRulesCommonRuleSet"
+        vendor_name = "AWS"
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "${var.project_name}-common-rules"
+      sampled_requests_enabled   = true
+    }
+  }
+
+  rule {
+    name     = "AWSManagedRulesKnownBadInputsRuleSet"
+    priority = 20
+
+    override_action {
+      none {}
+    }
+
+    statement {
+      managed_rule_group_statement {
+        name        = "AWSManagedRulesKnownBadInputsRuleSet"
+        vendor_name = "AWS"
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "${var.project_name}-known-bad-inputs"
+      sampled_requests_enabled   = true
+    }
+  }
+
+  rule {
+    name     = "PerClientRateLimit"
+    priority = 30
+
+    action {
+      block {}
+    }
+
+    statement {
+      rate_based_statement {
+        aggregate_key_type = "IP"
+        limit              = var.waf_rate_limit_requests_per_5_minutes
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "${var.project_name}-rate-limit"
+      sampled_requests_enabled   = true
+    }
+  }
+
+  tags = {
+    Project         = var.project_name
+    Trace           = "REQ-425:waf-managed-rule-protection"
+    RateLimitTrace  = "REQ-425:edge-rate-limiting"
+    ValidationTrace = "REQ-425:target-validation"
+  }
+
+  visibility_config {
+    cloudwatch_metrics_enabled = true
+    metric_name                = "${var.project_name}-edge-waf"
+    sampled_requests_enabled   = true
+  }
+}
+
+resource "aws_wafv2_web_acl_association" "public_alb" {
+  count = var.public_alb_arn == null ? 0 : 1
+
+  resource_arn = var.public_alb_arn
+  web_acl_arn  = aws_wafv2_web_acl.edge.arn
+}
+
 resource "aws_secretsmanager_secret" "runtime" {
   for_each = local.runtime_secret_paths
 
@@ -337,6 +433,20 @@ output "aws_trace" {
     observability_log_groups = { for name, logs in aws_cloudwatch_log_group.service_logs : name => logs.name }
     trace                    = "REQ-417:aws"
     validation_trace         = "REQ-417:target-validation"
+  }
+}
+
+output "waf_rate_limiting_trace" {
+  value = {
+    web_acl_name      = aws_wafv2_web_acl.edge.name
+    web_acl_arn       = aws_wafv2_web_acl.edge.arn
+    managed_rules     = ["AWSManagedRulesCommonRuleSet", "AWSManagedRulesKnownBadInputsRuleSet"]
+    rate_limit_window = "5 minutes"
+    rate_limit        = var.waf_rate_limit_requests_per_5_minutes
+    alb_association   = var.public_alb_arn == null ? "set public_alb_arn to associate" : "associated"
+    trace             = "REQ-425:waf-managed-rule-protection"
+    rate_limit_trace  = "REQ-425:edge-rate-limiting"
+    validation_trace  = "REQ-425:target-validation"
   }
 }
 

@@ -356,6 +356,7 @@ import {
   secretScanPassTraceEvidence,
   secretManagerTraceEvidence,
   securityScanTraceEvidence,
+  wafRateLimitingTraceEvidence,
   firstReleaseObservabilityTraceEvidence,
   frontendTechnologyTraceEvidence,
   infrastructurePlanValidationTraceEvidence,
@@ -14365,6 +14366,59 @@ describe("App", () => {
     expect(within(securityScanEvidence).getByText("CI security gate")).toBeInTheDocument();
     expect(within(securityScanEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(securityScanEvidence).toHaveTextContent("REQ-581:target-validation");
+  });
+
+  it("traces WAF and rate limiting controls for REQ-425", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const settings = readFileSync(resolve(workspaceRoot, "services/api/night_owl_api/settings.py"), "utf8");
+    const security = readFileSync(resolve(workspaceRoot, "services/api/api/security.py"), "utf8");
+    const apiViews = readFileSync(resolve(workspaceRoot, "services/api/api/views.py"), "utf8");
+    const apiUrls = readFileSync(resolve(workspaceRoot, "services/api/api/urls.py"), "utf8");
+    const apiTests = readFileSync(resolve(workspaceRoot, "services/api/api/tests.py"), "utf8");
+    const terraformMain = readFileSync(resolve(workspaceRoot, "infra/terraform/main.tf"), "utf8");
+    const terraformVariables = readFileSync(resolve(workspaceRoot, "infra/terraform/variables.tf"), "utf8");
+    const k8sIngress = readFileSync(resolve(workspaceRoot, "infra/k8s/ingress.yaml"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(settings).toContain('"api.security.WafRateLimitMiddleware"');
+    expect(settings).toContain("NIGHT_OWL_RATE_LIMIT_REQUESTS");
+    expect(settings).toContain("NIGHT_OWL_WAF_BLOCKED_QUERY_PATTERN");
+    expect(security).toContain('REQ_425_WAF_TRACE = "REQ-425:waf-managed-rule-protection"');
+    expect(security).toContain('REQ_425_RATE_LIMIT_TRACE = "REQ-425:api-rate-limiting"');
+    expect(security).toContain("JsonResponse");
+    expect(security).toContain("Retry-After");
+    expect(apiViews).toContain("class WafRateLimitEvidenceView");
+    expect(apiUrls).toContain('path("admin/waf-rate-limiting", views.WafRateLimitEvidenceView.as_view(), name="waf-rate-limiting")');
+    expect(apiTests).toContain("test_waf_rate_limit_middleware_blocks_exhausted_clients_for_req_425");
+    expect(apiTests).toContain("test_waf_rate_limit_middleware_blocks_suspicious_query_for_req_425");
+    expect(terraformMain).toContain('resource "aws_wafv2_web_acl" "edge"');
+    expect(terraformMain).toContain("AWSManagedRulesCommonRuleSet");
+    expect(terraformMain).toContain("AWSManagedRulesKnownBadInputsRuleSet");
+    expect(terraformMain).toContain("rate_based_statement");
+    expect(terraformMain).toContain('output "waf_rate_limiting_trace"');
+    expect(terraformVariables).toContain('variable "waf_rate_limit_requests_per_5_minutes"');
+    expect(k8sIngress).toContain("alb.ingress.kubernetes.io/wafv2-acl-arn");
+    expect(k8sIngress).toContain("REQ-425:target-validation");
+    expect(traceability).toContain('"id": "REQ-425"');
+    expect(traceability).toContain("services/api/api/security.py#WafRateLimitMiddleware");
+    expect(wafRateLimitingTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-425:waf-managed-rule-protection",
+      "REQ-425:api-rate-limiting",
+      "REQ-425:target-validation"
+    ]);
+    expect(wafRateLimitingTraceEvidence.find((item) => item.trace === "REQ-425:target-validation")?.evidence).toContain(
+      "npm run typecheck"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const wafEvidence = await screen.findByRole("region", {
+      name: /REQ-425 WAF and rate limiting evidence/i
+    });
+    expect(wafEvidence).toBeInTheDocument();
+    expect(within(wafEvidence).getByText("AWS WAF managed rules")).toBeInTheDocument();
+    expect(within(wafEvidence).getByText("Edge and API rate limiting")).toBeInTheDocument();
+    expect(within(wafEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(wafEvidence).toHaveTextContent("REQ-425:target-validation");
   });
 
   it("traces passing dependency vulnerability scans for REQ-582", async () => {

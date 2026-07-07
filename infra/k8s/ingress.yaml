@@ -10,6 +10,9 @@ metadata:
     alb.ingress.kubernetes.io/scheme: internet-facing
     alb.ingress.kubernetes.io/ssl-redirect: "443"
     alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/wafv2-acl-arn: "${WAFV2_WEB_ACL_ARN}"
+    buildloop.dev/trace: REQ-425:waf-managed-rule-protection
+    buildloop.dev/validation-trace: REQ-425:target-validation
 spec:
   ingressClassName: alb
   tls:

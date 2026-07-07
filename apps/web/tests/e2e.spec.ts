@@ -2906,6 +2906,11 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(securityScanEvidence).toContainText("Static security checks");
   await expect(securityScanEvidence).toContainText("CI security gate");
   await expect(securityScanEvidence).toContainText("REQ-581:target-validation");
+  const wafEvidence = page.getByRole("region", { name: /REQ-425 WAF and rate limiting evidence/i });
+  await expect(wafEvidence).toBeVisible();
+  await expect(wafEvidence).toContainText("AWS WAF managed rules");
+  await expect(wafEvidence).toContainText("Edge and API rate limiting");
+  await expect(wafEvidence).toContainText("REQ-425:target-validation");
   const secretScanEvidence = page.getByRole("region", { name: /REQ-583 secret scan evidence/i });
   await expect(secretScanEvidence).toBeVisible();
   await expect(secretScanEvidence).toContainText("Secret pattern scan");

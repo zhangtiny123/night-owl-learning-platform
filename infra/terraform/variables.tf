@@ -111,6 +111,23 @@ variable "log_retention_days" {
   default = 90
 }
 
+variable "public_alb_arn" {
+  type        = string
+  default     = null
+  description = "Public AWS ALB ARN to associate with the REQ-425 WAF web ACL after the ingress controller provisions it."
+}
+
+variable "waf_rate_limit_requests_per_5_minutes" {
+  type        = number
+  default     = 2000
+  description = "Maximum requests from a single IP over five minutes before AWS WAF blocks the client."
+
+  validation {
+    condition     = var.waf_rate_limit_requests_per_5_minutes >= 100 && var.waf_rate_limit_requests_per_5_minutes <= 2000000000
+    error_message = "waf_rate_limit_requests_per_5_minutes must be between 100 and 2000000000."
+  }
+}
+
 variable "postgres_database_name" {
   type    = string
   default = "night_owl"

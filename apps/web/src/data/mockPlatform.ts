@@ -13017,6 +13017,30 @@ export const securityScanTraceEvidence = [
   }
 ];
 
+export const wafRateLimitingTraceEvidence = [
+  {
+    layer: "AWS WAF managed rules",
+    technology: "AWS WAFv2 Web ACL",
+    evidence: "infra/terraform/main.tf provisions an AWS WAFv2 regional web ACL with AWSManagedRulesCommonRuleSet and AWSManagedRulesKnownBadInputsRuleSet, and infra/k8s/ingress.yaml carries the ALB WAF ACL annotation.",
+    validation: "Source assertions verify the web ACL, managed rule groups, ingress annotation, and REQ-425 trace tags.",
+    trace: "REQ-425:waf-managed-rule-protection"
+  },
+  {
+    layer: "Edge and API rate limiting",
+    technology: "AWS WAF rate_based_statement and Django cache middleware",
+    evidence: "The edge WAF applies an IP-based rate rule before traffic reaches workloads, while api.security.WafRateLimitMiddleware enforces a configurable per-client API request window and returns 429 with Retry-After.",
+    validation: "Backend tests verify HTTP 429 rate-limit behavior and HTTP 403 application WAF blocking behavior.",
+    trace: "REQ-425:api-rate-limiting"
+  },
+  {
+    layer: "Target validation",
+    technology: "WAF and rate limiting validation",
+    evidence: "REQ-425 target validation requires backend WAF/rate-limit tests, Terraform and Kubernetes source assertions, browser-visible evidence, traceability coverage, npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-425 is considered complete.",
+    trace: "REQ-425:target-validation"
+  }
+];
+
 export const secretScanPassTraceEvidence = [
   {
     layer: "Secret pattern scan",

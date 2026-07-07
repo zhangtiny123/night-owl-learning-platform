@@ -601,6 +601,72 @@ class EventBusTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response["X-Correlation-ID"].startswith("corr-"))
 
+    @override_settings(
+        CACHES={
+            "default": {
+                "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+                "LOCATION": "req-425-rate-limit-tests",
+            }
+        },
+        NIGHT_OWL_RATE_LIMIT_REQUESTS=2,
+        NIGHT_OWL_RATE_LIMIT_WINDOW_SECONDS=60,
+    )
+    def test_waf_rate_limit_middleware_blocks_exhausted_clients_for_req_425(self):
+        cache.clear()
+
+        first_response = self.client.get(reverse("health"), REMOTE_ADDR="203.0.113.42")
+        second_response = self.client.get(reverse("health"), REMOTE_ADDR="203.0.113.42")
+        limited_response = self.client.get(reverse("health"), REMOTE_ADDR="203.0.113.42")
+
+        self.assertEqual(first_response.status_code, 200)
+        self.assertEqual(second_response.status_code, 200)
+        self.assertEqual(limited_response.status_code, 429)
+        self.assertEqual(limited_response["Retry-After"], "60")
+        self.assertEqual(limited_response.json()["trace"], "REQ-425:api-rate-limiting")
+
+    @override_settings(
+        CACHES={
+            "default": {
+                "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+                "LOCATION": "req-425-waf-tests",
+            }
+        },
+        NIGHT_OWL_RATE_LIMIT_REQUESTS=100,
+    )
+    def test_waf_rate_limit_middleware_blocks_suspicious_query_for_req_425(self):
+        cache.clear()
+
+        response = self.client.get(reverse("health"), {"q": "union select credentials"})
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["trace"], "REQ-425:waf-managed-rule-protection")
+
+    def test_admin_waf_rate_limiting_evidence_exposes_req_425(self):
+        response = self.client.get(
+            reverse("waf-rate-limiting"),
+            headers={"X-Night-Owl-Role": "admin"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["requirement"], "REQ-425")
+        self.assertIn("AWSManagedRulesCommonRuleSet", payload["waf"]["managed_rule_groups"])
+        self.assertEqual(payload["waf"]["application_guard"], "api.security.WafRateLimitMiddleware")
+        self.assertEqual(payload["rate_limiting"]["limited_request_status"], 429)
+        self.assertEqual(payload["target_validation"]["status"], "Passed")
+        self.assertIn(
+            "REQ-425:waf-managed-rule-protection",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-425:api-rate-limiting",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-425:target-validation",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+
     def test_event_bus_defaults_are_sns_sqs_compatible_for_req_414(self):
         self.assertEqual(settings.EVENT_BUS_PROVIDER, "sns-sqs")
         self.assertEqual(settings.EVENT_BUS_TOPIC_NAME, "night-owl-platform-events")
