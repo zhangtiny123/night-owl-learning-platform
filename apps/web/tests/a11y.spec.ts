@@ -97,7 +97,7 @@ const keyboardNavigableStaffAndAdminRoutes = [
     startPath: "/admin",
     label: "Integration Health",
     path: /\/admin\/integration-health$/,
-    region: /REQ-505 admin integration health page REQ-606 admin integration health page/i
+    region: /REQ-505 admin integration health page REQ-606 admin integration health page REQ-622 integration health dashboard/i
   },
   {
     role: "admin",
