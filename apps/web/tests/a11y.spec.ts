@@ -453,8 +453,8 @@ test("student dashboard exposes accessible REQ-542 native mobile app evidence", 
   await expect(page.getByRole("navigation", { name: /REQ-542 native mobile tab bar/i })).toBeVisible();
 });
 
-test("student course flow exposes accessible REQ-544 AI study recommendation evidence", async ({ page }) => {
-  await page.goto("/student/courses");
+test("student learning flow exposes accessible REQ-544 AI study recommendation evidence", async ({ page }) => {
+  await page.goto("/student/learning");
 
   const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
   expect(results.violations).toEqual([]);

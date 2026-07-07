@@ -1048,7 +1048,7 @@ describe("App", () => {
   });
 
   it("surfaces notification count in the student header without exposing it to staff navigation", () => {
-    renderAppAtPath("/student/courses");
+    renderAppAtPath("/student/learning");
 
     expect(screen.getByRole("button", { name: /notifications, 1 unread/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: /^Notifications$/i }));
@@ -1184,6 +1184,29 @@ describe("App", () => {
     expect(notFoundState.getByText(/No current course route matches "not-a-current-course"/i)).toBeInTheDocument();
     expect(notFoundState.getByRole("button", { name: /back to courses/i })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /avery johnson's dashboard/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /course workspace:/i })).not.toBeInTheDocument();
+  });
+
+  it("keeps Home focused and guards unknown course detail routes for REQ-631", async () => {
+    window.history.pushState({}, "", "/student");
+
+    const { unmount } = render(<App />);
+
+    const dashboard = await screen.findByRole("region", { name: /student workspace/i });
+    const visiblePrimarySections = Array.from(dashboard.children).filter((element) => {
+      return element instanceof HTMLElement && !element.classList.contains("sr-only");
+    });
+    expect(visiblePrimarySections).toHaveLength(6);
+    expect(screen.getByRole("region", { name: /REQ-613 student dashboard trace evidence and REQ-631 route decomposition trace evidence/i }))
+      .toHaveTextContent("REQ-631:focused-dashboard-route-decomposition");
+    expect(screen.getByRole("region", { name: /REQ-613 student dashboard trace evidence and REQ-631 route decomposition trace evidence/i }))
+      .toHaveTextContent("REQ-631:target-validation");
+
+    unmount();
+    window.history.pushState({}, "", "/student/courses/not-a-current-course");
+    render(<App />);
+
+    expect(await screen.findByRole("status", { name: /course not found/i })).toHaveTextContent("No current course route matches");
     expect(screen.queryByRole("heading", { name: /course workspace:/i })).not.toBeInTheDocument();
   });
 
@@ -1931,7 +1954,7 @@ describe("App", () => {
     ]);
     expect(aiStudyRecommendationTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
 
-    renderAppAtPath("/student/courses");
+    renderAppAtPath("/student/learning");
 
     const aiStudy = within(screen.getByRole("region", { name: /REQ-544 AI study recommendations/i }));
     expect(aiStudy.getByRole("heading", { name: /AI study recommendations/i })).toBeInTheDocument();
@@ -2059,7 +2082,7 @@ describe("App", () => {
       "REQ-535:trace-evidence"
     ]);
 
-    renderAppAtPath("/student/courses");
+    renderAppAtPath("/student/resources");
 
     const searchDiscovery = within(screen.getByRole("region", { name: /REQ-535 resource and help search/i }));
     const searchBox = searchDiscovery.getByRole("searchbox", { name: /search resources/i });

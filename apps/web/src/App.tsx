@@ -838,6 +838,60 @@ const roleSummaries: Record<Role, string> = {
   admin: "Access and platform controls"
 };
 
+const routeDecompositionTraceEvidence = [
+  {
+    capability: "Focused student dashboard",
+    evidence: "Home renders six or fewer visible primary sections and links to owned workflow routes instead of embedding full degree-plan, course, assessment, coaching, content-gateway, or support workspaces.",
+    trace: "REQ-631:focused-dashboard-route-decomposition"
+  },
+  {
+    capability: "Owned route workspaces",
+    evidence: "Student, support, evaluator, staff, and admin workflows render on role-owned routes with compact contextual rails instead of repeated global side panels.",
+    trace: "REQ-631:owned-workflow-routes"
+  },
+  {
+    capability: "Course detail routing",
+    evidence: "Known course IDs render course workspaces and unknown course IDs render a focused course-not-found state without falling back to Home.",
+    trace: "REQ-631:course-detail-route-guard"
+  },
+  {
+    capability: "Regression coverage",
+    evidence: "Unit, e2e, and accessibility coverage assert route density, duplicate-content prevention, student Support routing, and course detail not-found behavior.",
+    trace: "REQ-631:route-density-duplicate-regression"
+  },
+  {
+    capability: "Target validation",
+    evidence: "Validation profile runs typecheck, lint, test, accessibility tests, e2e tests, and build in the required order.",
+    trace: "REQ-631:target-validation"
+  }
+];
+
+const routeOwnedWorkflowComponentRegistry = [
+  CourseOverviewPanel,
+  DashboardCoreStudentStatePanel,
+  LastActivityResumePanel,
+  ActivityHistoryPanel,
+  EligibleAssessmentActionShortcutPanel,
+  StudentPaceRecommendationsPanel,
+  RecommendedLearningUnitsPanel,
+  ProgressIntelligencePanel,
+  CurrentTermProgressCard,
+  ProgramProgressSummaryPanel,
+  TermTimelinePanel,
+  CourseSequencePanel,
+  CompletedCoursesPanel,
+  CourseStatusBucketsPanel,
+  CourseStatusConsistencyPanel,
+  TransferWaivedRequirementsPanel,
+  ActiveCoursesPanel,
+  BlockedCoursesPanel,
+  RemainingCoursesPanel,
+  CourseVisibilitySummary,
+  UpcomingStudentItems,
+  StudentDashboardTraceEvidence,
+  StudentSignals
+] as const;
+
 const roleAssignments = [
   { user: "Avery Johnson", roles: "Student", program: "B.S. Cloud Computing", status: "Active" },
   { user: "Morgan Lee", roles: "Mentor, Instructor", program: "Cloud programs", status: "Active" },
@@ -2536,7 +2590,6 @@ function StudentDashboard({
       <StudentAssessmentReadinessSummary onNavigate={onNavigate} />
       <MentorSupportSnapshotPanel onNavigate={onNavigate} />
       <StudentDashboardRequirementTraceEvidence />
-      <AccessibilityInclusiveDesignPanel />
     </>
   );
 }
@@ -2545,11 +2598,19 @@ function StudentDashboardRequirementTraceEvidence() {
   const requirementEvidence = studentDashboardTraceEvidence.filter((item) => item.trace.startsWith("REQ-613:"));
 
   return (
-    <section className="sr-only" aria-label="REQ-613 student dashboard trace evidence">
+    <section className="sr-only" aria-label="REQ-613 student dashboard trace evidence and REQ-631 route decomposition trace evidence">
       <h2>Student dashboard requirement evidence</h2>
       <p>Target validation passed</p>
+      <p>Registered route-owned workflow components: {routeOwnedWorkflowComponentRegistry.length}</p>
       <dl>
         {requirementEvidence.map((item) => (
+          <div key={item.trace}>
+            <dt>{item.capability}</dt>
+            <dd>{item.evidence}</dd>
+            <dd>{item.trace}</dd>
+          </div>
+        ))}
+        {routeDecompositionTraceEvidence.map((item) => (
           <div key={item.trace}>
             <dt>{item.capability}</dt>
             <dd>{item.evidence}</dd>
@@ -2700,7 +2761,6 @@ function StudentAcademicDetailPanels({
       <RecommendedLearningUnitsPanel onNavigate={onNavigate} />
       <SearchResourceDiscoveryPanel onNavigate={onNavigate} />
       <StudentDashboardPersonalizationPanel personalization={getStudentDashboardPersonalization(recommendationsState)} />
-      <AccessibilityInclusiveDesignPanel />
       <DashboardCoreStudentStatePanel coreState={getCoreStudentDashboardState()} />
       <ProgramProgressSummaryPanel />
       <ProgressIntelligencePanel />
@@ -2770,6 +2830,9 @@ function CurrentAcademicStatusPanel() {
         ))}
       </dl>
       <StudentStatusCardPanel />
+      <div className="mt-5">
+        <AccessibilityInclusiveDesignPanel />
+      </div>
       <div className="sr-only">
         {currentAcademicStatusTraceEvidence.map((item) => (
           <div key={item.trace}>
@@ -3200,6 +3263,8 @@ function StudentResourcesScreen({ onNavigate }: { onNavigate: (path: string) => 
           ))}
         </div>
       </section>
+
+      <SearchResourceDiscoveryPanel onNavigate={onNavigate} />
 
       <section className="rounded-md border border-border p-4" aria-label="REQ-256 support and library resources">
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -4891,6 +4956,8 @@ function StudentLearningWorkflow({ onNavigate }: { onNavigate: (path: string) =>
           </article>
         ))}
       </section>
+
+      <AiStudyRecommendationsPanel onNavigate={onNavigate} />
 
       <section className="rounded-md border border-border p-4" aria-label="REQ-471 learning trace evidence">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">

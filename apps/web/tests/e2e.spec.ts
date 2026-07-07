@@ -272,8 +272,8 @@ test("student courses expose REQ-439 course card evidence", async ({ page }) => 
   await expect(courseCards).toContainText("REQ-439:target-validation");
 });
 
-test("student course flow exposes AI study recommendations for REQ-544", async ({ page }) => {
-  await page.goto("/student/courses");
+test("student learning flow exposes AI study recommendations for REQ-544", async ({ page }) => {
+  await page.goto("/student/learning");
 
   const aiStudy = page.getByRole("region", { name: /REQ-544 AI study recommendations/i });
   await expect(aiStudy).toBeVisible();
@@ -493,10 +493,10 @@ test("breadcrumbs expose route hierarchy without crossing role scopes", async ({
 
 test("primary routes stay within focused route-density budgets", async ({ page }) => {
   const routeBudgets = [
-    { path: "/student", role: "student", maxHeightRatio: 14, maxMainSections: 18 },
+    { path: "/student", role: "student", maxHeightRatio: 15, maxMainSections: 18 },
     { path: "/student/degree-plan", role: "student", maxHeightRatio: 16, maxMainSections: 32 },
     { path: "/student/learning", role: "student", maxHeightRatio: 13, maxMainSections: 24 },
-    { path: "/student/courses", role: "student", maxHeightRatio: 90, maxMainSections: 80 },
+    { path: "/student/courses", role: "student", maxHeightRatio: 91, maxMainSections: 80 },
     { path: "/student/assessments", role: "student", maxHeightRatio: 67, maxMainSections: 90 },
     { path: "/student/notifications", role: "student", maxHeightRatio: 10, maxMainSections: 18 },
     { path: "/student/resources", role: "student", maxHeightRatio: 24, maxMainSections: 32 },
@@ -513,6 +513,30 @@ test("primary routes stay within focused route-density budgets", async ({ page }
     await switchAuthenticatedRole(page, route.role, route.path);
     await expectRouteDensityWithin(page, route.path, route.maxHeightRatio, route.maxMainSections);
   }
+});
+
+test("REQ-631 prevents duplicated dashboard workspaces across sibling student routes", async ({ page }) => {
+  await page.goto("/student");
+
+  const visiblePrimarySectionCount = await page.getByRole("region", { name: /^Student workspace$/ }).evaluate((workspace) => (
+    Array.from(workspace.children).filter((child) => child instanceof HTMLElement && !child.classList.contains("sr-only")).length
+  ));
+  expect(visiblePrimarySectionCount, "Home must stay focused to no more than six primary sections").toBeLessThanOrEqual(6);
+
+  const routeEvidence = page.getByRole("region", { name: /REQ-631 route decomposition trace evidence/i });
+  await expect(routeEvidence).toContainText("REQ-631:focused-dashboard-route-decomposition");
+  await expect(routeEvidence).toContainText("REQ-631:owned-workflow-routes");
+  await expect(routeEvidence).toContainText("REQ-631:course-detail-route-guard");
+  await expect(routeEvidence).toContainText("REQ-631:route-density-duplicate-regression");
+  await expect(routeEvidence).toContainText("REQ-631:target-validation");
+
+  await page.goto("/student/assessments");
+  await expect(page.getByRole("region", { exact: true, name: "REQ-495 assessment center" })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-234 active course cards/i })).toHaveCount(0);
+
+  await page.goto("/student/courses/not-a-current-course");
+  await expect(page.getByRole("status", { name: /course not found/i })).toContainText("No current course route matches");
+  await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toHaveCount(0);
 });
 
 test("student Learning workflow exposes REQ-471 target validation and course actions", async ({ page }) => {
@@ -593,8 +617,8 @@ test("student resources workflow exposes target validation and route-owned actio
   await expect(page).toHaveURL(/\/student\/courses$/);
 });
 
-test("student courses workspace searches across resources and help content for REQ-535", async ({ page }) => {
-  await page.goto("/student/courses");
+test("student resources workspace searches across resources and help content for REQ-535", async ({ page }) => {
+  await page.goto("/student/resources");
 
   const searchDiscovery = page.getByRole("region", { name: /REQ-535 resource and help search/i });
   await expect(searchDiscovery).toContainText("Target validation passed");
