@@ -2773,6 +2773,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-510:real-sis-integration",
                 "REQ-620:sis-adapter",
                 "REQ-328:salesforce-contact-center-adapter",
+                "REQ-628:salesforce-v1-required-scope",
                 "REQ-509:real-salesforce-integration",
                 "REQ-534:support-case-integration",
                 "REQ-329:email-provider-adapter",
@@ -2801,18 +2802,22 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("target_validation", trace_evidence[7]["integration_coverage"])
         self.assertIn("target_validation", trace_evidence[8]["integration_coverage"])
         self.assertIn("Salesforce/contact-center", trace_evidence[8]["integration_coverage"])
-        self.assertIn("Salesforce Service Cloud", trace_evidence[9]["integration_coverage"])
-        self.assertIn("support_cases", trace_evidence[10]["integration_coverage"])
-        self.assertIn("target_validation", trace_evidence[10]["integration_coverage"])
-        self.assertIn("Email provider", trace_evidence[11]["integration_coverage"])
-        self.assertIn("Identity provider", trace_evidence[12]["integration_coverage"])
-        self.assertIn("refresh_token_rotation", trace_evidence[12]["integration_coverage"])
-        self.assertIn("refresh_tokens", trace_evidence[13]["integration_coverage"])
-        self.assertIn("Data warehouse", trace_evidence[14]["integration_coverage"])
-        self.assertIn("DataWarehouseAdapter v1", trace_evidence[15]["integration_coverage"])
-        self.assertIn("target_validation", trace_evidence[15]["integration_coverage"])
-        self.assertIn("circuit_breaker", trace_evidence[16]["integration_coverage"])
-        self.assertIn("target_validation", trace_evidence[17]["integration_coverage"])
+        self.assertIn("Contact", trace_evidence[9]["integration_coverage"])
+        self.assertIn("Case", trace_evidence[9]["integration_coverage"])
+        self.assertIn("Task", trace_evidence[9]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[9]["integration_coverage"])
+        self.assertIn("Salesforce Service Cloud", trace_evidence[10]["integration_coverage"])
+        self.assertIn("support_cases", trace_evidence[11]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[11]["integration_coverage"])
+        self.assertIn("Email provider", trace_evidence[12]["integration_coverage"])
+        self.assertIn("Identity provider", trace_evidence[13]["integration_coverage"])
+        self.assertIn("refresh_token_rotation", trace_evidence[13]["integration_coverage"])
+        self.assertIn("refresh_tokens", trace_evidence[14]["integration_coverage"])
+        self.assertIn("Data warehouse", trace_evidence[15]["integration_coverage"])
+        self.assertIn("DataWarehouseAdapter v1", trace_evidence[16]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[16]["integration_coverage"])
+        self.assertIn("circuit_breaker", trace_evidence[17]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[18]["integration_coverage"])
 
     def test_admin_integration_catalog_exposes_first_assessment_provider_priority_for_req_627(self):
         response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})

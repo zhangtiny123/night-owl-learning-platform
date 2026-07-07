@@ -234,6 +234,7 @@ import {
   integrationHealth,
   integrationRequirementTraceEvidence,
   integrationHealthTraceEvidence,
+  salesforceV1RequiredScope,
   reportingWarehouseDatasets,
   reportingWarehouseGovernanceChecks,
   reportingWarehouseLoads,
@@ -13285,6 +13286,37 @@ describe("App", () => {
     expect(within(providerPriority).getByText(/Performance assessment evaluator workflow/i)).toBeInTheDocument();
     expect(within(providerPriority).getByText(/Not required - Supported first/i)).toBeInTheDocument();
     expect(providerPriority).toHaveTextContent("REQ-627:target-validation");
+  });
+
+  it("answers which Salesforce objects and contact-center workflows are required in v1 for REQ-628", async () => {
+    expect(salesforceV1RequiredScope.map((item) => [item.item, item.category, item.status])).toEqual([
+      ["Contact, Case, and Task", "Salesforce object", "Required in v1"],
+      ["Student support case lifecycle", "Contact-center workflow", "Required in v1"],
+      ["Lead, Opportunity, Campaign, and custom academic-record objects", "Excluded object", "Out of v1 scope"],
+      ["Salesforce v1 scope validation", "Validation", "Target validation"]
+    ]);
+    expect(salesforceV1RequiredScope.map((item) => item.trace)).toEqual([
+      "REQ-628:v1-salesforce-objects",
+      "REQ-628:v1-contact-center-workflows",
+      "REQ-628:v1-excluded-salesforce-objects",
+      "REQ-628:target-validation"
+    ]);
+    expect(salesforceV1RequiredScope[0].integrationCoverage).toEqual(
+      expect.arrayContaining(["Contact reference", "Case", "Task"])
+    );
+    expect(salesforceV1RequiredScope[1].integrationCoverage).toEqual(
+      expect.arrayContaining(["case creation", "contact-center queue routing", "case status webhooks"])
+    );
+    expect(salesforceV1RequiredScope[2].evidence).toContain("SIS and Night Owl academic services remain the sources of truth");
+
+    renderAppAtPath("/admin/platform-health");
+    const salesforceScope = await screen.findByRole("region", {
+      name: /REQ-628 Salesforce v1 required scope evidence/i
+    });
+    expect(within(salesforceScope).getByText(/Contact, Case, and Task/i)).toBeInTheDocument();
+    expect(within(salesforceScope).getByText(/Student support case lifecycle/i)).toBeInTheDocument();
+    expect(within(salesforceScope).getAllByText(/Lead, Opportunity, Campaign/i).length).toBeGreaterThan(0);
+    expect(salesforceScope).toHaveTextContent("REQ-628:target-validation");
   });
 
   it("advertises OpenSearch browser discovery metadata for REQ-412", async () => {

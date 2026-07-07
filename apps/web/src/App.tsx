@@ -369,6 +369,7 @@ import {
   integrationHealth,
   integrationRequirementTraceEvidence,
   integrationHealthTraceEvidence,
+  salesforceV1RequiredScope,
   accreditationReportingExports,
   accreditationReportingExportTraceEvidence,
   accreditationReportingExportValidations,
@@ -20111,7 +20112,7 @@ function PlatformHealth() {
           ))}
         </div>
       </section>
-      <section className="mt-2 rounded-md border border-border p-2" aria-label="REQ-627 assessment vendor and proctoring provider priority evidence">
+      <section className="mt-2 rounded-md border border-border p-2" aria-label="REQ-627 assessment vendor and proctoring provider priority evidence and REQ-628 Salesforce v1 required scope evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Assessment provider priority</p>
         <div className="mt-2 grid gap-2 text-xs md:grid-cols-4">
           {assessmentProviderPriority.map((item) => (
@@ -20121,6 +20122,14 @@ function PlatformHealth() {
               <p className="mt-1 text-[10px] text-muted-foreground">{item.adapterContract} - {item.trace}</p>
               <p className="sr-only">{item.evidence} {item.integrationCoverage.join(", ")}</p>
             </div>
+          ))}
+        </div>
+        <div className="sr-only">
+          Salesforce v1 scope - REQ-628:target-validation
+          {salesforceV1RequiredScope.map((item) => (
+            <span key={item.trace}>
+              {item.item} - {item.category} - {item.status} - {item.adapterContract} - {item.trace}. {item.evidence} {item.integrationCoverage.join(", ")}
+            </span>
           ))}
         </div>
       </section>

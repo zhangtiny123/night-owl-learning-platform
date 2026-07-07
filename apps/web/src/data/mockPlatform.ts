@@ -12130,6 +12130,66 @@ export const assessmentProviderPriority: AssessmentProviderPriority[] = [
   }
 ];
 
+export type SalesforceV1ScopeStatus = "Required in v1" | "Out of v1 scope" | "Target validation";
+
+export type SalesforceV1RequiredScope = {
+  priority: number;
+  item: string;
+  category: "Salesforce object" | "Contact-center workflow" | "Excluded object" | "Validation";
+  status: SalesforceV1ScopeStatus;
+  adapterContract: string;
+  integrationCoverage: string[];
+  evidence: string;
+  trace:
+    | "REQ-628:v1-salesforce-objects"
+    | "REQ-628:v1-contact-center-workflows"
+    | "REQ-628:v1-excluded-salesforce-objects"
+    | "REQ-628:target-validation";
+};
+
+export const salesforceV1RequiredScope: SalesforceV1RequiredScope[] = [
+  {
+    priority: 1,
+    item: "Contact, Case, and Task",
+    category: "Salesforce object",
+    status: "Required in v1",
+    adapterContract: "SalesforceContactCenterAdapter v2",
+    integrationCoverage: ["Contact reference", "Case", "Task", "student reference", "case status", "interaction activity"],
+    evidence: "V1 requires Salesforce Service Cloud Contact references for student identity linkage, Case records for support requests, and Task activity records for mentor or support interactions.",
+    trace: "REQ-628:v1-salesforce-objects"
+  },
+  {
+    priority: 2,
+    item: "Student support case lifecycle",
+    category: "Contact-center workflow",
+    status: "Required in v1",
+    adapterContract: "SupportCaseAdapter v1 + SalesforceContactCenterAdapter v2",
+    integrationCoverage: ["case creation", "contact-center queue routing", "priority", "student-visible status", "case status webhooks"],
+    evidence: "V1 requires student support case creation, contact-center queue routing, priority handling, student-visible status updates, and signed Salesforce case-status webhooks.",
+    trace: "REQ-628:v1-contact-center-workflows"
+  },
+  {
+    priority: 3,
+    item: "Lead, Opportunity, Campaign, and custom academic-record objects",
+    category: "Excluded object",
+    status: "Out of v1 scope",
+    adapterContract: "Replaceable adapter contracts",
+    integrationCoverage: ["no recruiting pipeline", "no sales pipeline", "no campaign automation", "no academic source of truth in Salesforce"],
+    evidence: "V1 does not require Salesforce Lead, Opportunity, Campaign, or custom academic-record objects; SIS and Night Owl academic services remain the sources of truth.",
+    trace: "REQ-628:v1-excluded-salesforce-objects"
+  },
+  {
+    priority: 4,
+    item: "Salesforce v1 scope validation",
+    category: "Validation",
+    status: "Target validation",
+    adapterContract: "BuildLoop validation",
+    integrationCoverage: ["admin platform health", "backend integration catalog", "traceability record", "full validation commands"],
+    evidence: "REQ-628 target validation requires admin-visible Salesforce v1 scope evidence, backend catalog evidence, trace metadata, and full BuildLoop validation commands.",
+    trace: "REQ-628:target-validation"
+  }
+];
+
 export const frontendTechnologyTraceEvidence = [
   {
     layer: "Frontend framework",

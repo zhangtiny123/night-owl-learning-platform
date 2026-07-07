@@ -1417,6 +1417,27 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
             "trace": "REQ-328:salesforce-contact-center-adapter",
         },
         {
+            "capability": "salesforce_v1_required_scope",
+            "integration_coverage": [
+                "Salesforce Service Cloud",
+                "Contact",
+                "Case",
+                "Task",
+                "contact_center_queue_routing",
+                "case_status_webhooks",
+                "student_support_workflow",
+                "target_validation",
+            ],
+            "evidence": (
+                "req_628_defines_v1_salesforce_scope_as_service_cloud_contact_"
+                "references_case_records_task_interaction_records_contact_center_"
+                "queue_routing_and_signed_case_status_events_for_student_support_"
+                "workflows_while_lead_opportunity_campaign_and_custom_academic_"
+                "record_objects_are_out_of_v1_scope"
+            ),
+            "trace": "REQ-628:salesforce-v1-required-scope",
+        },
+        {
             "capability": "real_salesforce_integration",
             "integration_coverage": [
                 "Salesforce Service Cloud",

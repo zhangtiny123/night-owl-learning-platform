@@ -2689,6 +2689,12 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(assessmentProviderPriority).toContainText("Supported first");
   await expect(assessmentProviderPriority).toContainText("Performance assessment evaluator workflow");
   await expect(assessmentProviderPriority).toContainText("REQ-627:target-validation");
+  const salesforceV1Scope = page.getByRole("region", { name: /REQ-628 Salesforce v1 required scope evidence/i });
+  await expect(salesforceV1Scope).toBeVisible();
+  await expect(salesforceV1Scope).toContainText("Contact, Case, and Task");
+  await expect(salesforceV1Scope).toContainText("Student support case lifecycle");
+  await expect(salesforceV1Scope).toContainText("Lead, Opportunity, Campaign");
+  await expect(salesforceV1Scope).toContainText("REQ-628:target-validation");
   await expect(page.getByRole("region", { name: /REQ-376 TypeScript React frontend evidence/i })).toBeVisible();
   await expect(page.getByText(/The web frontend declares react and react-dom dependencies/i)).toBeVisible();
   await expect(page.getByText(/strict TypeScript settings/i)).toBeVisible();
