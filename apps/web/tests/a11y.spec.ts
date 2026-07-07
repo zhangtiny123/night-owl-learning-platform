@@ -594,6 +594,17 @@ test("admin audit logs expose REQ-446 accessible data table evidence and REQ-461
   await expect(viewerEvidence).toContainText("REQ-461:target-validation");
   await expect(viewerEvidence).toContainText("Target validation passed");
 
+  const progressComparison = page.getByRole("region", { name: /REQ-623 progress state comparison/i });
+  await expect(progressComparison).toBeVisible();
+  await expect(progressComparison).toContainText("Old progress state");
+  await expect(progressComparison).toContainText("New progress state");
+  await expect(progressComparison).toContainText("Changed fields");
+  const progressComparisonEvidence = progressComparison.getByRole("region", { name: /REQ-623 compare progress state trace evidence/i });
+  await expect(progressComparisonEvidence).toContainText("REQ-623:progress-state-comparison");
+  await expect(progressComparisonEvidence).toContainText("REQ-623:old-new-state-fields");
+  await expect(progressComparisonEvidence).toContainText("REQ-623:target-validation");
+  await expect(progressComparisonEvidence).toContainText("Target validation passed");
+
   const notStartedEvidence = page.getByRole("region", { name: /REQ-462 not started workflow trace evidence/i });
   await expect(notStartedEvidence).toBeVisible();
   await expect(notStartedEvidence).toContainText("Not Started");

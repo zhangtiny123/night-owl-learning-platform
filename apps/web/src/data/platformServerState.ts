@@ -2262,6 +2262,24 @@ export const auditLogViewerTraceEvidence = [
   }
 ];
 
+export const progressStateComparisonTraceEvidence = [
+  {
+    capability: "Progress state comparison",
+    evidence: "The administrator audit-log route compares progress-state audit records side by side, showing the old progress state, new progress state, and changed fields for each reviewed transition.",
+    trace: "REQ-623:progress-state-comparison"
+  },
+  {
+    capability: "Old and new state fields",
+    evidence: "Progress comparisons are derived from immutable audit event previousState and newState values so administrators can verify the exact before-and-after state without editing the source record.",
+    trace: "REQ-623:old-new-state-fields"
+  },
+  {
+    capability: "Progress comparison target validation",
+    evidence: "REQ-623 target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-623:target-validation"
+  }
+];
+
 export const notStartedWorkflowTraceEvidence = [
   {
     capability: "Not Started workflow state",

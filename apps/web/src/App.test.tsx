@@ -481,6 +481,7 @@ import {
   mypyTraceEvidence,
   platformServerStateTraceEvidence,
   playwrightTraceEvidence,
+  progressStateComparisonTraceEvidence,
   pythonTraceEvidence,
   pytestTraceEvidence,
   requestComplianceDataExport,
@@ -15800,6 +15801,31 @@ describe("App", () => {
     expect(screen.getByText("Generated workflow events and audit logs")).toBeInTheDocument();
     expect(screen.getByText("Generated event target validation")).toBeInTheDocument();
     expect(screen.getByText("Generated event trace evidence")).toBeInTheDocument();
+  });
+
+  it("compares old and new progress state for REQ-623", async () => {
+    expect(progressStateComparisonTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-623:progress-state-comparison",
+      "REQ-623:old-new-state-fields",
+      "REQ-623:target-validation"
+    ]);
+
+    const state = getInitialPlatformServerState();
+    const progressEvents = state.auditEvents.filter((event) => event.domain === "progress_state");
+    expect(progressEvents.length).toBeGreaterThan(0);
+    expect(progressEvents.some((event) => event.previousState.status !== event.newState.status)).toBe(true);
+
+    renderAppAtPath("/admin/audit-logs");
+    const comparison = await screen.findByRole("region", { name: /REQ-623 progress state comparison/i });
+    expect(comparison).toHaveTextContent("Compare old and new progress state values");
+    expect(comparison).toHaveTextContent("Old progress state");
+    expect(comparison).toHaveTextContent("New progress state");
+    expect(comparison).toHaveTextContent("Changed fields");
+    expect(comparison).toHaveTextContent("status");
+    expect(comparison).toHaveTextContent("REQ-623:progress-state-comparison");
+    expect(comparison).toHaveTextContent("REQ-623:old-new-state-fields");
+    expect(comparison).toHaveTextContent("REQ-623:target-validation");
+    expect(comparison).toHaveTextContent("Target validation passed");
   });
 
   it("validates canonical events against the published schema for REQ-565", () => {

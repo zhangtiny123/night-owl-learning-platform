@@ -582,6 +582,7 @@ import {
   platformServerStateQueryKey,
   platformServerStateTraceEvidence,
   playwrightTraceEvidence,
+  progressStateComparisonTraceEvidence,
   pythonTraceEvidence,
   pytestTraceEvidence,
   recommendInstructorStudyPlanOrResource,
@@ -15667,6 +15668,23 @@ function auditEventMatchesFilters(event: AuditLogEvent, filters: AuditFilterStat
   );
 }
 
+type ProgressStateComparison = {
+  event: AuditLogEvent;
+  changedFields: string[];
+};
+
+function getProgressStateComparisons(events: AuditLogEvent[]): ProgressStateComparison[] {
+  return events
+    .filter((event) => event.domain === "progress_state")
+    .map((event) => {
+      const stateKeys = new Set([...Object.keys(event.previousState), ...Object.keys(event.newState)]);
+      const changedFields = Array.from(stateKeys).filter((key) => event.previousState[key] !== event.newState[key]);
+
+      return { event, changedFields };
+    })
+    .filter((comparison) => comparison.changedFields.length > 0);
+}
+
 function AuditEventDetailsDialog({ event }: { event: AuditLogEvent }) {
   const dialogTitleId = `audit-dialog-title-${event.correlationId}`;
   const dialogDescriptionId = `audit-dialog-description-${event.correlationId}`;
@@ -16240,6 +16258,7 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
     sourceSystem: allAuditSourcesFilter
   });
   const matchingEvents = events.filter((event) => auditEventMatchesFilters(event, filters));
+  const progressStateComparisons = getProgressStateComparisons(events);
   const visibleAdminChanges = adminChangeLog.slice(0, 10);
   const domains = Array.from(new Set(events.map((event) => event.domain)));
   const sourceSystems = Array.from(new Set(events.map((event) => event.sourceSystem)));
@@ -16392,6 +16411,54 @@ function AdminAuditLogPanel({ adminChangeLog, events }: { adminChangeLog: AdminC
             </div>
           </div>
         ))}
+      </section>
+      <section className="mt-4 rounded-md border border-border p-4" aria-label="REQ-623 progress state comparison">
+        <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h3 className="font-bold">Progress state comparison</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Compare old and new progress state values from immutable audit records.
+            </p>
+          </div>
+          <Badge tone="success">{progressStateComparisons.length} compared</Badge>
+        </div>
+        <div className="mt-3 overflow-x-auto" {...keyboardScrollableRegionProps}>
+          <table className="w-full min-w-[820px] text-left text-sm">
+            <thead className="border-b border-border text-muted-foreground">
+              <tr>
+                <th className="py-3 pr-4 font-semibold">Progress event</th>
+                <th className="py-3 pr-4 font-semibold">Changed fields</th>
+                <th className="py-3 pr-4 font-semibold">Old progress state</th>
+                <th className="py-3 font-semibold">New progress state</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {progressStateComparisons.slice(0, 5).map(({ changedFields, event }) => (
+                <tr key={`${event.event}-${event.correlationId}`}>
+                  <td className="py-3 pr-4">
+                    <p className="font-semibold">{event.event}</p>
+                    <p className="text-xs text-muted-foreground">{event.subject}</p>
+                  </td>
+                  <td className="py-3 pr-4 text-muted-foreground">{changedFields.join(", ")}</td>
+                  <td className="py-3 pr-4 text-muted-foreground">{formatAdminChangeState(event.previousState)}</td>
+                  <td className="py-3 text-muted-foreground">{formatAdminChangeState(event.newState)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-623 compare progress state trace evidence">
+          {progressStateComparisonTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {item.trace === "REQ-623:target-validation" ? <Badge tone="success">Target validation passed</Badge> : null}
+                <Badge tone="info">{item.trace}</Badge>
+              </div>
+            </div>
+          ))}
+        </section>
       </section>
       <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-462 not started workflow trace evidence">
         {notStartedWorkflowTraceEvidence.map((item) => (

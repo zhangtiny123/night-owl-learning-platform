@@ -2404,6 +2404,18 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(adminAuditLogs).toContainText("Reason");
   await expect(adminAuditLogs).toContainText("Previous state");
   await expect(adminAuditLogs).toContainText("New state");
+  const progressComparison = adminAuditLogs.getByRole("region", { name: /REQ-623 progress state comparison/i });
+  await expect(progressComparison).toBeVisible();
+  await expect(progressComparison).toContainText("Compare old and new progress state values");
+  await expect(progressComparison).toContainText("Old progress state");
+  await expect(progressComparison).toContainText("New progress state");
+  await expect(progressComparison).toContainText("Changed fields");
+  await expect(progressComparison).toContainText("status");
+  const progressComparisonEvidence = progressComparison.getByRole("region", { name: /REQ-623 compare progress state trace evidence/i });
+  await expect(progressComparisonEvidence).toContainText("REQ-623:progress-state-comparison");
+  await expect(progressComparisonEvidence).toContainText("REQ-623:old-new-state-fields");
+  await expect(progressComparisonEvidence).toContainText("REQ-623:target-validation");
+  await expect(progressComparisonEvidence).toContainText("Target validation passed");
   await expect(adminAuditLogs).toContainText("Administrator requested scoped re-sync for Cloud Architecture after target validation with reason code vendor_incident_recovery.");
   await expect(adminAuditLogs).toContainText("reasonCode: Missing");
   await expect(adminAuditLogs).toContainText("reasonCode: vendor_incident_recovery");

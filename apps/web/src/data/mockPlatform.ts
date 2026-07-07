@@ -14940,6 +14940,8 @@ export const canonicalEvents: CanonicalEvent[] = [
     timestamp: "2026-07-02T14:13:00Z",
     sourceService: "night-owl-api",
     correlationId: "seed-progress-001",
+    previousState: { competency: "cloud.resilience", status: "Under Review" },
+    newState: { competency: "cloud.resilience", status: "Demonstrated" },
     payload: { from_state: "under_review", to_state: "demonstrated" }
   }),
   createCanonicalEvent({
@@ -14978,7 +14980,9 @@ export const canonicalEvents: CanonicalEvent[] = [
     subjectId: "course:linux-foundations",
     timestamp: "2026-06-01T14:00:00Z",
     sourceService: "night-owl-api",
-    correlationId: "seed-progress-002"
+    correlationId: "seed-progress-002",
+    previousState: { courseId: "linux-foundations", course: "Linux Foundations", status: "Planned", term: "Next term" },
+    newState: { courseId: "linux-foundations", course: "Linux Foundations", status: "Active", term: "Current term" }
   }),
   createCanonicalEvent({
     eventId: "00000000-0000-4000-8000-000000000015",
@@ -14987,7 +14991,9 @@ export const canonicalEvents: CanonicalEvent[] = [
     subjectId: "course:network-security",
     timestamp: "2026-05-28T20:30:00Z",
     sourceService: "night-owl-api",
-    correlationId: "seed-progress-003"
+    correlationId: "seed-progress-003",
+    previousState: { courseId: "network-security", course: "Network and Security Foundations", status: "Active", term: "Completed" },
+    newState: { courseId: "network-security", course: "Network and Security Foundations", status: "Completed", term: "Completed" }
   }),
   createCanonicalEvent({
     eventId: "00000000-0000-4000-8000-000000000016",
@@ -15005,7 +15011,9 @@ export const canonicalEvents: CanonicalEvent[] = [
     subjectId: "course:cloud-operations",
     timestamp: "2026-07-02T15:00:00Z",
     sourceService: "night-owl-web",
-    correlationId: "seed-progress-005"
+    correlationId: "seed-progress-005",
+    previousState: { courseId: "cloud-operations", course: "Cloud Operations", status: "Planned", term: "Next term" },
+    newState: { courseId: "cloud-operations", course: "Cloud Operations", status: "Planned", term: "Current term acceleration", requestStatus: "Pending" }
   }),
   createCanonicalEvent({
     eventId: "00000000-0000-4000-8000-000000000022",
