@@ -2984,6 +2984,38 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertTrue(any("python_django" in item["stack_alignment"] for item in stack_evidence))
         self.assertTrue(any("react_micro_frontend" in item["stack_alignment"] for item in stack_evidence))
 
+    def test_admin_integration_catalog_exposes_open_edx_usage_scope_for_req_626(self):
+        response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
+
+        self.assertEqual(response.status_code, 200)
+        usage_scope = response.json()["open_edx_integration_usage_scope"]
+        self.assertEqual(
+            [(item["part"], item["status"]) for item in usage_scope],
+            [
+                ("LMS", "already_used"),
+                ("Studio", "already_used"),
+                ("MFEs", "planned"),
+                ("Content APIs", "already_used"),
+                ("Event tracking", "planned"),
+                ("All Open edX parts", "planned"),
+                ("All Open edX parts", "already_used"),
+            ],
+        )
+        self.assertEqual(
+            [item["trace"] for item in usage_scope],
+            [
+                "REQ-626:lms-used",
+                "REQ-626:studio-used",
+                "REQ-626:mfes-planned",
+                "REQ-626:content-apis-used",
+                "REQ-626:event-tracking-planned",
+                "REQ-626:all-parts-status",
+                "REQ-626:target-validation",
+            ],
+        )
+        self.assertTrue(any("future_mfe_adoption" in item["evidence"] for item in usage_scope))
+        self.assertTrue(any("open_edx_sync_feeds" in item["current_coverage"] for item in usage_scope))
+
     def test_admin_integration_catalog_exposes_wgu_platform_value_evidence(self):
         response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
 

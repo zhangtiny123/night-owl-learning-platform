@@ -12006,6 +12006,68 @@ export const openEdxDocumentedStackEvidence = [
   }
 ];
 
+export type OpenEdxIntegrationUsageStatus = "Already used" | "Planned";
+
+export type OpenEdxIntegrationUsageScope = {
+  part: "LMS" | "Studio" | "MFEs" | "Content APIs" | "Event tracking" | "All Open edX parts";
+  status: OpenEdxIntegrationUsageStatus;
+  evidence: string;
+  currentCoverage: string;
+  trace: string;
+};
+
+export const openEdxIntegrationUsageScope: OpenEdxIntegrationUsageScope[] = [
+  {
+    part: "LMS",
+    status: "Already used",
+    evidence: "Open edX LMS is deployed as openedx-lms and consumed through the LearningContentGateway and Open edX LMS adapter boundary.",
+    currentCoverage: "Runtime deployment, normalized course outlines, launches, completion, grades, and competency mapping.",
+    trace: "REQ-626:lms-used"
+  },
+  {
+    part: "Studio",
+    status: "Already used",
+    evidence: "Open edX Studio is deployed as openedx-cms with an externally routed Studio host for curriculum authoring support.",
+    currentCoverage: "Studio runtime, Kubernetes service, ingress host, and secret-backed runtime configuration.",
+    trace: "REQ-626:studio-used"
+  },
+  {
+    part: "MFEs",
+    status: "Planned",
+    evidence: "Open edX React MFEs are documented as stack-aligned, but Night Owl currently uses its own React app while keeping future MFE adoption behind integration boundaries.",
+    currentCoverage: "Documented stack alignment and frontend architecture compatibility; no production Open edX MFE shell is mounted today.",
+    trace: "REQ-626:mfes-planned"
+  },
+  {
+    part: "Content APIs",
+    status: "Already used",
+    evidence: "Course blocks, enrollment, completion, and grades contracts are represented through the real Open edX content integration profile.",
+    currentCoverage: "Service API contract paths, environment credential references, webhook verification, and normalized course-v1/block-v1 payloads.",
+    trace: "REQ-626:content-apis-used"
+  },
+  {
+    part: "Event tracking",
+    status: "Planned",
+    evidence: "Learning activity and Open edX block-completion feeds are planned ingestion surfaces that normalize into Night Owl canonical events instead of exposing raw tracker payloads.",
+    currentCoverage: "Canonical learning events, event bus integration, and planned Open edX sync feeds for learning_activity_event and openedx_block_completion_event.",
+    trace: "REQ-626:event-tracking-planned"
+  },
+  {
+    part: "All Open edX parts",
+    status: "Planned",
+    evidence: "The roadmap covers LMS, Studio, MFEs, content APIs, and event tracking, but current production use is limited to LMS, Studio, and content API boundaries.",
+    currentCoverage: "Combined status matrix answers which Open edX parts are already used versus planned.",
+    trace: "REQ-626:all-parts-status"
+  },
+  {
+    part: "All Open edX parts",
+    status: "Already used",
+    evidence: "REQ-626 target evidence is exposed in admin platform health, backend integration catalog, README traceability, and BuildLoop trace metadata.",
+    currentCoverage: "Target validation requires typecheck, lint, unit, accessibility, e2e, and build before completion.",
+    trace: "REQ-626:target-validation"
+  }
+];
+
 export const frontendTechnologyTraceEvidence = [
   {
     layer: "Frontend framework",

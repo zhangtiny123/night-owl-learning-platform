@@ -1543,6 +1543,98 @@ def open_edx_documented_stack_evidence() -> list[dict[str, str]]:
     ]
 
 
+def open_edx_integration_usage_scope() -> list[dict[str, str]]:
+    return [
+        {
+            "part": "LMS",
+            "status": "already_used",
+            "evidence": (
+                "open_edx_lms_is_deployed_as_openedx_lms_and_consumed_through_"
+                "the_learning_content_gateway_and_lms_adapter_boundary"
+            ),
+            "current_coverage": (
+                "runtime_deployment_normalized_course_outlines_launches_completion_"
+                "grades_and_competency_mapping"
+            ),
+            "trace": "REQ-626:lms-used",
+        },
+        {
+            "part": "Studio",
+            "status": "already_used",
+            "evidence": (
+                "open_edx_studio_is_deployed_as_openedx_cms_with_an_externally_routed_"
+                "studio_host_for_curriculum_authoring_support"
+            ),
+            "current_coverage": (
+                "studio_runtime_kubernetes_service_ingress_host_and_secret_backed_runtime_configuration"
+            ),
+            "trace": "REQ-626:studio-used",
+        },
+        {
+            "part": "MFEs",
+            "status": "planned",
+            "evidence": (
+                "open_edx_react_mfes_are_stack_aligned_but_night_owl_currently_uses_"
+                "its_own_react_app_with_future_mfe_adoption_kept_behind_integration_boundaries"
+            ),
+            "current_coverage": (
+                "documented_stack_alignment_and_frontend_architecture_compatibility_without_"
+                "a_production_open_edx_mfe_shell"
+            ),
+            "trace": "REQ-626:mfes-planned",
+        },
+        {
+            "part": "Content APIs",
+            "status": "already_used",
+            "evidence": (
+                "course_blocks_enrollment_completion_and_grades_contracts_are_represented_"
+                "through_the_real_open_edx_content_integration_profile"
+            ),
+            "current_coverage": (
+                "service_api_contract_paths_environment_credential_references_webhook_verification_"
+                "and_normalized_course_v1_block_v1_payloads"
+            ),
+            "trace": "REQ-626:content-apis-used",
+        },
+        {
+            "part": "Event tracking",
+            "status": "planned",
+            "evidence": (
+                "learning_activity_and_open_edx_block_completion_feeds_are_planned_ingestion_"
+                "surfaces_that_normalize_into_night_owl_canonical_events"
+            ),
+            "current_coverage": (
+                "canonical_learning_events_event_bus_integration_and_planned_open_edx_sync_feeds"
+            ),
+            "trace": "REQ-626:event-tracking-planned",
+        },
+        {
+            "part": "All Open edX parts",
+            "status": "planned",
+            "evidence": (
+                "the_roadmap_covers_lms_studio_mfes_content_apis_and_event_tracking_but_"
+                "current_production_use_is_limited_to_lms_studio_and_content_api_boundaries"
+            ),
+            "current_coverage": (
+                "combined_status_matrix_answers_which_open_edx_parts_are_already_used_versus_planned"
+            ),
+            "trace": "REQ-626:all-parts-status",
+        },
+        {
+            "part": "All Open edX parts",
+            "status": "already_used",
+            "evidence": (
+                "req_626_target_evidence_is_exposed_in_admin_platform_health_backend_integration_"
+                "catalog_readme_traceability_and_buildloop_trace_metadata"
+            ),
+            "current_coverage": (
+                "target_validation_requires_typecheck_lint_unit_accessibility_e2e_and_build"
+            ),
+            "trace": "REQ-626:target-validation",
+        },
+    ]
+
+
 def wgu_platform_value_evidence() -> list[dict[str, str]]:
     return [
         {

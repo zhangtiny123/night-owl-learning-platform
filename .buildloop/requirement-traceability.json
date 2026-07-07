@@ -3216,6 +3216,29 @@
       ]
     },
     {
+      "id": "REQ-626",
+      "category": "integration",
+      "priority": "P1",
+      "statement": "Which parts of Open edX are already used or planned: LMS, Studio, MFEs, content APIs, event tracking, or all of them?",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#openEdxIntegrationUsageScope",
+        "apps/web/src/App.tsx#REQ-626 Open edX integration usage scope evidence",
+        "apps/web/src/App.test.tsx#answers which Open edX parts are already used or planned for REQ-626",
+        "apps/web/tests/e2e.spec.ts#admin workspace",
+        "services/api/api/integrations.py#open_edx_integration_usage_scope",
+        "services/api/api/views.py#IntegrationCatalogView",
+        "services/api/api/tests.py#AdminIntegrationTests.test_admin_integration_catalog_exposes_open_edx_usage_scope_for_req_626",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-626",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "REQ-512",
       "category": "workflow",
       "priority": "P1",

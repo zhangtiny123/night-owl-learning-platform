@@ -317,6 +317,7 @@ import {
   newCaseFormTraceEvidence,
   newCaseFormWorkflows,
   openEdxDocumentedStackEvidence,
+  openEdxIntegrationUsageScope,
   openCaseTraceEvidence,
   opentelemetryTraceEvidence,
   openApiTraceEvidence,
@@ -13218,6 +13219,40 @@ describe("App", () => {
     expect(screen.getByText("Backend services")).toBeInTheDocument();
     expect(screen.getByText("Frontend applications")).toBeInTheDocument();
     expect(screen.getByText("Engineering stack fit")).toBeInTheDocument();
+  });
+
+  it("answers which Open edX parts are already used or planned for REQ-626", async () => {
+    expect(openEdxIntegrationUsageScope.map((item) => [item.part, item.status])).toEqual([
+      ["LMS", "Already used"],
+      ["Studio", "Already used"],
+      ["MFEs", "Planned"],
+      ["Content APIs", "Already used"],
+      ["Event tracking", "Planned"],
+      ["All Open edX parts", "Planned"],
+      ["All Open edX parts", "Already used"]
+    ]);
+    expect(openEdxIntegrationUsageScope.map((item) => item.trace)).toEqual([
+      "REQ-626:lms-used",
+      "REQ-626:studio-used",
+      "REQ-626:mfes-planned",
+      "REQ-626:content-apis-used",
+      "REQ-626:event-tracking-planned",
+      "REQ-626:all-parts-status",
+      "REQ-626:target-validation"
+    ]);
+    expect(openEdxIntegrationUsageScope.find((item) => item.part === "MFEs")?.evidence).toContain("future MFE adoption");
+    expect(openEdxIntegrationUsageScope.find((item) => item.part === "Event tracking")?.currentCoverage).toContain("openedx_block_completion_event");
+
+    renderAppAtPath("/admin/platform-health");
+    const usageScope = await screen.findByRole("region", {
+      name: /REQ-626 Open edX integration usage scope evidence/i
+    });
+    expect(within(usageScope).getByText("LMS")).toBeInTheDocument();
+    expect(within(usageScope).getByText("Studio")).toBeInTheDocument();
+    expect(within(usageScope).getByText("MFEs")).toBeInTheDocument();
+    expect(within(usageScope).getByText("Content APIs")).toBeInTheDocument();
+    expect(within(usageScope).getByText("Event tracking")).toBeInTheDocument();
+    expect(usageScope).toHaveTextContent("REQ-626:target-validation");
   });
 
   it("advertises OpenSearch browser discovery metadata for REQ-412", async () => {

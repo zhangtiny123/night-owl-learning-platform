@@ -415,6 +415,7 @@ import {
   reportingWarehouseLoads,
   reportingWarehouseTraceEvidence,
   openEdxDocumentedStackEvidence,
+  openEdxIntegrationUsageScope,
   openCaseTraceEvidence,
   opentelemetryTraceEvidence,
   openApiTraceEvidence,
@@ -20093,6 +20094,18 @@ function PlatformHealth() {
               <p className="font-semibold">{item.layer}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{item.documentedTechnology} - {item.stackAlignment} - {item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-2 rounded-md border border-border p-2" aria-label="REQ-626 Open edX integration usage scope evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Open edX usage scope</p>
+        <div className="mt-2 grid gap-2 text-xs md:grid-cols-4">
+          {openEdxIntegrationUsageScope.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.part}</p>
+              <p className="mt-1 text-muted-foreground">{item.status} - {item.trace}</p>
+              <p className="sr-only">{item.evidence} {item.currentCoverage}</p>
             </div>
           ))}
         </div>
