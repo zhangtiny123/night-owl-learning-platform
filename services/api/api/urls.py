@@ -137,6 +137,11 @@ urlpatterns = [
         name="retake-appeal-rules",
     ),
     path(
+        "academic-policy/rules",
+        views.OfficialAcademicPolicyRulesView.as_view(),
+        name="official-academic-policy-rules",
+    ),
+    path(
         "integrations/assessment-results",
         views.AssessmentResultIngestionView.as_view(),
         name="assessment-result-ingestion",

@@ -922,6 +922,17 @@ export type PolicyRuleVersion = {
   trace: "REQ-321:policy-rule-version";
 };
 
+export type OfficialAcademicPolicyRuleGroup = {
+  key: "retakes" | "appeals" | "course_acceleration" | "term_planning" | "assessment_eligibility";
+  title: string;
+  summary: string;
+  rules: {
+    id: string;
+    rule: string;
+    enforcementTrace: string;
+  }[];
+};
+
 export type AssessmentAppealReview = {
   id: string;
   submissionId: string;
@@ -6694,6 +6705,157 @@ export const policyRuleVersionTraceEvidence = [
     capability: "Policy rule version trace",
     evidence: "Policy rule versions carry REQ-321 trace evidence so admin-created drafts and historical versions remain auditable.",
     trace: "REQ-321:policy-rule-version-trace"
+  }
+];
+
+export const officialAcademicPolicyRuleGroups: OfficialAcademicPolicyRuleGroup[] = [
+  {
+    key: "retakes",
+    title: "Retakes",
+    summary: "Official retake eligibility requires a not-passed or revision-needed result, attempt limit clearance, a seven-day wait, and coaching or remediation readiness evidence.",
+    rules: [
+      {
+        id: "retake_result_state",
+        rule: "Attempt state must be not_passed or revision_needed.",
+        enforcementTrace: "REQ-320:retake-appeal-rule-evaluation"
+      },
+      {
+        id: "retake_attempt_limit",
+        rule: "Attempt number must be 2 or lower for the standard retake path.",
+        enforcementTrace: "REQ-320:retake-appeal-rule-evaluation"
+      },
+      {
+        id: "retake_wait_period",
+        rule: "Seven calendar days must elapse after the recorded result.",
+        enforcementTrace: "REQ-320:retake-appeal-rule-evaluation"
+      },
+      {
+        id: "retake_readiness_evidence",
+        rule: "A coaching report or remediation evidence must exist before a retake request is eligible.",
+        enforcementTrace: "REQ-320:retake-appeal-rule-evaluation"
+      }
+    ]
+  },
+  {
+    key: "appeals",
+    title: "Appeals",
+    summary: "Official appeal eligibility requires an appealable official result, an active 14-day window, no already-active appeal, and independent review routing.",
+    rules: [
+      {
+        id: "appealable_result_state",
+        rule: "Attempt state must be passed, not_passed, or revision_needed.",
+        enforcementTrace: "REQ-320:retake-appeal-rule-evaluation"
+      },
+      {
+        id: "appeal_window",
+        rule: "Appeals must be requested within 14 days of the recorded result.",
+        enforcementTrace: "REQ-320:retake-appeal-rule-evaluation"
+      },
+      {
+        id: "active_appeal_blocker",
+        rule: "A new appeal cannot open while the attempt is already appealed.",
+        enforcementTrace: "REQ-320:retake-appeal-rule-evaluation"
+      },
+      {
+        id: "independent_review",
+        rule: "Appeal review must be assigned to a reviewer separate from the original evaluator.",
+        enforcementTrace: "REQ-118:appeal-independent-review"
+      }
+    ]
+  },
+  {
+    key: "course_acceleration",
+    title: "Course acceleration",
+    summary: "Official acceleration requires readiness evidence, mentor review, and auditable degree-plan history before the target course enters the active plan.",
+    rules: [
+      {
+        id: "readiness_signal",
+        rule: "Acceleration requests require demonstrated readiness for the target course.",
+        enforcementTrace: "REQ-055:self-enrollment-policy-prevention"
+      },
+      {
+        id: "mentor_review",
+        rule: "Mentors approve, deny, or modify acceleration requests before the course enters the active plan.",
+        enforcementTrace: "REQ-053:mentor-acceleration-request-review"
+      },
+      {
+        id: "degree_plan_audit",
+        rule: "Approved acceleration changes are recorded as degree-plan history with previous and new states.",
+        enforcementTrace: "REQ-532:mentor-term-planning-acceleration-approvals"
+      }
+    ]
+  },
+  {
+    key: "term_planning",
+    title: "Term planning",
+    summary: "Official term planning preserves active-program, prerequisite, term-sequence, and mentor-authorization policy gates.",
+    rules: [
+      {
+        id: "program_requirement",
+        rule: "Planned courses must belong to the student's active program.",
+        enforcementTrace: "REQ-295:program-rule-enforcement"
+      },
+      {
+        id: "prerequisite_completion",
+        rule: "Prerequisite requirements must be completed or waived before enrollment opens.",
+        enforcementTrace: "REQ-295:prerequisite-program-rule-enforcement"
+      },
+      {
+        id: "term_sequence",
+        rule: "Future-term and unscheduled courses require sequence clearance or mentor placement.",
+        enforcementTrace: "REQ-303:policy-engine-eligibility-decisions"
+      },
+      {
+        id: "mentor_authorization",
+        rule: "Mentor term-plan modifications require mentor authorization and an auditable reason.",
+        enforcementTrace: "REQ-250:mentor-authorized-term-plan-modification"
+      }
+    ]
+  },
+  {
+    key: "assessment_eligibility",
+    title: "Assessment eligibility",
+    summary: "Official assessment eligibility opens only after enrollment, course readiness, assessment catalog, and active-attempt checks pass.",
+    rules: [
+      {
+        id: "degree_plan_enrollment_allowed",
+        rule: "The course must pass degree-plan enrollment eligibility checks.",
+        enforcementTrace: "REQ-318:assessment-eligibility-evaluation"
+      },
+      {
+        id: "course_ready_for_assessment",
+        rule: "Course status must be active or ready_for_assessment.",
+        enforcementTrace: "REQ-318:assessment-eligibility-evaluation"
+      },
+      {
+        id: "supported_assessment_type",
+        rule: "The assessment type must be supported by the catalog.",
+        enforcementTrace: "REQ-318:assessment-eligibility-evaluation"
+      },
+      {
+        id: "active_attempt_blocker",
+        rule: "No scheduled, in-progress, submitted, scoring, or appealed attempt may already be active.",
+        enforcementTrace: "REQ-318:assessment-eligibility-evaluation"
+      }
+    ]
+  }
+];
+
+export const officialAcademicPolicyTraceEvidence = [
+  {
+    capability: "Official academic policy rules",
+    evidence: "Admin governance shows official retake, appeal, course acceleration, term planning, and assessment eligibility rules from the academic policy catalog.",
+    trace: "REQ-629:official-academic-policy-rules"
+  },
+  {
+    capability: "Target validation",
+    evidence: "Target validation passes when all five required official policy domains are present with rule-level enforcement traces.",
+    trace: "REQ-629:target-validation"
+  },
+  {
+    capability: "Requirement trace evidence",
+    evidence: "The official policy catalog links REQ-629 to the existing policy-engine, appeal-review, acceleration, term-planning, and assessment-eligibility traces.",
+    trace: "REQ-629:trace-evidence"
   }
 ];
 

@@ -467,6 +467,8 @@ import {
   platformReliabilityEvidence,
   platformMaintenanceTeams,
   platformEvents,
+  officialAcademicPolicyRuleGroups,
+  officialAcademicPolicyTraceEvidence,
   policyGovernanceCatalog,
   policyGovernanceTraceEvidence,
   reactVersionTraceEvidence,
@@ -13475,6 +13477,44 @@ function AssessmentPolicyRuleConfigurationPanel() {
         <DashboardMetric label="Appeal rules" value={`${rules.filter((rule) => rule.requestType === "Appeal").length}`} detail="Review-window governance" />
         <DashboardMetric label="Policy rule versions" value={`${versions.length}`} detail={`${draftVersionCount} draft versions`} />
       </div>
+
+      <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-629 official academic policy rules">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-semibold">Official academic policy rules</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Governed catalog for retakes, appeals, course acceleration, term planning, and assessment eligibility.
+            </p>
+          </div>
+          <Badge tone="success">Target validation passed</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-5">
+          {officialAcademicPolicyRuleGroups.map((ruleGroup) => (
+            <article className="rounded-md border border-border p-3 text-sm" key={ruleGroup.key}>
+              <h4 className="font-semibold">{ruleGroup.title}</h4>
+              <p className="mt-1 text-muted-foreground">{ruleGroup.summary}</p>
+              <ul className="mt-3 space-y-2">
+                {ruleGroup.rules.map((rule) => (
+                  <li key={rule.id}>
+                    <p className="font-medium">{rule.id}</p>
+                    <p className="text-muted-foreground">{rule.rule}</p>
+                    <Badge className="mt-1" tone="info">{rule.enforcementTrace}</Badge>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-629 trace evidence">
+          {officialAcademicPolicyTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
         <section className="overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-205 assessment policy rule catalog">

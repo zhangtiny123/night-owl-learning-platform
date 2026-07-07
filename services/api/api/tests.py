@@ -1240,6 +1240,56 @@ class ConsistentErrorResponseShapeTests(TestCase):
 
 
 class StudentContextTests(TestCase):
+    def test_official_academic_policy_rules_endpoint_exposes_req_629_catalog(self):
+        response = self.client.get(reverse("official-academic-policy-rules"))
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        policy_rules = payload["academic_policy_rules"]
+        self.assertEqual(policy_rules["policy_id"], "academic-policy-rules-v1")
+        self.assertEqual(policy_rules["status"], "official")
+        self.assertEqual(policy_rules["trace"], "REQ-629:official-academic-policy-rules")
+        self.assertEqual(policy_rules["source_service"], "academic_policy_service")
+
+        rule_groups = {
+            rule_group["key"]: rule_group
+            for rule_group in policy_rules["rule_groups"]
+        }
+        self.assertEqual(
+            set(rule_groups),
+            {
+                "retakes",
+                "appeals",
+                "course_acceleration",
+                "term_planning",
+                "assessment_eligibility",
+            },
+        )
+        self.assertIn(
+            "retake_wait_period",
+            [rule["id"] for rule in rule_groups["retakes"]["rules"]],
+        )
+        self.assertIn(
+            "independent_review",
+            [rule["id"] for rule in rule_groups["appeals"]["rules"]],
+        )
+        self.assertIn(
+            "mentor_review",
+            [rule["id"] for rule in rule_groups["course_acceleration"]["rules"]],
+        )
+        self.assertIn(
+            "mentor_authorization",
+            [rule["id"] for rule in rule_groups["term_planning"]["rules"]],
+        )
+        self.assertIn(
+            "active_attempt_blocker",
+            [rule["id"] for rule in rule_groups["assessment_eligibility"]["rules"]],
+        )
+        self.assertIn(
+            "REQ-629:official-academic-policy-rules",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+
     def test_student_context_me_endpoint_exposes_current_student_context(self):
         response = self.client.get(reverse("student-context-me"))
 

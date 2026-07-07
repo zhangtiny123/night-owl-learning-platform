@@ -458,6 +458,16 @@ REQ_320_TRACE_EVIDENCE = {
     "trace": "REQ-320:retake-appeal-rule-evaluation",
 }
 
+REQ_629_TRACE_EVIDENCE = {
+    "capability": "Official academic policy rule catalog",
+    "evidence": (
+        "Academic policy service exposes official retake, appeal, course acceleration, "
+        "term planning, and assessment eligibility rules with versioned policy metadata "
+        "and traceable enforcement references."
+    ),
+    "trace": "REQ-629:official-academic-policy-rules",
+}
+
 REQ_336_TRACE_EVIDENCE = {
     "capability": "REST core CRUD and workflow actions",
     "evidence": (
@@ -1942,6 +1952,199 @@ class EligibilityPolicyEngine:
 ELIGIBILITY_POLICY_ENGINE = EligibilityPolicyEngine()
 
 
+OFFICIAL_ACADEMIC_POLICY_RULES = {
+    "policy_id": "academic-policy-rules-v1",
+    "version": "2026.07",
+    "status": "official",
+    "source_service": "academic_policy_service",
+    "trace": "REQ-629:official-academic-policy-rules",
+    "rule_groups": [
+        {
+            "key": "retakes",
+            "title": "Retakes",
+            "summary": (
+                "Retakes are available only for official not-passed or revision-needed "
+                "assessment results after wait-period and readiness gates pass."
+            ),
+            "rules": [
+                {
+                    "id": "retake_result_state",
+                    "rule": "Attempt state must be not_passed or revision_needed.",
+                    "enforcement_trace": "REQ-320:retake-appeal-rule-evaluation",
+                },
+                {
+                    "id": "retake_attempt_limit",
+                    "rule": "Attempt number must be 2 or lower for the standard retake path.",
+                    "enforcement_trace": "REQ-320:retake-appeal-rule-evaluation",
+                },
+                {
+                    "id": "retake_wait_period",
+                    "rule": "Seven calendar days must elapse after the recorded result.",
+                    "enforcement_trace": "REQ-320:retake-appeal-rule-evaluation",
+                },
+                {
+                    "id": "retake_readiness_evidence",
+                    "rule": (
+                        "A coaching report or remediation evidence must exist before "
+                        "a retake request is eligible."
+                    ),
+                    "enforcement_trace": "REQ-320:retake-appeal-rule-evaluation",
+                },
+            ],
+        },
+        {
+            "key": "appeals",
+            "title": "Appeals",
+            "summary": (
+                "Appeals are available for official results inside the appeal window "
+                "and route to independent review."
+            ),
+            "rules": [
+                {
+                    "id": "appealable_result_state",
+                    "rule": (
+                        "Attempt state must be passed, not_passed, or revision_needed."
+                    ),
+                    "enforcement_trace": "REQ-320:retake-appeal-rule-evaluation",
+                },
+                {
+                    "id": "appeal_window",
+                    "rule": "Appeals must be requested within 14 days of the recorded result.",
+                    "enforcement_trace": "REQ-320:retake-appeal-rule-evaluation",
+                },
+                {
+                    "id": "active_appeal_blocker",
+                    "rule": "A new appeal cannot open while the attempt is already appealed.",
+                    "enforcement_trace": "REQ-320:retake-appeal-rule-evaluation",
+                },
+                {
+                    "id": "independent_review",
+                    "rule": (
+                        "Appeal review must be assigned to a reviewer separate from "
+                        "the original evaluator."
+                    ),
+                    "enforcement_trace": "REQ-118:appeal-independent-review",
+                },
+            ],
+        },
+        {
+            "key": "course_acceleration",
+            "title": "Course acceleration",
+            "summary": (
+                "Current-term acceleration requires student readiness evidence and "
+                "mentor approval before the degree plan changes."
+            ),
+            "rules": [
+                {
+                    "id": "readiness_signal",
+                    "rule": (
+                        "Acceleration requests require demonstrated readiness for the "
+                        "target course."
+                    ),
+                    "enforcement_trace": "REQ-055:self-enrollment-policy-prevention",
+                },
+                {
+                    "id": "mentor_review",
+                    "rule": (
+                        "Mentors approve, deny, or modify acceleration requests before "
+                        "the course enters the active plan."
+                    ),
+                    "enforcement_trace": "REQ-053:mentor-acceleration-request-review",
+                },
+                {
+                    "id": "degree_plan_audit",
+                    "rule": (
+                        "Approved acceleration changes are recorded as degree-plan "
+                        "history with previous and new states."
+                    ),
+                    "enforcement_trace": "REQ-532:mentor-term-planning-acceleration-approvals",
+                },
+            ],
+        },
+        {
+            "key": "term_planning",
+            "title": "Term planning",
+            "summary": (
+                "Term plans must preserve program, prerequisite, sequence, and mentor "
+                "authorization controls."
+            ),
+            "rules": [
+                {
+                    "id": "program_requirement",
+                    "rule": "Planned courses must belong to the student's active program.",
+                    "enforcement_trace": "REQ-295:program-rule-enforcement",
+                },
+                {
+                    "id": "prerequisite_completion",
+                    "rule": (
+                        "Prerequisite requirements must be completed or waived before "
+                        "enrollment opens."
+                    ),
+                    "enforcement_trace": "REQ-295:prerequisite-program-rule-enforcement",
+                },
+                {
+                    "id": "term_sequence",
+                    "rule": (
+                        "Future-term and unscheduled courses require sequence clearance "
+                        "or mentor placement."
+                    ),
+                    "enforcement_trace": "REQ-303:policy-engine-eligibility-decisions",
+                },
+                {
+                    "id": "mentor_authorization",
+                    "rule": (
+                        "Mentor term-plan modifications require mentor authorization "
+                        "and an auditable reason."
+                    ),
+                    "enforcement_trace": "REQ-250:mentor-authorized-term-plan-modification",
+                },
+            ],
+        },
+        {
+            "key": "assessment_eligibility",
+            "title": "Assessment eligibility",
+            "summary": (
+                "Assessment actions open only when enrollment, course readiness, "
+                "assessment catalog, and active-attempt checks pass."
+            ),
+            "rules": [
+                {
+                    "id": "degree_plan_enrollment_allowed",
+                    "rule": (
+                        "The course must pass degree-plan enrollment eligibility checks."
+                    ),
+                    "enforcement_trace": "REQ-318:assessment-eligibility-evaluation",
+                },
+                {
+                    "id": "course_ready_for_assessment",
+                    "rule": (
+                        "Course status must be active or ready_for_assessment."
+                    ),
+                    "enforcement_trace": "REQ-318:assessment-eligibility-evaluation",
+                },
+                {
+                    "id": "supported_assessment_type",
+                    "rule": "The assessment type must be supported by the catalog.",
+                    "enforcement_trace": "REQ-318:assessment-eligibility-evaluation",
+                },
+                {
+                    "id": "active_attempt_blocker",
+                    "rule": (
+                        "No scheduled, in-progress, submitted, scoring, or appealed "
+                        "attempt may already be active."
+                    ),
+                    "enforcement_trace": "REQ-318:assessment-eligibility-evaluation",
+                },
+            ],
+        },
+    ],
+}
+
+
+def _official_academic_policy_rules_service():
+    return deepcopy(OFFICIAL_ACADEMIC_POLICY_RULES)
+
+
 def _degree_plan_requirements_with_rules():
     requirements = _apply_degree_plan_rules(deepcopy(DEGREE_PLAN_REQUIREMENTS))
 
@@ -3204,6 +3407,22 @@ class RetakeAppealRuleEvaluationView(views.APIView):
                         REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
                     ),
                 },
+                "generated_at": timezone.now().isoformat(),
+            }
+        )
+
+
+class OfficialAcademicPolicyRulesView(views.APIView):
+    def get(self, request):
+        return Response(
+            {
+                "academic_policy_rules": _official_academic_policy_rules_service(),
+                "trace_evidence": [
+                    REQ_629_TRACE_EVIDENCE,
+                    REQ_318_TRACE_EVIDENCE,
+                    REQ_320_TRACE_EVIDENCE,
+                    REQ_322_TRACE_EVIDENCE,
+                ],
                 "generated_at": timezone.now().isoformat(),
             }
         )
