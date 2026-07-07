@@ -934,7 +934,10 @@ export type DataWarehouseAdapterEvidence = {
     | "REQ-331:data-warehouse-adapter"
     | "REQ-331:warehouse-target-validation"
     | "REQ-331:warehouse-batch-publish"
-    | "REQ-331:adapter-trace-evidence";
+    | "REQ-331:adapter-trace-evidence"
+    | "REQ-625:data-warehouse-integration"
+    | "REQ-625:target-validation"
+    | "REQ-625:trace-evidence";
 };
 
 export type DataWarehouseAdapterValidation = {
@@ -3018,6 +3021,21 @@ export const dataWarehouseAdapterTraceEvidence: DataWarehouseAdapterEvidence[] =
     capability: "Data warehouse adapter trace evidence",
     evidence: "Requirement evidence links REQ-331 to the data warehouse adapter contract, target validation result, integration catalog, unit tests, and BuildLoop traceability record.",
     trace: "REQ-331:adapter-trace-evidence"
+  },
+  {
+    capability: "Data warehouse integration",
+    evidence: "REQ-625 is satisfied by the validated DataWarehouseAdapter v1 integration that publishes canonical platform facts to warehouse tables through schema-checked, idempotent, lineage-captured batches.",
+    trace: "REQ-625:data-warehouse-integration"
+  },
+  {
+    capability: "Data warehouse integration target validation",
+    evidence: "Target validation confirms warehouse dataset routing, append-only load mode, schema validation, idempotency key application, lineage capture, PII minimization, adapter resilience, health events, and log redaction.",
+    trace: "REQ-625:target-validation"
+  },
+  {
+    capability: "Data warehouse integration trace evidence",
+    evidence: "Requirement evidence links REQ-625 to the warehouse adapter contract, integration health catalog, backend catalog evidence, unit tests, README traceability, and BuildLoop metadata.",
+    trace: "REQ-625:trace-evidence"
   }
 ];
 

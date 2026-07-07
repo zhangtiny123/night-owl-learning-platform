@@ -734,6 +734,23 @@ class DataWarehouseAdapter:
                 ),
                 "trace": "REQ-331:data-warehouse-adapter",
             },
+            {
+                "capability": "data_warehouse_integration",
+                "evidence": (
+                    "validated_data_warehouse_integration_with_schema_checked_"
+                    "idempotent_batch_publishing_lineage_table_routing_pii_minimization_"
+                    "resilience_controls_health_events_and_log_redaction"
+                ),
+                "trace": "REQ-625:data-warehouse-integration",
+            },
+            {
+                "capability": "data_warehouse_integration_target_validation",
+                "evidence": (
+                    "target_validation_confirms_analytics_warehouse_dataset_routing_append_"
+                    "loads_schema_validation_idempotency_lineage_and_secret_free_controls"
+                ),
+                "trace": "REQ-625:target-validation",
+            },
         )
 
     def health(self) -> IntegrationHealth:
@@ -1394,6 +1411,25 @@ def integration_requirement_trace_evidence() -> list[dict[str, object]]:
                 "batch_publishing_lineage_idempotency_and_trace_controls"
             ),
             "trace": "REQ-331:data-warehouse-adapter",
+        },
+        {
+            "capability": "data_warehouse_integration",
+            "integration_coverage": [
+                "Data warehouse",
+                "DataWarehouseAdapter v1",
+                "analytics_batches",
+                "warehouse_tables",
+                "source_feeds",
+                "lineage_capture",
+                "idempotency",
+                "target_validation",
+            ],
+            "evidence": (
+                "REQ_625_is_covered_by_the_validated_data_warehouse_integration_boundary_"
+                "that_publishes_canonical_platform_facts_to_analytics_tables_with_schema_"
+                "validation_lineage_idempotency_resilience_and_secret_free_trace_controls"
+            ),
+            "trace": "REQ-625:data-warehouse-integration",
         },
         {
             "capability": "adapter_resilience_behavior",

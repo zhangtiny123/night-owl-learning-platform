@@ -4576,7 +4576,10 @@ describe("App", () => {
       "REQ-331:data-warehouse-adapter",
       "REQ-331:warehouse-target-validation",
       "REQ-331:warehouse-batch-publish",
-      "REQ-331:adapter-trace-evidence"
+      "REQ-331:adapter-trace-evidence",
+      "REQ-625:data-warehouse-integration",
+      "REQ-625:target-validation",
+      "REQ-625:trace-evidence"
     ]);
     expect(dataWarehouseAdapter.getTraceEvidence()).toEqual(dataWarehouseAdapterTraceEvidence);
     expect(dataWarehouseAdapter).toEqual(
@@ -4617,6 +4620,9 @@ describe("App", () => {
     expect(validation.targetValidation).toBe("Passed");
     expect(validation.checks.every((check) => check.status === "Passed")).toBe(true);
     expect(validation.checks.map((check) => check.check)).toEqual(expect.arrayContaining(["Adapter log redaction"]));
+    expect(dataWarehouseAdapterTraceEvidence.find((item) => item.trace === "REQ-625:target-validation")?.evidence).toContain(
+      "Target validation confirms warehouse dataset routing"
+    );
 
     const warehouseIntegration = integrationHealth.find((integration) => integration.id === "data-warehouse");
     expect(warehouseIntegration).toEqual(

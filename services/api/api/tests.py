@@ -2778,6 +2778,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-330:identity-provider-adapter",
                 "REQ-352:refresh-token-rotation",
                 "REQ-331:data-warehouse-adapter",
+                "REQ-625:data-warehouse-integration",
                 "REQ-332:adapter-resilience-behavior",
                 "REQ-389:open-edx-internal-db-decoupling",
                 "REQ-388:vendor-credentials-not-in-source",
@@ -2804,8 +2805,10 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("refresh_token_rotation", trace_evidence[11]["integration_coverage"])
         self.assertIn("refresh_tokens", trace_evidence[12]["integration_coverage"])
         self.assertIn("Data warehouse", trace_evidence[13]["integration_coverage"])
-        self.assertIn("circuit_breaker", trace_evidence[14]["integration_coverage"])
-        self.assertIn("target_validation", trace_evidence[15]["integration_coverage"])
+        self.assertIn("DataWarehouseAdapter v1", trace_evidence[14]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[14]["integration_coverage"])
+        self.assertIn("circuit_breaker", trace_evidence[15]["integration_coverage"])
+        self.assertIn("target_validation", trace_evidence[16]["integration_coverage"])
 
     def test_support_case_adapter_validates_req_534(self):
         from .integrations import SupportCaseAdapter
