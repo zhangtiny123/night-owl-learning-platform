@@ -344,6 +344,18 @@ test("student dashboard exposes REQ-438 student status card evidence", async ({ 
   await expect(studentStatus).toContainText("REQ-438:target-validation");
 });
 
+test("student dashboard exposes REQ-440 degree progress bar evidence", async ({ page }) => {
+  await page.goto("/");
+
+  const degreeProgress = page.getByRole("region", { name: /REQ-440 degree progress bar/i });
+  await expect(degreeProgress).toBeVisible();
+  await expect(degreeProgress).toContainText("Degree progress");
+  await expect(degreeProgress).toContainText("3 of 20 competency units complete; 17 CUs remaining.");
+  await expect(degreeProgress.getByRole("progressbar", { name: /overall degree progress/i })).toHaveAttribute("aria-valuetext", "15% in progress");
+  await expect(degreeProgress).toContainText("REQ-440:degree-progress-bar");
+  await expect(degreeProgress).toContainText("REQ-440:target-validation");
+});
+
 test("admin reporting warehouse exposes accessible REQ-548 assessment quality analytics evidence", async ({ page }) => {
   await switchAuthenticatedRole(page, "admin", "/admin/reporting-warehouse");
 

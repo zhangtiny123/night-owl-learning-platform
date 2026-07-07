@@ -2528,6 +2528,19 @@ export function calculateProgressSummary(plan: readonly DegreePlanRequirement[])
 
 export const progressSummary = calculateProgressSummary(degreePlan);
 
+export const degreeProgressBarTraceEvidence = [
+  {
+    capability: "Degree progress bar",
+    evidence: "Student dashboard renders an accessible degree progress bar from the shared degree-plan credit calculation with completed competency units, total competency units, percent complete, and remaining competency units.",
+    trace: "REQ-440:degree-progress-bar"
+  },
+  {
+    capability: "Degree progress target validation",
+    evidence: "REQ-440 degree progress bar coverage is backed by unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets.",
+    trace: "REQ-440:target-validation"
+  }
+];
+
 export type CourseOverviewRecord = {
   courseId: string;
   code: string;

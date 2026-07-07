@@ -178,6 +178,12 @@ test("Home routes students to owned workflows without rendering every workflow i
   await expect(studentStatus).toContainText("Support status");
   await expect(studentStatus).toContainText("REQ-438:student-status-card");
   await expect(studentStatus).toContainText("REQ-438:target-validation");
+  const degreeProgress = page.getByRole("region", { name: /REQ-440 degree progress bar/i });
+  await expect(degreeProgress).toContainText("Degree progress");
+  await expect(degreeProgress).toContainText("3 of 20 competency units complete; 17 CUs remaining.");
+  await expect(degreeProgress.getByRole("progressbar", { name: /overall degree progress/i })).toHaveAttribute("aria-valuetext", "15% in progress");
+  await expect(degreeProgress).toContainText("REQ-440:degree-progress-bar");
+  await expect(degreeProgress).toContainText("REQ-440:target-validation");
   await expect(page.getByRole("region", { name: /REQ-235 current academic status within 10 seconds/i })).toContainText("3/20 CUs complete (15%)");
   const nextAction = page.getByRole("region", { name: /REQ-233 next best action card/i });
   await expect(nextAction).toContainText("What should I do next?");

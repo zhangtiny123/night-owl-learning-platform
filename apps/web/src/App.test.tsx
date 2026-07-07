@@ -196,6 +196,7 @@ import {
   currentTermCourseSummaryTraceEvidence,
   currentTermProgress,
   currentTermProgressTraceEvidence,
+  degreeProgressBarTraceEvidence,
   dashboardCourseLaunchTraceEvidence,
   dashboardNoncriticalServiceTraceEvidence,
   dashboardCoreStudentStatePerformance,
@@ -776,6 +777,12 @@ describe("App", () => {
     expect(studentStatus.getByText(studentStatusCard.supportStatus)).toBeInTheDocument();
     expect(studentStatus.getByText(studentStatusCard.nextCheckIn)).toBeInTheDocument();
     expect(studentStatus.getByText("REQ-438:target-validation")).toBeInTheDocument();
+    const degreeProgress = within(screen.getByRole("region", { name: /REQ-440 degree progress bar/i }));
+    expect(degreeProgress.getByRole("heading", { name: /^degree progress$/i })).toBeInTheDocument();
+    expect(degreeProgress.getByRole("progressbar", { name: /overall degree progress/i })).toHaveAttribute("aria-valuetext", "15% in progress");
+    expect(degreeProgress.getByText("3 of 20 competency units complete; 17 CUs remaining.")).toBeInTheDocument();
+    expect(degreeProgress.getByText("REQ-440:degree-progress-bar")).toBeInTheDocument();
+    expect(degreeProgress.getByText("REQ-440:target-validation")).toBeInTheDocument();
     const nextBestAction = within(screen.getByRole("region", { name: /REQ-233 next best action card/i }));
     expect(nextBestAction.getByRole("heading", { name: /next best action/i })).toBeInTheDocument();
     expect(nextBestAction.getByText("Submit performance assessment")).toBeInTheDocument();
@@ -6319,6 +6326,26 @@ describe("App", () => {
     expect(cards.getByText(/unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets/i)).toBeInTheDocument();
     expect(cards.getByText("REQ-439:course-card")).toBeInTheDocument();
     expect(cards.getByText("REQ-439:target-validation")).toBeInTheDocument();
+  });
+
+  it("traces the degree progress bar for REQ-440", () => {
+    expect(degreeProgressBarTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-440:degree-progress-bar",
+      "REQ-440:target-validation"
+    ]);
+    expect(degreeProgressBarTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    render(<App />);
+
+    const degreeProgress = within(screen.getByRole("region", { name: /REQ-440 degree progress bar/i }));
+    expect(degreeProgress.getByText(/accessible degree progress bar from the shared degree-plan credit calculation/i)).toBeInTheDocument();
+    expect(degreeProgress.getByText(/unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets/i)).toBeInTheDocument();
+    expect(degreeProgress.getByText("Completed CUs")).toBeInTheDocument();
+    expect(degreeProgress.getByText("Total CUs")).toBeInTheDocument();
+    expect(degreeProgress.getByText("Remaining CUs")).toBeInTheDocument();
+    expect(degreeProgress.getByRole("progressbar", { name: /overall degree progress/i })).toHaveAttribute("aria-valuetext", "15% in progress");
+    expect(degreeProgress.getByText("REQ-440:degree-progress-bar")).toBeInTheDocument();
+    expect(degreeProgress.getByText("REQ-440:target-validation")).toBeInTheDocument();
   });
 
   it("traces current academic status comprehension for REQ-235", () => {

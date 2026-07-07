@@ -2771,6 +2771,22 @@
       ]
     },
     {
+      "id": "REQ-440",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Degree progress bar",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#degreeProgressBarTraceEvidence",
+        "apps/web/src/data/mockPlatform.ts#progressSummary",
+        "apps/web/src/App.tsx#DegreeProgressBarPanel",
+        "apps/web/src/App.test.tsx#traces the degree progress bar for REQ-440",
+        "apps/web/tests/a11y.spec.ts#student dashboard exposes REQ-440 degree progress bar evidence",
+        "apps/web/tests/e2e.spec.ts#Home routes students to owned workflows without rendering every workflow inline",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-440"
+      ]
+    },
+    {
       "id": "REQ-446",
       "category": "workflow",
       "priority": "P1",

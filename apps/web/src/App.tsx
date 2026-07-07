@@ -301,6 +301,7 @@ import {
   curriculumAuthoringBlueprints,
   curriculumAuthoringTraceEvidence,
   degreePlan,
+  degreeProgressBarTraceEvidence,
   degreePlanTraceEvidence,
   dataResyncTargets,
   remainingCourses,
@@ -2545,9 +2546,7 @@ function StudentDashboard({
             <DashboardMetric label="Current term" value="54%" detail="Term progress" />
             <DashboardMetric label="Assessment readiness" value="2 ready" detail="1 blocker to resolve" />
           </div>
-          <div className="mt-5">
-            <ProgressBar value={progressSummary.completionPercent} label="Overall degree progress" />
-          </div>
+          <DegreeProgressBarPanel compact />
           <section className="sr-only" aria-label="REQ-593 student dashboard initial useful content trace evidence">
             <h3>Student dashboard initial useful content loads quickly</h3>
             <p>Target validation passed</p>
@@ -2622,6 +2621,50 @@ function StudentDashboardRequirementTraceEvidence() {
           </div>
         ))}
       </dl>
+    </section>
+  );
+}
+
+function DegreeProgressBarPanel({ compact = false }: { compact?: boolean }) {
+  const remainingCredits = progressSummary.totalCredits - progressSummary.completedCredits;
+
+  return (
+    <section className={compact ? "mt-5" : "rounded-md border border-border p-4"} aria-label="REQ-440 degree progress bar">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h3 className="font-bold">Degree progress</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {progressSummary.completedCredits} of {progressSummary.totalCredits} competency units complete; {remainingCredits} CUs remaining.
+          </p>
+        </div>
+        <Badge tone="info">{progressSummary.completionPercent}% complete</Badge>
+      </div>
+      <div className="mt-3">
+        <ProgressBar value={progressSummary.completionPercent} label="Overall degree progress" />
+      </div>
+      <div className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+        <div>
+          <p className="text-muted-foreground">Completed CUs</p>
+          <p className="font-semibold">{progressSummary.completedCredits}</p>
+        </div>
+        <div>
+          <p className="text-muted-foreground">Total CUs</p>
+          <p className="font-semibold">{progressSummary.totalCredits}</p>
+        </div>
+        <div>
+          <p className="text-muted-foreground">Remaining CUs</p>
+          <p className="font-semibold">{remainingCredits}</p>
+        </div>
+      </div>
+      <div className="sr-only">
+        {degreeProgressBarTraceEvidence.map((item) => (
+          <div key={item.trace}>
+            <p>{item.capability}</p>
+            <p>{item.evidence}</p>
+            <p>{item.trace}</p>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
@@ -2748,9 +2791,7 @@ function StudentAcademicDetailPanels({
             <DashboardMetric label="Current term" value="54%" detail="Term progress" />
             <DashboardMetric label="Assessment readiness" value="2 ready" detail="1 blocker to resolve" />
           </div>
-          <div className="mt-5">
-            <ProgressBar value={progressSummary.completionPercent} label="Overall degree progress" />
-          </div>
+          <DegreeProgressBarPanel compact />
         </div>
         <StudentNextStepPanel nextStep={getStudentNextStep("ready")} onNavigate={onNavigate} />
       </section>
