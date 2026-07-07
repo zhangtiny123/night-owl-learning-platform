@@ -1259,6 +1259,13 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(center).toContainText("1 ready");
   await expect(center).toContainText("2 submitted");
   await expect(center).toContainText("2 issues");
+  const assessmentStatusBadges = center.getByRole("region", { name: /REQ-442 assessment status badge/i });
+  await expect(assessmentStatusBadges).toContainText("Assessment status badges");
+  await expect(assessmentStatusBadges).toContainText("canonical status as an accessible badge");
+  await expect(center.getByLabel(/Linux Foundations assessment status: Eligible/i)).toBeVisible();
+  await expect(center.getByLabel(/Cloud Architecture assessment status: Submitted/i)).toBeVisible();
+  await expect(assessmentStatusBadges).toContainText("REQ-442:assessment-status-badge");
+  await expect(assessmentStatusBadges).toContainText("REQ-442:target-validation");
   const typeCatalog = center.getByRole("region", { name: /REQ-087 assessment type catalog/i });
   await expect(typeCatalog).toContainText("Objective");
   await expect(typeCatalog).toContainText("Performance");

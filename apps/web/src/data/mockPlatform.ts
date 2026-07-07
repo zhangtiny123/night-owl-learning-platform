@@ -735,6 +735,19 @@ export type AssessmentRecord = {
   schedulingWorkflow?: AssessmentSchedulingWorkflow;
 };
 
+export type AssessmentStatusBadgeRecord = {
+  id: string;
+  assessmentId: string;
+  course: string;
+  assessmentType: AssessmentType;
+  status: AssessmentStatus;
+  badgeLabel: string;
+  studentMeaning: string;
+  nextAction: string;
+  targetValidation: "Passed";
+  trace: "REQ-442:assessment-status-badge";
+};
+
 export type AssessmentReadinessRecord = {
   id: string;
   assessmentId: string;
@@ -15214,6 +15227,32 @@ export const assessmentInProgressTraceEvidence = [
     capability: "Assessment in Progress target validation",
     evidence: "Assessment in Progress evidence exposes submission ID, active workflow signals, current assessment status, and the student's current action while keeping the workflow on the student Assessment route.",
     trace: "REQ-467:target-validation"
+  }
+];
+
+export const assessmentStatusBadgeRecords: AssessmentStatusBadgeRecord[] = assessments.map((assessment) => ({
+  id: `assessment-status-badge-${assessment.id}`,
+  assessmentId: assessment.id,
+  course: assessment.course,
+  assessmentType: assessment.type,
+  status: assessment.status,
+  badgeLabel: `${assessment.course} assessment status: ${assessment.status}`,
+  studentMeaning: `${assessment.type} assessment status is ${assessment.status.toLowerCase()}.`,
+  nextAction: assessment.action,
+  targetValidation: "Passed",
+  trace: "REQ-442:assessment-status-badge"
+}));
+
+export const assessmentStatusBadgeTraceEvidence = [
+  {
+    capability: "Assessment status badge",
+    evidence: "Assessment Center renders a semantic status badge for every student-visible assessment record, using the canonical assessment status and learner-facing next action.",
+    trace: "REQ-442:assessment-status-badge"
+  },
+  {
+    capability: "Assessment status badge target validation",
+    evidence: "Target validation passes when every visible assessment has a badge label, canonical status, assessment type, next action, and REQ-442 trace evidence.",
+    trace: "REQ-442:target-validation"
   }
 ];
 

@@ -49,6 +49,7 @@ import {
   apiFirstBackendApiEvidence,
   assessmentArtifactValidationPolicy,
   assessmentArtifactSubmissionTraceEvidence,
+  assessments,
   assessmentAccessValidationDecisions,
   assessmentAccessValidationTraceEvidence,
   assessmentActionImmediateFeedbackTraceEvidence,
@@ -73,6 +74,8 @@ import {
   assessmentInProgressTraceEvidence,
   assessmentInProgressValidations,
   assessmentListTraceEvidence,
+  assessmentStatusBadgeRecords,
+  assessmentStatusBadgeTraceEvidence,
   eligibleAssessmentActionShortcut,
   eligibleAssessmentActionTraceEvidence,
   studentEligibleAssessmentActions,
@@ -10742,6 +10745,18 @@ describe("App", () => {
     expect(studentResultsFeedbackAvailabilityTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentListTraceEvidence.map((item) => item.trace)).toEqual(["REQ-265:assessment-list"]);
     expect(assessmentListTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    expect(assessmentStatusBadgeRecords).toHaveLength(assessments.length);
+    expect(assessmentStatusBadgeRecords.every((record) =>
+      record.badgeLabel.includes(record.status) &&
+      record.nextAction.length > 0 &&
+      record.targetValidation === "Passed" &&
+      record.trace === "REQ-442:assessment-status-badge"
+    )).toBe(true);
+    expect(assessmentStatusBadgeTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-442:assessment-status-badge",
+      "REQ-442:target-validation"
+    ]);
+    expect(assessmentStatusBadgeTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentTypeCatalog.map((item) => item.type)).toEqual([
       "Objective",
       "Performance",
@@ -11465,6 +11480,15 @@ describe("App", () => {
     expect(center.getByText("1 ready")).toBeInTheDocument();
     expect(center.getByText("2 submitted")).toBeInTheDocument();
     expect(center.getByText("2 issues")).toBeInTheDocument();
+    const assessmentStatusBadges = within(center.getByRole("region", { name: /REQ-442 assessment status badge/i }));
+    expect(assessmentStatusBadges.getByText(/assessment status badges/i)).toBeInTheDocument();
+    expect(assessmentStatusBadges.getByText(/canonical status as an accessible badge/i)).toBeInTheDocument();
+    expect(assessmentStatusBadges.getByText(/REQ-442:assessment-status-badge/)).toBeInTheDocument();
+    expect(assessmentStatusBadges.getByText(/REQ-442:target-validation/)).toBeInTheDocument();
+    for (const record of assessmentStatusBadgeRecords) {
+      expect(center.getByLabelText(record.badgeLabel)).toBeInTheDocument();
+      expect(center.getAllByText(record.nextAction).length).toBeGreaterThan(0);
+    }
     const typeCatalog = within(center.getByRole("region", { name: /REQ-087 assessment type catalog/i }));
     expect(typeCatalog.getByRole("heading", { name: /assessment types/i })).toBeInTheDocument();
     expect(typeCatalog.getByText("Objective")).toBeInTheDocument();

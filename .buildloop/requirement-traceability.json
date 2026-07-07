@@ -177,6 +177,20 @@
       ]
     },
     {
+      "id": "REQ-442",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Assessment status badge",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#assessmentStatusBadgeRecords",
+        "apps/web/src/data/mockPlatform.ts#assessmentStatusBadgeTraceEvidence",
+        "apps/web/src/App.tsx#AssessmentCenter",
+        "apps/web/src/App.test.tsx#renders the dedicated Assessment Center screen and traces REQ-495",
+        "apps/web/tests/e2e.spec.ts#student can use the dedicated Assessment Center screen",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-067",
       "category": "screen",
       "priority": "P1",

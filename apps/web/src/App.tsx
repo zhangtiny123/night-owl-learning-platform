@@ -141,6 +141,7 @@ import {
   assessmentCompetencyMapTraceEvidence,
   assessmentEligibilityTraceEvidence,
   assessmentListTraceEvidence,
+  assessmentStatusBadgeTraceEvidence,
   eligibleAssessmentActionShortcut,
   eligibleAssessmentActionTraceEvidence,
   assessmentFacultyTeams,
@@ -18082,6 +18083,12 @@ function AssessmentCenter({
             <Badge tone="info">REQ-265</Badge>
             <Badge tone="info">REQ-520</Badge>
           </div>
+          <section className="contents" aria-label="REQ-442 assessment status badge">
+            <span className="sr-only">
+              Assessment status badges. Each student-visible assessment shows its canonical status as an accessible badge in the assessment list.
+              {assessmentStatusBadgeTraceEvidence.map((item) => item.trace).join(". ")}.
+            </span>
+          </section>
         </div>
         <div className="mt-3 grid gap-3">
           {visibleAssessments.map((assessment) => (
@@ -20216,7 +20223,7 @@ function AssessmentListItem({
           <p className="mt-1 text-sm text-muted-foreground">{assessment.type} assessment</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Badge tone={statusTone(assessment.status)}>{assessment.status}</Badge>
+          <Badge aria-label={`${assessment.course} assessment status: ${assessment.status}`} tone={statusTone(assessment.status)}>{assessment.status}</Badge>
           <Badge tone={readinessTone}>{readinessState}</Badge>
         </div>
       </div>
