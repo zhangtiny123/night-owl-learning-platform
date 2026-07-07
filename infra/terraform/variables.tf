@@ -191,3 +191,14 @@ variable "redis_subnet_ids" {
   type        = list(string)
   description = "Private subnet IDs for the ElastiCache Redis subnet group."
 }
+
+variable "secrets_manager_recovery_window_days" {
+  type        = number
+  default     = 30
+  description = "Recovery window for AWS Secrets Manager records that back runtime Kubernetes secrets."
+
+  validation {
+    condition     = var.secrets_manager_recovery_window_days >= 7 && var.secrets_manager_recovery_window_days <= 30
+    error_message = "secrets_manager_recovery_window_days must be between 7 and 30."
+  }
+}

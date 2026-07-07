@@ -2139,6 +2139,38 @@
       ]
     },
     {
+      "id": "REQ-423",
+      "category": "nonfunctional",
+      "priority": "P1",
+      "statement": "AWS Secrets Manager or Vault",
+      "coverage": [
+        "infra/terraform/main.tf#aws_secretsmanager_secret.runtime",
+        "infra/terraform/main.tf#aws_iam_policy.runtime_secret_read",
+        "infra/terraform/main.tf#secrets_manager_trace",
+        "infra/terraform/variables.tf#secrets_manager_recovery_window_days",
+        "infra/k8s/external-secrets.yaml#ClusterSecretStore.night-owl-aws-secrets-manager",
+        "infra/k8s/external-secrets.yaml#ExternalSecret.night-owl-postgres",
+        "infra/k8s/external-secrets.yaml#ExternalSecret.night-owl-redis",
+        "infra/k8s/external-secrets.yaml#ExternalSecret.night-owl-object-storage",
+        "infra/k8s/external-secrets.yaml#ExternalSecret.night-owl-event-bus",
+        "infra/k8s/external-secrets.yaml#ExternalSecret.night-owl-observability",
+        "infra/k8s/kustomization.yaml#external-secrets.yaml",
+        "infra/k8s/api-deployment.yaml#secretKeyRef",
+        "infra/k8s/README.md#AWS Secrets Manager",
+        "apps/web/src/data/mockPlatform.ts#secretManagerTraceEvidence",
+        "apps/web/src/App.tsx#REQ-423 AWS Secrets Manager evidence",
+        "apps/web/src/App.test.tsx#traces AWS Secrets Manager support for REQ-423",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-423",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "REQ-382",
       "category": "workflow",
       "priority": "P0",

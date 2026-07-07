@@ -450,6 +450,7 @@ import {
   dockerImageBuildTraceEvidence,
   dependencyVulnerabilityScanTraceEvidence,
   secretScanPassTraceEvidence,
+  secretManagerTraceEvidence,
   securityScanTraceEvidence,
   firstReleaseObservabilityTraceEvidence,
   frontendTechnologyTraceEvidence,
@@ -20459,6 +20460,18 @@ function PlatformHealth() {
             <div key={item.trace}>
               <p className="font-semibold">{item.layer}</p>
               <p className="mt-1 text-muted-foreground">{item.technology}</p>
+              <p className="sr-only">{item.evidence} {item.validation}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="sr-only" aria-label="REQ-423 AWS Secrets Manager evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">AWS Secrets Manager</p>
+        <div className="mt-2 grid gap-2 text-xs md:grid-cols-4">
+          {secretManagerTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.layer}</p>
+              <p className="mt-1 text-muted-foreground">{item.technology} - {item.trace}</p>
               <p className="sr-only">{item.evidence} {item.validation}</p>
             </div>
           ))}

@@ -13134,6 +13134,37 @@ export const kubernetesEksTraceEvidence = [
   }
 ];
 
+export const secretManagerTraceEvidence = [
+  {
+    layer: "AWS Secrets Manager records",
+    technology: "AWS Secrets Manager",
+    evidence: "infra/terraform/main.tf creates AWS Secrets Manager records for PostgreSQL, Redis, object storage, event bus, and observability runtime configuration without committing secret values.",
+    validation: "Source assertions verify aws_secretsmanager_secret resources, least-privilege GetSecretValue policy coverage, and REQ-423 Terraform output evidence.",
+    trace: "REQ-423:aws-secrets-manager"
+  },
+  {
+    layer: "External Secrets sync",
+    technology: "External Secrets Operator",
+    evidence: "infra/k8s/external-secrets.yaml defines a ClusterSecretStore backed by AWS Secrets Manager and ExternalSecret resources that materialize the Kubernetes Secrets consumed by the API Deployment.",
+    validation: "Kubernetes source assertions verify the ClusterSecretStore provider, remote secret paths, target Kubernetes Secret names, and service-account JWT authentication.",
+    trace: "REQ-423:kubernetes-external-secrets"
+  },
+  {
+    layer: "Runtime secret consumption",
+    technology: "Kubernetes Secret references",
+    evidence: "infra/k8s/api-deployment.yaml continues to consume only Kubernetes Secret keys, allowing AWS Secrets Manager to be the source of truth while preserving backward-compatible local secret examples.",
+    validation: "Deployment assertions verify the API runtime references the same secret names produced by the ExternalSecret resources.",
+    trace: "REQ-423:runtime-secret-consumption"
+  },
+  {
+    layer: "Target validation",
+    technology: "AWS Secrets Manager",
+    evidence: "REQ-423 target validation requires secret-manager source assertions plus npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    validation: "Target validation must pass before REQ-423 is considered complete.",
+    trace: "REQ-423:target-validation"
+  }
+];
+
 export const openEdxDeploymentTraceEvidence = [
   {
     layer: "Open edX runtime",

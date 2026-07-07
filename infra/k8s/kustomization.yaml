@@ -5,6 +5,7 @@ resources:
   - namespace.yaml
   - service-accounts.yaml
   - config.yaml
+  - external-secrets.yaml
   - api-deployment.yaml
   - web-deployment.yaml
   - openedx-deployment.yaml

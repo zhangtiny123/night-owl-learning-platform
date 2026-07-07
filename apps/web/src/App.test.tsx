@@ -353,6 +353,7 @@ import {
   dockerImageBuildTraceEvidence,
   dependencyVulnerabilityScanTraceEvidence,
   secretScanPassTraceEvidence,
+  secretManagerTraceEvidence,
   securityScanTraceEvidence,
   firstReleaseObservabilityTraceEvidence,
   frontendTechnologyTraceEvidence,
@@ -14563,6 +14564,62 @@ describe("App", () => {
     expect(within(openEdxEvidence).getByText("Ingress and secret policy")).toBeInTheDocument();
     expect(within(openEdxEvidence).getByText("Target validation")).toBeInTheDocument();
     expect(openEdxEvidence).toHaveTextContent("REQ-511:target-validation");
+  });
+
+  it("traces AWS Secrets Manager support for REQ-423", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const terraformMain = readFileSync(resolve(workspaceRoot, "infra/terraform/main.tf"), "utf8");
+    const terraformVariables = readFileSync(resolve(workspaceRoot, "infra/terraform/variables.tf"), "utf8");
+    const kustomization = readFileSync(resolve(workspaceRoot, "infra/k8s/kustomization.yaml"), "utf8");
+    const externalSecrets = readFileSync(resolve(workspaceRoot, "infra/k8s/external-secrets.yaml"), "utf8");
+    const apiDeployment = readFileSync(resolve(workspaceRoot, "infra/k8s/api-deployment.yaml"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(terraformMain).toContain('resource "aws_secretsmanager_secret" "runtime"');
+    expect(terraformMain).toContain('data "aws_iam_policy_document" "runtime_secret_read"');
+    expect(terraformMain).toContain('"secretsmanager:GetSecretValue"');
+    expect(terraformMain).toContain('output "secrets_manager_trace"');
+    expect(terraformMain).toContain('trace            = "REQ-423:aws-secrets-manager"');
+    expect(terraformMain).toContain('validation_trace = "REQ-423:target-validation"');
+    expect(terraformVariables).toContain('variable "secrets_manager_recovery_window_days"');
+    expect(kustomization).toContain("external-secrets.yaml");
+    expect(externalSecrets).toContain("kind: ClusterSecretStore");
+    expect(externalSecrets).toContain("service: SecretsManager");
+    expect(externalSecrets).toContain("serviceAccountRef:");
+    expect(externalSecrets).toContain("kind: ExternalSecret");
+    expect(externalSecrets).toContain("name: night-owl-postgres");
+    expect(externalSecrets).toContain("name: night-owl-redis");
+    expect(externalSecrets).toContain("name: night-owl-object-storage");
+    expect(externalSecrets).toContain("name: night-owl-event-bus");
+    expect(externalSecrets).toContain("name: night-owl-observability");
+    expect(apiDeployment).toContain("name: night-owl-postgres");
+    expect(apiDeployment).toContain("name: night-owl-redis");
+    expect(apiDeployment).toContain("name: night-owl-object-storage");
+    expect(apiDeployment).toContain("name: night-owl-event-bus");
+    expect(apiDeployment).toContain("name: night-owl-observability");
+    expect(secretManagerTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-423:aws-secrets-manager",
+      "REQ-423:kubernetes-external-secrets",
+      "REQ-423:runtime-secret-consumption",
+      "REQ-423:target-validation"
+    ]);
+    expect(secretManagerTraceEvidence.find((item) => item.trace === "REQ-423:target-validation")?.evidence).toContain(
+      "npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build"
+    );
+    expect(traceability).toContain('"id": "REQ-423"');
+    expect(traceability).toContain("infra/k8s/external-secrets.yaml");
+    expect(traceability).toContain("infra/terraform/main.tf#secrets_manager_trace");
+
+    renderAppAtPath("/admin/platform-health");
+    const secretsEvidence = await screen.findByRole("region", {
+      name: /REQ-423 AWS Secrets Manager evidence/i
+    });
+    expect(secretsEvidence).toBeInTheDocument();
+    expect(within(secretsEvidence).getByText("AWS Secrets Manager records")).toBeInTheDocument();
+    expect(within(secretsEvidence).getByText("External Secrets sync")).toBeInTheDocument();
+    expect(within(secretsEvidence).getByText("Runtime secret consumption")).toBeInTheDocument();
+    expect(within(secretsEvidence).getByText("Target validation")).toBeInTheDocument();
+    expect(secretsEvidence).toHaveTextContent("REQ-423:target-validation");
   });
 
   it("traces Terraform support for REQ-420", async () => {

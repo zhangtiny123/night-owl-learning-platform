@@ -15,6 +15,12 @@ kubectl apply -k infra/k8s
 
 `secrets.example.yaml` documents the required keys for external secret managers and review environments.
 
+## AWS Secrets Manager
+
+`infra/k8s/external-secrets.yaml` implements REQ-423 with the External Secrets Operator and AWS Secrets Manager. The bundle defines a `ClusterSecretStore` backed by AWS Secrets Manager and `ExternalSecret` resources that materialize the Kubernetes Secrets already consumed by `api-deployment.yaml`.
+
+Before applying the bundle in EKS, install the External Secrets Operator CRDs and bind the `night-owl-api` service account to an IAM role with read access to the `/night-owl/*` secret paths. `infra/terraform/main.tf` exports `secrets_manager_trace` and creates the AWS Secrets Manager placeholder records plus a least-privilege read policy for the runtime secret paths.
+
 ## Argo CD GitOps
 
 `infra/gitops/argocd-application.yaml` defines the REQ-421 Argo CD GitOps workflow for the same Kubernetes bundle. Apply it to a cluster with Argo CD installed after updating the `repoURL` if the repository remote differs:

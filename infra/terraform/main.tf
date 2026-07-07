@@ -14,6 +14,13 @@ provider "aws" {
 
 locals {
   service_names = toset(["api", "web"])
+  runtime_secret_paths = toset([
+    "/night-owl/event-bus",
+    "/night-owl/object-storage",
+    "/night-owl/observability",
+    "/night-owl/postgres",
+    "/night-owl/redis"
+  ])
 }
 
 resource "aws_ecs_cluster" "platform" {
@@ -259,6 +266,35 @@ resource "aws_cloudwatch_log_group" "service_logs" {
   retention_in_days = var.log_retention_days
 }
 
+resource "aws_secretsmanager_secret" "runtime" {
+  for_each = local.runtime_secret_paths
+
+  name                    = each.key
+  recovery_window_in_days = var.secrets_manager_recovery_window_days
+
+  tags = {
+    Project = var.project_name
+    Trace   = "REQ-423:aws-secrets-manager"
+  }
+}
+
+data "aws_iam_policy_document" "runtime_secret_read" {
+  statement {
+    actions = [
+      "secretsmanager:DescribeSecret",
+      "secretsmanager:GetSecretValue"
+    ]
+    effect    = "Allow"
+    resources = [for secret in aws_secretsmanager_secret.runtime : secret.arn]
+  }
+}
+
+resource "aws_iam_policy" "runtime_secret_read" {
+  name        = "${var.project_name}-runtime-secret-read"
+  description = "Allows Night Owl runtime workloads to read REQ-423 AWS Secrets Manager records."
+  policy      = data.aws_iam_policy_document.runtime_secret_read.json
+}
+
 output "aws_compatible_infrastructure_trace" {
   value = {
     artifact_bucket   = aws_s3_bucket.learning_artifacts.id
@@ -363,6 +399,24 @@ output "sns_sqs_event_bus_trace" {
     retry_trace            = "REQ-608:integration-event-retries"
     failure_trace          = "REQ-608:integration-event-dead-letter-queue"
     validation_trace       = "REQ-608:target-validation"
+  }
+}
+
+output "secrets_manager_trace" {
+  value = {
+    provider         = "AWS Secrets Manager"
+    secret_paths     = sort(tolist(local.runtime_secret_paths))
+    kubernetes_store = "infra/k8s/external-secrets.yaml#night-owl-aws-secrets-manager"
+    runtime_policy   = aws_iam_policy.runtime_secret_read.name
+    workload_secrets = [
+      "night-owl-event-bus",
+      "night-owl-object-storage",
+      "night-owl-observability",
+      "night-owl-postgres",
+      "night-owl-redis"
+    ]
+    trace            = "REQ-423:aws-secrets-manager"
+    validation_trace = "REQ-423:target-validation"
   }
 }
 
