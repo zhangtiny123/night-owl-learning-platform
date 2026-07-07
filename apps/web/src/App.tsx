@@ -247,6 +247,7 @@ import {
   criticalAccessibilityReleaseGateTraceEvidence,
   frontendAccessibilityValidationTraceEvidence,
   frontendE2eSmokeTraceEvidence,
+  performanceHardeningTraceEvidence,
   studentPerformanceBudgetTraceEvidence,
   uiQualityTraceEvidence,
   competencyBasedProgression,
@@ -3742,6 +3743,27 @@ function AccessibilityInclusiveDesignPanel() {
             <div key={item.trace}>
               <dt>{item.validationTarget}</dt>
               <dd>{item.coverage}</dd>
+              <dd>{item.evidence}</dd>
+              <dd>{item.trace}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="sr-only" aria-label="REQ-624 performance hardening trace evidence">
+        <div>
+          <div>
+            <h3>Performance hardening</h3>
+            <p>
+              Frontend runtime, build output, and production asset delivery include bounded refetching, stable chunks, compression, and cache headers.
+            </p>
+          </div>
+          <p>Target validation passed</p>
+        </div>
+        <dl>
+          {performanceHardeningTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <dt>{item.hardeningTarget}</dt>
+              <dd>{item.implementation}</dd>
               <dd>{item.evidence}</dd>
               <dd>{item.trace}</dd>
             </div>

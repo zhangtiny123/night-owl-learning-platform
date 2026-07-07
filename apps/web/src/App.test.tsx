@@ -454,7 +454,8 @@ import {
   upcomingStudentItemsTraceEvidence,
   upgradeabilityGuardrails,
   workflowEventAuditGenerationTraceEvidence,
-  wguPlatformValueEvidence
+  wguPlatformValueEvidence,
+  performanceHardeningTraceEvidence
 } from "./data/mockPlatform";
 import {
   completeRequiredAssessmentReview,
@@ -15132,12 +15133,45 @@ describe("App", () => {
     expect(screen.getAllByText(/all required competencies demonstrated/i).length).toBeGreaterThan(0);
   });
 
+  it("traces performance hardening for REQ-624", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const queryClient = createNightOwlQueryClient();
+    const viteConfig = readFileSync(resolve(workspaceRoot, "apps/web/vite.config.ts"), "utf8");
+    const nginxConfig = readFileSync(resolve(workspaceRoot, "infra/docker/web.nginx.conf"), "utf8");
+    const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
+
+    expect(queryClient.getDefaultOptions().queries?.refetchOnWindowFocus).toBe(false);
+    expect(viteConfig).toContain("manualChunks");
+    expect(viteConfig).toContain('react: ["react", "react-dom"]');
+    expect(viteConfig).toContain('tanstack: ["@tanstack/react-query", "@tanstack/react-table"]');
+    expect(nginxConfig).toContain("gzip on;");
+    expect(nginxConfig).toContain('add_header Cache-Control "no-store";');
+    expect(nginxConfig).toContain('add_header Cache-Control "public, max-age=31536000, immutable";');
+    expect(traceability).toContain('"id": "REQ-624"');
+    expect(performanceHardeningTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-624:bounded-server-state-refetching",
+      "REQ-624:deterministic-frontend-chunks",
+      "REQ-624:production-asset-delivery",
+      "REQ-624:target-validation"
+    ]);
+
+    render(<App />);
+    const performanceHardeningEvidence = within(screen.getByRole("region", {
+      name: /REQ-624 performance hardening trace evidence/i
+    }));
+    expect(performanceHardeningEvidence.getByText("REQ-624:bounded-server-state-refetching")).toBeInTheDocument();
+    expect(performanceHardeningEvidence.getByText("REQ-624:deterministic-frontend-chunks")).toBeInTheDocument();
+    expect(performanceHardeningEvidence.getByText("REQ-624:production-asset-delivery")).toBeInTheDocument();
+    expect(performanceHardeningEvidence.getByText("REQ-624:target-validation")).toBeInTheDocument();
+  });
+
   it("traces TanStack Query server-state caching, retries, and optimistic updates for REQ-028", async () => {
     const queryClient = createNightOwlQueryClient();
 
     expect(queryClient.getDefaultOptions().queries?.staleTime).toBe(60 * 1000);
     expect(queryClient.getDefaultOptions().queries?.gcTime).toBe(10 * 60 * 1000);
     expect(queryClient.getDefaultOptions().queries?.retry).toBe(2);
+    expect(queryClient.getDefaultOptions().queries?.refetchOnWindowFocus).toBe(false);
     expect(queryClient.getDefaultOptions().mutations?.retry).toBe(1);
     expect(platformServerStateTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-028:query-cache",

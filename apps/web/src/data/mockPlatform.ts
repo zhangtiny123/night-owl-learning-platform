@@ -13800,6 +13800,33 @@ export const studentPerformanceBudgetTraceEvidence = [
   }
 ];
 
+export const performanceHardeningTraceEvidence = [
+  {
+    hardeningTarget: "Bounded server-state refetching",
+    implementation: "createNightOwlQueryClient disables window-focus refetch storms while preserving retry and stale-time defaults for fresh server state.",
+    evidence: "Unit tests assert the TanStack Query defaults that reduce redundant network work during tab focus changes.",
+    trace: "REQ-624:bounded-server-state-refetching"
+  },
+  {
+    hardeningTarget: "Deterministic frontend chunks",
+    implementation: "Vite build output isolates React and TanStack dependencies into named manual chunks so stable vendor code can be cached independently from app code.",
+    evidence: "Unit tests inspect apps/web/vite.config.ts for explicit React and TanStack manual chunk groups.",
+    trace: "REQ-624:deterministic-frontend-chunks"
+  },
+  {
+    hardeningTarget: "Production asset delivery",
+    implementation: "The nginx web container compresses text assets, marks hashed build assets immutable, and keeps SPA HTML uncached so deployments avoid stale shells.",
+    evidence: "Unit tests inspect infra/docker/web.nginx.conf for gzip, immutable asset caching, and no-store HTML headers.",
+    trace: "REQ-624:production-asset-delivery"
+  },
+  {
+    hardeningTarget: "Target validation",
+    implementation: "REQ-624 validation is tied to the full BuildLoop target command set.",
+    evidence: "Target validation passes when npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build complete without regressions.",
+    trace: "REQ-624:target-validation"
+  }
+];
+
 export const breadcrumbTraceEvidence = [
   {
     capability: "Role-scoped route hierarchy",

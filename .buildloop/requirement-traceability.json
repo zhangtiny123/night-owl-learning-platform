@@ -1797,6 +1797,29 @@
       ]
     },
     {
+      "id": "REQ-624",
+      "category": "nonfunctional",
+      "priority": "P1",
+      "statement": "Performance hardening.",
+      "coverage": [
+        "apps/web/src/queryClient.ts#createNightOwlQueryClient",
+        "apps/web/vite.config.ts#build.rollupOptions.output.manualChunks",
+        "infra/docker/web.nginx.conf#gzip",
+        "infra/docker/web.nginx.conf#Cache-Control",
+        "apps/web/src/data/mockPlatform.ts#performanceHardeningTraceEvidence",
+        "apps/web/src/App.tsx#REQ-624 performance hardening trace evidence",
+        "apps/web/src/App.test.tsx#traces performance hardening for REQ-624",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-624",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "REQ-333",
       "category": "integration",
       "priority": "P1",

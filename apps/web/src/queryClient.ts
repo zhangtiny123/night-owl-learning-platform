@@ -8,6 +8,7 @@ export function createNightOwlQueryClient() {
       },
       queries: {
         gcTime: 10 * 60 * 1000,
+        refetchOnWindowFocus: false,
         retry: 2,
         staleTime: 60 * 1000
       }
