@@ -170,11 +170,31 @@ spec:
                 configMapKeyRef:
                   name: night-owl-api-config
                   key: otel-metrics-exporter
+            - name: OTEL_PROMETHEUS_EXPORTER_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: night-owl-api-config
+                  key: otel-prometheus-exporter-endpoint
             - name: OTEL_PROPAGATORS
               valueFrom:
                 configMapKeyRef:
                   name: night-owl-api-config
                   key: otel-propagators
+            - name: OBSERVABILITY_LOG_PROVIDER
+              valueFrom:
+                configMapKeyRef:
+                  name: night-owl-api-config
+                  key: observability-log-provider
+            - name: OBSERVABILITY_LOG_GROUP_PREFIX
+              valueFrom:
+                configMapKeyRef:
+                  name: night-owl-api-config
+                  key: observability-log-group-prefix
+            - name: OBSERVABILITY_METRICS_PROVIDER
+              valueFrom:
+                configMapKeyRef:
+                  name: night-owl-api-config
+                  key: observability-metrics-provider
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               valueFrom:
                 secretKeyRef:

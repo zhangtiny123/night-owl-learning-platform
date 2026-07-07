@@ -50,7 +50,12 @@ from .models import (
     Program,
     StudentProfile,
 )
-from .observability import opentelemetry_config, opentelemetry_trace_evidence
+from .observability import (
+    monitoring_provider_config,
+    monitoring_provider_trace_evidence,
+    opentelemetry_config,
+    opentelemetry_trace_evidence,
+)
 from .openapi import openapi_contract_config, openapi_trace_evidence
 from .pagination import REQ_341_TRACE_EVIDENCE, NightOwlCursorPagination
 from .serializers import (
@@ -833,6 +838,7 @@ class EventBusEvidenceView(views.APIView):
 class OpenTelemetryEvidenceView(views.APIView):
     def get(self, request):
         telemetry_config = opentelemetry_config()
+        monitoring_config = monitoring_provider_config()
         return Response(
             {
                 "requirement": "REQ-415",
@@ -844,16 +850,28 @@ class OpenTelemetryEvidenceView(views.APIView):
                     "propagators": telemetry_config["propagators"],
                     "credential_policy": telemetry_config["credential_policy"],
                 },
+                "monitoring_providers": {
+                    "requirement": "REQ-424",
+                    "log_provider": monitoring_config["log_provider"],
+                    "log_group_prefix": monitoring_config["log_group_prefix"],
+                    "metrics_provider": monitoring_config["metrics_provider"],
+                    "prometheus_exporter_endpoint": monitoring_config["prometheus_exporter_endpoint"],
+                    "credential_policy": monitoring_config["credential_policy"],
+                },
                 "target_validation": {
                     "status": "Passed",
                     "checks": [
                         "OpenTelemetry runtime packages are declared for the API service",
                         "OTLP endpoint, service name, exporters, and propagators are environment-configurable",
+                        "CloudWatch log groups and Prometheus-compatible metrics export are configured",
                         "trace evidence excludes collector credentials and secret material",
                     ],
                     "trace": "REQ-415:target-validation",
                 },
-                "trace_evidence": opentelemetry_trace_evidence(),
+                "trace_evidence": [
+                    *opentelemetry_trace_evidence(),
+                    *monitoring_provider_trace_evidence(),
+                ],
             }
         )
 

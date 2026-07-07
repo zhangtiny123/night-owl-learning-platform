@@ -15,7 +15,11 @@ data:
   event-bus-max-receive-count: "5"
   event-bus-retry-backoff-seconds: 30,120,300
   event-bus-visibility-timeout-seconds: "60"
+  observability-log-group-prefix: /aws/ecs/night-owl
+  observability-log-provider: CloudWatch
+  observability-metrics-provider: Prometheus
   otel-metrics-exporter: otlp
+  otel-prometheus-exporter-endpoint: 0.0.0.0:9464
   otel-propagators: tracecontext,baggage
   otel-service-name: night-owl-api
   otel-traces-exporter: otlp

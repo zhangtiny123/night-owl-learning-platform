@@ -331,6 +331,7 @@ import {
   seedDataLoadTraceEvidence,
   frontendTypecheckTraceEvidence,
   frontendLintTraceEvidence,
+  cloudWatchMonitoringTraceEvidence,
   apiContractTestTraceEvidence,
   eventContractTestTraceEvidence,
   backendLintTraceEvidence,
@@ -14074,6 +14075,57 @@ describe("App", () => {
     expect(within(otelEvidence).getByText(/Backend instrumentation/i)).toBeInTheDocument();
     expect(within(otelEvidence).getByText(/OTLP exporter configuration/i)).toBeInTheDocument();
     expect(otelEvidence).toHaveTextContent("REQ-415:target-validation");
+  });
+
+  it("traces CloudWatch plus Prometheus-compatible observability for REQ-424", async () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const settings = readFileSync(resolve(workspaceRoot, "services/api/night_owl_api/settings.py"), "utf8");
+    const observability = readFileSync(resolve(workspaceRoot, "services/api/api/observability.py"), "utf8");
+    const apiViews = readFileSync(resolve(workspaceRoot, "services/api/api/views.py"), "utf8");
+    const terraformMain = readFileSync(resolve(workspaceRoot, "infra/terraform/main.tf"), "utf8");
+    const dockerCompose = readFileSync(resolve(workspaceRoot, "infra/docker/docker-compose.yml"), "utf8");
+    const collectorConfig = readFileSync(resolve(workspaceRoot, "infra/docker/otel-collector.yaml"), "utf8");
+    const k8sConfig = readFileSync(resolve(workspaceRoot, "infra/k8s/config.yaml"), "utf8");
+    const k8sApiDeployment = readFileSync(resolve(workspaceRoot, "infra/k8s/api-deployment.yaml"), "utf8");
+
+    expect(settings).toContain('OBSERVABILITY_LOG_PROVIDER = os.getenv("OBSERVABILITY_LOG_PROVIDER", "CloudWatch")');
+    expect(settings).toContain('OBSERVABILITY_METRICS_PROVIDER = os.getenv("OBSERVABILITY_METRICS_PROVIDER", "Prometheus")');
+    expect(settings).toContain('OTEL_PROMETHEUS_EXPORTER_ENDPOINT = os.getenv("OTEL_PROMETHEUS_EXPORTER_ENDPOINT", "0.0.0.0:9464")');
+    expect(observability).toContain('REQ_424_CLOUDWATCH_TRACE = "REQ-424:cloudwatch-logs"');
+    expect(observability).toContain("def monitoring_provider_config()");
+    expect(apiViews).toContain('"monitoring_providers"');
+    expect(terraformMain).toContain('Trace            = "REQ-424:cloudwatch-logs"');
+    expect(terraformMain).toContain('output "cloudwatch_prometheus_observability_trace"');
+    expect(terraformMain).toContain('equivalent_trace             = "REQ-424:prometheus-metrics"');
+    expect(terraformMain).toContain('validation_trace             = "REQ-424:target-validation"');
+    expect(dockerCompose).toContain("OTEL_PROMETHEUS_EXPORTER_ENDPOINT: 0.0.0.0:9464");
+    expect(dockerCompose).toContain('Prometheus');
+    expect(dockerCompose).toContain('"9464:9464"');
+    expect(collectorConfig).toContain("prometheus:");
+    expect(collectorConfig).toContain("endpoint: 0.0.0.0:9464");
+    expect(collectorConfig).toContain("exporters: [debug, prometheus]");
+    expect(k8sConfig).toContain("observability-log-provider: CloudWatch");
+    expect(k8sConfig).toContain("observability-metrics-provider: Prometheus");
+    expect(k8sConfig).toContain("otel-prometheus-exporter-endpoint: 0.0.0.0:9464");
+    expect(k8sApiDeployment).toContain("OBSERVABILITY_LOG_PROVIDER");
+    expect(k8sApiDeployment).toContain("OTEL_PROMETHEUS_EXPORTER_ENDPOINT");
+    expect(cloudWatchMonitoringTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-424:cloudwatch-logs",
+      "REQ-424:prometheus-metrics",
+      "REQ-424:target-validation"
+    ]);
+    expect(cloudWatchMonitoringTraceEvidence.find((item) => item.trace === "REQ-424:target-validation")?.validation).toContain(
+      "npm run typecheck"
+    );
+
+    renderAppAtPath("/admin/platform-health");
+    const monitoringEvidence = await screen.findByRole("region", {
+      name: /REQ-424 CloudWatch Prometheus observability evidence/i
+    });
+    expect(monitoringEvidence).toBeInTheDocument();
+    expect(monitoringEvidence).toHaveTextContent("CloudWatch logs");
+    expect(monitoringEvidence).toHaveTextContent("Prometheus metrics");
+    expect(monitoringEvidence).toHaveTextContent("REQ-424:target-validation");
   });
 
   it("traces AWS-compatible infrastructure for REQ-379", async () => {

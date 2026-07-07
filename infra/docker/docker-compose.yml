@@ -27,7 +27,11 @@ services:
       EVENT_BUS_TOPIC_NAME: night-owl-platform-events
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
       OTEL_METRICS_EXPORTER: otlp
+      OTEL_PROMETHEUS_EXPORTER_ENDPOINT: 0.0.0.0:9464
       OTEL_PROPAGATORS: tracecontext,baggage
+      OBSERVABILITY_LOG_GROUP_PREFIX: /aws/ecs/night-owl
+      OBSERVABILITY_LOG_PROVIDER: CloudWatch
+      OBSERVABILITY_METRICS_PROVIDER: Prometheus
       OTEL_SERVICE_NAME: night-owl-api
       OTEL_TRACES_EXPORTER: otlp
       POSTGRES_DB: night_owl
@@ -66,7 +70,11 @@ services:
       EVENT_BUS_TOPIC_NAME: night-owl-platform-events
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
       OTEL_METRICS_EXPORTER: otlp
+      OTEL_PROMETHEUS_EXPORTER_ENDPOINT: 0.0.0.0:9464
       OTEL_PROPAGATORS: tracecontext,baggage
+      OBSERVABILITY_LOG_GROUP_PREFIX: /aws/ecs/night-owl
+      OBSERVABILITY_LOG_PROVIDER: CloudWatch
+      OBSERVABILITY_METRICS_PROVIDER: Prometheus
       OTEL_SERVICE_NAME: night-owl-celery-worker
       OTEL_TRACES_EXPORTER: otlp
       POSTGRES_DB: night_owl
@@ -123,6 +131,7 @@ services:
     ports:
       - "4317:4317"
       - "4318:4318"
+      - "9464:9464"
     volumes:
       - ./otel-collector.yaml:/etc/otelcol/config.yaml:ro
   openedx-lms:

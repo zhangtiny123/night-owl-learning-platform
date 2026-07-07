@@ -429,6 +429,7 @@ import {
   seedDataLoadTraceEvidence,
   frontendTypecheckTraceEvidence,
   frontendLintTraceEvidence,
+  cloudWatchMonitoringTraceEvidence,
   backendLintTraceEvidence,
   apiContractTestTraceEvidence,
   eventContractTestTraceEvidence,
@@ -20448,6 +20449,10 @@ function PlatformHealth() {
             {opentelemetryTraceEvidence.map((item) =>
               `${item.layer}: ${item.evidence} ${item.technology} - ${item.validation} - ${item.trace}`
             ).join(" ")}
+            {" "}CloudWatch plus Prometheus-compatible observability:{" "}
+            {cloudWatchMonitoringTraceEvidence.map((item) =>
+              `${item.layer}: ${item.evidence} ${item.technology} - ${item.validation} - ${item.trace}`
+            ).join(" ")}
           </p>
           <p className="mt-1 overflow-hidden whitespace-nowrap">
             {ciCdAutomatedValidationTraceEvidence.map((item) =>
@@ -20469,6 +20474,18 @@ function PlatformHealth() {
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">AWS Secrets Manager</p>
         <div className="mt-2 grid gap-2 text-xs md:grid-cols-4">
           {secretManagerTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <p className="font-semibold">{item.layer}</p>
+              <p className="mt-1 text-muted-foreground">{item.technology} - {item.trace}</p>
+              <p className="sr-only">{item.evidence} {item.validation}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="sr-only" aria-label="REQ-424 CloudWatch Prometheus observability evidence">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">CloudWatch plus Prometheus-compatible observability</p>
+        <div className="mt-2 grid gap-2 text-xs md:grid-cols-3">
+          {cloudWatchMonitoringTraceEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.layer}</p>
               <p className="mt-1 text-muted-foreground">{item.technology} - {item.trace}</p>

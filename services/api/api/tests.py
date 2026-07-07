@@ -49,7 +49,12 @@ from .models import (
     SubmissionIntegrityConcern,
     SubmissionVersion,
 )
-from .observability import opentelemetry_config, opentelemetry_trace_evidence
+from .observability import (
+    monitoring_provider_config,
+    monitoring_provider_trace_evidence,
+    opentelemetry_config,
+    opentelemetry_trace_evidence,
+)
 from .openapi import openapi_contract_config, openapi_trace_evidence
 from .serializers import CompetencySerializer
 from .workflows import run_async_platform_workflow
@@ -767,13 +772,43 @@ class OpenTelemetryTests(TestCase):
         )
 
     @override_settings(
+        OBSERVABILITY_LOG_PROVIDER="CloudWatch",
+        OBSERVABILITY_LOG_GROUP_PREFIX="/aws/ecs/night-owl",
+        OBSERVABILITY_METRICS_PROVIDER="Prometheus",
+        OTEL_PROMETHEUS_EXPORTER_ENDPOINT="0.0.0.0:9464",
+    )
+    def test_monitoring_provider_config_exposes_req_424(self):
+        monitoring_config = monitoring_provider_config()
+
+        self.assertEqual(monitoring_config["log_provider"], "CloudWatch")
+        self.assertEqual(monitoring_config["log_group_prefix"], "/aws/ecs/night-owl")
+        self.assertEqual(monitoring_config["metrics_provider"], "Prometheus")
+        self.assertEqual(monitoring_config["prometheus_exporter_endpoint"], "0.0.0.0:9464")
+        self.assertEqual(monitoring_config["credential_policy"], "deployment-secret-only")
+        self.assertEqual(monitoring_config["trace"], "REQ-424:cloudwatch-logs")
+
+    def test_monitoring_provider_trace_evidence_exposes_req_424(self):
+        self.assertEqual(
+            [item["trace"] for item in monitoring_provider_trace_evidence()],
+            [
+                "REQ-424:cloudwatch-logs",
+                "REQ-424:prometheus-metrics",
+                "REQ-424:target-validation",
+            ],
+        )
+
+    @override_settings(
         OTEL_SERVICE_NAME="night-owl-campus-api",
         OTEL_EXPORTER_OTLP_ENDPOINT="https://otel.example.edu:4317",
         OTEL_TRACES_EXPORTER="otlp",
         OTEL_METRICS_EXPORTER="otlp",
         OTEL_PROPAGATORS="tracecontext,baggage",
+        OBSERVABILITY_LOG_PROVIDER="CloudWatch",
+        OBSERVABILITY_LOG_GROUP_PREFIX="/aws/ecs/night-owl",
+        OBSERVABILITY_METRICS_PROVIDER="Prometheus",
+        OTEL_PROMETHEUS_EXPORTER_ENDPOINT="0.0.0.0:9464",
     )
-    def test_admin_opentelemetry_evidence_exposes_req_415(self):
+    def test_admin_opentelemetry_evidence_exposes_req_415_and_req_424(self):
         response = self.client.get(reverse("opentelemetry"), headers={"X-Night-Owl-Role": "admin"})
 
         self.assertEqual(response.status_code, 200)
@@ -784,6 +819,11 @@ class OpenTelemetryTests(TestCase):
         self.assertEqual(payload["opentelemetry"]["traces_exporter"], "otlp")
         self.assertEqual(payload["opentelemetry"]["metrics_exporter"], "otlp")
         self.assertEqual(payload["opentelemetry"]["credential_policy"], "deployment-secret-only")
+        self.assertEqual(payload["monitoring_providers"]["requirement"], "REQ-424")
+        self.assertEqual(payload["monitoring_providers"]["log_provider"], "CloudWatch")
+        self.assertEqual(payload["monitoring_providers"]["log_group_prefix"], "/aws/ecs/night-owl")
+        self.assertEqual(payload["monitoring_providers"]["metrics_provider"], "Prometheus")
+        self.assertEqual(payload["monitoring_providers"]["prometheus_exporter_endpoint"], "0.0.0.0:9464")
         self.assertEqual(payload["target_validation"]["status"], "Passed")
         self.assertIn(
             "REQ-415:opentelemetry-instrumentation",
@@ -791,6 +831,18 @@ class OpenTelemetryTests(TestCase):
         )
         self.assertIn(
             "REQ-415:target-validation",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-424:cloudwatch-logs",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-424:prometheus-metrics",
+            [item["trace"] for item in payload["trace_evidence"]],
+        )
+        self.assertIn(
+            "REQ-424:target-validation",
             [item["trace"] for item in payload["trace_evidence"]],
         )
 

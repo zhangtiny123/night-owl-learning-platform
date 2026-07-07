@@ -264,6 +264,13 @@ resource "aws_cloudwatch_log_group" "service_logs" {
 
   name              = "/aws/ecs/${var.project_name}/${each.key}"
   retention_in_days = var.log_retention_days
+
+  tags = {
+    Project          = var.project_name
+    Trace            = "REQ-424:cloudwatch-logs"
+    ValidationTrace  = "REQ-424:target-validation"
+    MetricsCompanion = "Prometheus"
+  }
 }
 
 resource "aws_secretsmanager_secret" "runtime" {
@@ -417,6 +424,18 @@ output "secrets_manager_trace" {
     ]
     trace            = "REQ-423:aws-secrets-manager"
     validation_trace = "REQ-423:target-validation"
+  }
+}
+
+output "cloudwatch_prometheus_observability_trace" {
+  value = {
+    log_provider                 = "CloudWatch"
+    log_groups                   = { for name, logs in aws_cloudwatch_log_group.service_logs : name => logs.name }
+    metrics_provider             = "Prometheus"
+    metrics_exporter_config_path = "infra/docker/otel-collector.yaml#exporters.prometheus"
+    trace                        = "REQ-424:cloudwatch-logs"
+    equivalent_trace             = "REQ-424:prometheus-metrics"
+    validation_trace             = "REQ-424:target-validation"
   }
 }
 

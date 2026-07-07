@@ -12814,6 +12814,30 @@ export const opentelemetryTraceEvidence = [
   }
 ];
 
+export const cloudWatchMonitoringTraceEvidence = [
+  {
+    layer: "CloudWatch logs",
+    technology: "Amazon CloudWatch",
+    evidence: "infra/terraform/main.tf provisions retained CloudWatch service log groups with REQ-424 tags for backend and frontend runtime evidence.",
+    validation: "services/api/api/tests.py and frontend tests verify REQ-424 CloudWatch evidence, provider settings, and Terraform trace output.",
+    trace: "REQ-424:cloudwatch-logs"
+  },
+  {
+    layer: "Prometheus metrics",
+    technology: "Prometheus-compatible OpenTelemetry Collector exporter",
+    evidence: "infra/docker/otel-collector.yaml exposes a Prometheus exporter at 0.0.0.0:9464 so metrics can be scraped by Prometheus, Grafana, Datadog, or an equivalent backend.",
+    validation: "Docker Compose exposes port 9464 and Kubernetes configuration carries OTEL_PROMETHEUS_EXPORTER_ENDPOINT for deployment traceability.",
+    trace: "REQ-424:prometheus-metrics"
+  },
+  {
+    layer: "Target validation",
+    technology: "CloudWatch plus Prometheus equivalent",
+    evidence: "Target validation must pass before REQ-424 is considered complete.",
+    validation: "Required BuildLoop validation targets are npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build.",
+    trace: "REQ-424:target-validation"
+  }
+];
+
 export const awsCompatibleInfrastructureTraceEvidence = [
   {
     layer: "Infrastructure provider",

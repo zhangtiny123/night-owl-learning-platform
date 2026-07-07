@@ -2873,6 +2873,11 @@ test("staff workbenches expose filters and admin-only platform controls", async 
   await expect(openTelemetryEvidence.getByText(/OpenTelemetry Python instrumentation/i)).toBeVisible();
   await expect(openTelemetryEvidence.getByText(/OTEL_EXPORTER_OTLP_ENDPOINT/i)).toBeVisible();
   await expect(openTelemetryEvidence.getByText(/REQ-415:target-validation/i)).toBeVisible();
+  const monitoringEvidence = page.getByRole("region", { name: /REQ-424 CloudWatch Prometheus observability evidence/i });
+  await expect(monitoringEvidence).toBeVisible();
+  await expect(monitoringEvidence).toContainText("CloudWatch logs");
+  await expect(monitoringEvidence).toContainText("Prometheus metrics");
+  await expect(monitoringEvidence).toContainText("REQ-424:target-validation");
   await expect(page.getByRole("region", { name: /REQ-379 AWS-compatible infrastructure evidence/i })).toBeVisible();
   await expect(page.getByText(/pins the hashicorp\/aws provider/i)).toBeVisible();
   await expect(page.getByText(/declares an ECS cluster for service orchestration/i)).toBeVisible();
