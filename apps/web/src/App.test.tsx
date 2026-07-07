@@ -437,6 +437,9 @@ import {
   smsPushNotificationTraceEvidence,
   studentCaseStatusTraceEvidence,
   studentDashboardTraceEvidence,
+  studentTimelineItems,
+  studentTimelineProgress,
+  studentTimelineTraceEvidence,
   studentResourceCollections,
   studentResourcesTraceEvidence,
   resourceHelpSearchTraceEvidence,
@@ -6388,6 +6391,36 @@ describe("App", () => {
     expect(alertBanner.getByRole("link", { name: studentAlertBanner.primaryActionLabel })).toHaveAttribute("href", studentAlertBanner.primaryActionRoute);
     expect(alertBanner.getAllByText("REQ-443:alert-banner").length).toBeGreaterThan(0);
     expect(alertBanner.getByText("REQ-443:target-validation")).toBeInTheDocument();
+  });
+
+  it("traces the dashboard timeline for REQ-444", () => {
+    expect(studentTimelineProgress).toMatchObject({
+      completedItems: 1,
+      totalItems: 3,
+      percentComplete: 33,
+      trace: "REQ-444:timeline"
+    });
+    expect(studentTimelineItems.map((item) => item.status)).toEqual(["Complete", "Current", "Upcoming"]);
+    expect(studentTimelineItems.every((item) => item.trace === "REQ-444:timeline" && item.route.startsWith("/student/"))).toBe(true);
+    expect(studentTimelineTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-444:timeline",
+      "REQ-444:target-validation"
+    ]);
+    expect(studentTimelineTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    window.history.pushState({}, "", "/student");
+    render(<App />);
+
+    const timeline = within(screen.getByRole("region", { name: /REQ-444 timeline/i }));
+    expect(timeline.getByRole("heading", { name: /^student timeline$/i })).toBeInTheDocument();
+    expect(timeline.getByText(/submitted work, the current blocker, and the next mentor checkpoint/i)).toBeInTheDocument();
+    expect(timeline.getByRole("progressbar", { name: /student timeline progress/i })).toHaveAttribute("aria-valuetext", "33% in progress");
+    expect(timeline.getByText("Cloud Architecture submitted")).toBeInTheDocument();
+    expect(timeline.getByText("Linux evidence blocker")).toBeInTheDocument();
+    expect(timeline.getByText("Mentor pace review")).toBeInTheDocument();
+    expect(timeline.getByRole("link", { name: /review blocker/i })).toHaveAttribute("href", "/student/assessments");
+    expect(timeline.getAllByText("REQ-444:timeline").length).toBeGreaterThan(0);
+    expect(timeline.getByText("REQ-444:target-validation")).toBeInTheDocument();
   });
 
   it("traces current academic status comprehension for REQ-235", () => {

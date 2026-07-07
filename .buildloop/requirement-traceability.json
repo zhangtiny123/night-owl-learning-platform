@@ -207,6 +207,22 @@
       ]
     },
     {
+      "id": "REQ-444",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Timeline",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#studentTimelineItems",
+        "apps/web/src/data/mockPlatform.ts#studentTimelineTraceEvidence",
+        "apps/web/src/App.tsx#StudentTimelinePanel",
+        "apps/web/src/App.test.tsx#traces the dashboard timeline for REQ-444",
+        "apps/web/tests/a11y.spec.ts#core student dashboard flow meets WCAG A/AA axe rules",
+        "apps/web/tests/e2e.spec.ts#Home routes students to owned workflows without rendering every workflow inline",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-444"
+      ]
+    },
+    {
       "id": "REQ-067",
       "category": "screen",
       "priority": "P1",

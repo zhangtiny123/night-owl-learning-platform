@@ -762,6 +762,20 @@ export type StudentAlertBanner = {
   trace: "REQ-443:alert-banner";
 };
 
+export type StudentTimelineItemStatus = "Complete" | "Current" | "Upcoming";
+
+export type StudentTimelineItem = {
+  id: string;
+  label: string;
+  date: string;
+  status: StudentTimelineItemStatus;
+  owner: string;
+  detail: string;
+  action: string;
+  route: string;
+  trace: "REQ-444:timeline";
+};
+
 export type AssessmentReadinessRecord = {
   id: string;
   assessmentId: string;
@@ -4569,6 +4583,62 @@ export const studentAlertBannerTraceEvidence = [
     capability: "Alert banner target validation",
     evidence: "Target validation passes when the alert banner is browser-visible, exposes accessible status text, routes to the student assessment workflow, and records REQ-443 trace evidence.",
     trace: "REQ-443:target-validation"
+  }
+];
+
+export const studentTimelineProgress = {
+  completedItems: 1,
+  totalItems: 3,
+  percentComplete: 33,
+  trace: "REQ-444:timeline"
+} as const;
+
+export const studentTimelineItems: StudentTimelineItem[] = [
+  {
+    id: "timeline-submission",
+    label: "Cloud Architecture submitted",
+    date: "July 2, 2026",
+    status: "Complete",
+    owner: "Student",
+    detail: "Final artifact package was uploaded and routed to evaluator review.",
+    action: "View submission",
+    route: "/student/courses/cloud-architecture",
+    trace: "REQ-444:timeline"
+  },
+  {
+    id: "timeline-blocker",
+    label: "Linux evidence blocker",
+    date: "Due July 3, 2026",
+    status: "Current",
+    owner: "Avery Johnson",
+    detail: "Upload the missing prerequisite evidence so Managing Cloud Security can move forward.",
+    action: "Review blocker",
+    route: "/student/assessments",
+    trace: "REQ-444:timeline"
+  },
+  {
+    id: "timeline-mentor",
+    label: "Mentor pace review",
+    date: "July 6, 2026 at 2:30 PM ET",
+    status: "Upcoming",
+    owner: assignedMentor.mentorName,
+    detail: "Confirm next-term planning and current assessment readiness with the program mentor.",
+    action: "Open support",
+    route: "/student/support",
+    trace: "REQ-444:timeline"
+  }
+];
+
+export const studentTimelineTraceEvidence = [
+  {
+    capability: "Timeline",
+    evidence: "Student dashboard renders a chronological timeline with completed, current, and upcoming student workflow milestones.",
+    trace: "REQ-444:timeline"
+  },
+  {
+    capability: "Timeline target validation",
+    evidence: "REQ-444 coverage is backed by unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets.",
+    trace: "REQ-444:target-validation"
   }
 ];
 

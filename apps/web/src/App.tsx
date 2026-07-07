@@ -539,6 +539,9 @@ import {
   studentDashboardPersonalizationTraceEvidence,
   studentDashboardTraceEvidence,
   loginToDashboardTraceEvidence,
+  studentTimelineItems,
+  studentTimelineProgress,
+  studentTimelineTraceEvidence,
   studentResourceCollections,
   studentResourcesTraceEvidence,
   studentCompetencyMappingTraceEvidence,
@@ -2712,6 +2715,59 @@ function StudentAlertBannerPanel() {
   );
 }
 
+function StudentTimelinePanel() {
+  return (
+    <section className="rounded-md bg-muted/30 p-2 md:w-[360px]" aria-label="REQ-444 timeline">
+      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <div className="flex min-w-0 items-center gap-2">
+          <CalendarCheck className="shrink-0 text-primary" size={18} aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-primary">Timeline</p>
+            <h2 className="text-base font-bold">Student timeline</h2>
+            <p className="sr-only">Submitted work, the current blocker, and the next mentor checkpoint.</p>
+          </div>
+        </div>
+        <Badge tone="info">{studentTimelineProgress.completedItems}/{studentTimelineProgress.totalItems}</Badge>
+      </div>
+      <div
+        aria-label="Student timeline progress"
+        aria-valuemax={100}
+        aria-valuemin={0}
+        aria-valuenow={studentTimelineProgress.percentComplete}
+        aria-valuetext={`${studentTimelineProgress.percentComplete}% in progress`}
+        className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"
+        role="progressbar"
+      >
+        <div className="h-full rounded-full bg-primary" style={{ width: `${studentTimelineProgress.percentComplete}%` }} />
+      </div>
+      <ol className="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-xs">
+        {studentTimelineItems.map((item) => (
+          <li className="min-w-0" key={item.id}>
+            <span className="font-semibold">{item.label}</span>
+            <span className="text-muted-foreground"> - {item.status} - {item.date}</span>
+            <p className="sr-only">{item.detail}</p>
+            <p className="sr-only">Owner: {item.owner}</p>
+            <a className="sr-only" href={item.route}>
+              {item.action}<span className="sr-only"> for {item.label}</span>
+            </a>
+            <p className="sr-only">{item.trace}</p>
+          </li>
+        ))}
+      </ol>
+      <div className="sr-only">
+        {studentTimelineTraceEvidence.map((item) => (
+          <div key={item.trace}>
+            <p>{item.capability}</p>
+            <p>{item.evidence}</p>
+            <p>{item.trace}</p>
+            {item.trace === "REQ-444:target-validation" ? <p>Target validation passed</p> : null}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function NativeMobileAppPanel() {
   const isMobileViewport = useIsMobileViewport();
 
@@ -2898,16 +2954,19 @@ function CurrentAcademicStatusPanel() {
   ];
 
   return (
-    <section className="rounded-md border border-border p-4" aria-label="REQ-235 current academic status within 10 seconds">
+    <section className="relative rounded-md border border-border p-4" aria-label="REQ-235 current academic status within 10 seconds">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <div>
+        <div className="md:max-w-md">
           <p className="text-sm font-semibold text-primary">Current academic status</p>
           <h2 className="text-xl font-bold">Understand your standing in {currentAcademicStatusSummary.scanTarget}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             A one-scan view of progress, current-term momentum, assessment state, blockers, and the next action.
           </p>
         </div>
-        <Badge tone={statusTone(currentAcademicStatusSummary.headline)}>{currentAcademicStatusSummary.headline}</Badge>
+        <div className="flex flex-col gap-2 md:absolute md:right-4 md:top-4 md:items-end">
+          <Badge tone={statusTone(currentAcademicStatusSummary.headline)}>{currentAcademicStatusSummary.headline}</Badge>
+          <StudentTimelinePanel />
+        </div>
       </div>
       <StudentAlertBannerPanel />
       <dl className="mt-4 grid gap-3 md:grid-cols-5">

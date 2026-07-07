@@ -184,6 +184,14 @@ test("Home routes students to owned workflows without rendering every workflow i
   await expect(alertBanner).toContainText("Managing Cloud Security is blocked until prior assessment feedback is resolved.");
   await expect(alertBanner).toContainText("REQ-443:alert-banner");
   await expect(alertBanner).toContainText("REQ-443:target-validation");
+  const timeline = page.getByRole("region", { name: /REQ-444 timeline/i });
+  await expect(timeline).toContainText("Student timeline");
+  await expect(timeline.getByRole("progressbar", { name: /student timeline progress/i })).toHaveAttribute("aria-valuetext", "33% in progress");
+  await expect(timeline).toContainText("Cloud Architecture submitted");
+  await expect(timeline).toContainText("Linux evidence blocker");
+  await expect(timeline).toContainText("Mentor pace review");
+  await expect(timeline).toContainText("REQ-444:timeline");
+  await expect(timeline).toContainText("REQ-444:target-validation");
   const degreeProgress = page.getByRole("region", { name: /REQ-440 degree progress bar/i });
   await expect(degreeProgress).toContainText("Degree progress");
   await expect(degreeProgress).toContainText("3 of 20 competency units complete; 17 CUs remaining.");
