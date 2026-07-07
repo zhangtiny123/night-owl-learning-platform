@@ -2858,7 +2858,7 @@ function StudentSupportWorkspace({ onNavigate }: { onNavigate: (path: string) =>
       <StudentSupportShortcutPanel onNavigate={onNavigate} />
       <AssignedMentorPanel />
       <StudentCaseStatusTrackerPanel />
-      <SupportDirectory />
+      <SupportDirectory onNavigate={onNavigate} />
       <StudentSupportTeamPanel />
     </>
   );
@@ -8635,7 +8635,7 @@ function getLearningSourceLabel(outline: CourseOutline) {
   return outline.providerType === "Learning tool" ? "External course activity" : "Course materials";
 }
 
-function SupportDirectory({ compact = false }: { compact?: boolean }) {
+function SupportDirectory({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: (path: string) => void }) {
   const instructorContacts = courses.flatMap((course) => (
     course.instructorContacts.map((contact) => ({
       ...contact,
@@ -8644,6 +8644,14 @@ function SupportDirectory({ compact = false }: { compact?: boolean }) {
     }))
   ));
   const primaryInstructorContacts = instructorContacts.filter((contact) => contact.role.includes("Instructor"));
+  const serviceResources = supportResources.filter((resource) => resource.label !== "Assigned mentor");
+  const supportResourceRoutes: Record<string, string> = {
+    "Assessment support": "/student/assessments",
+    "Technical support": "/student/support",
+    "Accessibility resources": "/student/support",
+    "Library resources": "/student/resources",
+    "Student services": "/student/support"
+  };
   const supportHubEvidence = [
     {
       capability: "Student Support Hub",
@@ -8685,7 +8693,7 @@ function SupportDirectory({ compact = false }: { compact?: boolean }) {
         </div>
         <div className="rounded-md border border-border p-3">
           <dt className="text-xs font-semibold text-muted-foreground">Support paths</dt>
-          <dd className="mt-1 text-sm font-bold">{supportResources.length} student services</dd>
+          <dd className="mt-1 text-sm font-bold">{serviceResources.length} student services</dd>
           <dd className="mt-1 text-xs text-muted-foreground">Assessment, technical, accessibility, library, and general services</dd>
         </div>
       </dl>
@@ -8728,7 +8736,7 @@ function SupportDirectory({ compact = false }: { compact?: boolean }) {
         </div>
       </div>
       <div className={`mt-3 grid gap-3 ${compact ? "" : "md:grid-cols-2 xl:grid-cols-3"}`}>
-        {supportResources.map((resource) => (
+        {serviceResources.map((resource) => (
           <div className="rounded-md border border-border p-3" key={resource.label}>
             <div className="flex items-start gap-2">
               {resourceIcon(resource.label)}
@@ -8737,7 +8745,13 @@ function SupportDirectory({ compact = false }: { compact?: boolean }) {
                 <p className="mt-1 text-sm text-muted-foreground">{resource.detail}</p>
               </div>
             </div>
-            <Button className="mt-3 w-full" variant="secondary">{resource.channel}</Button>
+            {onNavigate ? (
+              <Button className="mt-3 w-full" onClick={() => onNavigate(supportResourceRoutes[resource.label] ?? "/student/support")} variant="secondary">
+                <ArrowRight size={16} aria-hidden="true" />{resource.channel}
+              </Button>
+            ) : (
+              <p className="mt-3 text-sm font-semibold text-primary">{resource.channel}</p>
+            )}
           </div>
         ))}
       </div>
