@@ -153,6 +153,7 @@ import {
   competencyProgressTraceEvidence,
   competencyStateCatalog,
   competencyStateTraceEvidence,
+  competencyStatusBadgeTraceEvidence,
   completedCourses,
   completedCoursesTraceEvidence,
   externalCredentialIngestionRecords,
@@ -2492,6 +2493,11 @@ describe("App", () => {
       "REQ-061:waived"
     ]);
     expect(competencyStateTraceEvidence.map((item) => item.trace)).toEqual(["REQ-061:competency-state-display"]);
+    expect(competencyStatusBadgeTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-441:competency-status-badge",
+      "REQ-441:target-validation"
+    ]);
+    expect(competencyStatusBadgeTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(courseProgramCompletionTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-050:per-course-contribution",
       "REQ-050:course-workspace-impact"
@@ -2559,6 +2565,11 @@ describe("App", () => {
     expect(competencyGraph.getAllByText("Cloud deployment automation").length).toBeGreaterThan(0);
     expect(competencyGraph.getByText(/Acceleration path opens after cloud architecture and security prerequisites are cleared/i)).toBeInTheDocument();
     expect(competencyGraph.getByText(/Design resilient workloads, Select managed services, Apply least privilege, Monitor incidents/i)).toBeInTheDocument();
+    expect(competencyGraph.getAllByLabelText("Competency status: Demonstrated").length).toBeGreaterThan(0);
+    expect(competencyGraph.getAllByLabelText("Competency status: Ready").length).toBeGreaterThan(0);
+    expect(competencyGraph.getAllByLabelText("Competency status: Under Review").length).toBeGreaterThan(0);
+    expect(competencyGraph.getAllByLabelText("Competency status: Blocked").length).toBeGreaterThan(0);
+    expect(competencyGraph.getAllByLabelText("Competency status: Planned").length).toBeGreaterThan(0);
     const plainLanguageProgress = within(competencyGraph.getByRole("region", { name: /REQ-065 plain-language competency progress/i }));
     expect(plainLanguageProgress.getByRole("heading", { name: /competency progress in plain language/i })).toBeInTheDocument();
     expect(plainLanguageProgress.getByText(/you have shown mastery for this competency/i)).toBeInTheDocument();
@@ -2571,6 +2582,8 @@ describe("App", () => {
     expect(competencyGraph.getByText("REQ-057:competency-relationships")).toBeInTheDocument();
     expect(competencyGraph.getByText("REQ-057:competency-status")).toBeInTheDocument();
     expect(competencyGraph.getByText("REQ-061:competency-state-display")).toBeInTheDocument();
+    expect(competencyGraph.getByText("REQ-441:competency-status-badge")).toBeInTheDocument();
+    expect(competencyGraph.getByText("REQ-441:target-validation")).toBeInTheDocument();
 
     const blockersPanel = within(screen.getByRole("region", { name: /degree plan blockers/i }));
     expect(blockersPanel.getByRole("heading", { name: /blocked requirements/i })).toBeInTheDocument();

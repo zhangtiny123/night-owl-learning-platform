@@ -165,6 +165,18 @@
       ]
     },
     {
+      "id": "REQ-441",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "Competency status badge",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#competencyStatusBadgeTraceEvidence",
+        "apps/web/src/App.tsx#CompetencyGraph",
+        "apps/web/src/App.test.tsx#renders the dedicated Degree Plan screen and traces REQ-048",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-067",
       "category": "screen",
       "priority": "P1",

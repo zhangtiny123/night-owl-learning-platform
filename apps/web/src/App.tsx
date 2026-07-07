@@ -291,6 +291,7 @@ import {
   competencyProgressTraceEvidence,
   competencyStateCatalog,
   competencyStateTraceEvidence,
+  competencyStatusBadgeTraceEvidence,
   completedCourses,
   completedCoursesTraceEvidence,
   externalCredentialIngestionRecords,
@@ -5799,7 +5800,7 @@ function CompetencyGraph({ compact = false, showTraceEvidence = false }: { compa
                   <p className="font-semibold">{item.competency}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{item.course}</p>
                 </div>
-                <Badge tone={statusTone(item.status)}>{item.status}</Badge>
+                <Badge aria-label={`Competency status: ${item.status}`} tone={statusTone(item.status)}>{item.status}</Badge>
               </div>
               <p className="mt-3 text-sm">{item.plainLanguage}</p>
               <p className="mt-2 text-sm text-muted-foreground">{item.nextStep}</p>
@@ -5829,7 +5830,7 @@ function CompetencyGraph({ compact = false, showTraceEvidence = false }: { compa
                   <h3 className="font-bold">{node.competency}</h3>
                   <p className="mt-1 text-sm text-muted-foreground">{node.course}</p>
                 </div>
-                <Badge tone={statusTone(node.status)}>{node.status}</Badge>
+                <Badge aria-label={`Competency status: ${node.status}`} tone={statusTone(node.status)}>{node.status}</Badge>
               </div>
               <p className="mt-3 text-sm">{node.evidence}</p>
               <div className="mt-3 grid gap-2 text-sm md:grid-cols-2">
@@ -5871,7 +5872,7 @@ function CompetencyGraph({ compact = false, showTraceEvidence = false }: { compa
       </section>
       {showTraceEvidence ? (
         <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-057 competency graph trace evidence">
-          {[...competencyGraphTraceEvidence, ...competencyStateTraceEvidence].map((item) => (
+          {[...competencyGraphTraceEvidence, ...competencyStateTraceEvidence, ...competencyStatusBadgeTraceEvidence].map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>
               <p className="font-semibold">{item.capability}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>

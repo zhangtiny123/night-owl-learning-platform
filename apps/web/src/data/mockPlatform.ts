@@ -3286,6 +3286,19 @@ export type CompetencyGraphNode = {
   unlocks: string[];
 };
 
+export const competencyStatusBadgeTraceEvidence = [
+  {
+    capability: "Competency status badge",
+    evidence: "Competency Graph renders each competency state as a reusable status badge with semantic tone and an accessible label.",
+    trace: "REQ-441:competency-status-badge"
+  },
+  {
+    capability: "Competency badge target validation",
+    evidence: "Target validation covers status badge text, accessible naming, and trace evidence in the student degree-plan competency workflow.",
+    trace: "REQ-441:target-validation"
+  }
+] as const;
+
 export const competencyGraphNodes: CompetencyGraphNode[] = [
   {
     id: "network-security-foundations",

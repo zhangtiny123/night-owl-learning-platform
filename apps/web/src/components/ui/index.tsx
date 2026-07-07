@@ -241,15 +241,16 @@ export function getContrastRatio({ background, foreground }: ContrastTokenPair) 
 export function Badge({
   children,
   className,
-  tone
+  tone,
+  ...props
 }: {
   children: ReactNode;
   className?: string;
-} & VariantProps<typeof badgeVariants>) {
+} & HTMLAttributes<HTMLSpanElement> & VariantProps<typeof badgeVariants>) {
   const resolvedTone = (tone ?? "neutral") as SemanticTone;
 
   return (
-    <span className={cn(badgeVariants({ tone: resolvedTone, className }))} data-tone={resolvedTone}>
+    <span className={cn(badgeVariants({ tone: resolvedTone, className }))} data-tone={resolvedTone} {...props}>
       {children}
     </span>
   );
