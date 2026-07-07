@@ -3978,6 +3978,27 @@
       ]
     },
     {
+      "id": "REQ-630",
+      "category": "nonfunctional",
+      "priority": "P1",
+      "statement": "What data retention rules apply to mentor notes, evaluator feedback, assessment artifacts, and audit logs?",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#recordRetentionRules",
+        "apps/web/src/data/mockPlatform.ts#recordRetentionRuleTraceEvidence",
+        "apps/web/src/App.tsx#REQ-630 record retention rules",
+        "apps/web/src/App.tsx#REQ-630 record retention rules trace evidence",
+        "apps/web/src/App.test.tsx#defines record-specific retention rules for REQ-630",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-630",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",

@@ -219,6 +219,8 @@ import {
   dataCategoryRetentionTraceEvidence,
   dataRetentionPolicyControls,
   dataRetentionPolicyTraceEvidence,
+  recordRetentionRules,
+  recordRetentionRuleTraceEvidence,
   dataWarehouseIngestionRuns,
   dataWarehouseIngestionTraceEvidence,
   dataWarehouseIngestionValidations,
@@ -15354,6 +15356,7 @@ function AdminAuditCompliancePanel({
   const legalHoldCategoryCount = dataCategoryRetentionPolicies.filter((policy) => policy.legalHoldSupported).length;
   const activePolicyCount = policyGovernanceCatalog.filter((policy) => policy.status === "Active").length;
   const validatedRetentionPolicyCount = dataRetentionPolicyControls.filter((policy) => policy.targetValidation === "Configured").length;
+  const configuredRecordRetentionRuleCount = recordRetentionRules.filter((rule) => rule.targetValidation === "Configured").length;
   const authorizedExportPackageCount = complianceExportPackages.filter((item) => item.authorizedRoles.includes("admin")).length;
 
   function requestExport(packageId: string) {
@@ -15403,6 +15406,11 @@ function AdminAuditCompliancePanel({
           label="Retention controls"
           value={`${validatedRetentionPolicyCount}`}
           detail="REQ-373 policy support with disposition validation"
+        />
+        <DashboardMetric
+          label="Record retention rules"
+          value={`${configuredRecordRetentionRuleCount}`}
+          detail="REQ-630 mentor, evaluator, artifact, and audit log rules"
         />
         <DashboardMetric
           label="Export packages"
@@ -15516,6 +15524,44 @@ function AdminAuditCompliancePanel({
                 </td>
                 <td className="py-3 pr-4"><Badge tone="success">{policy.targetValidation}</Badge></td>
                 <td className="py-3"><Badge tone="info">{policy.trace}</Badge></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="mt-5 overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-630 record retention rules">
+        <div className="mb-3">
+          <h3 className="font-bold">Record retention rules</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Mentor notes, evaluator feedback, assessment artifacts, and audit logs each declare policy, retention period, disposition, and enforcement surface.
+          </p>
+        </div>
+        <table className="w-full min-w-[1120px] text-left text-sm">
+          <thead className="border-b border-border text-muted-foreground">
+            <tr>
+              <th className="py-3 pr-4 font-semibold">Record family</th>
+              <th className="py-3 pr-4 font-semibold">Policy</th>
+              <th className="py-3 pr-4 font-semibold">Retention</th>
+              <th className="py-3 pr-4 font-semibold">Disposition</th>
+              <th className="py-3 pr-4 font-semibold">Enforcement surface</th>
+              <th className="py-3 font-semibold">Trace</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {recordRetentionRules.map((rule) => (
+              <tr key={rule.trace}>
+                <td className="py-3 pr-4">
+                  <p className="font-semibold">{rule.recordFamily}</p>
+                  <p className="mt-1 text-muted-foreground">{rule.dataCategory}; {rule.targetValidation}</p>
+                </td>
+                <td className="py-3 pr-4 text-muted-foreground">{rule.policy}</td>
+                <td className="py-3 pr-4 text-muted-foreground">{rule.retentionPeriod}</td>
+                <td className="py-3 pr-4 text-muted-foreground">
+                  {rule.disposition}; {rule.legalHoldBehavior}
+                </td>
+                <td className="py-3 pr-4 text-muted-foreground">{rule.enforcementSurface}</td>
+                <td className="py-3"><Badge tone="info">{rule.trace}</Badge></td>
               </tr>
             ))}
           </tbody>
@@ -15656,6 +15702,16 @@ function AdminAuditCompliancePanel({
 
       <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-373 trace evidence">
         {dataRetentionPolicyTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </section>
+
+      <section className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-630 trace evidence">
+        {recordRetentionRuleTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>

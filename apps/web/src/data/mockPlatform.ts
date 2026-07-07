@@ -10035,6 +10035,97 @@ export const dataRetentionPolicyTraceEvidence = [
   }
 ];
 
+export type RecordRetentionRule = {
+  recordFamily: "Mentor notes" | "Evaluator feedback" | "Assessment artifacts" | "Audit logs";
+  dataCategory: DataCategoryRetentionPolicy["dataCategory"];
+  policy: string;
+  retentionPeriod: string;
+  disposition: DataCategoryRetentionPolicy["disposition"];
+  legalHoldBehavior: "Pause disposition while hold is active";
+  enforcementSurface: string;
+  targetValidation: "Configured";
+  trace:
+    | "REQ-630:mentor-note-retention-rule"
+    | "REQ-630:evaluator-feedback-retention-rule"
+    | "REQ-630:assessment-artifact-retention-rule"
+    | "REQ-630:audit-log-retention-rule";
+};
+
+export const recordRetentionRules: RecordRetentionRule[] = [
+  {
+    recordFamily: "Mentor notes",
+    dataCategory: "Support interactions",
+    policy: "mentor-interaction-note-retention-v1",
+    retentionPeriod: "7 years after note creation or support case closure, whichever is later",
+    disposition: "Retain then review",
+    legalHoldBehavior: "Pause disposition while hold is active",
+    enforcementSurface: "Mentor interaction note save flow, support visibility controls, and audit event creation",
+    targetValidation: "Configured",
+    trace: "REQ-630:mentor-note-retention-rule"
+  },
+  {
+    recordFamily: "Evaluator feedback",
+    dataCategory: "Assessment artifacts",
+    policy: "assessment-artifact-retention-v1",
+    retentionPeriod: "7 years after final assessment result",
+    disposition: "Retain then review",
+    legalHoldBehavior: "Pause disposition while hold is active",
+    enforcementSurface: "Evaluator rubric scoring, feedback update workflow, and signed artifact access records",
+    targetValidation: "Configured",
+    trace: "REQ-630:evaluator-feedback-retention-rule"
+  },
+  {
+    recordFamily: "Assessment artifacts",
+    dataCategory: "Assessment artifacts",
+    policy: "assessment-artifact-retention-v1",
+    retentionPeriod: "7 years after final assessment result",
+    disposition: "Retain then review",
+    legalHoldBehavior: "Pause disposition while hold is active",
+    enforcementSurface: "Encrypted object storage, submission versioning, and evaluator review queue",
+    targetValidation: "Configured",
+    trace: "REQ-630:assessment-artifact-retention-rule"
+  },
+  {
+    recordFamily: "Audit logs",
+    dataCategory: "Academic records",
+    policy: "academic-records-retention-v1",
+    retentionPeriod: "7 years after student separation or related audit closure, whichever is later",
+    disposition: "Retain then archive",
+    legalHoldBehavior: "Pause disposition while hold is active",
+    enforcementSurface: "Immutable audit event store, admin audit-log viewer, and compliance export packages",
+    targetValidation: "Configured",
+    trace: "REQ-630:audit-log-retention-rule"
+  }
+];
+
+export const recordRetentionRuleTraceEvidence = [
+  {
+    capability: "Mentor note retention rule",
+    evidence: "Mentor notes use mentor-interaction-note-retention-v1, remain tied to support visibility controls, and retain for seven years after note creation or support case closure before review.",
+    trace: "REQ-630:mentor-note-retention-rule"
+  },
+  {
+    capability: "Evaluator feedback retention rule",
+    evidence: "Evaluator feedback inherits assessment-artifact-retention-v1 and retains for seven years after the final assessment result with legal-hold-aware disposition.",
+    trace: "REQ-630:evaluator-feedback-retention-rule"
+  },
+  {
+    capability: "Assessment artifact retention rule",
+    evidence: "Assessment artifact packages remain in encrypted object storage under assessment-artifact-retention-v1 for seven years after the final result before review.",
+    trace: "REQ-630:assessment-artifact-retention-rule"
+  },
+  {
+    capability: "Audit log retention rule",
+    evidence: "Audit logs follow academic-records-retention-v1, retain for seven years after separation or related audit closure, and archive after legal-hold checks.",
+    trace: "REQ-630:audit-log-retention-rule"
+  },
+  {
+    capability: "Target validation",
+    evidence: "Target validation confirms the four required record families each expose policy, duration, disposition, legal-hold behavior, enforcement surface, and REQ-630 trace evidence.",
+    trace: "REQ-630:target-validation"
+  }
+];
+
 export type ComplianceExportPackage = {
   id: string;
   name: string;

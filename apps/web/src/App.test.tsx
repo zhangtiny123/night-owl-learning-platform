@@ -207,6 +207,8 @@ import {
   dataCategoryRetentionTraceEvidence,
   dataRetentionPolicyControls,
   dataRetentionPolicyTraceEvidence,
+  recordRetentionRules,
+  recordRetentionRuleTraceEvidence,
   degreePlanGroupingTraceEvidence,
   degreePlan,
   degreePlanTraceEvidence,
@@ -9122,6 +9124,66 @@ describe("App", () => {
     const retentionTrace = within(compliance.getByRole("region", { name: /REQ-373 trace evidence/i }));
     expect(retentionTrace.getByText("Data retention policy support")).toBeInTheDocument();
     expect(retentionTrace.getByText("Legal-hold-aware disposition")).toBeInTheDocument();
+    expect(retentionTrace.getByText("Target validation")).toBeInTheDocument();
+  });
+
+  it("defines record-specific retention rules for REQ-630", async () => {
+    expect(recordRetentionRules.map((rule) => rule.recordFamily)).toEqual([
+      "Mentor notes",
+      "Evaluator feedback",
+      "Assessment artifacts",
+      "Audit logs"
+    ]);
+    expect(recordRetentionRules.map((rule) => rule.trace)).toEqual([
+      "REQ-630:mentor-note-retention-rule",
+      "REQ-630:evaluator-feedback-retention-rule",
+      "REQ-630:assessment-artifact-retention-rule",
+      "REQ-630:audit-log-retention-rule"
+    ]);
+    expect(recordRetentionRuleTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-630:mentor-note-retention-rule",
+      "REQ-630:evaluator-feedback-retention-rule",
+      "REQ-630:assessment-artifact-retention-rule",
+      "REQ-630:audit-log-retention-rule",
+      "REQ-630:target-validation"
+    ]);
+    expect(recordRetentionRules.every((rule) =>
+      rule.policy.length > 0 &&
+      rule.retentionPeriod.length > 0 &&
+      rule.disposition.length > 0 &&
+      rule.legalHoldBehavior === "Pause disposition while hold is active" &&
+      rule.enforcementSurface.length > 0 &&
+      rule.targetValidation === "Configured"
+    )).toBe(true);
+    expect(recordRetentionRules.filter((rule) => rule.policy === "assessment-artifact-retention-v1").map((rule) => rule.recordFamily)).toEqual([
+      "Evaluator feedback",
+      "Assessment artifacts"
+    ]);
+
+    renderAppAtPath("/admin/audit-compliance");
+
+    const compliance = within(await screen.findByRole("region", { name: /REQ-222 audit and compliance/i }));
+    const recordRules = within(compliance.getByRole("region", { name: /REQ-630 record retention rules/i }));
+    expect(compliance.getAllByText("Record retention rules").length).toBeGreaterThanOrEqual(2);
+    expect(compliance.getByText("REQ-630 mentor, evaluator, artifact, and audit log rules")).toBeInTheDocument();
+    expect(recordRules.getByText("Mentor notes")).toBeInTheDocument();
+    expect(recordRules.getByText("Evaluator feedback")).toBeInTheDocument();
+    expect(recordRules.getByText("Assessment artifacts")).toBeInTheDocument();
+    expect(recordRules.getByText("Audit logs")).toBeInTheDocument();
+    expect(recordRules.getByText("mentor-interaction-note-retention-v1")).toBeInTheDocument();
+    expect(recordRules.getAllByText("assessment-artifact-retention-v1").length).toBeGreaterThanOrEqual(2);
+    expect(recordRules.getByText("academic-records-retention-v1")).toBeInTheDocument();
+    expect(recordRules.getAllByText(/Configured/).length).toBe(recordRetentionRules.length);
+    expect(recordRules.getByText("REQ-630:mentor-note-retention-rule")).toBeInTheDocument();
+    expect(recordRules.getByText("REQ-630:evaluator-feedback-retention-rule")).toBeInTheDocument();
+    expect(recordRules.getByText("REQ-630:assessment-artifact-retention-rule")).toBeInTheDocument();
+    expect(recordRules.getByText("REQ-630:audit-log-retention-rule")).toBeInTheDocument();
+
+    const retentionTrace = within(compliance.getByRole("region", { name: /REQ-630 trace evidence/i }));
+    expect(retentionTrace.getByText("Mentor note retention rule")).toBeInTheDocument();
+    expect(retentionTrace.getByText("Evaluator feedback retention rule")).toBeInTheDocument();
+    expect(retentionTrace.getByText("Assessment artifact retention rule")).toBeInTheDocument();
+    expect(retentionTrace.getByText("Audit log retention rule")).toBeInTheDocument();
     expect(retentionTrace.getByText("Target validation")).toBeInTheDocument();
   });
 
