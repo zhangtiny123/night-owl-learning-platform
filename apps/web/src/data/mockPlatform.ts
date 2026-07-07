@@ -13255,9 +13255,16 @@ export const ciCdAutomatedValidationTraceEvidence = [
   {
     layer: "CI trigger",
     technology: "GitHub Actions",
-    evidence: ".github/workflows/ci.yml runs automated validation on pull requests and pushes to main before changes are accepted.",
+    evidence: ".github/workflows/ci.yml runs automated validation with GitHub Actions on pull requests and pushes to main before changes are accepted.",
     validation: "The workflow defines web and API validation jobs with no deploy, publish, push, merge, or rollback step.",
     trace: "REQ-383:ci-trigger"
+  },
+  {
+    layer: "Repository workflow",
+    technology: "GitHub Actions",
+    evidence: ".github/workflows/ci.yml implements the required GitHub Actions workflow equivalent for REQ-422 with pull request and main-branch push triggers.",
+    validation: "Workflow source review verifies GitHub Actions triggers, checkout, Node setup, Python setup, and validation-only jobs.",
+    trace: "REQ-422:github-actions-workflow"
   },
   {
     layer: "Web validation",
@@ -13272,6 +13279,13 @@ export const ciCdAutomatedValidationTraceEvidence = [
     evidence: "The API CI job installs services/api requirements and runs python manage.py check, python manage.py test, ruff check ., and mypy . from the API service directory.",
     validation: "Backend validation runs automatically alongside the required web targets in the same CI workflow.",
     trace: "REQ-383:api-validation"
+  },
+  {
+    layer: "REQ-422 validation coverage",
+    technology: "GitHub Actions validation gate",
+    evidence: "REQ-422 is satisfied by the same GitHub Actions workflow that runs the required npm validation targets and backend checks without deploying or publishing.",
+    validation: "Target validation requires npm run typecheck, npm run lint, npm run test, npm run test:a11y, npm run test:e2e, and npm run build before completion.",
+    trace: "REQ-422:target-validation"
   },
   {
     layer: "Accessibility validation",

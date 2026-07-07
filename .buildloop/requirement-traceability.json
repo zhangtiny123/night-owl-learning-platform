@@ -2158,6 +2158,37 @@
       ]
     },
     {
+      "id": "REQ-422",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "GitHub Actions, GitLab CI, or equivalent",
+      "coverage": [
+        ".github/workflows/ci.yml#Web automated validation (REQ-383, REQ-422)",
+        ".github/workflows/ci.yml#API automated validation (REQ-383, REQ-422)",
+        ".github/workflows/ci.yml#Run TypeScript validation (REQ-383, REQ-422)",
+        ".github/workflows/ci.yml#Run lint validation (REQ-383, REQ-422)",
+        ".github/workflows/ci.yml#Run unit validation (REQ-383, REQ-422)",
+        ".github/workflows/ci.yml#Run automated accessibility checks (REQ-220, REQ-391, REQ-507)",
+        ".github/workflows/ci.yml#Run end-to-end validation (REQ-383, REQ-422)",
+        ".github/workflows/ci.yml#Run production build validation (REQ-383, REQ-422)",
+        ".github/workflows/ci.yml#Run Django system validation (REQ-383, REQ-422)",
+        ".github/workflows/ci.yml#Run API test validation (REQ-383, REQ-422)",
+        ".github/workflows/ci.yml#Run Python lint validation (REQ-383, REQ-422)",
+        ".github/workflows/ci.yml#Run Python type validation (REQ-383, REQ-422)",
+        "apps/web/src/data/mockPlatform.ts#ciCdAutomatedValidationTraceEvidence",
+        "apps/web/src/App.tsx#REQ-422 GitHub Actions workflow evidence",
+        "apps/web/src/App.test.tsx#wires REQ-422 to the GitHub Actions validation workflow",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-422",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "REQ-386",
       "category": "workflow",
       "priority": "P0",

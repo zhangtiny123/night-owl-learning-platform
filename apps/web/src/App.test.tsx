@@ -14675,16 +14675,20 @@ describe("App", () => {
   it("traces CI/CD automated validation for REQ-383", async () => {
     expect(ciCdAutomatedValidationTraceEvidence.map((item) => item.technology)).toEqual([
       "GitHub Actions",
+      "GitHub Actions",
       "pnpm workspace scripts",
       "Django and Python checks",
+      "GitHub Actions validation gate",
       "Playwright axe checks",
       "Automated validation gate",
       "Automated accessibility gate"
     ]);
     expect(ciCdAutomatedValidationTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-383:ci-trigger",
+      "REQ-422:github-actions-workflow",
       "REQ-383:web-validation",
       "REQ-383:api-validation",
+      "REQ-422:target-validation",
       "REQ-391:ci-accessibility-testing",
       "REQ-383:target-validation",
       "REQ-391:target-validation"
@@ -14700,14 +14704,37 @@ describe("App", () => {
     });
     expect(ciEvidence).toBeInTheDocument();
     expect(ciEvidence).toHaveTextContent("CI trigger");
+    expect(ciEvidence).toHaveTextContent("Repository workflow");
     expect(ciEvidence).toHaveTextContent("Web validation");
     expect(ciEvidence).toHaveTextContent("API validation");
+    expect(ciEvidence).toHaveTextContent("REQ-422 validation coverage");
     expect(ciEvidence).toHaveTextContent("Accessibility validation");
     expect(ciEvidence).toHaveTextContent("Target validation");
     expect(ciEvidence).toHaveTextContent("Accessibility target validation");
     expect(ciEvidence).toHaveTextContent("REQ-383:target-validation");
+    expect(ciEvidence).toHaveTextContent("REQ-422:github-actions-workflow");
+    expect(ciEvidence).toHaveTextContent("REQ-422:target-validation");
     expect(ciEvidence).toHaveTextContent("REQ-391:ci-accessibility-testing");
     expect(ciEvidence).toHaveTextContent("REQ-391:target-validation");
+  });
+
+  it("wires REQ-422 to the GitHub Actions validation workflow", () => {
+    const workspaceRoot = resolve(process.cwd(), "../..");
+    const workflow = readFileSync(resolve(workspaceRoot, ".github/workflows/ci.yml"), "utf8");
+
+    expect(workflow).toContain("pull_request:");
+    expect(workflow).toContain("branches: [main]");
+    expect(workflow).toContain("Web automated validation (REQ-383, REQ-422)");
+    expect(workflow).toContain("API automated validation (REQ-383, REQ-422)");
+    expect(workflow).toContain("Run TypeScript validation (REQ-383, REQ-422)");
+    expect(workflow).toContain("Run lint validation (REQ-383, REQ-422)");
+    expect(workflow).toContain("Run unit validation (REQ-383, REQ-422)");
+    expect(workflow).toContain("Run end-to-end validation (REQ-383, REQ-422)");
+    expect(workflow).toContain("Run production build validation (REQ-383, REQ-422)");
+    expect(workflow).toContain("Run Django system validation (REQ-383, REQ-422)");
+    expect(workflow).toContain("Run API test validation (REQ-383, REQ-422)");
+    expect(workflow).toContain("Run Python lint validation (REQ-383, REQ-422)");
+    expect(workflow).toContain("Run Python type validation (REQ-383, REQ-422)");
   });
 
   it("wires REQ-391 accessibility testing into CI and package scripts", () => {
