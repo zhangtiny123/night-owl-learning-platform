@@ -4,6 +4,7 @@
   "title": "CanonicalEvent",
   "x-schema-version": "1.0.0",
   "x-requirement-trace": [
+    "REQ-223:audit-event-recording",
     "REQ-347:event-schema-versioning",
     "REQ-385:event-schema-definitions",
     "REQ-504:event-model-foundation",
@@ -68,9 +69,12 @@
         "assessment.result_received",
         "assessment.coaching_report_available",
         "assessment.retake_requested",
+        "assessment.retake_approved",
         "assessment.appeal_requested",
+        "assessment.appeal_decided",
         "competency.state_changed",
         "mentor.student_contacted",
+        "mentor.approval_recorded",
         "mentor.follow_up_task_created",
         "instructor.study_plan_recommended",
         "support.case_created",
@@ -81,7 +85,9 @@
         "integration.async_workflow_queued",
         "integration.async_workflow_status_changed",
         "integration.health_reported",
-        "integration.request_failed"
+        "integration.request_failed",
+        "role.changed",
+        "admin.action_recorded"
       ]
     },
     "EventDomain": {
@@ -94,7 +100,9 @@
         "support",
         "notification",
         "compliance",
-        "integration"
+        "integration",
+        "identity_access",
+        "administration"
       ]
     },
     "EventState": {

@@ -98,6 +98,8 @@ import {
   accessibilitySupportWorkflows,
   auditComplianceControls,
   auditComplianceTraceEvidence,
+  requiredAuditEventCoverage,
+  requiredAuditEventTraceEvidence,
   breadcrumbTraceEvidence,
   complianceDataExportTraceEvidence,
   complianceExportPackages,
@@ -15983,6 +15985,43 @@ function AdminAuditCompliancePanel({
         ))}
       </div>
 
+      <section className="mt-5 overflow-x-auto" {...keyboardScrollableRegionProps} aria-label="REQ-223 required audit event coverage">
+        <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <h3 className="font-bold">Required audit event coverage</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Required policy events are recorded through the canonical event stream and projected into administrator audit logs.
+            </p>
+          </div>
+          <Badge tone="success">REQ-223 target validation passes</Badge>
+        </div>
+        <table className="w-full min-w-[1080px] text-left text-sm">
+          <thead className="border-b border-border text-muted-foreground">
+            <tr>
+              <th className="py-3 pr-4 font-semibold">Category</th>
+              <th className="py-3 pr-4 font-semibold">Audit events</th>
+              <th className="py-3 pr-4 font-semibold">Source service</th>
+              <th className="py-3 pr-4 font-semibold">Evidence</th>
+              <th className="py-3 font-semibold">Trace</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {requiredAuditEventCoverage.map((item) => (
+              <tr key={item.category}>
+                <td className="py-3 pr-4 font-semibold">{item.category}</td>
+                <td className="py-3 pr-4 text-muted-foreground">{item.eventTypes.join(", ")}</td>
+                <td className="py-3 pr-4 text-muted-foreground">{item.sourceService}</td>
+                <td className="py-3 pr-4 text-muted-foreground">{item.evidence}</td>
+                <td className="py-3">
+                  <Badge tone="info">{item.trace}</Badge>
+                  <Badge className="mt-1 block w-fit" tone="success">{item.validationTrace}</Badge>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
       <div className="mt-5 overflow-x-auto" {...keyboardScrollableRegionProps}>
         <table className="w-full min-w-[880px] text-left text-sm">
           <thead className="border-b border-border text-muted-foreground">
@@ -16290,6 +16329,16 @@ function AdminAuditCompliancePanel({
 
       <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-222 trace evidence">
         {auditComplianceTraceEvidence.map((item) => (
+          <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+            <Badge className="mt-2" tone="info">{item.trace}</Badge>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-223 trace evidence">
+        {requiredAuditEventTraceEvidence.map((item) => (
           <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
             <p className="font-semibold">{item.capability}</p>
             <p className="mt-1 text-muted-foreground">{item.evidence}</p>
@@ -21607,23 +21656,23 @@ function PlatformHealth() {
           ))}
         </div>
       </section>
-      <section className="mt-4 rounded-md border border-border p-3" aria-label="REQ-036 academic action audit evidence">
+      <section className="mt-3 rounded-md border border-border p-3" aria-label="REQ-036 academic action audit evidence">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Academic action audit traceability</p>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           Academic actions are written as canonical audit records with required actor, subject, timestamp, source, correlation, and event identifiers.
         </p>
-        <div className="mt-3 grid gap-3 text-sm md:grid-cols-6">
+        <div className="mt-2 grid gap-2 text-xs leading-snug md:grid-cols-6">
           {academicActionAuditEvidence.map((item) => (
             <div key={item.trace}>
               <p className="font-semibold">{item.actionGroup}</p>
-              <p className="mt-1 text-muted-foreground">
+              <p className="mt-0.5 text-muted-foreground">
                 {item.trace === "REQ-385:event-schema-definitions"
                   ? "REQ-385 canonical event schema definitions are published in $defs; REQ-565:event-schema-validation validates seeded events against that schema."
                   : item.evidence}
               </p>
               {item.trace === "REQ-385:event-schema-definitions" ? <p className="sr-only">{item.evidence}</p> : null}
-              <p className="mt-2 text-xs text-muted-foreground">{item.eventTypes.join(", ")}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{item.traceFields.join(", ")} - {item.trace}</p>
+              <p className="mt-1 text-muted-foreground">{item.eventTypes.join(", ")}</p>
+              <p className="mt-0.5 text-muted-foreground">{item.traceFields.join(", ")} - {item.trace}</p>
             </div>
           ))}
         </div>

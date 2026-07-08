@@ -31,9 +31,12 @@ export const canonicalEventTypes = [
   "assessment.result_received",
   "assessment.coaching_report_available",
   "assessment.retake_requested",
+  "assessment.retake_approved",
   "assessment.appeal_requested",
+  "assessment.appeal_decided",
   "competency.state_changed",
   "mentor.student_contacted",
+  "mentor.approval_recorded",
   "mentor.follow_up_task_created",
   "instructor.study_plan_recommended",
   "support.case_created",
@@ -44,7 +47,9 @@ export const canonicalEventTypes = [
   "integration.async_workflow_queued",
   "integration.async_workflow_status_changed",
   "integration.health_reported",
-  "integration.request_failed"
+  "integration.request_failed",
+  "role.changed",
+  "admin.action_recorded"
 ] as const;
 
 export type CanonicalEventType = (typeof canonicalEventTypes)[number];
@@ -57,7 +62,9 @@ export const canonicalEventDomains = [
   "support",
   "notification",
   "compliance",
-  "integration"
+  "integration",
+  "identity_access",
+  "administration"
 ] as const;
 
 export type CanonicalEventDomain = (typeof canonicalEventDomains)[number];
@@ -95,9 +102,12 @@ export const canonicalEventTypeDomains: Record<CanonicalEventType, CanonicalEven
   "assessment.result_received": "assessment_result",
   "assessment.coaching_report_available": "assessment_result",
   "assessment.retake_requested": "assessment_result",
+  "assessment.retake_approved": "assessment_result",
   "assessment.appeal_requested": "assessment_result",
+  "assessment.appeal_decided": "assessment_result",
   "competency.state_changed": "progress_state",
   "mentor.student_contacted": "mentor_interaction",
+  "mentor.approval_recorded": "mentor_interaction",
   "mentor.follow_up_task_created": "mentor_interaction",
   "instructor.study_plan_recommended": "mentor_interaction",
   "support.case_created": "support",
@@ -108,7 +118,9 @@ export const canonicalEventTypeDomains: Record<CanonicalEventType, CanonicalEven
   "integration.async_workflow_queued": "integration",
   "integration.async_workflow_status_changed": "integration",
   "integration.health_reported": "integration",
-  "integration.request_failed": "integration"
+  "integration.request_failed": "integration",
+  "role.changed": "identity_access",
+  "admin.action_recorded": "administration"
 };
 
 export type CanonicalEventState = Readonly<Record<string, string | number | boolean | null>>;

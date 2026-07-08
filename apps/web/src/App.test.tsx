@@ -33,6 +33,8 @@ import {
   activityHistoryTraceEvidence,
   auditComplianceControls,
   auditComplianceTraceEvidence,
+  requiredAuditEventCoverage,
+  requiredAuditEventTraceEvidence,
   breadcrumbTraceEvidence,
   complianceDataExportTraceEvidence,
   complianceExportPackages,
@@ -9264,6 +9266,65 @@ describe("App", () => {
     expect(compliance.getAllByText("REQ-222:retention-export-controls").length).toBeGreaterThan(0);
   });
 
+  it("records required audit events for REQ-223", async () => {
+    expect(requiredAuditEventCoverage.map((item) => item.category)).toEqual([
+      "Degree-plan changes",
+      "Assessment eligibility decisions",
+      "Assessment submissions",
+      "Assessment results",
+      "Competency state changes",
+      "Mentor approvals",
+      "Retake approvals",
+      "Appeals",
+      "Role changes",
+      "Admin actions"
+    ]);
+    expect(requiredAuditEventCoverage.every((item) =>
+      item.trace === "REQ-223:audit-event-recording" &&
+      item.validationTrace === "REQ-223:target-validation" &&
+      item.sourceService.length > 0
+    )).toBe(true);
+    expect(requiredAuditEventTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-223:audit-event-recording",
+      "REQ-223:target-validation",
+      "REQ-223:trace-evidence"
+    ]);
+
+    for (const coverage of requiredAuditEventCoverage) {
+      const matchingEvents = canonicalEvents.filter((event) => coverage.eventTypes.includes(event.event_type));
+      const matchingAuditLogs = matchingEvents.map(canonicalEventToAuditLog);
+
+      expect(matchingEvents.length).toBeGreaterThan(0);
+      expect(matchingEvents.some((event) => event.source_service === coverage.sourceService)).toBe(true);
+      expect(matchingEvents.every((event) =>
+        event.actor_id.length > 0 &&
+        event.subject_id.length > 0 &&
+        Number.isFinite(Date.parse(event.timestamp)) &&
+        event.source_service.length > 0 &&
+        event.correlation_id.length > 0 &&
+        event.previous_state &&
+        typeof event.previous_state === "object" &&
+        event.new_state &&
+        typeof event.new_state === "object"
+      )).toBe(true);
+      expect(matchingAuditLogs.map((event) => event.event)).toEqual(matchingEvents.map((event) => event.event_type));
+    }
+
+    renderAppAtPath("/admin/audit-compliance");
+    const coverage = within(await screen.findByRole("region", { name: /REQ-223 required audit event coverage/i }));
+
+    expect(coverage.getByRole("heading", { name: /required audit event coverage/i })).toBeInTheDocument();
+    expect(coverage.getByText("REQ-223 target validation passes")).toBeInTheDocument();
+    for (const item of requiredAuditEventCoverage) {
+      expect(coverage.getByText(item.category)).toBeInTheDocument();
+      expect(coverage.getByText(item.eventTypes.join(", "))).toBeInTheDocument();
+      expect(coverage.getAllByText(item.sourceService).length).toBeGreaterThan(0);
+    }
+    expect(screen.getAllByText("REQ-223:audit-event-recording").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("REQ-223:target-validation").length).toBeGreaterThan(0);
+    expect(screen.getByText("REQ-223:trace-evidence")).toBeInTheDocument();
+  });
+
   it("supports retention policies by data category for REQ-228", async () => {
     expect(dataCategoryRetentionPolicies.map((policy) => policy.trace)).toEqual([
       "REQ-228:data-category-retention-policy",
@@ -16855,6 +16916,7 @@ describe("App", () => {
 
   it("appends canonical events without mutating existing records for REQ-344", () => {
     const existingEvent = canonicalEvents[0];
+    const originalEventCount = canonicalEvents.length;
     const newEvent = createCanonicalEvent({
       eventId: "00000000-0000-4000-8000-000000000344",
       eventType: "course.opened",
@@ -16870,9 +16932,9 @@ describe("App", () => {
 
     const appendedEvents = appendCanonicalEvents(canonicalEvents, [newEvent]);
 
-    expect(appendedEvents).toHaveLength(canonicalEvents.length + 1);
+    expect(appendedEvents).toHaveLength(originalEventCount + 1);
     expect(appendedEvents).toContain(existingEvent);
-    expect(canonicalEvents).toHaveLength(27);
+    expect(canonicalEvents).toHaveLength(originalEventCount);
     expect(canonicalEvents[0]).toBe(existingEvent);
     expect(Object.isFrozen(newEvent)).toBe(true);
     expect(Object.isFrozen(newEvent.previous_state)).toBe(true);

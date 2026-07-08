@@ -9,7 +9,8 @@ import {
   canonicalEventRequiredFields,
   canonicalEventToAuditLog,
   createCanonicalEvent,
-  type CanonicalEvent
+  type CanonicalEvent,
+  type CanonicalEventType
 } from "../events/canonicalEvents";
 import {
   createMockIntegrationBoundaries,
@@ -10110,6 +10111,116 @@ export const auditComplianceTraceEvidence = [
   }
 ];
 
+export type RequiredAuditEventCoverage = {
+  category: string;
+  eventTypes: CanonicalEventType[];
+  sourceService: string;
+  evidence: string;
+  trace: "REQ-223:audit-event-recording";
+  validationTrace: "REQ-223:target-validation";
+};
+
+export const requiredAuditEventCoverage: RequiredAuditEventCoverage[] = [
+  {
+    category: "Degree-plan changes",
+    eventTypes: ["degree_plan.course_added", "degree_plan.course_completed", "degree_plan.acceleration_requested"],
+    sourceService: "night-owl-api",
+    evidence: "Degree-plan course additions, completions, and acceleration requests are recorded with previous and new academic plan state.",
+    trace: "REQ-223:audit-event-recording",
+    validationTrace: "REQ-223:target-validation"
+  },
+  {
+    category: "Assessment eligibility decisions",
+    eventTypes: ["assessment.eligibility_checked"],
+    sourceService: "assessment-vendor-adapter",
+    evidence: "Assessment eligibility decisions are recorded with the assessed subject, policy gate, actor, and correlation metadata.",
+    trace: "REQ-223:audit-event-recording",
+    validationTrace: "REQ-223:target-validation"
+  },
+  {
+    category: "Assessment submissions",
+    eventTypes: ["assessment.submitted"],
+    sourceService: "assessment-vendor-adapter",
+    evidence: "Assessment submissions are recorded as canonical audit events tied to the submitted assessment attempt.",
+    trace: "REQ-223:audit-event-recording",
+    validationTrace: "REQ-223:target-validation"
+  },
+  {
+    category: "Assessment results",
+    eventTypes: ["assessment.result_received"],
+    sourceService: "assessment-vendor-adapter",
+    evidence: "Assessment results are recorded with result metadata and can drive competency and retake workflows.",
+    trace: "REQ-223:audit-event-recording",
+    validationTrace: "REQ-223:target-validation"
+  },
+  {
+    category: "Competency state changes",
+    eventTypes: ["competency.state_changed"],
+    sourceService: "night-owl-api",
+    evidence: "Competency state changes preserve before and after competency state values for audit review.",
+    trace: "REQ-223:audit-event-recording",
+    validationTrace: "REQ-223:target-validation"
+  },
+  {
+    category: "Mentor approvals",
+    eventTypes: ["mentor.approval_recorded"],
+    sourceService: "mentor-workbench",
+    evidence: "Mentor approvals are recorded with approval workflow state, reason, source service, actor, and subject.",
+    trace: "REQ-223:audit-event-recording",
+    validationTrace: "REQ-223:target-validation"
+  },
+  {
+    category: "Retake approvals",
+    eventTypes: ["assessment.retake_approved"],
+    sourceService: "assessment-policy-service",
+    evidence: "Retake approvals are recorded after remediation, wait-period, and approval policy checks pass.",
+    trace: "REQ-223:audit-event-recording",
+    validationTrace: "REQ-223:target-validation"
+  },
+  {
+    category: "Appeals",
+    eventTypes: ["assessment.appeal_requested", "assessment.appeal_decided"],
+    sourceService: "appeal-review-service",
+    evidence: "Appeal requests and appeal decisions are recorded so independent review activity remains reconstructable.",
+    trace: "REQ-223:audit-event-recording",
+    validationTrace: "REQ-223:target-validation"
+  },
+  {
+    category: "Role changes",
+    eventTypes: ["role.changed"],
+    sourceService: "identity-access-service",
+    evidence: "Role changes are recorded with previous and new access scope plus an administrative reason.",
+    trace: "REQ-223:audit-event-recording",
+    validationTrace: "REQ-223:target-validation"
+  },
+  {
+    category: "Admin actions",
+    eventTypes: ["admin.action_recorded"],
+    sourceService: "admin-console",
+    evidence: "Admin actions are recorded with elevated-action context, previous and new workflow state, and reason code metadata.",
+    trace: "REQ-223:audit-event-recording",
+    validationTrace: "REQ-223:target-validation"
+  }
+];
+
+export const requiredAuditEventTraceEvidence = [
+  {
+    capability: "Required audit event recording",
+    evidence: "Canonical audit events cover degree-plan changes, assessment eligibility decisions, submissions, results, competency state changes, mentor approvals, retake approvals, appeals, role changes, and admin actions.",
+    trace: "REQ-223:audit-event-recording"
+  },
+  {
+    capability: "Required audit event target validation",
+    evidence: "Target validation passes when every REQ-223 coverage category has at least one canonical event with actor, subject, timestamp, source service, correlation ID, previous state, new state, and audit-log projection metadata.",
+    trace: "REQ-223:target-validation"
+  },
+  {
+    capability: "Required audit event trace evidence",
+    evidence: "The admin audit compliance route renders REQ-223 coverage categories, event names, source services, validation trace, and requirement badges for reviewer sampling.",
+    trace: "REQ-223:trace-evidence"
+  }
+] as const;
+
 export type DataCategoryRetentionPolicy = {
   dataCategory: string;
   examples: string[];
@@ -15945,6 +16056,71 @@ export const canonicalEvents: CanonicalEvent[] = [
     sourceService: "notification-service",
     correlationId: "seed-blocker-001",
     payload: { blocker_id: "assessment-access", channel: "push", deep_link: "/student/degree-plan", notification_kind: "blocker_alert" }
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000028",
+    eventType: "mentor.approval_recorded",
+    actorId: "mentor:Morgan",
+    subjectId: "course:cloud-operations",
+    timestamp: "2026-07-02T15:10:00Z",
+    sourceService: "mentor-workbench",
+    correlationId: "seed-approval-001",
+    previousState: { approvalStatus: "Pending", workflow: "degree_plan.acceleration_requested" },
+    newState: { approvalStatus: "Approved", workflow: "degree_plan.acceleration_approved" },
+    reason: "Mentor approved acceleration after readiness evidence review.",
+    payload: { approval_type: "degree_plan_acceleration", policy: "mentor-approval-required" }
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000029",
+    eventType: "assessment.retake_approved",
+    actorId: "assessment-ops:Jordan",
+    subjectId: "assessment:oa-security",
+    timestamp: "2026-07-02T15:20:00Z",
+    sourceService: "assessment-policy-service",
+    correlationId: "seed-retake-approval-001",
+    previousState: { approvalStatus: "Pending", resultState: "Not Passed" },
+    newState: { approvalStatus: "Approved", resultState: "Retake Authorized" },
+    reason: "Retake approved after remediation evidence and wait-period checks passed.",
+    payload: { approval_type: "retake", attempt_number: 3 }
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000030",
+    eventType: "assessment.appeal_decided",
+    actorId: "appeals:Casey",
+    subjectId: "assessment:pa-cloud",
+    timestamp: "2026-07-02T15:30:00Z",
+    sourceService: "appeal-review-service",
+    correlationId: "seed-appeal-decision-001",
+    previousState: { appealStatus: "Under Review", resultState: "Revision Needed" },
+    newState: { appealStatus: "Upheld", resultState: "Revision Needed" },
+    reason: "Independent appeal review upheld the evaluator result.",
+    payload: { appeal_id: "appeal-request-cloud-pa", decision_code: "upheld" }
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000031",
+    eventType: "role.changed",
+    actorId: "admin:Jordan",
+    subjectId: "user:mentor-morgan",
+    timestamp: "2026-07-02T15:40:00Z",
+    sourceService: "identity-access-service",
+    correlationId: "seed-role-change-001",
+    previousState: { role: "mentor", accessScope: "assigned_students" },
+    newState: { role: "mentor_lead", accessScope: "assigned_students_and_mentor_queue" },
+    reason: "Approved role change for mentor queue coverage.",
+    payload: { approval_ticket: "access-review-2026-07" }
+  }),
+  createCanonicalEvent({
+    eventId: "00000000-0000-4000-8000-000000000032",
+    eventType: "admin.action_recorded",
+    actorId: "admin:Jordan",
+    subjectId: "integration:proctoring",
+    timestamp: "2026-07-02T15:50:00Z",
+    sourceService: "admin-console",
+    correlationId: "seed-admin-action-001",
+    previousState: { actionStatus: "Not Started", elevatedPermission: "Requested" },
+    newState: { actionStatus: "Queued", elevatedPermission: "Accepted" },
+    reason: "Administrator queued a governed data re-sync after elevated permission validation.",
+    payload: { action_type: "integration.data_resync_requested", reason_code: "operational_recovery" }
   })
 ];
 
