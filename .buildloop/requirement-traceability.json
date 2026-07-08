@@ -4322,6 +4322,32 @@
       ]
     },
     {
+      "id": "REQ-586",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "Automated axe checks for student dashboard, degree plan, course workspace, assessment center, support hub, mentor dashboard, evaluator queue, and admin console.",
+      "coverage": [
+        "apps/web/tests/a11y.spec.ts#REQ-586 automated axe check covers student dashboard",
+        "apps/web/tests/a11y.spec.ts#REQ-586 automated axe check covers degree plan",
+        "apps/web/tests/a11y.spec.ts#REQ-586 automated axe check covers course workspace",
+        "apps/web/tests/a11y.spec.ts#REQ-586 automated axe check covers assessment center",
+        "apps/web/tests/a11y.spec.ts#REQ-586 automated axe check covers support hub",
+        "apps/web/tests/a11y.spec.ts#REQ-586 automated axe check covers mentor dashboard",
+        "apps/web/tests/a11y.spec.ts#REQ-586 automated axe check covers evaluator queue",
+        "apps/web/tests/a11y.spec.ts#REQ-586 automated axe check covers admin console",
+        "apps/web/tests/a11y.spec.ts#student dashboard exposes REQ-586 automated axe coverage trace evidence",
+        "apps/web/src/App.tsx#REQ-586:staff-a11y-coverage",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-586",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "REQ-630",
       "category": "nonfunctional",
       "priority": "P1",

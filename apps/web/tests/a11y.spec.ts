@@ -12,6 +12,15 @@ async function switchAuthenticatedRole(page: Page, role: string, path: string) {
   await page.goto(path);
 }
 
+async function expectNoWcagAaAxeViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
+  const releaseBlockingViolations = results.violations.filter((violation) => (
+    violation.impact && releaseBlockingA11yImpacts.has(violation.impact)
+  ));
+  expect(releaseBlockingViolations).toEqual([]);
+  expect(results.violations).toEqual([]);
+}
+
 const coreStudentFlowRoutes = [
   { name: "login", path: "/login" },
   { name: "dashboard", path: "/" },
@@ -26,6 +35,17 @@ const coreStudentFlowRoutes = [
   { name: "content gateway", path: "/student/content-gateway" }
 ];
 
+const req586AxeRoutes = [
+  { name: "student dashboard", path: "/student", role: "student", heading: /avery johnson's dashboard/i },
+  { name: "degree plan", path: "/student/degree-plan", role: "student", heading: /^degree plan$/i },
+  { name: "course workspace", path: "/student/courses/linux-foundations", role: "student", heading: /course workspace: linux foundations/i },
+  { name: "assessment center", path: "/student/assessments", role: "student", heading: /^assessments$/i },
+  { name: "support hub", path: "/student/support", role: "student", heading: /^support$/i },
+  { name: "mentor dashboard", path: "/mentor", role: "mentor", heading: /mentor workbench/i },
+  { name: "evaluator queue", path: "/evaluator", role: "evaluator", heading: /evaluator workbench/i },
+  { name: "admin console", path: "/admin", role: "admin", heading: /admin console/i }
+];
+
 for (const route of coreStudentFlowRoutes) {
   test(`core student ${route.name} flow meets WCAG A/AA axe rules`, async ({ page }) => {
     await page.goto(route.path);
@@ -37,6 +57,26 @@ for (const route of coreStudentFlowRoutes) {
     expect(results.violations).toEqual([]);
   });
 }
+
+for (const route of req586AxeRoutes) {
+  test(`REQ-586 automated axe check covers ${route.name}`, async ({ page }) => {
+    await switchAuthenticatedRole(page, route.role, route.path);
+    await expect(page.getByRole("heading", { name: route.heading }).first()).toBeVisible();
+    await expectNoWcagAaAxeViolations(page);
+  });
+}
+
+test("student dashboard exposes REQ-586 automated axe coverage trace evidence", async ({ page }) => {
+  await page.goto("/student");
+
+  const staffParity = page.getByRole("region", { name: /REQ-631 staff journey parity evidence/i });
+  await expect(staffParity).toHaveCount(0);
+
+  await switchAuthenticatedRole(page, "mentor", "/mentor");
+  const mentorParity = page.getByRole("region", { name: /REQ-631 staff journey parity evidence/i });
+  await expect(mentorParity).toContainText("REQ-586:staff-a11y-coverage");
+  await expect(mentorParity).toContainText("Automated axe checks cover mentor dashboard, evaluator queue, admin console, and representative staff routes alongside the student critical systems.");
+});
 
 const representativeStaffAndAdminRoutes = [
   { name: "mentor workbench", path: "/mentor", role: "mentor" },
