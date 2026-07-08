@@ -3544,6 +3544,85 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         )
         self.assertTrue(all(event.new_state["requirement"] == "REQ-223" for event in events))
 
+    def test_audit_event_helpers_record_req_223_approval_role_and_admin_actions(self):
+        AuditEvent.record_mentor_approval(
+            actor_id="mentor:Morgan",
+            subject_id="course:cloud-operations",
+            approval_type="degree_plan_acceleration",
+            source_system="mentor-workbench",
+            correlation_id="req-223-mentor-approval-helper",
+            previous_state={"approval_status": "pending"},
+            new_state={"approval_status": "approved"},
+            reason="Mentor approved acceleration after readiness review.",
+        )
+        AuditEvent.record_retake_approval(
+            actor_id="assessment-ops:Jordan",
+            subject_id="assessment-attempt:1042",
+            source_system="assessment-policy-service",
+            correlation_id="req-223-retake-approval-helper",
+            previous_state={"approval_status": "pending"},
+            new_state={"approval_status": "approved"},
+            reason="Retake approved after policy checks passed.",
+        )
+        AuditEvent.record_appeal(
+            actor_id="appeals:Casey",
+            subject_id="assessment-attempt:1042",
+            source_system="appeal-review-service",
+            correlation_id="req-223-appeal-helper",
+            previous_state={"appeal_status": "under_review"},
+            new_state={"appeal_status": "upheld"},
+            reason="Independent appeal review completed.",
+        )
+        AuditEvent.record_role_change(
+            actor_id="admin:Jordan",
+            subject_id="user:mentor-morgan",
+            source_system="identity-access-service",
+            correlation_id="req-223-role-change-helper",
+            previous_state={"role": "mentor"},
+            new_state={"role": "mentor_lead"},
+            reason="Approved role change for queue coverage.",
+        )
+        AuditEvent.record_admin_action(
+            actor_id="admin:Jordan",
+            subject_id="integration:proctoring",
+            source_system="admin-console",
+            correlation_id="req-223-admin-action-helper",
+            previous_state={"status": "degraded"},
+            new_state={"status": "resync_requested"},
+            reason="Administrator requested controlled integration resync.",
+        )
+
+        expected_categories = {
+            "mentor.approval_recorded": "mentor_approval",
+            "assessment.retake_approved": "retake_approval",
+            "assessment.appeal_decided": "appeal",
+            "role.changed": "role_change",
+            "admin.action_recorded": "admin_action",
+        }
+        events = AuditEvent.objects.filter(
+            correlation_id__in=[
+                "req-223-mentor-approval-helper",
+                "req-223-retake-approval-helper",
+                "req-223-appeal-helper",
+                "req-223-role-change-helper",
+                "req-223-admin-action-helper",
+            ]
+        )
+
+        self.assertEqual(events.count(), len(expected_categories))
+        self.assertEqual({event.trace for event in events}, {AuditEvent.REQ_223_TRACE})
+        self.assertEqual(
+            {event.action: event.new_state["event_category"] for event in events},
+            expected_categories,
+        )
+        self.assertTrue(all(event.new_state["requirement"] == "REQ-223" for event in events))
+        self.assertEqual(
+            AuditEvent.objects.get(
+                correlation_id="req-223-mentor-approval-helper"
+            ).new_state["approval_type"],
+            "degree_plan_acceleration",
+        )
+
     def test_authorized_admin_can_search_audit_events(self):
         AuditEvent.objects.create(
             actor_id="system:night-owl",

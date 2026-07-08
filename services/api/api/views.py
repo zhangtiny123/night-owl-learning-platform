@@ -414,10 +414,10 @@ REQ_361_TRACE_EVIDENCE = {
 REQ_223_TRACE_EVIDENCE = {
     "capability": "Audited domain actions",
     "evidence": (
-        "AuditEvent.record_domain_event records categorized audit events for degree-plan "
-        "changes, assessment eligibility decisions, assessment submissions, assessment "
-        "results, competency state changes, mentor approvals, retake approvals, appeals, "
-        "role changes, and admin actions."
+        "AuditEvent.record_domain_event and REQ-223 helper methods record categorized "
+        "audit events for degree-plan changes, assessment eligibility decisions, "
+        "assessment submissions, assessment results, competency state changes, mentor "
+        "approvals, retake approvals, appeals, role changes, and admin actions."
     ),
     "event_categories": AuditEvent.REQ_223_REQUIRED_EVENT_CATEGORIES,
     "trace": AuditEvent.REQ_223_TRACE,

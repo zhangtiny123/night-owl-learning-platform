@@ -1349,3 +1349,128 @@ class AuditEvent(models.Model):
             reason=reason.strip(),
             trace=cls.REQ_223_TRACE,
         )
+
+    @classmethod
+    def record_mentor_approval(
+        cls,
+        *,
+        actor_id: str,
+        subject_id: str,
+        approval_type: str,
+        source_system: str,
+        correlation_id: str,
+        previous_state: dict | None = None,
+        new_state: dict | None = None,
+        reason: str = "",
+    ) -> "AuditEvent":
+        return cls.record_domain_event(
+            actor_id=actor_id,
+            subject_id=subject_id,
+            action="mentor.approval_recorded",
+            event_category="mentor_approval",
+            source_system=source_system,
+            correlation_id=correlation_id,
+            previous_state=previous_state or {},
+            new_state={
+                **(new_state or {}),
+                "approval_type": approval_type.strip(),
+            },
+            reason=reason,
+        )
+
+    @classmethod
+    def record_retake_approval(
+        cls,
+        *,
+        actor_id: str,
+        subject_id: str,
+        source_system: str,
+        correlation_id: str,
+        previous_state: dict | None = None,
+        new_state: dict | None = None,
+        reason: str = "",
+    ) -> "AuditEvent":
+        return cls.record_domain_event(
+            actor_id=actor_id,
+            subject_id=subject_id,
+            action="assessment.retake_approved",
+            event_category="retake_approval",
+            source_system=source_system,
+            correlation_id=correlation_id,
+            previous_state=previous_state or {},
+            new_state=new_state or {},
+            reason=reason,
+        )
+
+    @classmethod
+    def record_appeal(
+        cls,
+        *,
+        actor_id: str,
+        subject_id: str,
+        source_system: str,
+        correlation_id: str,
+        action: str = "assessment.appeal_decided",
+        previous_state: dict | None = None,
+        new_state: dict | None = None,
+        reason: str = "",
+    ) -> "AuditEvent":
+        return cls.record_domain_event(
+            actor_id=actor_id,
+            subject_id=subject_id,
+            action=action,
+            event_category="appeal",
+            source_system=source_system,
+            correlation_id=correlation_id,
+            previous_state=previous_state or {},
+            new_state=new_state or {},
+            reason=reason,
+        )
+
+    @classmethod
+    def record_role_change(
+        cls,
+        *,
+        actor_id: str,
+        subject_id: str,
+        source_system: str,
+        correlation_id: str,
+        previous_state: dict | None = None,
+        new_state: dict | None = None,
+        reason: str = "",
+    ) -> "AuditEvent":
+        return cls.record_domain_event(
+            actor_id=actor_id,
+            subject_id=subject_id,
+            action="role.changed",
+            event_category="role_change",
+            source_system=source_system,
+            correlation_id=correlation_id,
+            previous_state=previous_state or {},
+            new_state=new_state or {},
+            reason=reason,
+        )
+
+    @classmethod
+    def record_admin_action(
+        cls,
+        *,
+        actor_id: str,
+        subject_id: str,
+        source_system: str,
+        correlation_id: str,
+        previous_state: dict | None = None,
+        new_state: dict | None = None,
+        reason: str = "",
+    ) -> "AuditEvent":
+        return cls.record_domain_event(
+            actor_id=actor_id,
+            subject_id=subject_id,
+            action="admin.action_recorded",
+            event_category="admin_action",
+            source_system=source_system,
+            correlation_id=correlation_id,
+            previous_state=previous_state or {},
+            new_state=new_state or {},
+            reason=reason,
+        )
