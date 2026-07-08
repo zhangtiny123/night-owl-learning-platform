@@ -103,6 +103,22 @@
       ]
     },
     {
+      "id": "REQ-022",
+      "category": "integration",
+      "priority": "P1",
+      "statement": "This product should therefore treat courseware as one part of the platform, while WGU-specific value lives in degree planning, competency tracking, assessment orchestration, mentoring, analytics, and student-support workflows.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#wguPlatformValueEvidence",
+        "apps/web/src/App.tsx#AdminPlatformHealthPanel",
+        "apps/web/src/App.test.tsx#traces courseware as one component and WGU-specific platform value for REQ-022",
+        "apps/web/tests/e2e.spec.ts#admin platform health exposes REQ-022 WGU platform value evidence",
+        "services/api/api/integrations.py#wgu_platform_value_evidence",
+        "services/api/api/views.py#IntegrationCatalogView",
+        "services/api/api/tests.py#test_admin_integration_catalog_exposes_wgu_platform_value_evidence",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-030",
       "category": "ui_quality",
       "priority": "P1",
