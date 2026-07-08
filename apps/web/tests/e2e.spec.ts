@@ -433,6 +433,28 @@ test("student dashboard initial useful content passes REQ-593 normal broadband b
   await expect(evidence).toContainText("REQ-593:target-validation");
 });
 
+test("student dashboard exposes REQ-607 student critical systems evidence", async ({ page }) => {
+  await page.goto("/");
+
+  const evidence = page.getByRole("region", { name: /REQ-607 student critical systems trace evidence/i });
+  await expect(evidence).toContainText("Student critical systems");
+  await expect(evidence).toContainText("Student dashboard, identity, degree plan, course access, assessment center, and submission upload are critical systems.");
+  await expect(evidence).toContainText("Target validation passed");
+  await expect(evidence).toContainText("Student dashboard");
+  await expect(evidence).toContainText("Identity");
+  await expect(evidence).toContainText("Degree plan");
+  await expect(evidence).toContainText("Course access");
+  await expect(evidence).toContainText("Assessment center");
+  await expect(evidence).toContainText("Submission upload");
+  await expect(evidence).toContainText("REQ-607:student-dashboard-critical-system");
+  await expect(evidence).toContainText("REQ-607:identity-critical-system");
+  await expect(evidence).toContainText("REQ-607:degree-plan-critical-system");
+  await expect(evidence).toContainText("REQ-607:course-access-critical-system");
+  await expect(evidence).toContainText("REQ-607:assessment-center-critical-system");
+  await expect(evidence).toContainText("REQ-607:submission-upload-critical-system");
+  await expect(evidence).toContainText("REQ-607:target-validation");
+});
+
 test("representative staff and admin routes remain reachable through role-scoped navigation", async ({ page }) => {
   await page.goto("/student");
   await expect(page.getByRole("navigation", { name: /role-aware navigation/i }).getByRole("link", { name: /^Roster$/ })).toHaveCount(0);

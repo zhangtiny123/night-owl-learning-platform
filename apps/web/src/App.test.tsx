@@ -214,6 +214,7 @@ import {
   dashboardScreenTraceEvidence,
   studentDashboardInitialUsefulContentPerformance,
   studentDashboardInitialUsefulContentTraceEvidence,
+  studentCriticalSystemsTraceEvidence,
   dataCategoryRetentionPolicies,
   dataCategoryRetentionTraceEvidence,
   dataRetentionPolicyControls,
@@ -5879,6 +5880,52 @@ describe("App", () => {
     expect(initialContentEvidence.getByText("REQ-593:initial-useful-content")).toBeInTheDocument();
     expect(initialContentEvidence.getByText("REQ-593:normal-broadband-budget")).toBeInTheDocument();
     expect(initialContentEvidence.getByText("REQ-593:target-validation")).toBeInTheDocument();
+  });
+
+  it("traces student critical systems for REQ-607", () => {
+    expect(studentCriticalSystemsTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-607:student-dashboard-critical-system",
+      "REQ-607:identity-critical-system",
+      "REQ-607:degree-plan-critical-system",
+      "REQ-607:course-access-critical-system",
+      "REQ-607:assessment-center-critical-system",
+      "REQ-607:submission-upload-critical-system",
+      "REQ-607:target-validation"
+    ]);
+    expect(studentCriticalSystemsTraceEvidence.map((item) => item.criticalSystem)).toEqual([
+      "Student dashboard",
+      "Identity",
+      "Degree plan",
+      "Course access",
+      "Assessment center",
+      "Submission upload",
+      "Target validation"
+    ]);
+    expect(studentCriticalSystemsTraceEvidence.every((item) => (
+      item.routeOwnership.length > 0 &&
+      item.evidence.length > 0
+    ))).toBe(true);
+
+    window.history.pushState({}, "", "/student");
+    render(<App />);
+
+    const criticalSystems = within(screen.getByRole("region", { name: /REQ-607 student critical systems trace evidence/i }));
+    expect(criticalSystems.getByRole("heading", { name: /student critical systems/i })).toBeInTheDocument();
+    expect(criticalSystems.getByText(/student dashboard, identity, degree plan, course access, assessment center, and submission upload are critical systems/i)).toBeInTheDocument();
+    expect(criticalSystems.getByText(/target validation passed/i)).toBeInTheDocument();
+    expect(criticalSystems.getByText("Student dashboard")).toBeInTheDocument();
+    expect(criticalSystems.getByText("Identity")).toBeInTheDocument();
+    expect(criticalSystems.getByText("Degree plan")).toBeInTheDocument();
+    expect(criticalSystems.getByText("Course access")).toBeInTheDocument();
+    expect(criticalSystems.getByText("Assessment center")).toBeInTheDocument();
+    expect(criticalSystems.getByText("Submission upload")).toBeInTheDocument();
+    expect(criticalSystems.getByText("REQ-607:student-dashboard-critical-system")).toBeInTheDocument();
+    expect(criticalSystems.getByText("REQ-607:identity-critical-system")).toBeInTheDocument();
+    expect(criticalSystems.getByText("REQ-607:degree-plan-critical-system")).toBeInTheDocument();
+    expect(criticalSystems.getByText("REQ-607:course-access-critical-system")).toBeInTheDocument();
+    expect(criticalSystems.getByText("REQ-607:assessment-center-critical-system")).toBeInTheDocument();
+    expect(criticalSystems.getByText("REQ-607:submission-upload-critical-system")).toBeInTheDocument();
+    expect(criticalSystems.getByText("REQ-607:target-validation")).toBeInTheDocument();
   });
 
   it("traces current term date and course count evidence for REQ-040", () => {

@@ -217,6 +217,7 @@ import {
   dashboardScreenTraceEvidence,
   studentDashboardInitialUsefulContentPerformance,
   studentDashboardInitialUsefulContentTraceEvidence,
+  studentCriticalSystemsTraceEvidence,
   degreePlanGroupingTraceEvidence,
   dataCategoryRetentionPolicies,
   dataCategoryRetentionTraceEvidence,
@@ -2674,27 +2675,46 @@ function StudentDashboardRequirementTraceEvidence() {
   const requirementEvidence = studentDashboardTraceEvidence.filter((item) => item.trace.startsWith("REQ-613:"));
 
   return (
-    <section className="sr-only" aria-label="REQ-613 student dashboard trace evidence and REQ-631 route decomposition trace evidence">
-      <h2>Student dashboard requirement evidence</h2>
-      <p>Target validation passed</p>
-      <p>Registered route-owned workflow components: {routeOwnedWorkflowComponentRegistry.length}</p>
-      <dl>
-        {requirementEvidence.map((item) => (
-          <div key={item.trace}>
-            <dt>{item.capability}</dt>
-            <dd>{item.evidence}</dd>
-            <dd>{item.trace}</dd>
-          </div>
-        ))}
-        {routeDecompositionTraceEvidence.map((item) => (
-          <div key={item.trace}>
-            <dt>{item.capability}</dt>
-            <dd>{item.evidence}</dd>
-            <dd>{item.trace}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
+    <>
+      <section className="sr-only" aria-label="REQ-613 student dashboard trace evidence and REQ-631 route decomposition trace evidence">
+        <h2>Student dashboard requirement evidence</h2>
+        <p>Target validation passed</p>
+        <p>Registered route-owned workflow components: {routeOwnedWorkflowComponentRegistry.length}</p>
+        <dl>
+          {requirementEvidence.map((item) => (
+            <div key={item.trace}>
+              <dt>{item.capability}</dt>
+              <dd>{item.evidence}</dd>
+              <dd>{item.trace}</dd>
+            </div>
+          ))}
+          {routeDecompositionTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <dt>{item.capability}</dt>
+              <dd>{item.evidence}</dd>
+              <dd>{item.trace}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="sr-only" aria-label="REQ-607 student critical systems trace evidence">
+        <h2>Student critical systems</h2>
+        <p>
+          Student dashboard, identity, degree plan, course access, assessment center, and submission upload are critical systems.
+        </p>
+        <p>Target validation passed</p>
+        <dl>
+          {studentCriticalSystemsTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <dt>{item.criticalSystem}</dt>
+              <dd>{item.routeOwnership}</dd>
+              <dd>{item.evidence}</dd>
+              <dd>{item.trace}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </>
   );
 }
 
@@ -7199,6 +7219,23 @@ function StudentDashboardTraceEvidence() {
             </div>
           ))}
         </div>
+      </section>
+      <section className="sr-only" aria-label="REQ-607 student critical systems trace evidence">
+        <h3>Student critical systems</h3>
+        <p>
+          Student dashboard, identity, degree plan, course access, assessment center, and submission upload are critical systems.
+        </p>
+        <p>Target validation passed</p>
+        <dl>
+          {studentCriticalSystemsTraceEvidence.map((item) => (
+            <div key={item.trace}>
+              <dt>{item.criticalSystem}</dt>
+              <dd>{item.routeOwnership}</dd>
+              <dd>{item.evidence}</dd>
+              <dd>{item.trace}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
     </section>
   );

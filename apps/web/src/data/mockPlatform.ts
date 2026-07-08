@@ -4281,6 +4281,72 @@ export const studentDashboardInitialUsefulContentTraceEvidence = [
   }
 ];
 
+export type StudentCriticalSystemTraceEvidence = {
+  criticalSystem:
+    | "Student dashboard"
+    | "Identity"
+    | "Degree plan"
+    | "Course access"
+    | "Assessment center"
+    | "Submission upload"
+    | "Target validation";
+  routeOwnership: string;
+  evidence: string;
+  trace:
+    | "REQ-607:student-dashboard-critical-system"
+    | "REQ-607:identity-critical-system"
+    | "REQ-607:degree-plan-critical-system"
+    | "REQ-607:course-access-critical-system"
+    | "REQ-607:assessment-center-critical-system"
+    | "REQ-607:submission-upload-critical-system"
+    | "REQ-607:target-validation";
+};
+
+export const studentCriticalSystemsTraceEvidence: StudentCriticalSystemTraceEvidence[] = [
+  {
+    criticalSystem: "Student dashboard",
+    routeOwnership: "/student",
+    evidence: "The authenticated student dashboard is treated as a critical system because it owns the learner landing state, status summary, next action, and route-owned entry points into student workflows.",
+    trace: "REQ-607:student-dashboard-critical-system"
+  },
+  {
+    criticalSystem: "Identity",
+    routeOwnership: "student authentication shell",
+    evidence: "The authenticated principal, student role, and student-scoped navigation shell are treated as a critical system and are validated without exposing role switchers or staff-only routes.",
+    trace: "REQ-607:identity-critical-system"
+  },
+  {
+    criticalSystem: "Degree plan",
+    routeOwnership: "/student/degree-plan",
+    evidence: "The degree plan route is treated as a critical system because it owns requirement status, blockers, current-term planning, and remaining program path evidence.",
+    trace: "REQ-607:degree-plan-critical-system"
+  },
+  {
+    criticalSystem: "Course access",
+    routeOwnership: "/student/courses and /student/courses/:courseId",
+    evidence: "Student course access is treated as a critical system across the course list, course workspace, courseware launch, learning resources, competency mapping, and instructor-support entry points.",
+    trace: "REQ-607:course-access-critical-system"
+  },
+  {
+    criticalSystem: "Assessment center",
+    routeOwnership: "/student/assessments",
+    evidence: "The assessment center is treated as a critical system because it owns eligibility, readiness, scheduling, submission status, feedback, issue resolution, appeals, and retake workflows.",
+    trace: "REQ-607:assessment-center-critical-system"
+  },
+  {
+    criticalSystem: "Submission upload",
+    routeOwnership: "/student/courses/:courseId performance assessment upload",
+    evidence: "Submission upload is treated as a critical system because artifact validation, upload packaging, version history, routing, and evaluator handoff drive performance assessment progression.",
+    trace: "REQ-607:submission-upload-critical-system"
+  },
+  {
+    criticalSystem: "Target validation",
+    routeOwnership: "BuildLoop validation sequence",
+    evidence: "REQ-607 target validation passes when unit, accessibility, end-to-end, typecheck, lint, test, and build targets verify the critical-system trace evidence and existing route-owned workflows.",
+    trace: "REQ-607:target-validation"
+  }
+];
+
 export const analyticsHealth = {
   state: "degraded",
   summary: "Learning activity is current. Readiness predictions are delayed while the analytics adapter retries."

@@ -293,6 +293,20 @@
       ]
     },
     {
+      "id": "REQ-607",
+      "category": "ui_quality",
+      "priority": "P0",
+      "statement": "Student dashboard, identity, degree plan, course access, assessment center, and submission upload are critical systems.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#studentCriticalSystemsTraceEvidence",
+        "apps/web/src/App.tsx#StudentDashboardTraceEvidence",
+        "apps/web/src/App.test.tsx#traces student critical systems for REQ-607",
+        "apps/web/tests/e2e.spec.ts#student dashboard exposes REQ-607 student critical systems evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-607"
+      ]
+    },
+    {
       "id": "REQ-073",
       "category": "workflow",
       "priority": "P1",
