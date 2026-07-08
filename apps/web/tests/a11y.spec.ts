@@ -492,7 +492,7 @@ test("student learning flow exposes accessible REQ-544 AI study recommendation e
   await expect(aiStudy).toContainText("REQ-544:target-validation");
 });
 
-test("student courses expose REQ-439 course card evidence", async ({ page }) => {
+test("student courses expose REQ-042 and REQ-439 course card evidence", async ({ page }) => {
   await page.goto("/student/courses");
 
   const courseCards = page.getByRole("region", { name: /REQ-234 active course cards/i });
@@ -500,8 +500,11 @@ test("student courses expose REQ-439 course card evidence", async ({ page }) => 
   await expect(courseCards.getByRole("article", { name: /cloud architecture active course card/i })).toBeVisible();
   await expect(courseCards).toContainText("Cloud Architecture");
   await expect(courseCards).toContainText("Last activity");
+  await expect(courseCards).toContainText(/competency readiness/i);
   await expect(courseCards).toContainText("Assessment");
   await expect(courseCards).toContainText("Next action");
+  await expect(courseCards).toContainText("REQ-042:active-course-card-status-summary");
+  await expect(courseCards).toContainText("REQ-042:target-validation");
   await expect(courseCards).toContainText("REQ-439:course-card");
   await expect(courseCards).toContainText("REQ-439:target-validation");
 });

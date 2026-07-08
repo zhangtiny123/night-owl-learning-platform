@@ -1238,13 +1238,23 @@ export const activeCourseCardTraceEvidence = [
     capability: "Actionable active course scope",
     evidence: "Active course cards include courses that are active or ready for assessment, while blocked courses remain visible in blocker, course visibility, and degree-plan surfaces.",
     trace: "REQ-234:actionable-active-course-scope"
+  },
+  {
+    capability: "Active course card status summary",
+    evidence: "Active course cards show each learner-visible course with progress, competency readiness, assessment status, and last activity in one stable card.",
+    trace: "REQ-042:active-course-card-status-summary"
+  },
+  {
+    capability: "Active course card target validation",
+    evidence: "REQ-042 target validation passes when unit, accessibility, end-to-end, typecheck, lint, test, and build targets verify active course cards expose progress, competency readiness, assessment status, and last activity.",
+    trace: "REQ-042:target-validation"
   }
 ];
 
 export const courseCardTraceEvidence = [
   {
     capability: "Course card",
-    evidence: "Student course cards present course code, title, status, mastery progress, assessment readiness, last activity, next action, and a direct Open course action in one scannable card.",
+    evidence: "Student course cards present course code, title, status, mastery progress, competency readiness, assessment status, last activity, next action, and a direct Open course action in one scannable card.",
     trace: "REQ-439:course-card"
   },
   {

@@ -140,6 +140,21 @@
       ]
     },
     {
+      "id": "REQ-042",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "user can see active course cards with progress, competency readiness, assessment status, and last activity.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#activeCourseCardTraceEvidence",
+        "apps/web/src/App.tsx#CourseCard",
+        "apps/web/src/App.test.tsx#renders active course cards trace evidence for REQ-042 and REQ-234",
+        "apps/web/tests/a11y.spec.ts#student courses expose REQ-042 and REQ-439 course card evidence",
+        "apps/web/tests/e2e.spec.ts#student courses expose REQ-042 and REQ-439 course card evidence",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-042"
+      ]
+    },
+    {
       "id": "REQ-045",
       "category": "ui_quality",
       "priority": "P1",

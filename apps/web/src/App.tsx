@@ -17408,11 +17408,11 @@ function CourseAndPlan({
             <CourseCard course={course} key={course.id} onOpenCourse={onNavigate} />
           ))}
         </div>
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-2 md:grid-cols-2">
           {[...activeCourseCardTraceEvidence, ...courseCardTraceEvidence].map((item) => (
-            <div className="rounded-md border border-border p-3" key={item.trace}>
-              <p className="font-semibold">{item.capability}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <div className="rounded-md border border-border p-2" key={item.trace}>
+              <p className="text-sm font-semibold">{item.capability}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{item.evidence}</p>
               <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
             </div>
           ))}
@@ -17692,7 +17692,7 @@ function CourseCard({
         <Badge tone={statusTone(course.status)}>{course.status}</Badge>
       </div>
       <ProgressBar value={course.progress} label={`${course.title} mastery progress`} />
-      <ProgressBar value={course.readiness} label={`${course.title} assessment readiness`} />
+      <ProgressBar value={course.readiness} label={`${course.title} competency readiness`} />
       <dl className="grid gap-2 text-sm">
         <div className="grid gap-1 rounded-md border border-border p-3 sm:grid-cols-[120px_minmax(0,1fr)]">
           <dt className="text-muted-foreground">Last activity</dt>
