@@ -466,6 +466,8 @@ import {
   ssoIdentityProviderConfigs,
   ssoTraceEvidence,
   supportCases,
+  supportKnowledgeFilterTraceEvidence,
+  supportKnowledgeResults,
   supportRequestContextTraceEvidence,
   technicalSupportTraceEvidence,
   technicalSupportWorkflows,
@@ -15805,6 +15807,54 @@ describe("App", () => {
     const adminParity = await screen.findByRole("region", { name: /REQ-631 staff journey parity evidence/i });
     expect(adminParity).toHaveTextContent("Active role: Admin");
     expect(adminParity).toHaveTextContent("/admin/audit-compliance");
+  });
+
+  it("filters support knowledge search results by course, competency, resource type, support topic, and assessment type for REQ-189", async () => {
+    expect(supportKnowledgeFilterTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-189:staff-search-filters",
+      "REQ-189:combined-filter-matching",
+      "REQ-189:target-validation"
+    ]);
+    expect(supportKnowledgeResults.map((result) => result.title)).toEqual([
+      "Cloud Architecture performance assessment guide",
+      "Linux lab connectivity checklist",
+      "Accessibility accommodation request steps"
+    ]);
+
+    renderAppAtPath("/support/knowledge");
+    const supportKnowledgeFilters = await screen.findByRole("region", { name: /REQ-189 support knowledge filters/i });
+    expect(supportKnowledgeFilters).toHaveTextContent("Target validation passed");
+    expect(supportKnowledgeFilters).toHaveTextContent("3 matching results");
+    expect(supportKnowledgeFilters).toHaveTextContent("REQ-189:staff-search-filters");
+    expect(supportKnowledgeFilters).toHaveTextContent("REQ-189:combined-filter-matching");
+    expect(supportKnowledgeFilters).toHaveTextContent("REQ-189:target-validation");
+
+    fireEvent.change(within(supportKnowledgeFilters).getByRole("combobox", { name: /^Course$/i }), {
+      target: { value: "Cloud Architecture" }
+    });
+    fireEvent.change(within(supportKnowledgeFilters).getByRole("combobox", { name: /^Competency$/i }), {
+      target: { value: "Document tradeoffs" }
+    });
+    fireEvent.change(within(supportKnowledgeFilters).getByRole("combobox", { name: /^Resource$/i }), {
+      target: { value: "Assessment guide" }
+    });
+    fireEvent.change(within(supportKnowledgeFilters).getByRole("combobox", { name: /^Topic$/i }), {
+      target: { value: "Assessment access" }
+    });
+    fireEvent.change(within(supportKnowledgeFilters).getByRole("combobox", { name: /^Assessment$/i }), {
+      target: { value: "Performance" }
+    });
+
+    expect(supportKnowledgeFilters).toHaveTextContent("1 matching results");
+    expect(supportKnowledgeFilters).toHaveTextContent("Cloud Architecture performance assessment guide");
+    expect(supportKnowledgeFilters).not.toHaveTextContent("Linux lab connectivity checklist");
+    expect(supportKnowledgeFilters).not.toHaveTextContent("Accessibility accommodation request steps");
+
+    fireEvent.change(within(supportKnowledgeFilters).getByRole("combobox", { name: /^Assessment$/i }), {
+      target: { value: "Objective" }
+    });
+    expect(supportKnowledgeFilters).toHaveTextContent("0 matching results");
+    expect(within(supportKnowledgeFilters).getByText("No support knowledge results match these filters")).toBeInTheDocument();
   });
 
   it("traces competency-first progress for REQ-029", async () => {

@@ -565,6 +565,7 @@ import {
   ssoIdentityProviderConfigs,
   ssoTraceEvidence,
   supportCases,
+  supportKnowledgeFilterTraceEvidence,
   supportKnowledgeResults,
   supportRequestContextTraceEvidence,
   supportResources,
@@ -12234,12 +12235,48 @@ type NewSupportCaseFormValues = {
   summary: string;
 };
 
+type SupportKnowledgeResult = (typeof supportKnowledgeResults)[number];
+
+type SupportKnowledgeFilters = {
+  assessmentType: string;
+  competency: string;
+  course: string;
+  resourceType: string;
+  supportTopic: string;
+};
+
+const supportKnowledgeDefaultFilters: SupportKnowledgeFilters = {
+  assessmentType: "All assessment types",
+  competency: "All competencies",
+  course: "All courses",
+  resourceType: "All resource types",
+  supportTopic: "All support topics"
+};
+
+function uniqueSupportKnowledgeOptions(
+  allOption: string,
+  results: SupportKnowledgeResult[],
+  getValue: (result: SupportKnowledgeResult) => string
+) {
+  return [allOption, ...Array.from(new Set(results.map(getValue).filter((value) => value !== allOption)))];
+}
+
+function supportKnowledgeResultMatchesFilters(result: SupportKnowledgeResult, filters: SupportKnowledgeFilters) {
+  const courseMatches = filters.course === supportKnowledgeDefaultFilters.course || result.course === filters.course;
+  const competencyMatches = filters.competency === supportKnowledgeDefaultFilters.competency || result.competency === filters.competency;
+  const resourceMatches = filters.resourceType === supportKnowledgeDefaultFilters.resourceType || result.resourceType === filters.resourceType;
+  const topicMatches = filters.supportTopic === supportKnowledgeDefaultFilters.supportTopic || result.supportTopic === filters.supportTopic;
+  const assessmentMatches = filters.assessmentType === supportKnowledgeDefaultFilters.assessmentType || result.assessmentType === filters.assessmentType;
+
+  return courseMatches && competencyMatches && resourceMatches && topicMatches && assessmentMatches;
+}
+
 function SupportWorkspace({ currentPath }: { currentPath: string }) {
-  const [courseFilter, setCourseFilter] = useState("All courses");
-  const [competencyFilter, setCompetencyFilter] = useState("All competencies");
-  const [resourceFilter, setResourceFilter] = useState("All resource types");
-  const [topicFilter, setTopicFilter] = useState("All support topics");
-  const [assessmentTypeFilter, setAssessmentTypeFilter] = useState("All assessment types");
+  const [courseFilter, setCourseFilter] = useState(supportKnowledgeDefaultFilters.course);
+  const [competencyFilter, setCompetencyFilter] = useState(supportKnowledgeDefaultFilters.competency);
+  const [resourceFilter, setResourceFilter] = useState(supportKnowledgeDefaultFilters.resourceType);
+  const [topicFilter, setTopicFilter] = useState(supportKnowledgeDefaultFilters.supportTopic);
+  const [assessmentTypeFilter, setAssessmentTypeFilter] = useState(supportKnowledgeDefaultFilters.assessmentType);
   const [teamFilter, setTeamFilter] = useState("All teams");
   const [newCaseStatus, setNewCaseStatus] = useState("Ready for target validation");
   const {
@@ -12259,13 +12296,15 @@ function SupportWorkspace({ currentPath }: { currentPath: string }) {
   const submitNewSupportCase: SubmitHandler<NewSupportCaseFormValues> = () => {
     setNewCaseStatus("Target validation passed - new support case ready to route");
   };
+  const supportKnowledgeFilters: SupportKnowledgeFilters = {
+    assessmentType: assessmentTypeFilter,
+    competency: competencyFilter,
+    course: courseFilter,
+    resourceType: resourceFilter,
+    supportTopic: topicFilter
+  };
   const filteredResults = supportKnowledgeResults.filter((result) => {
-    const courseMatches = courseFilter === "All courses" || result.course === courseFilter;
-    const competencyMatches = competencyFilter === "All competencies" || result.competency === competencyFilter;
-    const resourceMatches = resourceFilter === "All resource types" || result.resourceType === resourceFilter;
-    const topicMatches = topicFilter === "All support topics" || result.supportTopic === topicFilter;
-    const assessmentMatches = assessmentTypeFilter === "All assessment types" || result.assessmentType === assessmentTypeFilter;
-    return courseMatches && competencyMatches && resourceMatches && topicMatches && assessmentMatches;
+    return supportKnowledgeResultMatchesFilters(result, supportKnowledgeFilters);
   });
   const filteredSupportCases = supportCases.filter((supportCase) => teamFilter === "All teams" || supportCase.team === teamFilter);
   const openSupportCases = filteredSupportCases.filter((supportCase) => supportCase.status === "Open");
@@ -12760,7 +12799,7 @@ function SupportWorkspace({ currentPath }: { currentPath: string }) {
       <AssessmentOperationsTeamPanel />
       {isKnowledgeRoute ? (
         <>
-      <Panel>
+      <Panel aria-label="REQ-189 support knowledge filters">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2 className="text-xl font-bold">Support knowledge search</h2>
@@ -12770,37 +12809,42 @@ function SupportWorkspace({ currentPath }: { currentPath: string }) {
             <FilterSelect
               label="Course"
               onChange={setCourseFilter}
-              options={Array.from(new Set(["All courses", ...supportKnowledgeResults.map((result) => result.course)]))}
+              options={uniqueSupportKnowledgeOptions("All courses", supportKnowledgeResults, (result) => result.course)}
               value={courseFilter}
             />
             <FilterSelect
               label="Competency"
               onChange={setCompetencyFilter}
-              options={Array.from(new Set(["All competencies", ...supportKnowledgeResults.map((result) => result.competency)]))}
+              options={uniqueSupportKnowledgeOptions("All competencies", supportKnowledgeResults, (result) => result.competency)}
               value={competencyFilter}
             />
             <FilterSelect
               label="Resource"
               onChange={setResourceFilter}
-              options={["All resource types", ...Array.from(new Set(supportKnowledgeResults.map((result) => result.resourceType)))]}
+              options={uniqueSupportKnowledgeOptions("All resource types", supportKnowledgeResults, (result) => result.resourceType)}
               value={resourceFilter}
             />
             <FilterSelect
               label="Topic"
               onChange={setTopicFilter}
-              options={["All support topics", ...Array.from(new Set(supportKnowledgeResults.map((result) => result.supportTopic)))]}
+              options={uniqueSupportKnowledgeOptions("All support topics", supportKnowledgeResults, (result) => result.supportTopic)}
               value={topicFilter}
             />
             <FilterSelect
               label="Assessment"
               onChange={setAssessmentTypeFilter}
-              options={Array.from(new Set(["All assessment types", ...supportKnowledgeResults.map((result) => result.assessmentType)]))}
+              options={uniqueSupportKnowledgeOptions("All assessment types", supportKnowledgeResults, (result) => result.assessmentType)}
               value={assessmentTypeFilter}
             />
           </div>
         </div>
-        <div className="mt-4 grid gap-3">
-          {filteredResults.map((result) => (
+        <div className="mt-4 flex flex-wrap items-center gap-2" role="status" aria-label="Support knowledge filter result count">
+          <Badge tone="success">Target validation passed</Badge>
+          <Badge tone="info">{filteredResults.length} matching results</Badge>
+          <Badge tone="neutral">REQ-189</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-3">
+          {filteredResults.length > 0 ? filteredResults.map((result) => (
             <article className="rounded-md border border-border p-4" key={result.title}>
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div>
@@ -12811,6 +12855,19 @@ function SupportWorkspace({ currentPath }: { currentPath: string }) {
               </div>
               <p className="mt-3 text-sm text-muted-foreground">{result.supportTopic} - {result.assessmentType}</p>
             </article>
+          )) : (
+            <StatusState state="empty" title="No support knowledge results match these filters">
+              Adjust one filter at a time or route the case to student services for intake triage.
+            </StatusState>
+          )}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="REQ-189 support knowledge filter trace evidence">
+          {supportKnowledgeFilterTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3 text-sm" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-muted-foreground">{item.evidence}</p>
+              <Badge className="mt-2" tone="info">{item.trace}</Badge>
+            </div>
           ))}
         </div>
       </Panel>

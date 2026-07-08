@@ -940,6 +940,27 @@
       ]
     },
     {
+      "id": "REQ-189",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "search results can be filtered by course, competency, resource type, support topic, and assessment type.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#supportKnowledgeFilterTraceEvidence",
+        "apps/web/src/App.tsx#supportKnowledgeResultMatchesFilters",
+        "apps/web/src/App.tsx#SupportWorkspace",
+        "apps/web/src/App.test.tsx#filters support knowledge search results by course, competency, resource type, support topic, and assessment type for REQ-189",
+        "apps/web/tests/e2e.spec.ts#support knowledge search filters by all required REQ-189 dimensions",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-189",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "REQ-190",
       "category": "workflow",
       "priority": "P1",

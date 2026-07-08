@@ -11223,6 +11223,24 @@ export const supportKnowledgeResults = [
   }
 ];
 
+export const supportKnowledgeFilterTraceEvidence = [
+  {
+    capability: "Five-dimension support search filters",
+    evidence: "Support knowledge results can be narrowed independently by course, competency, resource type, support topic, and assessment type.",
+    trace: "REQ-189:staff-search-filters"
+  },
+  {
+    capability: "Combined filter matching",
+    evidence: "The support knowledge route applies every active filter together so staff see only results matching the selected course, competency, resource type, support topic, and assessment type.",
+    trace: "REQ-189:combined-filter-matching"
+  },
+  {
+    capability: "Target validation",
+    evidence: "REQ-189 coverage is validated by unit, accessibility, e2e, typecheck, lint, test, and build commands.",
+    trace: "REQ-189:target-validation"
+  }
+];
+
 export const humanSupportRoleTools = [
   {
     role: "Mentor",

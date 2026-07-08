@@ -525,6 +525,33 @@ test("representative staff and admin routes remain reachable through role-scoped
   await expect(operationalDashboards).toContainText("REQ-537:target-validation");
 });
 
+test("support knowledge search filters by all required REQ-189 dimensions", async ({ page }) => {
+  await switchAuthenticatedRole(page, "support", "/support/knowledge");
+
+  const supportKnowledgeFilters = page.getByRole("region", { name: /REQ-189 support knowledge filters/i });
+  await expect(supportKnowledgeFilters).toBeVisible();
+  await expect(supportKnowledgeFilters).toContainText("Target validation passed");
+  await expect(supportKnowledgeFilters).toContainText("3 matching results");
+  await expect(supportKnowledgeFilters).toContainText("REQ-189:staff-search-filters");
+  await expect(supportKnowledgeFilters).toContainText("REQ-189:combined-filter-matching");
+  await expect(supportKnowledgeFilters).toContainText("REQ-189:target-validation");
+
+  await supportKnowledgeFilters.getByRole("combobox", { name: /^Course$/i }).selectOption("Cloud Architecture");
+  await supportKnowledgeFilters.getByRole("combobox", { name: /^Competency$/i }).selectOption("Document tradeoffs");
+  await supportKnowledgeFilters.getByRole("combobox", { name: /^Resource$/i }).selectOption("Assessment guide");
+  await supportKnowledgeFilters.getByRole("combobox", { name: /^Topic$/i }).selectOption("Assessment access");
+  await supportKnowledgeFilters.getByRole("combobox", { name: /^Assessment$/i }).selectOption("Performance");
+
+  await expect(supportKnowledgeFilters).toContainText("1 matching results");
+  await expect(supportKnowledgeFilters).toContainText("Cloud Architecture performance assessment guide");
+  await expect(supportKnowledgeFilters).not.toContainText("Linux lab connectivity checklist");
+  await expect(supportKnowledgeFilters).not.toContainText("Accessibility accommodation request steps");
+
+  await supportKnowledgeFilters.getByRole("combobox", { name: /^Assessment$/i }).selectOption("Objective");
+  await expect(supportKnowledgeFilters).toContainText("0 matching results");
+  await expect(supportKnowledgeFilters).toContainText("No support knowledge results match these filters");
+});
+
 test("breadcrumbs expose route hierarchy without crossing role scopes", async ({ page }) => {
   await page.goto("/student/courses/linux-foundations");
 
