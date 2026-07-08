@@ -1006,6 +1006,29 @@
       ]
     },
     {
+      "id": "REQ-194",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "system emits canonical events for login, course open, learning unit start, learning unit complete, resource view, assessment schedule, assessment submit, assessment result, competency state change, mentor interaction, and support case creation.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#canonicalEvents",
+        "apps/web/src/data/mockPlatform.ts#canonicalWorkflowEventTraceEvidence",
+        "apps/web/src/events/canonicalEvents.ts#canonicalEventTypes",
+        "apps/web/src/events/canonicalEvents.ts#createCanonicalEvent",
+        "apps/web/src/App.tsx#staffJourneyParityTraceEvidence",
+        "apps/web/src/App.test.tsx#emits the REQ-194 canonical workflow event set",
+        "apps/web/tests/e2e.spec.ts#representative staff and admin routes remain reachable through role-scoped navigation",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-194",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "REQ-199",
       "category": "ui_quality",
       "priority": "P1",
