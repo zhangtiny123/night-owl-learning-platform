@@ -1799,6 +1799,12 @@ def wgu_platform_value_evidence() -> list[dict[str, str]]:
             "evidence": "support_teams_case_routing_accessibility_resources_and_contact_center_handoffs",
             "trace": "REQ-022:student-support",
         },
+        {
+            "platform_area": "target_validation",
+            "platform_role": "req_022_delivery_gate",
+            "evidence": "target_validation_requires_typecheck_lint_unit_accessibility_e2e_and_build_checks",
+            "trace": "REQ-022:target-validation",
+        },
     ]
 
 

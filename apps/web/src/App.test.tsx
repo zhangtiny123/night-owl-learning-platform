@@ -15686,10 +15686,12 @@ describe("App", () => {
       "Assessment orchestration",
       "Mentoring",
       "Analytics",
-      "Student support"
+      "Student support",
+      "Target validation"
     ]);
     expect(wguPlatformValueEvidence[0].platformRole).toContain("One replaceable");
-    expect(wguPlatformValueEvidence.slice(1).every((item) => item.platformRole.includes("WGU-specific"))).toBe(true);
+    expect(wguPlatformValueEvidence.slice(1, -1).every((item) => item.platformRole.includes("WGU-specific"))).toBe(true);
+    expect(wguPlatformValueEvidence[wguPlatformValueEvidence.length - 1]?.platformRole).toBe("REQ-022 delivery gate");
     expect(wguPlatformValueEvidence.map((item) => item.trace)).toEqual([
       "REQ-022:courseware-component",
       "REQ-022:degree-planning",
@@ -15697,13 +15699,15 @@ describe("App", () => {
       "REQ-022:assessment-orchestration",
       "REQ-022:mentoring",
       "REQ-022:analytics",
-      "REQ-022:student-support"
+      "REQ-022:student-support",
+      "REQ-022:target-validation"
     ]);
 
     renderAppAtPath("/admin/platform-health");
     expect(await screen.findByRole("region", { name: /REQ-022 WGU platform value evidence/i })).toBeInTheDocument();
     expect(screen.getByText(/courseware is one platform component/i)).toBeInTheDocument();
     expect(screen.getByText(/eligibility, scheduling, submissions, evaluator review/i)).toBeInTheDocument();
+    expect(screen.getByText(/REQ-022:target-validation/i)).toBeInTheDocument();
   });
 
   it("renders staff journey parity evidence only inside non-student role scopes", async () => {

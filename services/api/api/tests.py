@@ -3236,10 +3236,12 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "mentoring",
                 "analytics",
                 "student_support",
+                "target_validation",
             ],
         )
         self.assertEqual(value_evidence[0]["platform_role"], "one_replaceable_learning_content_component")
-        self.assertTrue(all("wgu_specific" in item["platform_role"] for item in value_evidence[1:]))
+        self.assertTrue(all("wgu_specific" in item["platform_role"] for item in value_evidence[1:-1]))
+        self.assertEqual(value_evidence[-1]["platform_role"], "req_022_delivery_gate")
         self.assertEqual(
             [item["trace"] for item in value_evidence],
             [
@@ -3250,6 +3252,7 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "REQ-022:mentoring",
                 "REQ-022:analytics",
                 "REQ-022:student-support",
+                "REQ-022:target-validation",
             ],
         )
 

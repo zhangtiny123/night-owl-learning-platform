@@ -13969,6 +13969,12 @@ export const wguPlatformValueEvidence = [
     platformRole: "WGU-specific support workflow",
     evidence: "Student support teams, case routing, accessibility resources, and contact-center handoffs operate as platform workflows, not course pages.",
     trace: "REQ-022:student-support"
+  },
+  {
+    platformArea: "Target validation",
+    platformRole: "REQ-022 delivery gate",
+    evidence: "Target validation requires typecheck, lint, unit, accessibility, end-to-end, and build checks before the WGU platform value model is complete.",
+    trace: "REQ-022:target-validation"
   }
 ];
 
