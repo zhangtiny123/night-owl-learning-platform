@@ -15224,11 +15224,11 @@ describe("App", () => {
     const traceability = readFileSync(resolve(workspaceRoot, ".buildloop/requirement-traceability.json"), "utf8");
 
     expect(migrationFiles[0]).toBe("0001_initial.py");
-    expect(migrationFiles[migrationFiles.length - 1]).toBe("0024_competency_evidence_update.py");
+    expect(migrationFiles[migrationFiles.length - 1]).toBe("0025_assessment_type_lab_external_vendor.py");
     expect(apiTests).toContain("class DatabaseMigrationTests(TransactionTestCase)");
     expect(apiTests).toContain("MigrationExecutor(connection)");
     expect(apiTests).toContain('executor.migrate([("api", None)])');
-    expect(apiTests).toContain("0024_competency_evidence_update");
+    expect(apiTests).toContain("0025_assessment_type_lab_external_vendor");
     expect(traceability).toContain('"id": "REQ-566"');
     expect(databaseMigrationTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-566:migration-graph",

@@ -162,7 +162,8 @@ class AssessmentType(models.TextChoices):
     PERFORMANCE = "Performance", "Performance"
     PRE_ASSESSMENT = "Pre-assessment", "Pre-assessment"
     CERTIFICATION = "Certification", "Certification"
-    EXTERNAL = "External", "External"
+    LAB = "Lab", "Lab"
+    EXTERNAL_VENDOR = "External vendor assessment", "External vendor assessment"
 
 
 class StudentProfile(TimestampedModel):

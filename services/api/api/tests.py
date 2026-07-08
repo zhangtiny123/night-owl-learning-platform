@@ -73,7 +73,7 @@ class DatabaseMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         api_leaf_targets = executor.loader.graph.leaf_nodes("api")
 
-        self.assertEqual(api_leaf_targets, [("api", "0024_competency_evidence_update")])
+        self.assertEqual(api_leaf_targets, [("api", "0025_assessment_type_lab_external_vendor")])
 
         executor.migrate([("api", None)])
         executor.loader.build_graph()
@@ -84,7 +84,7 @@ class DatabaseMigrationTests(TransactionTestCase):
             for app_label, migration_name in executor.recorder.applied_migrations()
             if app_label == "api"
         }
-        self.assertIn("0024_competency_evidence_update", applied_api_migrations)
+        self.assertIn("0025_assessment_type_lab_external_vendor", applied_api_migrations)
 
     def test_api_migrations_apply_cleanly_for_req_566(self):
         self.assert_api_migrations_apply_cleanly()
@@ -3891,7 +3891,8 @@ class CurriculumDomainObjectTests(TestCase):
                 "Performance",
                 "Pre-assessment",
                 "Certification",
-                "External",
+                "Lab",
+                "External vendor assessment",
             },
         )
 
@@ -3932,7 +3933,8 @@ class CurriculumDomainObjectTests(TestCase):
                 "performance": "Performance",
                 "pre_assessment": "Pre-assessment",
                 "certification": "Certification",
-                "external": "External",
+                "lab": "Lab",
+                "external_vendor_assessment": "External vendor assessment",
             },
         )
         self.assertTrue(

@@ -635,6 +635,32 @@
       ]
     },
     {
+      "id": "REQ-087",
+      "category": "nonfunctional",
+      "priority": "P1",
+      "statement": "user can see assessment type: objective, performance, pre-assessment, certification, lab, or external vendor assessment.",
+      "coverage": [
+        "services/api/api/models.py#AssessmentType",
+        "services/api/api/migrations/0025_assessment_type_lab_external_vendor.py",
+        "services/api/api/serializers.py#supported_assessment_type_catalog",
+        "services/api/api/tests.py#test_service_supports_required_assessment_types",
+        "services/api/api/tests.py#test_assessment_api_exposes_supported_assessment_type_trace_evidence",
+        "apps/web/src/data/mockPlatform.ts#assessmentTypeCatalog",
+        "apps/web/src/data/mockPlatform.ts#assessmentTypeTraceEvidence",
+        "apps/web/src/App.tsx#AssessmentCenter",
+        "apps/web/src/App.test.tsx#renders the dedicated Assessment Center screen and traces REQ-495",
+        "apps/web/tests/e2e.spec.ts#assessment type catalog assertions",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-087",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "REQ-108",
       "category": "screen",
       "priority": "P1",
