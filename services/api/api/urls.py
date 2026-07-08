@@ -79,6 +79,11 @@ urlpatterns = [
         name="core-assessment-retake-requests",
     ),
     path(
+        "core/assessment-attempts/<int:attempt_id>/retake-approvals",
+        views.CoreAssessmentRetakeApprovalCreateView.as_view(),
+        name="core-assessment-retake-approvals",
+    ),
+    path(
         "core/assessment-attempts/<int:attempt_id>/appeals",
         views.CoreAssessmentAppealRequestCreateView.as_view(),
         name="core-assessment-appeals",

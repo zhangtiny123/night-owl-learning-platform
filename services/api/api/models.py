@@ -1403,6 +1403,33 @@ class AuditEvent(models.Model):
         )
 
     @classmethod
+    def record_retake_request(
+        cls,
+        *,
+        actor_id: str,
+        subject_id: str,
+        source_system: str,
+        correlation_id: str,
+        previous_state: dict | None = None,
+        new_state: dict | None = None,
+        reason: str = "",
+    ) -> "AuditEvent":
+        return cls.record_domain_event(
+            actor_id=actor_id,
+            subject_id=subject_id,
+            action="assessment.retake_requested",
+            event_category="retake_approval",
+            source_system=source_system,
+            correlation_id=correlation_id,
+            previous_state=previous_state or {},
+            new_state={
+                **(new_state or {}),
+                "approval_status": "requested",
+            },
+            reason=reason,
+        )
+
+    @classmethod
     def record_appeal(
         cls,
         *,

@@ -4501,6 +4501,47 @@ class CurriculumDomainObjectTests(TestCase):
             ).exists()
         )
 
+    def test_admin_retake_approval_records_req_223_audit_event(self):
+        self.attempt.state = AssessmentAttemptState.RETAKE_REQUESTED
+        self.attempt.save(update_fields=["state", "updated_at"])
+
+        response = self.client.post(
+            reverse(
+                "core-assessment-retake-approvals",
+                kwargs={"attempt_id": self.attempt.pk},
+            ),
+            data={
+                "actor_id": "admin:assessment-ops",
+                "source_system": "assessment-policy-service",
+                "correlation_id": "req-223-retake-approval-api",
+                "reason": "Assessment operations approved a policy-supported retake.",
+            },
+            content_type="application/json",
+            headers={"X-Night-Owl-Role": "admin"},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.attempt.refresh_from_db()
+        self.assertEqual(self.attempt.state, AssessmentAttemptState.ELIGIBLE)
+        self.assertEqual(
+            response.json()["workflow_action"]["action"],
+            "assessment.retake_approved",
+        )
+        self.assertIn(
+            AuditEvent.REQ_223_TRACE,
+            [item["trace"] for item in response.json()["trace_evidence"]],
+        )
+        audit_event = AuditEvent.objects.get(correlation_id="req-223-retake-approval-api")
+        self.assertEqual(audit_event.trace, AuditEvent.REQ_223_TRACE)
+        self.assertEqual(audit_event.action, "assessment.retake_approved")
+        self.assertEqual(audit_event.new_state["event_category"], "retake_approval")
+        self.assertEqual(audit_event.new_state["approval_status"], "approved")
+        self.assertEqual(
+            audit_event.previous_state["state"],
+            AssessmentAttemptState.RETAKE_REQUESTED,
+        )
+        self.assertEqual(audit_event.new_state["state"], AssessmentAttemptState.ELIGIBLE)
+
     def test_assessment_workflow_operations_reject_duplicate_idempotency_keys_req_609(self):
         submission_payload = {
             "artifact_refs": ["assessment-artifacts/d338/design.pdf"],
@@ -7676,3 +7717,13 @@ class AssessmentResultIngestionTests(TestCase):
             response.json()["admin_outcome_control"],
         )
         self.assertIn("appeal_resolution", audit_event.reason)
+        admin_action_event = AuditEvent.objects.get(
+            correlation_id="admin-result-authorized:admin-action"
+        )
+        self.assertEqual(admin_action_event.trace, AuditEvent.REQ_223_TRACE)
+        self.assertEqual(admin_action_event.action, "admin.action_recorded")
+        self.assertEqual(admin_action_event.new_state["event_category"], "admin_action")
+        self.assertEqual(
+            admin_action_event.new_state["admin_outcome_control"],
+            response.json()["admin_outcome_control"],
+        )

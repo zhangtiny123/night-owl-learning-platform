@@ -831,6 +831,7 @@ class CoreAssessmentWorkflowRequestSerializer(serializers.Serializer):
 
     target_state: str = ""
     action: str = ""
+    approval_status: str = ""
 
     def validate(self, attrs):
         attrs["actor_id"] = attrs["actor_id"].strip()
@@ -869,28 +870,58 @@ class CoreAssessmentWorkflowRequestSerializer(serializers.Serializer):
             new_state=new_state,
             recorded_at=timezone.now(),
         )
-        event_category = (
-            "retake_approval"
-            if self.action == "assessment.retake_requested"
-            else "appeal"
-        )
-        AuditEvent.record_domain_event(
+        self.record_audit_event(validated_data, attempt, previous_state, new_state)
+        return history_entry
+
+    def record_audit_event(self, validated_data, attempt, previous_state, new_state) -> AuditEvent:
+        return AuditEvent.record_domain_event(
             actor_id=validated_data["actor_id"],
             subject_id=f"assessment-attempt:{attempt.pk}",
             action=self.action,
-            event_category=event_category,
+            event_category="appeal",
             source_system=validated_data["source_system"],
-            correlation_id=idempotency_key,
+            correlation_id=validated_data["idempotency_key"],
             previous_state=previous_state,
             new_state=new_state,
             reason=validated_data["reason"],
         )
-        return history_entry
 
 
 class CoreAssessmentRetakeRequestSerializer(CoreAssessmentWorkflowRequestSerializer):
     target_state = AssessmentAttemptState.RETAKE_REQUESTED
     action = "assessment.retake_requested"
+    approval_status = "requested"
+
+    def record_audit_event(self, validated_data, attempt, previous_state, new_state) -> AuditEvent:
+        return AuditEvent.record_retake_request(
+            actor_id=validated_data["actor_id"],
+            subject_id=f"assessment-attempt:{attempt.pk}",
+            source_system=validated_data["source_system"],
+            correlation_id=validated_data["idempotency_key"],
+            previous_state=previous_state,
+            new_state=new_state,
+            reason=validated_data["reason"],
+        )
+
+
+class CoreAssessmentRetakeApprovalSerializer(CoreAssessmentWorkflowRequestSerializer):
+    target_state = AssessmentAttemptState.ELIGIBLE
+    action = "assessment.retake_approved"
+    approval_status = "approved"
+
+    def record_audit_event(self, validated_data, attempt, previous_state, new_state) -> AuditEvent:
+        return AuditEvent.record_retake_approval(
+            actor_id=validated_data["actor_id"],
+            subject_id=f"assessment-attempt:{attempt.pk}",
+            source_system=validated_data["source_system"],
+            correlation_id=validated_data["idempotency_key"],
+            previous_state=previous_state,
+            new_state={
+                **new_state,
+                "approval_status": self.approval_status,
+            },
+            reason=validated_data["reason"],
+        )
 
 
 class CoreAssessmentAppealRequestSerializer(CoreAssessmentWorkflowRequestSerializer):
@@ -1870,6 +1901,29 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 )
             ),
         )
+        if admin_outcome_control:
+            AuditEvent.record_admin_action(
+                actor_id=validated_data["actor_id"],
+                subject_id=f"assessment-attempt:{attempt.pk}",
+                source_system=validated_data["source_system"],
+                correlation_id=f"{idempotency_key}:admin-action",
+                previous_state={
+                    "attempt_state": previous_attempt_state,
+                    "result_status": previous_result_status,
+                },
+                new_state={
+                    "attempt_state": attempt.state,
+                    "result_status": attempt.result_status,
+                    "admin_outcome_control": admin_outcome_control,
+                    "source_correlation_id": validated_data["correlation_id"],
+                    "idempotency_key": idempotency_key,
+                    "trace": admin_outcome_control["trace"],
+                },
+                reason=(
+                    "Administrator performed an elevated academic outcome action "
+                    f"with reason code {admin_outcome_control['reason_code']}."
+                ),
+            )
         for competency_event in competency_state_events:
             AuditEvent.record_domain_event(
                 actor_id=validated_data["actor_id"],

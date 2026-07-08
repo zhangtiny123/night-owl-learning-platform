@@ -67,6 +67,7 @@ from .serializers import (
     CoachingReportSerializer,
     CoreAssessmentAppealRequestSerializer,
     CoreAssessmentAttemptSerializer,
+    CoreAssessmentRetakeApprovalSerializer,
     CoreAssessmentRetakeRequestSerializer,
     CoreAssessmentSerializer,
     CoreAssessmentSubmissionSerializer,
@@ -1368,6 +1369,52 @@ class CoreAssessmentRetakeRequestCreateView(views.APIView):
                         "evidence": (
                             "Assessment workflow approval/request actions persist the "
                             "resolved idempotency key as the immutable operation key."
+                        ),
+                        "trace": REQ_609_IDEMPOTENCY_KEYS_TRACE,
+                    },
+                ],
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class CoreAssessmentRetakeApprovalCreateView(views.APIView):
+    def post(self, request, attempt_id):
+        _enforce_role_scope(request, "admin")
+        attempt = _get_assessment_attempt(attempt_id)
+        serializer = CoreAssessmentRetakeApprovalSerializer(
+            data=request.data,
+            context={"attempt": attempt, "request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            history_entry = serializer.save()
+        return Response(
+            {
+                "workflow_action": {
+                    "id": history_entry.pk,
+                    "action": "assessment.retake_approved",
+                    "attempt_id": attempt.pk,
+                    "state": attempt.state,
+                    "trace": "REQ-336:workflow-actions-rest",
+                },
+                "attempt": CoreAssessmentAttemptSerializer(attempt).data,
+                "trace_evidence": [
+                    REQ_336_TRACE_EVIDENCE,
+                    REQ_223_TRACE_EVIDENCE,
+                    {
+                        "capability": "Retake approval audit event",
+                        "evidence": (
+                            "Authorized retake approvals persist immutable attempt history "
+                            "and a REQ-223 audit event in the retake approval category."
+                        ),
+                        "trace": AuditEvent.REQ_223_TRACE,
+                    },
+                    {
+                        "capability": "Assessment workflow action idempotency",
+                        "evidence": (
+                            "Assessment retake approval persists the resolved idempotency "
+                            "key as the immutable operation key."
                         ),
                         "trace": REQ_609_IDEMPOTENCY_KEYS_TRACE,
                     },
