@@ -10923,7 +10923,10 @@ describe("App", () => {
       "Lab",
       "External vendor assessment"
     ]);
-    expect(assessmentTypeTraceEvidence.map((item) => item.trace)).toEqual(["REQ-087:assessment-type-catalog"]);
+    expect(assessmentTypeTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-087:assessment-type-catalog",
+      "REQ-087:target-validation"
+    ]);
     expect(assessmentTypeTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
     expect(assessmentResultStateCatalog.map((item) => item.state)).toEqual([
       "Scheduled",
@@ -11655,6 +11658,7 @@ describe("App", () => {
     expect(typeCatalog.getByText("Certification")).toBeInTheDocument();
     expect(typeCatalog.getByText("Lab")).toBeInTheDocument();
     expect(typeCatalog.getByText("External vendor assessment")).toBeInTheDocument();
+    expect(center.getByText("REQ-087:target-validation")).toBeInTheDocument();
     const resultStates = within(center.getByRole("region", { name: /REQ-091 assessment result state catalog/i }));
     expect(resultStates.getByRole("heading", { name: /assessment result states/i })).toBeInTheDocument();
     for (const state of ["Scheduled", "Submitted", "In Review", "Passed", "Not Passed", "Revision Needed", "Appealed", "Closed"]) {

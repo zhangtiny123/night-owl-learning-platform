@@ -18642,14 +18642,14 @@ function AssessmentCenter({
               Students can identify each assessment by its required type before scheduling, submitting, or resolving issues.
             </p>
           </div>
-          <Badge tone="info">REQ-087</Badge>
+          <Badge tone="info">REQ-087:target-validation</Badge>
         </div>
-        <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <div className="mt-2 grid gap-2 md:grid-cols-2 lg:grid-cols-3">
           {assessmentTypeCatalog.map((item) => (
-            <div className="rounded-md bg-muted/60 p-3" key={item.type}>
+            <div className="rounded-md bg-muted/60 p-2" key={item.type}>
               <p className="font-semibold">{item.type}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.studentMeaning}</p>
-              <p className="mt-2 text-xs text-muted-foreground">{item.example}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{item.example}</p>
             </div>
           ))}
         </div>
@@ -19811,7 +19811,7 @@ function AssessmentCenter({
             ...assessmentAppealReviewTraceEvidence,
             ...assessmentAccessValidationTraceEvidence,
             ...assessmentArtifactSubmissionTraceEvidence
-          ].filter((item) => !item.trace.startsWith("REQ-596:")).map((item) => {
+          ].filter((item) => !item.trace.startsWith("REQ-596:") && item.trace !== "REQ-087:target-validation").map((item) => {
             const legacyTrace = "legacyTrace" in item && typeof item.legacyTrace === "string"
               ? item.legacyTrace
               : null;

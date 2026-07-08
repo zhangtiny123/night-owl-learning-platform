@@ -688,6 +688,7 @@
         "services/api/api/tests.py#test_assessment_api_exposes_supported_assessment_type_trace_evidence",
         "apps/web/src/data/mockPlatform.ts#assessmentTypeCatalog",
         "apps/web/src/data/mockPlatform.ts#assessmentTypeTraceEvidence",
+        "apps/web/src/data/mockPlatform.ts#REQ-087:target-validation",
         "apps/web/src/App.tsx#AssessmentCenter",
         "apps/web/src/App.test.tsx#renders the dedicated Assessment Center screen and traces REQ-495",
         "apps/web/tests/e2e.spec.ts#assessment type catalog assertions",

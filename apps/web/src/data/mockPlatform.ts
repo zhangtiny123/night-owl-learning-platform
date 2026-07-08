@@ -5325,6 +5325,11 @@ export const assessmentTypeTraceEvidence = [
     capability: "Assessment type visibility",
     evidence: "Assessment Center displays the required assessment type catalog: objective, performance, pre-assessment, certification, lab, and external vendor assessment.",
     trace: "REQ-087:assessment-type-catalog"
+  },
+  {
+    capability: "Assessment type target validation",
+    evidence: "Target validation passes when the student Assessment Center renders every required assessment type from the canonical catalog with learner-facing descriptions and examples.",
+    trace: "REQ-087:target-validation"
   }
 ];
 

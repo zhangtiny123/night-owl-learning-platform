@@ -1370,6 +1370,7 @@ test("student can use the dedicated Assessment Center screen", async ({ page }) 
   await expect(typeCatalog).toContainText("Certification");
   await expect(typeCatalog).toContainText("Lab");
   await expect(typeCatalog).toContainText("External vendor assessment");
+  await expect(center).toContainText("REQ-087:target-validation");
   const resultStates = center.getByRole("region", { name: /REQ-091 assessment result state catalog/i });
   await expect(resultStates).toContainText("Scheduled");
   await expect(resultStates).toContainText("Submitted");
