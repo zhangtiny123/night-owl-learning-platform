@@ -1923,6 +1923,16 @@ test("mentor roster and outreach routes stay focused", async ({ page }) => {
   await page.getByRole("link", { name: /^Student 360$/i }).click();
   await expect(page.getByRole("region", { name: /REQ-131 360-degree student view/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /360-degree student view/i })).toBeVisible();
+  const mentorStudentContext = page.getByRole("region", { name: /REQ-132 mentor student context/i });
+  await expect(mentorStudentContext).toBeVisible();
+  await expect(mentorStudentContext.getByRole("region", { name: /REQ-132 degree plan/i })).toContainText("Network and Security Foundations");
+  await expect(mentorStudentContext.getByRole("region", { name: /REQ-132 current term/i })).toContainText("Linux Foundations");
+  await expect(mentorStudentContext.getByRole("region", { name: /REQ-132 active courses/i })).toContainText("Cloud Architecture");
+  await expect(mentorStudentContext.getByRole("region", { name: /REQ-132 assessment attempts/i })).toContainText("Ready for Evaluation");
+  await expect(mentorStudentContext.getByRole("region", { name: /REQ-132 support cases/i })).toContainText("Open");
+  await expect(mentorStudentContext.getByRole("region", { name: /REQ-132 recent learning activity/i })).toContainText("Command-line practice set opened");
+  await expect(mentorStudentContext).toContainText("REQ-132:mentor-student-context");
+  await expect(mentorStudentContext).toContainText("REQ-132:target-validation");
   await expect(page.getByRole("region", { name: /REQ-125 mentor authorized coaching reports/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /mentor roster/i })).toBeHidden();
   await page.getByRole("link", { name: /^Outreach$/i }).click();

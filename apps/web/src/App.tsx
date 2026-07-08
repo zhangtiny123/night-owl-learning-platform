@@ -403,6 +403,7 @@ import {
   mentorProgressInterventionTraceEvidence,
   mentorRosterTraceEvidence,
   mentorRoster,
+  mentorStudentContextTraceEvidence,
   mentorStudent360TraceEvidence,
   mentorTermPlanModificationTraceEvidence,
   mentorTermPlanningAccelerationTraceEvidence,
@@ -9187,6 +9188,8 @@ function MentorRequestsWorkspace({
 function MentorStudent360Workspace({ mentorTermPlan }: { mentorTermPlan: PlatformServerState["mentorTermPlan"] }) {
   const assessmentDetailControls = fieldLevelControls.filter((control) => control.target === "assessment_details");
   const supportRecordControls = fieldLevelControls.filter((control) => control.target === "support_records");
+  const currentTermRequirements = degreePlan.filter((item) => item.term === "Current term");
+  const learningActivity = activityHistory.filter((activity) => activity.category === "Learning");
 
   return (
     <>
@@ -9325,6 +9328,95 @@ function MentorStudent360Workspace({ mentorTermPlan }: { mentorTermPlan: Platfor
             </div>
           </section>
         </div>
+        <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-132 mentor student context">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-primary">REQ-132</p>
+              <h3 className="text-xl font-bold">Mentor student context</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Assigned-learner context for degree plan, current term, active courses, assessment attempts, support cases, and recent learning activity.
+              </p>
+            </div>
+            <Badge tone="success">Mentor scoped</Badge>
+          </div>
+          <div className="mt-4 grid gap-4 lg:grid-cols-3">
+            <section className="rounded-md bg-muted/60 p-3" aria-label="REQ-132 degree plan">
+              <h4 className="font-semibold">Plan snapshot</h4>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {student.program}: {progressSummary.completedCredits}/{progressSummary.totalCredits} CUs complete, {progressSummary.remainingCredits} CUs remaining.
+              </p>
+              <ul className="mt-2 space-y-2 text-sm">
+                {degreePlan.map((item) => (
+                  <li key={`${item.id}-mentor-context-plan`}>
+                    {item.course}: {item.status}, {item.credits} CUs
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <section className="rounded-md bg-muted/60 p-3" aria-label="REQ-132 current term">
+              <h4 className="font-semibold">Term snapshot</h4>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {currentTermProgress.termLabel}: {student.termStart} to {student.termEnd}; {currentTermProgress.projectedCompletionCredits} of {currentTermProgress.assignedCredits} CUs in reach.
+              </p>
+              <ul className="mt-2 space-y-2 text-sm">
+                {currentTermRequirements.map((item) => (
+                  <li key={`${item.id}-mentor-context-term`}>
+                    {item.course}: {item.status}
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <section className="rounded-md bg-muted/60 p-3" aria-label="REQ-132 active courses">
+              <h4 className="font-semibold">Course activity</h4>
+              <ul className="mt-2 space-y-2 text-sm">
+                {activeCourses.map((course) => (
+                  <li key={`${course.courseId}-mentor-context-active`}>
+                    {course.code} {course.course}: {course.status}, {course.progress}% progress, next {course.nextAction}
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <section className="rounded-md bg-muted/60 p-3" aria-label="REQ-132 assessment attempts">
+              <h4 className="font-semibold">Attempt history</h4>
+              <ul className="mt-2 space-y-2 text-sm">
+                {assessmentSubmissions.slice(0, 3).map((submission) => (
+                  <li key={`${submission.id}-mentor-context-assessment`}>
+                    {submission.course}: {submission.type}, {submission.status}, submitted {submission.submittedAt}
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <section className="rounded-md bg-muted/60 p-3" aria-label="REQ-132 support cases">
+              <h4 className="font-semibold">Case queue</h4>
+              <ul className="mt-2 space-y-2 text-sm">
+                {supportCases.slice(0, 3).map((supportCase) => (
+                  <li key={`${supportCase.id}-mentor-context-support`}>
+                    {supportCase.id}: {supportCase.topic}, {supportCase.status}, {supportCase.team}
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <section className="rounded-md bg-muted/60 p-3" aria-label="REQ-132 recent learning activity">
+              <h4 className="font-semibold">Learning activity</h4>
+              <ul className="mt-2 space-y-2 text-sm">
+                {learningActivity.map((activity) => (
+                  <li key={`${activity.id}-mentor-context-activity`}>
+                    {activity.title}: {activity.context}, {activity.outcome}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            {mentorStudentContextTraceEvidence.map((item) => (
+              <div className="rounded-md border border-border bg-background p-3" key={item.trace}>
+                <p className="font-semibold">{item.capability}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+              </div>
+            ))}
+          </div>
+        </section>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {mentorStudent360TraceEvidence.map((item) => (
             <div className="rounded-md border border-border p-3" key={item.trace}>

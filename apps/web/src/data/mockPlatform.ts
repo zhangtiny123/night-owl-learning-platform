@@ -8456,6 +8456,19 @@ export const mentorStudent360TraceEvidence = [
   }
 ];
 
+export const mentorStudentContextTraceEvidence = [
+  {
+    capability: "Mentor student context",
+    evidence: "The mentor student 360 route exposes the assigned learner's degree plan, current term, active courses, assessment attempts, support cases, and recent learning activity in one mentor-scoped context panel.",
+    trace: "REQ-132:mentor-student-context"
+  },
+  {
+    capability: "Mentor context target validation",
+    evidence: "Target validation confirms the mentor-only student context panel renders every REQ-132 context category without exposing the view to student navigation.",
+    trace: "REQ-132:target-validation"
+  }
+] as const;
+
 export const mentorProgressInterventionRows = [
   {
     studentName: "Avery Johnson",

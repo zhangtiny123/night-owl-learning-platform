@@ -315,6 +315,7 @@ import {
   mentorProgressInterventionTraceEvidence,
   mentorRoster,
   mentorRosterTraceEvidence,
+  mentorStudentContextTraceEvidence,
   mentorStudent360TraceEvidence,
   mentorTermPlanModificationTraceEvidence,
   mentorTermPlanningAccelerationTraceEvidence,
@@ -12952,6 +12953,29 @@ describe("App", () => {
     expect(screen.getByRole("region", { name: /REQ-125 mentor authorized coaching reports/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: /^Roster$/i }));
     expect(screen.queryByRole("region", { name: /REQ-131 360-degree student view/i })).not.toBeInTheDocument();
+  });
+
+  it("lets mentors see assigned learner academic, support, and activity context for REQ-132", async () => {
+    expect(mentorStudentContextTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-132:mentor-student-context",
+      "REQ-132:target-validation"
+    ]);
+    expect(mentorStudentContextTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-132 mentor student context/i })).not.toBeInTheDocument();
+
+    switchAuthenticatedRole("mentor", "/mentor/student-360");
+    const context = within(await screen.findByRole("region", { name: /REQ-132 mentor student context/i }));
+    expect(context.getByRole("heading", { name: /mentor student context/i })).toBeInTheDocument();
+    expect(context.getByRole("region", { name: /REQ-132 degree plan/i })).toHaveTextContent("Network and Security Foundations");
+    expect(context.getByRole("region", { name: /REQ-132 current term/i })).toHaveTextContent("Linux Foundations");
+    expect(context.getByRole("region", { name: /REQ-132 active courses/i })).toHaveTextContent("Cloud Architecture");
+    expect(context.getByRole("region", { name: /REQ-132 assessment attempts/i })).toHaveTextContent("Ready for Evaluation");
+    expect(context.getByRole("region", { name: /REQ-132 support cases/i })).toHaveTextContent("Open");
+    expect(context.getByRole("region", { name: /REQ-132 recent learning activity/i })).toHaveTextContent("Command-line practice set opened");
+    expect(context.getByText("REQ-132:mentor-student-context")).toBeInTheDocument();
+    expect(context.getByText("REQ-132:target-validation")).toBeInTheDocument();
   });
 
   it("keeps seeded events canonical and exposes required vendor adapter boundaries", () => {
