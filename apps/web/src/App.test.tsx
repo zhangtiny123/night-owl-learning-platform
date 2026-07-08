@@ -137,6 +137,7 @@ import {
   blockedSelfEnrollmentRequest,
   blockedTraceEvidence,
   canonicalEvents,
+  canonicalWorkflowEventTraceEvidence,
   componentDarkModeTraceEvidence,
   componentNonColorTraceEvidence,
   componentQualityTraceEvidence,
@@ -16578,6 +16579,47 @@ describe("App", () => {
     expect(screen.getByText("Generated workflow events and audit logs")).toBeInTheDocument();
     expect(screen.getByText("Generated event target validation")).toBeInTheDocument();
     expect(screen.getByText("Generated event trace evidence")).toBeInTheDocument();
+  });
+
+  it("emits the REQ-194 canonical workflow event set", () => {
+    const requiredEventTypes = canonicalWorkflowEventTraceEvidence.flatMap((item) => item.eventTypes);
+    const emittedEventTypes = canonicalEvents.map((event) => event.event_type);
+
+    expect(canonicalWorkflowEventTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-194:canonical-workflow-events"
+    ]);
+    expect(requiredEventTypes).toEqual([
+      "student.logged_in",
+      "course.opened",
+      "learning_unit.started",
+      "learning_unit.completed",
+      "resource.viewed",
+      "assessment.scheduled",
+      "assessment.submitted",
+      "assessment.result_received",
+      "competency.state_changed",
+      "mentor.student_contacted",
+      "support.case_created"
+    ]);
+    expect(emittedEventTypes).toEqual(expect.arrayContaining(requiredEventTypes));
+    expect(canonicalWorkflowEventTraceEvidence.every((item) =>
+      canonicalEventRequiredFields.every((field) => (item.traceFields as readonly string[]).includes(field))
+    )).toBe(true);
+    requiredEventTypes.forEach((eventType) => {
+      const matchingEvent = canonicalEvents.find((event) => event.event_type === eventType);
+
+      expect(matchingEvent).toBeDefined();
+      expect(matchingEvent).toMatchObject({
+        event_type: eventType,
+        schema_version: canonicalEventSchemaVersion
+      });
+      expect(matchingEvent?.event_id).toHaveLength(36);
+      expect(matchingEvent?.actor_id.length).toBeGreaterThan(0);
+      expect(matchingEvent?.subject_id.length).toBeGreaterThan(0);
+      expect(matchingEvent?.source_service.length).toBeGreaterThan(0);
+      expect(matchingEvent?.correlation_id.length).toBeGreaterThan(0);
+      expect(Number.isFinite(Date.parse(matchingEvent?.timestamp ?? ""))).toBe(true);
+    });
   });
 
   it("compares old and new progress state for REQ-623", async () => {

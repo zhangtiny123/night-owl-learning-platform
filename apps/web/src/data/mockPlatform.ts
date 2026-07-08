@@ -14764,6 +14764,28 @@ export const formErrorAnnouncementValidationTraceEvidence = [
   }
 ];
 
+export const canonicalWorkflowEventTraceEvidence = [
+  {
+    actionGroup: "Required canonical workflow events",
+    eventTypes: [
+      "student.logged_in",
+      "course.opened",
+      "learning_unit.started",
+      "learning_unit.completed",
+      "resource.viewed",
+      "assessment.scheduled",
+      "assessment.submitted",
+      "assessment.result_received",
+      "competency.state_changed",
+      "mentor.student_contacted",
+      "support.case_created"
+    ],
+    traceFields: [...canonicalEventRequiredFields, "event_domain", "previous_state", "new_state", "payload"],
+    evidence: "REQ-194 emits canonical workflow events for login, course open, learning unit start and complete, resource view, assessment scheduling, submission, result receipt, competency state change, mentor interaction, and support case creation through the shared canonical event stream.",
+    trace: "REQ-194:canonical-workflow-events"
+  }
+];
+
 export const academicActionAuditEvidence = [
   {
     actionGroup: "Assessment submission and results",
