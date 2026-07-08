@@ -425,6 +425,22 @@
       ]
     },
     {
+      "id": "REQ-632",
+      "category": "ui_quality",
+      "priority": "P1",
+      "statement": "FU002 (spec v3): Student UX repair follow-up set for the Night Owl Learning Platform. Use these as focused student journey stories and create new or remaining work only.",
+      "coverage": [
+        "apps/web/src/data/mockPlatform.ts#studentUxRepairFollowUpStories",
+        "apps/web/src/data/mockPlatform.ts#studentDashboardTraceEvidence",
+        "apps/web/src/App.tsx#StudentUxRepairFollowUpPanel",
+        "apps/web/src/App.tsx#StudentDashboardRequirementTraceEvidence",
+        "apps/web/src/App.test.tsx#renders focused student UX repair follow-up stories for REQ-632",
+        "apps/web/tests/a11y.spec.ts#core student dashboard flow meets WCAG A/AA axe rules",
+        "apps/web/tests/e2e.spec.ts#Home routes students to owned workflows without rendering every workflow inline",
+        "README.md#Requirement Traceability"
+      ]
+    },
+    {
       "id": "REQ-603",
       "category": "ui_quality",
       "priority": "P1",

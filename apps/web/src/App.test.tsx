@@ -443,6 +443,7 @@ import {
   smsPushNotificationTraceEvidence,
   studentCaseStatusTraceEvidence,
   studentDashboardTraceEvidence,
+  studentUxRepairFollowUpStories,
   studentTimelineItems,
   studentTimelineProgress,
   studentTimelineTraceEvidence,
@@ -5784,6 +5785,8 @@ describe("App", () => {
       "REQ-491:target-validation",
       "REQ-613:student-dashboard",
       "REQ-613:target-validation",
+      "REQ-632:student-ux-repair-follow-up-set",
+      "REQ-632:target-validation",
       "REQ-039:progress-summary",
       "REQ-039:next-best-action",
       "REQ-039:course-plan-access",
@@ -5804,10 +5807,47 @@ describe("App", () => {
     expect(screen.getAllByText(/REQ-613 student dashboard coverage is backed by unit, accessibility, end-to-end, typecheck, lint, test, and build validation targets/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText("REQ-613:student-dashboard").length).toBeGreaterThan(0);
     expect(screen.getAllByText("REQ-613:target-validation").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("REQ-632:student-ux-repair-follow-up-set").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("REQ-632:target-validation").length).toBeGreaterThan(0);
     expect(screen.getByText(/dashboard presents program, current term, degree progress/i)).toBeInTheDocument();
     expect(screen.getByText(/dashboard computes a student-facing next action/i)).toBeInTheDocument();
     expect(screen.getByText(/dashboard exposes active courses, remaining degree-plan requirements/i)).toBeInTheDocument();
     expect(screen.getByText(/dashboard surfaces mentor, assessment, technical, accessibility/i)).toBeInTheDocument();
+  });
+
+  it("renders focused student UX repair follow-up stories for REQ-632", async () => {
+    expect(studentUxRepairFollowUpStories.map((story) => story.route)).toEqual([
+      "/student/learning",
+      "/student/assessments",
+      "/student/support"
+    ]);
+    expect(studentUxRepairFollowUpStories.every((story) => (
+      story.userStory.length > 0 &&
+      story.journey.length > 0 &&
+      story.acceptanceEvidence.length > 0 &&
+      story.trace === "REQ-632:student-ux-repair-follow-up-set"
+    ))).toBe(true);
+
+    const { unmount } = render(<App />);
+
+    const repairSet = within(await screen.findByRole("region", { name: /REQ-632 student UX repair follow-up set/i }));
+    expect(repairSet.getByRole("heading", { name: /student repair follow-ups/i })).toBeInTheDocument();
+    expect(repairSet.getByText(/as a student, i can resume the right learning work from the dashboard/i)).toBeInTheDocument();
+    expect(repairSet.getByText(/as a student, i can address assessment blockers from the dashboard/i)).toBeInTheDocument();
+    expect(repairSet.getByText(/as a student, i can reach the correct support path when i am stuck/i)).toBeInTheDocument();
+    expect(repairSet.getByText(/REQ-632:target-validation/i)).toBeInTheDocument();
+
+    fireEvent.click(repairSet.getByRole("heading", { name: /student repair follow-ups/i }));
+    fireEvent.click(repairSet.getByRole("button", { name: /continue learning/i }));
+    expect(await screen.findByRole("heading", { level: 1, name: /^learning$/i })).toBeInTheDocument();
+
+    unmount();
+    window.history.pushState({}, "", "/student");
+    render(<App />);
+    const rerenderedRepairSet = within(await screen.findByRole("region", { name: /REQ-632 student UX repair follow-up set/i }));
+    fireEvent.click(rerenderedRepairSet.getByRole("heading", { name: /student repair follow-ups/i }));
+    fireEvent.click(rerenderedRepairSet.getByRole("button", { name: /get support/i }));
+    expect(await screen.findByRole("heading", { level: 1, name: /^support$/i })).toBeInTheDocument();
   });
 
   it("traces dashboard screen acceptance evidence for REQ-229", () => {

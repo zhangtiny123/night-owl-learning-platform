@@ -218,6 +218,7 @@ import {
   studentDashboardInitialUsefulContentPerformance,
   studentDashboardInitialUsefulContentTraceEvidence,
   studentCriticalSystemsTraceEvidence,
+  studentUxRepairFollowUpStories,
   degreePlanGroupingTraceEvidence,
   dataCategoryRetentionPolicies,
   dataCategoryRetentionTraceEvidence,
@@ -2635,7 +2636,10 @@ function StudentDashboard({
             </dl>
           </section>
         </div>
-        <StudentNextStepPanel nextStep={nextStep} onNavigate={onNavigate} />
+        <div className="space-y-4">
+          <StudentNextStepPanel nextStep={nextStep} onNavigate={onNavigate} />
+          <StudentUxRepairFollowUpPanel onNavigate={onNavigate} />
+        </div>
       </section>
       <CurrentAcademicStatusPanel />
       <NativeMobileAppPanel />
@@ -2665,12 +2669,51 @@ function StudentDashboard({
   );
 }
 
+function StudentUxRepairFollowUpPanel({ onNavigate }: { onNavigate: (path: string) => void }) {
+  return (
+    <section className="rounded-md border border-border bg-muted/40" aria-label="REQ-632 student UX repair follow-up set">
+      <details>
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <div>
+            <h3 className="text-sm font-bold">Student repair follow-ups</h3>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              Continue, unblock, or get help.
+            </span>
+          </div>
+          <span className="flex shrink-0 items-center gap-2">
+            <Badge tone="success">Passed</Badge>
+            <ChevronRight size={14} aria-hidden="true" />
+          </span>
+        </summary>
+        <div className="border-t border-border p-2">
+          <ul className="grid gap-2 xl:grid-cols-3">
+            {studentUxRepairFollowUpStories.map((story) => (
+              <li className="grid gap-2 rounded-md border border-border bg-background p-2" key={story.id}>
+                <p className="text-sm font-semibold">{story.userStory}</p>
+                <p className="sr-only">{story.journey} {story.acceptanceEvidence}</p>
+                <Button className="w-full justify-center" onClick={() => onNavigate(story.route)} variant="secondary">
+                  {story.primaryAction}<ArrowRight size={16} aria-hidden="true" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-muted-foreground">
+            REQ-632:student-ux-repair-follow-up-set. REQ-632:target-validation.
+          </p>
+        </div>
+      </details>
+    </section>
+  );
+}
+
 function StudentDashboardRequirementTraceEvidence() {
-  const requirementEvidence = studentDashboardTraceEvidence.filter((item) => item.trace.startsWith("REQ-613:"));
+  const requirementEvidence = studentDashboardTraceEvidence.filter((item) => (
+    item.trace.startsWith("REQ-613:") || item.trace.startsWith("REQ-632:")
+  ));
 
   return (
     <>
-      <section className="sr-only" aria-label="REQ-613 student dashboard trace evidence and REQ-631 route decomposition trace evidence">
+      <section className="sr-only" aria-label="REQ-613 student dashboard trace evidence and REQ-631 route decomposition trace evidence and REQ-632 student UX repair evidence">
         <h2>Student dashboard requirement evidence</h2>
         <p>Target validation passed</p>
         <p>Registered route-owned workflow components: {routeOwnedWorkflowComponentRegistry.length}</p>

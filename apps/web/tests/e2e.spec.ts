@@ -227,6 +227,13 @@ test("Home routes students to owned workflows without rendering every workflow i
   await expect(nextAction).toContainText("Check evaluator feedback after submission.");
   await expect(nextAction).toContainText("REQ-518:what-to-do-next-guidance");
   await expect(nextAction).toContainText("REQ-518:target-validation");
+  const repairFollowUps = page.getByRole("region", { name: /REQ-632 student UX repair follow-up set/i });
+  await expect(repairFollowUps).toContainText("Student repair follow-ups");
+  await expect(repairFollowUps).toContainText("As a student, I can resume the right learning work from the dashboard.");
+  await expect(repairFollowUps).toContainText("As a student, I can address assessment blockers from the dashboard.");
+  await expect(repairFollowUps).toContainText("As a student, I can reach the correct support path when I am stuck.");
+  await expect(repairFollowUps).toContainText("REQ-632:student-ux-repair-follow-up-set");
+  await expect(repairFollowUps).toContainText("REQ-632:target-validation");
   await expect(page.getByRole("region", { name: /Assessment readiness summary/i })).toContainText("Summary only: use the assessment route");
   await expect(page.getByRole("region", { name: /Mentor and support snapshot/i })).toContainText("Support route");
   await expect(page.getByRole("region", { exact: true, name: "REQ-495 assessment center" })).toHaveCount(0);
@@ -255,6 +262,14 @@ test("Home routes students to owned workflows without rendering every workflow i
   await expect(page).toHaveURL(/\/student\/assessments$/);
   await expect(page.getByRole("button", { name: "Schedule", exact: true })).toBeVisible();
   await page.getByRole("link", { name: /^Home$/i }).click();
+  await expect(page).toHaveURL(/\/student$/);
+  const expandedRepairFollowUps = page.getByRole("region", { name: /REQ-632 student UX repair follow-up set/i });
+  await expandedRepairFollowUps.getByRole("heading", { name: /student repair follow-ups/i }).click();
+  await expandedRepairFollowUps.getByRole("button", { name: /continue learning/i }).click();
+  await expect(page).toHaveURL(/\/student\/learning$/);
+  await expect(page.getByRole("heading", { level: 1, name: /^Learning$/i })).toBeVisible();
+  await page.getByRole("link", { name: /^Home$/i }).click();
+  await expect(page).toHaveURL(/\/student$/);
   await page.getByRole("button", { name: /contact support/i }).click();
   await expect(page).toHaveURL(/\/student\/support$/);
   await expectStudentSupportHub(page);

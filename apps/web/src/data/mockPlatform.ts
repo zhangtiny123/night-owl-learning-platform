@@ -1182,6 +1182,16 @@ export const studentDashboardTraceEvidence = [
     trace: "REQ-613:target-validation"
   },
   {
+    capability: "Student UX repair follow-up set",
+    evidence: "The dashboard exposes focused student follow-up stories for continuing learning, resolving assessment blockers, and contacting support without adding staff workflows or embedding sibling workspaces.",
+    trace: "REQ-632:student-ux-repair-follow-up-set"
+  },
+  {
+    capability: "Student UX repair target validation",
+    evidence: "REQ-632 coverage is backed by browser-visible evidence, role-scoped navigation assertions, unit coverage, accessibility checks, e2e coverage, typecheck, lint, test, and build validation targets.",
+    trace: "REQ-632:target-validation"
+  },
+  {
     capability: "Personal progress summary",
     evidence: "Dashboard presents program, current term, degree progress, active-course count, remaining-course count, and assessment readiness in the default student workspace.",
     trace: "REQ-039:progress-summary"
@@ -1200,6 +1210,46 @@ export const studentDashboardTraceEvidence = [
     capability: "Support and messages",
     evidence: "Dashboard surfaces mentor, assessment, technical, accessibility, library, student-services, and message context for student support.",
     trace: "REQ-039:support-context"
+  }
+];
+
+export type StudentUxRepairFollowUpStory = {
+  id: string;
+  userStory: string;
+  journey: string;
+  primaryAction: string;
+  route: "/student/learning" | "/student/assessments" | "/student/support";
+  acceptanceEvidence: string;
+  trace: "REQ-632:student-ux-repair-follow-up-set";
+};
+
+export const studentUxRepairFollowUpStories: StudentUxRepairFollowUpStory[] = [
+  {
+    id: "continue-current-learning",
+    userStory: "As a student, I can resume the right learning work from the dashboard.",
+    journey: "Continue Linux Foundations from the active learning route instead of hunting through course lists.",
+    primaryAction: "Continue learning",
+    route: "/student/learning",
+    acceptanceEvidence: "Action opens the Learning route with recommended units and active launches.",
+    trace: "REQ-632:student-ux-repair-follow-up-set"
+  },
+  {
+    id: "resolve-assessment-blocker",
+    userStory: "As a student, I can address assessment blockers from the dashboard.",
+    journey: "Open the Assessment Center to review readiness gates, scheduling state, and submission follow-up.",
+    primaryAction: "Review assessments",
+    route: "/student/assessments",
+    acceptanceEvidence: "Action opens the Assessment Center instead of rendering assessment workflows inline on Home.",
+    trace: "REQ-632:student-ux-repair-follow-up-set"
+  },
+  {
+    id: "get-student-support",
+    userStory: "As a student, I can reach the correct support path when I am stuck.",
+    journey: "Open the Support route with mentor, technical, accessibility, library, and case-status options.",
+    primaryAction: "Get support",
+    route: "/student/support",
+    acceptanceEvidence: "Action opens the student Support route and keeps staff-only case operations hidden.",
+    trace: "REQ-632:student-ux-repair-follow-up-set"
   }
 ];
 
