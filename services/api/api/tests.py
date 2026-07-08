@@ -3456,6 +3456,19 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(event["new_state"], {"attempt_state": "passed"})
         self.assertEqual(event["reason"], "Assessment vendor result updated the attempt outcome.")
         self.assertEqual(event["trace"], "REQ-370:immutable-academic-audit-records")
+        self.assertIn(
+            AuditEvent.REQ_223_TRACE,
+            [item["trace"] for item in admin_response.json()["trace_evidence"]],
+        )
+        req_223_evidence = next(
+            item
+            for item in admin_response.json()["trace_evidence"]
+            if item["trace"] == AuditEvent.REQ_223_TRACE
+        )
+        self.assertEqual(
+            set(req_223_evidence["event_categories"]),
+            set(AuditEvent.REQ_223_REQUIRED_EVENT_CATEGORIES),
+        )
 
     def test_audit_event_model_provides_foundation_for_req_502(self):
         required_fields = {
@@ -3495,6 +3508,41 @@ class StaffWorkbenchAuthorizationTests(TestCase):
 
         self.assertIsNotNone(audit_event.occurred_at)
         self.assertEqual(audit_event.trace, "REQ-370:immutable-academic-audit-records")
+
+    def test_audit_event_records_all_req_223_domain_action_categories(self):
+        category_actions = {
+            "degree_plan_change": "degree_plan.item_status_changed",
+            "assessment_eligibility_decision": "assessment.eligibility_decided",
+            "assessment_submission": "assessment.submission_created",
+            "assessment_result": "assessment.result.ingested",
+            "competency_state_change": "competency.state_changed",
+            "mentor_approval": "mentor.approval_recorded",
+            "retake_approval": "assessment.retake_approved",
+            "appeal": "assessment.appeal_requested",
+            "role_change": "identity.role_changed",
+            "admin_action": "admin.action_performed",
+        }
+
+        for category, action in category_actions.items():
+            AuditEvent.record_domain_event(
+                actor_id="system:night-owl",
+                subject_id=f"req-223:{category}",
+                action=action,
+                event_category=category,
+                source_system="night-owl-api",
+                correlation_id=f"req-223-{category}",
+                previous_state={"state": "before"},
+                new_state={"state": "after"},
+                reason=f"REQ-223 coverage for {category}.",
+            )
+
+        events = AuditEvent.objects.filter(trace=AuditEvent.REQ_223_TRACE).order_by("correlation_id")
+        self.assertEqual(events.count(), len(AuditEvent.REQ_223_REQUIRED_EVENT_CATEGORIES))
+        self.assertEqual(
+            {event.new_state["event_category"] for event in events},
+            set(AuditEvent.REQ_223_REQUIRED_EVENT_CATEGORIES),
+        )
+        self.assertTrue(all(event.new_state["requirement"] == "REQ-223" for event in events))
 
     def test_authorized_admin_can_search_audit_events(self):
         AuditEvent.objects.create(
@@ -4672,6 +4720,14 @@ class CurriculumDomainObjectTests(TestCase):
             "REQ-318:assessment-eligibility-evaluation",
             [item["trace"] for item in payload["trace_evidence"]],
         )
+        audit_event = AuditEvent.objects.get(action="assessment.eligibility_decided")
+        self.assertEqual(audit_event.trace, AuditEvent.REQ_223_TRACE)
+        self.assertEqual(
+            audit_event.new_state["event_category"],
+            "assessment_eligibility_decision",
+        )
+        self.assertEqual(audit_event.new_state["eligible_count"], 1)
+        self.assertEqual(audit_event.new_state["blocked_count"], 1)
 
     def test_assessment_eligibility_endpoint_blocks_active_attempts(self):
         default_user = get_user_model().objects.create_user(

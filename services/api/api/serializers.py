@@ -802,10 +802,11 @@ class CoreAssessmentSubmissionSerializer(serializers.Serializer):
             new_state=new_state,
             recorded_at=submission_version.submitted_at,
         )
-        AuditEvent.objects.create(
+        AuditEvent.record_domain_event(
             actor_id=validated_data["submitted_by"],
             subject_id=f"assessment-attempt:{attempt.pk}",
             action="assessment.submission_created",
+            event_category="assessment_submission",
             source_system=validated_data["source_system"],
             correlation_id=idempotency_key,
             previous_state=previous_state,
@@ -868,10 +869,16 @@ class CoreAssessmentWorkflowRequestSerializer(serializers.Serializer):
             new_state=new_state,
             recorded_at=timezone.now(),
         )
-        AuditEvent.objects.create(
+        event_category = (
+            "retake_approval"
+            if self.action == "assessment.retake_requested"
+            else "appeal"
+        )
+        AuditEvent.record_domain_event(
             actor_id=validated_data["actor_id"],
             subject_id=f"assessment-attempt:{attempt.pk}",
             action=self.action,
+            event_category=event_category,
             source_system=validated_data["source_system"],
             correlation_id=idempotency_key,
             previous_state=previous_state,
@@ -1786,10 +1793,11 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             unsuccessful_result_workflow=unsuccessful_result_workflow,
         )
 
-        AuditEvent.objects.create(
+        AuditEvent.record_domain_event(
             actor_id=validated_data["actor_id"],
             subject_id=f"assessment-attempt:{attempt.pk}",
             action="assessment.result.ingested",
+            event_category="assessment_result",
             source_system=validated_data["source_system"],
             correlation_id=idempotency_key,
             previous_state={
@@ -1862,6 +1870,23 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 )
             ),
         )
+        for competency_event in competency_state_events:
+            AuditEvent.record_domain_event(
+                actor_id=validated_data["actor_id"],
+                subject_id=f"competency:{competency_event['competency_key']}",
+                action="competency.state_changed",
+                event_category="competency_state_change",
+                source_system=validated_data["source_system"],
+                correlation_id=f"{idempotency_key}:competency:{competency_event['competency_key']}",
+                previous_state={"competency_state": competency_event["previous_state"]},
+                new_state={
+                    "competency_state": competency_event["new_state"],
+                    "assessment_attempt_id": attempt.pk,
+                    "source_result_ref": source_ref,
+                    "trace": competency_event["trace"],
+                },
+                reason="Competency state changed from assessment result ingestion.",
+            )
 
         mastery_entries = []
         if evidence.state == CompetencyState.DEMONSTRATED:

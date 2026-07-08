@@ -306,7 +306,7 @@ class DegreePlanHistoryEntry(models.Model):
         if degree_plan_item and degree_plan_item.degree_plan_id != degree_plan.id:
             raise ValidationError("Degree plan history item must belong to the degree plan.")
 
-        return cls.objects.create(
+        history_entry = cls.objects.create(
             degree_plan=degree_plan,
             degree_plan_item=degree_plan_item,
             student=degree_plan.student,
@@ -318,6 +318,23 @@ class DegreePlanHistoryEntry(models.Model):
             new_state=new_state,
             reason=reason.strip(),
         )
+        AuditEvent.record_domain_event(
+            actor_id=history_entry.actor_id,
+            subject_id=f"degree-plan:{degree_plan.pk}",
+            action=history_entry.action,
+            event_category="degree_plan_change",
+            source_system=history_entry.source_system,
+            correlation_id=history_entry.correlation_id,
+            previous_state=previous_state,
+            new_state={
+                **new_state,
+                "history_entry_id": history_entry.pk,
+                "degree_plan_item_id": degree_plan_item.pk if degree_plan_item else None,
+                "trace": history_entry.trace,
+            },
+            reason=history_entry.reason,
+        )
+        return history_entry
 
     def save(self, *args, **kwargs):
         if self.pk:
@@ -428,10 +445,11 @@ class MentorInteraction(TimestampedModel):
         )
         interaction.full_clean()
         interaction.save()
-        AuditEvent.objects.create(
+        AuditEvent.record_domain_event(
             actor_id=interaction.mentor_id,
             subject_id=interaction.student.external_ref,
             action="mentor.interaction_recorded",
+            event_category="mentor_approval",
             source_system=interaction.source_system,
             correlation_id=interaction.correlation_id,
             previous_state={},
@@ -1085,10 +1103,11 @@ class SubmissionIntegrityConcern(TimestampedModel):
             reason=reason.strip(),
             required_action=required_action.strip(),
         )
-        AuditEvent.objects.create(
+        AuditEvent.record_domain_event(
             actor_id=concern.flagged_by,
             subject_id=concern.source_ref,
             action="assessment.integrity_concern_flagged",
+            event_category="admin_action",
             source_system="night-owl-api",
             correlation_id=f"integrity-concern-{concern.pk}",
             previous_state={"attempt_state": attempt.state},
@@ -1245,6 +1264,19 @@ class ImmutableAuditEventQuerySet(models.QuerySet):
 
 class AuditEvent(models.Model):
     FOUNDATION_TRACE = "REQ-502:audit-log-foundation"
+    REQ_223_TRACE = "REQ-223:audited-domain-actions"
+    REQ_223_REQUIRED_EVENT_CATEGORIES = {
+        "degree_plan_change": "degree-plan changes",
+        "assessment_eligibility_decision": "assessment eligibility decisions",
+        "assessment_submission": "assessment submissions",
+        "assessment_result": "assessment results",
+        "competency_state_change": "competency state changes",
+        "mentor_approval": "mentor approvals",
+        "retake_approval": "retake approvals",
+        "appeal": "appeals",
+        "role_change": "role changes",
+        "admin_action": "admin actions",
+    }
     FOUNDATION_FIELDS = (
         "actor_id",
         "subject_id",
@@ -1281,3 +1313,39 @@ class AuditEvent(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError("Audit events are immutable and cannot be deleted by application users.")
+
+    @classmethod
+    def record_domain_event(
+        cls,
+        *,
+        actor_id: str,
+        subject_id: str,
+        action: str,
+        event_category: str,
+        source_system: str,
+        correlation_id: str,
+        previous_state: dict | None = None,
+        new_state: dict | None = None,
+        reason: str = "",
+    ) -> "AuditEvent":
+        normalized_category = event_category.strip()
+        if normalized_category not in cls.REQ_223_REQUIRED_EVENT_CATEGORIES:
+            raise ValidationError("Audit event category is not covered by REQ-223.")
+
+        recorded_new_state = {
+            **(new_state or {}),
+            "event_category": normalized_category,
+            "event_category_label": cls.REQ_223_REQUIRED_EVENT_CATEGORIES[normalized_category],
+            "requirement": "REQ-223",
+        }
+        return cls.objects.create(
+            actor_id=actor_id.strip(),
+            subject_id=subject_id.strip(),
+            action=action.strip(),
+            source_system=source_system.strip(),
+            correlation_id=correlation_id.strip(),
+            previous_state=previous_state or {},
+            new_state=recorded_new_state,
+            reason=reason.strip(),
+            trace=cls.REQ_223_TRACE,
+        )

@@ -411,6 +411,17 @@ REQ_361_TRACE_EVIDENCE = {
     ),
     "trace": "REQ-361:admin-action-elevated-permission",
 }
+REQ_223_TRACE_EVIDENCE = {
+    "capability": "Audited domain actions",
+    "evidence": (
+        "AuditEvent.record_domain_event records categorized audit events for degree-plan "
+        "changes, assessment eligibility decisions, assessment submissions, assessment "
+        "results, competency state changes, mentor approvals, retake approvals, appeals, "
+        "role changes, and admin actions."
+    ),
+    "event_categories": AuditEvent.REQ_223_REQUIRED_EVENT_CATEGORIES,
+    "trace": AuditEvent.REQ_223_TRACE,
+}
 
 TRUSTED_SERVICE_TRANSPORTS = {"mtls", "service-mesh", "private-link"}
 INTERNAL_API_AUDIENCE = "night-owl-api"
@@ -3406,6 +3417,25 @@ class AssessmentEligibilityView(views.APIView):
                 "Current user cannot access another student's assessment eligibility."
             )
 
+        AuditEvent.record_domain_event(
+            actor_id=actor_id,
+            subject_id=f"student:{actor_id}",
+            action="assessment.eligibility_decided",
+            event_category="assessment_eligibility_decision",
+            source_system=eligibility["source_service"],
+            correlation_id=(
+                f"assessment-eligibility:{actor_id}:{timezone.now().isoformat()}"
+            ),
+            previous_state={},
+            new_state={
+                "eligible_count": eligibility["eligible_count"],
+                "blocked_count": eligibility["blocked_count"],
+                "policy_engine": eligibility["policy_engine"]["engine"],
+                "trace": eligibility["trace"],
+            },
+            reason="Assessment eligibility decisions were evaluated for the current student.",
+        )
+
         return _private_authorized_response(
             {
                 "assessment_eligibility": eligibility,
@@ -5151,7 +5181,12 @@ class AuditEventListView(generics.ListAPIView):
 
     def list(self, request, *args, **kwargs):
         _enforce_role_scope(request, "admin")
-        return super().list(request, *args, **kwargs)
+        response = super().list(request, *args, **kwargs)
+        response.data["trace_evidence"] = [
+            *response.data.get("trace_evidence", []),
+            REQ_223_TRACE_EVIDENCE,
+        ]
+        return response
 
 
 class LearningActivityEventView(views.APIView):
