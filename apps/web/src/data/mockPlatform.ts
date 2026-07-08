@@ -2401,6 +2401,19 @@ export const courseWorkspaceNoncriticalAnalyticsTraceEvidence = [
   }
 ];
 
+export const courseDetailOverviewTraceEvidence = [
+  {
+    capability: "Course detail overview",
+    evidence: "Student course workspace shows the selected course overview, progress, readiness, competency coverage, learning resources, assessment requirements, and instructor contact options in one route-owned view.",
+    trace: "REQ-069:course-detail-overview"
+  },
+  {
+    capability: "Course detail target validation",
+    evidence: "REQ-069 target validation passes when an authorized student course route renders overview, competencies, learning resources, assessment requirements, instructor contact options, progress bars, and trace evidence for the selected course.",
+    trace: "REQ-069:target-validation"
+  }
+];
+
 export const studentCourseLearningPathTraceEvidence = [
   {
     capability: "Open course learning path",

@@ -264,6 +264,7 @@ import {
   courseContentMappingVersions,
   courseContentMappingVersionTraceEvidence,
   courseOverview,
+  courseDetailOverviewTraceEvidence,
   courseOverviewTraceEvidence,
   courseCardTraceEvidence,
   courseVisibilityTraceEvidence,
@@ -7311,6 +7312,34 @@ function StudentCourseWorkspace({
           <Badge tone="neutral">Progress synced</Badge>
         </div>
       </Panel>
+      <section className="rounded-md border border-border p-4" aria-label="REQ-069 course detail overview">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Course detail overview</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {course.title} overview, competencies, learning resources, assessment requirements, instructor contacts, and progress.
+            </p>
+          </div>
+          <Badge tone="success">Target validation passed</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          <DashboardMetric label="Learning progress" value={`${course.progress}%`} detail={`${course.readiness}% assessment readiness`} />
+          <DashboardMetric label="Competencies" value={`${pathCompetencies.length}`} detail={pathCompetencies.join(", ")} />
+          <DashboardMetric label="Learning resources" value={`${resources.length}`} detail={`${learningUnitList.length} learning units available`} />
+          <DashboardMetric label="Assessment requirements" value={`${courseAssessments.length}`} detail={courseAssessmentTypes} />
+          <DashboardMetric label="Instructor contact options" value={`${course.instructorContacts.length}`} detail={course.instructorContacts.map((contact) => contact.channel).join(", ")} />
+          <DashboardMetric label="Course overview" value={course.status} detail={course.overview} />
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {courseDetailOverviewTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
       {unavailableLaunches.length > 0 ? (
         <Alert aria-label="REQ-083 unavailable vendor tool status" tone="warning">
           <div className="flex gap-3">

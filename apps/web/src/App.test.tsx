@@ -173,6 +173,7 @@ import {
   courseContentMappingVersions,
   courseContentMappingVersionTraceEvidence,
   courseOverview,
+  courseDetailOverviewTraceEvidence,
   courseOverviewTraceEvidence,
   courseCardTraceEvidence,
   courseSequence,
@@ -1649,6 +1650,30 @@ describe("App", () => {
     expect(courseWorkspace.getByText("REQ-067:dedicated-course-workspace")).toBeInTheDocument();
     expect(courseWorkspace.getByText("REQ-067:learning-assessment-workspace")).toBeInTheDocument();
     expect(courseWorkspace.getByText("REQ-067:workspace-navigation")).toBeInTheDocument();
+    expect(courseDetailOverviewTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-069:course-detail-overview",
+      "REQ-069:target-validation"
+    ]);
+    expect(courseDetailOverviewTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
+    const courseDetailOverview = within(screen.getByRole("region", { name: /REQ-069 course detail overview/i }));
+    expect(courseDetailOverview.getByRole("heading", { name: /course detail overview/i })).toBeInTheDocument();
+    expect(courseDetailOverview.getByText(/Cloud Architecture overview, competencies, learning resources, assessment requirements, instructor contacts, and progress/i)).toBeInTheDocument();
+    expect(courseDetailOverview.getByText("Learning progress")).toBeInTheDocument();
+    expect(courseDetailOverview.getByText("82%")).toBeInTheDocument();
+    expect(courseDetailOverview.getByText(/91% assessment readiness/i)).toBeInTheDocument();
+    expect(courseDetailOverview.getByText("Competencies")).toBeInTheDocument();
+    expect(courseDetailOverview.getByText(/Design resilient workloads/i)).toBeInTheDocument();
+    expect(courseDetailOverview.getByText("Learning resources")).toBeInTheDocument();
+    expect(courseDetailOverview.getByText(/learning units available/i)).toBeInTheDocument();
+    expect(courseDetailOverview.getByText("Assessment requirements")).toBeInTheDocument();
+    expect(courseDetailOverview.getByText("Objective, Performance")).toBeInTheDocument();
+    expect(courseDetailOverview.getByText("Instructor contact options")).toBeInTheDocument();
+    expect(courseDetailOverview.getByText(/Course message, Group chat/i)).toBeInTheDocument();
+    expect(courseDetailOverview.getByText("Course overview")).toBeInTheDocument();
+    expect(courseDetailOverview.getByText(/Apply cloud design patterns/i)).toBeInTheDocument();
+    expect(courseDetailOverview.getByText("Target validation passed")).toBeInTheDocument();
+    expect(courseDetailOverview.getByText("REQ-069:course-detail-overview")).toBeInTheDocument();
+    expect(courseDetailOverview.getByText("REQ-069:target-validation")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /learning resources/i })).toBeInTheDocument();
     expect(screen.getAllByText(/architecture assessment rubric/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/rubric resource available in course materials/i)).toBeInTheDocument();
