@@ -4429,6 +4429,34 @@
       ]
     },
     {
+      "id": "REQ-631",
+      "category": "integration",
+      "priority": "P0",
+      "statement": "FU001 (spec v2): Implement the approved learning platform route decomposition plan. Fix all page-density and duplicate-route issues in the Night Owl Learning Platform preview. Home must become a focused dashboard with no more than six primary sections. Add a student Support route. Move deep degree-plan, course, assessment, coaching, content-gateway, support, staff, evaluator, and admin workflows onto their owning routes. Do not render the same large workspace across sibling routes with only the title changed. Fix course detail routes so known course routes render course workspaces and unknown course IDs render a focused not-found state instead of falling back to Home. Replace repeated global side panels with compact contextual summaries. Add route-density and duplicate-content regression tests. Update e2e and accessibility coverage. Preserve existing behavior by keeping all major workflows reachable through navigation, pages, dialogs, or drawers.",
+      "coverage": [
+        "apps/web/src/App.tsx#routeDecompositionTraceEvidence",
+        "apps/web/src/App.tsx#StudentDashboard",
+        "apps/web/src/App.tsx#StudentWorkspace",
+        "apps/web/src/App.tsx#StudentCourseNotFound",
+        "apps/web/src/App.tsx#StudentContextRail",
+        "apps/web/src/App.tsx#AdminCompactContext",
+        "apps/web/src/App.tsx#StaffJourneyParityEvidence",
+        "apps/web/src/App.test.tsx#keeps Home focused and guards unknown course detail routes for REQ-631",
+        "apps/web/src/App.test.tsx#keeps student course routes owned and avoids duplicating the dashboard for REQ-631",
+        "apps/web/tests/e2e.spec.ts#primary routes stay within focused route-density budgets",
+        "apps/web/tests/e2e.spec.ts#REQ-631 prevents duplicated dashboard workspaces across sibling student routes",
+        "apps/web/tests/a11y.spec.ts#REQ-586 automated axe check covers support hub",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-631",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "WF-001",
       "category": "workflow",
       "priority": "P1",
