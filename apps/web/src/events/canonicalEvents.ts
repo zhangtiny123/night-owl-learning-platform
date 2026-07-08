@@ -54,6 +54,20 @@ export const canonicalEventTypes = [
 
 export type CanonicalEventType = (typeof canonicalEventTypes)[number];
 
+export const requiredCanonicalWorkflowEventTypes = [
+  "student.logged_in",
+  "course.opened",
+  "learning_unit.started",
+  "learning_unit.completed",
+  "resource.viewed",
+  "assessment.scheduled",
+  "assessment.submitted",
+  "assessment.result_received",
+  "competency.state_changed",
+  "mentor.student_contacted",
+  "support.case_created"
+] as const satisfies readonly CanonicalEventType[];
+
 export const canonicalEventDomains = [
   "learning_activity",
   "assessment_result",

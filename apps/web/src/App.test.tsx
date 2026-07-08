@@ -658,7 +658,7 @@ import {
   vendorToolUnavailableTraceEvidence,
   verifyCoursewarePlatformUpgrade
 } from "./data/learningContentGateway";
-import { appendCanonicalEvents, canonicalEventModelFoundation, canonicalEventPiiMinimizationControls, canonicalEventReplayControls, canonicalEventRequiredFields, canonicalEventSchemaContract, canonicalEventSchemaDefinitions, canonicalEventSchemaFoundation, canonicalEventSchemaVersion, canonicalEventSecretControls, canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType, planCanonicalEventReplay } from "./events/canonicalEvents";
+import { appendCanonicalEvents, canonicalEventModelFoundation, canonicalEventPiiMinimizationControls, canonicalEventReplayControls, canonicalEventRequiredFields, canonicalEventSchemaContract, canonicalEventSchemaDefinitions, canonicalEventSchemaFoundation, canonicalEventSchemaVersion, canonicalEventSecretControls, canonicalEventToAuditLog, canonicalObservableDomains, createCanonicalEvent, isCanonicalEventType, planCanonicalEventReplay, requiredCanonicalWorkflowEventTypes } from "./events/canonicalEvents";
 import { correlationIdTraceEvidence, createCorrelationHeaders, getOrCreateCorrelationId, normalizeCorrelationId } from "./events/correlation";
 import { redactLogRecord } from "./events/logRedaction";
 import { createNightOwlQueryClient } from "./queryClient";
@@ -16800,19 +16800,7 @@ describe("App", () => {
     expect(canonicalWorkflowEventTraceEvidence.map((item) => item.trace)).toEqual([
       "REQ-194:canonical-workflow-events"
     ]);
-    expect(requiredEventTypes).toEqual([
-      "student.logged_in",
-      "course.opened",
-      "learning_unit.started",
-      "learning_unit.completed",
-      "resource.viewed",
-      "assessment.scheduled",
-      "assessment.submitted",
-      "assessment.result_received",
-      "competency.state_changed",
-      "mentor.student_contacted",
-      "support.case_created"
-    ]);
+    expect(requiredEventTypes).toEqual([...requiredCanonicalWorkflowEventTypes]);
     expect(emittedEventTypes).toEqual(expect.arrayContaining(requiredEventTypes));
     expect(canonicalWorkflowEventTraceEvidence.every((item) =>
       canonicalEventRequiredFields.every((field) => (item.traceFields as readonly string[]).includes(field))
@@ -16832,6 +16820,32 @@ describe("App", () => {
       expect(matchingEvent?.correlation_id.length).toBeGreaterThan(0);
       expect(Number.isFinite(Date.parse(matchingEvent?.timestamp ?? ""))).toBe(true);
     });
+  });
+
+  it("emits runtime REQ-194 workflow events from login, assessment scheduling, and support intake", async () => {
+    window.history.pushState({}, "", "/login");
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /sign in/i }));
+    await waitFor(() => expect(window.location.pathname).toBe("/student"));
+
+    switchAuthenticatedRole("admin", "/admin/platform-health");
+    expect(await screen.findByRole("heading", { name: /canonical event stream/i })).toBeInTheDocument();
+    expect(screen.getAllByText("student.logged_in")[0]).toBeInTheDocument();
+    expect(screen.getByText(/night-owl-web - workflow-ui-\d+-student-logged-in/i)).toBeInTheDocument();
+
+    switchAuthenticatedRole("student", "/student/assessments");
+    fireEvent.click(await screen.findByRole("button", { name: /schedule through/i }));
+    switchAuthenticatedRole("admin", "/admin/platform-health");
+    await waitFor(() => expect(screen.getAllByText("assessment.scheduled").length).toBeGreaterThan(0));
+    expect(screen.getByText(/assessment-center - workflow-ui-\d+-assessment-scheduled/i)).toBeInTheDocument();
+
+    switchAuthenticatedRole("support", "/support");
+    fireEvent.click(await screen.findByRole("button", { name: /create support case/i }));
+    expect(await screen.findByText(/target validation passed - new support case ready to route/i)).toBeInTheDocument();
+    switchAuthenticatedRole("admin", "/admin/platform-health");
+    await waitFor(() => expect(screen.getAllByText("support.case_created").length).toBeGreaterThan(0));
+    expect(screen.getByText(/support-workbench - workflow-ui-\d+-support-case-created/i)).toBeInTheDocument();
   });
 
   it("compares old and new progress state for REQ-623", async () => {

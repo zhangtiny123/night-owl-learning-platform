@@ -753,6 +753,13 @@ type LearningActivityEventInput = {
   subjectId: string;
   payload?: CanonicalEvent["payload"];
 };
+type CanonicalWorkflowEventInput = {
+  actorId: string;
+  eventType: CanonicalEventType;
+  payload?: CanonicalEvent["payload"];
+  sourceService?: string;
+  subjectId: string;
+};
 type NavItem = {
   label: string;
   path: string;
@@ -1500,11 +1507,35 @@ function AppWorkspace() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
+  const emitCanonicalWorkflowEvent = useCallback((input: CanonicalWorkflowEventInput) => {
+    const now = new Date().toISOString();
+    const event = createCanonicalEvent({
+      eventType: input.eventType,
+      actorId: input.actorId,
+      subjectId: input.subjectId,
+      timestamp: now,
+      sourceService: input.sourceService ?? "night-owl-web",
+      correlationId: `workflow-ui-${Date.parse(now)}-${input.eventType.replace(/[^a-z0-9]+/gi, "-")}`,
+      payload: input.payload
+    });
+
+    queryClient.setQueryData<PlatformServerState>(platformServerStateQueryKey, (state) => {
+      const currentState = state ?? getInitialPlatformServerState();
+
+      return {
+        ...currentState,
+        auditEvents: [canonicalEventToAuditLog(event), ...currentState.auditEvents],
+        canonicalEvents: appendCanonicalEvents(currentState.canonicalEvents, [event])
+      };
+    });
+  }, [queryClient]);
+
   function navigate(path: string) {
     const openedCourseId = path.match(/^\/student\/courses\/([^/]+)/)?.[1];
     if (openedCourseId) {
       const openedCourse = courses.find((course) => course.id === openedCourseId);
-      emitLearningEvent({
+      emitCanonicalWorkflowEvent({
+        actorId: "student:Avery",
         eventType: "course.opened",
         subjectId: `course:${openedCourseId}`,
         payload: {
@@ -1521,31 +1552,22 @@ function AppWorkspace() {
   function completeStudentLogin() {
     window.localStorage.setItem(sessionRoleStorageKey, "student");
     setPrincipal(authenticatedPrincipals.student);
+    emitCanonicalWorkflowEvent({
+      actorId: "student:Avery",
+      eventType: "student.logged_in",
+      subjectId: "session:current"
+    });
     navigate(defaultPathByRole.student);
   }
 
   const emitLearningEvent = useCallback((input: LearningActivityEventInput) => {
-    const now = new Date().toISOString();
-    const event = createCanonicalEvent({
+    emitCanonicalWorkflowEvent({
       eventType: input.eventType,
       actorId: "student:Avery",
       subjectId: input.subjectId,
-      timestamp: now,
-      sourceService: "night-owl-web",
-      correlationId: `learning-ui-${Date.parse(now)}`,
       payload: input.payload
     });
-
-    queryClient.setQueryData<PlatformServerState>(platformServerStateQueryKey, (state) => {
-      const currentState = state ?? getInitialPlatformServerState();
-
-      return {
-        ...currentState,
-        auditEvents: [canonicalEventToAuditLog(event), ...currentState.auditEvents],
-        canonicalEvents: appendCanonicalEvents(currentState.canonicalEvents, [event])
-      };
-    });
-  }, [queryClient]);
+  }, [emitCanonicalWorkflowEvent]);
 
   function authenticatePreviewRole(role: Role) {
     window.localStorage.setItem(sessionRoleStorageKey, role);
@@ -1701,6 +1723,7 @@ function AppWorkspace() {
                 onAddMentorInteractionNote={addMentorInteractionNote}
                 onCompleteRequiredReview={completeRequiredReview}
                 onDecideAccelerationRequest={decideMentorAccelerationRequest}
+                onEmitCanonicalEvent={emitCanonicalWorkflowEvent}
                 onFinalizeAssessment={finalizeAssessmentResult}
                 onModifyMentorTermPlan={updateMentorTermPlan}
                 onRecommendInstructorStudyPlanOrResource={sendInstructorRecommendation}
@@ -2263,6 +2286,7 @@ function Workspace({
   onApproveRetakeReadiness,
   onCompleteRequiredReview,
   onDecideAccelerationRequest,
+  onEmitCanonicalEvent,
   onEmitLearningEvent,
   onFinalizeAssessment,
   onFlagSubmissionIntegrityConcern,
@@ -2301,6 +2325,7 @@ function Workspace({
   onApproveRetakeReadiness: (approvalId: string) => void;
   onCompleteRequiredReview: (input: CompleteRequiredReviewInput) => void;
   onDecideAccelerationRequest: (input: { decision: AccelerationDecision; requestId: string }) => void;
+  onEmitCanonicalEvent: (input: CanonicalWorkflowEventInput) => void;
   onEmitLearningEvent: (input: LearningActivityEventInput) => void;
   onFinalizeAssessment: (submissionId: string) => void;
   onFlagSubmissionIntegrityConcern: (input: SubmissionIntegrityConcernInput) => void;
@@ -2329,6 +2354,7 @@ function Workspace({
             assessmentAccessDecisions={assessmentAccessDecisions}
             currentPath={currentPath}
             mentorInteractionNotes={getStudentVisibleMentorInteractionNotes(mentorInteractionNotes)}
+            onEmitCanonicalEvent={onEmitCanonicalEvent}
             onEmitLearningEvent={onEmitLearningEvent}
             onNavigate={onNavigate}
             onRequestAcceleration={onRequestAcceleration}
@@ -2374,7 +2400,9 @@ function Workspace({
             submissions={submissions}
           />
         ) : null}
-        {role === "support" ? <SupportWorkspace currentPath={currentPath} /> : null}
+        {role === "support" ? (
+          <SupportWorkspace currentPath={currentPath} onEmitCanonicalEvent={onEmitCanonicalEvent} />
+        ) : null}
         {role === "admin" ? (
           <AdminWorkspace
             auditEvents={auditEvents}
@@ -2422,6 +2450,7 @@ function StudentWorkspace({
   assessmentAccessDecisions,
   currentPath,
   mentorInteractionNotes,
+  onEmitCanonicalEvent,
   onEmitLearningEvent,
   onNavigate,
   onRequestAcceleration,
@@ -2433,6 +2462,7 @@ function StudentWorkspace({
   assessmentAccessDecisions: typeof assessmentAccessValidationDecisions;
   currentPath: string;
   mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"];
+  onEmitCanonicalEvent: (input: CanonicalWorkflowEventInput) => void;
   onEmitLearningEvent: (input: LearningActivityEventInput) => void;
   onNavigate: (path: string) => void;
   onRequestAcceleration: (courseId: string) => void;
@@ -2491,6 +2521,7 @@ function StudentWorkspace({
       <AssessmentCenter
         assessmentAccessDecisions={assessmentAccessDecisions}
         fullPage
+        onEmitCanonicalEvent={onEmitCanonicalEvent}
         onResubmitAssessmentRevision={onResubmitAssessmentRevision}
         onSubmitAssessment={onSubmitAssessment}
         submissions={submissions}
@@ -12601,7 +12632,13 @@ function supportKnowledgeResultMatchesFilters(result: SupportKnowledgeResult, fi
   return courseMatches && competencyMatches && resourceMatches && topicMatches && assessmentMatches;
 }
 
-function SupportWorkspace({ currentPath }: { currentPath: string }) {
+function SupportWorkspace({
+  currentPath,
+  onEmitCanonicalEvent
+}: {
+  currentPath: string;
+  onEmitCanonicalEvent: (input: CanonicalWorkflowEventInput) => void;
+}) {
   const [courseFilter, setCourseFilter] = useState(supportKnowledgeDefaultFilters.course);
   const [competencyFilter, setCompetencyFilter] = useState(supportKnowledgeDefaultFilters.competency);
   const [resourceFilter, setResourceFilter] = useState(supportKnowledgeDefaultFilters.resourceType);
@@ -12623,7 +12660,20 @@ function SupportWorkspace({ currentPath }: { currentPath: string }) {
       summary: "I need help restoring assessment access before my scheduled attempt."
     }
   });
-  const submitNewSupportCase: SubmitHandler<NewSupportCaseFormValues> = () => {
+  const submitNewSupportCase: SubmitHandler<NewSupportCaseFormValues> = (values) => {
+    const caseReference = `case:${values.topic.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+    onEmitCanonicalEvent({
+      actorId: "support:case-intake",
+      eventType: "support.case_created",
+      subjectId: caseReference,
+      sourceService: "support-workbench",
+      payload: {
+        case_topic: values.topic,
+        course_ref: values.course.split(" ")[0] ?? "unassigned",
+        support_team: values.team,
+        urgency: values.urgency
+      }
+    });
     setNewCaseStatus("Target validation passed - new support case ready to route");
   };
   const supportKnowledgeFilters: SupportKnowledgeFilters = {
@@ -18879,12 +18929,14 @@ function StudentContextRail({
 function AssessmentCenter({
   assessmentAccessDecisions,
   fullPage = false,
+  onEmitCanonicalEvent,
   onResubmitAssessmentRevision,
   onSubmitAssessment,
   submissions
 }: {
   assessmentAccessDecisions: typeof assessmentAccessValidationDecisions;
   fullPage?: boolean;
+  onEmitCanonicalEvent: (input: CanonicalWorkflowEventInput) => void;
   onResubmitAssessmentRevision: (request: AssessmentArtifactUploadRequest) => void;
   onSubmitAssessment: (request: AssessmentArtifactUploadRequest) => void;
   submissions: AssessmentSubmission[];
@@ -18944,9 +18996,20 @@ function AssessmentCenter({
     ]);
 
     if (result.targetValidation === "Passed") {
+      onEmitCanonicalEvent({
+        actorId: result.actor,
+        eventType: "assessment.scheduled",
+        subjectId: `assessment:${assessmentId}`,
+        sourceService: "assessment-center",
+        payload: {
+          assessment_id: assessmentId,
+          proctoring_provider: result.proctoringProvider ?? "unassigned",
+          vendor: result.vendor ?? "unassigned"
+        }
+      });
       setScheduledAssessmentIds((currentIds) => currentIds.includes(assessmentId) ? currentIds : [...currentIds, assessmentId]);
     }
-  }, [visibleAssessments]);
+  }, [onEmitCanonicalEvent, visibleAssessments]);
   const handleRequestPolicyAction = useCallback((requestId: string) => {
     const result = startAssessmentPolicyFlow(requestId);
     setPolicyFlowStartResults((currentResults) => [
