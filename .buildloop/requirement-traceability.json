@@ -3065,6 +3065,7 @@
       "statement": "system records audit events for degree-plan changes, assessment eligibility decisions, assessment submissions, assessment results, competency state changes, mentor approvals, retake approvals, appeals, role changes, and admin actions.",
       "coverage": [
         "services/api/api/models.py#AuditEvent.REQ_223_REQUIRED_EVENT_CATEGORIES",
+        "services/api/api/models.py#AuditEvent.REQ_223_REQUIRED_EVENT_ACTIONS",
         "services/api/api/models.py#AuditEvent.record_domain_event",
         "services/api/api/views.py#_record_degree_plan_audit_event",
         "services/api/api/views.py#AssessmentEligibilityView",

@@ -1277,6 +1277,26 @@ class AuditEvent(models.Model):
         "role_change": "role changes",
         "admin_action": "admin actions",
     }
+    REQ_223_REQUIRED_EVENT_ACTIONS = {
+        "degree_plan_change": (
+            "degree_plan.created",
+            "degree_plan.updated",
+            "degree_plan.deleted",
+            "degree_plan.item_created",
+            "degree_plan.item_updated",
+            "degree_plan.item_deleted",
+            "degree_plan.item_status_changed",
+        ),
+        "assessment_eligibility_decision": ("assessment.eligibility_decided",),
+        "assessment_submission": ("assessment.submission_created",),
+        "assessment_result": ("assessment.result.ingested",),
+        "competency_state_change": ("competency.state_changed",),
+        "mentor_approval": ("mentor.approval_recorded",),
+        "retake_approval": ("assessment.retake_requested", "assessment.retake_approved"),
+        "appeal": ("assessment.appeal_requested", "assessment.appeal_decided"),
+        "role_change": ("identity.role_changed", "role.changed"),
+        "admin_action": ("admin.action_performed", "admin.action_recorded"),
+    }
     FOUNDATION_FIELDS = (
         "actor_id",
         "subject_id",

@@ -421,6 +421,7 @@ REQ_223_TRACE_EVIDENCE = {
         "approvals, retake approvals, appeals, role changes, and admin actions."
     ),
     "event_categories": AuditEvent.REQ_223_REQUIRED_EVENT_CATEGORIES,
+    "event_actions": AuditEvent.REQ_223_REQUIRED_EVENT_ACTIONS,
     "trace": AuditEvent.REQ_223_TRACE,
 }
 

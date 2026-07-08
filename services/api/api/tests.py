@@ -3511,17 +3511,17 @@ class StaffWorkbenchAuthorizationTests(TestCase):
 
     def test_audit_event_records_all_req_223_domain_action_categories(self):
         category_actions = {
-            "degree_plan_change": "degree_plan.item_status_changed",
-            "assessment_eligibility_decision": "assessment.eligibility_decided",
-            "assessment_submission": "assessment.submission_created",
-            "assessment_result": "assessment.result.ingested",
-            "competency_state_change": "competency.state_changed",
-            "mentor_approval": "mentor.approval_recorded",
-            "retake_approval": "assessment.retake_approved",
-            "appeal": "assessment.appeal_requested",
-            "role_change": "identity.role_changed",
-            "admin_action": "admin.action_performed",
+            category: actions[0]
+            for category, actions in AuditEvent.REQ_223_REQUIRED_EVENT_ACTIONS.items()
         }
+
+        self.assertEqual(
+            set(AuditEvent.REQ_223_REQUIRED_EVENT_ACTIONS),
+            set(AuditEvent.REQ_223_REQUIRED_EVENT_CATEGORIES),
+        )
+        self.assertTrue(
+            all(actions for actions in AuditEvent.REQ_223_REQUIRED_EVENT_ACTIONS.values())
+        )
 
         for category, action in category_actions.items():
             AuditEvent.record_domain_event(
@@ -3541,6 +3541,10 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(
             {event.new_state["event_category"] for event in events},
             set(AuditEvent.REQ_223_REQUIRED_EVENT_CATEGORIES),
+        )
+        self.assertEqual(
+            {event.action for event in events},
+            set(category_actions.values()),
         )
         self.assertTrue(all(event.new_state["requirement"] == "REQ-223" for event in events))
 
