@@ -3059,6 +3059,36 @@
       ]
     },
     {
+      "id": "REQ-223",
+      "category": "policy",
+      "priority": "P1",
+      "statement": "system records audit events for degree-plan changes, assessment eligibility decisions, assessment submissions, assessment results, competency state changes, mentor approvals, retake approvals, appeals, role changes, and admin actions.",
+      "coverage": [
+        "services/api/api/models.py#AuditEvent.REQ_223_REQUIRED_EVENT_CATEGORIES",
+        "services/api/api/models.py#AuditEvent.record_domain_event",
+        "services/api/api/views.py#_record_degree_plan_audit_event",
+        "services/api/api/views.py#AssessmentEligibilityView",
+        "services/api/api/serializers.py#CoreAssessmentSubmissionSerializer",
+        "services/api/api/serializers.py#CoreAssessmentWorkflowRequestSerializer",
+        "services/api/api/serializers.py#AssessmentResultIngestionSerializer",
+        "services/api/api/models.py#MentorInteraction.record_interaction",
+        "services/api/api/models.py#SubmissionIntegrityConcern.flag_for_attempt",
+        "services/api/api/tests.py#test_audit_event_records_all_req_223_domain_action_categories",
+        "services/api/api/tests.py#test_degree_plan_rest_mutations_record_req_223_audit_events",
+        "apps/web/src/data/mockPlatform.ts#requiredAuditEventCoverage",
+        "apps/web/src/App.tsx#REQ-223 required audit event coverage",
+        "apps/web/src/App.test.tsx#records required audit events for REQ-223",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-223",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "REQ-502",
       "category": "data_model",
       "priority": "P1",

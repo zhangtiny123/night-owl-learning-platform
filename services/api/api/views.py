@@ -1076,6 +1076,66 @@ def _enforce_student_record_ownership(request, record):
     )
 
 
+def _degree_plan_audit_actor_id(request):
+    return _request_actor_id(request) or "system:night-owl-api"
+
+
+def _degree_plan_audit_correlation_id(request, record, action: str) -> str:
+    request_key = (
+        request.headers.get("Idempotency-Key", "")
+        or request.headers.get("X-Request-Id", "")
+        or request.headers.get("X-Correlation-Id", "")
+    ).strip()
+    if request_key:
+        return request_key
+    return f"{action}:{record.__class__.__name__}:{record.pk}:{timezone.now().isoformat()}"
+
+
+def _degree_plan_audit_subject_id(record) -> str:
+    if isinstance(record, DegreePlanItem):
+        return f"degree-plan-item:{record.pk}"
+    return f"degree-plan:{record.pk}"
+
+
+def _degree_plan_audit_snapshot(record) -> dict[str, object]:
+    if isinstance(record, DegreePlan):
+        return {
+            "degree_plan_id": record.pk,
+            "student_id": record.student.external_ref,
+            "program_id": record.program_id,
+            "program_name": record.program_name,
+            "active": record.active,
+        }
+    if isinstance(record, DegreePlanItem):
+        return {
+            "degree_plan_item_id": record.pk,
+            "degree_plan_id": record.degree_plan_id,
+            "student_id": record.degree_plan.student.external_ref,
+            "course_id": record.course_id,
+            "status": record.status,
+            "term_label": record.term_label,
+            "blocker_reason": record.blocker_reason,
+        }
+    return {}
+
+
+def _record_degree_plan_audit_event(request, *, record, action: str, previous_state: dict) -> None:
+    AuditEvent.record_domain_event(
+        actor_id=_degree_plan_audit_actor_id(request),
+        subject_id=_degree_plan_audit_subject_id(record),
+        action=action,
+        event_category="degree_plan_change",
+        source_system="night-owl-api",
+        correlation_id=_degree_plan_audit_correlation_id(request, record, action),
+        previous_state=previous_state,
+        new_state={
+            **_degree_plan_audit_snapshot(record),
+            "trace": "REQ-336:core-crud-rest",
+        },
+        reason="Degree-plan REST mutation recorded for academic audit coverage.",
+    )
+
+
 class StudentOwnedCoreRecordMixin:
     student_scope_filter = None
 
@@ -1102,11 +1162,59 @@ class StudentOwnedCoreRecordMixin:
 
     def perform_create(self, serializer):
         self._enforce_serializer_student_ownership(serializer)
-        serializer.save()
+        record = serializer.save()
+        if isinstance(record, DegreePlan | DegreePlanItem):
+            _record_degree_plan_audit_event(
+                self.request,
+                record=record,
+                action=(
+                    "degree_plan.created"
+                    if isinstance(record, DegreePlan)
+                    else "degree_plan.item_created"
+                ),
+                previous_state={},
+            )
 
     def perform_update(self, serializer):
         self._enforce_serializer_student_ownership(serializer)
-        serializer.save()
+        previous_state = _degree_plan_audit_snapshot(serializer.instance)
+        record = serializer.save()
+        if isinstance(record, DegreePlan | DegreePlanItem):
+            _record_degree_plan_audit_event(
+                self.request,
+                record=record,
+                action=(
+                    "degree_plan.updated"
+                    if isinstance(record, DegreePlan)
+                    else "degree_plan.item_updated"
+                ),
+                previous_state=previous_state,
+            )
+
+    def perform_destroy(self, instance):
+        if isinstance(instance, DegreePlan | DegreePlanItem):
+            AuditEvent.record_domain_event(
+                actor_id=_degree_plan_audit_actor_id(self.request),
+                subject_id=_degree_plan_audit_subject_id(instance),
+                action=(
+                    "degree_plan.deleted"
+                    if isinstance(instance, DegreePlan)
+                    else "degree_plan.item_deleted"
+                ),
+                event_category="degree_plan_change",
+                source_system="night-owl-api",
+                correlation_id=_degree_plan_audit_correlation_id(
+                    self.request,
+                    instance,
+                    "degree_plan.deleted"
+                    if isinstance(instance, DegreePlan)
+                    else "degree_plan.item_deleted",
+                ),
+                previous_state=_degree_plan_audit_snapshot(instance),
+                new_state={"deleted": True, "trace": "REQ-336:core-crud-rest"},
+                reason="Degree-plan REST deletion recorded for academic audit coverage.",
+            )
+        instance.delete()
 
     def list(self, request, *args, **kwargs):
         response = super().list(request, *args, **kwargs)

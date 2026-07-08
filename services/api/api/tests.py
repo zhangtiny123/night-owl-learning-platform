@@ -4173,6 +4173,93 @@ class CurriculumDomainObjectTests(TestCase):
         self.assertEqual(delete_response.status_code, 204)
         self.assertFalse(Course.objects.filter(pk=course_id).exists())
 
+    def test_degree_plan_rest_mutations_record_req_223_audit_events(self):
+        actor_headers = {"X-Night-Owl-Actor-Id": self.student.external_ref}
+        create_response = self.client.post(
+            reverse("core-degree-plans"),
+            data={
+                "student": self.student.pk,
+                "program": self.program.pk,
+                "program_name": self.program.title,
+                "active": True,
+            },
+            content_type="application/json",
+            headers={**actor_headers, "Idempotency-Key": "req-223-plan-create"},
+        )
+
+        self.assertEqual(create_response.status_code, 201)
+        degree_plan_id = create_response.json()["id"]
+        create_event = AuditEvent.objects.get(correlation_id="req-223-plan-create")
+        self.assertEqual(create_event.trace, AuditEvent.REQ_223_TRACE)
+        self.assertEqual(create_event.action, "degree_plan.created")
+        self.assertEqual(create_event.new_state["event_category"], "degree_plan_change")
+        self.assertEqual(create_event.new_state["requirement"], "REQ-223")
+        self.assertEqual(create_event.new_state["degree_plan_id"], degree_plan_id)
+
+        patch_response = self.client.patch(
+            reverse("core-degree-plan-detail", kwargs={"pk": degree_plan_id}),
+            data={"active": False},
+            content_type="application/json",
+            headers={**actor_headers, "Idempotency-Key": "req-223-plan-update"},
+        )
+
+        self.assertEqual(patch_response.status_code, 200)
+        update_event = AuditEvent.objects.get(correlation_id="req-223-plan-update")
+        self.assertEqual(update_event.action, "degree_plan.updated")
+        self.assertTrue(update_event.previous_state["active"])
+        self.assertFalse(update_event.new_state["active"])
+
+        item_response = self.client.post(
+            reverse("core-degree-plan-items"),
+            data={
+                "degree_plan": degree_plan_id,
+                "course": self.course.pk,
+                "status": CourseState.ACTIVE,
+                "term_label": "Current term",
+                "blocker_reason": "",
+            },
+            content_type="application/json",
+            headers={**actor_headers, "Idempotency-Key": "req-223-plan-item-create"},
+        )
+
+        self.assertEqual(item_response.status_code, 201)
+        item_id = item_response.json()["id"]
+        item_create_event = AuditEvent.objects.get(correlation_id="req-223-plan-item-create")
+        self.assertEqual(item_create_event.action, "degree_plan.item_created")
+        self.assertEqual(item_create_event.subject_id, f"degree-plan-item:{item_id}")
+        self.assertEqual(item_create_event.new_state["status"], CourseState.ACTIVE)
+
+        item_patch_response = self.client.patch(
+            reverse("core-degree-plan-item-detail", kwargs={"pk": item_id}),
+            data={"status": CourseState.READY_FOR_ASSESSMENT},
+            content_type="application/json",
+            headers={**actor_headers, "Idempotency-Key": "req-223-plan-item-update"},
+        )
+
+        self.assertEqual(item_patch_response.status_code, 200)
+        item_update_event = AuditEvent.objects.get(correlation_id="req-223-plan-item-update")
+        self.assertEqual(item_update_event.action, "degree_plan.item_updated")
+        self.assertEqual(item_update_event.previous_state["status"], CourseState.ACTIVE)
+        self.assertEqual(item_update_event.new_state["status"], CourseState.READY_FOR_ASSESSMENT)
+
+        item_delete_response = self.client.delete(
+            reverse("core-degree-plan-item-detail", kwargs={"pk": item_id}),
+            headers={**actor_headers, "Idempotency-Key": "req-223-plan-item-delete"},
+        )
+
+        self.assertEqual(item_delete_response.status_code, 204)
+        item_delete_event = AuditEvent.objects.get(correlation_id="req-223-plan-item-delete")
+        self.assertEqual(item_delete_event.action, "degree_plan.item_deleted")
+        self.assertTrue(item_delete_event.new_state["deleted"])
+        self.assertEqual(
+            AuditEvent.objects.filter(
+                trace=AuditEvent.REQ_223_TRACE,
+                new_state__event_category="degree_plan_change",
+                correlation_id__startswith="req-223-plan",
+            ).count(),
+            5,
+        )
+
     def test_core_assessment_attempt_workflow_actions_are_rest_subresources(self):
         submission_response = self.client.post(
             reverse(
