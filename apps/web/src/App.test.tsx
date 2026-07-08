@@ -16794,11 +16794,12 @@ describe("App", () => {
   });
 
   it("emits the REQ-194 canonical workflow event set", () => {
-    const requiredEventTypes = canonicalWorkflowEventTraceEvidence.flatMap((item) => item.eventTypes);
+    const requiredEventTypes = [...new Set(canonicalWorkflowEventTraceEvidence.flatMap((item) => item.eventTypes))];
     const emittedEventTypes = canonicalEvents.map((event) => event.event_type);
 
     expect(canonicalWorkflowEventTraceEvidence.map((item) => item.trace)).toEqual([
-      "REQ-194:canonical-workflow-events"
+      "REQ-194:canonical-workflow-events",
+      "REQ-194:target-validation"
     ]);
     expect(requiredEventTypes).toEqual([...requiredCanonicalWorkflowEventTypes]);
     expect(emittedEventTypes).toEqual(expect.arrayContaining(requiredEventTypes));
@@ -16822,7 +16823,7 @@ describe("App", () => {
     });
   });
 
-  it("emits runtime REQ-194 workflow events from login, assessment scheduling, and support intake", async () => {
+  it("emits runtime REQ-194 workflow events from login, learning, assessment, mentor, and support workflows", async () => {
     window.history.pushState({}, "", "/login");
     render(<App />);
 
@@ -16833,6 +16834,20 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: /canonical event stream/i })).toBeInTheDocument();
     expect(screen.getAllByText("student.logged_in")[0]).toBeInTheDocument();
     expect(screen.getByText(/night-owl-web - workflow-ui-\d+-student-logged-in/i)).toBeInTheDocument();
+
+    switchAuthenticatedRole("student", "/student/courses");
+    const activeCourseCards = within(await screen.findByRole("region", { name: /REQ-234 active course cards/i }));
+    fireEvent.click(activeCourseCards.getAllByRole("button", { name: /open course/i })[1]);
+    expect(await screen.findByRole("heading", { name: /course workspace: linux foundations/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /start unit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /complete unit/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: /view resource/i })[0]);
+    switchAuthenticatedRole("admin", "/admin/platform-health");
+    await waitFor(() => expect(screen.getAllByText("course.opened").length).toBeGreaterThan(0));
+    expect(screen.getByText(/night-owl-web - workflow-ui-\d+-course-opened/i)).toBeInTheDocument();
+    expect(screen.getByText(/night-owl-web - workflow-ui-\d+-learning-unit-started/i)).toBeInTheDocument();
+    expect(screen.getByText(/night-owl-web - workflow-ui-\d+-learning-unit-completed/i)).toBeInTheDocument();
+    expect(screen.getByText(/night-owl-web - workflow-ui-\d+-resource-viewed/i)).toBeInTheDocument();
 
     switchAuthenticatedRole("student", "/student/assessments");
     fireEvent.click(await screen.findByRole("button", { name: /schedule through/i }));
@@ -16846,6 +16861,46 @@ describe("App", () => {
     switchAuthenticatedRole("admin", "/admin/platform-health");
     await waitFor(() => expect(screen.getAllByText("support.case_created").length).toBeGreaterThan(0));
     expect(screen.getByText(/support-workbench - workflow-ui-\d+-support-case-created/i)).toBeInTheDocument();
+
+    resetPlatformServerState();
+    const submittedState = await submitAssessmentArtifacts({
+      artifactFiles: [
+        { name: "architecture-diagram.pdf", size: 2048, type: "application/pdf" },
+        {
+          name: "tradeoff-analysis.docx",
+          size: 4096,
+          type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        }
+      ],
+      artifactNames: ["architecture-diagram.pdf", "tradeoff-analysis.docx"],
+      submissionId: "SUB-1042"
+    });
+    expect(submittedState.canonicalEvents.map((event) => event.event_type)).toEqual(expect.arrayContaining([
+      "assessment.submitted",
+      "competency.state_changed"
+    ]));
+
+    resetPlatformServerState();
+    await completeRequiredAssessmentReview({
+      decision: "Concur",
+      submissionId: "SUB-1042"
+    });
+    const finalizedState = await finalizeAssessmentResult("SUB-1042");
+    expect(finalizedState.canonicalEvents.map((event) => event.event_type)).toEqual(expect.arrayContaining([
+      "assessment.result_received",
+      "competency.state_changed"
+    ]));
+
+    resetPlatformServerState();
+    const mentorState = await addMentorInteractionNote({
+      interactionType: "Check-in",
+      note: "Student confirmed the course plan and next assessment action.",
+      studentName: "Avery",
+      studentVisibleNote: "We confirmed your course plan and next assessment action.",
+      retentionPolicy: mentorInteractionNotePolicy.retentionPolicy,
+      visibility: "student_shared"
+    });
+    expect(mentorState.canonicalEvents.map((event) => event.event_type)).toContain("mentor.student_contacted");
   });
 
   it("compares old and new progress state for REQ-623", async () => {

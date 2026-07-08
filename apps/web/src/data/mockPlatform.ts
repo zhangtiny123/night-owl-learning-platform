@@ -15004,6 +15004,13 @@ export const canonicalWorkflowEventTraceEvidence = [
     traceFields: [...canonicalEventRequiredFields, "event_domain", "previous_state", "new_state", "payload"],
     evidence: "REQ-194 emits canonical workflow events for login, course open, learning unit start and complete, resource view, assessment scheduling, submission, result receipt, competency state change, mentor interaction, and support case creation through the shared canonical event stream.",
     trace: "REQ-194:canonical-workflow-events"
+  },
+  {
+    actionGroup: "Canonical workflow event target validation",
+    eventTypes: [...requiredCanonicalWorkflowEventTypes],
+    traceFields: [...canonicalEventRequiredFields, "event_domain", "previous_state", "new_state", "payload"],
+    evidence: "Target validation covers seeded canonical event coverage plus runtime emissions from login, learning activity, assessment lifecycle, competency updates, mentor outreach, and support intake workflows.",
+    trace: "REQ-194:target-validation"
   }
 ];
 
