@@ -24,13 +24,16 @@ from .models import (
     AssessmentAttempt,
     AssessmentAttemptHistoryEntry,
     AssessmentAttemptState,
+    AssessmentOutcomeAnalytics,
     AssessmentRubricDimension,
     AssessmentType,
     AuditEvent,
     Competency,
+    CompetencyMasteryAnalytics,
     CompetencyState,
     CoachingReport,
     Course,
+    CourseEngagementAnalytics,
     CourseState,
     DatabaseSchemaFoundation,
     DegreePlan,
@@ -46,8 +49,10 @@ from .models import (
     MentorInteractionVisibility,
     Program,
     StudentProfile,
+    StudentProgressAnalytics,
     SubmissionIntegrityConcern,
     SubmissionVersion,
+    SupportActivityAnalytics,
 )
 from .observability import (
     monitoring_provider_config,
@@ -73,7 +78,7 @@ class DatabaseMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         api_leaf_targets = executor.loader.graph.leaf_nodes("api")
 
-        self.assertEqual(api_leaf_targets, [("api", "0025_assessment_type_lab_external_vendor")])
+        self.assertEqual(api_leaf_targets, [("api", "0026_normalized_analytics_models")])
 
         executor.migrate([("api", None)])
         executor.loader.build_graph()
@@ -84,7 +89,7 @@ class DatabaseMigrationTests(TransactionTestCase):
             for app_label, migration_name in executor.recorder.applied_migrations()
             if app_label == "api"
         }
-        self.assertIn("0025_assessment_type_lab_external_vendor", applied_api_migrations)
+        self.assertIn("0026_normalized_analytics_models", applied_api_migrations)
 
     def test_api_migrations_apply_cleanly_for_req_566(self):
         self.assert_api_migrations_apply_cleanly()
@@ -230,6 +235,124 @@ class DatabaseMigrationTests(TransactionTestCase):
 
         self.assertFalse(model_fields["competency_update_trace"].blank)
         self.assertFalse(model_fields["competency_update_trace"].null)
+
+    def test_normalized_analytics_models_provide_contract_for_req_196(self):
+        analytics_contracts = {
+            StudentProgressAnalytics: {
+                "trace": "REQ-196:student-progress-analytics",
+                "fields": {
+                    "student",
+                    "program",
+                    "snapshot_date",
+                    "active_course_count",
+                    "completed_course_count",
+                    "competencies_demonstrated_count",
+                    "progress_percent",
+                    "source_system",
+                    "correlation_id",
+                    "trace",
+                },
+                "indexes": {"student_progress_student_idx", "student_progress_program_idx"},
+                "constraints": {"unique_student_progress_snapshot"},
+            },
+            CourseEngagementAnalytics: {
+                "trace": "REQ-196:course-engagement-analytics",
+                "fields": {
+                    "student",
+                    "course",
+                    "snapshot_date",
+                    "learning_event_count",
+                    "active_minutes",
+                    "completed_unit_count",
+                    "engagement_score",
+                    "last_activity_at",
+                    "source_system",
+                    "correlation_id",
+                    "trace",
+                },
+                "indexes": {"course_engage_student_idx", "course_engage_course_idx"},
+                "constraints": {"unique_course_engage_snapshot"},
+            },
+            CompetencyMasteryAnalytics: {
+                "trace": "REQ-196:competency-mastery-analytics",
+                "fields": {
+                    "student",
+                    "competency",
+                    "snapshot_date",
+                    "state",
+                    "evidence_count",
+                    "demonstrated_evidence_count",
+                    "mastery_percent",
+                    "last_demonstrated_at",
+                    "source_system",
+                    "correlation_id",
+                    "trace",
+                },
+                "indexes": {"comp_mastery_student_idx", "comp_mastery_comp_idx"},
+                "constraints": {"unique_comp_mastery_snapshot"},
+            },
+            AssessmentOutcomeAnalytics: {
+                "trace": "REQ-196:assessment-outcome-analytics",
+                "fields": {
+                    "student",
+                    "assessment",
+                    "attempt",
+                    "snapshot_date",
+                    "attempt_state",
+                    "attempt_number",
+                    "normalized_score",
+                    "passed",
+                    "result_status",
+                    "evaluated_at",
+                    "source_system",
+                    "correlation_id",
+                    "trace",
+                },
+                "indexes": {"assess_outcome_student_idx", "assess_outcome_assess_idx"},
+                "constraints": {"unique_assess_outcome_snapshot"},
+            },
+            SupportActivityAnalytics: {
+                "trace": "REQ-196:support-activity-analytics",
+                "fields": {
+                    "student",
+                    "snapshot_date",
+                    "support_role",
+                    "support_channel",
+                    "interaction_count",
+                    "open_case_count",
+                    "resolved_case_count",
+                    "escalation_count",
+                    "last_activity_at",
+                    "source_system",
+                    "correlation_id",
+                    "trace",
+                },
+                "indexes": {"support_activity_student_idx", "support_activity_role_idx"},
+                "constraints": {"unique_support_activity_snapshot"},
+            },
+        }
+
+        for analytics_model, contract in analytics_contracts.items():
+            with self.subTest(model=analytics_model.__name__):
+                self.assertEqual(analytics_model.ANALYTICS_TRACE, contract["trace"])
+                self.assertEqual(set(analytics_model.ANALYTICS_FIELDS), contract["fields"])
+
+                model_fields = {field.name: field for field in analytics_model._meta.fields}
+                self.assertTrue(contract["fields"].issubset(model_fields.keys()))
+
+                nullable_snapshot_fields = {
+                    "last_activity_at",
+                    "last_demonstrated_at",
+                    "evaluated_at",
+                }
+                for field_name in contract["fields"] - nullable_snapshot_fields:
+                    self.assertFalse(model_fields[field_name].null, field_name)
+
+                indexes = {index.name for index in analytics_model._meta.indexes}
+                constraints = {constraint.name for constraint in analytics_model._meta.constraints}
+
+                self.assertEqual(indexes, contract["indexes"])
+                self.assertEqual(constraints, contract["constraints"])
 
 
 class SeedDataTests(TestCase):

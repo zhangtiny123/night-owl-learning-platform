@@ -1602,6 +1602,29 @@
       ]
     },
     {
+      "id": "REQ-196",
+      "category": "workflow",
+      "priority": "P1",
+      "statement": "system creates normalized analytics models for student progress, course engagement, competency mastery, assessment outcomes, and support activity.",
+      "coverage": [
+        "services/api/api/models.py#StudentProgressAnalytics",
+        "services/api/api/models.py#CourseEngagementAnalytics",
+        "services/api/api/models.py#CompetencyMasteryAnalytics",
+        "services/api/api/models.py#AssessmentOutcomeAnalytics",
+        "services/api/api/models.py#SupportActivityAnalytics",
+        "services/api/api/migrations/0026_normalized_analytics_models.py",
+        "services/api/api/tests.py#DatabaseMigrationTests.test_normalized_analytics_models_provide_contract_for_req_196",
+        "README.md#Requirement Traceability",
+        ".buildloop/requirement-traceability.json#REQ-196",
+        "validation#npm run typecheck",
+        "validation#npm run lint",
+        "validation#npm run test",
+        "validation#npm run test:a11y",
+        "validation#npm run test:e2e",
+        "validation#npm run build"
+      ]
+    },
+    {
       "id": "REQ-292",
       "category": "workflow",
       "priority": "P1",

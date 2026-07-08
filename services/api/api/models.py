@@ -521,6 +521,271 @@ class MentorInteraction(TimestampedModel):
             raise ValidationError("Only failed mentor interaction delivery can include a failure reason.")
 
 
+class StudentProgressAnalytics(TimestampedModel):
+    ANALYTICS_TRACE = "REQ-196:student-progress-analytics"
+    ANALYTICS_FIELDS = (
+        "student",
+        "program",
+        "snapshot_date",
+        "active_course_count",
+        "completed_course_count",
+        "competencies_demonstrated_count",
+        "progress_percent",
+        "source_system",
+        "correlation_id",
+        "trace",
+    )
+
+    student = models.ForeignKey(
+        StudentProfile,
+        on_delete=models.PROTECT,
+        related_name="progress_analytics",
+    )
+    program = models.ForeignKey(
+        Program,
+        on_delete=models.PROTECT,
+        related_name="progress_analytics",
+    )
+    snapshot_date = models.DateField()
+    active_course_count = models.PositiveIntegerField(default=0)
+    completed_course_count = models.PositiveIntegerField(default=0)
+    competencies_demonstrated_count = models.PositiveIntegerField(default=0)
+    progress_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    source_system = models.CharField(max_length=80)
+    correlation_id = models.CharField(max_length=120)
+    trace = models.CharField(max_length=80, default=ANALYTICS_TRACE)
+
+    class Meta:
+        ordering = ["-snapshot_date", "student_id"]
+        indexes = [
+            models.Index(fields=["student", "snapshot_date"], name="student_progress_student_idx"),
+            models.Index(fields=["program", "snapshot_date"], name="student_progress_program_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["student", "program", "snapshot_date"],
+                name="unique_student_progress_snapshot",
+            )
+        ]
+
+
+class CourseEngagementAnalytics(TimestampedModel):
+    ANALYTICS_TRACE = "REQ-196:course-engagement-analytics"
+    ANALYTICS_FIELDS = (
+        "student",
+        "course",
+        "snapshot_date",
+        "learning_event_count",
+        "active_minutes",
+        "completed_unit_count",
+        "engagement_score",
+        "last_activity_at",
+        "source_system",
+        "correlation_id",
+        "trace",
+    )
+
+    student = models.ForeignKey(
+        StudentProfile,
+        on_delete=models.PROTECT,
+        related_name="course_engagement_analytics",
+    )
+    course = models.ForeignKey(
+        Course,
+        on_delete=models.PROTECT,
+        related_name="engagement_analytics",
+    )
+    snapshot_date = models.DateField()
+    learning_event_count = models.PositiveIntegerField(default=0)
+    active_minutes = models.PositiveIntegerField(default=0)
+    completed_unit_count = models.PositiveIntegerField(default=0)
+    engagement_score = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    last_activity_at = models.DateTimeField(null=True, blank=True)
+    source_system = models.CharField(max_length=80)
+    correlation_id = models.CharField(max_length=120)
+    trace = models.CharField(max_length=80, default=ANALYTICS_TRACE)
+
+    class Meta:
+        ordering = ["-snapshot_date", "student_id", "course_id"]
+        indexes = [
+            models.Index(fields=["student", "snapshot_date"], name="course_engage_student_idx"),
+            models.Index(fields=["course", "snapshot_date"], name="course_engage_course_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["student", "course", "snapshot_date"],
+                name="unique_course_engage_snapshot",
+            )
+        ]
+
+
+class CompetencyMasteryAnalytics(TimestampedModel):
+    ANALYTICS_TRACE = "REQ-196:competency-mastery-analytics"
+    ANALYTICS_FIELDS = (
+        "student",
+        "competency",
+        "snapshot_date",
+        "state",
+        "evidence_count",
+        "demonstrated_evidence_count",
+        "mastery_percent",
+        "last_demonstrated_at",
+        "source_system",
+        "correlation_id",
+        "trace",
+    )
+
+    student = models.ForeignKey(
+        StudentProfile,
+        on_delete=models.PROTECT,
+        related_name="competency_mastery_analytics",
+    )
+    competency = models.ForeignKey(
+        Competency,
+        on_delete=models.PROTECT,
+        related_name="mastery_analytics",
+    )
+    snapshot_date = models.DateField()
+    state = models.CharField(
+        max_length=40,
+        choices=CompetencyState.choices,
+        default=CompetencyState.NOT_STARTED,
+    )
+    evidence_count = models.PositiveIntegerField(default=0)
+    demonstrated_evidence_count = models.PositiveIntegerField(default=0)
+    mastery_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    last_demonstrated_at = models.DateTimeField(null=True, blank=True)
+    source_system = models.CharField(max_length=80)
+    correlation_id = models.CharField(max_length=120)
+    trace = models.CharField(max_length=80, default=ANALYTICS_TRACE)
+
+    class Meta:
+        ordering = ["-snapshot_date", "student_id", "competency_id"]
+        indexes = [
+            models.Index(fields=["student", "snapshot_date"], name="comp_mastery_student_idx"),
+            models.Index(fields=["competency", "snapshot_date"], name="comp_mastery_comp_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["student", "competency", "snapshot_date"],
+                name="unique_comp_mastery_snapshot",
+            )
+        ]
+
+
+class AssessmentOutcomeAnalytics(TimestampedModel):
+    ANALYTICS_TRACE = "REQ-196:assessment-outcome-analytics"
+    ANALYTICS_FIELDS = (
+        "student",
+        "assessment",
+        "attempt",
+        "snapshot_date",
+        "attempt_state",
+        "attempt_number",
+        "normalized_score",
+        "passed",
+        "result_status",
+        "evaluated_at",
+        "source_system",
+        "correlation_id",
+        "trace",
+    )
+
+    student = models.ForeignKey(
+        StudentProfile,
+        on_delete=models.PROTECT,
+        related_name="assessment_outcome_analytics",
+    )
+    assessment = models.ForeignKey(
+        "Assessment",
+        on_delete=models.PROTECT,
+        related_name="outcome_analytics",
+    )
+    attempt = models.ForeignKey(
+        "AssessmentAttempt",
+        on_delete=models.PROTECT,
+        related_name="outcome_analytics",
+    )
+    snapshot_date = models.DateField()
+    attempt_state = models.CharField(
+        max_length=40,
+        choices=AssessmentAttemptState.choices,
+        default=AssessmentAttemptState.NOT_STARTED,
+    )
+    attempt_number = models.PositiveIntegerField(default=1)
+    normalized_score = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    passed = models.BooleanField(null=True, blank=True)
+    result_status = models.CharField(max_length=40, blank=True)
+    evaluated_at = models.DateTimeField(null=True, blank=True)
+    source_system = models.CharField(max_length=80)
+    correlation_id = models.CharField(max_length=120)
+    trace = models.CharField(max_length=80, default=ANALYTICS_TRACE)
+
+    class Meta:
+        ordering = ["-snapshot_date", "student_id", "assessment_id", "attempt_number"]
+        indexes = [
+            models.Index(fields=["student", "snapshot_date"], name="assess_outcome_student_idx"),
+            models.Index(fields=["assessment", "snapshot_date"], name="assess_outcome_assess_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["attempt", "snapshot_date"],
+                name="unique_assess_outcome_snapshot",
+            )
+        ]
+
+
+class SupportActivityAnalytics(TimestampedModel):
+    ANALYTICS_TRACE = "REQ-196:support-activity-analytics"
+    ANALYTICS_FIELDS = (
+        "student",
+        "snapshot_date",
+        "support_role",
+        "support_channel",
+        "interaction_count",
+        "open_case_count",
+        "resolved_case_count",
+        "escalation_count",
+        "last_activity_at",
+        "source_system",
+        "correlation_id",
+        "trace",
+    )
+
+    student = models.ForeignKey(
+        StudentProfile,
+        on_delete=models.PROTECT,
+        related_name="support_activity_analytics",
+    )
+    snapshot_date = models.DateField()
+    support_role = models.CharField(max_length=80)
+    support_channel = models.CharField(max_length=80)
+    interaction_count = models.PositiveIntegerField(default=0)
+    open_case_count = models.PositiveIntegerField(default=0)
+    resolved_case_count = models.PositiveIntegerField(default=0)
+    escalation_count = models.PositiveIntegerField(default=0)
+    last_activity_at = models.DateTimeField(null=True, blank=True)
+    source_system = models.CharField(max_length=80)
+    correlation_id = models.CharField(max_length=120)
+    trace = models.CharField(max_length=80, default=ANALYTICS_TRACE)
+
+    class Meta:
+        ordering = ["-snapshot_date", "student_id", "support_role", "support_channel"]
+        indexes = [
+            models.Index(fields=["student", "snapshot_date"], name="support_activity_student_idx"),
+            models.Index(
+                fields=["support_role", "snapshot_date"],
+                name="support_activity_role_idx",
+            ),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["student", "snapshot_date", "support_role", "support_channel"],
+                name="unique_support_activity_snapshot",
+            )
+        ]
+
+
 class Assessment(TimestampedModel):
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="assessments")
     title = models.CharField(max_length=180)
