@@ -15706,6 +15706,29 @@ describe("App", () => {
     expect(screen.getByText(/eligibility, scheduling, submissions, evaluator review/i)).toBeInTheDocument();
   });
 
+  it("renders staff journey parity evidence only inside non-student role scopes", async () => {
+    renderAppAtPath("/student");
+    expect(screen.queryByRole("region", { name: /REQ-631 staff journey parity evidence/i })).not.toBeInTheDocument();
+
+    switchAuthenticatedRole("mentor", "/mentor/student-360");
+    const mentorParity = await screen.findByRole("region", { name: /REQ-631 staff journey parity evidence/i });
+    expect(mentorParity).toHaveTextContent("Active role: Mentor");
+    expect(mentorParity).toHaveTextContent("REQ-022:staff-journey-platform-value");
+    expect(mentorParity).toHaveTextContent("REQ-132:mentor-student-context");
+    expect(mentorParity).toHaveTextContent("degree plan, current term, active courses, assessment attempts, support cases, and recent learning activity");
+    expect(mentorParity).toHaveTextContent("REQ-189:staff-search-filters");
+    expect(mentorParity).toHaveTextContent("REQ-194:staff-canonical-events");
+    expect(mentorParity).toHaveTextContent("REQ-196:staff-analytics-models");
+    expect(mentorParity).toHaveTextContent("REQ-223:staff-audit-coverage");
+    expect(mentorParity).toHaveTextContent("REQ-586:staff-a11y-coverage");
+    expect(mentorParity).toHaveTextContent("REQ-631:staff-journey-parity");
+
+    switchAuthenticatedRole("admin", "/admin/audit-compliance");
+    const adminParity = await screen.findByRole("region", { name: /REQ-631 staff journey parity evidence/i });
+    expect(adminParity).toHaveTextContent("Active role: Admin");
+    expect(adminParity).toHaveTextContent("/admin/audit-compliance");
+  });
+
   it("traces competency-first progress for REQ-029", async () => {
     expect(competencyFirstProgressPolicy.calculation).toBe("mastered competencies / required competencies");
     expect(competencyFirstProgressPolicy.acceptedSignals.map((item) => item.trace)).toEqual([

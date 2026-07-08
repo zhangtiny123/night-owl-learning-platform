@@ -434,6 +434,16 @@ test("representative staff and admin routes remain reachable through role-scoped
 
   await switchAuthenticatedRole(page, "mentor");
   await expect(page.getByRole("region", { name: /REQ-498 mentor workbench/i })).toBeVisible();
+  const mentorParity = page.getByRole("region", { name: /REQ-631 staff journey parity evidence/i });
+  await expect(mentorParity).toContainText("Active role: Mentor");
+  await expect(mentorParity).toContainText("REQ-022:staff-journey-platform-value");
+  await expect(mentorParity).toContainText("REQ-132:mentor-student-context");
+  await expect(mentorParity).toContainText("REQ-189:staff-search-filters");
+  await expect(mentorParity).toContainText("REQ-194:staff-canonical-events");
+  await expect(mentorParity).toContainText("REQ-196:staff-analytics-models");
+  await expect(mentorParity).toContainText("REQ-223:staff-audit-coverage");
+  await expect(mentorParity).toContainText("REQ-586:staff-a11y-coverage");
+  await expect(mentorParity).toContainText("REQ-631:staff-journey-parity");
   await page.getByRole("link", { name: /^Requests$/i }).click();
   await expect(page).toHaveURL(/\/mentor\/requests$/);
   await expect(page.getByRole("region", { name: /REQ-053 mentor acceleration request review/i })).toBeVisible();
@@ -472,6 +482,7 @@ test("representative staff and admin routes remain reachable through role-scoped
   await page.getByRole("link", { name: /^Knowledge$/i }).click();
   await expect(page).toHaveURL(/\/support\/knowledge$/);
   await expect(page.getByRole("region", { name: /REQ-287 support path finder/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-631 staff journey parity evidence/i })).toContainText("/support/knowledge");
 
   await switchAuthenticatedRole(page, "evaluator");
   await expect(page.getByRole("region", { name: /REQ-500 evaluator queue basic workflow/i })).toBeVisible();

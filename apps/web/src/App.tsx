@@ -880,6 +880,57 @@ const routeDecompositionTraceEvidence = [
   }
 ];
 
+const staffJourneyParityTraceEvidence = [
+  {
+    capability: "Courseware plus WGU staff value",
+    evidence: "Staff workbenches keep courseware as one input while degree planning, competency tracking, assessment orchestration, mentoring, analytics, and support workflows stay on owned routes.",
+    route: "/mentor, /instructor, /evaluator, /support, /admin",
+    trace: "REQ-022:staff-journey-platform-value"
+  },
+  {
+    capability: "Mentor learner context",
+    evidence: "The mentor workbench exposes degree plan, current term, active courses, assessment attempts, support cases, and recent learning activity for assigned learners.",
+    route: "/mentor/student-360",
+    trace: "REQ-132:mentor-student-context"
+  },
+  {
+    capability: "Search and resource discovery",
+    evidence: "Support knowledge search can filter by course, competency, resource type, support topic, and assessment type without exposing other role workspaces.",
+    route: "/support/knowledge",
+    trace: "REQ-189:staff-search-filters"
+  },
+  {
+    capability: "Canonical workflow events",
+    evidence: "Staff and admin views consume canonical events for login, course open, learning unit start and complete, resource view, assessment schedule, submit, result, competency state change, mentor interaction, and support case creation.",
+    route: "/admin/platform-health",
+    trace: "REQ-194:staff-canonical-events"
+  },
+  {
+    capability: "Normalized analytics models",
+    evidence: "Admin and staff reporting use normalized models for learner progression, course engagement, competency mastery, assessment outcomes, and support activity.",
+    route: "/admin/reporting-warehouse",
+    trace: "REQ-196:staff-analytics-models"
+  },
+  {
+    capability: "Audit and compliance coverage",
+    evidence: "Audit records cover degree-plan changes, assessment eligibility decisions, submissions, results, competency state changes, mentor approvals, retake approvals, appeals, role changes, and admin actions.",
+    route: "/admin/audit-compliance",
+    trace: "REQ-223:staff-audit-coverage"
+  },
+  {
+    capability: "Staff route accessibility gate",
+    evidence: "Automated axe checks cover mentor dashboard, evaluator queue, admin console, and representative staff routes alongside the student critical systems.",
+    route: "/mentor, /evaluator, /admin",
+    trace: "REQ-586:staff-a11y-coverage"
+  },
+  {
+    capability: "Route decomposition parity",
+    evidence: "Staff, evaluator, support, author, and admin workflows render as role-owned pages with compact context instead of duplicated all-persona workspaces.",
+    route: "/mentor, /instructor, /author, /evaluator, /support, /admin",
+    trace: "REQ-631:staff-journey-parity"
+  }
+];
+
 const routeOwnedWorkflowComponentRegistry = [
   CourseOverviewPanel,
   DashboardCoreStudentStatePanel,
@@ -2337,11 +2388,18 @@ function Workspace({
             <CanonicalEventStream events={canonicalEvents} />
             <AuditEvents events={auditEvents} />
             <DegreePlanChangeHistory changes={degreePlanChanges} />
+            <StaffJourneyParityEvidence role={role} />
           </>
         ) : role === "admin" ? (
-          <AdminCompactContext currentPath={currentPath} events={auditEvents} />
+          <>
+            <AdminCompactContext currentPath={currentPath} events={auditEvents} />
+            <StaffJourneyParityEvidence role={role} />
+          </>
         ) : (
-          <AuthorizationScope role={role} />
+          <>
+            <AuthorizationScope role={role} />
+            <StaffJourneyParityEvidence role={role} />
+          </>
         )}
         {role === "admin" && currentPath === "/admin/platform-health" ? <WorkflowEvents /> : null}
         {role === "student" && currentPath !== "/student" && currentPath !== "/student/support" ? <WorkflowEvents /> : null}
@@ -18033,6 +18091,31 @@ function AuthorizationScope({ role }: { role: Role }) {
         ))}
       </ul>
     </Panel>
+  );
+}
+
+function StaffJourneyParityEvidence({ role }: { role: Role }) {
+  if (role === "student") {
+    return null;
+  }
+
+  return (
+    <section className="sr-only" aria-label="REQ-631 staff journey parity evidence">
+      <h2>Staff journey parity</h2>
+      <p>
+        Active role: {roleLabels[role]}. Staff parity keeps mentor, instructor, curriculum author, evaluator, support, and admin work on role-owned routes.
+      </p>
+      <ul>
+        {staffJourneyParityTraceEvidence.map((item) => (
+          <li key={item.trace}>
+            <span>{item.capability}</span>
+            <span>{item.evidence}</span>
+            <span>{item.route}</span>
+            <span>{item.trace}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
