@@ -3845,6 +3845,19 @@ export const supportResources = [
   { label: "Student services", detail: "General advising, records, and policy support", channel: "Contact services" }
 ];
 
+export const studentSupportContactWorkflowTraceEvidence = [
+  {
+    capability: "Student support contact directory",
+    evidence: "The student support route shows the assigned mentor, available course instructor contacts, assessment support, technical support, accessibility resources, library resources, and general student services in one student-owned directory.",
+    trace: "REQ-170:support-contact-workflow"
+  },
+  {
+    capability: "Support contact target validation",
+    evidence: "Unit, accessibility, end-to-end, typecheck, lint, test, and build targets verify the student-visible contact directory and REQ-170 trace evidence.",
+    trace: "REQ-170:target-validation"
+  }
+];
+
 export type StudentResourceCollection = {
   id: string;
   label: string;

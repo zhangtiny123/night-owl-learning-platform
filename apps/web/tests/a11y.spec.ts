@@ -582,6 +582,7 @@ test("support workspace exposes REQ-289 student case status tracking evidence", 
   await expect(studentSupportHub).toContainText("Student services");
   await expect(studentSupportHub).toContainText("REQ-169:student-support-hub");
   await expect(studentSupportHub).toContainText("REQ-170:support-contact-workflow");
+  await expect(studentSupportHub).toContainText("REQ-170:target-validation");
 });
 
 test("support workspace exposes REQ-286 new case form evidence", async ({ page }) => {

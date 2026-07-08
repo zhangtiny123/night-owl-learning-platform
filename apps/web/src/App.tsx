@@ -554,6 +554,7 @@ import {
   studentSupportPathTraceEvidence,
   studentSupportShortcut,
   studentSupportShortcutTraceEvidence,
+  studentSupportContactWorkflowTraceEvidence,
   studentVisibleMentorNoteTraceEvidence,
   whatToDoNextGuidance,
   whatToDoNextTraceEvidence,
@@ -8746,11 +8747,7 @@ function SupportDirectory({ compact = false, onNavigate }: { compact?: boolean; 
       evidence: "The student support route consolidates assigned mentor, course instructor contacts, assessment support, technical support, accessibility resources, library resources, and general student services.",
       trace: "REQ-169:student-support-hub"
     },
-    {
-      capability: "Support journey coverage",
-      evidence: "Students can identify the correct support owner and expected response path without leaving the role-scoped student support route.",
-      trace: "REQ-170:support-contact-workflow"
-    }
+    ...studentSupportContactWorkflowTraceEvidence
   ];
 
   return (

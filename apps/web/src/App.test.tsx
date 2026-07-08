@@ -452,6 +452,7 @@ import {
   studentSupportPathTraceEvidence,
   studentSupportShortcut,
   studentSupportShortcutTraceEvidence,
+  studentSupportContactWorkflowTraceEvidence,
   studentVisibleMentorNoteTraceEvidence,
   whatToDoNextGuidance,
   whatToDoNextTraceEvidence,
@@ -1832,9 +1833,25 @@ describe("App", () => {
     expect(supportHub.getByText("Student services")).toBeInTheDocument();
     expect(supportHub.getByText("REQ-169:student-support-hub")).toBeInTheDocument();
     expect(supportHub.getByText("REQ-170:support-contact-workflow")).toBeInTheDocument();
+    expect(supportHub.getByText("REQ-170:target-validation")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /REQ-289 student case status tracker/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^student support$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^student support teams$/i })).toBeInTheDocument();
+  });
+
+  it("defines student support contact workflow trace evidence for REQ-170", () => {
+    expect(studentSupportContactWorkflowTraceEvidence.map((item) => item.trace)).toEqual([
+      "REQ-170:support-contact-workflow",
+      "REQ-170:target-validation"
+    ]);
+    expect(studentSupportContactWorkflowTraceEvidence[0].evidence).toContain("assigned mentor");
+    expect(studentSupportContactWorkflowTraceEvidence[0].evidence).toContain("available course instructor contacts");
+    expect(studentSupportContactWorkflowTraceEvidence[0].evidence).toContain("assessment support");
+    expect(studentSupportContactWorkflowTraceEvidence[0].evidence).toContain("technical support");
+    expect(studentSupportContactWorkflowTraceEvidence[0].evidence).toContain("accessibility resources");
+    expect(studentSupportContactWorkflowTraceEvidence[0].evidence).toContain("library resources");
+    expect(studentSupportContactWorkflowTraceEvidence[0].evidence).toContain("general student services");
+    expect(studentSupportContactWorkflowTraceEvidence.every((item) => item.capability.length > 0 && item.evidence.length > 0)).toBe(true);
   });
 
   it("defines assigned mentor trace evidence for REQ-279", () => {

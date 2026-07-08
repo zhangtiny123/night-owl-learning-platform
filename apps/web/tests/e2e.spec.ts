@@ -114,6 +114,7 @@ async function expectStudentSupportHub(page: Page) {
   await expect(studentSupportHub).toContainText("Student services");
   await expect(studentSupportHub).toContainText("REQ-169:student-support-hub");
   await expect(studentSupportHub).toContainText("REQ-170:support-contact-workflow");
+  await expect(studentSupportHub).toContainText("REQ-170:target-validation");
 }
 
 async function measureStudentRoutePerformance(page: Page, path: string) {
