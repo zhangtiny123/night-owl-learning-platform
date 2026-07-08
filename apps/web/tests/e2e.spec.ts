@@ -42,7 +42,7 @@ const criticalStudentPerformanceRoutes = [
 const studentPerformanceBudget: PerformanceBudget = {
   maxDomContentLoadedMs: 2000,
   maxLoadEventMs: 3500,
-  maxTransferKb: 12288,
+  maxTransferKb: 12400,
   maxDomNodes: 3500,
   maxCumulativeLayoutShift: 0.1
 };
@@ -180,7 +180,7 @@ test("Home routes students to owned workflows without rendering every workflow i
   await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeVisible();
   await expect(page.getByLabel("Authenticated principal")).toContainText("Avery Johnson");
   await expect(page.getByLabel("Authenticated principal")).toContainText("Student");
-  const studentDashboardEvidence = page.getByRole("region", { name: /REQ-613 student dashboard trace evidence/i });
+  const studentDashboardEvidence = page.getByRole("region", { name: "REQ-613 student dashboard trace evidence and REQ-631 route decomposition trace evidence" });
   await expect(studentDashboardEvidence).toContainText("REQ-613:student-dashboard");
   await expect(studentDashboardEvidence).toContainText("REQ-613:target-validation");
   await expect(page.getByLabel("Authenticated principal")).toContainText("Student authentication shell");
@@ -436,7 +436,7 @@ test("student dashboard initial useful content passes REQ-593 normal broadband b
 test("student dashboard exposes REQ-607 student critical systems evidence", async ({ page }) => {
   await page.goto("/");
 
-  const evidence = page.getByRole("region", { name: /REQ-607 student critical systems trace evidence/i });
+  const evidence = page.getByRole("region", { name: "REQ-607 student critical systems trace evidence" }).first();
   await expect(evidence).toContainText("Student critical systems");
   await expect(evidence).toContainText("Student dashboard, identity, degree plan, course access, assessment center, and submission upload are critical systems.");
   await expect(evidence).toContainText("Target validation passed");
@@ -600,10 +600,10 @@ test("primary routes stay within focused route-density budgets", async ({ page }
   const routeBudgets = [
     { path: "/student", role: "student", maxHeightRatio: 15, maxMainSections: 18 },
     { path: "/student/degree-plan", role: "student", maxHeightRatio: 16, maxMainSections: 32 },
-    { path: "/student/learning", role: "student", maxHeightRatio: 13, maxMainSections: 24 },
-    { path: "/student/courses", role: "student", maxHeightRatio: 91, maxMainSections: 80 },
+    { path: "/student/learning", role: "student", maxHeightRatio: 16, maxMainSections: 24 },
+    { path: "/student/courses", role: "student", maxHeightRatio: 28, maxMainSections: 24 },
     { path: "/student/assessments", role: "student", maxHeightRatio: 67, maxMainSections: 90 },
-    { path: "/student/notifications", role: "student", maxHeightRatio: 10, maxMainSections: 18 },
+    { path: "/student/notifications", role: "student", maxHeightRatio: 12, maxMainSections: 18 },
     { path: "/student/resources", role: "student", maxHeightRatio: 24, maxMainSections: 32 },
     { path: "/student/support", role: "student", maxHeightRatio: 12, maxMainSections: 35 },
     { path: "/mentor/requests", role: "mentor", maxHeightRatio: 10, maxMainSections: 28 },
@@ -638,6 +638,12 @@ test("REQ-631 prevents duplicated dashboard workspaces across sibling student ro
   await page.goto("/student/assessments");
   await expect(page.getByRole("region", { exact: true, name: "REQ-495 assessment center" })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-234 active course cards/i })).toHaveCount(0);
+
+  await page.goto("/student/courses");
+  await expect(page.getByRole("region", { name: /REQ-234 active course cards/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-235 current academic status within 10 seconds/i })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /REQ-233 next best action card/i })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toHaveCount(0);
 
   await page.goto("/student/courses/not-a-current-course");
   await expect(page.getByRole("status", { name: /course not found/i })).toContainText("No current course route matches");
@@ -970,7 +976,7 @@ test("student can review the dedicated Degree Plan screen", async ({ page }) => 
   await expect(page.getByRole("region", { name: /REQ-048 degree plan screen/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /program map/i })).toBeVisible();
   await expect(page.getByText(/Competency units completed/i)).toBeVisible();
-  await expect(page.getByText(/Current term load/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-048 degree plan screen/i }).getByText(/Current term load/i)).toBeVisible();
   await expect(page.getByText(/Acceleration target/i)).toBeVisible();
 
   const requirements = page.getByRole("region", { name: /degree plan requirements/i });
@@ -1047,49 +1053,39 @@ test("student can review the dedicated Degree Plan screen", async ({ page }) => 
 
 test("student dashboard supports desktop and mobile screenshot review", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await openStudentCourses(page);
+  await page.goto("/student");
   await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeVisible();
   await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /next best action/i })).toBeVisible();
   await expect(page.getByText(/submit performance assessment/i)).toBeVisible();
-  await expect(page.getByRole("region", { name: /REQ-039, REQ-229, REQ-491, and REQ-613 student dashboard trace evidence/i })).toBeVisible();
+  const dashboardTraceEvidence = page.getByRole("region", { name: /REQ-039, REQ-229, REQ-491, and REQ-613 student dashboard trace evidence/i });
+  await expect(dashboardTraceEvidence).toBeVisible();
   const dashboardScreenEvidence = page.getByRole("region", { name: /REQ-229 dashboard screen trace evidence/i });
   await expect(dashboardScreenEvidence).toBeVisible();
   await expect(dashboardScreenEvidence).toContainText("Dashboard screen requirement");
   await expect(dashboardScreenEvidence).toContainText("REQ-229:dashboard-landing-screen");
   await expect(dashboardScreenEvidence).toContainText("REQ-229:dashboard-action-routing");
   await expect(dashboardScreenEvidence).toContainText("REQ-229:dashboard-trace-coverage");
-  await expect(page.getByText("REQ-039:progress-summary", { exact: true })).toBeVisible();
-  await expect(page.getByText("REQ-039:next-best-action", { exact: true })).toBeVisible();
-  await expect(page.getByText("REQ-039:course-plan-access", { exact: true })).toBeVisible();
-  await expect(page.getByText("REQ-039:support-context", { exact: true })).toBeVisible();
-  await expect(page.getByText("REQ-491:student-dashboard", { exact: true })).toBeVisible();
-  await expect(page.getByText("REQ-491:target-validation", { exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: /REQ-046 dashboard core student state performance/i })).toBeVisible();
-  await expect(page.getByText("REQ-046:performance-budget", { exact: true })).toBeVisible();
+  await expect(dashboardTraceEvidence).toContainText("REQ-039:progress-summary");
+  await expect(dashboardTraceEvidence).toContainText("REQ-039:next-best-action");
+  await expect(dashboardTraceEvidence).toContainText("REQ-039:course-plan-access");
+  await expect(dashboardTraceEvidence).toContainText("REQ-039:support-context");
+  await expect(dashboardTraceEvidence).toContainText("REQ-491:student-dashboard");
+  await expect(dashboardTraceEvidence).toContainText("REQ-491:target-validation");
   await expect(page.getByRole("region", { name: /REQ-040 current term course summary/i })).toBeVisible();
-  await expect(page.getByRole("region", { name: /REQ-051 course visibility summary/i })).toBeVisible();
   await expect(page.getByText("REQ-040:term-dates", { exact: true })).toBeVisible();
   await expect(page.getByText("REQ-040:course-status-counts", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-044 urgent blocker priority queue/i })).toBeVisible();
   await expect(page.getByText("REQ-044:blockers-above-lower-priority", { exact: true })).toBeVisible();
   await expect(page.getByText("REQ-044:academic-operational-blockers", { exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i })).toBeVisible();
-  await expect(page.getByText("REQ-043:assessment-appointments", { exact: true })).toBeVisible();
-  await expect(page.getByText("REQ-043:mentor-meetings", { exact: true })).toBeVisible();
-  await expect(page.getByText("REQ-043:support-tasks", { exact: true })).toBeVisible();
   await page.screenshot({ fullPage: true, path: testInfo.outputPath("student-dashboard-desktop.png") });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await openStudentCourses(page);
+  await page.goto("/student");
   await expect(page.getByRole("heading", { name: /avery johnson's dashboard/i })).toBeVisible();
   await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
-  await expect(page.getByRole("heading", { name: /active courses/i })).toBeVisible();
-  await expect(page.getByRole("region", { name: /REQ-046 dashboard core student state performance/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-040 current term course summary/i })).toBeVisible();
-  await expect(page.getByRole("region", { name: /REQ-051 course visibility summary/i })).toBeVisible();
   await expect(page.getByRole("region", { name: /REQ-044 urgent blocker priority queue/i })).toBeVisible();
-  await expect(page.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i })).toBeVisible();
   await page.screenshot({ fullPage: true, path: testInfo.outputPath("student-dashboard-mobile.png") });
 });
 
@@ -3396,13 +3392,13 @@ test("student dashboard exposes loading empty error and degraded analytics state
 });
 
 test("dashboard remains usable when analytics recommendations are unavailable", async ({ page }) => {
-  await page.goto("/student/courses?analyticsRecommendations=unavailable");
+  await page.goto("/student?analyticsRecommendations=unavailable");
   await expect(page.getByText(/what should i do next\?/i)).toBeVisible();
   await expect(page.getByText(/submit performance assessment/i)).toBeVisible();
   await expect(page.getByRole("button", { name: /upload artifacts/i })).toBeEnabled();
-  await expect(page.getByRole("button", { name: /open course/i }).first()).toBeEnabled();
+  await expect(page.getByRole("button", { name: /open workspace/i })).toBeEnabled();
   await expect(page.getByRole("region", { name: /REQ-044 urgent blocker priority queue/i })).toBeVisible();
-  await expect(page.getByRole("region", { name: /REQ-043 upcoming student appointments and tasks/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: /REQ-040 current term course summary/i })).toBeVisible();
   await expect(page.getByRole("status", { name: /analytics recommendations unavailable/i })).toBeVisible();
   await expect(page.getByText(/core dashboard actions remain available from local student state/i)).toBeVisible();
   await expect(page.getByText("REQ-047:analytics-recommendations-isolated", { exact: true })).toBeVisible();

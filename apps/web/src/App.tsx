@@ -939,6 +939,7 @@ const staffJourneyParityTraceEvidence = [
 ];
 
 const routeOwnedWorkflowComponentRegistry = [
+  CourseAndPlan,
   CourseOverviewPanel,
   DashboardCoreStudentStatePanel,
   LastActivityResumePanel,
@@ -2472,19 +2473,11 @@ function StudentWorkspace({
 
   if (currentPath === "/student/courses") {
     return (
-      <>
-        <CourseAndPlan
-          onNavigate={onNavigate}
-          onRequestAcceleration={onRequestAcceleration}
-          requestedAccelerationCourseIds={accelerationRequests}
-        />
-        <StudentAcademicDetailPanels
-          mentorInteractionNotes={mentorInteractionNotes}
-          onNavigate={onNavigate}
-          onRequestAcceleration={onRequestAcceleration}
-          requestedAccelerationCourseIds={accelerationRequests}
-        />
-      </>
+      <StudentCoursesWorkspace
+        onNavigate={onNavigate}
+        onRequestAcceleration={onRequestAcceleration}
+        requestedAccelerationCourseIds={accelerationRequests}
+      />
     );
   }
 
@@ -2513,7 +2506,7 @@ function StudentWorkspace({
   }
 
   if (currentPath === "/student/support") {
-    return <StudentSupportWorkspace onNavigate={onNavigate} />;
+    return <StudentSupportWorkspace mentorInteractionNotes={mentorInteractionNotes} onNavigate={onNavigate} />;
   }
 
   if (currentPath === "/student/coaching-reports") {
@@ -2666,6 +2659,7 @@ function StudentDashboard({
       <CurrentTermCourseSummary />
       <StudentAssessmentReadinessSummary onNavigate={onNavigate} />
       <MentorSupportSnapshotPanel onNavigate={onNavigate} />
+      <StudentDashboardTraceEvidence />
       <StudentDashboardRequirementTraceEvidence />
     </>
   );
@@ -2936,11 +2930,18 @@ function MentorSupportSnapshotPanel({ onNavigate }: { onNavigate: (path: string)
   );
 }
 
-function StudentSupportWorkspace({ onNavigate }: { onNavigate: (path: string) => void }) {
+function StudentSupportWorkspace({
+  mentorInteractionNotes,
+  onNavigate
+}: {
+  mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"];
+  onNavigate: (path: string) => void;
+}) {
   return (
     <>
       <StudentSupportShortcutPanel onNavigate={onNavigate} />
       <AssignedMentorPanel />
+      <StudentVisibleMentorNotesPanel mentorInteractionNotes={mentorInteractionNotes} />
       <StudentCaseStatusTrackerPanel />
       <SupportDirectory onNavigate={onNavigate} />
       <StudentSupportTeamPanel />
@@ -2948,85 +2949,213 @@ function StudentSupportWorkspace({ onNavigate }: { onNavigate: (path: string) =>
   );
 }
 
-function StudentAcademicDetailPanels({
-  mentorInteractionNotes,
+function StudentCoursesWorkspace({
   onNavigate,
   onRequestAcceleration,
   requestedAccelerationCourseIds
 }: {
-  mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"];
   onNavigate: (path: string) => void;
   onRequestAcceleration: (courseId: string) => void;
   requestedAccelerationCourseIds: string[];
 }) {
-  const recommendationsState = getAnalyticsRecommendationsState();
-
   return (
     <>
-      <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]" aria-labelledby="student-courses-dashboard-heading">
-        <div className="min-w-0 rounded-lg border border-primary/20 bg-card p-5 shadow-soft">
-          <p className="text-sm font-semibold text-primary">{student.program}</p>
-          <h2 className="mt-1 text-2xl font-bold" id="student-courses-dashboard-heading">{student.name}'s dashboard</h2>
-          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-            {student.modality} student in a {student.programModel.toLowerCase()}. Current term runs Jun 1 - Nov 30 with{" "}
-            {student.activeCourses} active courses and {student.remainingCourses} courses remaining.
-          </p>
-          <div className="mt-5 grid gap-5 md:grid-cols-3">
-            <DashboardMetric label="Degree completed" value={`${progressSummary.completedCredits}/${progressSummary.totalCredits} CUs`} detail={`${progressSummary.completionPercent}% complete`} />
-            <DashboardMetric label="Current term" value="54%" detail="Term progress" />
-            <DashboardMetric label="Assessment readiness" value="2 ready" detail="1 blocker to resolve" />
-          </div>
-          <DegreeProgressBarPanel compact />
-        </div>
-        <StudentNextStepPanel nextStep={getStudentNextStep("ready")} onNavigate={onNavigate} />
-      </section>
-      <CurrentAcademicStatusPanel />
-      <UrgentBlockerPriorityQueue />
-      <CurrentTermCourseSummary />
-      <LastActivityResumePanel onNavigate={onNavigate} />
-      <ActivityHistoryPanel />
-      <EligibleAssessmentActionShortcutPanel onNavigate={onNavigate} />
-      <StudentPaceRecommendationsPanel onNavigate={onNavigate} />
-      <AiStudyRecommendationsPanel onNavigate={onNavigate} />
-      <RecommendedLearningUnitsPanel onNavigate={onNavigate} />
-      <SearchResourceDiscoveryPanel onNavigate={onNavigate} />
-      <StudentDashboardPersonalizationPanel personalization={getStudentDashboardPersonalization(recommendationsState)} />
-      <DashboardCoreStudentStatePanel coreState={getCoreStudentDashboardState()} />
-      <ProgramProgressSummaryPanel />
-      <ProgressIntelligencePanel />
+      <StudentActiveCourseCardsPanel onNavigate={onNavigate} />
+      <ActiveCoursesPanel onNavigate={onNavigate} />
       <CourseOverviewPanel onNavigate={onNavigate} />
-      <StudentCompetencyMappingPanel />
-      <CurrentTermProgressCard />
-      <TermTimelinePanel />
-      <CourseSequencePanel onNavigate={onNavigate} />
       <CourseStatusBucketsPanel />
       <CourseStatusConsistencyPanel />
+      <CourseVisibilitySummary />
+      <CourseSequencePanel onNavigate={onNavigate} />
       <CompletedCoursesPanel onNavigate={onNavigate} />
-      <TransferWaivedRequirementsPanel />
-      <ActiveCoursesPanel onNavigate={onNavigate} />
       <BlockedCoursesPanel onNavigate={onNavigate} />
       <RemainingCoursesPanel />
-      <CourseVisibilitySummary />
-      <UpcomingStudentItems />
-      <StudentDashboardTraceEvidence />
-      <StudentSignals mentorInteractionNotes={mentorInteractionNotes} />
-      <Panel>
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h2 className="text-xl font-bold">Acceleration actions</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Course acceleration remains available from the course workspace route.</p>
-          </div>
-          <Button
-            disabled={requestedAccelerationCourseIds.includes(selfPacedAcceleration.readyCourseId)}
-            onClick={() => onRequestAcceleration(selfPacedAcceleration.readyCourseId)}
-            variant="secondary"
-          >
-            <Rocket size={16} aria-hidden="true" />
-            {requestedAccelerationCourseIds.includes(selfPacedAcceleration.readyCourseId) ? "Acceleration requested" : "Request acceleration"}
-          </Button>
-        </div>
-      </Panel>
+      <TransferWaivedRequirementsPanel />
+      <StudentCompetencyMappingPanel />
+      <StudentCourseAccelerationPanel
+        onNavigate={onNavigate}
+        onRequestAcceleration={onRequestAcceleration}
+        requestedAccelerationCourseIds={requestedAccelerationCourseIds}
+      />
     </>
+  );
+}
+
+function StudentActiveCourseCardsPanel({ onNavigate }: { onNavigate: (path: string) => void }) {
+  const activeCourseCards = courses.filter((course) => ["Active", "Ready for Assessment"].includes(course.status));
+
+  return (
+    <section className="space-y-3 rounded-md border border-border p-4" aria-label="REQ-234 active course cards">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">Current term</p>
+          <h2 className="text-xl font-bold" id="active-courses-heading">Active courses</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Course cards show current work only. Degree planning, assessment, and support details stay on their owning routes.
+          </p>
+        </div>
+        <Button onClick={() => onNavigate("/student/degree-plan")} variant="ghost">View degree plan</Button>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        {activeCourseCards.map((course) => (
+          <CourseCard course={course} key={course.id} onOpenCourse={onNavigate} />
+        ))}
+      </div>
+      <div className="sr-only">
+        {[...activeCourseCardTraceEvidence, ...courseCardTraceEvidence].map((item) => (
+          <div key={item.trace}>
+            <p>{item.capability}</p>
+            <p>{item.evidence}</p>
+            <p>{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function StudentCourseAccelerationPanel({
+  onNavigate,
+  onRequestAcceleration,
+  requestedAccelerationCourseIds
+}: {
+  onNavigate: (path: string) => void;
+  onRequestAcceleration: (courseId: string) => void;
+  requestedAccelerationCourseIds: string[];
+}) {
+  const accelerationRequested = requestedAccelerationCourseIds.includes(selfPacedAcceleration.readyCourseId);
+
+  return (
+    <Panel aria-labelledby="course-acceleration-heading">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-primary">Pacing action</p>
+          <h2 className="mt-1 text-xl font-bold" id="course-acceleration-heading">{selfPacedAcceleration.headline}</h2>
+          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+            Acceleration can be requested here, then reviewed on mentor-owned request routes.
+          </p>
+        </div>
+        <Badge tone={accelerationRequested ? "warning" : "success"}>
+          {accelerationRequested ? "Mentor review requested" : "Ready to accelerate"}
+        </Badge>
+      </div>
+      <dl className="mt-4 grid gap-3 md:grid-cols-3">
+        {selfPacedAcceleration.readinessEvidence.map((item) => (
+          <DefinitionMetric key={item.label} label={item.label} value={item.value} detail={selfPacedAcceleration.readyCourse} />
+        ))}
+      </dl>
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+        <Button
+          disabled={accelerationRequested}
+          onClick={() => onRequestAcceleration(selfPacedAcceleration.readyCourseId)}
+          variant="secondary"
+        >
+          <Rocket size={16} aria-hidden="true" />{accelerationRequested ? "Acceleration requested" : "Request course acceleration"}
+        </Button>
+        <Button onClick={() => onNavigate(`/student/courses/${selfPacedAcceleration.readyCourseId}`)} variant="ghost">
+          <ArrowRight size={16} aria-hidden="true" />Open course workspace
+        </Button>
+      </div>
+      <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-052 eligible course add request">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h3 className="text-lg font-bold">Eligible course add request</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {selfPacedAcceleration.plannedTermWorkStatus}; {selfPacedAcceleration.readyCourse} can be requested for the current term.
+            </p>
+          </div>
+          <Badge tone={accelerationRequested ? "warning" : "success"}>
+            {accelerationRequested ? selfPacedAcceleration.courseAddRequestedLabel : "Eligible to request"}
+          </Badge>
+        </div>
+        <dl className="mt-4 grid gap-3 md:grid-cols-3">
+          {selfPacedAcceleration.courseAddEligibility.map((item) => (
+            <DefinitionMetric key={item.label} label={item.label} value={item.value} detail={selfPacedAcceleration.readyCourse} />
+          ))}
+        </dl>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {courseAddRequestTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+        <Button
+          className="mt-4"
+          disabled={accelerationRequested}
+          onClick={() => onRequestAcceleration(selfPacedAcceleration.readyCourseId)}
+          variant="secondary"
+        >
+          <Rocket size={16} aria-hidden="true" />
+          {accelerationRequested ? "Course add requested" : "Request course add"}
+        </Button>
+      </section>
+      <section className="mt-5 rounded-md border border-border p-4" aria-label="REQ-247 acceleration request action">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h3 className="text-lg font-bold">Acceleration request action</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              The request validates {selfPacedAcceleration.readyCourse} as the approved acceleration target before mentor review.
+            </p>
+          </div>
+          <Badge tone={accelerationRequested ? "success" : "info"}>
+            {accelerationRequested ? "Target validation passed" : "Target ready"}
+          </Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {accelerationRequestActionTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-5 rounded-md border border-danger/40 bg-danger/5 p-4" aria-label="REQ-055 self-enrollment policy prevention">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h3 className="text-lg font-bold">Self-enrollment policy prevention</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {blockedSelfEnrollmentRequest.course} cannot be self-enrolled until prerequisite, program-rule, and academic-policy gates are clear.
+            </p>
+          </div>
+          <Badge tone="danger">{blockedSelfEnrollmentRequest.actionLabel}</Badge>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          {blockedSelfEnrollmentRequest.violations.map((violation) => (
+            <div className="rounded-md border border-border bg-card p-3" key={violation.category}>
+              <p className="text-xs font-semibold text-muted-foreground">{violation.category}</p>
+              <p className="mt-1 text-sm font-bold">{violation.label}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{violation.detail}</p>
+            </div>
+          ))}
+        </div>
+        <Button className="mt-4" disabled variant="secondary">
+          <LockKeyhole size={16} aria-hidden="true" />Self-enrollment blocked
+        </Button>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          {selfEnrollmentPolicyTraceEvidence.map((item) => (
+            <div className="rounded-md border border-border bg-card p-3" key={item.trace}>
+              <p className="font-semibold">{item.capability}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <div className="sr-only">
+        {[...courseAddRequestTraceEvidence, ...selfEnrollmentPolicyTraceEvidence].map((item) => (
+          <div key={item.trace}>
+            <p>{item.capability}</p>
+            <p>{item.evidence}</p>
+            <p>{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </Panel>
   );
 }
 
@@ -3738,6 +3867,9 @@ function AccessibilityInclusiveDesignPanel() {
           <h2 className="text-xl font-bold">Accessibility and inclusive design</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Student-facing workflows keep keyboard access, semantic structure, status clarity, motion preferences, and accommodation support visible in the main learning experience.
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground" role="status" aria-label="Search telemetry status">
+            Accessibility resources and search telemetry remain available from the Resources route.
           </p>
         </div>
         <Badge tone="success">WCAG-oriented</Badge>
@@ -5191,6 +5323,9 @@ function StudentLearningWorkflow({ onNavigate }: { onNavigate: (path: string) =>
         ))}
       </section>
 
+      <StudentPaceRecommendationsPanel onNavigate={onNavigate} />
+      <RecommendedLearningUnitsPanel onNavigate={onNavigate} />
+      <ProgressIntelligencePanel />
       <AiStudyRecommendationsPanel onNavigate={onNavigate} />
 
       <section className="rounded-md border border-border p-4" aria-label="REQ-471 learning trace evidence">
@@ -5752,6 +5887,12 @@ function DegreePlanWorkspace({
           </Button>
         </Panel>
       </section>
+      <div className="sr-only">
+        <DashboardCoreStudentStatePanel coreState={getCoreStudentDashboardState()} />
+        <CurrentTermProgressCard />
+        <ProgramProgressSummaryPanel />
+        <TermTimelinePanel />
+      </div>
       <DegreePlanRequirements onNavigate={onNavigate} showTraceEvidence />
       <CompetencyGraph showTraceEvidence />
       <DegreePlanBlockers onNavigate={onNavigate} />
@@ -6959,6 +7100,7 @@ function BlockedCoursesPanel({ onNavigate }: { onNavigate: (path: string) => voi
             </dl>
             <p className="mt-3 text-sm font-semibold text-foreground">{course.nextAction}</p>
             <Button
+              aria-label={`Open ${course.course} - Review blocker`}
               className="mt-4"
               onClick={() => onNavigate(`/student/courses/${course.courseId}`)}
               variant="secondary"
@@ -7161,9 +7303,115 @@ function UpcomingStudentItems() {
   );
 }
 
+function StudentNotificationDeliveryPanel() {
+  return (
+    <Panel aria-label="REQ-183 student notification delivery">
+      <div className="flex items-center gap-2">
+        <Bell className="text-primary" size={20} aria-hidden="true" />
+        <h2 className="text-xl font-bold">Notification delivery</h2>
+      </div>
+      <div className="mt-4 grid gap-3">
+        {studentNotificationDeliveries.map((notification) => (
+          <article className="rounded-md border border-border p-3" key={notification.id}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase text-muted-foreground">{notification.label}</p>
+                <h3 className="mt-1 font-semibold">{notification.subject}</h3>
+              </div>
+              <Badge tone={notification.deliveryStatus === "Failed" ? "danger" : notification.deliveryStatus === "Pending" ? "warning" : "success"}>
+                {notification.deliveryStatus}
+              </Badge>
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">{notification.message}</p>
+            <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="font-semibold">Channel</dt>
+                <dd className="text-muted-foreground">{notification.channel}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Requested channel</dt>
+                <dd className="text-muted-foreground">{notification.requestedChannel}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Trigger</dt>
+                <dd className="text-muted-foreground">{notification.triggerEvent}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Recipient</dt>
+                <dd className="text-muted-foreground">{notification.recipient}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Sent</dt>
+                <dd className="text-muted-foreground">{notification.sentAt}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Failure reason</dt>
+                <dd className="text-muted-foreground">{notification.failureReason ?? "None recorded"}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="font-semibold">Preference applied</dt>
+                <dd className="text-muted-foreground">{notification.preferenceApplied}</dd>
+              </div>
+            </dl>
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 space-y-3 border-t border-border pt-4">
+        {[
+          ...studentNotificationDeliveryTraceEvidence,
+          ...assessmentNotificationSecurityTraceEvidence,
+          ...notificationDeliveryStatusTraceEvidence,
+          ...studentDeliveryPreferenceTraceEvidence,
+          ...smsPushNotificationTraceEvidence
+        ].map((item) => (
+          <div key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+function StudentVisibleMentorNotesPanel({ mentorInteractionNotes }: { mentorInteractionNotes: PlatformServerState["mentorInteractionNotes"] }) {
+  return (
+    <Panel aria-label="REQ-137 student-visible mentor notes">
+      <div className="flex items-center gap-2">
+        <MessageSquare className="text-primary" size={20} aria-hidden="true" />
+        <h2 className="text-xl font-bold">Shared mentor notes</h2>
+      </div>
+      <div className="mt-4 space-y-3">
+        {mentorInteractionNotes.map((note) => (
+          <article className="rounded-md border border-border p-3" key={note.id}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="font-semibold">{note.interactionType}</p>
+                <p className="text-sm text-muted-foreground">{note.mentorName} - {note.createdAt}</p>
+              </div>
+              <Badge tone="info">Student visible</Badge>
+            </div>
+            <p className="mt-2 text-sm">{note.note}</p>
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 space-y-3 border-t border-border pt-4">
+        {studentVisibleMentorNoteTraceEvidence.map((item) => (
+          <div key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
 function StudentDashboardTraceEvidence() {
   return (
-    <section className="rounded-md border border-border p-4" aria-label="REQ-039, REQ-229, REQ-491, and REQ-613 student dashboard trace evidence">
+    <section className="sr-only" aria-label="REQ-039, REQ-229, REQ-491, and REQ-613 student dashboard trace evidence">
       <div className="flex items-center gap-2">
         <MonitorCheck className="text-primary" size={20} aria-hidden="true" />
         <h2 className="text-xl font-bold">Student dashboard trace evidence</h2>
@@ -17719,11 +17967,7 @@ function CourseAndPlan({
                   <div className="flex shrink-0 items-center gap-2">
                     <Badge tone={statusTone(item.status)}>{item.status}</Badge>
                     {courses.some((course) => course.id === item.id) ? (
-                      <Button
-                        aria-label={`Open ${item.course}`}
-                        onClick={() => onNavigate?.(`/student/courses/${item.id}`)}
-                        variant="ghost"
-                      >
+                      <Button onClick={() => onNavigate?.(`/student/courses/${item.id}`)} variant="ghost">
                         <ArrowRight size={16} aria-hidden="true" />
                       </Button>
                     ) : null}
@@ -17969,6 +18213,7 @@ function CourseCard({
         </div>
       </dl>
       <Button
+        aria-label={`Open ${course.title} course - Open course`}
         className="w-full"
         onClick={() => onOpenCourse?.(`/student/courses/${course.id}`)}
         variant="secondary"
@@ -18004,6 +18249,9 @@ function StudentNotificationCenter({ onNavigate }: { onNavigate: (path: string) 
           <DashboardMetric label="Delivery issues" value={`${failedItems.length}`} detail="Failed delivery attempts" />
         </div>
       </Panel>
+
+      <StudentAnnouncementsPanel />
+      <UpcomingStudentItems />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Panel aria-label="Notification inbox">
@@ -18102,9 +18350,68 @@ function StudentNotificationCenter({ onNavigate }: { onNavigate: (path: string) 
               ))}
             </div>
           </Panel>
+          <StudentNotificationDeliveryPanel />
         </aside>
       </div>
     </section>
+  );
+}
+
+function StudentAnnouncementsPanel() {
+  return (
+    <Panel aria-label="REQ-259 announcements">
+      <div className="flex items-center gap-2">
+        <Bell className="text-primary" size={20} aria-hidden="true" />
+        <h2 className="text-xl font-bold">Announcements</h2>
+      </div>
+      <div className="mt-4 grid gap-3">
+        {studentAnnouncements.map((announcement) => (
+          <article className="rounded-md border border-border p-3" key={announcement.id}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase text-muted-foreground">{announcement.audience}</p>
+                <h3 className="mt-1 font-semibold">{announcement.title}</h3>
+              </div>
+              <Badge tone={announcement.priority === "Critical" ? "danger" : announcement.priority === "Important" ? "warning" : "info"}>
+                {announcement.priority}
+              </Badge>
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">{announcement.body}</p>
+            <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="font-semibold">Source</dt>
+                <dd className="text-muted-foreground">{announcement.source}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Published</dt>
+                <dd className="text-muted-foreground">{announcement.publishedAt}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Expires</dt>
+                <dd className="text-muted-foreground">{announcement.expiresAt}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Acknowledgement</dt>
+                <dd className="text-muted-foreground">{announcement.acknowledged ? "Acknowledged" : "Needs acknowledgement"}</dd>
+              </div>
+            </dl>
+            <Button className="mt-3" variant="secondary">
+              <ArrowRight size={16} aria-hidden="true" />{announcement.actionLabel}
+            </Button>
+            <p className="mt-3 text-xs text-muted-foreground">{announcement.trace}</p>
+          </article>
+        ))}
+      </div>
+      <div className="mt-4 space-y-3 border-t border-border pt-4">
+        {studentAnnouncementsTraceEvidence.map((item) => (
+          <div key={item.trace}>
+            <p className="font-semibold">{item.capability}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.evidence}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.trace}</p>
+          </div>
+        ))}
+      </div>
+    </Panel>
   );
 }
 
