@@ -3547,6 +3547,25 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             set(category_actions.values()),
         )
         self.assertTrue(all(event.new_state["requirement"] == "REQ-223" for event in events))
+        self.assertTrue(
+            all(event.new_state["canonical_event_types"] for event in events)
+        )
+        self.assertEqual(
+            set(AuditEvent.REQ_223_CANONICAL_EVENT_TYPES),
+            set(AuditEvent.REQ_223_REQUIRED_EVENT_CATEGORIES),
+        )
+        self.assertEqual(
+            AuditEvent.objects.get(
+                correlation_id="req-223-assessment_submission"
+            ).new_state["canonical_event_types"],
+            ["assessment.submitted"],
+        )
+        self.assertEqual(
+            AuditEvent.objects.get(
+                correlation_id="req-223-assessment_result"
+            ).new_state["canonical_event_types"],
+            ["assessment.result_received"],
+        )
 
     def test_audit_event_helpers_record_req_223_approval_role_and_admin_actions(self):
         AuditEvent.record_mentor_approval(

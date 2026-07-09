@@ -422,6 +422,7 @@ REQ_223_TRACE_EVIDENCE = {
     ),
     "event_categories": AuditEvent.REQ_223_REQUIRED_EVENT_CATEGORIES,
     "event_actions": AuditEvent.REQ_223_REQUIRED_EVENT_ACTIONS,
+    "canonical_event_types": AuditEvent.REQ_223_CANONICAL_EVENT_TYPES,
     "trace": AuditEvent.REQ_223_TRACE,
 }
 

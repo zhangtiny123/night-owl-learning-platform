@@ -1580,10 +1580,11 @@ paths:
       x-night-owl-consumers:
         - staff
       x-requirement-trace:
+        - REQ-223
         - REQ-341
         - REQ-370
       responses:
         "200":
-          description: Cursor-paginated immutable audit event list with REQ-341 and REQ-370 trace evidence
+          description: Cursor-paginated immutable audit event list with REQ-223 categorized domain-action coverage plus REQ-341 and REQ-370 trace evidence
         "403":
           description: Role cannot access audit events

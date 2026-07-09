@@ -1297,6 +1297,26 @@ class AuditEvent(models.Model):
         "role_change": ("identity.role_changed", "role.changed"),
         "admin_action": ("admin.action_performed", "admin.action_recorded"),
     }
+    REQ_223_CANONICAL_EVENT_TYPES = {
+        "degree_plan_change": (
+            "degree_plan.course_added",
+            "degree_plan.course_completed",
+            "degree_plan.acceleration_requested",
+            "degree_plan.acceleration_approved",
+            "degree_plan.acceleration_denied",
+            "degree_plan.acceleration_modified",
+            "degree_plan.term_plan_modified",
+        ),
+        "assessment_eligibility_decision": ("assessment.eligibility_checked",),
+        "assessment_submission": ("assessment.submitted",),
+        "assessment_result": ("assessment.result_received",),
+        "competency_state_change": ("competency.state_changed",),
+        "mentor_approval": ("mentor.approval_recorded",),
+        "retake_approval": ("assessment.retake_requested", "assessment.retake_approved"),
+        "appeal": ("assessment.appeal_requested", "assessment.appeal_decided"),
+        "role_change": ("role.changed",),
+        "admin_action": ("admin.action_recorded",),
+    }
     FOUNDATION_FIELDS = (
         "actor_id",
         "subject_id",
@@ -1356,6 +1376,9 @@ class AuditEvent(models.Model):
             **(new_state or {}),
             "event_category": normalized_category,
             "event_category_label": cls.REQ_223_REQUIRED_EVENT_CATEGORIES[normalized_category],
+            "canonical_event_types": list(
+                cls.REQ_223_CANONICAL_EVENT_TYPES[normalized_category]
+            ),
             "requirement": "REQ-223",
         }
         return cls.objects.create(

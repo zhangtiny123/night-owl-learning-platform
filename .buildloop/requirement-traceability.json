@@ -3076,6 +3076,7 @@
         "services/api/api/models.py#SubmissionIntegrityConcern.flag_for_attempt",
         "services/api/api/tests.py#test_audit_event_records_all_req_223_domain_action_categories",
         "services/api/api/tests.py#test_degree_plan_rest_mutations_record_req_223_audit_events",
+        "packages/schemas/openapi/night-owl-api.yaml#/paths/~1admin~1audit-events",
         "apps/web/src/data/mockPlatform.ts#requiredAuditEventCoverage",
         "apps/web/src/App.tsx#REQ-223 required audit event coverage",
         "apps/web/src/App.test.tsx#records required audit events for REQ-223",
