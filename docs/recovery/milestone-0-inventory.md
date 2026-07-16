@@ -210,6 +210,28 @@ evidence inspection rather than runtime behavior.
 - [ADR-0002: Frontend strangler and route ownership](adr/0002-frontend-strangler.md)
 - [ADR-0003: Identity, events, and school integration boundaries](adr/0003-identity-events-integrations.md)
 
+## Focused quality-gate disposition
+
+Recorded after the baseline inventory on 2026-07-16:
+
+| Gate | Result | Remaining boundary |
+|---|---|---|
+| Frontend runtime and evidence quality | Node 22 is declared; Web Storage is deterministic in tests; 59 generated source/evidence tests and tracked Playwright output were deleted; 348 retained tests pass. | The local verification host used Node 25 and emitted the expected engine warning; CI and developer environments must use the declared Node 22 line. |
+| Backend behavioral baseline | All 208 Django/pytest tests pass against the Compose dependency stack. Contract artifacts are packaged in the API image, encrypted JSON fields serialize correctly, and environment-dependent assertions now test capabilities rather than one hard-coded endpoint. | One Django test warns when it deliberately overrides `DATABASES`; the warning is understood and non-blocking. |
+| Python lint and typing | Ruff passes the full backend. Strict mypy passes 25 recovery-owned source files using Django and DRF stubs. The public npm gate commands run the real tools in the API Compose image and have no AST/compile-only success path. | Line-length alone is temporarily ignored in six generated monolith/migration modules. Nine inventoried legacy/test/settings modules use explicit mypy `ignore_errors` overrides until their behavior is ported; strict mode remains enabled for the typed perimeter. |
+| Frontend bundle containment | The 1.80 MB monolithic output is now behind a lazy legacy entry. The bootstrap is 2.65 kB and fixtures, state, React, forms, Radix, icons, and TanStack are separate chunks. | `App` (872 kB) and generated fixtures (667 kB) remain over Vite's 500 kB warning. The warning is not suppressed; route-level extraction is a Milestone 4 exit gate. |
+
+Two implementation limitations are intentionally carried forward:
+
+- Legacy encrypted JSON/text columns cannot use ordinary database JSON or case-insensitive lookup
+  operators. Correctness repairs decrypt a bounded queryset in application code. Before production
+  data scale, rescued search/assignment paths need purpose-built normalized columns, keyed blind
+  indexes, or projections with migration and query-plan evidence.
+- `LegacyHeaderAuthentication` is a local compatibility adapter, enabled by an explicit environment
+  flag in Compose and disabled by default when Django debug is off. It does not replace authorization;
+  existing views still apply their RBAC/ABAC checks. Milestone 2 must replace it with verified OIDC
+  claims and prove that forged legacy headers have no effect.
+
 ## Milestone 0 exit evidence
 
 - Release 1 users, stories, journey, acceptance criteria, and success evidence are recorded above.

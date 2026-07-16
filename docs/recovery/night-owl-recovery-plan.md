@@ -87,7 +87,7 @@ Recorded evidence:
 
 ## Milestone 1 — Deterministic local infrastructure
 
-Status: implementation complete; closure held open by inherited whole-repository quality gates
+Status: complete; inherited quality debt is either resolved or explicitly contained below
 
 - Add a canonical root `compose.yml` so `docker compose up` is sufficient.
 - Pin all container images.
@@ -118,20 +118,24 @@ Implementation evidence recorded on 2026-07-16:
 - Focused Django tests passed (`2 passed`), and the new Python modules passed Ruff format/lint.
 - TypeScript typecheck, the existing project lint wrapper, and the production frontend build passed.
 
-Inherited quality blockers that must be resolved before formal milestone closure:
+Inherited quality blockers and their closure disposition:
 
 - **QF-01 — Frontend test runtime (resolved 2026-07-16):** Node 22 is declared in `.nvmrc` and
   `package.json`; the test environment supplies deterministic Web Storage; 59 generated
   source/evidence tests and tracked Playwright output were removed; all 348 retained behavioral and
   contract tests pass.
-- **QF-02 — Backend test baseline:** isolate and repair the 60 failures in the inherited full Django
-  suite (146 tests passed). Current categories include authorization/test-contract drift, missing
-  repository schema evidence in the API image, logging assertions, and existing runtime errors.
-- **QF-03 — Real Python gates:** replace the permissive backend wrapper scripts with enforceable,
-  scoped Ruff and mypy gates. The inherited full tree currently reports 267 Ruff findings and 1,010
-  mypy findings; newly added Milestone 1 modules pass focused Ruff checks.
-- **QF-04 — Frontend bundle boundary:** split the current 1.8 MB application bundle during
-  Milestone 4 instead of expanding the legacy monolith.
+- **QF-02 — Backend test baseline (resolved 2026-07-16):** repaired encrypted-field serialization
+  and query behavior, production-image contract packaging, authorization/test-contract drift,
+  environment-hard-coded assertions, and actual runtime defects. All 208 backend tests pass against
+  the Compose dependency stack.
+- **QF-03 — Real Python gates (resolved 2026-07-16):** backend npm commands now execute Ruff, strict
+  mypy, and pytest in the reproducible API Compose image and fail when the toolchain is unavailable.
+  Ruff passes the full backend. Mypy passes a 25-file typed perimeter; generated monolith modules are
+  explicitly inventoried in temporary overrides instead of receiving a false clean result.
+- **QF-04 — Frontend bundle boundary (contained 2026-07-16):** the legacy application is lazy-loaded
+  behind a 2.65 kB bootstrap, and its generated fixtures, state, and major vendors are separate
+  chunks. The remaining 872 kB application and 667 kB fixture warnings stay visible and must be
+  eliminated through route-level extraction in Milestone 4; warning thresholds may not be raised.
 
 ## Milestone 2 — Identity and authorization
 
@@ -335,3 +339,7 @@ Final acceptance:
 | 2026-07-16 | Quality gate | Formal closure held for QF-01 through QF-04 |
 | 2026-07-16 | Milestone 0 | Inventory, Release 1 traceability, data controls, test classification, and ADRs completed |
 | 2026-07-16 | QF-01 | Frontend runtime fixed; generated source assertions removed; 348 tests pass |
+| 2026-07-16 | QF-02 | Backend encrypted-field, contract-image, and environment drift repaired; 208 tests pass |
+| 2026-07-16 | QF-03 | Ruff passes; strict mypy perimeter passes 25 files; false fallback gates removed |
+| 2026-07-16 | QF-04 | Lazy legacy bootstrap and explicit chunks added; oversize legacy chunks remain a Milestone 4 gate |
+| 2026-07-16 | Milestone 1 | Closed after QF-01 through QF-03 resolution and explicit QF-04 containment |
