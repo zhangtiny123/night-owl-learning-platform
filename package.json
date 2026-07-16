@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "packageManager": "pnpm@10.0.0",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "pnpm --filter @night-owl/web dev",
     "typecheck": "pnpm --filter @night-owl/web typecheck && npm run typecheck:backend",

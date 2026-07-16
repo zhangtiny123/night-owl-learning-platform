@@ -120,10 +120,10 @@ Implementation evidence recorded on 2026-07-16:
 
 Inherited quality blockers that must be resolved before formal milestone closure:
 
-- **QF-01 — Frontend test runtime:** run the frontend suite under the declared Node 22 toolchain
-  with the complete repository available, then replace generated source-string/evidence assertions
-  with behavioral tests. The diagnostic container run passed 355 tests and failed 52, primarily
-  because those tests read repository evidence that is intentionally absent from the runtime build.
+- **QF-01 — Frontend test runtime (resolved 2026-07-16):** Node 22 is declared in `.nvmrc` and
+  `package.json`; the test environment supplies deterministic Web Storage; 59 generated
+  source/evidence tests and tracked Playwright output were removed; all 348 retained behavioral and
+  contract tests pass.
 - **QF-02 — Backend test baseline:** isolate and repair the 60 failures in the inherited full Django
   suite (146 tests passed). Current categories include authorization/test-contract drift, missing
   repository schema evidence in the API image, logging assertions, and existing runtime errors.
@@ -334,3 +334,4 @@ Final acceptance:
 | 2026-07-16 | Milestone 1 | Functional acceptance and restart-safe smoke test passed |
 | 2026-07-16 | Quality gate | Formal closure held for QF-01 through QF-04 |
 | 2026-07-16 | Milestone 0 | Inventory, Release 1 traceability, data controls, test classification, and ADRs completed |
+| 2026-07-16 | QF-01 | Frontend runtime fixed; generated source assertions removed; 348 tests pass |

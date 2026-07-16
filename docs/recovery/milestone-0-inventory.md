@@ -187,7 +187,7 @@ attempt path; history, evidence, event, audit, and analytics tables are empty.
 | Validation-wrapper assertion | Tests that only prove a script contains a command or reports “passed” | DELETE; execute the real command in CI. |
 | Generated output | Screenshots, last-run JSON, compiled bytecode, build bundles | DELETE from Git and regenerate in CI artifacts. |
 
-Current diagnostic counts are recorded, not accepted as targets: 404 top-level Vitest tests across
+Milestone 0 baseline counts are recorded, not accepted as targets: 404 top-level Vitest tests across
 the two unit files, 206 Django tests, 54 end-to-end tests, and 48 accessibility tests. The giant
 frontend suite calls `readFileSync` 247 times, demonstrating that a substantial portion is repository
 evidence inspection rather than runtime behavior.
