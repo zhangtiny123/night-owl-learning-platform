@@ -61,9 +61,7 @@ class CorrelationIdMiddleware:
         self.get_response = get_response
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
-        correlation_id = get_or_create_correlation_id(
-            request.META.get(CORRELATION_ID_META_HEADER)
-        )
+        correlation_id = get_or_create_correlation_id(request.META.get(CORRELATION_ID_META_HEADER))
         request.correlation_id = correlation_id  # type: ignore[attr-defined]
         response = self.get_response(request)
         response[CORRELATION_ID_HEADER] = correlation_id

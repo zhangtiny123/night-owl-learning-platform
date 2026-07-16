@@ -144,29 +144,31 @@ def build_encrypted_artifact_storage_records(
 ) -> list[dict[str, object]]:
     storage_config = object_storage_config()
 
-    return attach_object_uris([
-        {
-            "artifact_ref": artifact_ref,
-            "storage_provider": storage_config["provider"],
-            "endpoint_url": storage_config["endpoint_url"],
-            "region": storage_config["region"],
-            "addressing_style": storage_config["addressing_style"],
-            "bucket": storage_config["bucket"],
-            "object_key": object_key(
-                artifact_ref=artifact_ref,
-                source_system=source_system,
-                correlation_id=correlation_id,
-                ordinal=ordinal,
-            ),
-            "object_uri": "",
-            "encryption_mode": "server_side",
-            "encryption_algorithm": storage_config["encryption_algorithm"],
-            "kms_key_ref": storage_config["kms_key_ref"],
-            "trace": REQ_365_OBJECT_STORAGE_TRACE,
-            "compatibility_trace": REQ_413_S3_COMPATIBLE_STORAGE_TRACE,
-        }
-        for ordinal, artifact_ref in enumerate(artifact_refs, start=1)
-    ])
+    return attach_object_uris(
+        [
+            {
+                "artifact_ref": artifact_ref,
+                "storage_provider": storage_config["provider"],
+                "endpoint_url": storage_config["endpoint_url"],
+                "region": storage_config["region"],
+                "addressing_style": storage_config["addressing_style"],
+                "bucket": storage_config["bucket"],
+                "object_key": object_key(
+                    artifact_ref=artifact_ref,
+                    source_system=source_system,
+                    correlation_id=correlation_id,
+                    ordinal=ordinal,
+                ),
+                "object_uri": "",
+                "encryption_mode": "server_side",
+                "encryption_algorithm": storage_config["encryption_algorithm"],
+                "kms_key_ref": storage_config["kms_key_ref"],
+                "trace": REQ_365_OBJECT_STORAGE_TRACE,
+                "compatibility_trace": REQ_413_S3_COMPATIBLE_STORAGE_TRACE,
+            }
+            for ordinal, artifact_ref in enumerate(artifact_refs, start=1)
+        ]
+    )
 
 
 def object_key(

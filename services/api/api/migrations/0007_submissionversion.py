@@ -12,7 +12,12 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="SubmissionVersion",
             fields=[
-                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
                 ("version_number", models.PositiveIntegerField()),
@@ -45,7 +50,10 @@ class Migration(migrations.Migration):
                 ("artifact_refs", models.JSONField(blank=True, default=list)),
                 ("result_ref", models.CharField(blank=True, max_length=160)),
                 ("result_state", models.CharField(blank=True, max_length=40)),
-                ("trace", models.CharField(default="REQ-117:submission-version-history", max_length=80)),
+                (
+                    "trace",
+                    models.CharField(default="REQ-117:submission-version-history", max_length=80),
+                ),
                 (
                     "attempt",
                     models.ForeignKey(

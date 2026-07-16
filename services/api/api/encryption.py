@@ -52,8 +52,7 @@ def encrypt_text(plaintext: str) -> str:
     payload = plaintext.encode("utf-8")
     nonce = os.urandom(16)
     ciphertext = bytes(
-        byte ^ mask
-        for byte, mask in zip(payload, _keystream(len(payload), nonce), strict=False)
+        byte ^ mask for byte, mask in zip(payload, _keystream(len(payload), nonce), strict=False)
     )
     header = f"{ENCRYPTED_VALUE_PREFIX}:{_KEY_ID}:{_b64encode(nonce)}".encode("ascii")
     tag = hmac.new(_derive_key(b"auth"), header + b":" + ciphertext, hashlib.sha256).digest()

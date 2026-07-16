@@ -58,6 +58,7 @@ class EncryptedModelSerializer(serializers.ModelSerializer):
         EncryptedJSONField: serializers.JSONField,
     }
 
+
 INSECURE_MENTOR_INTERACTION_CHANNELS = {
     "email",
     "sms",
@@ -133,9 +134,7 @@ def redact_sensitive_academic_details_for_channel(
 
     redacted_content = content
     redacted_details = [
-        detail
-        for detail, pattern in SENSITIVE_ACADEMIC_DETAIL_PATTERNS
-        if pattern.search(content)
+        detail for detail, pattern in SENSITIVE_ACADEMIC_DETAIL_PATTERNS if pattern.search(content)
     ]
     for _detail, pattern in SENSITIVE_ACADEMIC_DETAIL_PATTERNS:
         redacted_content = pattern.sub(
@@ -167,8 +166,7 @@ def redact_assessment_item_details_for_reporting(value):
         return [redact_assessment_item_details_for_reporting(item) for item in value]
     if isinstance(value, dict):
         return {
-            key: redact_assessment_item_details_for_reporting(item)
-            for key, item in value.items()
+            key: redact_assessment_item_details_for_reporting(item) for key, item in value.items()
         }
     return value
 
@@ -576,7 +574,15 @@ class DegreePlanItemSerializer(EncryptedModelSerializer):
 
     class Meta:
         model = DegreePlanItem
-        fields = ["id", "course", "status", "status_label", "status_trace", "term_label", "blocker_reason"]
+        fields = [
+            "id",
+            "course",
+            "status",
+            "status_label",
+            "status_trace",
+            "term_label",
+            "blocker_reason",
+        ]
 
     def get_status_label(self, item: DegreePlanItem) -> str:
         return item.get_status_display()
@@ -1028,7 +1034,12 @@ class EvidenceReviewSerializer(EncryptedModelSerializer):
 
 
 class SubmissionIntegrityConcernCreateSerializer(serializers.Serializer):
-    ALLOWED_CATEGORIES = {"authorship_concern", "artifact_mismatch", "proctoring_anomaly", "policy_exception"}
+    ALLOWED_CATEGORIES = {
+        "authorship_concern",
+        "artifact_mismatch",
+        "proctoring_anomaly",
+        "policy_exception",
+    }
     ALLOWED_SEVERITIES = {"low", "medium", "high"}
 
     category = serializers.CharField(max_length=80)
@@ -1443,12 +1454,16 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
 
     def validate_attempt_id(self, attempt_id):
         try:
-            return AssessmentAttempt.objects.select_related(
-                "assessment",
-                "student",
-            ).prefetch_related(
-                "assessment__competencies",
-            ).get(pk=attempt_id)
+            return (
+                AssessmentAttempt.objects.select_related(
+                    "assessment",
+                    "student",
+                )
+                .prefetch_related(
+                    "assessment__competencies",
+                )
+                .get(pk=attempt_id)
+            )
         except AssessmentAttempt.DoesNotExist as exc:
             raise serializers.ValidationError("Assessment attempt was not found.") from exc
 
@@ -2141,16 +2156,17 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                 }
             )
 
-        if unsuccessful_result_workflow and unsuccessful_result_workflow["workflow_type"] == "retake":
+        if (
+            unsuccessful_result_workflow
+            and unsuccessful_result_workflow["workflow_type"] == "retake"
+        ):
             event_specs.append(
                 {
                     "event_type": "assessment.retake_requested",
                     "previous_state": previous_state,
                     "new_state": {
                         **result_received_state,
-                        "next_attempt_number": unsuccessful_result_workflow[
-                            "next_attempt_number"
-                        ],
+                        "next_attempt_number": unsuccessful_result_workflow["next_attempt_number"],
                     },
                     "reason": "Objective assessment result triggered a retake workflow.",
                     "payload": {
@@ -2429,9 +2445,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "improvement_areas": redact_assessment_item_details_for_reporting(
                 report.improvement_areas
             ),
-            "recommendations": redact_assessment_item_details_for_reporting(
-                report.recommendations
-            ),
+            "recommendations": redact_assessment_item_details_for_reporting(report.recommendations),
             "trace": report.trace,
         }
 

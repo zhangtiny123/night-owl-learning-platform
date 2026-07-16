@@ -230,7 +230,9 @@ class LearningUnit(TimestampedModel):
 
 
 class DegreePlan(TimestampedModel):
-    student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name="degree_plans")
+    student = models.ForeignKey(
+        StudentProfile, on_delete=models.CASCADE, related_name="degree_plans"
+    )
     program = models.ForeignKey(
         Program,
         on_delete=models.PROTECT,
@@ -245,7 +247,9 @@ class DegreePlan(TimestampedModel):
 class DegreePlanItem(TimestampedModel):
     degree_plan = models.ForeignKey(DegreePlan, on_delete=models.CASCADE, related_name="items")
     course = models.ForeignKey(Course, on_delete=models.PROTECT)
-    status = models.CharField(max_length=40, choices=CourseState.choices, default=CourseState.NOT_STARTED)
+    status = models.CharField(
+        max_length=40, choices=CourseState.choices, default=CourseState.NOT_STARTED
+    )
     term_label = models.CharField(max_length=80, blank=True)
     blocker_reason = models.CharField(max_length=240, blank=True)
 
@@ -261,7 +265,9 @@ class ImmutableDegreePlanHistoryQuerySet(models.QuerySet):
 class DegreePlanHistoryEntry(models.Model):
     objects = ImmutableDegreePlanHistoryQuerySet.as_manager()
 
-    degree_plan = models.ForeignKey(DegreePlan, on_delete=models.PROTECT, related_name="history_entries")
+    degree_plan = models.ForeignKey(
+        DegreePlan, on_delete=models.PROTECT, related_name="history_entries"
+    )
     degree_plan_item = models.ForeignKey(
         DegreePlanItem,
         on_delete=models.PROTECT,
@@ -269,7 +275,9 @@ class DegreePlanHistoryEntry(models.Model):
         null=True,
         blank=True,
     )
-    student = models.ForeignKey(StudentProfile, on_delete=models.PROTECT, related_name="degree_plan_history")
+    student = models.ForeignKey(
+        StudentProfile, on_delete=models.PROTECT, related_name="degree_plan_history"
+    )
     actor_id = models.CharField(max_length=120)
     action = models.CharField(max_length=120)
     source_system = models.CharField(max_length=80)
@@ -536,7 +544,9 @@ class MentorInteraction(TimestampedModel):
             self.delivery_status != MentorInteractionDeliveryStatus.FAILED
             and self.delivery_failure_reason.strip()
         ):
-            raise ValidationError("Only failed mentor interaction delivery can include a failure reason.")
+            raise ValidationError(
+                "Only failed mentor interaction delivery can include a failure reason."
+            )
 
 
 class StudentProgressAnalytics(TimestampedModel):
@@ -837,7 +847,9 @@ class AssessmentRubricDimension(TimestampedModel):
 
 class AssessmentAttempt(TimestampedModel):
     assessment = models.ForeignKey(Assessment, on_delete=models.PROTECT, related_name="attempts")
-    student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name="assessment_attempts")
+    student = models.ForeignKey(
+        StudentProfile, on_delete=models.CASCADE, related_name="assessment_attempts"
+    )
     state = models.CharField(
         max_length=40,
         choices=AssessmentAttemptState.choices,
@@ -943,7 +955,9 @@ class CoachingReport(TimestampedModel):
         on_delete=models.CASCADE,
         related_name="coaching_report",
     )
-    student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name="coaching_reports")
+    student = models.ForeignKey(
+        StudentProfile, on_delete=models.CASCADE, related_name="coaching_reports"
+    )
     result_state = models.CharField(max_length=40, choices=AssessmentAttemptState.choices)
     summary = EncryptedTextField()
     strengths = EncryptedJSONField(default=list, blank=True)
@@ -968,7 +982,9 @@ class Evidence(TimestampedModel):
     )
 
     student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name="evidence")
-    attempt = models.ForeignKey(AssessmentAttempt, on_delete=models.PROTECT, related_name="evidence")
+    attempt = models.ForeignKey(
+        AssessmentAttempt, on_delete=models.PROTECT, related_name="evidence"
+    )
     competencies = models.ManyToManyField(Competency, related_name="evidence")
     state = models.CharField(max_length=40, choices=CompetencyState.choices)
     source_ref = models.CharField(max_length=160)
@@ -1031,10 +1047,13 @@ class SubmissionVersion(TimestampedModel):
         result_state: str = "",
     ) -> "SubmissionVersion":
         latest_version = (
-            cls.objects.filter(attempt=attempt).order_by("-version_number").values_list(
+            cls.objects.filter(attempt=attempt)
+            .order_by("-version_number")
+            .values_list(
                 "version_number",
                 flat=True,
-            ).first()
+            )
+            .first()
             or 0
         )
         return cls.objects.create(
@@ -1132,9 +1151,15 @@ class MasteryEvidenceTrailEntry(models.Model):
     objects = ImmutableEvidenceTrailQuerySet.as_manager()
 
     evidence = models.ForeignKey(Evidence, on_delete=models.PROTECT, related_name="mastery_trail")
-    student = models.ForeignKey(StudentProfile, on_delete=models.PROTECT, related_name="mastery_trail")
-    attempt = models.ForeignKey(AssessmentAttempt, on_delete=models.PROTECT, related_name="mastery_trail")
-    competency = models.ForeignKey(Competency, on_delete=models.PROTECT, related_name="mastery_trail")
+    student = models.ForeignKey(
+        StudentProfile, on_delete=models.PROTECT, related_name="mastery_trail"
+    )
+    attempt = models.ForeignKey(
+        AssessmentAttempt, on_delete=models.PROTECT, related_name="mastery_trail"
+    )
+    competency = models.ForeignKey(
+        Competency, on_delete=models.PROTECT, related_name="mastery_trail"
+    )
     source_ref = models.CharField(max_length=160)
     demonstrated_at = models.DateTimeField(default=timezone.now)
     actor_id = models.CharField(max_length=120)
@@ -1256,10 +1281,14 @@ class LearningEvent(models.Model):
 
 class ImmutableAuditEventQuerySet(models.QuerySet):
     def update(self, **kwargs):
-        raise ValidationError("Audit events are immutable and cannot be updated by application users.")
+        raise ValidationError(
+            "Audit events are immutable and cannot be updated by application users."
+        )
 
     def delete(self):
-        raise ValidationError("Audit events are immutable and cannot be deleted by application users.")
+        raise ValidationError(
+            "Audit events are immutable and cannot be deleted by application users."
+        )
 
 
 class AuditEvent(models.Model):
@@ -1348,11 +1377,15 @@ class AuditEvent(models.Model):
 
     def save(self, *args, **kwargs):
         if self.pk:
-            raise ValidationError("Audit events are immutable and cannot be updated by application users.")
+            raise ValidationError(
+                "Audit events are immutable and cannot be updated by application users."
+            )
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        raise ValidationError("Audit events are immutable and cannot be deleted by application users.")
+        raise ValidationError(
+            "Audit events are immutable and cannot be deleted by application users."
+        )
 
     @classmethod
     def record_domain_event(
@@ -1376,9 +1409,7 @@ class AuditEvent(models.Model):
             **(new_state or {}),
             "event_category": normalized_category,
             "event_category_label": cls.REQ_223_REQUIRED_EVENT_CATEGORIES[normalized_category],
-            "canonical_event_types": list(
-                cls.REQ_223_CANONICAL_EVENT_TYPES[normalized_category]
-            ),
+            "canonical_event_types": list(cls.REQ_223_CANONICAL_EVENT_TYPES[normalized_category]),
             "requirement": "REQ-223",
         }
         return cls.objects.create(

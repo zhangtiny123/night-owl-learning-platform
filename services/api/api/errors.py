@@ -75,8 +75,7 @@ def _normalize_error_detail(detail: Any) -> dict[str, Any]:
         return {
             "details": [],
             "field_errors": {
-                str(field): _string_list(messages)
-                for field, messages in detail.items()
+                str(field): _string_list(messages) for field, messages in detail.items()
             },
         }
 

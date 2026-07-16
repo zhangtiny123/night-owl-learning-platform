@@ -12,7 +12,12 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="SubmissionIntegrityConcern",
             fields=[
-                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
                 ("source_ref", models.CharField(max_length=160)),
@@ -23,7 +28,10 @@ class Migration(migrations.Migration):
                 ("flagged_at", models.DateTimeField(default=django.utils.timezone.now)),
                 ("reason", models.CharField(max_length=240)),
                 ("required_action", models.CharField(max_length=240)),
-                ("trace", models.CharField(default="REQ-153:submission-integrity-concern", max_length=80)),
+                (
+                    "trace",
+                    models.CharField(default="REQ-153:submission-integrity-concern", max_length=80),
+                ),
                 (
                     "attempt",
                     models.ForeignKey(

@@ -43,8 +43,7 @@ class IntegrationBoundary:
 class IntegrationAdapter(Protocol):
     domain: str
 
-    def health(self) -> IntegrationHealth:
-        ...
+    def health(self) -> IntegrationHealth: ...
 
 
 ADAPTER_RESILIENCE_POLICY: dict[str, object] = {
@@ -143,7 +142,9 @@ class ThirdPartyToolAdapter:
 class AssessmentVendorAdapter:
     domain = "assessment"
 
-    def schedule(self, assessment_id: str, student_ref: str, idempotency_key: str) -> dict[str, str]:
+    def schedule(
+        self, assessment_id: str, student_ref: str, idempotency_key: str
+    ) -> dict[str, str]:
         return {
             "assessment_id": assessment_id,
             "student_ref": student_ref,
@@ -258,8 +259,7 @@ class SalesforceContactCenterAdapter:
             or config["api_base_url"] != "https://login.salesforce.com"
             or config["instance_url_ref"] != "env:SALESFORCE_INSTANCE_URL"
             or not all(
-                str(ref).startswith("env:SALESFORCE_")
-                for ref in config["credential_refs"].values()
+                str(ref).startswith("env:SALESFORCE_") for ref in config["credential_refs"].values()
             )
             or config["controls"]
             != {
@@ -398,7 +398,9 @@ class StudentInformationSystemAdapter:
             config["provider_id"] != "ellucian-banner-sis"
             or config["vendor_name"] != "Ellucian Banner SIS"
             or config["api_base_url_ref"] != "env:SIS_API_BASE_URL"
-            or not all(str(ref).startswith("env:SIS_") for ref in config["credential_refs"].values())
+            or not all(
+                str(ref).startswith("env:SIS_") for ref in config["credential_refs"].values()
+            )
             or config["controls"]
             != {
                 "credentials_from_environment": True,
@@ -410,7 +412,8 @@ class StudentInformationSystemAdapter:
             or enrollment["student_ref"] != "student:demo"
             or enrollment["status"] != "active"
             or not str(enrollment["source_record_ref"]).startswith("sis-enrollment:")
-            or enrollment["controls"] != {
+            or enrollment["controls"]
+            != {
                 "read_only": True,
                 "program_fact_normalized": True,
                 "pii_minimized": True,
@@ -478,11 +481,11 @@ class StudentInformationSystemAdapter:
         return IntegrationHealth(
             name="SIS",
             status=IntegrationStatus.HEALTHY,
-        detail=(
-            "Ellucian Banner SIS enrollment, program, standing, and term facts are read "
-            "through a validated student information system boundary."
-        ),
-    )
+            detail=(
+                "Ellucian Banner SIS enrollment, program, standing, and term facts are read "
+                "through a validated student information system boundary."
+            ),
+        )
 
 
 class EmailProviderAdapter:
@@ -1032,7 +1035,12 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         status=IntegrationStatus.HEALTHY,
         detail="Ellucian Banner SIS enrollment, program, standing, and term facts are read through a validated student information system boundary.",
         adapter="StudentInformationSystemAdapter",
-        operations=("vendor_config", "enrollment", "verify_enrollment_status_event", "validate_target"),
+        operations=(
+            "vendor_config",
+            "enrollment",
+            "verify_enrollment_status_event",
+            "validate_target",
+        ),
         reliability_controls=(
             "ellucian_banner_sis_integration",
             "environment_backed_sis_credential_references",
@@ -1045,7 +1053,11 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         ),
         resilience_policy=ADAPTER_RESILIENCE_POLICY,
         upgrade_contract="StudentInformationSystemAdapter v2",
-        extraction_feeds=("student_program_snapshot", "enrollment_status_event", "sis_program_change_event"),
+        extraction_feeds=(
+            "student_program_snapshot",
+            "enrollment_status_event",
+            "sis_program_change_event",
+        ),
         lms_only_risk_reduction="real_sis_outages_are_isolated_from_lms_courseware_while_student_records_stay_authoritative_in_ellucian_banner",
         credential_source=VENDOR_CREDENTIAL_SOURCE,
     ),

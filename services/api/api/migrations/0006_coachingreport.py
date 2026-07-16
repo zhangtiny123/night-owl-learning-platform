@@ -11,7 +11,12 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="CoachingReport",
             fields=[
-                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
                 (
@@ -41,7 +46,10 @@ class Migration(migrations.Migration):
                 ("source_system", models.CharField(max_length=80)),
                 ("source_ref", models.CharField(max_length=160)),
                 ("correlation_id", models.CharField(max_length=120)),
-                ("trace", models.CharField(default="REQ-105:coaching-report-upsert", max_length=80)),
+                (
+                    "trace",
+                    models.CharField(default="REQ-105:coaching-report-upsert", max_length=80),
+                ),
                 (
                     "attempt",
                     models.OneToOneField(

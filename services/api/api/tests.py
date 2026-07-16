@@ -125,10 +125,7 @@ class DatabaseMigrationTests(TransactionTestCase):
             self.assertFalse(model_fields[field_name].blank, field_name)
             self.assertFalse(model_fields[field_name].null, field_name)
 
-        constraints = {
-            constraint.name
-            for constraint in DatabaseSchemaFoundation._meta.constraints
-        }
+        constraints = {constraint.name for constraint in DatabaseSchemaFoundation._meta.constraints}
         indexes = {index.name for index in DatabaseSchemaFoundation._meta.indexes}
         self.assertIn("unique_schema_foundation_model", constraints)
         self.assertEqual(
@@ -181,10 +178,7 @@ class DatabaseMigrationTests(TransactionTestCase):
             self.assertFalse(model_fields[field_name].blank, field_name)
             self.assertFalse(model_fields[field_name].null, field_name)
 
-        constraints = {
-            constraint.name
-            for constraint in EventSchemaFoundation._meta.constraints
-        }
+        constraints = {constraint.name for constraint in EventSchemaFoundation._meta.constraints}
         indexes = {index.name for index in EventSchemaFoundation._meta.indexes}
         self.assertIn("unique_event_schema_foundation_version", constraints)
         self.assertEqual(indexes, {"event_schema_name_idx", "event_schema_version_idx"})
@@ -497,7 +491,9 @@ class HealthTests(TestCase):
         self.assertEqual(structured_log["event"], "integration.request_failed")
         self.assertEqual(structured_log["message"], "token=[REDACTED]")
         self.assertEqual(structured_log["authorization"], "[REDACTED]")
-        self.assertEqual(structured_log["request"], {"clientSecret": "[REDACTED]", "retryable": True})
+        self.assertEqual(
+            structured_log["request"], {"clientSecret": "[REDACTED]", "retryable": True}
+        )
         self.assertNotIn("raw-token", json.dumps(structured_log))
         self.assertNotIn("raw-access-token", json.dumps(structured_log))
         self.assertNotIn("raw-client-secret", json.dumps(structured_log))
@@ -598,7 +594,9 @@ class AsyncWorkflowTests(TestCase):
         self.assertEqual(payload["trace"], "REQ-409:celery-async-workflows")
 
     def test_admin_async_workflow_evidence_exposes_req_409(self):
-        response = self.client.get(reverse("async-workflows"), headers={"X-Night-Owl-Role": "admin"})
+        response = self.client.get(
+            reverse("async-workflows"), headers={"X-Night-Owl-Role": "admin"}
+        )
 
         self.assertEqual(response.status_code, 200)
         payload = response.json()
@@ -914,8 +912,12 @@ class EventBusTests(TestCase):
         self.assertEqual(payload["event_bus"]["provider"], "sns-sqs")
         self.assertEqual(payload["event_bus"]["topic_name"], "night-owl-campus-events")
         self.assertEqual(payload["event_bus"]["queue_name"], "night-owl-campus-events-consumer")
-        self.assertEqual(payload["event_bus"]["dead_letter_queue_name"], "night-owl-campus-events-dlq")
-        self.assertEqual(payload["event_bus"]["endpoint_url"], "https://sns.campus-east-1.example.edu")
+        self.assertEqual(
+            payload["event_bus"]["dead_letter_queue_name"], "night-owl-campus-events-dlq"
+        )
+        self.assertEqual(
+            payload["event_bus"]["endpoint_url"], "https://sns.campus-east-1.example.edu"
+        )
         self.assertEqual(payload["event_bus"]["credential_policy"], "deployment-secret-only")
         self.assertEqual(
             payload["event_bus"]["retry_policy"],
@@ -991,7 +993,9 @@ class OpenTelemetryTests(TestCase):
         telemetry_config = opentelemetry_config()
 
         self.assertEqual(telemetry_config["service_name"], "night-owl-campus-api")
-        self.assertEqual(telemetry_config["exporter_otlp_endpoint"], "https://otel.example.edu:4317")
+        self.assertEqual(
+            telemetry_config["exporter_otlp_endpoint"], "https://otel.example.edu:4317"
+        )
         self.assertEqual(telemetry_config["traces_exporter"], "otlp")
         self.assertEqual(telemetry_config["metrics_exporter"], "none")
         self.assertEqual(telemetry_config["propagators"], "tracecontext,baggage")
@@ -1052,7 +1056,9 @@ class OpenTelemetryTests(TestCase):
         payload = response.json()
         self.assertEqual(payload["requirement"], "REQ-415")
         self.assertEqual(payload["opentelemetry"]["service_name"], "night-owl-campus-api")
-        self.assertEqual(payload["opentelemetry"]["exporter_otlp_endpoint"], "https://otel.example.edu:4317")
+        self.assertEqual(
+            payload["opentelemetry"]["exporter_otlp_endpoint"], "https://otel.example.edu:4317"
+        )
         self.assertEqual(payload["opentelemetry"]["traces_exporter"], "otlp")
         self.assertEqual(payload["opentelemetry"]["metrics_exporter"], "otlp")
         self.assertEqual(payload["opentelemetry"]["credential_policy"], "deployment-secret-only")
@@ -1060,7 +1066,9 @@ class OpenTelemetryTests(TestCase):
         self.assertEqual(payload["monitoring_providers"]["log_provider"], "CloudWatch")
         self.assertEqual(payload["monitoring_providers"]["log_group_prefix"], "/aws/ecs/night-owl")
         self.assertEqual(payload["monitoring_providers"]["metrics_provider"], "Prometheus")
-        self.assertEqual(payload["monitoring_providers"]["prometheus_exporter_endpoint"], "0.0.0.0:9464")
+        self.assertEqual(
+            payload["monitoring_providers"]["prometheus_exporter_endpoint"], "0.0.0.0:9464"
+        )
         self.assertEqual(payload["target_validation"]["status"], "Passed")
         self.assertIn(
             "REQ-415:opentelemetry-instrumentation",
@@ -1089,7 +1097,9 @@ class OpenApiTests(TestCase):
         contract_config = openapi_contract_config()
 
         self.assertEqual(contract_config["version"], "3.1.0")
-        self.assertEqual(contract_config["spec_artifact"], "packages/schemas/openapi/night-owl-api.yaml")
+        self.assertEqual(
+            contract_config["spec_artifact"], "packages/schemas/openapi/night-owl-api.yaml"
+        )
         self.assertEqual(contract_config["source_routes"], "services/api/api/urls.py")
         self.assertEqual(contract_config["served_api_prefix"], "/api")
         self.assertIn("integrations", contract_config["documented_consumers"])
@@ -1132,8 +1142,12 @@ class OpenApiTests(TestCase):
 
         self.assertEqual(contract_config["version"], "3.1.0")
         self.assertEqual(contract_config["served_api_prefix"], "/api")
-        self.assertEqual(contract_config["documented_consumers"], ["web", "mobile", "staff", "integrations"])
-        self.assertEqual(contract_config["spec_artifact"], "packages/schemas/openapi/night-owl-api.yaml")
+        self.assertEqual(
+            contract_config["documented_consumers"], ["web", "mobile", "staff", "integrations"]
+        )
+        self.assertEqual(
+            contract_config["spec_artifact"], "packages/schemas/openapi/night-owl-api.yaml"
+        )
         self.assertEqual(contract_config["source_routes"], "services/api/api/urls.py")
         self.assertEqual(contract_config["trace"], "REQ-416:openapi-contract")
 
@@ -1151,8 +1165,8 @@ class OpenApiTests(TestCase):
         self.assertIn("mobile_ready_trace: REQ-541:mobile-ready-api-contract", openapi_spec)
         self.assertIn("/admin/openapi:", openapi_spec)
         self.assertIn("/admin/mobile-ready-apis:", openapi_spec)
-        self.assertIn("name=\"openapi-evidence\"", route_source)
-        self.assertIn("name=\"mobile-ready-apis\"", route_source)
+        self.assertIn('name="openapi-evidence"', route_source)
+        self.assertIn('name="mobile-ready-apis"', route_source)
 
     def test_api_contract_trace_evidence_exposes_req_577(self):
         evidence_traces = [item["trace"] for item in openapi_trace_evidence()]
@@ -1167,12 +1181,19 @@ class OpenApiTests(TestCase):
         ) as schema_file:
             event_schema = json.load(schema_file)
 
-        self.assertEqual(event_schema["$id"], "https://night-owl.example/schemas/canonical-event.schema.json")
+        self.assertEqual(
+            event_schema["$id"], "https://night-owl.example/schemas/canonical-event.schema.json"
+        )
         self.assertEqual(event_schema["title"], "CanonicalEvent")
         self.assertEqual(event_schema["x-schema-version"], "1.0.0")
         self.assertFalse(event_schema["additionalProperties"])
-        self.assertIn("REQ-578:event-contract-tests-pass", [item["trace"] for item in openapi_trace_evidence()])
-        self.assertIn("REQ-578:target-validation", [item["trace"] for item in openapi_trace_evidence()])
+        self.assertIn(
+            "REQ-578:event-contract-tests-pass",
+            [item["trace"] for item in openapi_trace_evidence()],
+        )
+        self.assertIn(
+            "REQ-578:target-validation", [item["trace"] for item in openapi_trace_evidence()]
+        )
         self.assertIn("REQ-565:event-schema-validation", event_schema["x-requirement-trace"])
 
         required_fields = set(event_schema["required"])
@@ -1205,7 +1226,9 @@ class OpenApiTests(TestCase):
         self.assertIn("REQ-578:target-validation", evidence_traces)
 
     def test_admin_openapi_evidence_exposes_req_416(self):
-        response = self.client.get(reverse("openapi-evidence"), headers={"X-Night-Owl-Role": "admin"})
+        response = self.client.get(
+            reverse("openapi-evidence"), headers={"X-Night-Owl-Role": "admin"}
+        )
 
         self.assertEqual(response.status_code, 200)
         payload = response.json()
@@ -1259,16 +1282,22 @@ class OpenApiTests(TestCase):
         )
 
     def test_mobile_ready_api_evidence_exposes_req_541(self):
-        response = self.client.get(reverse("mobile-ready-apis"), headers={"X-Night-Owl-Role": "admin"})
+        response = self.client.get(
+            reverse("mobile-ready-apis"), headers={"X-Night-Owl-Role": "admin"}
+        )
 
         self.assertEqual(response.status_code, 200)
         payload = response.json()
         self.assertEqual(payload["requirement"], "REQ-541")
         self.assertEqual(payload["mobile_api"]["contract_version"], "v1")
         self.assertEqual(payload["mobile_api"]["content_type"], "application/json")
-        self.assertEqual(payload["mobile_api"]["supported_clients"], ["ios", "android", "mobile-web"])
+        self.assertEqual(
+            payload["mobile_api"]["supported_clients"], ["ios", "android", "mobile-web"]
+        )
         self.assertEqual(payload["mobile_api"]["pagination"]["strategy"], "cursor")
-        self.assertEqual(payload["mobile_api"]["pagination"]["trace"], "REQ-341:cursor-based-list-pagination")
+        self.assertEqual(
+            payload["mobile_api"]["pagination"]["trace"], "REQ-341:cursor-based-list-pagination"
+        )
         self.assertEqual(
             payload["mobile_api"]["error_envelope"]["trace"],
             "REQ-342:consistent-error-response-shape",
@@ -1552,10 +1581,7 @@ class StudentContextTests(TestCase):
         self.assertEqual(policy_rules["trace"], "REQ-629:official-academic-policy-rules")
         self.assertEqual(policy_rules["source_service"], "academic_policy_service")
 
-        rule_groups = {
-            rule_group["key"]: rule_group
-            for rule_group in policy_rules["rule_groups"]
-        }
+        rule_groups = {rule_group["key"]: rule_group for rule_group in policy_rules["rule_groups"]}
         self.assertEqual(
             set(rule_groups),
             {
@@ -1598,7 +1624,9 @@ class StudentContextTests(TestCase):
         self.assertEqual(response.json()["student"]["display_name"], "Avery Johnson")
         self.assertEqual(response.json()["next_best_action"]["type"], "assessment.submit")
         self.assertEqual(response.json()["authorization"]["scope"], "own_student_context")
-        self.assertEqual(response.json()["authorization"]["trace"], "REQ-291:current-user-authorized-data")
+        self.assertEqual(
+            response.json()["authorization"]["trace"], "REQ-291:current-user-authorized-data"
+        )
         self.assertEqual(
             response.json()["authorization"]["abac_decision"]["policy"],
             "student_ownership_scope",
@@ -1607,7 +1635,9 @@ class StudentContextTests(TestCase):
             response.json()["authorization"]["abac_decision"]["trace"],
             "REQ-355:abac-contextual-access-decisions",
         )
-        self.assertEqual(response.json()["progress_summary"]["trace"], "REQ-056:shared-progress-calculation")
+        self.assertEqual(
+            response.json()["progress_summary"]["trace"], "REQ-056:shared-progress-calculation"
+        )
 
     def test_student_context_me_endpoint_composes_required_service_sources(self):
         response = self.client.get(reverse("student-context-me"))
@@ -1623,12 +1653,18 @@ class StudentContextTests(TestCase):
                 "progress_service",
             ],
         )
-        self.assertEqual(response.json()["composition"]["trace"], "REQ-292:student-context-service-composition")
+        self.assertEqual(
+            response.json()["composition"]["trace"], "REQ-292:student-context-service-composition"
+        )
         self.assertEqual(response.json()["degree_plan"]["source_service"], "degree_plan_service")
-        self.assertEqual(response.json()["degree_plan"]["requirements"][1]["id"], "linux-foundations")
+        self.assertEqual(
+            response.json()["degree_plan"]["requirements"][1]["id"], "linux-foundations"
+        )
         self.assertEqual(response.json()["current_assignments"][0]["course_code"], "D338")
         self.assertEqual(response.json()["notifications"][0]["kind"], "evaluator_feedback")
-        self.assertEqual(response.json()["progress_summary"]["trace"], "REQ-056:shared-progress-calculation")
+        self.assertEqual(
+            response.json()["progress_summary"]["trace"], "REQ-056:shared-progress-calculation"
+        )
         self.assertIn(
             "REQ-292:student-context-service-composition",
             [item["trace"] for item in response.json()["trace_evidence"]],
@@ -1665,9 +1701,13 @@ class StudentContextTests(TestCase):
         self.assertEqual(response.json()["degree_plan"]["student_id"], "student:Avery")
         self.assertEqual(response.json()["degree_plan"]["program"], "B.S. Cloud Computing")
         self.assertEqual(response.json()["degree_plan"]["source_service"], "degree_plan_service")
-        self.assertEqual(response.json()["degree_plan"]["requirements"][1]["id"], "linux-foundations")
+        self.assertEqual(
+            response.json()["degree_plan"]["requirements"][1]["id"], "linux-foundations"
+        )
         self.assertEqual(response.json()["authorization"]["scope"], "own_degree_plan")
-        self.assertEqual(response.json()["authorization"]["trace"], "REQ-291:current-user-authorized-data")
+        self.assertEqual(
+            response.json()["authorization"]["trace"], "REQ-291:current-user-authorized-data"
+        )
         self.assertEqual(
             response.json()["authorization"]["abac_decision"]["reason_code"],
             "student_owns_requested_context",
@@ -1955,26 +1995,49 @@ class StudentContextTests(TestCase):
         self.assertEqual(response.json()["progress_summary"]["total_credits"], 20)
         self.assertEqual(response.json()["progress_summary"]["active_credits"], 7)
         self.assertEqual(response.json()["progress_summary"]["completion_percent"], 15)
-        self.assertEqual(response.json()["progress_summary"]["trace"], "REQ-056:shared-progress-calculation")
-        self.assertEqual(response.json()["progress_summary"]["status_trace"], "REQ-251:consistent-active-work-grouping")
+        self.assertEqual(
+            response.json()["progress_summary"]["trace"], "REQ-056:shared-progress-calculation"
+        )
+        self.assertEqual(
+            response.json()["progress_summary"]["status_trace"],
+            "REQ-251:consistent-active-work-grouping",
+        )
         self.assertIn(
-            {"value": "ready_for_assessment", "label": "Ready for Assessment", "operational_bucket": "active"},
+            {
+                "value": "ready_for_assessment",
+                "label": "Ready for Assessment",
+                "operational_bucket": "active",
+            },
             response.json()["progress_summary"]["course_status_catalog"],
         )
 
     def test_progress_report_matches_student_and_mentor_progress_summary(self):
         student_response = self.client.get(reverse("student-context"))
-        mentor_response = self.client.get(reverse("staff-workbench", kwargs={"role": "mentor"}), headers={"X-Night-Owl-Role": "mentor"})
-        report_response = self.client.get(reverse("progress-report"), headers={"X-Night-Owl-Role": "mentor"})
+        mentor_response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "mentor"}),
+            headers={"X-Night-Owl-Role": "mentor"},
+        )
+        report_response = self.client.get(
+            reverse("progress-report"), headers={"X-Night-Owl-Role": "mentor"}
+        )
 
         self.assertEqual(report_response.status_code, 200)
-        self.assertEqual(student_response.json()["progress_summary"], mentor_response.json()["progress_summary"])
-        self.assertEqual(student_response.json()["progress_summary"], report_response.json()["progress_summary"])
-        self.assertEqual(report_response.json()["progress_summary"]["calculation"], "completed competency units / required competency units")
+        self.assertEqual(
+            student_response.json()["progress_summary"], mentor_response.json()["progress_summary"]
+        )
+        self.assertEqual(
+            student_response.json()["progress_summary"], report_response.json()["progress_summary"]
+        )
+        self.assertEqual(
+            report_response.json()["progress_summary"]["calculation"],
+            "completed competency units / required competency units",
+        )
         self.assertEqual(report_response.json()["progress_summary"]["active_courses"], 2)
 
     def test_progress_report_requires_mentor_or_admin_scope(self):
-        response = self.client.get(reverse("progress-report"), headers={"X-Night-Owl-Role": "support"})
+        response = self.client.get(
+            reverse("progress-report"), headers={"X-Night-Owl-Role": "support"}
+        )
 
         self.assertEqual(response.status_code, 403)
 
@@ -2005,17 +2068,28 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         )
 
     def test_staff_role_can_access_own_workbench(self):
-        response = self.client.get(reverse("staff-workbench", kwargs={"role": "mentor"}), headers={"X-Night-Owl-Role": "mentor"})
+        response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "mentor"}),
+            headers={"X-Night-Owl-Role": "mentor"},
+        )
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["role"], "mentor")
         self.assertIn("risk", response.json()["filters"])
         self.assertIn("assigned_roster", response.json()["scope"])
-        self.assertEqual([student["student"] for student in response.json()["assigned_roster"]], ["Avery Johnson", "Sam Rivera", "Taylor Kim"])
-        self.assertTrue(
-            all(student["trace"] == "REQ-129:assigned-student-roster" for student in response.json()["assigned_roster"])
+        self.assertEqual(
+            [student["student"] for student in response.json()["assigned_roster"]],
+            ["Avery Johnson", "Sam Rivera", "Taylor Kim"],
         )
-        self.assertEqual(response.json()["trace_evidence"][0]["trace"], "REQ-129:assigned-student-roster")
+        self.assertTrue(
+            all(
+                student["trace"] == "REQ-129:assigned-student-roster"
+                for student in response.json()["assigned_roster"]
+            )
+        )
+        self.assertEqual(
+            response.json()["trace_evidence"][0]["trace"], "REQ-129:assigned-student-roster"
+        )
 
     def test_mentor_workbench_returns_only_roster_authorized_for_current_mentor(self):
         response = self.client.get(
@@ -2109,7 +2183,10 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             all(student["mentor"] == "Morgan Lee" for student in response.json()["mentor_roster"])
         )
         self.assertTrue(
-            all(student["mentor"] == "Morgan Lee" for student in response.json()["student_risk_queue"])
+            all(
+                student["mentor"] == "Morgan Lee"
+                for student in response.json()["student_risk_queue"]
+            )
         )
         self.assertIn(
             "REQ-291:current-user-authorized-data",
@@ -2372,7 +2449,9 @@ class StaffWorkbenchAuthorizationTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.json()["interactions"]), 1)
-        self.assertEqual(response.json()["interactions"][0]["student_external_ref"], "student:Avery")
+        self.assertEqual(
+            response.json()["interactions"][0]["student_external_ref"], "student:Avery"
+        )
         self.assertNotIn("Unassigned student note", str(response.json()))
         self.assertEqual(
             response.json()["access_decisions"][0]["policy"],
@@ -2630,7 +2709,10 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         )
 
     def test_instructor_workbench_exposes_course_and_domain_assignments(self):
-        response = self.client.get(reverse("staff-workbench", kwargs={"role": "instructor"}), headers={"X-Night-Owl-Role": "instructor"})
+        response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "instructor"}),
+            headers={"X-Night-Owl-Role": "instructor"},
+        )
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("assigned_courses", response.json()["scope"])
@@ -2646,29 +2728,51 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             ["Avery Johnson", "Sam Rivera", "Taylor Kim"],
         )
         self.assertEqual(response.json()["assigned_students"][0]["course"], "D338")
-        self.assertEqual(response.json()["assigned_students"][1]["instructional_domain"], "Linux Administration")
-        self.assertEqual(response.json()["assigned_students"][1]["assignment_basis"], "instructional_domain_coverage")
+        self.assertEqual(
+            response.json()["assigned_students"][1]["instructional_domain"], "Linux Administration"
+        )
+        self.assertEqual(
+            response.json()["assigned_students"][1]["assignment_basis"],
+            "instructional_domain_coverage",
+        )
         self.assertTrue(
-            all(student["trace"] == "REQ-140:instructor-assigned-students" for student in response.json()["assigned_students"])
+            all(
+                student["trace"] == "REQ-140:instructor-assigned-students"
+                for student in response.json()["assigned_students"]
+            )
         )
         self.assertEqual(
             [gap["competency_gap"] for gap in response.json()["competency_gap_readiness"]],
             ["Document tradeoffs", "Troubleshoot shell workflows", "Apply least privilege"],
         )
         self.assertEqual(response.json()["competency_gap_readiness"][0]["assessment_readiness"], 62)
-        self.assertEqual(response.json()["competency_gap_readiness"][1]["readiness_status"], "Needs practice")
+        self.assertEqual(
+            response.json()["competency_gap_readiness"][1]["readiness_status"], "Needs practice"
+        )
         self.assertTrue(
-            all(gap["trace"] == "REQ-199:instructor-gap-readiness-dashboard" for gap in response.json()["competency_gap_readiness"])
+            all(
+                gap["trace"] == "REQ-199:instructor-gap-readiness-dashboard"
+                for gap in response.json()["competency_gap_readiness"]
+            )
         )
         self.assertIn("instructor_support_plans", response.json()["scope"])
         self.assertEqual(
             [plan["student"] for plan in response.json()["instructor_support_plans"]],
             ["Avery Johnson", "Sam Rivera", "Taylor Kim"],
         )
-        self.assertEqual(response.json()["instructor_support_plans"][0]["support_route"], "Secure message plus video support session")
-        self.assertEqual(response.json()["instructor_support_plans"][1]["next_action"], "Confirm retake readiness evidence before scheduling opens.")
+        self.assertEqual(
+            response.json()["instructor_support_plans"][0]["support_route"],
+            "Secure message plus video support session",
+        )
+        self.assertEqual(
+            response.json()["instructor_support_plans"][1]["next_action"],
+            "Confirm retake readiness evidence before scheduling opens.",
+        )
         self.assertTrue(
-            all(plan["trace"] == "REQ-257:instructor-support" for plan in response.json()["instructor_support_plans"])
+            all(
+                plan["trace"] == "REQ-257:instructor-support"
+                for plan in response.json()["instructor_support_plans"]
+            )
         )
         trace_ids = [item["trace"] for item in response.json()["trace_evidence"]]
         self.assertEqual(
@@ -2872,13 +2976,19 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
     def test_support_workbench_exposes_student_support_and_assessment_operations_teams(self):
-        response = self.client.get(reverse("staff-workbench", kwargs={"role": "support"}), headers={"X-Night-Owl-Role": "support"})
+        response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "support"}),
+            headers={"X-Night-Owl-Role": "support"},
+        )
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("student_support_teams", response.json()["scope"])
         self.assertIn("support_team", response.json()["filters"])
         self.assertEqual(response.json()["support_teams"][0]["team_type"], "student_success")
-        self.assertIn("triage_academic_support_requests", response.json()["support_teams"][0]["responsibilities"])
+        self.assertIn(
+            "triage_academic_support_requests",
+            response.json()["support_teams"][0]["responsibilities"],
+        )
         self.assertIn("assessment_operations_teams", response.json()["scope"])
         self.assertEqual(response.json()["teams"][0]["team_type"], "assessment_operations")
         self.assertIn("eligibility_checks", response.json()["teams"][0]["responsibilities"])
@@ -2926,7 +3036,10 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
     def test_author_workbench_exposes_curriculum_design_scope(self):
-        response = self.client.get(reverse("staff-workbench", kwargs={"role": "author"}), headers={"X-Night-Owl-Role": "author"})
+        response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "author"}),
+            headers={"X-Night-Owl-Role": "author"},
+        )
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("curriculum_blueprints", response.json()["scope"])
@@ -2936,12 +3049,18 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("assessment_alignment", response.json()["assignments"][0]["responsibilities"])
 
     def test_staff_role_cannot_access_another_workbench(self):
-        response = self.client.get(reverse("staff-workbench", kwargs={"role": "instructor"}), headers={"X-Night-Owl-Role": "support"})
+        response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "instructor"}),
+            headers={"X-Night-Owl-Role": "support"},
+        )
 
         self.assertEqual(response.status_code, 403)
 
     def test_admin_can_access_staff_workbench(self):
-        response = self.client.get(reverse("staff-workbench", kwargs={"role": "support"}), headers={"X-Night-Owl-Role": "admin"})
+        response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "support"}),
+            headers={"X-Night-Owl-Role": "admin"},
+        )
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("knowledge_base", response.json()["scope"])
@@ -2981,7 +3100,10 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         )
 
     def test_admin_scope_includes_academic_operations_and_assessment_team_assignments(self):
-        response = self.client.get(reverse("staff-workbench", kwargs={"role": "admin"}), headers={"X-Night-Owl-Role": "admin"})
+        response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "admin"}),
+            headers={"X-Night-Owl-Role": "admin"},
+        )
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("academic_operations_administrator_assignments", response.json()["scope"])
@@ -2990,11 +3112,18 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("student_support_team_assignments", response.json()["scope"])
         self.assertIn("assessment_team_assignments", response.json()["scope"])
         self.assertIn("academic_term", response.json()["filters"])
-        self.assertEqual(response.json()["assignments"][0]["role"], "academic_operations_administrator")
-        self.assertIn("approve_term_policy_exceptions", response.json()["assignments"][0]["responsibilities"])
+        self.assertEqual(
+            response.json()["assignments"][0]["role"], "academic_operations_administrator"
+        )
+        self.assertIn(
+            "approve_term_policy_exceptions", response.json()["assignments"][0]["responsibilities"]
+        )
 
     def test_admin_scope_includes_platform_maintenance_teams(self):
-        response = self.client.get(reverse("staff-workbench", kwargs={"role": "admin"}), headers={"X-Night-Owl-Role": "admin"})
+        response = self.client.get(
+            reverse("staff-workbench", kwargs={"role": "admin"}),
+            headers={"X-Night-Owl-Role": "admin"},
+        )
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("engineering_maintenance_team_assignments", response.json()["scope"])
@@ -3004,9 +3133,13 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         team_types = {team["team_type"] for team in response.json()["teams"]}
         self.assertEqual(team_types, {"engineering", "devops", "data", "platform"})
         self.assertIn("maintain_service_health", response.json()["teams"][0]["responsibilities"])
-        self.assertIn("operate_deployment_pipelines", response.json()["teams"][1]["responsibilities"])
+        self.assertIn(
+            "operate_deployment_pipelines", response.json()["teams"][1]["responsibilities"]
+        )
         self.assertIn("monitor_event_ingestion", response.json()["teams"][2]["responsibilities"])
-        self.assertIn("maintain_integration_adapters", response.json()["teams"][3]["responsibilities"])
+        self.assertIn(
+            "maintain_integration_adapters", response.json()["teams"][3]["responsibilities"]
+        )
         self.assertEqual(
             response.json()["teams"][3]["systems"],
             [
@@ -3023,8 +3156,12 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         )
 
     def test_admin_can_inspect_required_integration_boundaries(self):
-        support_response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "support"})
-        admin_response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
+        support_response = self.client.get(
+            reverse("integrations"), headers={"X-Night-Owl-Role": "support"}
+        )
+        admin_response = self.client.get(
+            reverse("integrations"), headers={"X-Night-Owl-Role": "admin"}
+        )
 
         self.assertEqual(support_response.status_code, 403)
         self.assertEqual(admin_response.status_code, 200)
@@ -3117,7 +3254,10 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertTrue(all(integration["extraction_feeds"] for integration in integrations))
         self.assertTrue(all(integration["lms_only_risk_reduction"] for integration in integrations))
         self.assertTrue(
-            all(integration["credential_source"] == "environment_reference" for integration in integrations)
+            all(
+                integration["credential_source"] == "environment_reference"
+                for integration in integrations
+            )
         )
 
     def test_admin_integration_catalog_exposes_req_231_trace_evidence(self):
@@ -3162,7 +3302,9 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertIn("target_validation", trace_evidence[4]["integration_coverage"])
         self.assertIn("SIS", trace_evidence[5]["integration_coverage"])
         self.assertIn("Ellucian Banner SIS", trace_evidence[6]["integration_coverage"])
-        self.assertIn("StudentInformationSystemAdapter v2", trace_evidence[7]["integration_coverage"])
+        self.assertIn(
+            "StudentInformationSystemAdapter v2", trace_evidence[7]["integration_coverage"]
+        )
         self.assertIn("target_validation", trace_evidence[7]["integration_coverage"])
         self.assertIn("target_validation", trace_evidence[8]["integration_coverage"])
         self.assertIn("Salesforce/contact-center", trace_evidence[8]["integration_coverage"])
@@ -3189,12 +3331,23 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         provider_priority = response.json()["assessment_provider_priority_evidence"]
         self.assertEqual(
-            [(item["assessment_vendor"], item["proctoring_provider"], item["support_level"]) for item in provider_priority],
+            [
+                (item["assessment_vendor"], item["proctoring_provider"], item["support_level"])
+                for item in provider_priority
+            ],
             [
                 ("Meazure Learning", "ProctorU", "supported_first"),
                 ("Performance assessment evaluator workflow", "Not required", "supported_first"),
-                ("Additional assessment vendors", "Additional proctoring providers", "planned_later"),
-                ("All first-wave assessment providers", "All first-wave proctoring providers", "target_validation"),
+                (
+                    "Additional assessment vendors",
+                    "Additional proctoring providers",
+                    "planned_later",
+                ),
+                (
+                    "All first-wave assessment providers",
+                    "All first-wave proctoring providers",
+                    "target_validation",
+                ),
             ],
         )
         self.assertEqual(
@@ -3207,8 +3360,12 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             ],
         )
         self.assertIn("objective_assessment_delivery", provider_priority[0]["integration_coverage"])
-        self.assertIn("webhook_signature_verification", provider_priority[0]["integration_coverage"])
-        self.assertIn("performance_artifact_submission", provider_priority[1]["integration_coverage"])
+        self.assertIn(
+            "webhook_signature_verification", provider_priority[0]["integration_coverage"]
+        )
+        self.assertIn(
+            "performance_artifact_submission", provider_priority[1]["integration_coverage"]
+        )
         self.assertIn("target_validation", provider_priority[2]["integration_coverage"])
 
     def test_support_case_adapter_validates_req_534(self):
@@ -3256,7 +3413,9 @@ class StaffWorkbenchAuthorizationTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         integrations = response.json()["integrations"]
-        open_edx = next(integration for integration in integrations if integration["key"] == "open-edx")
+        open_edx = next(
+            integration for integration in integrations if integration["key"] == "open-edx"
+        )
         self.assertEqual(
             open_edx["operations"],
             [
@@ -3320,7 +3479,10 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         integrations = response.json()["integrations"]
         self.assertTrue(integrations)
         self.assertTrue(
-            all(integration["credential_source"] == "environment_reference" for integration in integrations)
+            all(
+                integration["credential_source"] == "environment_reference"
+                for integration in integrations
+            )
         )
 
         serialized = str(response.json())
@@ -3383,7 +3545,9 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             ],
         )
         self.assertTrue(any("python_django" in item["stack_alignment"] for item in stack_evidence))
-        self.assertTrue(any("react_micro_frontend" in item["stack_alignment"] for item in stack_evidence))
+        self.assertTrue(
+            any("react_micro_frontend" in item["stack_alignment"] for item in stack_evidence)
+        )
 
     def test_admin_integration_catalog_exposes_open_edx_usage_scope_for_req_626(self):
         response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
@@ -3415,7 +3579,9 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             ],
         )
         self.assertTrue(any("future_mfe_adoption" in item["evidence"] for item in usage_scope))
-        self.assertTrue(any("open_edx_sync_feeds" in item["current_coverage"] for item in usage_scope))
+        self.assertTrue(
+            any("open_edx_sync_feeds" in item["current_coverage"] for item in usage_scope)
+        )
 
     def test_admin_integration_catalog_exposes_wgu_platform_value_evidence(self):
         response = self.client.get(reverse("integrations"), headers={"X-Night-Owl-Role": "admin"})
@@ -3435,8 +3601,12 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 "target_validation",
             ],
         )
-        self.assertEqual(value_evidence[0]["platform_role"], "one_replaceable_learning_content_component")
-        self.assertTrue(all("wgu_specific" in item["platform_role"] for item in value_evidence[1:-1]))
+        self.assertEqual(
+            value_evidence[0]["platform_role"], "one_replaceable_learning_content_component"
+        )
+        self.assertTrue(
+            all("wgu_specific" in item["platform_role"] for item in value_evidence[1:-1])
+        )
         self.assertEqual(value_evidence[-1]["platform_role"], "req_022_delivery_gate")
         self.assertEqual(
             [item["trace"] for item in value_evidence],
@@ -3497,9 +3667,17 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         )
         self.assertTrue(all(item["extension_point"] for item in guardrails))
         self.assertTrue(all(item["avoided_customization"] for item in guardrails))
-        self.assertTrue(any("forked_open_edx" in item["avoided_customization"] for item in guardrails))
-        self.assertTrue(any("lms_page_controllers" in item["avoided_customization"] for item in guardrails))
-        self.assertTrue(any("unversioned_vendor_payload" in item["avoided_customization"] for item in guardrails))
+        self.assertTrue(
+            any("forked_open_edx" in item["avoided_customization"] for item in guardrails)
+        )
+        self.assertTrue(
+            any("lms_page_controllers" in item["avoided_customization"] for item in guardrails)
+        )
+        self.assertTrue(
+            any(
+                "unversioned_vendor_payload" in item["avoided_customization"] for item in guardrails
+            )
+        )
 
     def test_audit_events_are_admin_scoped(self):
         AuditEvent.objects.create(
@@ -3513,12 +3691,20 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             reason="Assessment vendor result updated the attempt outcome.",
         )
 
-        support_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "support"})
-        admin_response = self.client.get(reverse("audit-events"), headers={"X-Night-Owl-Role": "admin"})
+        support_response = self.client.get(
+            reverse("audit-events"), headers={"X-Night-Owl-Role": "support"}
+        )
+        admin_response = self.client.get(
+            reverse("audit-events"), headers={"X-Night-Owl-Role": "admin"}
+        )
 
         self.assertEqual(support_response.status_code, 403)
         self.assertEqual(admin_response.status_code, 200)
-        event = admin_response.json()["results"][0] if "results" in admin_response.json() else admin_response.json()[0]
+        event = (
+            admin_response.json()["results"][0]
+            if "results" in admin_response.json()
+            else admin_response.json()[0]
+        )
         self.assertEqual(event["actor_id"], "system:night-owl")
         self.assertEqual(event["subject_id"], "assessment-attempt:1042")
         self.assertEqual(event["action"], "assessment.result.ingested")
@@ -3611,7 +3797,9 @@ class StaffWorkbenchAuthorizationTests(TestCase):
                 reason=f"REQ-223 coverage for {category}.",
             )
 
-        events = AuditEvent.objects.filter(trace=AuditEvent.REQ_223_TRACE).order_by("correlation_id")
+        events = AuditEvent.objects.filter(trace=AuditEvent.REQ_223_TRACE).order_by(
+            "correlation_id"
+        )
         self.assertEqual(events.count(), len(AuditEvent.REQ_223_REQUIRED_EVENT_CATEGORIES))
         self.assertEqual(
             {event.new_state["event_category"] for event in events},
@@ -3622,23 +3810,21 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             set(category_actions.values()),
         )
         self.assertTrue(all(event.new_state["requirement"] == "REQ-223" for event in events))
-        self.assertTrue(
-            all(event.new_state["canonical_event_types"] for event in events)
-        )
+        self.assertTrue(all(event.new_state["canonical_event_types"] for event in events))
         self.assertEqual(
             set(AuditEvent.REQ_223_CANONICAL_EVENT_TYPES),
             set(AuditEvent.REQ_223_REQUIRED_EVENT_CATEGORIES),
         )
         self.assertEqual(
-            AuditEvent.objects.get(
-                correlation_id="req-223-assessment_submission"
-            ).new_state["canonical_event_types"],
+            AuditEvent.objects.get(correlation_id="req-223-assessment_submission").new_state[
+                "canonical_event_types"
+            ],
             ["assessment.submitted"],
         )
         self.assertEqual(
-            AuditEvent.objects.get(
-                correlation_id="req-223-assessment_result"
-            ).new_state["canonical_event_types"],
+            AuditEvent.objects.get(correlation_id="req-223-assessment_result").new_state[
+                "canonical_event_types"
+            ],
             ["assessment.result_received"],
         )
 
@@ -3715,9 +3901,9 @@ class StaffWorkbenchAuthorizationTests(TestCase):
         )
         self.assertTrue(all(event.new_state["requirement"] == "REQ-223" for event in events))
         self.assertEqual(
-            AuditEvent.objects.get(
-                correlation_id="req-223-mentor-approval-helper"
-            ).new_state["approval_type"],
+            AuditEvent.objects.get(correlation_id="req-223-mentor-approval-helper").new_state[
+                "approval_type"
+            ],
             "degree_plan_acceleration",
         )
 
@@ -3756,7 +3942,11 @@ class StaffWorkbenchAuthorizationTests(TestCase):
 
         self.assertEqual(support_response.status_code, 403)
         self.assertEqual(admin_response.status_code, 200)
-        events = admin_response.json()["results"] if "results" in admin_response.json() else admin_response.json()
+        events = (
+            admin_response.json()["results"]
+            if "results" in admin_response.json()
+            else admin_response.json()
+        )
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["correlation_id"], "req-226-search-match")
 
@@ -4022,7 +4212,9 @@ class CurriculumDomainObjectTests(TestCase):
         self.assertEqual(persisted_interaction.access_scope, "student_visible")
         self.assertEqual(persisted_interaction.privacy_classification, "student_support_private")
         self.assertEqual(persisted_interaction.retention_policy, "mentor-interaction-retention-v1")
-        self.assertEqual(persisted_interaction.delivery_status, MentorInteractionDeliveryStatus.DELIVERED)
+        self.assertEqual(
+            persisted_interaction.delivery_status, MentorInteractionDeliveryStatus.DELIVERED
+        )
         self.assertEqual(persisted_interaction.delivery_failure_reason, "")
         self.assertEqual(persisted_interaction.trace, "REQ-312:mentor-interaction-storage")
         audit_event = AuditEvent.objects.get(correlation_id="mentor-interaction-model-req-312")
@@ -4262,7 +4454,9 @@ class CurriculumDomainObjectTests(TestCase):
             if assessment["title"] == "Architecture design task"
         )
         self.assertEqual(response.json()["pagination"]["strategy"], "cursor")
-        self.assertEqual(response.json()["pagination"]["trace"], "REQ-341:cursor-based-list-pagination")
+        self.assertEqual(
+            response.json()["pagination"]["trace"], "REQ-341:cursor-based-list-pagination"
+        )
         self.assertIn(
             "REQ-341:cursor-based-list-pagination",
             [item["trace"] for item in response.json()["trace_evidence"]],
@@ -4466,7 +4660,9 @@ class CurriculumDomainObjectTests(TestCase):
         )
         artifact_storage = submission_response.json()["submission_version"]["artifact_storage"]
         self.assertEqual(len(artifact_storage), 1)
-        self.assertEqual(artifact_storage[0]["artifact_ref"], "assessment-artifacts/d338/design.pdf")
+        self.assertEqual(
+            artifact_storage[0]["artifact_ref"], "assessment-artifacts/d338/design.pdf"
+        )
         self.assertTrue(
             artifact_storage[0]["object_uri"].startswith(
                 "s3://night-owl-encrypted-artifacts/assessment-artifacts/night-owl-api/req-336-submission/"
@@ -4857,8 +5053,7 @@ class CurriculumDomainObjectTests(TestCase):
         )
 
         evaluations = {
-            evaluation["course"]["code"]: evaluation
-            for evaluation in eligibility["evaluations"]
+            evaluation["course"]["code"]: evaluation for evaluation in eligibility["evaluations"]
         }
         linux = evaluations[linux_course.code]
         self.assertTrue(linux["course_eligibility"]["allowed"])
@@ -4924,10 +5119,7 @@ class CurriculumDomainObjectTests(TestCase):
         self.assertIsNone(linux["course"]["catalog_id"])
         self.assertIn(
             "Course catalog",
-            [
-                violation["category"]
-                for violation in linux["course_eligibility"]["violations"]
-            ],
+            [violation["category"] for violation in linux["course_eligibility"]["violations"]],
         )
         self.assertIn(
             "course_catalog_record_missing",
@@ -5151,8 +5343,7 @@ class CurriculumDomainObjectTests(TestCase):
         )
 
         evaluations = {
-            evaluation["attempt"]["id"]: evaluation
-            for evaluation in rules["evaluations"]
+            evaluation["attempt"]["id"]: evaluation for evaluation in rules["evaluations"]
         }
         allowed = evaluations[eligible_attempt.pk]
         self.assertEqual(
@@ -5181,10 +5372,7 @@ class CurriculumDomainObjectTests(TestCase):
         self.assertFalse(blocked["appeal_eligibility"]["allowed"])
         self.assertIn(
             "Attempt limit",
-            [
-                violation["category"]
-                for violation in blocked["retake_eligibility"]["violations"]
-            ],
+            [violation["category"] for violation in blocked["retake_eligibility"]["violations"]],
         )
         self.assertIn(
             "retake_attempt_limit_exceeded",
@@ -5192,10 +5380,7 @@ class CurriculumDomainObjectTests(TestCase):
         )
         self.assertIn(
             "Readiness evidence",
-            [
-                violation["category"]
-                for violation in blocked["retake_eligibility"]["violations"]
-            ],
+            [violation["category"] for violation in blocked["retake_eligibility"]["violations"]],
         )
         self.assertIn(
             "retake_readiness_evidence_missing",
@@ -5203,10 +5388,7 @@ class CurriculumDomainObjectTests(TestCase):
         )
         self.assertIn(
             "Appeal window",
-            [
-                violation["category"]
-                for violation in blocked["appeal_eligibility"]["violations"]
-            ],
+            [violation["category"] for violation in blocked["appeal_eligibility"]["violations"]],
         )
         self.assertIn(
             "appeal_window_closed",
@@ -5250,10 +5432,7 @@ class CurriculumDomainObjectTests(TestCase):
         self.assertFalse(evaluation["appeal_eligibility"]["allowed"])
         self.assertIn(
             "Active appeal",
-            [
-                violation["category"]
-                for violation in evaluation["appeal_eligibility"]["violations"]
-            ],
+            [violation["category"] for violation in evaluation["appeal_eligibility"]["violations"]],
         )
         self.assertIn(
             "active_appeal_already_open",
@@ -5426,15 +5605,12 @@ class CurriculumDomainObjectTests(TestCase):
             "Performance",
         )
         self.assertEqual(
-            nodes_by_id[
-                f"rubric_dimension:{self.rubric_dimension.pk}:resilience"
-            ]["title"],
+            nodes_by_id[f"rubric_dimension:{self.rubric_dimension.pk}:resilience"]["title"],
             "Resilience design",
         )
 
         edge_relationships = {
-            (edge["source"], edge["target"], edge["relationship"])
-            for edge in graph["edges"]
+            (edge["source"], edge["target"], edge["relationship"]) for edge in graph["edges"]
         }
         self.assertIn(
             (
@@ -5672,9 +5848,13 @@ class EvidenceReviewTests(TestCase):
         submitted_activity = next(
             item for item in evidence["activity"] if item["action"] == "assessment.submitted"
         )
-        self.assertEqual(submitted_activity["previous_state"], {"course_state": "ready_for_assessment"})
+        self.assertEqual(
+            submitted_activity["previous_state"], {"course_state": "ready_for_assessment"}
+        )
         self.assertEqual(submitted_activity["new_state"], {"state": "submitted"})
-        self.assertEqual(submitted_activity["reason"], "Student submitted required assessment artifacts.")
+        self.assertEqual(
+            submitted_activity["reason"], "Student submitted required assessment artifacts."
+        )
         self.assertEqual(
             [version["version_number"] for version in evidence["attempt"]["submission_versions"]],
             [1, 2],
@@ -5734,7 +5914,10 @@ class EvidenceReviewTests(TestCase):
         )
         concerns = review_response.json()["results"][0]["integrity_concerns"]
         self.assertEqual(len(concerns), 1)
-        self.assertEqual(concerns[0]["required_action"], "Route to assessment integrity review before final scoring.")
+        self.assertEqual(
+            concerns[0]["required_action"],
+            "Route to assessment integrity review before final scoring.",
+        )
         self.assertEqual(concerns[0]["trace"], "REQ-153:submission-integrity-concern")
 
     def test_only_evaluator_can_flag_submission_integrity_concern(self):
@@ -5932,7 +6115,9 @@ class EvidenceReviewTests(TestCase):
             item for item in evidence["activity"] if item["action"] == "assessment.submitted"
         )
         self.assertEqual(submitted_activity["actor_id"], "student:Avery")
-        self.assertEqual(submitted_activity["previous_state"], {"course_state": "ready_for_assessment"})
+        self.assertEqual(
+            submitted_activity["previous_state"], {"course_state": "ready_for_assessment"}
+        )
         self.assertEqual(submitted_activity["new_state"], {"state": "submitted"})
 
     def test_demonstrated_mastery_creates_immutable_evidence_trail(self):
@@ -6066,7 +6251,9 @@ class EvidenceReviewTests(TestCase):
         self.assertEqual(proof["attempt"]["state"], AssessmentAttemptState.PASSED)
         self.assertEqual(proof["attempt"]["result_source"], "assessment-vendor")
         self.assertEqual(proof["artifacts"], ["architecture-diagram.pdf"])
-        self.assertEqual(proof["rubric_snapshot"], {"rubric": "Architecture design task", "score": "passed"})
+        self.assertEqual(
+            proof["rubric_snapshot"], {"rubric": "Architecture design task", "score": "passed"}
+        )
         self.assertEqual(proof["authenticity"]["method"], "signed_payload")
         self.assertEqual(proof["authenticity"]["source"], "assessment-vendor-results-api")
         self.assertEqual(proof["authenticity"]["details"], {"key_id": "vendor-key-1"})
@@ -6145,10 +6332,14 @@ class EvidenceReviewTests(TestCase):
                 self.assertEqual(coaching_report["improvement_areas"], ["Document tradeoffs"])
                 self.assertEqual(
                     coaching_report["next_steps"],
-                    ["Resubmit updated architecture evidence without the [REDACTED ASSESSMENT ITEM DETAIL]."],
+                    [
+                        "Resubmit updated architecture evidence without the [REDACTED ASSESSMENT ITEM DETAIL]."
+                    ],
                 )
                 self.assertEqual(coaching_report["recommendations"][0]["type"], "learning_unit")
-                self.assertEqual(coaching_report["recommendations"][0]["title"], "competency evidence guide")
+                self.assertEqual(
+                    coaching_report["recommendations"][0]["title"], "competency evidence guide"
+                )
                 self.assertEqual(
                     coaching_report["recommendations"][0]["detail"],
                     "Review the [REDACTED ASSESSMENT ITEM DETAIL].",
@@ -6496,9 +6687,7 @@ class AssessmentResultIngestionTests(TestCase):
 
     def signed_payload_authenticity(self, payload, key_id="vendor-results-v1"):
         canonical_payload = {
-            field: payload[field]
-            for field in self.SIGNED_PAYLOAD_FIELDS
-            if field in payload
+            field: payload[field] for field in self.SIGNED_PAYLOAD_FIELDS if field in payload
         }
         encoded_payload = json.dumps(
             canonical_payload,
@@ -6681,7 +6870,9 @@ class AssessmentResultIngestionTests(TestCase):
         artifact_storage = response.json()["submission_version"]["artifact_storage"]
         self.assertEqual(len(artifact_storage), 1)
         self.assertEqual(artifact_storage[0]["artifact_ref"], "architecture-diagram.pdf")
-        self.assertTrue(artifact_storage[0]["object_uri"].startswith("s3://night-owl-encrypted-artifacts/"))
+        self.assertTrue(
+            artifact_storage[0]["object_uri"].startswith("s3://night-owl-encrypted-artifacts/")
+        )
         self.assertEqual(artifact_storage[0]["encryption_mode"], "server_side")
         self.assertEqual(
             artifact_storage[0]["encryption_algorithm"],
@@ -7249,12 +7440,16 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(response.json()["attempt_state"], AssessmentAttemptState.REVISION_NEEDED)
         self.assertEqual(response.json()["evidence_state"], CompetencyState.REVISION_NEEDED)
         self.assertIn("needs revision", response.json()["coaching_report"]["summary"])
-        self.assertEqual(response.json()["coaching_report"]["improvement_areas"], ["Document tradeoffs"])
+        self.assertEqual(
+            response.json()["coaching_report"]["improvement_areas"], ["Document tradeoffs"]
+        )
         self.assertEqual(
             [item["type"] for item in response.json()["coaching_report"]["recommendations"]],
             ["learning_unit", "resource", "instructor_support"],
         )
-        self.assertEqual(response.json()["coaching_report"]["trace"], "REQ-105:coaching-report-upsert")
+        self.assertEqual(
+            response.json()["coaching_report"]["trace"], "REQ-105:coaching-report-upsert"
+        )
         self.assertEqual(response.json()["coaching_report"]["source_attempt_id"], self.attempt.pk)
         self.assertIsNotNone(response.json()["coaching_report"]["generated_at"])
         self.assertEqual(response.json()["mastery_trail_entries"], 0)
@@ -7324,9 +7519,7 @@ class AssessmentResultIngestionTests(TestCase):
         evidence = Evidence.objects.get(attempt=self.attempt)
         coaching_report = CoachingReport.objects.get(attempt=self.attempt)
         audit_event = AuditEvent.objects.get(correlation_id="vendor-result-escalated")
-        submission_version = SubmissionVersion.objects.get(
-            correlation_id="vendor-result-escalated"
-        )
+        submission_version = SubmissionVersion.objects.get(correlation_id="vendor-result-escalated")
         self.degree_plan_item.refresh_from_db()
 
         self.assertEqual(self.attempt.state, AssessmentAttemptState.ESCALATED)
@@ -7403,7 +7596,10 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertIn("normalized score of 91.00", existing_report.summary)
         self.assertNotIn("rubric", existing_report.summary.lower())
         self.assertNotIn("rubric", str(response.json()["coaching_report"]).lower())
-        self.assertEqual([item["type"] for item in existing_report.recommendations], ["study_action", "instructor_support"])
+        self.assertEqual(
+            [item["type"] for item in existing_report.recommendations],
+            ["study_action", "instructor_support"],
+        )
 
         audit_event = AuditEvent.objects.get(correlation_id="vendor-result-update")
         self.assertEqual(audit_event.previous_state["coaching_report"]["source_ref"], "OLD-RESULT")
@@ -7519,7 +7715,9 @@ class AssessmentResultIngestionTests(TestCase):
         workflow = response.json()["unsuccessful_result_workflow"]
         self.assertEqual(workflow["workflow_type"], "retake")
         self.assertEqual(workflow["status"], "triggered")
-        self.assertIn("Request retake when policy eligibility checks pass.", workflow["required_actions"])
+        self.assertIn(
+            "Request retake when policy eligibility checks pass.", workflow["required_actions"]
+        )
         self.assertEqual(workflow["trace"], "REQ-107:unsuccessful-result-workflow-trigger")
         self.assertEqual(
             [event["event_type"] for event in response.json()["assessment_lifecycle_events"]],
@@ -7700,9 +7898,7 @@ class AssessmentResultIngestionTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertFalse(Evidence.objects.filter(attempt=self.attempt).exists())
         self.assertFalse(
-            AuditEvent.objects.filter(
-                correlation_id="vendor-result-missing-service-auth"
-            ).exists()
+            AuditEvent.objects.filter(correlation_id="vendor-result-missing-service-auth").exists()
         )
 
     def test_admin_cannot_modify_academic_outcome_without_elevated_permission(self):

@@ -94,16 +94,18 @@ from .workflows import async_workflow_trace_evidence
 
 
 def health(request):
-    return JsonResponse({
-        "status": "ok",
-        "service": "night-owl-api",
-        "observability": {
-            "health_check": "/api/health/",
-            "log_stream": "stdout",
-            "metrics_surface": "admin platform-health",
-            "trace": "REQ-386:api-health-observability",
-        },
-    })
+    return JsonResponse(
+        {
+            "status": "ok",
+            "service": "night-owl-api",
+            "observability": {
+                "health_check": "/api/health/",
+                "log_stream": "stdout",
+                "metrics_surface": "admin platform-health",
+                "trace": "REQ-386:api-health-observability",
+            },
+        }
+    )
 
 
 DEGREE_PLAN_REQUIREMENTS = (
@@ -118,7 +120,11 @@ DEGREE_PLAN_REQUIREMENTS = (
 COURSE_STATUS_CATALOG = (
     {"value": "completed", "label": "Completed", "operational_bucket": "completed"},
     {"value": "active", "label": "Active", "operational_bucket": "active"},
-    {"value": "ready_for_assessment", "label": "Ready for Assessment", "operational_bucket": "active"},
+    {
+        "value": "ready_for_assessment",
+        "label": "Ready for Assessment",
+        "operational_bucket": "active",
+    },
     {"value": "planned", "label": "Planned", "operational_bucket": "planned"},
     {"value": "blocked", "label": "Blocked", "operational_bucket": "blocked"},
     {"value": "remaining", "label": "Remaining", "operational_bucket": "remaining"},
@@ -615,10 +621,7 @@ AUTHORIZED_CACHE_VARY_HEADERS = [
 
 
 def _cache_key(namespace, *parts):
-    safe_parts = [
-        str(part).strip().replace(":", "_").replace("/", "_") or "none"
-        for part in parts
-    ]
+    safe_parts = [str(part).strip().replace(":", "_").replace("/", "_") or "none" for part in parts]
     return ":".join(["req598", namespace, *safe_parts])
 
 
@@ -871,7 +874,9 @@ class OpenTelemetryEvidenceView(views.APIView):
                     "log_provider": monitoring_config["log_provider"],
                     "log_group_prefix": monitoring_config["log_group_prefix"],
                     "metrics_provider": monitoring_config["metrics_provider"],
-                    "prometheus_exporter_endpoint": monitoring_config["prometheus_exporter_endpoint"],
+                    "prometheus_exporter_endpoint": monitoring_config[
+                        "prometheus_exporter_endpoint"
+                    ],
                     "credential_policy": monitoring_config["credential_policy"],
                 },
                 "target_validation": {
@@ -1159,9 +1164,7 @@ class StudentOwnedCoreRecordMixin:
 
         record_student = self._validated_record_student(serializer)
         if record_student.pk != active_student.pk:
-            raise PermissionDenied(
-                "Current student cannot access another student's records."
-            )
+            raise PermissionDenied("Current student cannot access another student's records.")
 
     def perform_create(self, serializer):
         self._enforce_serializer_student_ownership(serializer)
@@ -1256,9 +1259,8 @@ class CoreAssessmentAttemptListCreateView(
     AssessmentAttemptStudentOwnedMixin,
     generics.ListCreateAPIView,
 ):
-    queryset = (
-        AssessmentAttempt.objects.select_related("assessment", "student")
-        .order_by("assessment_id", "student_id", "-attempt_number", "id")
+    queryset = AssessmentAttempt.objects.select_related("assessment", "student").order_by(
+        "assessment_id", "student_id", "-attempt_number", "id"
     )
     serializer_class = CoreAssessmentAttemptSerializer
     cursor_ordering = ("assessment_id", "student_id", "-attempt_number", "id")
@@ -1286,9 +1288,8 @@ class CoreDegreePlanDetailView(DegreePlanStudentOwnedMixin, generics.RetrieveUpd
 
 
 class CoreDegreePlanItemListCreateView(DegreePlanItemStudentOwnedMixin, generics.ListCreateAPIView):
-    queryset = (
-        DegreePlanItem.objects.select_related("degree_plan", "course")
-        .order_by("degree_plan_id", "course__code", "id")
+    queryset = DegreePlanItem.objects.select_related("degree_plan", "course").order_by(
+        "degree_plan_id", "course__code", "id"
     )
     serializer_class = CoreDegreePlanItemSerializer
     cursor_ordering = ("degree_plan_id", "course__code", "id")
@@ -1472,6 +1473,7 @@ def _get_assessment_attempt(attempt_id):
         return AssessmentAttempt.objects.select_related("assessment", "student").get(pk=attempt_id)
     except AssessmentAttempt.DoesNotExist as exc:
         raise NotFound("Assessment attempt was not found.") from exc
+
 
 STUDENT_CONTEXT_CLIENT_CONTRACT = {
     "contract": "student-context",
@@ -1667,7 +1669,9 @@ def progress_summary():
             for status in COURSE_STATUS_CATALOG
             if status["operational_bucket"] == bucket
         }
-        return sum(item["credits"] for item in DEGREE_PLAN_REQUIREMENTS if item["status"] in status_values)
+        return sum(
+            item["credits"] for item in DEGREE_PLAN_REQUIREMENTS if item["status"] in status_values
+        )
 
     def courses_for_bucket(bucket):
         status_values = {
@@ -1685,7 +1689,9 @@ def progress_summary():
         "planned_credits": credits_for_status("planned"),
         "blocked_credits": credits_for_status("blocked"),
         "remaining_credits": credits_for_status("remaining"),
-        "completion_percent": 0 if total_credits == 0 else round((completed_credits / total_credits) * 100),
+        "completion_percent": 0
+        if total_credits == 0
+        else round((completed_credits / total_credits) * 100),
         "completed_courses": courses_for_status("completed"),
         "active_courses": courses_for_bucket("active"),
         "planned_courses": courses_for_status("planned"),
@@ -1958,8 +1964,7 @@ class EligibilityPolicyEngine:
             )
 
         supported_types = {
-            value
-            for value, _label in Assessment._meta.get_field("assessment_type").choices
+            value for value, _label in Assessment._meta.get_field("assessment_type").choices
         }
         if assessment.assessment_type not in supported_types:
             violations.append(
@@ -2227,9 +2232,7 @@ OFFICIAL_ACADEMIC_POLICY_RULES = {
             "rules": [
                 {
                     "id": "appealable_result_state",
-                    "rule": (
-                        "Attempt state must be passed, not_passed, or revision_needed."
-                    ),
+                    "rule": ("Attempt state must be passed, not_passed, or revision_needed."),
                     "enforcement_trace": "REQ-320:retake-appeal-rule-evaluation",
                 },
                 {
@@ -2335,16 +2338,12 @@ OFFICIAL_ACADEMIC_POLICY_RULES = {
             "rules": [
                 {
                     "id": "degree_plan_enrollment_allowed",
-                    "rule": (
-                        "The course must pass degree-plan enrollment eligibility checks."
-                    ),
+                    "rule": ("The course must pass degree-plan enrollment eligibility checks."),
                     "enforcement_trace": "REQ-318:assessment-eligibility-evaluation",
                 },
                 {
                     "id": "course_ready_for_assessment",
-                    "rule": (
-                        "Course status must be active or ready_for_assessment."
-                    ),
+                    "rule": ("Course status must be active or ready_for_assessment."),
                     "enforcement_trace": "REQ-318:assessment-eligibility-evaluation",
                 },
                 {
@@ -2445,10 +2444,7 @@ def _degree_plan_policy_enforcement():
 
 
 def _degree_plan_read_model_from_record(degree_plan):
-    items = (
-        degree_plan.items.select_related("course")
-        .order_by("term_label", "course__code", "id")
-    )
+    items = degree_plan.items.select_related("course").order_by("term_label", "course__code", "id")
     requirements = _apply_degree_plan_rules(
         [_degree_plan_requirement_from_item(item) for item in items],
     )
@@ -2457,11 +2453,7 @@ def _degree_plan_read_model_from_record(degree_plan):
         "id": degree_plan.pk,
         "student_id": degree_plan.student.external_ref,
         "student_profile_id": degree_plan.student_id,
-        "program": (
-            degree_plan.program.title
-            if degree_plan.program
-            else degree_plan.program_name
-        ),
+        "program": (degree_plan.program.title if degree_plan.program else degree_plan.program_name),
         "program_id": degree_plan.program_id,
         "program_code": degree_plan.program.code if degree_plan.program else None,
         "active": degree_plan.active,
@@ -2543,8 +2535,7 @@ def _assessment_eligibility_service(actor_id):
 
     requirements = _degree_plan_requirements_with_rules()
     requirements_by_course_code = {
-        requirement["course_code"]: requirement
-        for requirement in requirements
+        requirement["course_code"]: requirement for requirement in requirements
     }
     assessments = (
         Assessment.objects.select_related("course")
@@ -2599,14 +2590,10 @@ def _assessment_eligibility_service(actor_id):
         "student_id": actor_id,
         "evaluations": evaluations,
         "eligible_count": sum(
-            1
-            for evaluation in evaluations
-            if evaluation["assessment_eligibility"]["allowed"]
+            1 for evaluation in evaluations if evaluation["assessment_eligibility"]["allowed"]
         ),
         "blocked_count": sum(
-            1
-            for evaluation in evaluations
-            if not evaluation["assessment_eligibility"]["allowed"]
+            1 for evaluation in evaluations if not evaluation["assessment_eligibility"]["allowed"]
         ),
         "policy_engine": ELIGIBILITY_POLICY_ENGINE.assessment_policy_metadata(),
         "source_service": "assessment_eligibility_service",
@@ -2653,14 +2640,10 @@ def _course_eligibility_service(actor_id):
         "student_id": actor_id,
         "evaluations": evaluations,
         "eligible_count": sum(
-            1
-            for evaluation in evaluations
-            if evaluation["course_eligibility"]["allowed"]
+            1 for evaluation in evaluations if evaluation["course_eligibility"]["allowed"]
         ),
         "blocked_count": sum(
-            1
-            for evaluation in evaluations
-            if not evaluation["course_eligibility"]["allowed"]
+            1 for evaluation in evaluations if not evaluation["course_eligibility"]["allowed"]
         ),
         "policy_engine": ELIGIBILITY_POLICY_ENGINE.course_policy_metadata(),
         "source_service": "course_eligibility_service",
@@ -2724,14 +2707,10 @@ def _retake_appeal_rule_service(actor_id):
         "student_id": actor_id,
         "evaluations": evaluations,
         "retake_eligible_count": sum(
-            1
-            for evaluation in evaluations
-            if evaluation["retake_eligibility"]["allowed"]
+            1 for evaluation in evaluations if evaluation["retake_eligibility"]["allowed"]
         ),
         "appeal_eligible_count": sum(
-            1
-            for evaluation in evaluations
-            if evaluation["appeal_eligibility"]["allowed"]
+            1 for evaluation in evaluations if evaluation["appeal_eligibility"]["allowed"]
         ),
         "policy_engine": ELIGIBILITY_POLICY_ENGINE.retake_appeal_policy_metadata(),
         "source_service": "assessment_policy_service",
@@ -2824,9 +2803,7 @@ def _student_mastery_service(actor_id):
 
     mastered_competencies = list(mastered_by_competency.values())
     proof_entries = [
-        proof
-        for mastery_record in mastered_competencies
-        for proof in mastery_record["proofs"]
+        proof for mastery_record in mastered_competencies for proof in mastery_record["proofs"]
     ]
     return {
         "student_id": actor_id,
@@ -2904,19 +2881,16 @@ def _mastery_proof_from_entry(entry):
 
 def _competency_content_mapping_service(competency_key):
     try:
-        competency = (
-            Competency.objects.prefetch_related(
-                "courses",
-                "learning_units",
-                "learning_units__course",
-                "assessments",
-                "assessments__course",
-                "rubric_dimensions",
-                "rubric_dimensions__assessment",
-                "rubric_dimensions__assessment__course",
-            )
-            .get(key=competency_key)
-        )
+        competency = Competency.objects.prefetch_related(
+            "courses",
+            "learning_units",
+            "learning_units__course",
+            "assessments",
+            "assessments__course",
+            "rubric_dimensions",
+            "rubric_dimensions__assessment",
+            "rubric_dimensions__assessment__course",
+        ).get(key=competency_key)
     except Competency.DoesNotExist:
         return None
 
@@ -3001,10 +2975,7 @@ def _competency_content_mapping_service(competency_key):
             "rubric_dimensions": rubric_dimensions,
         },
         "content_count": (
-            len(courses)
-            + len(learning_units)
-            + len(assessments)
-            + len(rubric_dimensions)
+            len(courses) + len(learning_units) + len(assessments) + len(rubric_dimensions)
         ),
         "source_service": "curriculum_mapping_service",
         "trace": "REQ-300:competency-content-mapping",
@@ -3027,10 +2998,7 @@ def _learning_content_competency_mapping_service(learning_unit_key):
             "key": competency.key,
             "title": competency.title,
             "plain_language": competency.plain_language,
-            "course_codes": [
-                course.code
-                for course in competency.courses.order_by("code", "id")
-            ],
+            "course_codes": [course.code for course in competency.courses.order_by("code", "id")],
             "trace": "REQ-310:learning-content-competency-map",
         }
         for competency in learning_unit.competencies.order_by("key", "id")
@@ -3093,10 +3061,7 @@ def _latest_student_evidence_by_competency(student):
 def _competency_graph_service(actor_id):
     student = _student_for_graph(actor_id)
     latest_evidence_by_competency = _latest_student_evidence_by_competency(student)
-    competencies = (
-        Competency.objects.prefetch_related("courses")
-        .order_by("key", "id")
-    )
+    competencies = Competency.objects.prefetch_related("courses").order_by("key", "id")
     courses = Course.objects.select_related("program").order_by("code", "id")
     learning_units = (
         LearningUnit.objects.select_related("course")
@@ -3335,9 +3300,7 @@ class StudentContextView(views.APIView):
                     "scope": "private",
                     "storage": "no-store",
                     "vary": AUTHORIZED_CACHE_VARY_HEADERS,
-                    "trace": (
-                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
-                    ),
+                    "trace": (REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]),
                 },
                 "generated_at": timezone.now().isoformat(),
             }
@@ -3380,9 +3343,7 @@ class DegreePlanView(views.APIView):
                     "scope": "private",
                     "storage": "no-store",
                     "vary": AUTHORIZED_CACHE_VARY_HEADERS,
-                    "trace": (
-                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
-                    ),
+                    "trace": (REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]),
                 },
                 "generated_at": timezone.now().isoformat(),
             }
@@ -3419,9 +3380,7 @@ class StudentMasteryView(views.APIView):
                     "scope": "private",
                     "storage": "no-store",
                     "vary": AUTHORIZED_CACHE_VARY_HEADERS,
-                    "trace": (
-                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
-                    ),
+                    "trace": (REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]),
                 },
                 "generated_at": timezone.now().isoformat(),
             }
@@ -3456,9 +3415,7 @@ class CompetencyGraphView(views.APIView):
                     "scope": "private",
                     "storage": "no-store",
                     "vary": AUTHORIZED_CACHE_VARY_HEADERS,
-                    "trace": (
-                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
-                    ),
+                    "trace": (REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]),
                 },
                 "generated_at": timezone.now().isoformat(),
             }
@@ -3476,9 +3433,7 @@ class ProgressReportView(views.APIView):
                 "cache_policy": {
                     "scope": "private",
                     "storage": "no-store",
-                    "trace": (
-                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
-                    ),
+                    "trace": (REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]),
                 },
                 "generated_at": timezone.now().isoformat(),
             }
@@ -3486,19 +3441,23 @@ class ProgressReportView(views.APIView):
 
 
 class CourseListView(generics.ListAPIView):
-    queryset = Course.objects.select_related("program").prefetch_related(
-        "competencies",
-        "learning_units",
-        "learning_units__competencies",
-        Prefetch(
-            "assessments",
-            queryset=Assessment.objects.prefetch_related(
-                "competencies",
-                "rubric_dimensions",
-                "rubric_dimensions__competencies",
+    queryset = (
+        Course.objects.select_related("program")
+        .prefetch_related(
+            "competencies",
+            "learning_units",
+            "learning_units__competencies",
+            Prefetch(
+                "assessments",
+                queryset=Assessment.objects.prefetch_related(
+                    "competencies",
+                    "rubric_dimensions",
+                    "rubric_dimensions__competencies",
+                ),
             ),
-        ),
-    ).order_by("code")
+        )
+        .order_by("code")
+    )
     serializer_class = CourseSerializer
     cursor_ordering = ("code", "id")
 
@@ -3547,9 +3506,7 @@ class CourseEligibilityView(views.APIView):
                     "scope": "private",
                     "storage": "no-store",
                     "vary": AUTHORIZED_CACHE_VARY_HEADERS,
-                    "trace": (
-                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
-                    ),
+                    "trace": (REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]),
                 },
                 "generated_at": timezone.now().isoformat(),
             }
@@ -3557,10 +3514,14 @@ class CourseEligibilityView(views.APIView):
 
 
 class AssessmentListView(generics.ListAPIView):
-    queryset = Assessment.objects.select_related("course").prefetch_related(
-        "competencies",
-        "rubric_dimensions__competencies",
-    ).order_by("title")
+    queryset = (
+        Assessment.objects.select_related("course")
+        .prefetch_related(
+            "competencies",
+            "rubric_dimensions__competencies",
+        )
+        .order_by("title")
+    )
     serializer_class = AssessmentSerializer
     cursor_ordering = ("title", "id")
 
@@ -3580,9 +3541,7 @@ class AssessmentEligibilityView(views.APIView):
             action="assessment.eligibility_decided",
             event_category="assessment_eligibility_decision",
             source_system=eligibility["source_service"],
-            correlation_id=(
-                f"assessment-eligibility:{actor_id}:{timezone.now().isoformat()}"
-            ),
+            correlation_id=(f"assessment-eligibility:{actor_id}:{timezone.now().isoformat()}"),
             previous_state={},
             new_state={
                 "eligible_count": eligibility["eligible_count"],
@@ -3611,9 +3570,7 @@ class AssessmentEligibilityView(views.APIView):
                     "scope": "private",
                     "storage": "no-store",
                     "vary": AUTHORIZED_CACHE_VARY_HEADERS,
-                    "trace": (
-                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
-                    ),
+                    "trace": (REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]),
                 },
                 "generated_at": timezone.now().isoformat(),
             }
@@ -3647,9 +3604,7 @@ class RetakeAppealRuleEvaluationView(views.APIView):
                     "scope": "private",
                     "storage": "no-store",
                     "vary": AUTHORIZED_CACHE_VARY_HEADERS,
-                    "trace": (
-                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
-                    ),
+                    "trace": (REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]),
                 },
                 "generated_at": timezone.now().isoformat(),
             }
@@ -3724,8 +3679,20 @@ class IntegrationCatalogView(views.APIView):
 
 STAFF_WORKBENCHES = {
     "mentor": {
-        "scope": ["assigned_roster", "degree_plan_summary", "assessment_blockers", "support_case_status"],
-        "filters": ["risk", "pace", "term_status", "assessment_blocker", "inactivity", "upcoming_deadline"],
+        "scope": [
+            "assigned_roster",
+            "degree_plan_summary",
+            "assessment_blockers",
+            "support_case_status",
+        ],
+        "filters": [
+            "risk",
+            "pace",
+            "term_status",
+            "assessment_blocker",
+            "inactivity",
+            "upcoming_deadline",
+        ],
         "assigned_roster": [
             {
                 "student": "Avery Johnson",
@@ -3780,7 +3747,14 @@ STAFF_WORKBENCHES = {
             "course_metrics",
             "instructor_support_plans",
         ],
-        "filters": ["course", "competency", "assessment_status", "failed_attempt", "low_activity", "support_request"],
+        "filters": [
+            "course",
+            "competency",
+            "assessment_status",
+            "failed_attempt",
+            "low_activity",
+            "support_request",
+        ],
         "assignments": [
             {
                 "instructor": "Dr. Elena Park",
@@ -3905,14 +3879,22 @@ STAFF_WORKBENCHES = {
                 "name": "Cloud assessment faculty",
                 "team_type": "assessment_faculty",
                 "assessment_types": ["performance"],
-                "responsibilities": ["rubric_calibration", "competency_evidence_review", "revision_guidance"],
+                "responsibilities": [
+                    "rubric_calibration",
+                    "competency_evidence_review",
+                    "revision_guidance",
+                ],
                 "coverage": ["D338", "D342"],
             },
             {
                 "name": "Linux objective assessment faculty",
                 "team_type": "assessment_faculty",
                 "assessment_types": ["objective"],
-                "responsibilities": ["item_quality_review", "readiness_policy_guidance", "retake_evidence_review"],
+                "responsibilities": [
+                    "item_quality_review",
+                    "readiness_policy_guidance",
+                    "retake_evidence_review",
+                ],
                 "coverage": ["D281"],
             },
         ],
@@ -3952,14 +3934,24 @@ STAFF_WORKBENCHES = {
             "assessment_alignment",
             "accessibility_review",
         ],
-        "filters": ["program", "course", "publish_state", "assessment_alignment", "accessibility_status"],
+        "filters": [
+            "program",
+            "course",
+            "publish_state",
+            "assessment_alignment",
+            "accessibility_status",
+        ],
         "assignments": [
             {
                 "author": "Riley Chen",
                 "role": "curriculum_author",
                 "program": "B.S. Cloud Computing",
                 "courses": ["D338", "D342"],
-                "responsibilities": ["competency_map", "learning_resources", "assessment_alignment"],
+                "responsibilities": [
+                    "competency_map",
+                    "learning_resources",
+                    "assessment_alignment",
+                ],
             },
             {
                 "author": "Dr. Hana Okafor",
@@ -4059,7 +4051,14 @@ STAFF_WORKBENCHES = {
             "assessment_operations_teams",
             "student_service_contacts",
         ],
-        "filters": ["course", "competency", "resource_type", "support_topic", "assessment_type", "support_team"],
+        "filters": [
+            "course",
+            "competency",
+            "resource_type",
+            "support_topic",
+            "assessment_type",
+            "support_team",
+        ],
         "support_cases": [
             {
                 "case_id": "CASE-3101",
@@ -4141,7 +4140,11 @@ STAFF_WORKBENCHES = {
                     "verify_accessible_materials",
                     "route_urgent_access_barriers",
                 ],
-                "channels": ["accommodation_request", "secure_message", "student_services_referral"],
+                "channels": [
+                    "accommodation_request",
+                    "secure_message",
+                    "student_services_referral",
+                ],
                 "escalation_path": "accessibility_services",
             },
         ],
@@ -4150,14 +4153,22 @@ STAFF_WORKBENCHES = {
                 "name": "Assessment operations scheduling",
                 "team_type": "assessment_operations",
                 "queue": "eligibility_and_scheduling",
-                "responsibilities": ["eligibility_checks", "proctoring_handoff", "retake_window_coordination"],
+                "responsibilities": [
+                    "eligibility_checks",
+                    "proctoring_handoff",
+                    "retake_window_coordination",
+                ],
                 "systems": ["assessment_vendor", "proctoring_system", "sis"],
             },
             {
                 "name": "Assessment operations submissions",
                 "team_type": "assessment_operations",
                 "queue": "submission_intake_and_vendor_exceptions",
-                "responsibilities": ["artifact_intake", "vendor_exception_triage", "result_posting_reconciliation"],
+                "responsibilities": [
+                    "artifact_intake",
+                    "vendor_exception_triage",
+                    "result_posting_reconciliation",
+                ],
                 "systems": ["assessment_vendor", "support_system", "audit_log"],
             },
         ],
@@ -4178,7 +4189,14 @@ STAFF_WORKBENCHES = {
             "audit_log",
             "analytics_model_registry",
         ],
-        "filters": ["actor", "action", "source_system", "integration_status", "academic_term", "exception_type"],
+        "filters": [
+            "actor",
+            "action",
+            "source_system",
+            "integration_status",
+            "academic_term",
+            "exception_type",
+        ],
         "assignments": [
             {
                 "administrator": "Noah Patel",
@@ -4208,7 +4226,11 @@ STAFF_WORKBENCHES = {
                 "name": "Engineering reliability",
                 "team_type": "engineering",
                 "ownership": "application_services_release_readiness_and_defect_remediation",
-                "responsibilities": ["maintain_service_health", "review_release_changes", "remediate_production_defects"],
+                "responsibilities": [
+                    "maintain_service_health",
+                    "review_release_changes",
+                    "remediate_production_defects",
+                ],
                 "systems": ["web_application", "api_services", "audit_log"],
                 "escalation_path": "engineering_incident_commander",
             },
@@ -4216,7 +4238,11 @@ STAFF_WORKBENCHES = {
                 "name": "DevOps platform operations",
                 "team_type": "devops",
                 "ownership": "cloud_infrastructure_ci_cd_kubernetes_and_environment_configuration",
-                "responsibilities": ["operate_deployment_pipelines", "maintain_infrastructure_as_code", "coordinate_environment_rollbacks"],
+                "responsibilities": [
+                    "operate_deployment_pipelines",
+                    "maintain_infrastructure_as_code",
+                    "coordinate_environment_rollbacks",
+                ],
                 "systems": ["github_actions", "kubernetes", "terraform"],
                 "escalation_path": "platform_operations_lead",
             },
@@ -4224,7 +4250,11 @@ STAFF_WORKBENCHES = {
                 "name": "Data platform stewardship",
                 "team_type": "data",
                 "ownership": "analytics_models_event_pipelines_data_quality_and_schema_governance",
-                "responsibilities": ["monitor_event_ingestion", "govern_analytics_model_changes", "validate_schema_compatibility"],
+                "responsibilities": [
+                    "monitor_event_ingestion",
+                    "govern_analytics_model_changes",
+                    "validate_schema_compatibility",
+                ],
                 "systems": ["canonical_events", "analytics_warehouse", "schema_registry"],
                 "escalation_path": "data_governance_council",
             },
@@ -4232,7 +4262,11 @@ STAFF_WORKBENCHES = {
                 "name": "Platform integrations",
                 "team_type": "platform",
                 "ownership": "vendor_adapter_boundaries_integration_health_and_cross_system_observability",
-                "responsibilities": ["maintain_integration_adapters", "triage_vendor_failures", "publish_operational_runbooks"],
+                "responsibilities": [
+                    "maintain_integration_adapters",
+                    "triage_vendor_failures",
+                    "publish_operational_runbooks",
+                ],
                 "systems": [
                     "open_edx_adapter",
                     "third_party_tool_adapter",
@@ -4409,9 +4443,12 @@ def _abac_staff_assignment_decision(request, role, actor_scope):
 
 
 def _known_student_context(actor_id):
-    return actor_id in STUDENT_CONTEXTS or StudentProfile.objects.filter(
-        external_ref=actor_id,
-    ).exists()
+    return (
+        actor_id in STUDENT_CONTEXTS
+        or StudentProfile.objects.filter(
+            external_ref=actor_id,
+        ).exists()
+    )
 
 
 def _abac_student_ownership_decision(actor_id, action):
@@ -4445,8 +4482,7 @@ def _abac_evaluator_queue_decision(request, evidence):
         actor_id
         and authorized_queues
         and any(
-            _audit_state_value_in(event, "queue", authorized_queues)
-            for event in assignment_events
+            _audit_state_value_in(event, "queue", authorized_queues) for event in assignment_events
         )
     )
     return _abac_decision(
@@ -4481,11 +4517,7 @@ def _abac_mentor_student_access_decision(
     return _abac_decision(
         "mentor_student_access_scope",
         allowed,
-        (
-            "mentor_student_access_authorized"
-            if allowed
-            else "mentor_student_access_mismatch"
-        ),
+        ("mentor_student_access_authorized" if allowed else "mentor_student_access_mismatch"),
         actor_role=_request_role(request),
         actor_id=actor_id,
         student_external_ref=student.external_ref,
@@ -4562,26 +4594,15 @@ def _abac_support_case_access_decision(
     authorized_operation_queues,
 ):
     actor_id = _request_actor_id(request)
-    assigned_case_match = bool(
-        actor_id and case_row.get("assigned_owner_id") == actor_id
-    )
+    assigned_case_match = bool(actor_id and case_row.get("assigned_owner_id") == actor_id)
     support_team_match = case_row.get("team") in authorized_support_teams
     operation_queue_match = case_row.get("operation_queue") in authorized_operation_queues
     admin_bypass = _request_has_permission(request, "staff_workbench:admin")
-    allowed = (
-        assigned_case_match
-        or support_team_match
-        or operation_queue_match
-        or admin_bypass
-    )
+    allowed = assigned_case_match or support_team_match or operation_queue_match or admin_bypass
     return _abac_decision(
         "support_case_role_access_scope",
         allowed,
-        (
-            "support_case_role_authorized"
-            if allowed
-            else "support_case_role_mismatch"
-        ),
+        ("support_case_role_authorized" if allowed else "support_case_role_mismatch"),
         actor_role=_request_role(request),
         actor_id=actor_id or "role-default",
         case_id=case_row.get("case_id", ""),
@@ -4636,11 +4657,7 @@ def _enforce_service_to_service_authentication(request):
 
 
 def _public_service_authentication(service_authentication):
-    return {
-        key: value
-        for key, value in service_authentication.items()
-        if not key.startswith("_")
-    }
+    return {key: value for key, value in service_authentication.items() if not key.startswith("_")}
 
 
 def _enforce_role_scope(request, requested_role):
@@ -5090,11 +5107,7 @@ def _enforce_admin_academic_outcome_elevation(request):
 
 
 def _authorized_evaluator_queue_ids(actor_id):
-    return (
-        STAFF_ACTOR_SCOPES.get("evaluator", {})
-        .get(actor_id, {})
-        .get("authorized_queues", [])
-    )
+    return STAFF_ACTOR_SCOPES.get("evaluator", {}).get(actor_id, {}).get("authorized_queues", [])
 
 
 def _assigned_evaluator_subject_refs(actor_id):
@@ -5152,9 +5165,7 @@ class StaffWorkbenchView(views.APIView):
                     "scope": "private",
                     "storage": "no-store",
                     "vary": AUTHORIZED_CACHE_VARY_HEADERS,
-                    "trace": (
-                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
-                    ),
+                    "trace": (REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]),
                 },
                 "generated_at": timezone.now().isoformat(),
             }
@@ -5175,9 +5186,7 @@ class MentorRosterRiskQueueView(views.APIView):
                     "scope": "private",
                     "storage": "no-store",
                     "vary": AUTHORIZED_CACHE_VARY_HEADERS,
-                    "trace": (
-                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
-                    ),
+                    "trace": (REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]),
                 },
                 "generated_at": timezone.now().isoformat(),
             }
@@ -5198,9 +5207,7 @@ class MentorWorkflowTemplateView(views.APIView):
                     "scope": "private",
                     "storage": "no-store",
                     "vary": AUTHORIZED_CACHE_VARY_HEADERS,
-                    "trace": (
-                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
-                    ),
+                    "trace": (REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]),
                 },
                 "generated_at": timezone.now().isoformat(),
             }
@@ -5237,9 +5244,7 @@ class MentorInteractionView(views.APIView):
                     "scope": "private",
                     "storage": "no-store",
                     "vary": AUTHORIZED_CACHE_VARY_HEADERS,
-                    "trace": (
-                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
-                    ),
+                    "trace": (REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]),
                 },
                 "generated_at": timezone.now().isoformat(),
             }
@@ -5316,9 +5321,7 @@ class StudentVisibleMentorInteractionView(views.APIView):
                     "scope": "private",
                     "storage": "no-store",
                     "vary": AUTHORIZED_CACHE_VARY_HEADERS,
-                    "trace": (
-                        REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]
-                    ),
+                    "trace": (REQ_598_AUTHORIZED_CACHE_ISOLATION_TRACE_EVIDENCE["trace"]),
                 },
                 "generated_at": timezone.now().isoformat(),
             }
@@ -5450,7 +5453,7 @@ class LearningActivityEventView(views.APIView):
                             "redacted from event references and text values."
                         ),
                         "trace": "REQ-371:events-minimize-pii",
-                    }
+                    },
                 ],
             }
         )
@@ -5536,7 +5539,9 @@ class EvidenceReviewListView(generics.ListAPIView):
     def get_serializer_context(self):
         context = super().get_serializer_context()
         source_refs = list(self.get_queryset().values_list("source_ref", flat=True))
-        audit_events = AuditEvent.objects.filter(subject_id__in=source_refs).order_by("-occurred_at")
+        audit_events = AuditEvent.objects.filter(subject_id__in=source_refs).order_by(
+            "-occurred_at"
+        )
         audit_events_by_subject: dict[str, list[AuditEvent]] = {}
         for event in audit_events:
             audit_events_by_subject.setdefault(event.subject_id, []).append(event)
@@ -5558,7 +5563,9 @@ class EvidenceReviewListView(generics.ListAPIView):
 class SubmissionIntegrityConcernCreateView(views.APIView):
     def post(self, request, evidence_id):
         _enforce_role_scope(request, "evaluator")
-        evidence = Evidence.objects.select_related("attempt", "attempt__student").get(pk=evidence_id)
+        evidence = Evidence.objects.select_related("attempt", "attempt__student").get(
+            pk=evidence_id
+        )
         _enforce_evaluator_queue_assignment(request, evidence)
         serializer = SubmissionIntegrityConcernCreateSerializer(
             data=request.data,
@@ -5566,14 +5573,18 @@ class SubmissionIntegrityConcernCreateView(views.APIView):
         )
         serializer.is_valid(raise_exception=True)
         concern = serializer.save()
-        return Response(SubmissionIntegrityConcernSerializer(concern).data, status=status.HTTP_201_CREATED)
+        return Response(
+            SubmissionIntegrityConcernSerializer(concern).data, status=status.HTTP_201_CREATED
+        )
 
 
 class AssessmentResultIngestionView(views.APIView):
     def post(self, request):
         service_authentication = _enforce_service_to_service_authentication(request)
         admin_elevation_decision = _enforce_admin_academic_outcome_elevation(request)
-        serializer = AssessmentResultIngestionSerializer(data=request.data, context={"request": request})
+        serializer = AssessmentResultIngestionSerializer(
+            data=request.data, context={"request": request}
+        )
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
             result = serializer.save()
