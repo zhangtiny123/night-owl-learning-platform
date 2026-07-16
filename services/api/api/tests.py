@@ -5,6 +5,7 @@ import logging
 import uuid
 from copy import deepcopy
 from datetime import datetime, timedelta
+from io import StringIO
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -373,6 +374,34 @@ class SeedDataTests(TestCase):
         self.assertEqual(assessment.course, course)
         self.assertEqual(assessment.competencies.get(), competency)
 
+    def test_demo_bootstrap_is_idempotent_and_connects_the_demo_student(self):
+        first_output = StringIO()
+        second_output = StringIO()
+
+        call_command("bootstrap_demo", stdout=first_output)
+        call_command("bootstrap_demo", stdout=second_output)
+
+        user_model = get_user_model()
+        student_user = user_model.objects.get(username="student.avery")
+        student = StudentProfile.objects.get(user=student_user)
+        degree_plan = DegreePlan.objects.get(student=student, active=True)
+        assessment = Assessment.objects.get(title="Seed Data Validation Check")
+
+        self.assertEqual(user_model.objects.filter(username__contains=".").count(), 4)
+        self.assertEqual(student.external_ref, "student:Avery")
+        self.assertEqual(student_user.groups.get().name, "student")
+        self.assertEqual(DegreePlanItem.objects.filter(degree_plan=degree_plan).count(), 1)
+        self.assertEqual(
+            AssessmentAttempt.objects.filter(
+                student=student,
+                assessment=assessment,
+                attempt_number=1,
+            ).count(),
+            1,
+        )
+        self.assertIn("Demo bootstrap complete", first_output.getvalue())
+        self.assertIn("Demo bootstrap complete", second_output.getvalue())
+
 
 class HealthTests(TestCase):
     def test_health_endpoint(self):
@@ -404,6 +433,21 @@ class HealthTests(TestCase):
         )
         self.assertEqual(settings.LOGGING["root"]["handlers"], ["console"])
         self.assertEqual(settings.LOGGING["loggers"]["api"]["handlers"], ["console"])
+
+    @override_settings(
+        CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}},
+        READINESS_DEPENDENCIES={},
+    )
+    def test_liveness_and_readiness_endpoints(self):
+        live_response = self.client.get(reverse("health-live"))
+        ready_response = self.client.get(reverse("health-ready"))
+
+        self.assertEqual(live_response.status_code, 200)
+        self.assertEqual(live_response.json()["status"], "ok")
+        self.assertEqual(ready_response.status_code, 200)
+        self.assertEqual(ready_response.json()["status"], "ready")
+        self.assertEqual(ready_response.json()["checks"]["database"]["status"], "up")
+        self.assertEqual(ready_response.json()["checks"]["cache"]["status"], "up")
 
     def test_console_formatter_emits_structured_json_for_req_601(self):
         record = logging.LogRecord(

@@ -18,27 +18,42 @@ packages/schemas/  OpenAPI and canonical event schemas
 infra/             Docker Compose, Kubernetes, and Terraform placeholders
 ```
 
-## Run Locally
+## Run the complete local stack
 
 ```bash
-pnpm install
-pnpm dev
+docker compose up
 ```
 
-In another terminal:
+Compose builds the frontend, API, and school-system mock; applies Django migrations; loads
+deterministic demo data; and starts PostgreSQL, Redis, MinIO, LocalStack SNS/SQS, Keycloak,
+Mailpit, the Celery worker, and the OpenTelemetry collector. No separate initialization command
+is required.
+
+Useful local endpoints:
+
+- Web: <http://localhost:8080>
+- API readiness: <http://localhost:8000/api/health/ready/>
+- Keycloak: <http://localhost:8082>
+- School-system mock: <http://localhost:8090/health/ready>
+- Mailpit: <http://localhost:8025>
+- MinIO console: <http://localhost:9001>
+
+The local Keycloak realm contains `student.avery`, `evaluator.priya`, `mentor.morgan`, and
+`admin.alex`. Their local-only password is `NightOwl123!`. These identities and all Compose
+defaults are test data and must never be reused in a shared or production environment.
+
+Verify a running stack with:
 
 ```bash
-cd services/api
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-export POSTGRES_DB=night_owl
-export POSTGRES_USER=night_owl
-export POSTGRES_PASSWORD=night_owl_dev
-export POSTGRES_HOST=localhost
-python manage.py migrate
-python manage.py runserver 8000
+python3 scripts/compose_smoke.py
 ```
+
+Stop the stack with `docker compose down`. Use `docker compose down -v` only when intentionally
+resetting all local database, identity, queue, email, cache, and object-storage data.
+
+Milestone 1 makes the full runtime operable but does not replace the generated in-memory frontend.
+That cutover is intentionally tracked in later milestones in
+[`docs/recovery/night-owl-recovery-plan.md`](docs/recovery/night-owl-recovery-plan.md).
 
 ## Verification
 
@@ -60,7 +75,10 @@ pytest
 
 BuildLoop metadata in `.buildloop/workspace.json` marks all frontend validation targets as required for feature completion. Do not mark feature work complete when any required target is skipped.
 
-The scaffold avoids hard-coded secrets and keeps vendor integrations behind adapters so Open edX, assessment, proctoring, SIS, CRM, and notification providers can be replaced without rewriting core domain logic.
+The Compose environment includes documented local-only credentials for deterministic startup;
+deployable settings read real secrets from environment configuration. Vendor integrations remain
+behind adapters so Open edX, assessment, proctoring, SIS, CRM, and notification providers can be
+replaced without rewriting core domain logic.
 
 ## Requirement Traceability
 

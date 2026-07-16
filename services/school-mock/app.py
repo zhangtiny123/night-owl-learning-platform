@@ -1,0 +1,149 @@
+import hashlib
+import json
+import os
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, unquote, urlparse
+
+MAX_REQUEST_BYTES = 64 * 1024
+STUDENT = {
+    "student_ref": "student:Avery",
+    "display_name": "Avery Johnson",
+    "program_code": "BSCC-SEED",
+    "academic_standing": "good",
+    "status": "active",
+}
+COURSE = {
+    "course_code": "D567",
+    "title": "Seed Data Validation",
+    "status": "active",
+    "provider": "mock-lms",
+}
+COURSE_OUTLINE = {
+    "course_code": "D567",
+    "units": [
+        {
+            "unit_key": "seed-data-loading",
+            "title": "Seed data loading",
+            "resource_url": "http://localhost:8090/learn/D567/seed-data-loading",
+        }
+    ],
+}
+
+
+def _json_bytes(payload) -> bytes:
+    return json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+
+
+def _stable_reference(prefix: str, payload: dict) -> str:
+    digest = hashlib.sha256(_json_bytes(payload)).hexdigest()[:16]
+    return f"{prefix}-{digest}"
+
+
+def route_request(method: str, raw_path: str, payload: dict | None = None):
+    parsed = urlparse(raw_path)
+    path = unquote(parsed.path).rstrip("/") or "/"
+    query = parse_qs(parsed.query)
+    payload = payload or {}
+
+    if method == "GET" and path in {"/health/live", "/health/ready"}:
+        return HTTPStatus.OK, {"status": "ok", "service": "night-owl-school-mock"}
+
+    if method == "GET" and path == "/api/v1/sis/students/student:Avery":
+        return HTTPStatus.OK, STUDENT
+
+    if method == "GET" and path == "/api/v1/sis/students/student:Avery/enrollments":
+        return HTTPStatus.OK, {
+            "student_ref": STUDENT["student_ref"],
+            "enrollments": [COURSE],
+        }
+
+    if method == "GET" and path == "/api/v1/lms/courses/D567":
+        return HTTPStatus.OK, COURSE
+
+    if method == "GET" and path == "/api/v1/lms/courses/D567/outline":
+        return HTTPStatus.OK, COURSE_OUTLINE
+
+    if method == "POST" and path == "/api/v1/proctoring/sessions":
+        required = {"student_ref", "assessment_ref"}
+        if not required.issubset(payload):
+            return HTTPStatus.BAD_REQUEST, {
+                "error": "student_ref and assessment_ref are required"
+            }
+        return HTTPStatus.CREATED, {
+            "session_ref": _stable_reference("mock-proctoring", payload),
+            "status": "scheduled",
+            "launch_url": "http://localhost:8090/proctoring/demo-session",
+        }
+
+    if method == "POST" and path == "/api/v1/crm/cases":
+        required = {"student_ref", "summary"}
+        if not required.issubset(payload):
+            return HTTPStatus.BAD_REQUEST, {
+                "error": "student_ref and summary are required"
+            }
+        return HTTPStatus.CREATED, {
+            "case_ref": _stable_reference("mock-case", payload),
+            "status": "open",
+        }
+
+    if method == "GET" and path == "/api/v1/crm/cases":
+        return HTTPStatus.OK, {
+            "student_ref": query.get("student_ref", [""])[0],
+            "cases": [],
+        }
+
+    return HTTPStatus.NOT_FOUND, {"error": "route_not_found"}
+
+
+class SchoolMockHandler(BaseHTTPRequestHandler):
+    server_version = "NightOwlSchoolMock/1.0"
+
+    def do_GET(self):
+        self._handle_request()
+
+    def do_POST(self):
+        self._handle_request()
+
+    def _handle_request(self):
+        payload = None
+        if self.command == "POST":
+            content_length = int(self.headers.get("Content-Length", "0"))
+            if content_length > MAX_REQUEST_BYTES:
+                self._write_response(
+                    HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                    {"error": "request_too_large"},
+                )
+                return
+            try:
+                payload = json.loads(self.rfile.read(content_length) or b"{}")
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                self._write_response(HTTPStatus.BAD_REQUEST, {"error": "invalid_json"})
+                return
+
+        status, response = route_request(self.command, self.path, payload)
+        self._write_response(status, response)
+
+    def _write_response(self, status: HTTPStatus, payload: dict):
+        body = _json_bytes(payload)
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, format, *args):
+        # Routes include school identifiers, so the local mock does not emit request logs.
+        return
+
+
+def main():
+    port = int(os.getenv("PORT", "8081"))
+    server = ThreadingHTTPServer(("0.0.0.0", port), SchoolMockHandler)
+    print(f"Night Owl school mock listening on port {port}", flush=True)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

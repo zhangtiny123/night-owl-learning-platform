@@ -14,6 +14,9 @@
     "test:backend": "if [ -x .venv/bin/python ]; then .venv/bin/python scripts/backend_test.py; else python3 scripts/backend_test.py; fi",
     "test:a11y": "pnpm --filter @night-owl/web test:a11y",
     "test:e2e": "pnpm --filter @night-owl/web test:e2e",
+    "test:school-mock": "python3 -m unittest discover -s services/school-mock -p 'test_*.py'",
+    "compose:check": "docker compose config --quiet",
+    "compose:smoke": "python3 scripts/compose_smoke.py",
     "build": "pnpm --filter @night-owl/web build"
   },
   "devDependencies": {

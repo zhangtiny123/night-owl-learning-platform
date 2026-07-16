@@ -3,7 +3,7 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = "development-only-change-me"
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "development-only-change-me")
 
 
 def env_bool(name, default):
@@ -170,6 +170,19 @@ OTEL_PROMETHEUS_EXPORTER_ENDPOINT = os.getenv("OTEL_PROMETHEUS_EXPORTER_ENDPOINT
 
 ASSESSMENT_RESULT_SIGNING_KEYS = {}
 DATA_AT_REST_ENCRYPTION_KEY = os.getenv("NIGHT_OWL_DATA_AT_REST_ENCRYPTION_KEY", "")
+
+READINESS_DEPENDENCIES = {
+    name: url
+    for name, url in {
+        "object_storage": os.getenv("OBJECT_STORAGE_HEALTH_URL", ""),
+        "event_bus": os.getenv("EVENT_BUS_HEALTH_URL", ""),
+        "identity": os.getenv("IDENTITY_HEALTH_URL", ""),
+        "school_systems": os.getenv("SCHOOL_SYSTEMS_HEALTH_URL", ""),
+        "email": os.getenv("EMAIL_HEALTH_URL", ""),
+    }.items()
+    if url
+}
+READINESS_DEPENDENCY_TIMEOUT_SECONDS = float(os.getenv("READINESS_DEPENDENCY_TIMEOUT_SECONDS", "2"))
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = env_bool("NIGHT_OWL_ENFORCE_HTTPS", not DEBUG)

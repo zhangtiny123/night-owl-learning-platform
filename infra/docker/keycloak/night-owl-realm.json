@@ -1,0 +1,85 @@
+{
+  "realm": "night-owl",
+  "enabled": true,
+  "displayName": "Night Owl Learning Platform",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": true,
+  "loginWithEmailAllowed": true,
+  "roles": {
+    "realm": [
+      { "name": "student" },
+      { "name": "evaluator" },
+      { "name": "mentor" },
+      { "name": "admin" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "night-owl-web",
+      "name": "Night Owl Web",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "rootUrl": "http://localhost:8080",
+      "baseUrl": "http://localhost:8080",
+      "redirectUris": ["http://localhost:8080/*"],
+      "webOrigins": ["http://localhost:8080"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "student.avery",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Avery",
+      "lastName": "Johnson",
+      "email": "student.avery@example.test",
+      "realmRoles": ["student"],
+      "credentials": [
+        { "type": "password", "value": "NightOwl123!", "temporary": false }
+      ]
+    },
+    {
+      "username": "evaluator.priya",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Priya",
+      "lastName": "Shah",
+      "email": "evaluator.priya@example.test",
+      "realmRoles": ["evaluator"],
+      "credentials": [
+        { "type": "password", "value": "NightOwl123!", "temporary": false }
+      ]
+    },
+    {
+      "username": "mentor.morgan",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Morgan",
+      "lastName": "Lee",
+      "email": "mentor.morgan@example.test",
+      "realmRoles": ["mentor"],
+      "credentials": [
+        { "type": "password", "value": "NightOwl123!", "temporary": false }
+      ]
+    },
+    {
+      "username": "admin.alex",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Alex",
+      "lastName": "Chen",
+      "email": "admin.alex@example.test",
+      "realmRoles": ["admin"],
+      "credentials": [
+        { "type": "password", "value": "NightOwl123!", "temporary": false }
+      ]
+    }
+  ]
+}

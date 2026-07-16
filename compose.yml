@@ -1,0 +1,388 @@
+name: night-owl-learning-platform
+
+x-api-build: &api-build
+  context: ./services/api
+  dockerfile: ../../infra/docker/api.Dockerfile
+
+x-api-environment: &api-environment
+  ARTIFACT_OBJECT_STORAGE_ADDRESSING_STYLE: path
+  ARTIFACT_OBJECT_STORAGE_BUCKET: night-owl-encrypted-artifacts
+  ARTIFACT_OBJECT_STORAGE_ENCRYPTION_ALGORITHM: AES256
+  ARTIFACT_OBJECT_STORAGE_ENDPOINT_URL: http://object-storage:9000
+  ARTIFACT_OBJECT_STORAGE_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-night_owl_minio}
+  AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-night_owl_minio_dev_only}
+  CELERY_BROKER_URL: redis://redis:6379/0
+  CELERY_RESULT_BACKEND: redis://redis:6379/0
+  DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,0.0.0.0,api,web
+  DJANGO_DEBUG: "true"
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-night-owl-local-development-key-not-for-production}
+  EMAIL_HEALTH_URL: http://mailpit:8025/livez
+  EMAIL_HOST: mailpit
+  EMAIL_PORT: "1025"
+  EVENT_BUS_DEAD_LETTER_QUEUE_NAME: night-owl-platform-events-dlq
+  EVENT_BUS_ENDPOINT_URL: http://event-bus:4566
+  EVENT_BUS_HEALTH_URL: http://event-bus:4566/_localstack/health
+  EVENT_BUS_MAX_RECEIVE_COUNT: "5"
+  EVENT_BUS_PROVIDER: sns-sqs
+  EVENT_BUS_QUEUE_NAME: night-owl-platform-events-consumer
+  EVENT_BUS_REGION: us-east-1
+  EVENT_BUS_RETRY_BACKOFF_SECONDS: 30,120,300
+  EVENT_BUS_TOPIC_NAME: night-owl-platform-events
+  EVENT_BUS_VISIBILITY_TIMEOUT_SECONDS: "60"
+  IDENTITY_HEALTH_URL: http://identity:9000/health/ready
+  KEYCLOAK_ISSUER_URL: http://localhost:${KEYCLOAK_PORT:-8082}/realms/night-owl
+  KEYCLOAK_JWKS_URL: http://identity:8080/realms/night-owl/protocol/openid-connect/certs
+  NIGHT_OWL_DATA_AT_REST_ENCRYPTION_KEY: ${NIGHT_OWL_DATA_AT_REST_ENCRYPTION_KEY:-night-owl-local-data-key-not-for-production}
+  NIGHT_OWL_DEMO_PASSWORD: ${NIGHT_OWL_DEMO_PASSWORD:-NightOwl123!}
+  NIGHT_OWL_ENFORCE_HTTPS: "false"
+  OBJECT_STORAGE_HEALTH_URL: http://object-storage:9000/minio/health/ready
+  OBSERVABILITY_LOG_GROUP_PREFIX: /local/night-owl
+  OBSERVABILITY_LOG_PROVIDER: stdout
+  OBSERVABILITY_METRICS_PROVIDER: Prometheus
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+  OTEL_METRICS_EXPORTER: otlp
+  OTEL_PROPAGATORS: tracecontext,baggage
+  OTEL_SERVICE_NAME: night-owl-api
+  OTEL_TRACES_EXPORTER: otlp
+  POSTGRES_DB: ${POSTGRES_DB:-night_owl}
+  POSTGRES_HOST: postgres
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-night_owl_dev_only}
+  POSTGRES_PORT: "5432"
+  POSTGRES_SSLMODE: disable
+  POSTGRES_USER: ${POSTGRES_USER:-night_owl}
+  READINESS_DEPENDENCY_TIMEOUT_SECONDS: "2"
+  REDIS_CACHE_URL: redis://redis:6379/1
+  SCHOOL_SYSTEMS_BASE_URL: http://school-mock:8081/api/v1
+  SCHOOL_SYSTEMS_HEALTH_URL: http://school-mock:8081/health/ready
+
+services:
+  postgres:
+    image: postgres:16.3-alpine3.20
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-night_owl}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-night_owl_dev_only}
+      POSTGRES_USER: ${POSTGRES_USER:-night_owl}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  redis:
+    image: redis:7.2.5-alpine3.20
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+    stop_grace_period: 20s
+
+  object-storage:
+    image: minio/minio:RELEASE.2024-07-16T23-46-41Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-night_owl_minio_dev_only}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-night_owl_minio}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - object-storage-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  object-storage-init:
+    image: minio/mc:RELEASE.2024-07-15T17-46-06Z
+    depends_on:
+      object-storage:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-night_owl_minio_dev_only}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-night_owl_minio}
+    entrypoint: ["/bin/sh", "/bootstrap/bootstrap-object-storage.sh"]
+    volumes:
+      - ./infra/docker/init/bootstrap-object-storage.sh:/bootstrap/bootstrap-object-storage.sh:ro
+    restart: "no"
+
+  event-bus:
+    image: localstack/localstack:3.5.0
+    environment:
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: us-east-1
+      DEBUG: "0"
+      EVENT_BUS_DEAD_LETTER_QUEUE_NAME: night-owl-platform-events-dlq
+      EVENT_BUS_ENDPOINT_URL: http://127.0.0.1:4566
+      EVENT_BUS_MAX_RECEIVE_COUNT: "5"
+      EVENT_BUS_QUEUE_NAME: night-owl-platform-events-consumer
+      EVENT_BUS_TOPIC_NAME: night-owl-platform-events
+      EVENT_BUS_VISIBILITY_TIMEOUT_SECONDS: "60"
+      PERSISTENCE: "1"
+      SERVICES: sns,sqs
+    ports:
+      - "${LOCALSTACK_PORT:-4566}:4566"
+    volumes:
+      - event-bus-data:/var/lib/localstack
+      - ./infra/docker/init/bootstrap-event-bus.sh:/etc/localstack/init/ready.d/bootstrap-event-bus.sh:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:4566/_localstack/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  event-bus-init:
+    image: amazon/aws-cli:2.17.22
+    depends_on:
+      event-bus:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: test
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_SECRET_ACCESS_KEY: test
+      EVENT_BUS_ENDPOINT_URL: http://event-bus:4566
+      EVENT_BUS_MAX_RECEIVE_COUNT: "5"
+      EVENT_BUS_QUEUE_NAME: night-owl-platform-events-consumer
+      EVENT_BUS_DEAD_LETTER_QUEUE_NAME: night-owl-platform-events-dlq
+      EVENT_BUS_TOPIC_NAME: night-owl-platform-events
+      EVENT_BUS_VISIBILITY_TIMEOUT_SECONDS: "60"
+    entrypoint: ["/bin/sh", "/bootstrap/bootstrap-event-bus.sh"]
+    volumes:
+      - ./infra/docker/init/bootstrap-event-bus.sh:/bootstrap/bootstrap-event-bus.sh:ro
+    restart: "no"
+
+  identity:
+    image: quay.io/keycloak/keycloak:25.0.2
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_HEALTH_ENABLED: "true"
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8082}
+      KC_HOSTNAME_STRICT: "false"
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-night-owl-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-night-owl-admin-dev-only}
+    ports:
+      - "${KEYCLOAK_PORT:-8082}:8080"
+    volumes:
+      - identity-data:/opt/keycloak/data
+      - ./infra/docker/keycloak/night-owl-realm.json:/opt/keycloak/data/import/night-owl-realm.json:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          bash -c '{ printf "GET /health/ready HTTP/1.0\r\n\r\n" >&0;
+          grep -q "200 OK"; } 0<>/dev/tcp/127.0.0.1/9000'
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  identity-init:
+    image: quay.io/keycloak/keycloak:25.0.2
+    depends_on:
+      identity:
+        condition: service_healthy
+    environment:
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-night-owl-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-night-owl-admin-dev-only}
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - >-
+        /opt/keycloak/bin/kcadm.sh config credentials
+        --server http://identity:8080
+        --realm master
+        --user "$${KEYCLOAK_ADMIN}"
+        --password "$${KEYCLOAK_ADMIN_PASSWORD}"
+        && /opt/keycloak/bin/kcadm.sh update realms/night-owl -s sslRequired=NONE
+    restart: "no"
+
+  school-mock:
+    build:
+      context: .
+      dockerfile: infra/docker/school-mock.Dockerfile
+    environment:
+      PORT: "8081"
+    ports:
+      - "${SCHOOL_MOCK_PORT:-8090}:8081"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request;
+          urllib.request.urlopen('http://127.0.0.1:8081/health/ready', timeout=2)
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+    stop_grace_period: 10s
+
+  mailpit:
+    image: axllent/mailpit:v1.20.3
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: "500"
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_WEB_PORT:-8025}:8025"
+    volumes:
+      - mailpit-data:/data
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
+  otel-collector:
+    build:
+      context: .
+      dockerfile: infra/docker/otel.Dockerfile
+    command: ["--config=/etc/otelcol/config.yaml"]
+    ports:
+      - "${OTEL_HEALTH_PORT:-13133}:13133"
+      - "${OTEL_METRICS_PORT:-9464}:9464"
+    volumes:
+      - ./infra/docker/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    healthcheck:
+      test: ["CMD", "/busybox", "wget", "-q", "--spider", "http://127.0.0.1:13133/"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+    stop_grace_period: 20s
+
+  migrate:
+    build: *api-build
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    environment: *api-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  bootstrap:
+    build: *api-build
+    command: ["python", "manage.py", "bootstrap_demo"]
+    environment: *api-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  api:
+    build: *api-build
+    environment: *api-environment
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+      event-bus-init:
+        condition: service_completed_successfully
+      identity-init:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_healthy
+      object-storage-init:
+        condition: service_completed_successfully
+      otel-collector:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      school-mock:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request;
+          urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready/', timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  worker:
+    build: *api-build
+    command:
+      - celery
+      - -A
+      - night_owl_api
+      - worker
+      - --loglevel=INFO
+      - --hostname=worker@%h
+    environment:
+      <<: *api-environment
+      OTEL_SERVICE_NAME: night-owl-worker
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - celery -A night_owl_api inspect ping --destination "worker@$${HOSTNAME}" --timeout 5
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    stop_grace_period: 60s
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+      identity-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    stop_grace_period: 20s
+
+volumes:
+  event-bus-data:
+  identity-data:
+  mailpit-data:
+  object-storage-data:
+  postgres-data:
+  redis-data:

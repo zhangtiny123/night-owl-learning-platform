@@ -1,9 +1,12 @@
 from django.urls import path
 
 from . import views
+from .health import liveness, readiness
 
 urlpatterns = [
     path("health/", views.health, name="health"),
+    path("health/live/", liveness, name="health-live"),
+    path("health/ready/", readiness, name="health-ready"),
     path("core", views.CoreRestEvidenceView.as_view(), name="core-rest-evidence"),
     path("admin/async-workflows", views.AsyncWorkflowEvidenceView.as_view(), name="async-workflows"),
     path("admin/object-storage", views.ObjectStorageEvidenceView.as_view(), name="object-storage"),

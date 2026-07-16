@@ -1,0 +1,328 @@
+# Night Owl Learning Platform Recovery Plan
+
+Status: approved for incremental execution
+Decision: controlled rebuild within the existing repository
+Primary local-runtime acceptance command: `docker compose up`
+
+## Recovery objective
+
+Recover Night Owl as a production-shaped, maintainable learning platform without attempting to refactor the generated frontend in place. Preserve trustworthy domain models, migration history, requirements, accessibility foundations, and behavioral tests. Replace the in-memory frontend runtime, insecure authentication, non-operational integration facades, oversized modules, and incomplete deployment bootstrap in independently reviewable milestones.
+
+The first release targets a production-ready internal pilot rather than every generated requirement.
+
+## Release 1 users and journey
+
+Target users:
+
+- Student
+- Evaluator
+- Platform administrator/operator
+- Mentor after the student/evaluator journey is stable
+
+Primary journey:
+
+1. An operator starts the complete platform with `docker compose up`.
+2. A student signs in through a mock school identity provider.
+3. The student sees persisted enrollment, courses, competency progress, and assessments.
+4. The student submits assessment evidence.
+5. The artifact is stored in object storage and a background job is dispatched.
+6. An evaluator reviews the submission and records a result.
+7. Competency progress is updated transactionally.
+8. The student sees the result and receives a test notification.
+9. An operator can inspect audit events, queue processing, health, and traces.
+
+## Target architecture
+
+The recovered application remains a modular Django monolith with a separate worker. School-owned dependencies stay behind provider-neutral adapters and use deterministic local mocks.
+
+```mermaid
+flowchart LR
+    Browser["Browser"] --> Web["React/Vite frontend\nNginx"]
+    Browser --> Identity["Keycloak\nMock school IdP"]
+    Web -->|"Same-origin /api"| API["Django REST API"]
+    API --> Identity
+    API --> DB["PostgreSQL"]
+    API --> Cache["Redis"]
+    API --> Storage["MinIO"]
+    API --> Events["LocalStack SNS/SQS"]
+    API --> School["School systems mock\nSIS, LMS, proctoring, CRM"]
+    API --> Mail["Mailpit"]
+    API --> Worker["Celery worker"]
+    Worker --> DB
+    Worker --> Cache
+    Worker --> Storage
+    Worker --> Events
+    Worker --> School
+    API --> Telemetry["OpenTelemetry collector"]
+    Worker --> Telemetry
+    Bootstrap["Migration and bootstrap jobs"] --> DB
+    Bootstrap --> Storage
+    Bootstrap --> Events
+    Bootstrap --> Identity
+```
+
+## Milestone 0 — Recovery baseline and scope
+
+Status: planned
+
+- Record Release 1 stories, route ownership, primary actions, and acceptance criteria.
+- Create a `KEEP / PORT / REPLACE / DELETE` inventory.
+- Capture the current schema, migrations, runtime behavior, and data-migration risks.
+- Record architecture decisions for the modular monolith, frontend boundaries, OIDC, events, and integration adapters.
+- Classify tests as behavioral evidence or generated-claim assertions.
+- Preserve unfinished legacy behavior behind an explicit temporary boundary.
+
+Exit evidence:
+
+- Every Release 1 route and API traces to a user story.
+- Data migration and rollback approaches are documented.
+- No legacy code is deleted before replacement evidence exists.
+
+## Milestone 1 — Deterministic local infrastructure
+
+Status: implementation complete; closure held open by inherited whole-repository quality gates
+
+- Add a canonical root `compose.yml` so `docker compose up` is sufficient.
+- Pin all container images.
+- Add health checks and dependency-aware startup conditions.
+- Run Django migrations through an idempotent one-shot service.
+- Provision PostgreSQL demo data, MinIO buckets, SNS/SQS resources, and Keycloak identities automatically.
+- Add a lightweight school-system mock for SIS, LMS, assessment/proctoring, and CRM boundaries.
+- Add Mailpit and OpenTelemetry services.
+- Add API liveness/readiness endpoints and a complete-stack smoke test.
+- Run containers as non-root where practical.
+- Keep full Open edX services out of the default profile.
+
+Exit evidence:
+
+- A fresh checkout reaches a healthy state using only `docker compose up`.
+- Initialization requires no interactive or manual commands.
+- Application data and artifacts survive restart.
+- `docker compose down -v` intentionally resets local state.
+- Bootstrap is safe to run more than once.
+
+Implementation evidence recorded on 2026-07-16:
+
+- `docker compose up --build -d --wait` built the production images and reached a healthy state.
+- The complete Compose smoke test passed for the web/API proxy, API dependencies, identity,
+  school mock, PostgreSQL, Redis, MinIO, SNS/SQS, Mailpit, OpenTelemetry, and Celery.
+- Demo-data, object-storage, and event-resource checks passed after ordinary service restarts.
+- Migration, application bootstrap, bucket bootstrap, and event bootstrap completed repeatedly.
+- Focused Django tests passed (`2 passed`), and the new Python modules passed Ruff format/lint.
+- TypeScript typecheck, the existing project lint wrapper, and the production frontend build passed.
+
+Inherited quality blockers that must be resolved before formal milestone closure:
+
+- **QF-01 — Frontend test runtime:** run the frontend suite under the declared Node 22 toolchain
+  with the complete repository available, then replace generated source-string/evidence assertions
+  with behavioral tests. The diagnostic container run passed 355 tests and failed 52, primarily
+  because those tests read repository evidence that is intentionally absent from the runtime build.
+- **QF-02 — Backend test baseline:** isolate and repair the 60 failures in the inherited full Django
+  suite (146 tests passed). Current categories include authorization/test-contract drift, missing
+  repository schema evidence in the API image, logging assertions, and existing runtime errors.
+- **QF-03 — Real Python gates:** replace the permissive backend wrapper scripts with enforceable,
+  scoped Ruff and mypy gates. The inherited full tree currently reports 267 Ruff findings and 1,010
+  mypy findings; newly added Milestone 1 modules pass focused Ruff checks.
+- **QF-04 — Frontend bundle boundary:** split the current 1.8 MB application bundle during
+  Milestone 4 instead of expanding the legacy monolith.
+
+## Milestone 2 — Identity and authorization
+
+Status: planned
+
+- Implement OIDC/JWT validation against the identity provider JWKS.
+- Derive user and role from verified claims.
+- Remove authorization decisions based on caller-provided Night Owl headers.
+- Add narrow student, evaluator, mentor, support, and administrator permissions.
+- Move secrets to environment configuration and fail closed outside development.
+- Add negative authorization, token-expiration, and cross-student tests.
+- Add signed service-to-service authentication for callbacks.
+
+Exit evidence:
+
+- Forged actor and role headers have no authorization effect.
+- Anonymous, wrong-user, wrong-role, and expired-token tests pass.
+- One student cannot read or mutate another student's records.
+
+## Milestone 3 — Backend modules and stable contracts
+
+Status: planned
+
+- Introduce versioned `/api/v1` endpoints and a validated OpenAPI contract.
+- Separate identity, learning, competency, assessment, support, audit, and integration responsibilities.
+- Move code only when its workflow is rescued.
+- Preserve trustworthy table names and migration history.
+- Separate transport serializers, application use cases, permissions, persistence, and external adapters.
+- Replace evidence-only endpoints with operational behavior.
+- Define versioned domain-event contracts.
+
+Exit evidence:
+
+- Each route and use case has one owning module.
+- API and event contracts are machine-validated.
+- Existing persisted data has a tested forward migration.
+
+## Milestone 4 — Frontend runtime foundation
+
+Status: planned
+
+- Add a route-based application shell and explicit route ownership.
+- Implement OIDC Authorization Code with PKCE.
+- Add one typed API client and use React Query only for server state.
+- Create feature-focused modules with loading, empty, error, forbidden, and offline states.
+- Preserve trustworthy accessible UI primitives.
+- Enforce component-size and dependency boundaries.
+- Keep incomplete legacy routes behind a temporary `/legacy` boundary.
+- Proxy `/api` through the frontend container.
+
+Exit evidence:
+
+- The new shell authenticates and reads a real API response.
+- Reloading does not reset application data.
+- No new feature imports the in-memory platform state.
+
+## Milestone 5 — Student learning vertical slice
+
+Status: planned
+
+- Deliver a persisted student dashboard.
+- Read enrollment and standing through the SIS adapter.
+- Read course outline and resources through the LMS adapter.
+- Deliver course workspace and competency progress routes.
+- Add responsive, keyboard, accessibility, degraded-state, and end-to-end verification.
+
+Exit evidence:
+
+- A seeded student signs in, sees only their courses, opens a course, and sees persisted progress.
+- SIS/LMS failures produce explicit degraded states.
+- The journey passes Playwright and axe verification.
+
+## Milestone 6 — Assessment submission and evaluation
+
+Status: planned
+
+- Create assessment attempts and upload evidence to MinIO.
+- Validate content and store artifact metadata in PostgreSQL.
+- Process submissions through Celery.
+- Deliver evaluator assignment, review queue, rubric result, and feedback.
+- Update competency mastery transactionally.
+- Notify the student through the notification adapter.
+- Record immutable audit events.
+
+Exit evidence:
+
+- Submission, processing, review, result, and notification work end to end.
+- Unauthorized artifact access fails.
+- Worker restart does not lose accepted work.
+- Duplicate callbacks and retries are idempotent.
+
+## Milestone 7 — Reliable integrations and events
+
+Status: planned
+
+- Implement HTTP adapters against the school-system mock.
+- Cover SIS, LMS, proctoring/assessment, CRM, and signed callbacks.
+- Add timeouts, bounded retries, idempotency, and redacted logging.
+- Add a transactional outbox for reliable event publication.
+- Publish to SNS/SQS with DLQ behavior and replay tooling.
+- Add reusable adapter contract tests.
+- Keep real Open edX behind an optional profile.
+
+Exit evidence:
+
+- Dependency failures produce controlled, observable behavior.
+- Failed events reach the DLQ and can be replayed safely.
+- Replacing a mock adapter does not require frontend changes.
+
+## Milestone 8 — Mentor and operational workflows
+
+Status: planned
+
+- Add mentor roster, student-risk queue, interaction recording, and student-visible history.
+- Add administrator integration health and audit-event search.
+- Add authorized retry and replay controls.
+
+Exit evidence:
+
+- Mentor and administrator permissions are distinct.
+- Operational actions produce immutable audit records.
+- Every route has a focused primary action.
+
+## Milestone 9 — Production hardening
+
+Status: planned
+
+- Complete tracing, structured logging, correlation, and PII redaction.
+- Define correct liveness and readiness semantics.
+- Add backup/restore, object retention, resource limits, and graceful shutdown.
+- Add dependency, container, and security scanning.
+- Test legacy database migration.
+- Add concurrency and performance checks.
+- Document secret rotation and environment-specific configuration.
+
+Exit evidence:
+
+- Backup restore and graceful restart are demonstrated.
+- No critical security findings remain.
+- Dependency failures are diagnosable through health, logs, and traces.
+
+## Milestone 10 — Legacy removal
+
+Status: planned
+
+- Remove the giant frontend application module and in-memory platform state after route replacement.
+- Remove non-operational frontend integration facades.
+- Remove source-string and trace-claim tests that do not prove behavior.
+- Remove fake infrastructure-evidence endpoints and committed compiled files.
+- Consolidate redundant generated documentation.
+- Add size, dead-code, and dependency-boundary checks.
+
+Exit evidence:
+
+- No runtime route references legacy state.
+- Dead-code and dependency checks pass.
+- Architectural checks prevent a return to monolithic modules.
+
+## Milestone 11 — Release gate
+
+Status: planned
+
+Required verification:
+
+1. TypeScript typecheck and frontend lint.
+2. Python formatting, linting, and typecheck.
+3. Unit and integration tests.
+4. Compose contract and clean-volume smoke tests.
+5. Playwright journeys and accessibility tests.
+6. Security and dependency scans.
+7. Production frontend build.
+8. Backup/restore and restart verification.
+9. Read-only quality review with no blocking findings.
+
+Final acceptance:
+
+- `docker compose up` starts a healthy system on a clean machine.
+- Demo identities and data are deterministic and documented.
+- The complete student/evaluator journey passes.
+- Data survives restart.
+- Authorization-negative tests pass.
+- Queue, worker, storage, email, school mocks, and telemetry are exercised.
+- No runtime path depends on frontend mock state.
+
+## Execution policy
+
+- Changes remain small, reviewable, and traceable to this plan or an approved follow-up.
+- Correctness precedes maintainability, which precedes performance.
+- Every meaningful change includes focused verification and an explicit risk note.
+- A milestone cannot close with blocking security, integrity, build, or end-to-end findings.
+- Legacy code is deleted only after replacement behavior has passing evidence.
+- Production deployment is separate from the Compose-based local acceptance environment.
+
+## Progress log
+
+| Date | Milestone | Result |
+|---|---|---|
+| 2026-07-16 | Recovery plan | Approved; document created |
+| 2026-07-16 | Milestone 1 | Implementation started |
+| 2026-07-16 | Milestone 1 | Functional acceptance and restart-safe smoke test passed |
+| 2026-07-16 | Quality gate | Formal closure held for QF-01 through QF-04 |

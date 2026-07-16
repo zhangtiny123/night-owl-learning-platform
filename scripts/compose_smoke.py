@@ -1,0 +1,222 @@
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+from collections.abc import Callable
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+HTTP_TIMEOUT_SECONDS = 5
+STARTUP_TIMEOUT_SECONDS = int(os.getenv("NIGHT_OWL_SMOKE_TIMEOUT_SECONDS", "240"))
+
+
+def _port(name: str, default: str) -> str:
+    return os.getenv(name, default)
+
+
+ENDPOINTS = {
+    "web": f"http://127.0.0.1:{_port('WEB_PORT', '8080')}/healthz",
+    "web_api_proxy": (
+        f"http://127.0.0.1:{_port('WEB_PORT', '8080')}/api/health/live/"
+    ),
+    "api_readiness": (
+        f"http://127.0.0.1:{_port('API_PORT', '8000')}/api/health/ready/"
+    ),
+    "identity": (
+        f"http://127.0.0.1:{_port('KEYCLOAK_PORT', '8082')}"
+        "/realms/night-owl/.well-known/openid-configuration"
+    ),
+    "school_mock": (
+        f"http://127.0.0.1:{_port('SCHOOL_MOCK_PORT', '8090')}/health/ready"
+    ),
+    "object_storage": (
+        f"http://127.0.0.1:{_port('MINIO_API_PORT', '9000')}/minio/health/ready"
+    ),
+    "event_bus": (
+        f"http://127.0.0.1:{_port('LOCALSTACK_PORT', '4566')}/_localstack/health"
+    ),
+    "email": f"http://127.0.0.1:{_port('MAILPIT_WEB_PORT', '8025')}/livez",
+    "telemetry": f"http://127.0.0.1:{_port('OTEL_HEALTH_PORT', '13133')}/",
+}
+
+
+def _get(url: str) -> tuple[int, bytes]:
+    request = Request(url, headers={"User-Agent": "night-owl-compose-smoke/1.0"})
+    with urlopen(request, timeout=HTTP_TIMEOUT_SECONDS) as response:
+        return response.status, response.read()
+
+
+def _wait_for(name: str, check: Callable[[], None]) -> None:
+    deadline = time.monotonic() + STARTUP_TIMEOUT_SECONDS
+    last_error: Exception | None = None
+    while time.monotonic() < deadline:
+        try:
+            check()
+            print(f"PASS {name}")
+            return
+        except (AssertionError, HTTPError, OSError, URLError, ValueError) as exc:
+            last_error = exc
+            time.sleep(2)
+    raise RuntimeError(f"Timed out waiting for {name}: {last_error}")
+
+
+def _check_http(name: str, url: str) -> None:
+    def check() -> None:
+        status, _ = _get(url)
+        if not 200 <= status < 400:
+            raise AssertionError(f"{url} returned {status}")
+
+    _wait_for(name, check)
+
+
+def _check_api_readiness() -> None:
+    def check() -> None:
+        status, body = _get(ENDPOINTS["api_readiness"])
+        payload = json.loads(body)
+        if status != 200 or payload.get("status") != "ready":
+            raise AssertionError(payload)
+        unavailable = {
+            name: result
+            for name, result in payload.get("checks", {}).items()
+            if result.get("status") != "up"
+        }
+        if unavailable:
+            raise AssertionError(unavailable)
+
+    _wait_for("api readiness and dependencies", check)
+
+
+def _run(name: str, command: list[str]) -> None:
+    result = subprocess.run(command, check=False, text=True, capture_output=True)
+    if result.returncode:
+        detail = result.stderr.strip() or result.stdout.strip()
+        raise RuntimeError(f"FAIL {name}: {detail}")
+    print(f"PASS {name}")
+
+
+def main() -> int:
+    try:
+        for name in (
+            "web",
+            "web_api_proxy",
+            "identity",
+            "school_mock",
+            "object_storage",
+            "event_bus",
+            "email",
+            "telemetry",
+        ):
+            _check_http(name, ENDPOINTS[name])
+        _check_api_readiness()
+
+        _run(
+            "PostgreSQL",
+            ["docker", "compose", "exec", "-T", "postgres", "pg_isready"],
+        )
+        _run(
+            "Redis",
+            ["docker", "compose", "exec", "-T", "redis", "redis-cli", "ping"],
+        )
+        _run(
+            "persisted demo data",
+            [
+                "docker",
+                "compose",
+                "exec",
+                "-T",
+                "api",
+                "python",
+                "manage.py",
+                "shell",
+                "-c",
+                (
+                    "from django.contrib.auth import get_user_model; "
+                    "assert get_user_model().objects.filter("
+                    "username='student.avery').count() == 1"
+                ),
+            ],
+        )
+        _run(
+            "persisted object-storage bucket",
+            [
+                "docker",
+                "compose",
+                "exec",
+                "-T",
+                "object-storage",
+                "sh",
+                "-c",
+                """
+set -eu
+mc alias set smoke http://127.0.0.1:9000 \
+  "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null
+mc stat smoke/night-owl-encrypted-artifacts
+""",
+            ],
+        )
+        _run(
+            "event queue",
+            [
+                "docker",
+                "compose",
+                "exec",
+                "-T",
+                "event-bus",
+                "awslocal",
+                "sqs",
+                "get-queue-url",
+                "--queue-name",
+                "night-owl-platform-events-consumer",
+            ],
+        )
+        _run(
+            "event topic",
+            [
+                "docker",
+                "compose",
+                "exec",
+                "-T",
+                "event-bus",
+                "awslocal",
+                "sns",
+                "list-topics",
+            ],
+        )
+        _run(
+            "idempotent object-storage bootstrap",
+            ["docker", "compose", "run", "--rm", "object-storage-init"],
+        )
+        _run(
+            "idempotent application bootstrap",
+            ["docker", "compose", "run", "--rm", "bootstrap"],
+        )
+        _run(
+            "Celery worker",
+            [
+                "docker",
+                "compose",
+                "exec",
+                "-T",
+                "worker",
+                "celery",
+                "-A",
+                "night_owl_api",
+                "inspect",
+                "ping",
+                "--timeout",
+                "5",
+            ],
+        )
+    except RuntimeError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+
+    print("Night Owl Compose smoke test passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
