@@ -12,6 +12,9 @@
       { "name": "student" },
       { "name": "evaluator" },
       { "name": "mentor" },
+      { "name": "instructor" },
+      { "name": "author" },
+      { "name": "support" },
       { "name": "admin" }
     ]
   },
@@ -29,7 +32,52 @@
       "webOrigins": ["http://localhost:8080"],
       "attributes": {
         "pkce.code.challenge.method": "S256"
-      }
+      },
+      "protocolMappers": [
+        {
+          "name": "night-owl-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "night-owl-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "night-owl-actor-id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "actor_id",
+            "claim.name": "night_owl_actor_id",
+            "jsonType.label": "String",
+            "multivalued": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "night-owl-permissions",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "night_owl_permissions",
+            "claim.name": "night_owl_permissions",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
     }
   ],
   "users": [
@@ -40,6 +88,7 @@
       "firstName": "Avery",
       "lastName": "Johnson",
       "email": "student.avery@example.test",
+      "attributes": { "actor_id": ["student:Avery"] },
       "realmRoles": ["student"],
       "credentials": [
         { "type": "password", "value": "NightOwl123!", "temporary": false }
@@ -52,6 +101,7 @@
       "firstName": "Priya",
       "lastName": "Shah",
       "email": "evaluator.priya@example.test",
+      "attributes": { "actor_id": ["evaluator:Priya"] },
       "realmRoles": ["evaluator"],
       "credentials": [
         { "type": "password", "value": "NightOwl123!", "temporary": false }
@@ -64,7 +114,21 @@
       "firstName": "Morgan",
       "lastName": "Lee",
       "email": "mentor.morgan@example.test",
+      "attributes": { "actor_id": ["mentor:Morgan"] },
       "realmRoles": ["mentor"],
+      "credentials": [
+        { "type": "password", "value": "NightOwl123!", "temporary": false }
+      ]
+    },
+    {
+      "username": "support.casey",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Casey",
+      "lastName": "Nguyen",
+      "email": "support.casey@example.test",
+      "attributes": { "actor_id": ["support:Casey"] },
+      "realmRoles": ["support"],
       "credentials": [
         { "type": "password", "value": "NightOwl123!", "temporary": false }
       ]
@@ -76,6 +140,10 @@
       "firstName": "Alex",
       "lastName": "Chen",
       "email": "admin.alex@example.test",
+      "attributes": {
+        "actor_id": ["admin:Alex"],
+        "night_owl_permissions": ["academic_outcome_override"]
+      },
       "realmRoles": ["admin"],
       "credentials": [
         { "type": "password", "value": "NightOwl123!", "temporary": false }

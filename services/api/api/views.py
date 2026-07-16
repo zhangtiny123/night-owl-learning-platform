@@ -434,8 +434,7 @@ REQ_223_TRACE_EVIDENCE = {
     "trace": AuditEvent.REQ_223_TRACE,
 }
 
-TRUSTED_SERVICE_TRANSPORTS = {"mtls", "service-mesh", "private-link"}
-INTERNAL_API_AUDIENCE = "night-owl-api"
+INTERNAL_API_AUDIENCE = settings.NIGHT_OWL_SERVICE_AUDIENCE
 
 REQ_316_TRACE_EVIDENCE = {
     "capability": "Service delivery status records",
@@ -614,9 +613,6 @@ REQ_531_APPEAL_TARGET_VALIDATION_TRACE_EVIDENCE = {
 SHARED_API_CACHE_TIMEOUT_SECONDS = 300
 AUTHORIZED_CACHE_VARY_HEADERS = [
     "Authorization",
-    "Cookie",
-    "X-Night-Owl-Role",
-    "X-Night-Owl-Actor-Id",
 ]
 
 
@@ -717,7 +713,15 @@ class CoreRestEvidenceView(views.APIView):
         )
 
 
-class MobileReadyApiEvidenceView(views.APIView):
+class AdminEvidenceViewMixin:
+    """Require the verified administrator role for operational evidence routes."""
+
+    def check_permissions(self, request):
+        super().check_permissions(request)
+        _enforce_permission_scope(request, "staff_workbench:admin")
+
+
+class MobileReadyApiEvidenceView(AdminEvidenceViewMixin, views.APIView):
     def get(self, request):
         return Response(
             {
@@ -779,12 +783,12 @@ class MobileReadyApiEvidenceView(views.APIView):
         )
 
 
-class AsyncWorkflowEvidenceView(views.APIView):
+class AsyncWorkflowEvidenceView(AdminEvidenceViewMixin, views.APIView):
     def get(self, request):
         return Response(async_workflow_trace_evidence())
 
 
-class ObjectStorageEvidenceView(views.APIView):
+class ObjectStorageEvidenceView(AdminEvidenceViewMixin, views.APIView):
     def get(self, request):
         storage_config = object_storage_config()
         return Response(
@@ -814,7 +818,7 @@ class ObjectStorageEvidenceView(views.APIView):
         )
 
 
-class EventBusEvidenceView(views.APIView):
+class EventBusEvidenceView(AdminEvidenceViewMixin, views.APIView):
     def get(self, request):
         bus_config = event_bus_config()
         return Response(
@@ -854,7 +858,7 @@ class EventBusEvidenceView(views.APIView):
         )
 
 
-class OpenTelemetryEvidenceView(views.APIView):
+class OpenTelemetryEvidenceView(AdminEvidenceViewMixin, views.APIView):
     def get(self, request):
         telemetry_config = opentelemetry_config()
         monitoring_config = monitoring_provider_config()
@@ -897,7 +901,7 @@ class OpenTelemetryEvidenceView(views.APIView):
         )
 
 
-class WafRateLimitEvidenceView(views.APIView):
+class WafRateLimitEvidenceView(AdminEvidenceViewMixin, views.APIView):
     def get(self, request):
         return Response(
             {
@@ -934,7 +938,7 @@ class WafRateLimitEvidenceView(views.APIView):
         )
 
 
-class OpenApiEvidenceView(views.APIView):
+class OpenApiEvidenceView(AdminEvidenceViewMixin, views.APIView):
     def get(self, request):
         return Response(
             {
@@ -956,19 +960,28 @@ class OpenApiEvidenceView(views.APIView):
         )
 
 
-class CoreProgramListCreateView(generics.ListCreateAPIView):
+class AdminWriteCoreCatalogMixin:
+    """Keep shared curriculum mutations behind the verified administrator role."""
+
+    def check_permissions(self, request):
+        super().check_permissions(request)
+        if request.method not in {"GET", "HEAD", "OPTIONS"}:
+            _enforce_permission_scope(request, "staff_workbench:admin")
+
+
+class CoreProgramListCreateView(AdminWriteCoreCatalogMixin, generics.ListCreateAPIView):
     queryset = Program.objects.order_by("code", "id")
     serializer_class = CoreProgramSerializer
     cursor_ordering = ("code", "id")
 
 
-class CoreProgramDetailView(generics.RetrieveUpdateDestroyAPIView):
+class CoreProgramDetailView(AdminWriteCoreCatalogMixin, generics.RetrieveUpdateDestroyAPIView):
     queryset = Program.objects.order_by("code", "id")
     serializer_class = CoreProgramSerializer
     http_method_names = ["get", "patch", "delete", "head", "options"]
 
 
-class CoreCourseListCreateView(generics.ListCreateAPIView):
+class CoreCourseListCreateView(AdminWriteCoreCatalogMixin, generics.ListCreateAPIView):
     queryset = (
         Course.objects.select_related("program")
         .prefetch_related("competencies")
@@ -978,7 +991,7 @@ class CoreCourseListCreateView(generics.ListCreateAPIView):
     cursor_ordering = ("code", "id")
 
 
-class CoreCourseDetailView(generics.RetrieveUpdateDestroyAPIView):
+class CoreCourseDetailView(AdminWriteCoreCatalogMixin, generics.RetrieveUpdateDestroyAPIView):
     queryset = (
         Course.objects.select_related("program")
         .prefetch_related("competencies")
@@ -988,19 +1001,22 @@ class CoreCourseDetailView(generics.RetrieveUpdateDestroyAPIView):
     http_method_names = ["get", "patch", "delete", "head", "options"]
 
 
-class CoreCompetencyListCreateView(generics.ListCreateAPIView):
+class CoreCompetencyListCreateView(AdminWriteCoreCatalogMixin, generics.ListCreateAPIView):
     queryset = Competency.objects.prefetch_related("courses").order_by("key", "id")
     serializer_class = CoreCompetencySerializer
     cursor_ordering = ("key", "id")
 
 
-class CoreCompetencyDetailView(generics.RetrieveUpdateDestroyAPIView):
+class CoreCompetencyDetailView(
+    AdminWriteCoreCatalogMixin,
+    generics.RetrieveUpdateDestroyAPIView,
+):
     queryset = Competency.objects.prefetch_related("courses").order_by("key", "id")
     serializer_class = CoreCompetencySerializer
     http_method_names = ["get", "patch", "delete", "head", "options"]
 
 
-class CoreLearningUnitListCreateView(generics.ListCreateAPIView):
+class CoreLearningUnitListCreateView(AdminWriteCoreCatalogMixin, generics.ListCreateAPIView):
     queryset = (
         LearningUnit.objects.select_related("course")
         .prefetch_related("competencies")
@@ -1010,7 +1026,10 @@ class CoreLearningUnitListCreateView(generics.ListCreateAPIView):
     cursor_ordering = ("key", "id")
 
 
-class CoreLearningUnitDetailView(generics.RetrieveUpdateDestroyAPIView):
+class CoreLearningUnitDetailView(
+    AdminWriteCoreCatalogMixin,
+    generics.RetrieveUpdateDestroyAPIView,
+):
     queryset = (
         LearningUnit.objects.select_related("course")
         .prefetch_related("competencies")
@@ -1020,7 +1039,7 @@ class CoreLearningUnitDetailView(generics.RetrieveUpdateDestroyAPIView):
     http_method_names = ["get", "patch", "delete", "head", "options"]
 
 
-class CoreAssessmentListCreateView(generics.ListCreateAPIView):
+class CoreAssessmentListCreateView(AdminWriteCoreCatalogMixin, generics.ListCreateAPIView):
     queryset = (
         Assessment.objects.select_related("course")
         .prefetch_related("competencies")
@@ -1030,7 +1049,10 @@ class CoreAssessmentListCreateView(generics.ListCreateAPIView):
     cursor_ordering = ("course__code", "title", "id")
 
 
-class CoreAssessmentDetailView(generics.RetrieveUpdateDestroyAPIView):
+class CoreAssessmentDetailView(
+    AdminWriteCoreCatalogMixin,
+    generics.RetrieveUpdateDestroyAPIView,
+):
     queryset = (
         Assessment.objects.select_related("course")
         .prefetch_related("competencies")
@@ -1146,6 +1168,13 @@ def _record_degree_plan_audit_event(request, *, record, action: str, previous_st
 
 class StudentOwnedCoreRecordMixin:
     student_scope_filter = None
+
+    def check_permissions(self, request):
+        super().check_permissions(request)
+        if _request_role(request) not in {"student", "admin"}:
+            raise PermissionDenied(
+                "Core student records are available only to the owning student or an administrator."
+            )
 
     def get_queryset(self):
         queryset = super().get_queryset()
@@ -1306,6 +1335,7 @@ class CoreDegreePlanItemDetailView(
 
 class CoreAssessmentSubmissionCreateView(views.APIView):
     def post(self, request, attempt_id):
+        _enforce_permission_scope(request, "role:student")
         attempt = _get_assessment_attempt(attempt_id)
         ownership_decision = _enforce_student_record_ownership(request, attempt)
         serializer = CoreAssessmentSubmissionSerializer(
@@ -1342,6 +1372,7 @@ class CoreAssessmentSubmissionCreateView(views.APIView):
 
 class CoreAssessmentRetakeRequestCreateView(views.APIView):
     def post(self, request, attempt_id):
+        _enforce_permission_scope(request, "role:student")
         attempt = _get_assessment_attempt(attempt_id)
         ownership_decision = _enforce_student_record_ownership(request, attempt)
         serializer = CoreAssessmentRetakeRequestSerializer(
@@ -1429,6 +1460,7 @@ class CoreAssessmentRetakeApprovalCreateView(views.APIView):
 
 class CoreAssessmentAppealRequestCreateView(views.APIView):
     def post(self, request, attempt_id):
+        _enforce_permission_scope(request, "role:student")
         attempt = _get_assessment_attempt(attempt_id)
         ownership_decision = _enforce_student_record_ownership(request, attempt)
         serializer = CoreAssessmentAppealRequestSerializer(
@@ -3266,7 +3298,15 @@ def _compose_student_context(actor_id):
     }
 
 
-class StudentContextView(views.APIView):
+class StudentOnlyViewMixin:
+    """Require the verified student role for current-student projections."""
+
+    def check_permissions(self, request):
+        super().check_permissions(request)
+        _enforce_permission_scope(request, "role:student")
+
+
+class StudentContextView(StudentOnlyViewMixin, views.APIView):
     def get(self, request):
         actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
         ownership_decision = _abac_student_ownership_decision(actor_id, "student_context:read")
@@ -3311,7 +3351,7 @@ class DashboardView(StudentContextView):
     pass
 
 
-class DegreePlanView(views.APIView):
+class DegreePlanView(StudentOnlyViewMixin, views.APIView):
     def get(self, request):
         actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
         ownership_decision = _abac_student_ownership_decision(actor_id, "degree_plan:read")
@@ -3350,7 +3390,7 @@ class DegreePlanView(views.APIView):
         )
 
 
-class StudentMasteryView(views.APIView):
+class StudentMasteryView(StudentOnlyViewMixin, views.APIView):
     def get(self, request):
         actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
         ownership_decision = _abac_student_ownership_decision(actor_id, "mastery:read")
@@ -3387,7 +3427,7 @@ class StudentMasteryView(views.APIView):
         )
 
 
-class CompetencyGraphView(views.APIView):
+class CompetencyGraphView(StudentOnlyViewMixin, views.APIView):
     def get(self, request):
         actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
         ownership_decision = _abac_student_ownership_decision(actor_id, "competency_graph:read")
@@ -3479,7 +3519,7 @@ class CourseDetailView(generics.RetrieveAPIView):
     serializer_class = CourseSerializer
 
 
-class CourseEligibilityView(views.APIView):
+class CourseEligibilityView(StudentOnlyViewMixin, views.APIView):
     def get(self, request):
         actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
         eligibility = _course_eligibility_service(actor_id)
@@ -3526,7 +3566,7 @@ class AssessmentListView(generics.ListAPIView):
     cursor_ordering = ("title", "id")
 
 
-class AssessmentEligibilityView(views.APIView):
+class AssessmentEligibilityView(StudentOnlyViewMixin, views.APIView):
     def get(self, request):
         actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
         eligibility = _assessment_eligibility_service(actor_id)
@@ -3577,7 +3617,7 @@ class AssessmentEligibilityView(views.APIView):
         )
 
 
-class RetakeAppealRuleEvaluationView(views.APIView):
+class RetakeAppealRuleEvaluationView(StudentOnlyViewMixin, views.APIView):
     def get(self, request):
         actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
         rule_evaluation = _retake_appeal_rule_service(actor_id)
@@ -4286,11 +4326,22 @@ STAFF_WORKBENCHES = {
 
 
 def _request_role(request):
-    return request.headers.get("X-Night-Owl-Role", "student").lower()
+    role = getattr(getattr(request, "user", None), "role", "")
+    return role if isinstance(role, str) else ""
 
 
 def _request_actor_id(request):
-    return request.headers.get("X-Night-Owl-Actor-Id", "").strip()
+    actor_id = getattr(getattr(request, "user", None), "actor_id", "")
+    return actor_id.strip() if isinstance(actor_id, str) else ""
+
+
+def _request_has_entitlement(request, entitlement):
+    principal = getattr(request, "user", None)
+    return bool(
+        principal
+        and getattr(principal, "is_authenticated", False)
+        and getattr(principal, "has_entitlement", lambda _permission: False)(entitlement)
+    )
 
 
 def _audit_state_matches(event, **expected_values):
@@ -4615,28 +4666,30 @@ def _abac_support_case_access_decision(
     )
 
 
-def _abac_admin_elevation_decision(request, elevated_permission):
+def _abac_admin_elevation_decision(request):
     required_permission = AssessmentResultIngestionSerializer.ADMIN_OUTCOME_ELEVATED_PERMISSION
+    has_elevated_permission = _request_has_entitlement(request, required_permission)
     return _abac_decision(
         "admin_academic_outcome_elevation",
-        elevated_permission == required_permission,
+        has_elevated_permission,
         (
             "elevated_permission_present"
-            if elevated_permission == required_permission
+            if has_elevated_permission
             else "elevated_permission_missing"
         ),
         actor_role=_request_role(request),
         required_permission=required_permission,
-        request_permission=elevated_permission,
+        verified_permission=(required_permission if has_elevated_permission else ""),
     )
 
 
 def _enforce_service_to_service_authentication(request):
     _enforce_permission_scope(request, "internal_api:write")
-    service_id = request.headers.get("X-Night-Owl-Service-Id", "").strip()
-    audience = request.headers.get("X-Night-Owl-Service-Audience", "").strip()
-    transport = request.headers.get("X-Night-Owl-Trusted-Transport", "").strip().lower()
-    has_trusted_transport = request.is_secure() or transport in TRUSTED_SERVICE_TRANSPORTS
+    authentication = request.auth if isinstance(request.auth, dict) else {}
+    service_id = authentication.get("service_id", "")
+    audience = authentication.get("audience", "")
+    transport = authentication.get("transport", "")
+    has_trusted_transport = transport == "signed_hmac"
     decision = _abac_service_context_decision(
         request,
         service_id,
@@ -5099,9 +5152,8 @@ def _authorized_staff_workbench(request, role, workbench):
 def _enforce_admin_academic_outcome_elevation(request):
     if not _request_has_permission(request, "academic_outcome:elevate"):
         return
-    elevated_permission = request.headers.get("X-Night-Owl-Elevated-Permission", "").strip()
     return _enforce_abac(
-        _abac_admin_elevation_decision(request, elevated_permission),
+        _abac_admin_elevation_decision(request),
         "Admin academic outcome changes require elevated academic outcome permission.",
     )
 
@@ -5289,7 +5341,7 @@ class MentorInteractionView(views.APIView):
         )
 
 
-class StudentVisibleMentorInteractionView(views.APIView):
+class StudentVisibleMentorInteractionView(StudentOnlyViewMixin, views.APIView):
     def get(self, request):
         actor_id = _request_actor_id(request) or DEFAULT_STUDENT_ACTOR_ID
         interactions = _student_visible_mentor_interactions(actor_id)

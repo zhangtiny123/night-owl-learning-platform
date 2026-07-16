@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 
@@ -18,11 +19,44 @@ def env_bool(name, default):
 
 
 DEBUG = env_bool("DJANGO_DEBUG", True)
-NIGHT_OWL_LEGACY_HEADER_AUTH_ENABLED = env_bool(
-    "NIGHT_OWL_LEGACY_HEADER_AUTH_ENABLED",
-    DEBUG,
-)
 ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,0.0.0.0").split(",")
+
+OIDC_ISSUER_URL = os.getenv("KEYCLOAK_ISSUER_URL", "")
+OIDC_JWKS_URL = os.getenv("KEYCLOAK_JWKS_URL", "")
+OIDC_AUDIENCE = os.getenv("KEYCLOAK_AUDIENCE", "night-owl-api")
+OIDC_STATIC_JWKS_JSON = os.getenv("KEYCLOAK_STATIC_JWKS_JSON", "")
+OIDC_JWKS_TIMEOUT_SECONDS = int(os.getenv("KEYCLOAK_JWKS_TIMEOUT_SECONDS", "2"))
+OIDC_CLOCK_SKEW_SECONDS = int(os.getenv("KEYCLOAK_CLOCK_SKEW_SECONDS", "30"))
+OIDC_ALLOWED_ALGORITHMS = tuple(
+    algorithm.strip()
+    for algorithm in os.getenv("KEYCLOAK_ALLOWED_ALGORITHMS", "RS256").split(",")
+    if algorithm.strip()
+)
+if not OIDC_ALLOWED_ALGORITHMS or not set(OIDC_ALLOWED_ALGORITHMS).issubset(
+    {"RS256", "RS384", "RS512", "ES256", "ES384", "ES512", "PS256", "PS384", "PS512"}
+):
+    raise ValueError("KEYCLOAK_ALLOWED_ALGORITHMS must contain only asymmetric JWT algorithms.")
+OIDC_SUPPORTED_HUMAN_ROLES = (
+    "student",
+    "mentor",
+    "instructor",
+    "author",
+    "evaluator",
+    "support",
+    "admin",
+)
+
+NIGHT_OWL_SERVICE_AUDIENCE = os.getenv("NIGHT_OWL_SERVICE_AUDIENCE", OIDC_AUDIENCE)
+NIGHT_OWL_SERVICE_CLOCK_SKEW_SECONDS = int(os.getenv("NIGHT_OWL_SERVICE_CLOCK_SKEW_SECONDS", "60"))
+_service_signing_keys_json = os.getenv("NIGHT_OWL_SERVICE_SIGNING_KEYS", "")
+NIGHT_OWL_SERVICE_SIGNING_KEYS = (
+    json.loads(_service_signing_keys_json) if _service_signing_keys_json else {}
+)
+if not isinstance(NIGHT_OWL_SERVICE_SIGNING_KEYS, dict) or not all(
+    isinstance(service_id, str) and isinstance(secret, str)
+    for service_id, secret in NIGHT_OWL_SERVICE_SIGNING_KEYS.items()
+):
+    raise ValueError("NIGHT_OWL_SERVICE_SIGNING_KEYS must be a JSON object of string keys.")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -214,11 +248,10 @@ SECURE_REFERRER_POLICY = "same-origin"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "api.authentication.LegacyHeaderAuthentication",
-        "rest_framework.authentication.SessionAuthentication",
-        "rest_framework.authentication.BasicAuthentication",
+        "api.authentication.SignedServiceAuthentication",
+        "api.authentication.OidcJwtAuthentication",
     ],
-    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticatedOrReadOnly"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_PAGINATION_CLASS": "api.pagination.NightOwlCursorPagination",
     "EXCEPTION_HANDLER": "api.errors.night_owl_exception_handler",
     "PAGE_SIZE": 50,

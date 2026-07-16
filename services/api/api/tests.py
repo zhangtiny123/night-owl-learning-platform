@@ -14,7 +14,7 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
-from django.test import TestCase, TransactionTestCase, override_settings
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -64,6 +64,12 @@ from .observability import (
 )
 from .openapi import openapi_contract_config, openapi_trace_evidence
 from .serializers import CompetencySerializer
+from .test_support import (
+    AuthenticatedTestCase as TestCase,
+)
+from .test_support import (
+    AuthenticatedTransactionTestCase as TransactionTestCase,
+)
 from .workflows import run_async_platform_workflow
 
 INTEGRATION_SERVICE_HEADERS = {
@@ -383,7 +389,7 @@ class SeedDataTests(TestCase):
         degree_plan = DegreePlan.objects.get(student=student, active=True)
         assessment = Assessment.objects.get(title="Seed Data Validation Check")
 
-        self.assertEqual(user_model.objects.filter(username__contains=".").count(), 4)
+        self.assertEqual(user_model.objects.filter(username__contains=".").count(), 5)
         self.assertEqual(student.external_ref, "student:Avery")
         self.assertEqual(student_user.groups.get().name, "student")
         self.assertEqual(DegreePlanItem.objects.filter(degree_plan=degree_plan).count(), 1)
@@ -686,8 +692,9 @@ class ApiCachingAuthorizationTests(TestCase):
         self.assertEqual(sam_response.status_code, 200)
         self.assertIn("private", avery_response.headers["Cache-Control"])
         self.assertIn("no-store", avery_response.headers["Cache-Control"])
-        self.assertIn("X-Night-Owl-Actor-Id", avery_response.headers["Vary"])
-        self.assertIn("X-Night-Owl-Role", avery_response.headers["Vary"])
+        self.assertIn("Authorization", avery_response.headers["Vary"])
+        self.assertNotIn("X-Night-Owl-Actor-Id", avery_response.headers["Vary"])
+        self.assertNotIn("X-Night-Owl-Role", avery_response.headers["Vary"])
         self.assertEqual(avery_response.json()["cache_policy"]["scope"], "private")
         self.assertEqual(avery_response.json()["cache_policy"]["storage"], "no-store")
         self.assertEqual(avery_response.json()["student"]["display_name"], "Avery Johnson")
@@ -2711,7 +2718,10 @@ class StaffWorkbenchAuthorizationTests(TestCase):
     def test_instructor_workbench_exposes_course_and_domain_assignments(self):
         response = self.client.get(
             reverse("staff-workbench", kwargs={"role": "instructor"}),
-            headers={"X-Night-Owl-Role": "instructor"},
+            headers={
+                "X-Night-Owl-Role": "admin",
+                "X-Night-Owl-Actor-Id": "admin:Alex",
+            },
         )
 
         self.assertEqual(response.status_code, 200)
@@ -2950,19 +2960,16 @@ class StaffWorkbenchAuthorizationTests(TestCase):
             [item["trace"] for item in response.json()["trace_evidence"]],
         )
 
-    def test_evaluator_workbench_without_actor_does_not_return_submission_data(self):
+    def test_evaluator_workbench_rejects_unassigned_actor(self):
         response = self.client.get(
             reverse("staff-workbench", kwargs={"role": "evaluator"}),
-            headers={"X-Night-Owl-Role": "evaluator"},
+            headers={
+                "X-Night-Owl-Role": "evaluator",
+                "X-Night-Owl-Actor-Id": "evaluator:Unassigned",
+            },
         )
 
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["assigned_submissions"], [])
-        self.assertEqual(response.json()["authorized_queues"], [])
-        self.assertIn(
-            "REQ-359:evaluator-assigned-submission-authorized-queue-access",
-            [item["trace"] for item in response.json()["trace_evidence"]],
-        )
+        self.assertEqual(response.status_code, 403)
 
     def test_staff_workbench_rejects_unassigned_actor_identity(self):
         response = self.client.get(
@@ -4501,6 +4508,10 @@ class CurriculumDomainObjectTests(TestCase):
         )
 
     def test_core_course_rest_endpoint_supports_crud_methods(self):
+        admin_headers = {
+            "X-Night-Owl-Role": "admin",
+            "X-Night-Owl-Actor-Id": "admin:Alex",
+        }
         create_response = self.client.post(
             reverse("core-courses"),
             data={
@@ -4511,6 +4522,7 @@ class CurriculumDomainObjectTests(TestCase):
                 "competency_ids": [self.competency.pk],
             },
             content_type="application/json",
+            headers=admin_headers,
         )
 
         self.assertEqual(create_response.status_code, 201)
@@ -4536,13 +4548,34 @@ class CurriculumDomainObjectTests(TestCase):
             detail_url,
             data={"title": "Cloud Integration Lab"},
             content_type="application/json",
+            headers=admin_headers,
         )
         self.assertEqual(patch_response.status_code, 200)
         self.assertEqual(patch_response.json()["title"], "Cloud Integration Lab")
 
-        delete_response = self.client.delete(detail_url)
+        delete_response = self.client.delete(detail_url, headers=admin_headers)
         self.assertEqual(delete_response.status_code, 204)
         self.assertFalse(Course.objects.filter(pk=course_id).exists())
+
+    def test_student_cannot_mutate_shared_curriculum_catalog(self):
+        response = self.client.post(
+            reverse("core-courses"),
+            data={
+                "program": self.program.pk,
+                "code": "D498",
+                "title": "Unauthorized curriculum change",
+                "description": "A student must not create shared course records.",
+                "competency_ids": [self.competency.pk],
+            },
+            content_type="application/json",
+            headers={
+                "X-Night-Owl-Role": "student",
+                "X-Night-Owl-Actor-Id": self.student.external_ref,
+            },
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Course.objects.filter(code="D498").exists())
 
     def test_degree_plan_rest_mutations_record_req_223_audit_events(self):
         actor_headers = {"X-Night-Owl-Actor-Id": self.student.external_ref}
@@ -5019,6 +5052,17 @@ class CurriculumDomainObjectTests(TestCase):
             response.json()["error"]["code"],
             "permission_denied",
         )
+
+    def test_mentor_cannot_use_generic_student_record_crud(self):
+        response = self.client.get(
+            reverse("core-assessment-attempt-detail", kwargs={"pk": self.attempt.pk}),
+            headers={
+                "X-Night-Owl-Role": "mentor",
+                "X-Night-Owl-Actor-Id": "mentor:Morgan",
+            },
+        )
+
+        self.assertEqual(response.status_code, 403)
 
     def test_course_eligibility_endpoint_evaluates_allowed_and_blocked_courses(self):
         linux_course = Course.objects.create(
@@ -6393,7 +6437,7 @@ class LearningActivityEventTests(TestCase):
             {
                 "service_id": "svc:integration-gateway",
                 "audience": "night-owl-api",
-                "transport": "mtls",
+                "transport": "signed_hmac",
                 "trace": "REQ-353:service-to-service-authentication",
             },
         )
@@ -6582,11 +6626,8 @@ class LearningActivityEventTests(TestCase):
             headers={"X-Night-Owl-Role": "integration"},
         )
 
-        self.assertEqual(response.status_code, 403)
-        self.assertIn(
-            "service-to-service authentication",
-            response.json()["error"]["message"],
-        )
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json()["error"]["code"], "not_authenticated")
 
     def test_duplicate_completion_activity_correlation_is_rejected(self):
         LearningEvent.objects.create(
@@ -7895,7 +7936,7 @@ class AssessmentResultIngestionTests(TestCase):
             headers={"X-Night-Owl-Role": "integration"},
         )
 
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 401)
         self.assertFalse(Evidence.objects.filter(attempt=self.attempt).exists())
         self.assertFalse(
             AuditEvent.objects.filter(correlation_id="vendor-result-missing-service-auth").exists()

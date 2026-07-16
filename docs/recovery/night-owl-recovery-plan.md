@@ -139,7 +139,7 @@ Inherited quality blockers and their closure disposition:
 
 ## Milestone 2 — Identity and authorization
 
-Status: planned
+Status: complete
 
 - Implement OIDC/JWT validation against the identity provider JWKS.
 - Derive user and role from verified claims.
@@ -154,6 +154,36 @@ Exit evidence:
 - Forged actor and role headers have no authorization effect.
 - Anonymous, wrong-user, wrong-role, and expired-token tests pass.
 - One student cannot read or mutate another student's records.
+
+Implementation evidence recorded on 2026-07-16:
+
+- [The Milestone 2 identity contract](milestone-2-identity-contract.md) records the user stories,
+  verified access-token claims, signed-callback protocol, acceptance evidence, and the explicit
+  Milestone 4 boundary for browser Authorization Code with PKCE.
+- The API validates asymmetric JWT signatures against configured Keycloak JWKS, plus issuer,
+  audience, lifetime, subject, actor, and unambiguous application-role claims. Missing or invalid
+  identity configuration fails closed without session, basic, or legacy-header fallback.
+- Runtime RBAC and ABAC derive actor, role, and elevated entitlement only from the verified
+  principal. Forged `X-Night-Owl-Role`, actor, elevation, and transport headers no longer influence
+  authorization, and authenticated response caches vary on `Authorization` rather than those
+  removed identity assertions. Current-student projections require the student role, generic
+  student records allow only the owning student or an administrator, and operational evidence plus
+  shared curriculum mutations require an administrator.
+- Internal callbacks use HMAC-SHA256 signatures bound to method, path, API audience, timestamp,
+  nonce, and request-body digest. Unknown service keys, invalid signatures, stale timestamps, and
+  replayed nonces fail authentication.
+- The checked-in Keycloak realm emits the API audience, `night_owl_actor_id`, and optional
+  `night_owl_permissions` claims and provisions deterministic student, evaluator, mentor, support,
+  and administrator identities. The Django bootstrap provisions the matching five demo accounts.
+- Thirteen focused identity and callback tests pass, including anonymous, forged-header,
+  wrong-audience, ambiguous-role, expired-token, invalid-signature, stale-signature, and replay
+  cases. Existing signed-credential regression tests prove cross-student list/detail isolation and
+  mutation denial.
+- All 221 backend and 348 frontend tests pass. Strict backend mypy, frontend typecheck, Ruff
+  format/lint, the production frontend build, and the 560-file security scan pass.
+- `docker compose up --build -d --wait` reaches a healthy stack and the complete Compose smoke
+  suite passes. A real Keycloak-issued student token successfully traversed live JWKS validation
+  and returned only the verified student's API context; a live forged-header request returned 401.
 
 ## Milestone 3 — Backend modules and stable contracts
 

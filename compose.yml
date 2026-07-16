@@ -31,12 +31,14 @@ x-api-environment: &api-environment
   EVENT_BUS_TOPIC_NAME: night-owl-platform-events
   EVENT_BUS_VISIBILITY_TIMEOUT_SECONDS: "60"
   IDENTITY_HEALTH_URL: http://identity:9000/health/ready
+  KEYCLOAK_AUDIENCE: night-owl-api
   KEYCLOAK_ISSUER_URL: http://localhost:${KEYCLOAK_PORT:-8082}/realms/night-owl
   KEYCLOAK_JWKS_URL: http://identity:8080/realms/night-owl/protocol/openid-connect/certs
   NIGHT_OWL_DATA_AT_REST_ENCRYPTION_KEY: ${NIGHT_OWL_DATA_AT_REST_ENCRYPTION_KEY:-night-owl-local-data-key-not-for-production}
   NIGHT_OWL_DEMO_PASSWORD: ${NIGHT_OWL_DEMO_PASSWORD:-NightOwl123!}
   NIGHT_OWL_ENFORCE_HTTPS: "false"
-  NIGHT_OWL_LEGACY_HEADER_AUTH_ENABLED: "true"
+  NIGHT_OWL_SERVICE_AUDIENCE: night-owl-api
+  NIGHT_OWL_SERVICE_SIGNING_KEYS: ${NIGHT_OWL_SERVICE_SIGNING_KEYS:-{}}
   OBJECT_STORAGE_HEALTH_URL: http://object-storage:9000/minio/health/ready
   OBSERVABILITY_LOG_GROUP_PREFIX: /local/night-owl
   OBSERVABILITY_LOG_PROVIDER: stdout

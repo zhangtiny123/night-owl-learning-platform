@@ -38,6 +38,13 @@ DEMO_USERS = (
         "role": "mentor",
     },
     {
+        "username": "support.casey",
+        "first_name": "Casey",
+        "last_name": "Nguyen",
+        "email": "support.casey@example.test",
+        "role": "support",
+    },
+    {
         "username": "admin.alex",
         "first_name": "Alex",
         "last_name": "Chen",
@@ -68,14 +75,14 @@ class Command(BaseCommand):
 
             groups = {
                 role: Group.objects.get_or_create(name=role)[0]
-                for role in ("student", "evaluator", "mentor", "admin")
+                for role in ("student", "evaluator", "mentor", "support", "admin")
             }
             users = self._upsert_users(groups, password, options["reset_passwords"])
             self._upsert_student_data(users["student.avery"])
 
         self.stdout.write(
             self.style.SUCCESS(
-                "Demo bootstrap complete: 4 identities, 1 student profile, "
+                "Demo bootstrap complete: 5 identities, 1 student profile, "
                 "1 degree plan, and 1 assessment attempt are available."
             )
         )

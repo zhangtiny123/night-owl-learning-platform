@@ -1405,7 +1405,6 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         "assessment-vendor": "assessment-vendor-results-api",
         "internal-scoring": "night-owl-internal-scoring",
     }
-    TRUSTED_TRANSPORT_HEADERS = {"mtls", "private-service-network"}
     ADMIN_OUTCOME_ELEVATED_PERMISSION = "academic_outcome_override"
     ADMIN_OUTCOME_REASON_CODES = {
         "academic_operations_review",
@@ -1512,11 +1511,12 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
         active_role = ""
         elevated_permission = ""
         if request is not None:
-            active_role = request.headers.get("X-Night-Owl-Role", "").lower()
-            elevated_permission = request.headers.get(
-                "X-Night-Owl-Elevated-Permission",
-                "",
-            ).strip()
+            principal = getattr(request, "user", None)
+            active_role = getattr(principal, "role", "")
+            if getattr(principal, "has_entitlement", lambda _permission: False)(
+                self.ADMIN_OUTCOME_ELEVATED_PERMISSION
+            ):
+                elevated_permission = self.ADMIN_OUTCOME_ELEVATED_PERMISSION
 
         if active_role != "admin":
             return None
@@ -1592,13 +1592,11 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
 
     def _verify_secure_api(self, attrs, authenticity: dict) -> dict[str, object]:
         request = self.context.get("request")
-        trusted_transport = ""
-        if request is not None:
-            trusted_transport = request.headers.get("X-Night-Owl-Trusted-Transport", "").lower()
-
-        has_trusted_request = request is not None and (
-            request.is_secure() or trusted_transport in self.TRUSTED_TRANSPORT_HEADERS
+        service_authentication = (
+            request.auth if request is not None and isinstance(request.auth, dict) else {}
         )
+        trusted_transport = service_authentication.get("transport", "")
+        has_trusted_request = trusted_transport == "signed_hmac"
         if not has_trusted_request:
             raise serializers.ValidationError(
                 {
@@ -1612,7 +1610,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
             "method": "secure_api",
             "source": attrs["source_system"],
             "details": {
-                "transport": trusted_transport or "tls",
+                "transport": trusted_transport,
                 "asserted_by": authenticity.get("asserted_by", "night-owl-api-gateway"),
                 "trace": "REQ-103:secure-api-authenticity",
             },
