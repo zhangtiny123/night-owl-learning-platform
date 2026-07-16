@@ -7,6 +7,12 @@ apps/web/node_modules
 apps/web/dist
 apps/web/test-results
 apps/web/playwright-report
+.playwright-cli
 coverage
+**/__pycache__
+**/*.pyc
+**/.mypy_cache
+**/.pytest_cache
+**/.ruff_cache
 *.log
 .DS_Store
