@@ -6,9 +6,40 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          react: ["react", "react-dom"],
-          tanstack: ["@tanstack/react-query", "@tanstack/react-table"]
+        manualChunks(id) {
+          const moduleId = id.replaceAll("\\", "/");
+
+          if (moduleId.endsWith("/src/data/mockPlatform.ts")) {
+            return "legacy-fixtures";
+          }
+          if (moduleId.endsWith("/src/data/platformServerState.ts")) {
+            return "legacy-state";
+          }
+          if (
+            moduleId.includes("/node_modules/react/") ||
+            moduleId.includes("/node_modules/react-dom/") ||
+            moduleId.includes("/node_modules/scheduler/")
+          ) {
+            return "react";
+          }
+          if (moduleId.includes("/node_modules/@tanstack/")) {
+            return "tanstack";
+          }
+          if (moduleId.includes("/node_modules/lucide-react/")) {
+            return "icons";
+          }
+          if (
+            moduleId.includes("/node_modules/react-hook-form/") ||
+            moduleId.includes("/node_modules/@hookform/") ||
+            moduleId.includes("/node_modules/zod/")
+          ) {
+            return "forms";
+          }
+          if (moduleId.includes("/node_modules/@radix-ui/")) {
+            return "radix";
+          }
+
+          return undefined;
         }
       }
     }
