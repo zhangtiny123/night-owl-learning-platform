@@ -5,11 +5,48 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
+[tool.ruff.lint.per-file-ignores]
+"api/integrations.py" = ["E501"]
+"api/migrations/*.py" = ["E501"]
+"api/models.py" = ["E501"]
+"api/serializers.py" = ["E501"]
+"api/tests.py" = ["E501"]
+"api/views.py" = ["E501"]
+
 [tool.mypy]
 python_version = "3.12"
-plugins = []
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 ignore_missing_imports = true
 strict = true
+exclude = [
+  "(^|/)api/integrations\\.py$",
+  "(^|/)api/migrations/",
+  "(^|/)api/models\\.py$",
+  "(^|/)api/serializers\\.py$",
+  "(^|/)api/test_authentication\\.py$",
+  "(^|/)api/tests\\.py$",
+  "(^|/)api/views\\.py$",
+  "(^|/)night_owl_api/settings\\.py$",
+]
+
+[tool.django-stubs]
+django_settings_module = "night_owl_api.settings"
+
+[[tool.mypy.overrides]]
+module = [
+  "api.integrations",
+  "api.management.commands.bootstrap_demo",
+  "api.migrations.*",
+  "api.models",
+  "api.serializers",
+  "api.test_authentication",
+  "api.tests",
+  "api.views",
+  "night_owl_api.settings",
+]
+# BuildLoop generated these monolithic modules without annotations. Keep them
+# importable while the recovery strangler ports behavior into typed modules.
+ignore_errors = true
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "night_owl_api.settings"
