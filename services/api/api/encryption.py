@@ -6,7 +6,6 @@ import os
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
-
 ENCRYPTED_VALUE_PREFIX = "nowl:v1"
 _KEY_ID = "primary"
 
@@ -38,7 +37,7 @@ def _derive_key(purpose: bytes) -> bytes:
 
 def _keystream(length: int, nonce: bytes) -> bytes:
     key = _derive_key(b"stream")
-    blocks = []
+    blocks: list[bytes] = []
     counter = 0
     while sum(len(block) for block in blocks) < length:
         blocks.append(hmac.new(key, nonce + counter.to_bytes(4, "big"), hashlib.sha256).digest())
@@ -52,7 +51,10 @@ def encrypt_text(plaintext: str) -> str:
 
     payload = plaintext.encode("utf-8")
     nonce = os.urandom(16)
-    ciphertext = bytes(byte ^ mask for byte, mask in zip(payload, _keystream(len(payload), nonce)))
+    ciphertext = bytes(
+        byte ^ mask
+        for byte, mask in zip(payload, _keystream(len(payload), nonce), strict=False)
+    )
     header = f"{ENCRYPTED_VALUE_PREFIX}:{_KEY_ID}:{_b64encode(nonce)}".encode("ascii")
     tag = hmac.new(_derive_key(b"auth"), header + b":" + ciphertext, hashlib.sha256).digest()
     return f"{header.decode('ascii')}:{_b64encode(ciphertext)}:{_b64encode(tag)}"
@@ -78,5 +80,12 @@ def decrypt_text(value: str) -> str:
     if not hmac.compare_digest(actual_tag, expected_tag):
         raise ValueError("Encrypted value authentication failed.")
 
-    plaintext = bytes(byte ^ mask for byte, mask in zip(ciphertext, _keystream(len(ciphertext), nonce)))
+    plaintext = bytes(
+        byte ^ mask
+        for byte, mask in zip(
+            ciphertext,
+            _keystream(len(ciphertext), nonce),
+            strict=False,
+        )
+    )
     return plaintext.decode("utf-8")

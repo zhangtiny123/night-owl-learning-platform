@@ -2,6 +2,13 @@ import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+REPOSITORY_ROOT = BASE_DIR.parent.parent
+CONTRACT_SCHEMA_ROOT = Path(
+    os.getenv(
+        "NIGHT_OWL_CONTRACT_SCHEMA_ROOT",
+        REPOSITORY_ROOT / "packages" / "schemas",
+    )
+)
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "development-only-change-me")
 
@@ -11,6 +18,10 @@ def env_bool(name, default):
 
 
 DEBUG = env_bool("DJANGO_DEBUG", True)
+NIGHT_OWL_LEGACY_HEADER_AUTH_ENABLED = env_bool(
+    "NIGHT_OWL_LEGACY_HEADER_AUTH_ENABLED",
+    DEBUG,
+)
 ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,0.0.0.0").split(",")
 
 INSTALLED_APPS = [
@@ -146,7 +157,10 @@ ARTIFACT_OBJECT_STORAGE_KMS_KEY_REF = os.getenv(
 EVENT_BUS_PROVIDER = os.getenv("EVENT_BUS_PROVIDER", "sns-sqs")
 EVENT_BUS_TOPIC_NAME = os.getenv("EVENT_BUS_TOPIC_NAME", "night-owl-platform-events")
 EVENT_BUS_QUEUE_NAME = os.getenv("EVENT_BUS_QUEUE_NAME", "night-owl-platform-events-consumer")
-EVENT_BUS_DEAD_LETTER_QUEUE_NAME = os.getenv("EVENT_BUS_DEAD_LETTER_QUEUE_NAME", "night-owl-platform-events-dlq")
+EVENT_BUS_DEAD_LETTER_QUEUE_NAME = os.getenv(
+    "EVENT_BUS_DEAD_LETTER_QUEUE_NAME",
+    "night-owl-platform-events-dlq",
+)
 EVENT_BUS_REGION = os.getenv("EVENT_BUS_REGION", "us-east-1")
 EVENT_BUS_ENDPOINT_URL = os.getenv("EVENT_BUS_ENDPOINT_URL", "https://sns.us-east-1.amazonaws.com")
 EVENT_BUS_MAX_RECEIVE_COUNT = int(os.getenv("EVENT_BUS_MAX_RECEIVE_COUNT", "5"))
@@ -186,7 +200,12 @@ READINESS_DEPENDENCY_TIMEOUT_SECONDS = float(os.getenv("READINESS_DEPENDENCY_TIM
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = env_bool("NIGHT_OWL_ENFORCE_HTTPS", not DEBUG)
-SECURE_HSTS_SECONDS = int(os.getenv("NIGHT_OWL_HSTS_SECONDS", "31536000" if SECURE_SSL_REDIRECT else "0"))
+SECURE_HSTS_SECONDS = int(
+    os.getenv(
+        "NIGHT_OWL_HSTS_SECONDS",
+        "31536000" if SECURE_SSL_REDIRECT else "0",
+    )
+)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 SESSION_COOKIE_SECURE = SECURE_SSL_REDIRECT
@@ -194,6 +213,11 @@ CSRF_COOKIE_SECURE = SECURE_SSL_REDIRECT
 SECURE_REFERRER_POLICY = "same-origin"
 
 REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "api.authentication.LegacyHeaderAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
+        "rest_framework.authentication.BasicAuthentication",
+    ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticatedOrReadOnly"],
     "DEFAULT_PAGINATION_CLASS": "api.pagination.NightOwlCursorPagination",
     "EXCEPTION_HANDLER": "api.errors.night_owl_exception_handler",

@@ -1,3 +1,4 @@
+from contextlib import suppress
 from copy import deepcopy
 from datetime import timedelta
 
@@ -39,6 +40,7 @@ from .models import (
     AssessmentRubricDimension,
     AuditEvent,
     Competency,
+    CompetencyState,
     Course,
     DegreePlan,
     DegreePlanItem,
@@ -61,6 +63,7 @@ from .openapi import openapi_contract_config, openapi_trace_evidence
 from .pagination import REQ_341_TRACE_EVIDENCE, NightOwlCursorPagination
 from .security import waf_rate_limit_trace_evidence
 from .serializers import (
+    REQ_609_IDEMPOTENCY_KEYS_TRACE,
     AssessmentResultIngestionSerializer,
     AssessmentSerializer,
     AuditEventSerializer,
@@ -83,7 +86,6 @@ from .serializers import (
     LearningActivityEventSerializer,
     MentorInteractionCreateSerializer,
     MentorInteractionSerializer,
-    REQ_609_IDEMPOTENCY_KEYS_TRACE,
     SubmissionIntegrityConcernCreateSerializer,
     SubmissionIntegrityConcernSerializer,
     SubmissionVersionSerializer,
@@ -630,10 +632,8 @@ def _cached_shared_payload(namespace, builder, *parts):
         return deepcopy(cached_payload)
 
     payload = builder()
-    try:
+    with suppress(Exception):
         cache.set(key, deepcopy(payload), SHARED_API_CACHE_TIMEOUT_SECONDS)
-    except Exception:
-        pass
     return payload
 
 
@@ -4259,6 +4259,16 @@ def _request_actor_id(request):
     return request.headers.get("X-Night-Owl-Actor-Id", "").strip()
 
 
+def _audit_state_matches(event, **expected_values):
+    state = event.new_state if isinstance(event.new_state, dict) else {}
+    return all(state.get(key) == value for key, value in expected_values.items())
+
+
+def _audit_state_value_in(event, key, expected_values):
+    state = event.new_state if isinstance(event.new_state, dict) else {}
+    return state.get(key) in expected_values
+
+
 RBAC_ROLE_PERMISSIONS = {
     "student": frozenset({"role:student"}),
     "mentor": frozenset(
@@ -4420,22 +4430,24 @@ def _abac_evaluator_queue_decision(request, evidence):
     actor_id = _request_actor_id(request)
     admin_bypass = _request_has_permission(request, "evidence_review:bypass_assignment")
     authorized_queues = set(_authorized_evaluator_queue_ids(actor_id))
+    assignment_events = AuditEvent.objects.filter(
+        action="assessment.evaluator_queue_assigned",
+        subject_id=evidence.source_ref,
+    ).only("new_state")
     assigned = bool(
         actor_id
-        and AuditEvent.objects.filter(
-            action="assessment.evaluator_queue_assigned",
-            subject_id=evidence.source_ref,
-            new_state__assigned_evaluator_id=actor_id,
-        ).exists()
+        and any(
+            _audit_state_matches(event, assigned_evaluator_id=actor_id)
+            for event in assignment_events
+        )
     )
     authorized_queue = bool(
         actor_id
         and authorized_queues
-        and AuditEvent.objects.filter(
-            action="assessment.evaluator_queue_assigned",
-            subject_id=evidence.source_ref,
-            new_state__queue__in=authorized_queues,
-        ).exists()
+        and any(
+            _audit_state_value_in(event, "queue", authorized_queues)
+            for event in assignment_events
+        )
     )
     return _abac_decision(
         "evaluator_assigned_queue",
@@ -5086,18 +5098,16 @@ def _authorized_evaluator_queue_ids(actor_id):
 
 
 def _assigned_evaluator_subject_refs(actor_id):
-    assigned_subject_refs = AuditEvent.objects.filter(
-        action="assessment.evaluator_queue_assigned",
-        new_state__assigned_evaluator_id=actor_id,
-    ).values_list("subject_id", flat=True)
     authorized_queues = _authorized_evaluator_queue_ids(actor_id)
-    queue_subject_refs = AuditEvent.objects.none()
-    if authorized_queues:
-        queue_subject_refs = AuditEvent.objects.filter(
-            action="assessment.evaluator_queue_assigned",
-            new_state__queue__in=authorized_queues,
-        ).values_list("subject_id", flat=True)
-    return set(assigned_subject_refs).union(queue_subject_refs)
+    assignment_events = AuditEvent.objects.filter(
+        action="assessment.evaluator_queue_assigned",
+    ).only("subject_id", "new_state")
+    return {
+        event.subject_id
+        for event in assignment_events
+        if _audit_state_matches(event, assigned_evaluator_id=actor_id)
+        or _audit_state_value_in(event, "queue", authorized_queues)
+    }
 
 
 def _enforce_evaluator_queue_assignment(request, evidence):
@@ -5125,6 +5135,8 @@ class StaffWorkbenchView(views.APIView):
                 "assignments": workbench.get("assignments", []),
                 "assigned_roster": workbench.get("assigned_roster", []),
                 "assigned_students": workbench.get("assigned_students", []),
+                "competency_gap_readiness": workbench.get("competency_gap_readiness", []),
+                "instructor_support_plans": workbench.get("instructor_support_plans", []),
                 "assigned_submissions": workbench.get("assigned_submissions", []),
                 "authorized_queues": workbench.get("authorized_queues", []),
                 "support_cases": workbench.get("support_cases", []),
@@ -5324,16 +5336,28 @@ class AuditEventListView(generics.ListAPIView):
         if not search:
             return queryset
 
+        normalized_search = search.casefold()
+        encrypted_match_ids = [
+            event.pk
+            for event in queryset.only("id", "reason", "previous_state", "new_state")
+            if normalized_search
+            in " ".join(
+                (
+                    event.reason,
+                    str(event.previous_state),
+                    str(event.new_state),
+                )
+            ).casefold()
+        ]
+
         return queryset.filter(
             Q(actor_id__icontains=search)
             | Q(subject_id__icontains=search)
             | Q(action__icontains=search)
             | Q(source_system__icontains=search)
             | Q(correlation_id__icontains=search)
-            | Q(reason__icontains=search)
-            | Q(previous_state__icontains=search)
-            | Q(new_state__icontains=search)
             | Q(trace__icontains=search)
+            | Q(pk__in=encrypted_match_ids)
         )
 
     def list(self, request, *args, **kwargs):
@@ -5349,9 +5373,14 @@ class AuditEventListView(generics.ListAPIView):
 class LearningActivityEventView(views.APIView):
     def get(self, request):
         _enforce_any_role_scope(request, {"admin", "integration"})
-        queryset = LearningEvent.objects.filter(
-            payload__event_domain="completion_activity",
-        ).order_by("occurred_at", "id")
+        queryset = LearningEvent.objects.order_by("occurred_at", "id")
+        completion_event_ids = [
+            event.pk
+            for event in queryset.only("id", "payload")
+            if isinstance(event.payload, dict)
+            and event.payload.get("event_domain") == "completion_activity"
+        ]
+        queryset = queryset.filter(pk__in=completion_event_ids)
 
         event_type = request.query_params.get("event_type", "").strip()
         if event_type:

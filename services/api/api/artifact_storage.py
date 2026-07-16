@@ -8,7 +8,6 @@ from urllib.parse import quote
 from django.conf import settings
 from django.utils import timezone
 
-
 REQ_365_OBJECT_STORAGE_TRACE = "REQ-365:encrypted-object-storage"
 REQ_365_STORAGE_VALIDATION_TRACE = "REQ-365:target-validation"
 REQ_366_SIGNED_URL_TRACE = "REQ-366:signed-artifact-url"
@@ -181,9 +180,12 @@ def object_key(
     normalized_correlation = _slug(correlation_id) or "unknown-correlation"
     extension = PurePosixPath(artifact_ref).suffix.lower()
     digest = hashlib.sha256(
-        f"{source_system}:{correlation_id}:{ordinal}:{artifact_ref}".encode("utf-8")
+        f"{source_system}:{correlation_id}:{ordinal}:{artifact_ref}".encode()
     ).hexdigest()[:24]
-    return f"assessment-artifacts/{normalized_source}/{normalized_correlation}/{ordinal:02d}-{digest}{extension}"
+    return (
+        f"assessment-artifacts/{normalized_source}/{normalized_correlation}/"
+        f"{ordinal:02d}-{digest}{extension}"
+    )
 
 
 def attach_object_uris(storage_records: list[dict[str, object]]) -> list[dict[str, object]]:
@@ -237,7 +239,7 @@ def build_signed_access(bucket: str, object_key: str) -> dict[str, object]:
 
 def _signature(*, bucket: str, object_key: str, expires: int) -> str:
     signing_key = getattr(settings, "ARTIFACT_SIGNED_URL_SECRET", settings.SECRET_KEY)
-    payload = f"{bucket}:{object_key}:{expires}".encode("utf-8")
+    payload = f"{bucket}:{object_key}:{expires}".encode()
     return hmac.new(signing_key.encode("utf-8"), payload, hashlib.sha256).hexdigest()
 
 

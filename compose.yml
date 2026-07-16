@@ -1,8 +1,8 @@
 name: night-owl-learning-platform
 
 x-api-build: &api-build
-  context: ./services/api
-  dockerfile: ../../infra/docker/api.Dockerfile
+  context: .
+  dockerfile: infra/docker/api.Dockerfile
 
 x-api-environment: &api-environment
   ARTIFACT_OBJECT_STORAGE_ADDRESSING_STYLE: path
@@ -36,6 +36,7 @@ x-api-environment: &api-environment
   NIGHT_OWL_DATA_AT_REST_ENCRYPTION_KEY: ${NIGHT_OWL_DATA_AT_REST_ENCRYPTION_KEY:-night-owl-local-data-key-not-for-production}
   NIGHT_OWL_DEMO_PASSWORD: ${NIGHT_OWL_DEMO_PASSWORD:-NightOwl123!}
   NIGHT_OWL_ENFORCE_HTTPS: "false"
+  NIGHT_OWL_LEGACY_HEADER_AUTH_ENABLED: "true"
   OBJECT_STORAGE_HEALTH_URL: http://object-storage:9000/minio/health/ready
   OBSERVABILITY_LOG_GROUP_PREFIX: /local/night-owl
   OBSERVABILITY_LOG_PROVIDER: stdout

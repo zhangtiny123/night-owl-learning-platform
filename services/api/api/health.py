@@ -11,7 +11,7 @@ def liveness(request: HttpRequest) -> JsonResponse:
     return JsonResponse({"status": "ok", "service": "night-owl-api"})
 
 
-def _database_health() -> dict[str, str]:
+def _database_health() -> dict[str, str | int]:
     try:
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
@@ -21,7 +21,7 @@ def _database_health() -> dict[str, str]:
     return {"status": "up"}
 
 
-def _cache_health() -> dict[str, str]:
+def _cache_health() -> dict[str, str | int]:
     health_key = "night-owl:readiness"
     try:
         cache.set(health_key, "ready", timeout=5)
@@ -51,7 +51,7 @@ def _http_health(url: str) -> dict[str, str | int]:
 
 
 def readiness(request: HttpRequest) -> JsonResponse:
-    checks = {
+    checks: dict[str, dict[str, str | int]] = {
         "database": _database_health(),
         "cache": _cache_health(),
         **{name: _http_health(url) for name, url in settings.READINESS_DEPENDENCIES.items()},

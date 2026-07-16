@@ -3,8 +3,8 @@ from typing import Any
 
 from rest_framework import status
 from rest_framework.exceptions import ErrorDetail, ValidationError
+from rest_framework.response import Response
 from rest_framework.views import exception_handler
-
 
 REQ_342_TRACE_EVIDENCE = {
     "capability": "Consistent error response shape",
@@ -17,7 +17,7 @@ REQ_342_TRACE_EVIDENCE = {
 }
 
 
-def night_owl_exception_handler(exc: Exception, context: dict[str, Any]):
+def night_owl_exception_handler(exc: Exception, context: dict[str, Any]) -> Response | None:
     response = exception_handler(exc, context)
     if response is None:
         return response
@@ -58,7 +58,7 @@ def _error_message(
         return "Request validation failed."
 
     if normalized["details"]:
-        return normalized["details"][0]
+        return str(normalized["details"][0])
 
     return {
         status.HTTP_400_BAD_REQUEST: "Request validation failed.",

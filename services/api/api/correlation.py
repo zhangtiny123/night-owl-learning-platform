@@ -1,6 +1,8 @@
 import re
 import uuid
+from collections.abc import Callable
 
+from django.http import HttpRequest, HttpResponse
 
 CORRELATION_ID_HEADER = "X-Correlation-ID"
 CORRELATION_ID_META_HEADER = "HTTP_X_CORRELATION_ID"
@@ -55,13 +57,14 @@ def correlation_trace_evidence() -> list[dict[str, str]]:
 
 
 class CorrelationIdMiddleware:
-    def __init__(self, get_response):
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
         self.get_response = get_response
 
-    def __call__(self, request):
-        request.correlation_id = get_or_create_correlation_id(
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        correlation_id = get_or_create_correlation_id(
             request.META.get(CORRELATION_ID_META_HEADER)
         )
+        request.correlation_id = correlation_id  # type: ignore[attr-defined]
         response = self.get_response(request)
-        response[CORRELATION_ID_HEADER] = request.correlation_id
+        response[CORRELATION_ID_HEADER] = correlation_id
         return response

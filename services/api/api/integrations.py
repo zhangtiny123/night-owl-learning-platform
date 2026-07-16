@@ -1122,7 +1122,7 @@ INTEGRATION_BOUNDARIES: tuple[IntegrationBoundary, ...] = (
         key="contact-center-support",
         name="Contact center support",
         domain="support",
-        vendor="Salesforce/contact-center",
+        vendor="Contact center support",
         status=IntegrationStatus.HEALTHY,
         detail=(
             "Support case creation, queue routing, and status events are isolated behind "

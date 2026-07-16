@@ -10,6 +10,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from .artifact_storage import attach_signed_access_urls, build_encrypted_artifact_storage_records
+from .fields import EncryptedJSONField
 from .models import (
     Assessment,
     AssessmentAttempt,
@@ -18,9 +19,9 @@ from .models import (
     AssessmentRubricDimension,
     AssessmentType,
     AuditEvent,
+    CoachingReport,
     Competency,
     CompetencyState,
-    CoachingReport,
     Course,
     CourseState,
     DegreePlan,
@@ -38,7 +39,6 @@ from .models import (
     SubmissionVersion,
 )
 
-
 REQ_302_ASSESSMENT_TYPE_TRACE = "REQ-302:supported-assessment-types"
 REQ_305_ASSESSMENT_LIFECYCLE_TRACE = "REQ-305:assessment-lifecycle-events"
 REQ_307_COURSE_STRUCTURE_TRACE = "REQ-307:course-structure-normalization"
@@ -48,6 +48,15 @@ REQ_346_EVENTS_MINIMIZE_PII_TRACE = "REQ-346:events-minimize-pii"
 REQ_371_EVENTS_MINIMIZE_PII_TRACE = "REQ-371:events-minimize-pii"
 REQ_609_IDEMPOTENCY_KEYS_TRACE = "REQ-609:idempotency-keys"
 REDACTED_EVENT_PII = "[REDACTED]"
+
+
+class EncryptedModelSerializer(serializers.ModelSerializer):
+    """Represent encrypted JSON model fields as JSON instead of text."""
+
+    serializer_field_mapping = {
+        **serializers.ModelSerializer.serializer_field_mapping,
+        EncryptedJSONField: serializers.JSONField,
+    }
 
 INSECURE_MENTOR_INTERACTION_CHANNELS = {
     "email",
@@ -123,14 +132,16 @@ def redact_sensitive_academic_details_for_channel(
         return content, []
 
     redacted_content = content
-    redacted_details: list[str] = []
-    for detail, pattern in SENSITIVE_ACADEMIC_DETAIL_PATTERNS:
-        redacted_content, replacement_count = pattern.subn(
+    redacted_details = [
+        detail
+        for detail, pattern in SENSITIVE_ACADEMIC_DETAIL_PATTERNS
+        if pattern.search(content)
+    ]
+    for _detail, pattern in SENSITIVE_ACADEMIC_DETAIL_PATTERNS:
+        redacted_content = pattern.sub(
             REDACTED_ACADEMIC_DETAIL,
             redacted_content,
         )
-        if replacement_count:
-            redacted_details.append(detail)
 
     return redacted_content, sorted(set(redacted_details))
 
@@ -206,7 +217,7 @@ def supported_assessment_type_catalog() -> list[dict[str, str]]:
         {
             "value": assessment_type.value,
             "label": assessment_type.label,
-            "slug": assessment_type.value.lower().replace("-", "").replace(" ", "_"),
+            "slug": assessment_type.value.lower().replace("-", "_").replace(" ", "_"),
             "trace": REQ_302_ASSESSMENT_TYPE_TRACE,
         }
         for assessment_type in AssessmentType
@@ -226,13 +237,13 @@ def resolve_operation_idempotency_key(attrs: dict, context: dict | None = None) 
     return idempotency_key
 
 
-class ProgramSerializer(serializers.ModelSerializer):
+class ProgramSerializer(EncryptedModelSerializer):
     class Meta:
         model = Program
         fields = ["id", "code", "title", "credential", "description"]
 
 
-class CoreProgramSerializer(serializers.ModelSerializer):
+class CoreProgramSerializer(EncryptedModelSerializer):
     trace = serializers.SerializerMethodField()
 
     class Meta:
@@ -253,7 +264,7 @@ class CoreProgramSerializer(serializers.ModelSerializer):
         return "REQ-336:core-crud-rest"
 
 
-class CoreCourseSerializer(serializers.ModelSerializer):
+class CoreCourseSerializer(EncryptedModelSerializer):
     competency_ids = serializers.PrimaryKeyRelatedField(
         queryset=Competency.objects.all(),
         source="competencies",
@@ -281,7 +292,7 @@ class CoreCourseSerializer(serializers.ModelSerializer):
         return "REQ-336:core-crud-rest"
 
 
-class CoreCompetencySerializer(serializers.ModelSerializer):
+class CoreCompetencySerializer(EncryptedModelSerializer):
     course_ids = serializers.PrimaryKeyRelatedField(
         queryset=Course.objects.all(),
         source="courses",
@@ -308,7 +319,7 @@ class CoreCompetencySerializer(serializers.ModelSerializer):
         return "REQ-336:core-crud-rest"
 
 
-class CoreLearningUnitSerializer(serializers.ModelSerializer):
+class CoreLearningUnitSerializer(EncryptedModelSerializer):
     competency_ids = serializers.PrimaryKeyRelatedField(
         queryset=Competency.objects.all(),
         source="competencies",
@@ -336,7 +347,7 @@ class CoreLearningUnitSerializer(serializers.ModelSerializer):
         return "REQ-336:core-crud-rest"
 
 
-class CoreAssessmentSerializer(serializers.ModelSerializer):
+class CoreAssessmentSerializer(EncryptedModelSerializer):
     competency_ids = serializers.PrimaryKeyRelatedField(
         queryset=Competency.objects.all(),
         source="competencies",
@@ -363,7 +374,7 @@ class CoreAssessmentSerializer(serializers.ModelSerializer):
         return "REQ-336:core-crud-rest"
 
 
-class CoreAssessmentAttemptSerializer(serializers.ModelSerializer):
+class CoreAssessmentAttemptSerializer(EncryptedModelSerializer):
     trace = serializers.SerializerMethodField()
 
     class Meta:
@@ -389,7 +400,7 @@ class CoreAssessmentAttemptSerializer(serializers.ModelSerializer):
         return "REQ-336:core-crud-rest"
 
 
-class CoreDegreePlanSerializer(serializers.ModelSerializer):
+class CoreDegreePlanSerializer(EncryptedModelSerializer):
     trace = serializers.SerializerMethodField()
 
     class Meta:
@@ -410,7 +421,7 @@ class CoreDegreePlanSerializer(serializers.ModelSerializer):
         return "REQ-336:core-crud-rest"
 
 
-class CoreDegreePlanItemSerializer(serializers.ModelSerializer):
+class CoreDegreePlanItemSerializer(EncryptedModelSerializer):
     trace = serializers.SerializerMethodField()
 
     class Meta:
@@ -432,7 +443,7 @@ class CoreDegreePlanItemSerializer(serializers.ModelSerializer):
         return "REQ-336:core-crud-rest"
 
 
-class LearningUnitSerializer(serializers.ModelSerializer):
+class LearningUnitSerializer(EncryptedModelSerializer):
     competencies = serializers.StringRelatedField(many=True)
 
     class Meta:
@@ -440,7 +451,7 @@ class LearningUnitSerializer(serializers.ModelSerializer):
         fields = ["id", "key", "title", "description", "competencies"]
 
 
-class CourseSerializer(serializers.ModelSerializer):
+class CourseSerializer(EncryptedModelSerializer):
     learning_units = LearningUnitSerializer(many=True, read_only=True)
     competencies = serializers.StringRelatedField(many=True)
     program = ProgramSerializer(read_only=True)
@@ -534,13 +545,13 @@ class CourseSerializer(serializers.ModelSerializer):
         }
 
 
-class CompetencyAssessmentSerializer(serializers.ModelSerializer):
+class CompetencyAssessmentSerializer(EncryptedModelSerializer):
     class Meta:
         model = Assessment
         fields = ["id", "title", "assessment_type"]
 
 
-class CompetencySerializer(serializers.ModelSerializer):
+class CompetencySerializer(EncryptedModelSerializer):
     courses = serializers.StringRelatedField(many=True)
     learning_units = LearningUnitSerializer(many=True, read_only=True)
     assessments = CompetencyAssessmentSerializer(many=True, read_only=True)
@@ -558,7 +569,7 @@ class CompetencySerializer(serializers.ModelSerializer):
         ]
 
 
-class DegreePlanItemSerializer(serializers.ModelSerializer):
+class DegreePlanItemSerializer(EncryptedModelSerializer):
     course = CourseSerializer()
     status_label = serializers.SerializerMethodField()
     status_trace = serializers.SerializerMethodField()
@@ -574,7 +585,7 @@ class DegreePlanItemSerializer(serializers.ModelSerializer):
         return "REQ-251:canonical-course-status-labels"
 
 
-class DegreePlanSerializer(serializers.ModelSerializer):
+class DegreePlanSerializer(EncryptedModelSerializer):
     items = DegreePlanItemSerializer(many=True)
 
     class Meta:
@@ -582,7 +593,7 @@ class DegreePlanSerializer(serializers.ModelSerializer):
         fields = ["id", "program_name", "active", "items"]
 
 
-class AssessmentSerializer(serializers.ModelSerializer):
+class AssessmentSerializer(EncryptedModelSerializer):
     course = CourseSerializer()
     competencies = serializers.StringRelatedField(many=True)
     rubric_dimensions = serializers.SerializerMethodField()
@@ -615,7 +626,7 @@ class AssessmentSerializer(serializers.ModelSerializer):
         return supported_assessment_type_catalog()
 
 
-class AssessmentRubricDimensionSerializer(serializers.ModelSerializer):
+class AssessmentRubricDimensionSerializer(EncryptedModelSerializer):
     competencies = serializers.StringRelatedField(many=True)
 
     class Meta:
@@ -623,7 +634,7 @@ class AssessmentRubricDimensionSerializer(serializers.ModelSerializer):
         fields = ["id", "key", "label", "description", "competencies"]
 
 
-class CoachingReportSerializer(serializers.ModelSerializer):
+class CoachingReportSerializer(EncryptedModelSerializer):
     source_attempt_id = serializers.IntegerField(source="attempt_id", read_only=True)
     summary = serializers.SerializerMethodField()
     strengths = serializers.SerializerMethodField()
@@ -666,7 +677,7 @@ class CoachingReportSerializer(serializers.ModelSerializer):
         return redact_assessment_item_details_for_reporting(report.recommendations)
 
 
-class AssessmentAttemptSerializer(serializers.ModelSerializer):
+class AssessmentAttemptSerializer(EncryptedModelSerializer):
     assessment = AssessmentSerializer()
     coaching_report = serializers.SerializerMethodField()
     submission_versions = serializers.SerializerMethodField()
@@ -701,7 +712,7 @@ class AssessmentAttemptSerializer(serializers.ModelSerializer):
         ).data
 
 
-class SubmissionVersionSerializer(serializers.ModelSerializer):
+class SubmissionVersionSerializer(EncryptedModelSerializer):
     class Meta:
         model = SubmissionVersion
         fields = [
@@ -929,7 +940,7 @@ class CoreAssessmentAppealRequestSerializer(CoreAssessmentWorkflowRequestSeriali
     action = "assessment.appeal_requested"
 
 
-class SubmissionIntegrityConcernSerializer(serializers.ModelSerializer):
+class SubmissionIntegrityConcernSerializer(EncryptedModelSerializer):
     class Meta:
         model = SubmissionIntegrityConcern
         fields = [
@@ -947,7 +958,7 @@ class SubmissionIntegrityConcernSerializer(serializers.ModelSerializer):
         ]
 
 
-class MasteryEvidenceTrailEntrySerializer(serializers.ModelSerializer):
+class MasteryEvidenceTrailEntrySerializer(EncryptedModelSerializer):
     competency = serializers.StringRelatedField()
 
     class Meta:
@@ -967,7 +978,7 @@ class MasteryEvidenceTrailEntrySerializer(serializers.ModelSerializer):
         ]
 
 
-class EvidenceReviewSerializer(serializers.ModelSerializer):
+class EvidenceReviewSerializer(EncryptedModelSerializer):
     attempt = AssessmentAttemptSerializer()
     competencies = serializers.StringRelatedField(many=True)
     activity = serializers.SerializerMethodField()
@@ -1066,7 +1077,7 @@ class SubmissionIntegrityConcernCreateSerializer(serializers.Serializer):
         )
 
 
-class MentorInteractionSerializer(serializers.ModelSerializer):
+class MentorInteractionSerializer(EncryptedModelSerializer):
     student_external_ref = serializers.CharField(source="student.external_ref", read_only=True)
     content = serializers.SerializerMethodField()
     privacy = serializers.SerializerMethodField()
@@ -1258,7 +1269,7 @@ class MentorInteractionCreateSerializer(serializers.Serializer):
         )
 
 
-class AuditEventSerializer(serializers.ModelSerializer):
+class AuditEventSerializer(EncryptedModelSerializer):
     timestamp = serializers.DateTimeField(source="occurred_at", read_only=True)
 
     class Meta:
@@ -1279,7 +1290,7 @@ class AuditEventSerializer(serializers.ModelSerializer):
         ]
 
 
-class LearningActivityEventSerializer(serializers.ModelSerializer):
+class LearningActivityEventSerializer(EncryptedModelSerializer):
     timestamp = serializers.DateTimeField(source="occurred_at", read_only=True)
     trace = serializers.SerializerMethodField()
 
@@ -1405,7 +1416,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
     )
 
     attempt_id = serializers.IntegerField()
-    result_state = serializers.ChoiceField(choices=RESULT_TO_ATTEMPT_STATE.keys())
+    result_state = serializers.ChoiceField(choices=list(RESULT_TO_ATTEMPT_STATE))
     source_system = serializers.ChoiceField(choices=sorted(ALLOWED_SOURCE_SYSTEMS))
     actor_id = serializers.CharField(max_length=120)
     correlation_id = serializers.CharField(max_length=120)
@@ -1444,7 +1455,6 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
     def validate(self, attrs):
         attempt = attrs["attempt_id"]
         attrs["idempotency_key"] = resolve_operation_idempotency_key(attrs, self.context)
-        correlation_id = attrs["correlation_id"]
         idempotency_key = attrs["idempotency_key"]
         subject_id = f"assessment-attempt:{attempt.pk}"
         if AuditEvent.objects.filter(
@@ -1883,6 +1893,7 @@ class AssessmentResultIngestionSerializer(serializers.Serializer):
                     "event_id": str(raw_event.event_id),
                     "event_type": raw_event.event_type,
                     "storage": "append_only_learning_event_store",
+                    "idempotency_key": raw_event.correlation_id,
                     "trace": raw_event.payload["trace"],
                 },
                 "admin_outcome_control": admin_outcome_control,

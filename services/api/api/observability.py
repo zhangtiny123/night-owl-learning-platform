@@ -1,6 +1,5 @@
 from django.conf import settings
 
-
 REQ_415_OTEL_INSTRUMENTATION_TRACE = "REQ-415:opentelemetry-instrumentation"
 REQ_415_OTEL_EXPORTER_TRACE = "REQ-415:otlp-exporter-configuration"
 REQ_415_OTEL_VALIDATION_TRACE = "REQ-415:target-validation"
@@ -26,8 +25,16 @@ def opentelemetry_config() -> dict[str, str]:
             "OTEL_EXPORTER_OTLP_ENDPOINT",
             DEFAULT_OTEL_EXPORTER_OTLP_ENDPOINT,
         ),
-        "traces_exporter": getattr(settings, "OTEL_TRACES_EXPORTER", DEFAULT_OTEL_TRACES_EXPORTER),
-        "metrics_exporter": getattr(settings, "OTEL_METRICS_EXPORTER", DEFAULT_OTEL_METRICS_EXPORTER),
+        "traces_exporter": getattr(
+            settings,
+            "OTEL_TRACES_EXPORTER",
+            DEFAULT_OTEL_TRACES_EXPORTER,
+        ),
+        "metrics_exporter": getattr(
+            settings,
+            "OTEL_METRICS_EXPORTER",
+            DEFAULT_OTEL_METRICS_EXPORTER,
+        ),
         "propagators": getattr(settings, "OTEL_PROPAGATORS", "tracecontext,baggage"),
         "credential_policy": "deployment-secret-only",
         "trace": REQ_415_OTEL_INSTRUMENTATION_TRACE,
@@ -36,7 +43,11 @@ def opentelemetry_config() -> dict[str, str]:
 
 def monitoring_provider_config() -> dict[str, str]:
     return {
-        "log_provider": getattr(settings, "OBSERVABILITY_LOG_PROVIDER", DEFAULT_OBSERVABILITY_LOG_PROVIDER),
+        "log_provider": getattr(
+            settings,
+            "OBSERVABILITY_LOG_PROVIDER",
+            DEFAULT_OBSERVABILITY_LOG_PROVIDER,
+        ),
         "log_group_prefix": getattr(
             settings,
             "OBSERVABILITY_LOG_GROUP_PREFIX",
