@@ -63,7 +63,7 @@ flowchart LR
 
 ## Milestone 0 — Recovery baseline and scope
 
-Status: planned
+Status: complete
 
 - Record Release 1 stories, route ownership, primary actions, and acceptance criteria.
 - Create a `KEEP / PORT / REPLACE / DELETE` inventory.
@@ -77,6 +77,13 @@ Exit evidence:
 - Every Release 1 route and API traces to a user story.
 - Data migration and rollback approaches are documented.
 - No legacy code is deleted before replacement evidence exists.
+
+Recorded evidence:
+
+- [Milestone 0 recovery inventory](milestone-0-inventory.md)
+- [ADR-0001: Modular monolith](adr/0001-modular-monolith.md)
+- [ADR-0002: Frontend strangler](adr/0002-frontend-strangler.md)
+- [ADR-0003: Identity, events, and integrations](adr/0003-identity-events-integrations.md)
 
 ## Milestone 1 — Deterministic local infrastructure
 
@@ -326,3 +333,4 @@ Final acceptance:
 | 2026-07-16 | Milestone 1 | Implementation started |
 | 2026-07-16 | Milestone 1 | Functional acceptance and restart-safe smoke test passed |
 | 2026-07-16 | Quality gate | Formal closure held for QF-01 through QF-04 |
+| 2026-07-16 | Milestone 0 | Inventory, Release 1 traceability, data controls, test classification, and ADRs completed |
