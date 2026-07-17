@@ -6,6 +6,7 @@ import uuid
 from datetime import datetime
 
 from django.conf import settings
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -19,6 +20,7 @@ from .models import (
     AssessmentRubricDimension,
     AssessmentType,
     AuditEvent,
+    CanonicalEventIdempotencyKey,
     CoachingReport,
     Competency,
     CompetencyState,
@@ -38,6 +40,10 @@ from .models import (
     SubmissionIntegrityConcern,
     SubmissionVersion,
 )
+from .reporting_security import (
+    redact_assessment_item_detail_text,
+    redact_assessment_item_details_for_reporting,
+)
 
 REQ_302_ASSESSMENT_TYPE_TRACE = "REQ-302:supported-assessment-types"
 REQ_305_ASSESSMENT_LIFECYCLE_TRACE = "REQ-305:assessment-lifecycle-events"
@@ -48,6 +54,7 @@ REQ_346_EVENTS_MINIMIZE_PII_TRACE = "REQ-346:events-minimize-pii"
 REQ_371_EVENTS_MINIMIZE_PII_TRACE = "REQ-371:events-minimize-pii"
 REQ_609_IDEMPOTENCY_KEYS_TRACE = "REQ-609:idempotency-keys"
 REDACTED_EVENT_PII = "[REDACTED]"
+SAFE_EVENT_ENTITY_NAME_FIELDS = frozenset({"course_name", "resource_name", "vendor_name"})
 
 
 class EncryptedModelSerializer(serializers.ModelSerializer):
@@ -94,21 +101,6 @@ SENSITIVE_ACADEMIC_DETAIL_PATTERNS = (
 )
 
 REDACTED_ACADEMIC_DETAIL = "[REDACTED ACADEMIC DETAIL]"
-REDACTED_ASSESSMENT_ITEM_DETAIL = "[REDACTED ASSESSMENT ITEM DETAIL]"
-ASSESSMENT_ITEM_DETAIL_PATTERNS = (
-    ("secure_test_item", re.compile(r"\bsecure test item\b[^.!\n]*", re.IGNORECASE)),
-    ("answer_key", re.compile(r"\banswer key\b[^.!\n]*", re.IGNORECASE)),
-    ("restricted_prompt", re.compile(r"\brestricted prompt\b[^.!\n]*", re.IGNORECASE)),
-    ("item_bank", re.compile(r"\bitem bank\b[^.!\n]*", re.IGNORECASE)),
-    (
-        "assessment_rubric",
-        re.compile(r"\b(?:architecture\s+)?assessment rubric\b", re.IGNORECASE),
-    ),
-    (
-        "rubric_detail",
-        re.compile(r"\brubric (?:resource|evidence|requirement|notes?)\b", re.IGNORECASE),
-    ),
-)
 DIRECT_EVENT_PII_FIELD_PATTERN = re.compile(
     r"(^|_)(email|phone|mobile|address|birth_?date|date_?of_?birth|ssn|social_?security|"
     r"first_?name|last_?name|full_?name|legal_?name|preferred_?name|display_?name|"
@@ -145,35 +137,13 @@ def redact_sensitive_academic_details_for_channel(
     return redacted_content, sorted(set(redacted_details))
 
 
-def redact_assessment_item_detail_text(value: str) -> str:
-    redacted_value = value
-    for detail, pattern in ASSESSMENT_ITEM_DETAIL_PATTERNS:
-        replacement = (
-            "competency evidence guide"
-            if detail == "assessment_rubric"
-            else "competency evidence guidance"
-            if detail == "rubric_detail"
-            else REDACTED_ASSESSMENT_ITEM_DETAIL
-        )
-        redacted_value = pattern.sub(replacement, redacted_value)
-    return redacted_value
-
-
-def redact_assessment_item_details_for_reporting(value):
-    if isinstance(value, str):
-        return redact_assessment_item_detail_text(value)
-    if isinstance(value, list):
-        return [redact_assessment_item_details_for_reporting(item) for item in value]
-    if isinstance(value, dict):
-        return {
-            key: redact_assessment_item_details_for_reporting(item) for key, item in value.items()
-        }
-    return value
-
-
 def event_field_is_direct_pii(field_name: str) -> bool:
-    normalized_field = re.sub(r"([a-z])([A-Z])", r"\1_\2", field_name)
-    return bool(DIRECT_EVENT_PII_FIELD_PATTERN.search(normalized_field))
+    normalized_field = re.sub(r"([a-z])([A-Z])", r"\1_\2", field_name).lower()
+    if normalized_field in SAFE_EVENT_ENTITY_NAME_FIELDS:
+        return False
+    return normalized_field == "name" or normalized_field.endswith("_name") or bool(
+        DIRECT_EVENT_PII_FIELD_PATTERN.search(normalized_field)
+    )
 
 
 def redact_event_pii_text(value: str) -> str:
@@ -1365,6 +1335,7 @@ class LearningActivityEventIngestionSerializer(serializers.Serializer):
 
     def create(self, validated_data):
         payload = minimize_event_pii_payload(dict(validated_data.get("payload") or {}))
+        event_id = validated_data.get("event_id") or uuid.uuid4()
         payload.setdefault("trace", REQ_309_COMPLETION_ACTIVITY_TRACE)
         payload.setdefault("event_domain", "completion_activity")
         payload.setdefault("pii_minimization_trace", REQ_346_EVENTS_MINIMIZE_PII_TRACE)
@@ -1374,17 +1345,32 @@ class LearningActivityEventIngestionSerializer(serializers.Serializer):
             "Service received completion/activity event through the integration API.",
         )
 
-        return LearningEvent.objects.create(
-            event_id=validated_data.get("event_id") or uuid.uuid4(),
-            event_type=validated_data["event_type"],
-            actor_id=minimize_event_reference(validated_data["actor_id"].strip()),
-            subject_id=minimize_event_reference(validated_data["subject_id"].strip()),
-            occurred_at=validated_data.get("occurred_at") or timezone.now(),
-            source_service=validated_data["source_service"].strip(),
-            correlation_id=validated_data["correlation_id"].strip(),
-            schema_version=validated_data["schema_version"].strip(),
-            payload=payload,
-        )
+        try:
+            with transaction.atomic():
+                event = LearningEvent.objects.create(
+                    event_id=event_id,
+                    event_type=validated_data["event_type"],
+                    actor_id=minimize_event_reference(validated_data["actor_id"].strip()),
+                    subject_id=minimize_event_reference(validated_data["subject_id"].strip()),
+                    occurred_at=validated_data.get("occurred_at") or timezone.now(),
+                    source_service=validated_data["source_service"].strip(),
+                    correlation_id=validated_data["correlation_id"].strip(),
+                    schema_version=validated_data["schema_version"].strip(),
+                    payload=payload,
+                )
+                CanonicalEventIdempotencyKey.objects.create(
+                    correlation_id=event.correlation_id,
+                    event=event,
+                )
+        except IntegrityError as exc:
+            if LearningEvent.objects.filter(event_id=event_id).exists():
+                raise serializers.ValidationError(
+                    {"event_id": "Learning event was already received."}
+                ) from exc
+            raise serializers.ValidationError(
+                {"correlation_id": "Learning event correlation was already received."}
+            ) from exc
+        return event
 
 
 class AssessmentResultIngestionSerializer(serializers.Serializer):

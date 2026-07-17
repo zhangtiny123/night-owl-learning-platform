@@ -19,6 +19,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from . import views
+from .contracts import django_v1_operations, openapi_v1_operations, validate_openapi_v1
 from .encryption import decrypt_text, encrypt_text, is_encrypted_value
 from .logging import SecretRedactionFilter, StructuredJsonFormatter, redact_log_record
 from .models import (
@@ -85,7 +86,7 @@ class DatabaseMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         api_leaf_targets = executor.loader.graph.leaf_nodes("api")
 
-        self.assertEqual(api_leaf_targets, [("api", "0026_normalized_analytics_models")])
+        self.assertEqual(api_leaf_targets, [("api", "0027_canonicaleventidempotencykey")])
 
         executor.migrate([("api", None)])
         executor.loader.build_graph()
@@ -1105,16 +1106,19 @@ class OpenApiTests(TestCase):
 
         self.assertEqual(contract_config["version"], "3.1.0")
         self.assertEqual(
-            contract_config["spec_artifact"], "packages/schemas/openapi/night-owl-api.yaml"
+            contract_config["spec_artifact"], "packages/schemas/openapi/v1/night-owl-api.yaml"
         )
-        self.assertEqual(contract_config["source_routes"], "services/api/api/urls.py")
-        self.assertEqual(contract_config["served_api_prefix"], "/api")
+        self.assertEqual(contract_config["source_routes"], "services/api/api/v1/urls.py")
+        self.assertEqual(contract_config["served_api_prefix"], "/api/v1")
         self.assertIn("integrations", contract_config["documented_consumers"])
         self.assertEqual(
             contract_config["generation_command"],
-            "python manage.py generateschema --format openapi-json",
+            "python manage.py validate_contracts",
         )
-        self.assertEqual(contract_config["generation_dependencies"], ["inflection", "uritemplate"])
+        self.assertEqual(
+            contract_config["generation_dependencies"],
+            ["PyYAML", "jsonschema", "openapi-spec-validator"],
+        )
         self.assertEqual(contract_config["trace"], "REQ-416:openapi-contract")
         self.assertEqual(contract_config["generation_trace"], "REQ-564:openapi-schema-generation")
 
@@ -1148,32 +1152,20 @@ class OpenApiTests(TestCase):
         contract_config = openapi_contract_config()
 
         self.assertEqual(contract_config["version"], "3.1.0")
-        self.assertEqual(contract_config["served_api_prefix"], "/api")
+        self.assertEqual(contract_config["served_api_prefix"], "/api/v1")
         self.assertEqual(
             contract_config["documented_consumers"], ["web", "mobile", "staff", "integrations"]
         )
         self.assertEqual(
-            contract_config["spec_artifact"], "packages/schemas/openapi/night-owl-api.yaml"
+            contract_config["spec_artifact"],
+            "packages/schemas/openapi/v1/night-owl-api.yaml",
         )
-        self.assertEqual(contract_config["source_routes"], "services/api/api/urls.py")
+        self.assertEqual(contract_config["source_routes"], "services/api/api/v1/urls.py")
         self.assertEqual(contract_config["trace"], "REQ-416:openapi-contract")
 
-        with open(
-            settings.CONTRACT_SCHEMA_ROOT / "openapi" / "night-owl-api.yaml",
-            encoding="utf-8",
-        ) as spec_file:
-            openapi_spec = spec_file.read()
-        with open(settings.BASE_DIR / "api" / "urls.py", encoding="utf-8") as routes_file:
-            route_source = routes_file.read()
-
-        self.assertIn("openapi: 3.1.0", openapi_spec)
-        self.assertIn("x-night-owl-api-surface:", openapi_spec)
-        self.assertIn("openapi_trace: REQ-416:openapi-contract", openapi_spec)
-        self.assertIn("mobile_ready_trace: REQ-541:mobile-ready-api-contract", openapi_spec)
-        self.assertIn("/admin/openapi:", openapi_spec)
-        self.assertIn("/admin/mobile-ready-apis:", openapi_spec)
-        self.assertIn('name="openapi-evidence"', route_source)
-        self.assertIn('name="mobile-ready-apis"', route_source)
+        contract = validate_openapi_v1()
+        self.assertEqual(openapi_v1_operations(contract), django_v1_operations())
+        self.assertEqual(len(openapi_v1_operations(contract)), 14)
 
     def test_api_contract_trace_evidence_exposes_req_577(self):
         evidence_traces = [item["trace"] for item in openapi_trace_evidence()]
@@ -1243,13 +1235,15 @@ class OpenApiTests(TestCase):
         self.assertEqual(payload["openapi"]["version"], "3.1.0")
         self.assertEqual(
             payload["openapi"]["spec_artifact"],
-            "packages/schemas/openapi/night-owl-api.yaml",
+            "packages/schemas/openapi/v1/night-owl-api.yaml",
         )
-        self.assertEqual(payload["openapi"]["source_routes"], "services/api/api/urls.py")
+        self.assertEqual(
+            payload["openapi"]["source_routes"], "services/api/api/v1/urls.py"
+        )
         self.assertEqual(payload["target_validation"]["status"], "Passed")
         self.assertEqual(
             payload["openapi"]["generation_command"],
-            "python manage.py generateschema --format openapi-json",
+            "python manage.py validate_contracts",
         )
         self.assertEqual(
             payload["target_validation"]["generation_trace"],
@@ -6489,9 +6483,14 @@ class LearningActivityEventTests(TestCase):
             "source_service": "open-edx",
             "correlation_id": "req-346-events-minimize-pii",
             "payload": {
+                "name": "Avery Student",
                 "student_email": "avery.student@example.edu",
                 "phone": "+1 206 555 0188",
                 "ip_address": "203.0.113.10",
+                "contact_name": "Avery Student",
+                "instructor_name": "Morgan Instructor",
+                "course_name": "Cloud Architecture",
+                "resource_name": "Architecture Tradeoffs Lab",
                 "diagnostic": "Login for avery.student@example.edu from 206-555-0188",
                 "nested": {
                     "legal_name": "Avery Student",
@@ -6519,6 +6518,11 @@ class LearningActivityEventTests(TestCase):
         self.assertNotIn("student_email", event.payload)
         self.assertNotIn("phone", event.payload)
         self.assertNotIn("ip_address", event.payload)
+        self.assertNotIn("contact_name", event.payload)
+        self.assertNotIn("instructor_name", event.payload)
+        self.assertNotIn("name", event.payload)
+        self.assertEqual(event.payload["course_name"], "Cloud Architecture")
+        self.assertEqual(event.payload["resource_name"], "Architecture Tradeoffs Lab")
         self.assertNotIn("legal_name", event.payload["nested"])
         self.assertEqual(event.payload["nested"]["status"], "accepted")
         self.assertEqual(event.payload["diagnostic"], "Login for [REDACTED] from [REDACTED]")

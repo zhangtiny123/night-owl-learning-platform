@@ -1,0 +1,792 @@
+openapi: 3.1.0
+info:
+  title: Night Owl Learning Platform API
+  version: 1.0.0
+  description: Stable Release 1 API for rescued Night Owl workflows.
+  contact:
+    name: Night Owl Platform Team
+servers:
+  - url: /api/v1
+    description: Same-origin application API
+tags:
+  - name: Identity
+  - name: Learning
+  - name: Competency
+  - name: Assessment
+  - name: Evaluation
+  - name: Support
+  - name: Audit
+  - name: Operations
+  - name: Integration
+security:
+  - bearerAuth: []
+paths:
+  /me:
+    get:
+      operationId: readCurrentPrincipal
+      tags: [Identity]
+      summary: Read the verified current principal
+      responses:
+        "200":
+          description: Verified identity and authorization context
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrincipalEnvelope"
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+  /me/dashboard:
+    get:
+      operationId: readStudentDashboard
+      tags: [Learning]
+      summary: Read the current student's persisted learning summary
+      responses:
+        "200":
+          description: Student dashboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardEnvelope"
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+  /me/degree-plan:
+    get:
+      operationId: readStudentDegreePlan
+      tags: [Learning]
+      summary: Read the current student's active degree plan
+      responses:
+        "200":
+          description: Active degree plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DegreePlanEnvelope"
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+  /courses:
+    get:
+      operationId: listEnrolledCourses
+      tags: [Learning]
+      summary: List courses on the current student's active plan
+      responses:
+        "200":
+          description: Enrolled courses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseListEnvelope"
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+  /courses/{course_id}:
+    get:
+      operationId: readEnrolledCourse
+      tags: [Learning]
+      summary: Read one course on the current student's active plan
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+      responses:
+        "200":
+          description: Enrolled course structure
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseDetailEnvelope"
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+  /me/mastery:
+    get:
+      operationId: readStudentMastery
+      tags: [Competency]
+      summary: Read competency states and immutable proof summaries
+      responses:
+        "200":
+          description: Current student competency mastery
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MasteryListEnvelope"
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+  /assessments:
+    get:
+      operationId: listStudentAssessments
+      tags: [Assessment]
+      summary: List assessments for enrolled courses
+      responses:
+        "200":
+          description: Student assessment list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssessmentListEnvelope"
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+  /me/assessment-attempts/{attempt_id}:
+    get:
+      operationId: readOwnedAssessmentAttempt
+      tags: [Assessment]
+      summary: Read one assessment attempt owned by the current student
+      parameters:
+        - $ref: "#/components/parameters/AttemptId"
+      responses:
+        "200":
+          description: Owned assessment attempt and result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssessmentAttemptEnvelope"
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+  /evaluation/queue:
+    get:
+      operationId: readEvaluatorQueue
+      tags: [Evaluation]
+      summary: List evidence directly assigned to the current evaluator
+      responses:
+        "200":
+          description: Evaluator assignment queue
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvaluationQueueEnvelope"
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+  /me/mentor-interactions:
+    get:
+      operationId: listStudentSharedMentorInteractions
+      tags: [Support]
+      summary: List mentor interactions explicitly shared with the current student
+      responses:
+        "200":
+          description: Student-visible mentor interactions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportListEnvelope"
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+  /admin/audit-events:
+    get:
+      operationId: listAuditEvents
+      tags: [Audit]
+      summary: List recent immutable audit events
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Immutable audit records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditListEnvelope"
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+  /admin/platform-health:
+    get:
+      operationId: readPlatformHealth
+      tags: [Operations]
+      summary: Diagnose database, cache, and configured dependency health
+      responses:
+        "200":
+          description: Current dependency health
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformHealthEnvelope"
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+  /integrations/activity-events:
+    get:
+      operationId: listCanonicalActivityEvents
+      tags: [Integration]
+      summary: List recently accepted v1 canonical events
+      security:
+        - bearerAuth: []
+        - serviceSignature: []
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Accepted canonical events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CanonicalEventListEnvelope"
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+    post:
+      operationId: acceptCanonicalActivityEvent
+      tags: [Integration]
+      summary: Idempotently accept one schema-valid canonical event
+      description: Requires the complete body-bound HMAC header set documented by the service protocol.
+      security:
+        - serviceSignature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CanonicalEvent"
+      responses:
+        "201":
+          description: Canonical event accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CanonicalEventEnvelope"
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: OIDC access token validated against the configured issuer JWKS.
+    serviceSignature:
+      type: apiKey
+      in: header
+      name: X-Night-Owl-Service-Signature
+      description: HMAC-SHA256 signature used with service ID, audience, timestamp, and nonce headers.
+  parameters:
+    CourseId:
+      name: course_id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    AttemptId:
+      name: attempt_id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+  responses:
+    AuthenticationError:
+      description: Authentication is missing or invalid
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    PermissionError:
+      description: Verified identity lacks access
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    NotFoundError:
+      description: Owned or enrolled resource was not found
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    ValidationError:
+      description: Request contract or idempotency validation failed
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+  schemas:
+    ApiVersion:
+      type: string
+      const: v1
+    StringMap:
+      type: object
+      additionalProperties: true
+    Principal:
+      type: object
+      required: [subject, actor_id, role, permissions]
+      properties:
+        subject: { type: string }
+        actor_id: { type: string }
+        role: { type: string }
+        permissions: { type: array, items: { type: string } }
+      additionalProperties: false
+    Student:
+      type: object
+      required: [external_ref, display_name, program_code, program_title]
+      properties:
+        external_ref: { type: string }
+        display_name: { type: string }
+        program_code: { type: [string, "null"] }
+        program_title: { type: string }
+      additionalProperties: false
+    CourseSummary:
+      type: object
+      required: [id, code, title, description, status, term_label, blocker_reason]
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        title: { type: string }
+        description: { type: string }
+        status: { type: string }
+        term_label: { type: string }
+        blocker_reason: { type: string }
+      additionalProperties: false
+    DegreePlan:
+      type: object
+      required: [id, program_code, program_title, active, items]
+      properties:
+        id: { type: integer }
+        program_code: { type: [string, "null"] }
+        program_title: { type: string }
+        active: { type: boolean }
+        items: { type: array, items: { $ref: "#/components/schemas/CourseSummary" } }
+      additionalProperties: false
+    CompetencySummary:
+      type: object
+      required: [key, title, plain_language]
+      properties:
+        key: { type: string }
+        title: { type: string }
+        plain_language: { type: string }
+      additionalProperties: false
+    LearningUnit:
+      type: object
+      required: [key, title, description, competencies]
+      properties:
+        key: { type: string }
+        title: { type: string }
+        description: { type: string }
+        competencies: { type: array, items: { $ref: "#/components/schemas/CompetencySummary" } }
+      additionalProperties: false
+    AssessmentLink:
+      type: object
+      required: [id, title, assessment_type]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        assessment_type: { type: string }
+      additionalProperties: false
+    CourseDetail:
+      type: object
+      required: [id, code, title, description, status, term_label, competencies, learning_units, assessments]
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        title: { type: string }
+        description: { type: string }
+        status: { type: string }
+        term_label: { type: string }
+        competencies: { type: array, items: { $ref: "#/components/schemas/CompetencySummary" } }
+        learning_units: { type: array, items: { $ref: "#/components/schemas/LearningUnit" } }
+        assessments: { type: array, items: { $ref: "#/components/schemas/AssessmentLink" } }
+      additionalProperties: false
+    Progress:
+      type: object
+      required: [completed_courses, total_courses, completion_percent]
+      properties:
+        completed_courses: { type: integer }
+        total_courses: { type: integer }
+        completion_percent: { type: integer, minimum: 0, maximum: 100 }
+      additionalProperties: false
+    NextAction:
+      type: object
+      required: [kind, label, href]
+      properties:
+        kind: { type: string }
+        label: { type: string }
+        href: { type: string }
+      additionalProperties: false
+    Dashboard:
+      type: object
+      required: [student, degree_plan, progress, next_action]
+      properties:
+        student: { $ref: "#/components/schemas/Student" }
+        degree_plan: { $ref: "#/components/schemas/DegreePlan" }
+        progress: { $ref: "#/components/schemas/Progress" }
+        next_action:
+          oneOf:
+            - $ref: "#/components/schemas/NextAction"
+            - type: "null"
+      additionalProperties: false
+    MasteryProof:
+      type: object
+      required: [evidence_id, source_ref, demonstrated_at, source_system, correlation_id, evidence_hash]
+      properties:
+        evidence_id: { type: integer }
+        source_ref: { type: string }
+        demonstrated_at: { type: string, format: date-time }
+        source_system: { type: string }
+        correlation_id: { type: string }
+        evidence_hash: { type: string, minLength: 64, maxLength: 64 }
+      additionalProperties: false
+    Mastery:
+      type: object
+      required: [key, title, state, proof]
+      properties:
+        key: { type: string }
+        title: { type: string }
+        state: { type: string }
+        proof:
+          oneOf:
+            - $ref: "#/components/schemas/MasteryProof"
+            - type: "null"
+      additionalProperties: false
+    AttemptSummary:
+      type: object
+      required: [id, state, attempt_number]
+      properties:
+        id: { type: integer }
+        state: { type: string }
+        attempt_number: { type: integer, minimum: 1 }
+      additionalProperties: false
+    Assessment:
+      type: object
+      required: [id, course_id, course_code, title, assessment_type, competency_keys, latest_attempt]
+      properties:
+        id: { type: integer }
+        course_id: { type: integer }
+        course_code: { type: string }
+        title: { type: string }
+        assessment_type: { type: string }
+        competency_keys: { type: array, items: { type: string } }
+        latest_attempt:
+          oneOf:
+            - $ref: "#/components/schemas/AttemptSummary"
+            - type: "null"
+      additionalProperties: false
+    AssessmentAttempt:
+      type: object
+      required: [id, assessment_id, assessment_title, course_id, course_code, state, attempt_number, normalized_score, result_status, result_recorded_at, feedback_summary]
+      properties:
+        id: { type: integer }
+        assessment_id: { type: integer }
+        assessment_title: { type: string }
+        course_id: { type: integer }
+        course_code: { type: string }
+        state: { type: string }
+        attempt_number: { type: integer, minimum: 1 }
+        normalized_score:
+          type: [string, "null"]
+          pattern: "^\\d{1,3}\\.\\d{2}$"
+        result_status: { type: string }
+        result_recorded_at: { type: [string, "null"], format: date-time }
+        feedback_summary: { type: [string, "null"] }
+      additionalProperties: false
+    AssignedEvidence:
+      type: object
+      required: [evidence_id, source_ref, student_ref, assessment_title, course_code, state, updated_at]
+      properties:
+        evidence_id: { type: integer }
+        source_ref: { type: string }
+        student_ref: { type: string }
+        assessment_title: { type: string }
+        course_code: { type: string }
+        state: { type: string }
+        updated_at: { type: string, format: date-time }
+      additionalProperties: false
+    SharedInteraction:
+      type: object
+      required: [id, mentor_name, interaction_type, channel, occurred_at, summary, delivery_status]
+      properties:
+        id: { type: integer }
+        mentor_name: { type: string }
+        interaction_type: { type: string }
+        channel: { type: string }
+        occurred_at: { type: string, format: date-time }
+        summary: { type: string }
+        delivery_status: { type: string }
+      additionalProperties: false
+    AuditRecord:
+      type: object
+      required: [id, actor_id, subject_id, action, timestamp, source_system, correlation_id, previous_state, new_state, reason]
+      properties:
+        id: { type: integer }
+        actor_id: { type: string }
+        subject_id: { type: string }
+        action: { type: string }
+        timestamp: { type: string, format: date-time }
+        source_system: { type: string }
+        correlation_id: { type: string }
+        previous_state: { $ref: "#/components/schemas/StringMap" }
+        new_state: { $ref: "#/components/schemas/StringMap" }
+        reason: { type: string }
+      additionalProperties: false
+    DependencyHealth:
+      type: object
+      required: [name, status, status_code]
+      properties:
+        name: { type: string }
+        status: { type: string, enum: [up, down] }
+        status_code: { type: [integer, "null"] }
+      additionalProperties: false
+    PlatformHealth:
+      type: object
+      required: [status, checks]
+      properties:
+        status: { type: string, enum: [ready, degraded] }
+        checks: { type: array, items: { $ref: "#/components/schemas/DependencyHealth" } }
+      additionalProperties: false
+    CanonicalEventType:
+      type: string
+      enum:
+        - student.logged_in
+        - student.dashboard_viewed
+        - degree_plan.viewed
+        - degree_plan.course_added
+        - degree_plan.course_completed
+        - degree_plan.acceleration_requested
+        - degree_plan.acceleration_approved
+        - degree_plan.acceleration_denied
+        - degree_plan.acceleration_modified
+        - degree_plan.term_plan_modified
+        - course.opened
+        - course.completed
+        - learning_unit.started
+        - learning_unit.completed
+        - resource.viewed
+        - resource.completed
+        - activity.completed
+        - practice_activity.attempted
+        - assessment.eligibility_checked
+        - assessment.scheduled
+        - assessment.started
+        - assessment.submitted
+        - assessment.revision_requested
+        - assessment.revision_resubmitted
+        - assessment.integrity_concern_flagged
+        - assessment.result_received
+        - assessment.coaching_report_available
+        - assessment.retake_requested
+        - assessment.retake_approved
+        - assessment.appeal_requested
+        - assessment.appeal_decided
+        - competency.state_changed
+        - mentor.student_contacted
+        - mentor.approval_recorded
+        - mentor.follow_up_task_created
+        - instructor.study_plan_recommended
+        - support.case_created
+        - support.case_resolved
+        - notification.sent
+        - compliance.data_export_requested
+        - integration.data_resync_requested
+        - integration.async_workflow_queued
+        - integration.async_workflow_status_changed
+        - integration.health_reported
+        - integration.request_failed
+        - role.changed
+        - admin.action_recorded
+    CanonicalEventDomain:
+      type: string
+      enum:
+        - learning_activity
+        - assessment_result
+        - mentor_interaction
+        - progress_state
+        - support
+        - notification
+        - compliance
+        - integration
+        - identity_access
+        - administration
+    CanonicalEventSafeString:
+      type: string
+      not:
+        anyOf:
+          - pattern: '\b[Bb]earer\s+[^\s,|;]+'
+          - pattern: '\b([Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Pp][Aa][Ss][Ss][Cc][Oo][Dd][Ee]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Tt][Oo][Kk][Ee][Nn]|[Aa][Pp][Ii][_-]?[Kk][Ee][Yy]|[Aa][Uu][Tt][Hh][Oo][Rr][Ii][Zz][Aa][Tt][Ii][Oo][Nn])\b\s*[:=]\s*[^,\s|;]+'
+          - pattern: '\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b'
+          - pattern: '(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b'
+          - pattern: '\b\d{3}-\d{2}-\d{4}\b'
+    CanonicalEventSafeObject:
+      type: object
+      propertyNames:
+        allOf:
+          - pattern: '^[a-z][a-z0-9_]*$'
+          - anyOf:
+              - enum: [course_name, resource_name, vendor_name]
+              - not:
+                  anyOf:
+                    - pattern: '(^|_)name$'
+                    - pattern: '(^|_)(authorization|password|passcode|secret|token|api_?key|access_?key|session_?id|ssn|social_?security|email|phone|mobile|address|birth_?date|date_?of_?birth|first_?name|last_?name|full_?name|legal_?name|preferred_?name|display_?name|student_?name|mentor_?name|user_?name|username|ip_?address|user_?agent)(_|$)'
+      additionalProperties:
+        $ref: "#/components/schemas/CanonicalEventSafeValue"
+    CanonicalEventSafeValue:
+      oneOf:
+        - $ref: "#/components/schemas/CanonicalEventSafeString"
+        - type: number
+        - type: boolean
+        - type: "null"
+        - $ref: "#/components/schemas/CanonicalEventSafeObject"
+        - type: array
+          items:
+            $ref: "#/components/schemas/CanonicalEventSafeValue"
+    CanonicalEvent:
+      type: object
+      required: [event_id, event_type, event_domain, actor_id, subject_id, timestamp, source_service, correlation_id, schema_version, previous_state, new_state]
+      properties:
+        event_id: { type: string, format: uuid }
+        event_type: { $ref: "#/components/schemas/CanonicalEventType" }
+        event_domain: { $ref: "#/components/schemas/CanonicalEventDomain" }
+        actor_id:
+          allOf:
+            - $ref: "#/components/schemas/CanonicalEventSafeString"
+            - { minLength: 1, maxLength: 120 }
+        subject_id:
+          allOf:
+            - $ref: "#/components/schemas/CanonicalEventSafeString"
+            - { minLength: 1, maxLength: 120 }
+        timestamp: { type: string, format: date-time }
+        source_service:
+          allOf:
+            - $ref: "#/components/schemas/CanonicalEventSafeString"
+            - { minLength: 1, maxLength: 80 }
+        correlation_id:
+          allOf:
+            - $ref: "#/components/schemas/CanonicalEventSafeString"
+            - { minLength: 1, maxLength: 120 }
+        schema_version: { type: string, const: 1.0.0 }
+        previous_state: { $ref: "#/components/schemas/CanonicalEventSafeObject" }
+        new_state: { $ref: "#/components/schemas/CanonicalEventSafeObject" }
+        reason:
+          oneOf:
+            - type: "null"
+            - allOf:
+                - $ref: "#/components/schemas/CanonicalEventSafeString"
+                - { minLength: 1, maxLength: 500 }
+        payload: { $ref: "#/components/schemas/CanonicalEventSafeObject" }
+      additionalProperties: false
+      x-json-schema: ../../events/v1/canonical-event.schema.json
+    ErrorEnvelope:
+      type: object
+      required: [error, trace_evidence]
+      properties:
+        error:
+          type: object
+          required: [code, message, status, details, field_errors, trace]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            status: { type: integer }
+            details: { type: array, items: { type: string } }
+            field_errors: { type: object, additionalProperties: { type: array, items: { type: string } } }
+            trace: { type: string }
+          additionalProperties: false
+        trace_evidence: { type: array, items: { type: object, additionalProperties: true } }
+      additionalProperties: false
+    PrincipalEnvelope:
+      $ref: "#/components/schemas/EnvelopePrincipal"
+    EnvelopePrincipal:
+      type: object
+      required: [api_version, data]
+      properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/Principal" } }
+      additionalProperties: false
+    DashboardEnvelope:
+      type: object
+      required: [api_version, data]
+      properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/Dashboard" } }
+      additionalProperties: false
+    DegreePlanEnvelope:
+      type: object
+      required: [api_version, data]
+      properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/DegreePlan" } }
+      additionalProperties: false
+    CourseDetailEnvelope:
+      type: object
+      required: [api_version, data]
+      properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/CourseDetail" } }
+      additionalProperties: false
+    AssessmentAttemptEnvelope:
+      type: object
+      required: [api_version, data]
+      properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/AssessmentAttempt" } }
+      additionalProperties: false
+    PlatformHealthEnvelope:
+      type: object
+      required: [api_version, data]
+      properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/PlatformHealth" } }
+      additionalProperties: false
+    CanonicalEventEnvelope:
+      type: object
+      required: [api_version, data]
+      properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/CanonicalEvent" } }
+      additionalProperties: false
+    CourseListEnvelope:
+      $ref: "#/components/schemas/CourseListEnvelopeBody"
+    CourseListEnvelopeBody:
+      type: object
+      required: [api_version, data]
+      properties:
+        api_version: { $ref: "#/components/schemas/ApiVersion" }
+        data:
+          type: object
+          required: [items, count]
+          properties: { items: { type: array, items: { $ref: "#/components/schemas/CourseSummary" } }, count: { type: integer } }
+          additionalProperties: false
+      additionalProperties: false
+    MasteryListEnvelope:
+      type: object
+      required: [api_version, data]
+      properties:
+        api_version: { $ref: "#/components/schemas/ApiVersion" }
+        data:
+          type: object
+          required: [items, count]
+          properties: { items: { type: array, items: { $ref: "#/components/schemas/Mastery" } }, count: { type: integer } }
+          additionalProperties: false
+      additionalProperties: false
+    AssessmentListEnvelope:
+      type: object
+      required: [api_version, data]
+      properties:
+        api_version: { $ref: "#/components/schemas/ApiVersion" }
+        data:
+          type: object
+          required: [items, count]
+          properties: { items: { type: array, items: { $ref: "#/components/schemas/Assessment" } }, count: { type: integer } }
+          additionalProperties: false
+      additionalProperties: false
+    EvaluationQueueEnvelope:
+      type: object
+      required: [api_version, data]
+      properties:
+        api_version: { $ref: "#/components/schemas/ApiVersion" }
+        data:
+          type: object
+          required: [items, count]
+          properties: { items: { type: array, items: { $ref: "#/components/schemas/AssignedEvidence" } }, count: { type: integer } }
+          additionalProperties: false
+      additionalProperties: false
+    SupportListEnvelope:
+      type: object
+      required: [api_version, data]
+      properties:
+        api_version: { $ref: "#/components/schemas/ApiVersion" }
+        data:
+          type: object
+          required: [items, count]
+          properties: { items: { type: array, items: { $ref: "#/components/schemas/SharedInteraction" } }, count: { type: integer } }
+          additionalProperties: false
+      additionalProperties: false
+    AuditListEnvelope:
+      type: object
+      required: [api_version, data]
+      properties:
+        api_version: { $ref: "#/components/schemas/ApiVersion" }
+        data:
+          type: object
+          required: [items, count]
+          properties: { items: { type: array, items: { $ref: "#/components/schemas/AuditRecord" } }, count: { type: integer } }
+          additionalProperties: false
+      additionalProperties: false
+    CanonicalEventListEnvelope:
+      type: object
+      required: [api_version, data]
+      properties:
+        api_version: { $ref: "#/components/schemas/ApiVersion" }
+        data:
+          type: object
+          required: [items, count]
+          properties: { items: { type: array, items: { $ref: "#/components/schemas/CanonicalEvent" } }, count: { type: integer } }
+          additionalProperties: false
+      additionalProperties: false

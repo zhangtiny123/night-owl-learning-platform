@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://night-owl.example/schemas/events/v1/canonical-event.schema.json",
+  "title": "Night Owl Canonical Domain Event v1",
+  "description": "Stable event contract accepted by the Night Owl v1 integration boundary.",
+  "type": "object",
+  "required": [
+    "event_id",
+    "event_type",
+    "event_domain",
+    "actor_id",
+    "subject_id",
+    "timestamp",
+    "source_service",
+    "correlation_id",
+    "schema_version",
+    "previous_state",
+    "new_state"
+  ],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_type": { "$ref": "#/$defs/EventType" },
+    "event_domain": { "$ref": "#/$defs/EventDomain" },
+    "actor_id": {
+      "allOf": [
+        { "$ref": "#/$defs/SafeString" },
+        { "minLength": 1, "maxLength": 120 }
+      ]
+    },
+    "subject_id": {
+      "allOf": [
+        { "$ref": "#/$defs/SafeString" },
+        { "minLength": 1, "maxLength": 120 }
+      ]
+    },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "source_service": {
+      "allOf": [
+        { "$ref": "#/$defs/SafeString" },
+        { "minLength": 1, "maxLength": 80 }
+      ]
+    },
+    "correlation_id": {
+      "allOf": [
+        { "$ref": "#/$defs/SafeString" },
+        { "minLength": 1, "maxLength": 120 }
+      ]
+    },
+    "schema_version": { "const": "1.0.0" },
+    "previous_state": { "$ref": "#/$defs/SafeObject" },
+    "new_state": { "$ref": "#/$defs/SafeObject" },
+    "reason": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "allOf": [
+            { "$ref": "#/$defs/SafeString" },
+            { "minLength": 1, "maxLength": 500 }
+          ]
+        }
+      ]
+    },
+    "payload": { "$ref": "#/$defs/SafeObject" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "EventType": {
+      "type": "string",
+      "enum": [
+        "student.logged_in",
+        "student.dashboard_viewed",
+        "degree_plan.viewed",
+        "degree_plan.course_added",
+        "degree_plan.course_completed",
+        "degree_plan.acceleration_requested",
+        "degree_plan.acceleration_approved",
+        "degree_plan.acceleration_denied",
+        "degree_plan.acceleration_modified",
+        "degree_plan.term_plan_modified",
+        "course.opened",
+        "course.completed",
+        "learning_unit.started",
+        "learning_unit.completed",
+        "resource.viewed",
+        "resource.completed",
+        "activity.completed",
+        "practice_activity.attempted",
+        "assessment.eligibility_checked",
+        "assessment.scheduled",
+        "assessment.started",
+        "assessment.submitted",
+        "assessment.revision_requested",
+        "assessment.revision_resubmitted",
+        "assessment.integrity_concern_flagged",
+        "assessment.result_received",
+        "assessment.coaching_report_available",
+        "assessment.retake_requested",
+        "assessment.retake_approved",
+        "assessment.appeal_requested",
+        "assessment.appeal_decided",
+        "competency.state_changed",
+        "mentor.student_contacted",
+        "mentor.approval_recorded",
+        "mentor.follow_up_task_created",
+        "instructor.study_plan_recommended",
+        "support.case_created",
+        "support.case_resolved",
+        "notification.sent",
+        "compliance.data_export_requested",
+        "integration.data_resync_requested",
+        "integration.async_workflow_queued",
+        "integration.async_workflow_status_changed",
+        "integration.health_reported",
+        "integration.request_failed",
+        "role.changed",
+        "admin.action_recorded"
+      ]
+    },
+    "EventDomain": {
+      "type": "string",
+      "enum": [
+        "learning_activity",
+        "assessment_result",
+        "mentor_interaction",
+        "progress_state",
+        "support",
+        "notification",
+        "compliance",
+        "integration",
+        "identity_access",
+        "administration"
+      ]
+    },
+    "SafeObject": {
+      "type": "object",
+      "propertyNames": {
+        "allOf": [
+          { "pattern": "^[a-z][a-z0-9_]*$" },
+          {
+            "anyOf": [
+              { "enum": ["course_name", "resource_name", "vendor_name"] },
+              {
+                "not": {
+                  "anyOf": [
+                    { "pattern": "(^|_)name$" },
+                    {
+                      "pattern": "(^|_)(authorization|password|passcode|secret|token|api_?key|access_?key|session_?id|ssn|social_?security|email|phone|mobile|address|birth_?date|date_?of_?birth|first_?name|last_?name|full_?name|legal_?name|preferred_?name|display_?name|student_?name|mentor_?name|user_?name|username|ip_?address|user_?agent)(_|$)"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "additionalProperties": { "$ref": "#/$defs/SafeValue" }
+    },
+    "SafeValue": {
+      "oneOf": [
+        { "$ref": "#/$defs/SafeString" },
+        { "type": "number" },
+        { "type": "boolean" },
+        { "type": "null" },
+        { "$ref": "#/$defs/SafeObject" },
+        {
+          "type": "array",
+          "items": { "$ref": "#/$defs/SafeValue" }
+        }
+      ]
+    },
+    "SafeString": {
+      "type": "string",
+      "not": {
+        "anyOf": [
+          { "pattern": "\\b[Bb]earer\\s+[^\\s,|;]+" },
+          { "pattern": "\\b([Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Pp][Aa][Ss][Ss][Cc][Oo][Dd][Ee]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Tt][Oo][Kk][Ee][Nn]|[Aa][Pp][Ii][_-]?[Kk][Ee][Yy]|[Aa][Uu][Tt][Hh][Oo][Rr][Ii][Zz][Aa][Tt][Ii][Oo][Nn])\\b\\s*[:=]\\s*[^,\\s|;]+" },
+          { "pattern": "\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b" },
+          { "pattern": "(?:\\+?1[-.\\s]?)?(?:\\(?\\d{3}\\)?[-.\\s]?)\\d{3}[-.\\s]?\\d{4}\\b" },
+          { "pattern": "\\b\\d{3}-\\d{2}-\\d{4}\\b" }
+        ]
+      }
+    }
+  }
+}

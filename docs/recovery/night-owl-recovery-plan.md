@@ -187,7 +187,7 @@ Implementation evidence recorded on 2026-07-16:
 
 ## Milestone 3 — Backend modules and stable contracts
 
-Status: planned
+Status: complete
 
 - Introduce versioned `/api/v1` endpoints and a validated OpenAPI contract.
 - Separate identity, learning, competency, assessment, support, audit, and integration responsibilities.
@@ -202,6 +202,46 @@ Exit evidence:
 - Each route and use case has one owning module.
 - API and event contracts are machine-validated.
 - Existing persisted data has a tested forward migration.
+
+Implementation and review evidence recorded on 2026-07-17:
+
+- [The Milestone 3 backend contract](milestone-3-backend-contract.md) traces the rescued Release 1
+  stories to 14 operations across 13 `/api/v1` paths and records the frozen unversioned
+  compatibility boundary.
+- Identity, learning, competency, assessment, evaluation, support, audit, operations, and
+  integration packages separate transport serializers/views, application use cases, narrow
+  protocols, ORM repositories, dependency providers, and permissions. An AST boundary test rejects
+  imports from the generated `api.views` and `api.serializers` monoliths.
+- The OpenAPI 3.1 artifact is structurally validated and compared exactly with Django route/method
+  discovery. The canonical event artifact is validated as JSON Schema Draft 2020-12 and rejects
+  secret/PII fields and values recursively. Its PII-key policy matches the established legacy
+  denylist, rejects generic person-name keys, and permits only explicitly approved non-person name
+  fields; the steady-state ingestion path reuses a process-cached validator.
+- Student records are restricted to the verified current actor and latest active plan; enrolled
+  courses, assessment attempts, mastery, shared mentor interactions, and evaluator assignments have
+  negative cross-user tests. Secure assessment-item detail remains redacted.
+- Signed integration events are body-bound, schema-validated, append-only, and idempotent by event
+  and correlation identity. A PostgreSQL concurrent-write test proves that one correlation is
+  accepted exactly once; event listing no longer materializes the full encrypted event table.
+- A transactional fixture migrates representative Release 1 rows from migration `0025` through
+  `0027`, proves the rows survive, and reads the result through the v1 learning repository. The new
+  forward-only `0027` migration adds a database-unique canonical correlation reservation and
+  backfills both legacy completion events and v1 events without losing their original chronology;
+  migrations `0001` through `0026` remain unchanged.
+- Learning dashboard reads are bounded at three queries and enrolled course detail at no more than
+  seven queries in regression fixtures, including nested unit, competency, and assessment data.
+- All 258 backend and 348 frontend tests pass. Strict backend mypy covers 91 files; frontend
+  typecheck, ESLint, Ruff format/lint, production build, Django checks, contract validation,
+  Compose validation, the 630-file security scan, and all 18 Compose smoke checks pass.
+- A real Keycloak student token returned the persisted v1 dashboard, a real administrator token
+  returned ready platform health, forged identity headers returned 401, and a live signed canonical
+  event returned 201 while a fresh-signature duplicate returned 400. Temporary verification grants
+  and keys were removed afterward; the local runtime remains fail closed by default.
+- Local inspection and explicitly authorized external Codex read-only reviews found and closed
+  active-plan isolation, evaluator/support scope, concurrent idempotency, legacy-event backfill,
+  OpenAPI/runtime parity, recursive PII handling, query-bound, and validator hot-path findings. The
+  final focused external review reported no blocking finding. The tenant policy was not weakened;
+  the user supplied scoped authorization for this Milestone 3 review.
 
 ## Milestone 4 — Frontend runtime foundation
 
@@ -373,3 +413,4 @@ Final acceptance:
 | 2026-07-16 | QF-03 | Ruff passes; strict mypy perimeter passes 25 files; false fallback gates removed |
 | 2026-07-16 | QF-04 | Lazy legacy bootstrap and explicit chunks added; oversize legacy chunks remain a Milestone 4 gate |
 | 2026-07-16 | Milestone 1 | Closed after QF-01 through QF-03 resolution and explicit QF-04 containment |
+| 2026-07-17 | Milestone 3 | Stable v1 backend contract, migration 0027, full gates, live Compose acceptance, and external review completed |

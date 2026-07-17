@@ -1279,6 +1279,21 @@ class LearningEvent(models.Model):
         raise ValidationError("Raw learning events are append-only and cannot be deleted.")
 
 
+class CanonicalEventIdempotencyKey(models.Model):
+    """Database-enforced correlation reservation for accepted activity events."""
+
+    correlation_id = models.CharField(max_length=120, unique=True)
+    event = models.OneToOneField(
+        LearningEvent,
+        on_delete=models.PROTECT,
+        related_name="canonical_idempotency_key",
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+
+
 class ImmutableAuditEventQuerySet(models.QuerySet):
     def update(self, **kwargs):
         raise ValidationError(

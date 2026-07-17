@@ -9,9 +9,9 @@ REQ_577_API_CONTRACT_TARGET_VALIDATION_TRACE = "REQ-577:target-validation"
 REQ_578_EVENT_CONTRACT_TESTS_TRACE = "REQ-578:event-contract-tests-pass"
 REQ_578_EVENT_CONTRACT_TARGET_VALIDATION_TRACE = "REQ-578:target-validation"
 
-OPENAPI_SPEC_PATH = "packages/schemas/openapi/night-owl-api.yaml"
-OPENAPI_SOURCE_ROUTE_PATH = "services/api/api/urls.py"
-OPENAPI_GENERATION_COMMAND = "python manage.py generateschema --format openapi-json"
+OPENAPI_SPEC_PATH = "packages/schemas/openapi/v1/night-owl-api.yaml"
+OPENAPI_SOURCE_ROUTE_PATH = "services/api/api/v1/urls.py"
+OPENAPI_GENERATION_COMMAND = "python manage.py validate_contracts"
 
 
 def openapi_contract_config() -> dict[str, object]:
@@ -19,10 +19,10 @@ def openapi_contract_config() -> dict[str, object]:
         "version": "3.1.0",
         "spec_artifact": OPENAPI_SPEC_PATH,
         "source_routes": OPENAPI_SOURCE_ROUTE_PATH,
-        "served_api_prefix": "/api",
+        "served_api_prefix": "/api/v1",
         "documented_consumers": ["web", "mobile", "staff", "integrations"],
         "generation_command": OPENAPI_GENERATION_COMMAND,
-        "generation_dependencies": ["inflection", "uritemplate"],
+        "generation_dependencies": ["PyYAML", "jsonschema", "openapi-spec-validator"],
         "trace": REQ_416_OPENAPI_CONTRACT_TRACE,
         "generation_trace": REQ_564_OPENAPI_SCHEMA_GENERATION_TRACE,
     }
@@ -33,8 +33,8 @@ def openapi_trace_evidence() -> list[dict[str, str]]:
         {
             "capability": "OpenAPI contract",
             "evidence": (
-                "packages/schemas/openapi/night-owl-api.yaml declares an OpenAPI 3.1 "
-                "contract for the Django /api surface shared by web, mobile, staff, and "
+                "packages/schemas/openapi/v1/night-owl-api.yaml declares an OpenAPI 3.1 "
+                "contract for the Django /api/v1 surface shared by web, mobile, staff, and "
                 "integration clients."
             ),
             "trace": REQ_416_OPENAPI_CONTRACT_TRACE,
@@ -42,9 +42,9 @@ def openapi_trace_evidence() -> list[dict[str, str]]:
         {
             "capability": "Route-owned API documentation",
             "evidence": (
-                "The OpenAPI artifact references services/api/api/urls.py as the source "
-                "route surface and documents admin evidence, core REST, student, staff, "
-                "and integration endpoints."
+                "The OpenAPI artifact is checked against the api.v1 route tree and documents "
+                "only rescued identity, learning, assessment, evaluation, operations, audit, "
+                "support, and integration use cases."
             ),
             "trace": REQ_416_OPENAPI_ROUTE_COVERAGE_TRACE,
         },
@@ -60,9 +60,8 @@ def openapi_trace_evidence() -> list[dict[str, str]]:
         {
             "capability": "OpenAPI schema generation dependencies",
             "evidence": (
-                "services/api/requirements.txt declares the DRF OpenAPI generator runtime "
-                "dependencies inflection and uritemplate so python manage.py generateschema "
-                "can emit an OpenAPI artifact."
+                "services/api/requirements.txt declares YAML, OpenAPI, and JSON Schema validators "
+                "so the authored stable contract and Django route/method surface are checked."
             ),
             "trace": REQ_564_OPENAPI_GENERATION_DEPENDENCIES_TRACE,
         },

@@ -19,6 +19,7 @@
     "test:e2e": "pnpm --filter @night-owl/web test:e2e",
     "test:school-mock": "python3 -m unittest discover -s services/school-mock -p 'test_*.py'",
     "compose:check": "docker compose config --quiet",
+    "contract:check": "if [ -x .venv/bin/python ]; then .venv/bin/python scripts/backend_contracts.py; else python3 scripts/backend_contracts.py; fi",
     "compose:smoke": "python3 scripts/compose_smoke.py",
     "build": "pnpm --filter @night-owl/web build"
   },
