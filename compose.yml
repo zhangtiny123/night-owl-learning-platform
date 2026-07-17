@@ -366,6 +366,9 @@ services:
     build:
       context: .
       dockerfile: infra/docker/web.Dockerfile
+      args:
+        VITE_OIDC_CLIENT_ID: ${VITE_OIDC_CLIENT_ID:-night-owl-web}
+        VITE_OIDC_ISSUER_URL: ${VITE_OIDC_ISSUER_URL:-http://localhost:8082/realms/night-owl}
     ports:
       - "${WEB_PORT:-8080}:8080"
     depends_on:

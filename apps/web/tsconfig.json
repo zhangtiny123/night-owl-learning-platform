@@ -20,5 +20,5 @@
     "noEmit": true,
     "jsx": "react-jsx"
   },
-  "include": ["src", "tests", "vite.config.ts"]
+  "include": ["src", "tests", "playwright.compose.config.ts", "playwright.foundation.config.ts", "vite.config.ts"]
 }

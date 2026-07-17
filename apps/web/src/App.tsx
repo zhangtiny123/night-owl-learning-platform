@@ -1050,11 +1050,20 @@ type StudentDashboardPersonalization = {
   serviceMessage?: string;
 };
 
+const legacyRoutePrefix = "/legacy";
+
+function isLegacyBrowserPath(path: string) {
+  return path === legacyRoutePrefix || path.startsWith(`${legacyRoutePrefix}/`);
+}
+
 function getInitialPath() {
-  if (window.location.pathname === "/" && window.location.search.includes("dashboardState=")) {
+  const browserPath = isLegacyBrowserPath(window.location.pathname)
+    ? window.location.pathname.slice(legacyRoutePrefix.length) || "/student"
+    : window.location.pathname;
+  if (browserPath === "/" && window.location.search.includes("dashboardState=")) {
     return "/student";
   }
-  return window.location.pathname === "/" ? "/student" : window.location.pathname;
+  return browserPath === "/" ? "/student" : browserPath;
 }
 
 function getDashboardState(): DashboardState {
@@ -1544,7 +1553,10 @@ function AppWorkspace() {
         }
       });
     }
-    window.history.pushState({}, "", path);
+    const browserPath = isLegacyBrowserPath(window.location.pathname)
+      ? `${legacyRoutePrefix}${path}`
+      : path;
+    window.history.pushState({}, "", browserPath);
     setCurrentPath(path);
     setMobileNavOpen(false);
   }

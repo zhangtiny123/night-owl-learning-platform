@@ -28,10 +28,12 @@ export default defineConfig({
           if (moduleId.includes("/node_modules/lucide-react/")) {
             return "icons";
           }
+          if (moduleId.includes("/node_modules/zod/")) {
+            return "validation";
+          }
           if (
             moduleId.includes("/node_modules/react-hook-form/") ||
-            moduleId.includes("/node_modules/@hookform/") ||
-            moduleId.includes("/node_modules/zod/")
+            moduleId.includes("/node_modules/@hookform/")
           ) {
             return "forms";
           }
@@ -51,7 +53,12 @@ export default defineConfig({
     }
   },
   server: {
-    port: 5173
+    port: 5173,
+    proxy: {
+      "/api": {
+        target: "http://127.0.0.1:8000"
+      }
+    }
   },
   test: {
     environment: "jsdom",

@@ -29,5 +29,27 @@ export default [
       "no-unused-vars": "off",
       "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_" }]
     }
+  },
+  {
+    files: ["src/{api,app,auth,features}/**/*.{ts,tsx}"],
+    rules: {
+      "max-lines": ["error", { "max": 300, "skipBlankLines": true, "skipComments": true }],
+      "no-restricted-imports": ["error", {
+        "paths": [
+          "@/App",
+          "../App",
+          "../../App",
+          "../../../App",
+          "@/data/mockPlatform",
+          "../data/mockPlatform",
+          "../../data/mockPlatform",
+          "../../../data/mockPlatform",
+          "@/data/platformServerState",
+          "../data/platformServerState",
+          "../../data/platformServerState",
+          "../../../data/platformServerState"
+        ]
+      }]
+    }
   }
 ];

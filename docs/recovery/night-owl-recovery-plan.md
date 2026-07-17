@@ -245,7 +245,9 @@ Implementation and review evidence recorded on 2026-07-17:
 
 ## Milestone 4 — Frontend runtime foundation
 
-Status: planned
+Status: complete
+
+Implementation contract: [Milestone 4 Frontend Runtime Foundation](./milestone-4-frontend-foundation.md)
 
 - Add a route-based application shell and explicit route ownership.
 - Implement OIDC Authorization Code with PKCE.
@@ -262,11 +264,36 @@ Exit evidence:
 - Reloading does not reset application data.
 - No new feature imports the in-memory platform state.
 
+Implementation and review evidence recorded on 2026-07-17:
+
+- The default browser entry is now a route-owned React runtime with narrow `app`, `auth`, `api`, and
+  feature boundaries. New modules are size-limited and cannot import generated application state;
+  compatibility workflows are authenticated, same-role, lazy routes below `/legacy`.
+- Authorization Code with S256 PKCE performs state validation, callback scrubbing, safe internal
+  returns, renewable session-storage persistence, bounded refresh, and Keycloak logout. The strict
+  v1 client validates principal and dashboard responses instead of trusting browser identity.
+- `/student` renders the persisted degree plan, progress, next action, and accessible loading, empty,
+  forbidden, offline, error, and stale-refresh states. Cached academic data is retained only for
+  transient failures and removed on permission revocation.
+- All 387 frontend and 258 backend tests pass. Frontend typecheck, strict mypy over 91 backend files,
+  ESLint, Ruff, production build, 13-path API/event contract validation, 666-file security scan,
+  Compose validation, and all 18 Compose smoke checks pass.
+- Browser validation passes for 4 new foundation journeys, 54 retained legacy journeys, and 75
+  accessibility journeys. A live Compose journey proves real Keycloak login, persisted dashboard
+  reads through the web proxy, token refresh, reload, storage policy, and provider logout.
+- The initial entry is 22.05 kB and dashboard route 9.56 kB before gzip. The 667.33 kB generated
+  fixtures and 835.44 kB generated application remain visible only as lazy `/legacy` warnings and
+  will shrink as Milestone 5 rescues their student routes.
+- Tenant policy prohibited the requested external process from receiving private repository code.
+  The policy was preserved and the authorized review ran through a separate read-only Codex reviewer
+  isolated to the workspace. All initial and follow-up P2 findings were fixed; final review reported
+  no P0-P2 blocking finding.
+
 ## Milestone 5 — Student learning vertical slice
 
 Status: planned
 
-- Deliver a persisted student dashboard.
+- Extend the persisted student dashboard foundation with school-backed learning context.
 - Read enrollment and standing through the SIS adapter.
 - Read course outline and resources through the LMS adapter.
 - Deliver course workspace and competency progress routes.
@@ -414,3 +441,4 @@ Final acceptance:
 | 2026-07-16 | QF-04 | Lazy legacy bootstrap and explicit chunks added; oversize legacy chunks remain a Milestone 4 gate |
 | 2026-07-16 | Milestone 1 | Closed after QF-01 through QF-03 resolution and explicit QF-04 containment |
 | 2026-07-17 | Milestone 3 | Stable v1 backend contract, migration 0027, full gates, live Compose acceptance, and external review completed |
+| 2026-07-17 | Milestone 4 | Route-owned frontend, PKCE identity, typed persisted dashboard, full gates, live Compose acceptance, and isolated review completed |

@@ -5,12 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "dev:test": "vite --host 127.0.0.1 --port 53173 --strictPort",
+    "dev:test": "vite --mode legacy-test --host 127.0.0.1 --port 53173 --strictPort",
+    "dev:foundation:test": "vite --host 127.0.0.1 --port 53174 --strictPort",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint \"src/**/*.{ts,tsx}\" \"tests/**/*.ts\" --max-warnings=0",
     "test": "vitest run",
     "test:a11y": "playwright test tests/a11y.spec.ts",
     "test:e2e": "playwright test tests/e2e.spec.ts",
+    "test:e2e:compose": "playwright test --config playwright.compose.config.ts",
+    "test:e2e:foundation": "playwright test --config playwright.foundation.config.ts",
     "build": "tsc -p tsconfig.json --noEmit && vite build"
   },
   "dependencies": {

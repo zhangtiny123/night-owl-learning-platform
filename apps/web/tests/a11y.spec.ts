@@ -1004,8 +1004,10 @@ test("student dashboard exposes inclusive navigation and reduced-motion controls
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
 
+  const skipLink = page.getByRole("link", { name: /skip to content/i });
+  await expect(skipLink).toBeAttached();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: /skip to content/i })).toBeFocused();
+  await expect(skipLink).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("main#main")).toBeFocused();
 

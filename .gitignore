@@ -5,6 +5,7 @@ coverage/
 apps/web/test-results/
 apps/web/playwright-report/
 .playwright-cli/
+output/playwright/
 .env
 .env.*
 !.env.example

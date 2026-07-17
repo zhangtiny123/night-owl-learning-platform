@@ -1,0 +1,119 @@
+import { lazy, Suspense } from "react";
+import { useAuth } from "@/auth/AuthProvider";
+import { safeReturnPath } from "@/auth/session";
+import { FoundationState, primaryLinkClasses, secondaryDarkLinkClasses } from "./FoundationState";
+import { Link, Redirect, useNavigation } from "./navigation";
+import { legacyPath, matchRoute } from "./routes";
+import { SessionGate } from "./SessionGate";
+
+const LoginRoute = lazy(() => import("@/features/identity/LoginRoute"));
+const AuthCallbackRoute = lazy(() => import("@/features/identity/AuthCallbackRoute"));
+const StudentDashboardRoute = lazy(() => import("@/features/student-dashboard/StudentDashboardRoute"));
+const LegacyRoute = lazy(() => import("@/legacy/LegacyRoute"));
+
+export function AppRouter() {
+  const location = useNavigation();
+  const route = matchRoute(location.pathname);
+  let content;
+
+  switch (route.id) {
+    case "root":
+      content = <LandingRoute />;
+      break;
+    case "login":
+      content = <LoginRoute />;
+      break;
+    case "auth-callback":
+      content = <AuthCallbackRoute />;
+      break;
+    case "student-dashboard":
+      content = (
+        <SessionGate requiredRole="student">
+          {(principal) => <StudentDashboardRoute principal={principal} />}
+        </SessionGate>
+      );
+      break;
+    case "forbidden":
+      content = <ForbiddenRoute />;
+      break;
+    case "offline":
+      content = <OfflineRoute />;
+      break;
+    case "legacy":
+      content = (
+        <SessionGate>
+          {(principal) => <AuthorizedLegacyRoute pathname={location.pathname} role={principal.role} />}
+        </SessionGate>
+      );
+      break;
+    case "legacy-redirect":
+      content = <Redirect to={`${legacyPath(location.pathname)}${location.search}${location.hash}`} />;
+      break;
+    default:
+      content = <NotFoundRoute />;
+  }
+
+  return (
+    <Suspense fallback={<FoundationState message="Loading the route-owned workspace." title="Opening Night Owl…" />}>
+      {content}
+    </Suspense>
+  );
+}
+
+function AuthorizedLegacyRoute({ pathname, role }: { pathname: string; role: string }) {
+  const legacyRoot = pathname.slice("/legacy".length).split("/").filter(Boolean)[0];
+  if (!legacyRoot) {
+    return <Redirect to={`/legacy/${encodeURIComponent(role)}`} />;
+  }
+  if (legacyRoot !== role) {
+    return <Redirect to="/forbidden" />;
+  }
+  return <LegacyRoute />;
+}
+
+function LandingRoute() {
+  return (
+    <SessionGate>
+      {(principal) => principal.role === "student"
+        ? <Redirect to="/student" />
+        : <Redirect to={`/legacy/${encodeURIComponent(principal.role)}`} />}
+    </SessionGate>
+  );
+}
+
+function ForbiddenRoute() {
+  const { signOut } = useAuth();
+  return (
+    <FoundationState
+      action={<button className={primaryLinkClasses} onClick={() => void signOut()} type="button">Sign in with another account</button>}
+      eyebrow="Access boundary"
+      message="Your verified account does not own this route. Night Owl will not guess or elevate your role in the browser."
+      title="This workspace is not available"
+    />
+  );
+}
+
+function OfflineRoute() {
+  const { search } = useNavigation();
+  const requested = new URLSearchParams(search).get("returnTo");
+  const returnTo = safeReturnPath(requested ?? "/");
+  return (
+    <FoundationState
+      action={<Link className={primaryLinkClasses} href={returnTo}>Try the connection again</Link>}
+      eyebrow="Connection state"
+      message="Night Owl could not reach the identity or learning service. Your persisted academic data has not been replaced or reset."
+      title="You appear to be offline"
+    />
+  );
+}
+
+function NotFoundRoute() {
+  return (
+    <FoundationState
+      action={<Link className={secondaryDarkLinkClasses} href="/">Return to Night Owl</Link>}
+      eyebrow="Route not found"
+      message="This address is not owned by a rescued or retained Night Owl workflow."
+      title="We could not find that page"
+    />
+  );
+}
