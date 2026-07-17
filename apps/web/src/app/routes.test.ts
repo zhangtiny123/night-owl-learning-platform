@@ -12,11 +12,22 @@ describe("route ownership", () => {
     ["/login", "login"],
     ["/auth/callback", "auth-callback"],
     ["/student", "student-dashboard"],
+    ["/student/courses", "student-courses"],
+    ["/student/courses/12", "student-course-workspace"],
+    ["/student/progress", "student-progress"],
+    ["/student/learning", "student-learning-redirect"],
+    ["/student/degree-plan", "student-degree-plan-redirect"],
     ["/legacy/student/courses/12", "legacy"],
-    ["/student/courses/12", "legacy-redirect"],
+    ["/student/courses/not-an-id", "not-found"],
     ["/unknown", "not-found"]
   ] as const)("matches %s as %s", (pathname, routeId) => {
     expect(matchRoute(pathname).id).toBe(routeId);
+  });
+
+  it("parses only a positive safe server-owned course id", () => {
+    expect(matchRoute("/student/courses/12").courseId).toBe(12);
+    expect(matchRoute("/student/courses/0").id).toBe("not-found");
+    expect(matchRoute(`/student/courses/${Number.MAX_SAFE_INTEGER}0`).id).toBe("not-found");
   });
 
   it("places incomplete destinations below the legacy boundary", () => {

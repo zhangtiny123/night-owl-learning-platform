@@ -32,9 +32,9 @@ class V1MachineContractTests(AuthenticatedTestCase):
         contract = validate_openapi_v1()
 
         self.assertEqual(contract["openapi"], "3.1.0")
-        self.assertEqual(contract["info"]["version"], "1.0.0")
+        self.assertEqual(contract["info"]["version"], "1.1.0")
         self.assertEqual(openapi_v1_operations(contract), django_v1_operations())
-        self.assertEqual(len(openapi_v1_operations(contract)), 14)
+        self.assertEqual(len(openapi_v1_operations(contract)), 16)
 
     def test_canonical_event_schema_is_valid_and_accepts_a_v1_example(self) -> None:
         schema = load_event_schema_v1()

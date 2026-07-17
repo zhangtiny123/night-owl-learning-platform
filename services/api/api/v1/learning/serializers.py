@@ -76,3 +76,43 @@ class DashboardSnapshotSerializer(serializers.Serializer[Any]):
     degree_plan = DegreePlanSnapshotSerializer()
     progress = ProgressSnapshotSerializer()
     next_action = NextActionSerializer(allow_null=True)
+
+
+class AcademicContextSerializer(serializers.Serializer[Any]):
+    enrollment_status = serializers.CharField(allow_null=True)
+    academic_standing = serializers.CharField(allow_null=True)
+    effective_term_id = serializers.CharField(allow_null=True)
+
+
+class ProviderStateSerializer(serializers.Serializer[Any]):
+    id = serializers.CharField()
+    status = serializers.CharField()
+    stale = serializers.BooleanField()
+    message = serializers.CharField(allow_null=True)
+
+
+class StudentLearningContextSerializer(serializers.Serializer[Any]):
+    academic_context = AcademicContextSerializer()
+    courses = CourseSummarySerializer(many=True)
+    provider = ProviderStateSerializer()
+
+
+class LearningResourceSerializer(serializers.Serializer[Any]):
+    id = serializers.CharField()
+    title = serializers.CharField()
+    resource_type = serializers.CharField()
+    href = serializers.CharField()
+
+
+class WorkspaceLearningUnitSerializer(serializers.Serializer[Any]):
+    key = serializers.CharField()
+    title = serializers.CharField()
+    description = serializers.CharField()
+    competencies = CompetencySummarySerializer(many=True)
+    resources = LearningResourceSerializer(many=True)
+
+
+class CourseWorkspaceSerializer(serializers.Serializer[Any]):
+    course = CourseDetailSerializer()
+    learning_units = WorkspaceLearningUnitSerializer(many=True)
+    provider = ProviderStateSerializer()

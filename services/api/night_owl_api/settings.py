@@ -225,12 +225,28 @@ READINESS_DEPENDENCIES = {
         "object_storage": os.getenv("OBJECT_STORAGE_HEALTH_URL", ""),
         "event_bus": os.getenv("EVENT_BUS_HEALTH_URL", ""),
         "identity": os.getenv("IDENTITY_HEALTH_URL", ""),
-        "school_systems": os.getenv("SCHOOL_SYSTEMS_HEALTH_URL", ""),
         "email": os.getenv("EMAIL_HEALTH_URL", ""),
     }.items()
     if url
 }
+OPTIONAL_READINESS_DEPENDENCIES = {
+    name: url
+    for name, url in {
+        "school_systems": os.getenv("SCHOOL_SYSTEMS_HEALTH_URL", ""),
+    }.items()
+    if url
+}
 READINESS_DEPENDENCY_TIMEOUT_SECONDS = float(os.getenv("READINESS_DEPENDENCY_TIMEOUT_SECONDS", "2"))
+
+SCHOOL_SYSTEMS_BASE_URL = os.getenv("SCHOOL_SYSTEMS_BASE_URL", "")
+SCHOOL_SYSTEMS_TIMEOUT_SECONDS = float(os.getenv("SCHOOL_SYSTEMS_TIMEOUT_SECONDS", "2"))
+SCHOOL_SYSTEMS_MAX_ATTEMPTS = int(os.getenv("SCHOOL_SYSTEMS_MAX_ATTEMPTS", "2"))
+SCHOOL_SYSTEMS_MAX_RESPONSE_BYTES = int(os.getenv("SCHOOL_SYSTEMS_MAX_RESPONSE_BYTES", "65536"))
+SCHOOL_SYSTEMS_ALLOWED_RESOURCE_ORIGINS = tuple(
+    origin.strip().rstrip("/")
+    for origin in os.getenv("SCHOOL_SYSTEMS_ALLOWED_RESOURCE_ORIGINS", "").split(",")
+    if origin.strip()
+)
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = env_bool("NIGHT_OWL_ENFORCE_HTTPS", not DEBUG)

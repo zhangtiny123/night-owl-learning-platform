@@ -1,4 +1,4 @@
-import { BookOpen, LogOut, Menu, MoonStar, X } from "lucide-react";
+import { BookOpen, Gauge, GraduationCap, LogOut, Menu, MoonStar, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { Principal } from "@/api/contracts";
 import { useAuth } from "@/auth/AuthProvider";
@@ -6,8 +6,9 @@ import { Button } from "@/components/ui";
 import { Link, useNavigation } from "./navigation";
 
 const navItems = [
-  { href: "/student", label: "Overview", icon: BookOpen },
-  { href: "/legacy/student", label: "Legacy preview", icon: MoonStar }
+  { href: "/student", label: "Overview", icon: Gauge },
+  { href: "/student/courses", label: "Courses", icon: BookOpen },
+  { href: "/student/progress", label: "Progress", icon: GraduationCap }
 ];
 
 export function AppShell({ children, principal }: { children: ReactNode; principal: Principal }) {
@@ -18,7 +19,7 @@ export function AppShell({ children, principal }: { children: ReactNode; princip
   const navigation = (
     <nav aria-label="Student workspace" className="space-y-1">
       {navItems.map(({ href, icon: Icon, label }) => {
-        const active = pathname === href;
+        const active = href === "/student" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link
             aria-current={active ? "page" : undefined}
@@ -88,6 +89,9 @@ function Account({ principal, signOut }: { principal: Principal; signOut: () => 
       <button className="mt-4 flex min-h-10 items-center gap-2 text-sm font-medium text-slate-300 hover:text-white" onClick={() => void signOut()} type="button">
         <LogOut aria-hidden="true" size={16} /> Sign out
       </button>
+      <Link className="mt-3 flex min-h-10 items-center gap-2 text-xs font-medium text-slate-400 hover:text-white" href="/legacy/student">
+        <MoonStar aria-hidden="true" size={15} /> Legacy preview
+      </Link>
     </div>
   );
 }

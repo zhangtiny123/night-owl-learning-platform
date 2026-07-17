@@ -1,52 +1,37 @@
 import { ArrowRight, BookOpen, RefreshCw } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
 import { useApiClient } from "@/api/ApiProvider";
 import type { CourseSummary, Principal, StudentDashboard } from "@/api/contracts";
 import { isApiError } from "@/api/errors";
 import { shouldRetryApiRequest } from "@/api/queryPolicy";
-import { legacyPath } from "@/app/routes";
 import { Button, Badge, ProgressBar, Skeleton, StatusState } from "@/components/ui";
 import { AppShell } from "@/app/AppShell";
 import { Link, Redirect } from "@/app/navigation";
-import { useAuth } from "@/auth/AuthProvider";
 import { RouteHeading } from "@/app/FoundationState";
+import { useProtectedQueryGuard } from "@/features/student-shared/useProtectedQueryGuard";
+import { protectedQueryKey } from "@/queryClient";
 
 const actionLinkClasses =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus-visible:outline-none";
 
 export default function StudentDashboardRoute({ principal }: { principal: Principal }) {
   const api = useApiClient();
-  const auth = useAuth();
   const dashboard = useQuery({
     queryFn: () => api.readStudentDashboard(),
-    queryKey: ["v1", "student-dashboard"],
+    queryKey: protectedQueryKey(principal.actor_id, "student-dashboard"),
     retry: shouldRetryApiRequest
   });
-  const sessionRejected = isApiError(dashboard.error) && dashboard.error.kind === "unauthenticated";
-  const permissionRejected = isApiError(dashboard.error) && dashboard.error.kind === "forbidden";
-  const canRetainStaleData = isApiError(dashboard.error) && ["offline", "server"].includes(dashboard.error.kind);
+  const guard = useProtectedQueryGuard(principal.actor_id, dashboard.error);
 
-  useEffect(() => {
-    if (sessionRejected) {
-      auth.invalidateSession();
-    }
-  }, [auth, sessionRejected]);
-
-  if (sessionRejected) {
-    return <Redirect to="/login?reason=session-ended" />;
-  }
-  if (permissionRejected) {
-    return <Redirect to="/forbidden" />;
-  }
+  if (guard.redirectTo) return <Redirect to={guard.redirectTo} />;
 
   return (
     <AppShell principal={principal}>
       {dashboard.isPending ? <DashboardLoading /> : null}
-      {dashboard.error && (!dashboard.data || !canRetainStaleData) ? (
+      {dashboard.error && (!dashboard.data || !guard.canRetainStaleData) ? (
         <DashboardError error={dashboard.error} retry={() => void dashboard.refetch()} />
       ) : null}
-      {dashboard.data && (!dashboard.error || canRetainStaleData) ? (
+      {dashboard.data && (!dashboard.error || guard.canRetainStaleData) ? (
         <DashboardContent
           dashboard={dashboard.data}
           refresh={() => void dashboard.refetch()}
@@ -133,8 +118,8 @@ function DashboardContent({
           {nextAction ? (
             <>
               <p className="mt-2 font-semibold">{nextAction.label}</p>
-              <Link className={`${actionLinkClasses} mt-4`} href={legacyPath(nextAction.href)}>
-                Continue in legacy preview <ArrowRight aria-hidden="true" size={16} />
+              <Link className={`${actionLinkClasses} mt-4`} href={nextAction.href}>
+                Open course <ArrowRight aria-hidden="true" size={16} />
               </Link>
             </>
           ) : <p className="mt-2 text-sm text-slate-600">No next action is assigned.</p>}
@@ -154,6 +139,9 @@ function DashboardContent({
             Your degree plan is active, but it does not contain course requirements yet.
           </StatusState>
         )}
+        <Link className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-800 hover:text-slate-950" href="/student/courses">
+          View current courses <ArrowRight aria-hidden="true" size={16} />
+        </Link>
       </section>
     </div>
   );

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Night Owl Learning Platform API
-  version: 1.0.0
+  version: 1.1.0
   description: Stable Release 1 API for rescued Night Owl workflows.
   contact:
     name: Night Owl Platform Team
@@ -65,6 +65,21 @@ paths:
         "401": { $ref: "#/components/responses/AuthenticationError" }
         "403": { $ref: "#/components/responses/PermissionError" }
         "404": { $ref: "#/components/responses/NotFoundError" }
+  /me/learning-context:
+    get:
+      operationId: readStudentLearningContext
+      tags: [Learning]
+      summary: Read owned courses narrowed by current SIS enrollment when available
+      responses:
+        "200":
+          description: Current student learning context and SIS provider state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentLearningContextEnvelope"
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
   /courses:
     get:
       operationId: listEnrolledCourses
@@ -94,6 +109,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CourseDetailEnvelope"
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+  /courses/{course_id}/workspace:
+    get:
+      operationId: readOwnedCourseWorkspace
+      tags: [Learning]
+      summary: Read persisted course structure with normalized LMS resources when available
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+      responses:
+        "200":
+          description: Owned course workspace and LMS provider state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseWorkspaceEnvelope"
         "401": { $ref: "#/components/responses/AuthenticationError" }
         "403": { $ref: "#/components/responses/PermissionError" }
         "404": { $ref: "#/components/responses/NotFoundError" }
@@ -379,6 +411,72 @@ components:
         competencies: { type: array, items: { $ref: "#/components/schemas/CompetencySummary" } }
         learning_units: { type: array, items: { $ref: "#/components/schemas/LearningUnit" } }
         assessments: { type: array, items: { $ref: "#/components/schemas/AssessmentLink" } }
+      additionalProperties: false
+    AcademicContext:
+      type: object
+      required: [enrollment_status, academic_standing, effective_term_id]
+      properties:
+        enrollment_status: { type: [string, "null"] }
+        academic_standing: { type: [string, "null"] }
+        effective_term_id: { type: [string, "null"] }
+      additionalProperties: false
+    SisProviderState:
+      type: object
+      required: [id, status, stale, message]
+      properties:
+        id: { type: string, const: school-sis }
+        status: { type: string, enum: [available, degraded] }
+        stale: { type: boolean, const: false }
+        message: { type: [string, "null"] }
+      additionalProperties: false
+    LmsProviderState:
+      type: object
+      required: [id, status, stale, message]
+      properties:
+        id: { type: string, const: school-lms }
+        status: { type: string, enum: [available, degraded] }
+        stale: { type: boolean, const: false }
+        message: { type: [string, "null"] }
+      additionalProperties: false
+    StudentLearningContext:
+      type: object
+      required: [academic_context, courses, provider]
+      properties:
+        academic_context: { $ref: "#/components/schemas/AcademicContext" }
+        courses: { type: array, items: { $ref: "#/components/schemas/CourseSummary" } }
+        provider: { $ref: "#/components/schemas/SisProviderState" }
+      additionalProperties: false
+    LearningResource:
+      type: object
+      required: [id, title, resource_type, href]
+      properties:
+        id: { type: string, minLength: 1 }
+        title: { type: string, minLength: 1 }
+        resource_type:
+          type: string
+          enum: [reading, video, lab, practice, other]
+        href:
+          type: string
+          minLength: 1
+          pattern: "^(?:/school-content/[A-Za-z0-9._~!$&'()*+,;=:@%/-]+|https://[^\\s]+)$"
+      additionalProperties: false
+    WorkspaceLearningUnit:
+      type: object
+      required: [key, title, description, competencies, resources]
+      properties:
+        key: { type: string }
+        title: { type: string }
+        description: { type: string }
+        competencies: { type: array, items: { $ref: "#/components/schemas/CompetencySummary" } }
+        resources: { type: array, items: { $ref: "#/components/schemas/LearningResource" } }
+      additionalProperties: false
+    CourseWorkspace:
+      type: object
+      required: [course, learning_units, provider]
+      properties:
+        course: { $ref: "#/components/schemas/CourseDetail" }
+        learning_units: { type: array, items: { $ref: "#/components/schemas/WorkspaceLearningUnit" } }
+        provider: { $ref: "#/components/schemas/LmsProviderState" }
       additionalProperties: false
     Progress:
       type: object
@@ -695,6 +793,16 @@ components:
       type: object
       required: [api_version, data]
       properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/CourseDetail" } }
+      additionalProperties: false
+    StudentLearningContextEnvelope:
+      type: object
+      required: [api_version, data]
+      properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/StudentLearningContext" } }
+      additionalProperties: false
+    CourseWorkspaceEnvelope:
+      type: object
+      required: [api_version, data]
+      properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/CourseWorkspace" } }
       additionalProperties: false
     AssessmentAttemptEnvelope:
       type: object

@@ -9,16 +9,25 @@ from .application import (
     StudentLearningContextNotFound,
 )
 from .persistence import DjangoLearningRepository
+from .providers import SchoolSystemsHttpProvider
+from .school_application import SchoolLearningUseCases
 from .serializers import (
     CourseDetailSerializer,
     CourseSummarySerializer,
+    CourseWorkspaceSerializer,
     DashboardSnapshotSerializer,
     DegreePlanSnapshotSerializer,
+    StudentLearningContextSerializer,
 )
 
 
 def _use_cases() -> LearningUseCases:
     return LearningUseCases(DjangoLearningRepository())
+
+
+def _school_use_cases() -> SchoolLearningUseCases:
+    provider = SchoolSystemsHttpProvider.from_settings()
+    return SchoolLearningUseCases(DjangoLearningRepository(), provider, provider)
 
 
 class StudentLearningView(V1APIView):
@@ -27,6 +36,10 @@ class StudentLearningView(V1APIView):
     @staticmethod
     def actor_id(request: Request) -> str:
         return principal_from(request).actor_id
+
+    @staticmethod
+    def correlation_id(request: Request) -> str:
+        return str(getattr(request, "correlation_id", ""))
 
 
 class DashboardView(StudentLearningView):
@@ -68,3 +81,28 @@ class CourseDetailView(StudentLearningView):
         except EnrolledCourseNotFound as exc:
             raise NotFound("Enrolled course was not found.") from exc
         return versioned_response(CourseDetailSerializer(course).data)
+
+
+class LearningContextView(StudentLearningView):
+    def get(self, request: Request):  # type: ignore[no-untyped-def]
+        try:
+            context = _school_use_cases().learning_context(
+                self.actor_id(request),
+                self.correlation_id(request),
+            )
+        except StudentLearningContextNotFound as exc:
+            raise NotFound("Current student learning context was not found.") from exc
+        return versioned_response(StudentLearningContextSerializer(context).data)
+
+
+class CourseWorkspaceView(StudentLearningView):
+    def get(self, request: Request, course_id: int):  # type: ignore[no-untyped-def]
+        try:
+            workspace = _school_use_cases().workspace(
+                self.actor_id(request),
+                course_id,
+                self.correlation_id(request),
+            )
+        except EnrolledCourseNotFound as exc:
+            raise NotFound("Enrolled course was not found.") from exc
+        return versioned_response(CourseWorkspaceSerializer(workspace).data)

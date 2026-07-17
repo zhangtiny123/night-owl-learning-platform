@@ -1,4 +1,6 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { clearIdentityQueryData } from "@/queryClient";
 import { createOidcConfig } from "./config";
 import { OidcClient } from "./oidcClient";
 
@@ -18,6 +20,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children, client: suppliedClient }: { children: ReactNode; client?: OidcClient }) {
   const client = useMemo(() => suppliedClient ?? new OidcClient(createOidcConfig()), [suppliedClient]);
+  const queryClient = useQueryClient();
   const [status, setStatus] = useState<AuthStatus>("checking");
   const [error, setError] = useState<string | null>(null);
 
@@ -49,30 +52,37 @@ export function AuthProvider({ children, client: suppliedClient }: { children: R
   const completeLogin = useCallback(async (callbackUrl: string) => {
     setError(null);
     const returnTo = await client.completeAuthorization(callbackUrl);
+    await clearIdentityQueryData(queryClient);
     setStatus("authenticated");
     return returnTo;
-  }, [client]);
+  }, [client, queryClient]);
 
   const getAccessToken = useCallback(async () => {
     try {
       return await client.getAccessToken();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The saved session could not be renewed.");
-      setStatus(client.hasSession() ? "authenticated" : "anonymous");
+      const hasSession = client.hasSession();
+      if (!hasSession) {
+        void clearIdentityQueryData(queryClient);
+      }
+      setStatus(hasSession ? "authenticated" : "anonymous");
       throw cause;
     }
-  }, [client]);
+  }, [client, queryClient]);
 
   const invalidateSession = useCallback(() => {
     client.clearSession();
+    void clearIdentityQueryData(queryClient);
     setStatus("anonymous");
-  }, [client]);
+  }, [client, queryClient]);
 
   const signOut = useCallback(async () => {
     setStatus("anonymous");
+    await clearIdentityQueryData(queryClient);
     const logoutUrl = await client.createLogoutUrl();
     window.location.assign(logoutUrl);
-  }, [client]);
+  }, [client, queryClient]);
 
   const value = useMemo<AuthContextValue>(() => ({
     beginLogin,

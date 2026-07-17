@@ -11,6 +11,7 @@ STUDENT = {
     "display_name": "Avery Johnson",
     "program_code": "BSCC-SEED",
     "academic_standing": "good",
+    "effective_term_id": "demo-term",
     "status": "active",
 }
 COURSE = {
@@ -25,9 +26,61 @@ COURSE_OUTLINE = {
         {
             "unit_key": "seed-data-loading",
             "title": "Seed data loading",
-            "resource_url": "http://localhost:8090/learn/D567/seed-data-loading",
+            "resources": [
+                {
+                    "resource_id": "mock-resource:D567:seed-data-loading",
+                    "title": "Seed data loading guide",
+                    "resource_type": "reading",
+                    "href": "/school-content/D567/seed-data-loading",
+                }
+            ],
         }
     ],
+}
+
+LEARNING_RESOURCE_HTML = """<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Seed data loading guide</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+      }
+      body { margin: 0; background: #f8fafc; color: #0f172a; }
+      main { box-sizing: border-box; max-width: 48rem; margin: 0 auto; padding: 4rem 1.5rem; }
+      p { max-width: 65ch; line-height: 1.65; }
+      .eyebrow {
+        color: #92400e;
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">D567 · Learning resource</p>
+      <h1>Seed data loading</h1>
+      <p>
+        This deterministic lesson confirms that Night Owl can open normalized school-LMS content
+        through its controlled same-origin learning boundary.
+      </p>
+    </main>
+  </body>
+</html>
+"""
+LEARNING_RESOURCE_HEADERS = {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": (
+        "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; "
+        "form-action 'none'; frame-ancestors 'none'"
+    ),
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
 }
 
 
@@ -96,6 +149,14 @@ def route_request(method: str, raw_path: str, payload: dict | None = None):
     return HTTPStatus.NOT_FOUND, {"error": "route_not_found"}
 
 
+def route_learning_resource(method: str, raw_path: str) -> tuple[HTTPStatus, str] | None:
+    parsed = urlparse(raw_path)
+    path = unquote(parsed.path).rstrip("/") or "/"
+    if method == "GET" and path == "/learn/D567/seed-data-loading":
+        return HTTPStatus.OK, LEARNING_RESOURCE_HTML
+    return None
+
+
 class SchoolMockHandler(BaseHTTPRequestHandler):
     server_version = "NightOwlSchoolMock/1.0"
 
@@ -106,6 +167,12 @@ class SchoolMockHandler(BaseHTTPRequestHandler):
         self._handle_request()
 
     def _handle_request(self):
+        learning_resource = route_learning_resource(self.command, self.path)
+        if learning_resource is not None:
+            status, body = learning_resource
+            self._write_html_response(status, body)
+            return
+
         payload = None
         if self.command == "POST":
             content_length = int(self.headers.get("Content-Length", "0"))
@@ -130,6 +197,16 @@ class SchoolMockHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _write_html_response(self, status: HTTPStatus, payload: str):
+        body = payload.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        for name, value in LEARNING_RESOURCE_HEADERS.items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
 

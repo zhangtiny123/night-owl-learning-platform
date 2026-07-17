@@ -1165,7 +1165,7 @@ class OpenApiTests(TestCase):
 
         contract = validate_openapi_v1()
         self.assertEqual(openapi_v1_operations(contract), django_v1_operations())
-        self.assertEqual(len(openapi_v1_operations(contract)), 14)
+        self.assertEqual(len(openapi_v1_operations(contract)), 16)
 
     def test_api_contract_trace_evidence_exposes_req_577(self):
         evidence_traces = [item["trace"] for item in openapi_trace_evidence()]

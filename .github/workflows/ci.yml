@@ -19,6 +19,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile=false
+      - name: Install Chromium for browser validation
+        run: pnpm --filter @night-owl/web exec playwright install --with-deps chromium
       - name: Run TypeScript validation (REQ-383, REQ-422)
         run: pnpm typecheck
       - name: Run lint validation (REQ-383, REQ-422)
@@ -31,6 +33,8 @@ jobs:
         run: pnpm test:a11y
       - name: Run end-to-end validation (REQ-383, REQ-422)
         run: pnpm test:e2e
+      - name: Run rescued frontend journey validation
+        run: pnpm --filter @night-owl/web test:e2e:foundation
       - name: Run production build validation (REQ-383, REQ-422)
         run: pnpm build
 
@@ -50,6 +54,11 @@ jobs:
         run: python manage.py check
       - name: Run API test validation (REQ-383, REQ-422)
         run: python manage.py test
+      - name: Validate versioned API and event contracts
+        run: python manage.py validate_contracts
+      - name: Validate deterministic school-system contracts
+        working-directory: services/school-mock
+        run: python -m unittest discover -p 'test_*.py'
       - name: Run Python lint validation (REQ-383, REQ-422)
         run: ruff check .
       - name: Run Python type validation (REQ-383, REQ-422)

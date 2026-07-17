@@ -42,6 +42,58 @@ ENDPOINTS = {
     "telemetry": f"http://127.0.0.1:{_port('OTEL_HEALTH_PORT', '13133')}/",
 }
 
+SCHOOL_MOCK_BASE_URL = f"http://127.0.0.1:{_port('SCHOOL_MOCK_PORT', '8090')}"
+WEB_BASE_URL = f"http://127.0.0.1:{_port('WEB_PORT', '8080')}"
+EXPECTED_SCHOOL_COURSE = {
+    "course_code": "D567",
+    "title": "Seed Data Validation",
+    "status": "active",
+    "provider": "mock-lms",
+}
+EXPECTED_SCHOOL_RESOURCE = {
+    "resource_id": "mock-resource:D567:seed-data-loading",
+    "title": "Seed data loading guide",
+    "resource_type": "reading",
+    "href": "/school-content/D567/seed-data-loading",
+}
+SCHOOL_CONTRACTS = {
+    "SIS student contract": (
+        f"{SCHOOL_MOCK_BASE_URL}/api/v1/sis/students/student%3AAvery",
+        {
+            "student_ref": "student:Avery",
+            "display_name": "Avery Johnson",
+            "program_code": "BSCC-SEED",
+            "academic_standing": "good",
+            "effective_term_id": "demo-term",
+            "status": "active",
+        },
+    ),
+    "SIS enrollment contract": (
+        f"{SCHOOL_MOCK_BASE_URL}/api/v1/sis/students/student%3AAvery/enrollments",
+        {
+            "student_ref": "student:Avery",
+            "enrollments": [EXPECTED_SCHOOL_COURSE],
+        },
+    ),
+    "LMS course contract": (
+        f"{SCHOOL_MOCK_BASE_URL}/api/v1/lms/courses/D567",
+        EXPECTED_SCHOOL_COURSE,
+    ),
+    "LMS outline contract": (
+        f"{SCHOOL_MOCK_BASE_URL}/api/v1/lms/courses/D567/outline",
+        {
+            "course_code": "D567",
+            "units": [
+                {
+                    "unit_key": "seed-data-loading",
+                    "title": "Seed data loading",
+                    "resources": [EXPECTED_SCHOOL_RESOURCE],
+                }
+            ],
+        },
+    ),
+}
+
 
 def _get(url: str) -> tuple[int, bytes]:
     request = Request(url, headers={"User-Agent": "night-owl-compose-smoke/1.0"})
@@ -89,6 +141,32 @@ def _check_api_readiness() -> None:
     _wait_for("api readiness and dependencies", check)
 
 
+def _check_json_contract(name: str, url: str, expected: dict[str, object]) -> None:
+    def check() -> None:
+        status, body = _get(url)
+        payload = json.loads(body)
+        if status != 200:
+            raise AssertionError(f"{url} returned {status}")
+        if payload != expected:
+            raise AssertionError({"expected": expected, "actual": payload})
+
+    _wait_for(name, check)
+
+
+def _check_learning_resource(name: str, url: str) -> None:
+    def check() -> None:
+        status, body = _get(url)
+        content = body.decode("utf-8")
+        if status != 200:
+            raise AssertionError(f"{url} returned {status}")
+        if '<html lang="en">' not in content or "<h1>Seed data loading</h1>" not in content:
+            raise AssertionError(f"{url} did not return the deterministic learning resource")
+        if "<script" in content.lower():
+            raise AssertionError(f"{url} returned an unsafe scripted learning resource")
+
+    _wait_for(name, check)
+
+
 def _run(name: str, command: list[str]) -> None:
     result = subprocess.run(command, check=False, text=True, capture_output=True)
     if result.returncode:
@@ -111,6 +189,16 @@ def main() -> int:
         ):
             _check_http(name, ENDPOINTS[name])
         _check_api_readiness()
+        for name, (url, expected) in SCHOOL_CONTRACTS.items():
+            _check_json_contract(name, url, expected)
+        _check_learning_resource(
+            "direct school learning resource",
+            f"{SCHOOL_MOCK_BASE_URL}/learn/D567/seed-data-loading",
+        )
+        _check_learning_resource(
+            "same-origin school learning resource",
+            f"{WEB_BASE_URL}/school-content/D567/seed-data-loading",
+        )
 
         _run(
             "PostgreSQL",

@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode } from "react";
 import { useApiClient } from "@/api/ApiProvider";
 import type { Principal } from "@/api/contracts";
 import { isApiError } from "@/api/errors";
 import { shouldRetryApiRequest } from "@/api/queryPolicy";
 import { useAuth } from "@/auth/AuthProvider";
+import { identityQueryKeys } from "@/queryClient";
 import { FoundationState } from "./FoundationState";
 import { Redirect, useNavigation } from "./navigation";
 
@@ -21,16 +22,9 @@ export function SessionGate({
   const principal = useQuery({
     enabled: auth.status === "authenticated",
     queryFn: () => api.readPrincipal(),
-    queryKey: ["v1", "principal"],
+    queryKey: identityQueryKeys.principal,
     retry: shouldRetryApiRequest
   });
-  const sessionRejected = isApiError(principal.error) && principal.error.kind === "unauthenticated";
-
-  useEffect(() => {
-    if (sessionRejected) {
-      auth.invalidateSession();
-    }
-  }, [auth, sessionRejected]);
 
   if (auth.status === "checking") {
     return <FoundationState message="Restoring your secure browser session." title="Opening your workspace…" />;

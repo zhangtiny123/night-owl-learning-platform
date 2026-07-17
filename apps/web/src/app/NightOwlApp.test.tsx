@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SessionStore } from "@/auth/session";
+import { createNightOwlQueryClient, protectedQueryKey } from "@/queryClient";
 import { NightOwlApp } from "./NightOwlApp";
 
 const principal = {
@@ -60,6 +61,21 @@ function saveSession() {
   });
 }
 
+function createDeferredResponse() {
+  let resolve!: (response: Response) => void;
+  const promise = new Promise<Response>((complete) => {
+    resolve = complete;
+  });
+  return { promise, resolve };
+}
+
+function navigate(pathname: string) {
+  act(() => {
+    window.history.pushState({}, "", pathname);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+}
+
 describe("NightOwlApp", () => {
   beforeEach(() => {
     window.sessionStorage.clear();
@@ -95,9 +111,9 @@ describe("NightOwlApp", () => {
     expect(await screen.findByRole("heading", { name: /welcome back, avery/i })).toBeVisible();
     expect(screen.getByText("Bachelor of Science, Computer Science")).toBeVisible();
     expect(screen.getByText(/D101 · Systems Foundations/)).toBeVisible();
-    expect(screen.getByRole("link", { name: /continue in legacy preview/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /open course/i })).toHaveAttribute(
       "href",
-      "/legacy/student/courses/21"
+      "/student/courses/21"
     );
     expect(fetchMock).toHaveBeenCalledWith("/api/v1/me/dashboard", expect.objectContaining({
       headers: expect.objectContaining({ Authorization: "Bearer access-token" })
@@ -129,6 +145,28 @@ describe("NightOwlApp", () => {
     expect(await screen.findByRole("heading", { name: /your academic work/i })).toBeVisible();
     expect(window.location.pathname).toBe("/login");
     expect(new SessionStore().readSession()).toBeNull();
+  });
+
+  it("invalidates a session when a late 401 arrives after its route unmounts", async () => {
+    saveSession();
+    const lateDashboard = createDeferredResponse();
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      if (String(input) === "/api/v1/me") return apiResponse(principal);
+      if (String(input) === "/api/v1/me/dashboard") return lateDashboard.promise;
+      throw new Error(`Unexpected request: ${String(input)}`);
+    });
+
+    render(<NightOwlApp />);
+    expect(await screen.findByLabelText("Loading academic overview")).toBeVisible();
+    navigate("/forbidden");
+    expect(await screen.findByRole("heading", { name: /workspace is not available/i })).toBeVisible();
+
+    lateDashboard.resolve(apiResponse({}, 401));
+    await waitFor(() => expect(new SessionStore().readSession()).toBeNull());
+
+    navigate("/student");
+    expect(await screen.findByRole("heading", { name: /your academic work/i })).toBeVisible();
+    expect(window.location.pathname).toBe("/login");
   });
 
   it("keeps one coherent stale-data view when a dashboard refresh fails", async () => {
@@ -175,5 +213,33 @@ describe("NightOwlApp", () => {
     expect(await screen.findByRole("heading", { name: /workspace is not available/i })).toBeVisible();
     expect(window.location.pathname).toBe("/forbidden");
     expect(screen.queryByText(/D101 · Systems Foundations/)).not.toBeInTheDocument();
+  });
+
+  it("removes actor-scoped cache when a late 403 arrives after its route unmounts", async () => {
+    saveSession();
+    const queryClient = createNightOwlQueryClient();
+    const lateDashboard = createDeferredResponse();
+    let dashboardCalls = 0;
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      if (String(input) === "/api/v1/me") return apiResponse(principal);
+      if (String(input) === "/api/v1/me/dashboard") {
+        dashboardCalls += 1;
+        return dashboardCalls === 1 ? apiResponse(dashboard) : lateDashboard.promise;
+      }
+      throw new Error(`Unexpected request: ${String(input)}`);
+    });
+
+    render(<NightOwlApp client={queryClient} />);
+    expect(await screen.findByText(/D101 · Systems Foundations/)).toBeVisible();
+    expect(queryClient.getQueryData(protectedQueryKey(principal.actor_id, "student-dashboard"))).toEqual(dashboard);
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await waitFor(() => expect(dashboardCalls).toBe(2));
+    navigate("/forbidden");
+    expect(await screen.findByRole("heading", { name: /workspace is not available/i })).toBeVisible();
+
+    lateDashboard.resolve(apiResponse({}, 403));
+    await waitFor(() => {
+      expect(queryClient.getQueryData(protectedQueryKey(principal.actor_id, "student-dashboard"))).toBeUndefined();
+    });
   });
 });

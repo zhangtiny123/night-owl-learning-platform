@@ -1,19 +1,33 @@
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from http.client import HTTPException
+from urllib.error import URLError
+from urllib.request import Request
 
 from django.conf import settings
 from django.core.cache import cache
 from django.db import connection
+
+from api.outbound_http import probe_status
 
 from .application import DependencyHealth
 
 
 class DjangoPlatformHealthProvider:
     def checks(self) -> tuple[DependencyHealth, ...]:
+        http_dependencies = {
+            **settings.READINESS_DEPENDENCIES,
+            **settings.OPTIONAL_READINESS_DEPENDENCIES,
+        }
         return (
             self._database(),
             self._cache(),
-            *(self._http(name, url) for name, url in settings.READINESS_DEPENDENCIES.items()),
+            *(
+                self._http(
+                    name,
+                    url,
+                    optional=name in settings.OPTIONAL_READINESS_DEPENDENCIES,
+                )
+                for name, url in http_dependencies.items()
+            ),
         )
 
     @staticmethod
@@ -38,20 +52,18 @@ class DjangoPlatformHealthProvider:
         return DependencyHealth(name="cache", status="up" if value == "ready" else "down")
 
     @staticmethod
-    def _http(name: str, url: str) -> DependencyHealth:
-        request = Request(url, headers={"User-Agent": "night-owl-operations/1.0"})
+    def _http(name: str, url: str, *, optional: bool = False) -> DependencyHealth:
         try:
-            with urlopen(
+            request = Request(url, headers={"User-Agent": "night-owl-operations/1.0"})
+            status_code = probe_status(
                 request,
-                timeout=settings.READINESS_DEPENDENCY_TIMEOUT_SECONDS,
-            ) as response:
-                status_code = response.status
-        except HTTPError as exc:
-            return DependencyHealth(name=name, status="down", status_code=exc.code)
-        except (OSError, URLError, TimeoutError):
+                timeout_seconds=settings.READINESS_DEPENDENCY_TIMEOUT_SECONDS,
+                optional=optional,
+            )
+        except (HTTPException, OSError, URLError, TimeoutError, ValueError):
             return DependencyHealth(name=name, status="down")
         return DependencyHealth(
             name=name,
-            status="up" if 200 <= status_code < 400 else "down",
+            status="up" if 200 <= status_code < 300 else "down",
             status_code=status_code,
         )

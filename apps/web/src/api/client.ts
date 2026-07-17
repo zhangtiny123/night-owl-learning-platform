@@ -1,13 +1,17 @@
 import type { ZodType } from "zod";
 import {
-  dashboardEnvelopeSchema,
   principalEnvelopeSchema,
+  type CourseWorkspace,
   type Principal,
+  type StudentLearningContext,
+  type StudentMastery,
   type StudentDashboard
 } from "./contracts";
 import { ApiError, type ApiErrorKind } from "./errors";
 
 type AccessTokenProvider = () => Promise<string | null>;
+export type AccessFailureKind = "unauthenticated" | "forbidden";
+type AccessFailureHandler = (kind: AccessFailureKind) => void;
 
 const errorKindByStatus: Partial<Record<number, ApiErrorKind>> = {
   401: "unauthenticated",
@@ -18,10 +22,16 @@ const errorKindByStatus: Partial<Record<number, ApiErrorKind>> = {
 export class NightOwlApiClient {
   private readonly getAccessToken: AccessTokenProvider;
   private readonly fetchImpl: typeof fetch;
+  private readonly onAccessFailure: AccessFailureHandler;
 
-  constructor(getAccessToken: AccessTokenProvider, fetchImpl: typeof fetch = (...arguments_) => fetch(...arguments_)) {
+  constructor(
+    getAccessToken: AccessTokenProvider,
+    fetchImpl: typeof fetch = (...arguments_) => fetch(...arguments_),
+    onAccessFailure: AccessFailureHandler = () => undefined
+  ) {
     this.getAccessToken = getAccessToken;
     this.fetchImpl = fetchImpl;
+    this.onAccessFailure = onAccessFailure;
   }
 
   async readPrincipal(): Promise<Principal> {
@@ -29,7 +39,26 @@ export class NightOwlApiClient {
   }
 
   async readStudentDashboard(): Promise<StudentDashboard> {
+    const { dashboardEnvelopeSchema } = await loadLearningContracts();
     return this.get("/api/v1/me/dashboard", dashboardEnvelopeSchema);
+  }
+
+  async readStudentLearningContext(): Promise<StudentLearningContext> {
+    const { learningContextEnvelopeSchema } = await loadLearningContracts();
+    return this.get("/api/v1/me/learning-context", learningContextEnvelopeSchema);
+  }
+
+  async readCourseWorkspace(courseId: number): Promise<CourseWorkspace> {
+    if (!Number.isSafeInteger(courseId) || courseId < 1) {
+      throw new ApiError("not-found", "The requested course workspace was not found.", 404);
+    }
+    const { courseWorkspaceEnvelopeSchema } = await loadLearningContracts();
+    return this.get(`/api/v1/courses/${courseId}/workspace`, courseWorkspaceEnvelopeSchema);
+  }
+
+  async readStudentMastery(): Promise<StudentMastery> {
+    const { masteryListEnvelopeSchema } = await loadLearningContracts();
+    return this.get("/api/v1/me/mastery", masteryListEnvelopeSchema);
   }
 
   private async get<T>(path: string, schema: ZodType<{ api_version: "v1"; data: T }>): Promise<T> {
@@ -40,6 +69,7 @@ export class NightOwlApiClient {
       throw new ApiError("offline", "Night Owl could not renew the identity session.");
     }
     if (!accessToken) {
+      this.onAccessFailure("unauthenticated");
       throw new ApiError("unauthenticated", "Your session has ended. Sign in again.", 401);
     }
 
@@ -58,7 +88,11 @@ export class NightOwlApiClient {
 
     if (!response.ok) {
       const kind = errorKindByStatus[response.status] ?? "server";
-      throw new ApiError(kind, await readErrorMessage(response, kind), response.status);
+      const message = await readErrorMessage(response, kind);
+      if (kind === "unauthenticated" || kind === "forbidden") {
+        this.onAccessFailure(kind);
+      }
+      throw new ApiError(kind, message, response.status);
     }
 
     const version = response.headers.get("X-API-Version");
@@ -72,6 +106,14 @@ export class NightOwlApiClient {
       throw new ApiError("contract", "The learning service returned an invalid response.");
     }
     return result.data.data;
+  }
+}
+
+async function loadLearningContracts(): Promise<typeof import("./learningContracts")> {
+  try {
+    return await import("./learningContracts");
+  } catch {
+    throw new ApiError("offline", "Night Owl could not load the learning workspace.");
   }
 }
 

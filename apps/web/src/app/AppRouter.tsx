@@ -9,6 +9,9 @@ import { SessionGate } from "./SessionGate";
 const LoginRoute = lazy(() => import("@/features/identity/LoginRoute"));
 const AuthCallbackRoute = lazy(() => import("@/features/identity/AuthCallbackRoute"));
 const StudentDashboardRoute = lazy(() => import("@/features/student-dashboard/StudentDashboardRoute"));
+const CourseListRoute = lazy(() => import("@/features/student-learning/CourseListRoute"));
+const CourseWorkspaceRoute = lazy(() => import("@/features/student-learning/CourseWorkspaceRoute"));
+const CompetencyProgressRoute = lazy(() => import("@/features/student-progress/CompetencyProgressRoute"));
 const LegacyRoute = lazy(() => import("@/legacy/LegacyRoute"));
 
 export function AppRouter() {
@@ -32,6 +35,31 @@ export function AppRouter() {
           {(principal) => <StudentDashboardRoute principal={principal} />}
         </SessionGate>
       );
+      break;
+    case "student-courses":
+      content = (
+        <SessionGate requiredRole="student">
+          {(principal) => <CourseListRoute principal={principal} />}
+        </SessionGate>
+      );
+      break;
+    case "student-course-workspace":
+      content = route.courseId ? (
+        <SessionGate requiredRole="student">
+          {(principal) => <CourseWorkspaceRoute courseId={route.courseId as number} key={route.courseId} principal={principal} />}
+        </SessionGate>
+      ) : <NotFoundRoute />;
+      break;
+    case "student-progress":
+      content = (
+        <SessionGate requiredRole="student">
+          {(principal) => <CompetencyProgressRoute principal={principal} />}
+        </SessionGate>
+      );
+      break;
+    case "student-learning-redirect":
+    case "student-degree-plan-redirect":
+      content = <Redirect to="/student/courses" />;
       break;
     case "forbidden":
       content = <ForbiddenRoute />;

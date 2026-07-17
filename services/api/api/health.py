@@ -1,10 +1,13 @@
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from http.client import HTTPException
+from urllib.error import URLError
+from urllib.request import Request
 
 from django.conf import settings
 from django.core.cache import cache
 from django.db import connection
 from django.http import HttpRequest, JsonResponse
+
+from api.outbound_http import probe_status
 
 
 def liveness(request: HttpRequest) -> JsonResponse:
@@ -32,31 +35,34 @@ def _cache_health() -> dict[str, str | int]:
     return {"status": "up" if value == "ready" else "down"}
 
 
-def _http_health(url: str) -> dict[str, str | int]:
-    request = Request(url, headers={"User-Agent": "night-owl-readiness/1.0"})
+def _http_health(url: str, *, optional: bool = False) -> dict[str, str | int]:
     try:
-        with urlopen(
+        request = Request(url, headers={"User-Agent": "night-owl-readiness/1.0"})
+        status_code = probe_status(
             request,
-            timeout=settings.READINESS_DEPENDENCY_TIMEOUT_SECONDS,
-        ) as response:
-            status_code = response.status
-    except HTTPError as exc:
-        return {"status": "down", "status_code": exc.code}
-    except (OSError, URLError, TimeoutError):
+            timeout_seconds=settings.READINESS_DEPENDENCY_TIMEOUT_SECONDS,
+            optional=optional,
+        )
+    except (HTTPException, OSError, URLError, TimeoutError, ValueError):
         return {"status": "down"}
     return {
-        "status": "up" if 200 <= status_code < 400 else "down",
+        "status": "up" if 200 <= status_code < 300 else "down",
         "status_code": status_code,
     }
 
 
 def readiness(request: HttpRequest) -> JsonResponse:
-    checks: dict[str, dict[str, str | int]] = {
+    critical_checks: dict[str, dict[str, str | int]] = {
         "database": _database_health(),
         "cache": _cache_health(),
         **{name: _http_health(url) for name, url in settings.READINESS_DEPENDENCIES.items()},
     }
-    ready = all(check["status"] == "up" for check in checks.values())
+    optional_checks = {
+        name: _http_health(url, optional=True)
+        for name, url in settings.OPTIONAL_READINESS_DEPENDENCIES.items()
+    }
+    checks = {**critical_checks, **optional_checks}
+    ready = all(check["status"] == "up" for check in critical_checks.values())
     return JsonResponse(
         {
             "status": "ready" if ready else "not_ready",

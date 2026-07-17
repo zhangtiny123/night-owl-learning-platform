@@ -291,7 +291,9 @@ Implementation and review evidence recorded on 2026-07-17:
 
 ## Milestone 5 — Student learning vertical slice
 
-Status: planned
+Status: complete
+
+Implementation contract: [Milestone 5 Student Learning Vertical Slice](./milestone-5-student-learning-slice.md)
 
 - Extend the persisted student dashboard foundation with school-backed learning context.
 - Read enrollment and standing through the SIS adapter.
@@ -304,6 +306,25 @@ Exit evidence:
 - A seeded student signs in, sees only their courses, opens a course, and sees persisted progress.
 - SIS/LMS failures produce explicit degraded states.
 - The journey passes Playwright and axe verification.
+
+Implementation evidence:
+
+- Added strict v1 learning-context and course-workspace operations with local ownership before LMS
+  access, SIS/local-plan intersection, typed provider validation, safe resource links, and degraded
+  persisted fallbacks. OpenAPI `1.1.0` validates at 15 paths and 16 operations.
+- Added deterministic SIS/LMS and learning-resource mocks, same-origin web proxying, optional school
+  readiness, and administrator-visible dependency degradation. All 24 Compose smoke checks pass;
+  stopping the school mock leaves readiness HTTP 200/`ready` while reporting it down.
+- Rescued dashboard, Courses, Course workspace, and Progress routes with actor-scoped query state,
+  global late-401/403 cleanup, explicit provider/empty/stale/blocked/missing states, responsive
+  navigation, and lazy legacy containment.
+- Final gates pass: 414 frontend tests, 290 backend tests, 6 school-mock tests, strict mypy across 101
+  files, TypeScript, ESLint, Ruff, build, security, contract, Compose, CI YAML, and diff validation.
+  Browser evidence passes 10 rescued, 54 retained, 75 axe, and 1 live Keycloak Compose journey.
+- The initial entry is 24,926 bytes raw; Courses is 4,786 bytes, Progress 4,666 bytes, and Course
+  workspace 9,214 bytes. Generated application and fixture chunks remain lazy behind `/legacy`.
+- Workspace-isolated read-only review found no unresolved P0-P2. OpenAPI resource-link precision and
+  uninterruptible OS DNS resolution are recorded as non-blocking Milestone 7 hardening work.
 
 ## Milestone 6 — Assessment submission and evaluation
 
@@ -328,9 +349,11 @@ Exit evidence:
 
 Status: planned
 
-- Implement HTTP adapters against the school-system mock.
-- Cover SIS, LMS, proctoring/assessment, CRM, and signed callbacks.
-- Add timeouts, bounded retries, idempotency, and redacted logging.
+- Extend and generalize the Milestone 5 SIS/LMS HTTP adapters across proctoring/assessment, CRM, and
+  signed callbacks.
+- Add cached provider snapshots, circuit breaking, idempotency, and generalized redacted telemetry.
+- Harden bounded provider execution around stuck OS DNS resolution and narrow the OpenAPI
+  resource-link contract to match the fail-closed runtime validators.
 - Add a transactional outbox for reliable event publication.
 - Publish to SNS/SQS with DLQ behavior and replay tooling.
 - Add reusable adapter contract tests.
@@ -442,3 +465,4 @@ Final acceptance:
 | 2026-07-16 | Milestone 1 | Closed after QF-01 through QF-03 resolution and explicit QF-04 containment |
 | 2026-07-17 | Milestone 3 | Stable v1 backend contract, migration 0027, full gates, live Compose acceptance, and external review completed |
 | 2026-07-17 | Milestone 4 | Route-owned frontend, PKCE identity, typed persisted dashboard, full gates, live Compose acceptance, and isolated review completed |
+| 2026-07-17 | Milestone 5 | Student learning slice, SIS/LMS mock boundary, degraded behavior, full gates, live Compose acceptance, and isolated review completed |

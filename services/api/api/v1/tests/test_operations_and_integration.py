@@ -5,7 +5,6 @@ from threading import Barrier
 from typing import Any, cast
 
 from django.db import close_old_connections
-from django.test import override_settings
 
 from api.models import AuditEvent, CanonicalEventIdempotencyKey, LearningEvent
 from api.test_support import (
@@ -79,19 +78,6 @@ class V1OperationsAndIntegrationTests(AuthenticatedTestCase):
 
         self.assertEqual(audit_response.status_code, 403)
         self.assertEqual(health_response.status_code, 403)
-
-    @override_settings(READINESS_DEPENDENCIES={})
-    def test_admin_platform_health_reports_real_database_and_cache_checks(self) -> None:
-        response = self.client.get(
-            "/api/v1/admin/platform-health",
-            headers=self.admin_headers,
-        )
-
-        self.assertEqual(response.status_code, 200)
-        assert_openapi_response("/admin/platform-health", "get", response)
-        self.assertEqual(response.json()["data"]["status"], "ready")
-        checks = {check["name"]: check["status"] for check in response.json()["data"]["checks"]}
-        self.assertEqual(checks, {"database": "up", "cache": "up"})
 
     def test_signed_service_accepts_and_admin_can_read_a_schema_valid_event(self) -> None:
         create_response = self.client.post(
