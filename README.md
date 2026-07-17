@@ -27,7 +27,8 @@ docker compose up
 Compose builds the frontend, API, and school-system mock; applies Django migrations; loads
 deterministic demo data; and starts PostgreSQL, Redis, MinIO, LocalStack SNS/SQS, Keycloak,
 Mailpit, the Celery worker, and the OpenTelemetry collector. No separate initialization command
-is required.
+is required. Celery beat runs as the `scheduler` service and durably dispatches PostgreSQL outbox
+events through LocalStack SNS/SQS.
 
 Useful local endpoints:
 
@@ -46,6 +47,7 @@ Verify a running stack with:
 
 ```bash
 python3 scripts/compose_smoke.py
+python3 scripts/milestone7_event_smoke.py
 ```
 
 Stop the stack with `docker compose down`. Use `docker compose down -v` only when intentionally

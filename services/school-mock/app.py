@@ -3,6 +3,7 @@ import json
 import os
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Lock
 from urllib.parse import parse_qs, unquote, urlparse
 
 MAX_REQUEST_BYTES = 64 * 1024
@@ -82,6 +83,8 @@ LEARNING_RESOURCE_HEADERS = {
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
 }
+MUTATION_IDEMPOTENCY: dict[tuple[str, str], str] = {}
+MUTATION_IDEMPOTENCY_LOCK = Lock()
 
 
 def _json_bytes(payload) -> bytes:
@@ -93,11 +96,25 @@ def _stable_reference(prefix: str, payload: dict) -> str:
     return f"{prefix}-{digest}"
 
 
-def route_request(method: str, raw_path: str, payload: dict | None = None):
+def _accept_idempotent_mutation(path: str, idempotency_key: str, payload: dict) -> bool:
+    payload_hash = hashlib.sha256(_json_bytes(payload)).hexdigest()
+    key = (path, idempotency_key)
+    with MUTATION_IDEMPOTENCY_LOCK:
+        previous_hash = MUTATION_IDEMPOTENCY.setdefault(key, payload_hash)
+    return previous_hash == payload_hash
+
+
+def route_request(
+    method: str,
+    raw_path: str,
+    payload: dict | None = None,
+    headers: dict[str, str] | None = None,
+):
     parsed = urlparse(raw_path)
     path = unquote(parsed.path).rstrip("/") or "/"
     query = parse_qs(parsed.query)
     payload = payload or {}
+    headers = headers or {}
 
     if method == "GET" and path in {"/health/live", "/health/ready"}:
         return HTTPStatus.OK, {"status": "ok", "service": "night-owl-school-mock"}
@@ -118,11 +135,16 @@ def route_request(method: str, raw_path: str, payload: dict | None = None):
         return HTTPStatus.OK, COURSE_OUTLINE
 
     if method == "POST" and path == "/api/v1/proctoring/sessions":
+        idempotency_key = headers.get("Idempotency-Key", "")
+        if not idempotency_key:
+            return HTTPStatus.BAD_REQUEST, {"error": "idempotency_key_required"}
         required = {"student_ref", "assessment_ref"}
         if not required.issubset(payload):
             return HTTPStatus.BAD_REQUEST, {
                 "error": "student_ref and assessment_ref are required"
             }
+        if not _accept_idempotent_mutation(path, idempotency_key, payload):
+            return HTTPStatus.CONFLICT, {"error": "idempotency_key_payload_mismatch"}
         return HTTPStatus.CREATED, {
             "session_ref": _stable_reference("mock-proctoring", payload),
             "status": "scheduled",
@@ -130,11 +152,16 @@ def route_request(method: str, raw_path: str, payload: dict | None = None):
         }
 
     if method == "POST" and path == "/api/v1/crm/cases":
+        idempotency_key = headers.get("Idempotency-Key", "")
+        if not idempotency_key:
+            return HTTPStatus.BAD_REQUEST, {"error": "idempotency_key_required"}
         required = {"student_ref", "summary"}
         if not required.issubset(payload):
             return HTTPStatus.BAD_REQUEST, {
                 "error": "student_ref and summary are required"
             }
+        if not _accept_idempotent_mutation(path, idempotency_key, payload):
+            return HTTPStatus.CONFLICT, {"error": "idempotency_key_payload_mismatch"}
         return HTTPStatus.CREATED, {
             "case_ref": _stable_reference("mock-case", payload),
             "status": "open",
@@ -188,7 +215,12 @@ class SchoolMockHandler(BaseHTTPRequestHandler):
                 self._write_response(HTTPStatus.BAD_REQUEST, {"error": "invalid_json"})
                 return
 
-        status, response = route_request(self.command, self.path, payload)
+        status, response = route_request(
+            self.command,
+            self.path,
+            payload,
+            {"Idempotency-Key": self.headers.get("Idempotency-Key", "")},
+        )
         self._write_response(status, response)
 
     def _write_response(self, status: HTTPStatus, payload: dict):

@@ -1,15 +1,12 @@
-import json
 from collections.abc import Callable, Mapping
-from http.client import HTTPException
 from typing import Any
-from urllib.error import HTTPError, URLError
 from urllib.parse import quote
-from urllib.request import Request
 
 from django.conf import settings
 
 from api.correlation import get_or_create_correlation_id
 from api.outbound_http import get_bounded_body
+from api.v1.integration.http import ProviderJsonHttpClient, ProviderTransportError
 
 from .provider_contracts import (
     LearningResource,
@@ -22,7 +19,6 @@ from .provider_contracts import (
 from .resource_links import is_safe_resource_href
 
 RESOURCE_TYPES = frozenset({"reading", "video", "lab", "practice", "other"})
-RETRYABLE_STATUS_CODES = frozenset({408, 429, 500, 502, 503, 504})
 
 
 class SchoolSystemsHttpProvider:
@@ -43,14 +39,16 @@ class SchoolSystemsHttpProvider:
         if not 1_024 <= max_response_bytes <= 1_048_576:
             raise ValueError("School systems response limit must be between 1 KiB and 1 MiB.")
 
-        self._base_url = base_url.rstrip("/")
-        self._timeout_seconds = timeout_seconds
-        self._max_attempts = max_attempts
-        self._max_response_bytes = max_response_bytes
         self._allowed_resource_origins = frozenset(
             origin.rstrip("/") for origin in allowed_resource_origins if origin.strip()
         )
-        self._http_get = http_get_impl
+        self._transport = ProviderJsonHttpClient(
+            base_url=base_url,
+            timeout_seconds=timeout_seconds,
+            max_attempts=max_attempts,
+            max_response_bytes=max_response_bytes,
+            http_impl=http_get_impl,
+        )
 
     @classmethod
     def from_settings(cls) -> "SchoolSystemsHttpProvider":
@@ -92,48 +90,10 @@ class SchoolSystemsHttpProvider:
         return self._parse_lms_outline(course_code, outline)
 
     def _get_object(self, path: str, correlation_id: str) -> Mapping[str, Any]:
-        if not self._base_url:
-            raise SchoolProviderError("School provider is not configured.")
         try:
-            request = Request(
-                f"{self._base_url}{path}",
-                headers={
-                    "Accept": "application/json",
-                    "User-Agent": "night-owl-learning/1.1",
-                    "X-Correlation-ID": correlation_id,
-                },
-            )
-        except ValueError as exc:
-            raise SchoolProviderError("School provider configuration was invalid.") from exc
-        body: bytes | None = None
-        for attempt in range(self._max_attempts):
-            try:
-                body = self._http_get(
-                    request,
-                    timeout_seconds=self._timeout_seconds,
-                    max_response_bytes=self._max_response_bytes,
-                )
-                break
-            except HTTPError as exc:
-                if exc.code not in RETRYABLE_STATUS_CODES or attempt + 1 >= self._max_attempts:
-                    raise SchoolProviderError("School provider request failed.") from exc
-            except (HTTPException, OSError, TimeoutError, URLError) as exc:
-                if attempt + 1 >= self._max_attempts:
-                    raise SchoolProviderError("School provider request failed.") from exc
-            except ValueError as exc:
-                raise SchoolProviderError("School provider configuration was invalid.") from exc
-
-        if body is None:
-            raise SchoolProviderError("School provider request failed.")
-        if len(body) > self._max_response_bytes:
-            raise SchoolProviderError("School provider response exceeded the size limit.")
-        try:
-            payload = json.loads(body.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError, RecursionError) as exc:
-            raise SchoolProviderError("School provider returned invalid JSON.") from exc
-        if not isinstance(payload, dict):
-            raise SchoolProviderError("School provider returned an invalid object.")
-        return payload
+            return self._transport.request_object(path, correlation_id)
+        except ProviderTransportError as exc:
+            raise SchoolProviderError(str(exc).replace("Provider", "School provider", 1)) from exc
 
     @staticmethod
     def _parse_sis_context(

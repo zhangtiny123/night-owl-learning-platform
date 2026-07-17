@@ -4,6 +4,7 @@ from typing import Any, cast
 from django.db import IntegrityError, transaction
 from django.utils.dateparse import parse_datetime
 
+from api.integration_models import IntegrationOutboxEvent
 from api.models import CanonicalEventIdempotencyKey, LearningEvent
 
 from .application import CanonicalEvent, DuplicateCanonicalEvent
@@ -48,6 +49,7 @@ class DjangoCanonicalEventRepository:
                     correlation_id=event.correlation_id,
                     event=stored_event,
                 )
+                IntegrationOutboxEvent.objects.create(event=stored_event)
         except IntegrityError as exc:
             if LearningEvent.objects.filter(event_id=event.event_id).exists():
                 raise DuplicateCanonicalEvent("Event ID was already accepted.") from exc

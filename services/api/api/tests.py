@@ -86,7 +86,7 @@ class DatabaseMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         api_leaf_targets = executor.loader.graph.leaf_nodes("api")
 
-        self.assertEqual(api_leaf_targets, [("api", "0028_assessment_submission_evaluation")])
+        self.assertEqual(api_leaf_targets, [("api", "0029_integration_outbox")])
 
         executor.migrate([("api", None)])
         executor.loader.build_graph()

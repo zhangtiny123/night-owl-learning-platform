@@ -17,6 +17,7 @@ class SisAcademicContext:
 class SisLearningContext:
     academic_context: SisAcademicContext
     active_course_codes: tuple[str, ...]
+    source: str = "live"
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +39,7 @@ class LmsLearningUnit:
 class LmsCourseOutline:
     course_code: str
     units: tuple[LmsLearningUnit, ...]
+    source: str = "live"
 
 
 class SisProvider(Protocol):

@@ -87,6 +87,7 @@ class SchoolLearningUseCases:
 
         active_codes = frozenset(school.active_course_codes)
         courses = tuple(course for course in local.degree_plan.items if course.code in active_codes)
+        stale = school.source == "cached"
         return StudentLearningContext(
             academic_context=AcademicContext(
                 enrollment_status=school.academic_context.enrollment_status,
@@ -96,9 +97,9 @@ class SchoolLearningUseCases:
             courses=courses,
             provider=ProviderState(
                 id="school-sis",
-                status="available",
-                stale=False,
-                message=None,
+                status="degraded" if stale else "available",
+                stale=stale,
+                message="Showing a recent school snapshot." if stale else None,
             ),
         )
 
@@ -154,14 +155,15 @@ class SchoolLearningUseCases:
             for local_unit in course.learning_units
             if local_unit.key not in provider_keys
         )
+        stale = outline.source == "cached"
         return CourseWorkspace(
             course=course,
             learning_units=tuple(units),
             provider=ProviderState(
                 id="school-lms",
-                status="available",
-                stale=False,
-                message=None,
+                status="degraded" if stale else "available",
+                stale=stale,
+                message="Showing a recent school snapshot." if stale else None,
             ),
         )
 

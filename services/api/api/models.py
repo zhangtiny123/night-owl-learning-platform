@@ -1613,3 +1613,7 @@ from .assessment_models import (  # noqa: E402,F401
     StudentNotification,
     StudentNotificationState,
 )
+from .integration_models import (  # noqa: E402,F401
+    IntegrationOutboxEvent,
+    IntegrationOutboxState,
+)

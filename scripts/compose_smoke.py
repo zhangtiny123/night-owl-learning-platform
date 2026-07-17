@@ -101,6 +101,21 @@ def _get(url: str) -> tuple[int, bytes]:
         return response.status, response.read()
 
 
+def _post_json(url: str, payload: dict[str, object], idempotency_key: str) -> tuple[int, bytes]:
+    request = Request(
+        url,
+        data=json.dumps(payload, separators=(",", ":"), sort_keys=True).encode(),
+        headers={
+            "Content-Type": "application/json",
+            "Idempotency-Key": idempotency_key,
+            "User-Agent": "night-owl-compose-smoke/1.0",
+        },
+        method="POST",
+    )
+    with urlopen(request, timeout=HTTP_TIMEOUT_SECONDS) as response:
+        return response.status, response.read()
+
+
 def _wait_for(name: str, check: Callable[[], None]) -> None:
     deadline = time.monotonic() + STARTUP_TIMEOUT_SECONDS
     last_error: Exception | None = None
@@ -167,6 +182,22 @@ def _check_learning_resource(name: str, url: str) -> None:
     _wait_for(name, check)
 
 
+def _check_school_mutation_contract() -> None:
+    def check() -> None:
+        status, body = _post_json(
+            f"{SCHOOL_MOCK_BASE_URL}/api/v1/proctoring/sessions",
+            {"student_ref": "student:Avery", "assessment_ref": "assessment:D567"},
+            "compose-proctoring-session",
+        )
+        payload = json.loads(body)
+        if status != 201 or payload.get("status") != "scheduled":
+            raise AssertionError(payload)
+        if not str(payload.get("session_ref", "")).startswith("mock-proctoring-"):
+            raise AssertionError(payload)
+
+    _wait_for("idempotent proctoring adapter contract", check)
+
+
 def _run(name: str, command: list[str]) -> None:
     result = subprocess.run(command, check=False, text=True, capture_output=True)
     if result.returncode:
@@ -199,6 +230,7 @@ def main() -> int:
             "same-origin school learning resource",
             f"{WEB_BASE_URL}/school-content/D567/seed-data-loading",
         )
+        _check_school_mutation_contract()
 
         _run(
             "PostgreSQL",
@@ -274,6 +306,21 @@ mc stat smoke/night-owl-encrypted-artifacts
             ],
         )
         _run(
+            "event dead-letter queue",
+            [
+                "docker",
+                "compose",
+                "exec",
+                "-T",
+                "event-bus",
+                "awslocal",
+                "sqs",
+                "get-queue-url",
+                "--queue-name",
+                "night-owl-platform-events-dlq",
+            ],
+        )
+        _run(
             "idempotent object-storage bootstrap",
             ["docker", "compose", "run", "--rm", "object-storage-init"],
         )
@@ -296,6 +343,19 @@ mc stat smoke/night-owl-encrypted-artifacts
                 "ping",
                 "--timeout",
                 "5",
+            ],
+        )
+        _run(
+            "Celery scheduler",
+            [
+                "docker",
+                "compose",
+                "exec",
+                "-T",
+                "scheduler",
+                "sh",
+                "-c",
+                "test -f /tmp/celerybeat-schedule",
             ],
         )
     except RuntimeError as exc:

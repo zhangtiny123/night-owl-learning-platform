@@ -187,6 +187,23 @@ class StudentSchoolLearningApiTests(AuthenticatedTestCase):
         self.assertEqual(response.json()["data"]["courses"], [])
         self.assertEqual(response.json()["data"]["provider"]["status"], "available")
 
+    def test_cached_sis_result_is_explicitly_degraded_and_stale(self) -> None:
+        self.provider.sis_result = SisLearningContext(
+            academic_context=SisAcademicContext("active", "good", "term-2026-07"),
+            active_course_codes=("SL-101",),
+            source="cached",
+        )
+        with patch(
+            "api.v1.learning.views._school_use_cases",
+            return_value=self.school_use_cases(),
+        ):
+            response = self.client.get("/api/v1/me/learning-context", headers=self.headers)
+
+        provider = response.json()["data"]["provider"]
+        self.assertEqual(provider["status"], "degraded")
+        self.assertTrue(provider["stale"])
+        self.assertEqual(provider["message"], "Showing a recent school snapshot.")
+
     @override_settings(SCHOOL_SYSTEMS_BASE_URL="")
     def test_unconfigured_optional_provider_degrades_instead_of_raising(self) -> None:
         response = self.client.get("/api/v1/me/learning-context", headers=self.headers)

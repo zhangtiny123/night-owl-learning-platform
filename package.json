@@ -21,6 +21,7 @@
     "compose:check": "docker compose config --quiet",
     "contract:check": "if [ -x .venv/bin/python ]; then .venv/bin/python scripts/backend_contracts.py; else python3 scripts/backend_contracts.py; fi",
     "compose:smoke": "python3 scripts/compose_smoke.py",
+    "test:milestone7": "python3 scripts/milestone7_event_smoke.py",
     "build": "pnpm --filter @night-owl/web build"
   },
   "devDependencies": {

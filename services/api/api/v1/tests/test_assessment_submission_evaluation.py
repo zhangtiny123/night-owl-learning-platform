@@ -24,6 +24,7 @@ from api.assessment_models import (
     EvaluationDecision,
     StudentNotification,
 )
+from api.integration_models import IntegrationOutboxEvent
 from api.models import (
     Assessment,
     AssessmentAttempt,
@@ -402,6 +403,11 @@ class AssessmentSubmissionEvaluationTests(AuthenticatedTestCase):
         self.assertEqual(EvaluationDecision.objects.count(), 1)
         self.assertEqual(StudentNotification.objects.count(), 1)
         self.assertEqual(MasteryEvidenceTrailEntry.objects.count(), 1)
+        self.assertEqual(IntegrationOutboxEvent.objects.count(), 1)
+        self.assertEqual(
+            IntegrationOutboxEvent.objects.get().event.event_type,
+            "assessment.result_received",
+        )
         self.attempt.refresh_from_db()
         self.assertEqual(self.attempt.state, "passed")
         self.assertEqual(len(mail.outbox), 1)

@@ -1,3 +1,4 @@
+from django.conf import settings
 from rest_framework.exceptions import NotFound
 from rest_framework.request import Request
 
@@ -10,6 +11,7 @@ from .application import (
 )
 from .persistence import DjangoLearningRepository
 from .providers import SchoolSystemsHttpProvider
+from .reliability import ResilientSchoolSystemsProvider
 from .school_application import SchoolLearningUseCases
 from .serializers import (
     CourseDetailSerializer,
@@ -26,7 +28,18 @@ def _use_cases() -> LearningUseCases:
 
 
 def _school_use_cases() -> SchoolLearningUseCases:
-    provider = SchoolSystemsHttpProvider.from_settings()
+    sis_provider = SchoolSystemsHttpProvider.from_settings()
+    lms_provider = SchoolSystemsHttpProvider(
+        base_url=settings.OPEN_EDX_ADAPTER_BASE_URL or settings.SCHOOL_SYSTEMS_BASE_URL,
+        timeout_seconds=settings.SCHOOL_SYSTEMS_TIMEOUT_SECONDS,
+        max_attempts=settings.SCHOOL_SYSTEMS_MAX_ATTEMPTS,
+        max_response_bytes=settings.SCHOOL_SYSTEMS_MAX_RESPONSE_BYTES,
+        allowed_resource_origins=settings.SCHOOL_SYSTEMS_ALLOWED_RESOURCE_ORIGINS,
+    )
+    provider = ResilientSchoolSystemsProvider.from_settings(
+        sis_provider=sis_provider,
+        lms_provider=lms_provider,
+    )
     return SchoolLearningUseCases(DjangoLearningRepository(), provider, provider)
 
 

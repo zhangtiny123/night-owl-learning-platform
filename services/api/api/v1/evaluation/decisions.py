@@ -8,6 +8,7 @@ from django.utils import timezone
 from rest_framework.exceptions import APIException, NotFound, ValidationError
 
 from api.assessment_models import EvaluationDecision, StudentNotification
+from api.integration_models import IntegrationOutboxEvent
 from api.models import (
     AssessmentAttempt,
     AssessmentAttemptHistoryEntry,
@@ -235,7 +236,7 @@ def record_decision(
         new_state={"state": evidence.state, "evidence_id": evidence.pk},
         reason="Assessment decision updated competency evidence.",
     )
-    LearningEvent.objects.create(  # type: ignore[misc]
+    learning_event = LearningEvent.objects.create(  # type: ignore[misc]
         event_id=uuid.uuid4(),
         event_type="assessment.result_received",
         actor_id=evaluator_id,
@@ -251,6 +252,7 @@ def record_decision(
             "evidence_state": evidence.state,
         },
     )
+    IntegrationOutboxEvent.objects.create(event=learning_event)
     notification = StudentNotification.objects.create(
         decision=decision,
         student=evidence.student,

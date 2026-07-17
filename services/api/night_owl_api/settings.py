@@ -201,6 +201,16 @@ EVENT_BUS_DEAD_LETTER_QUEUE_NAME = os.getenv(
 )
 EVENT_BUS_REGION = os.getenv("EVENT_BUS_REGION", "us-east-1")
 EVENT_BUS_ENDPOINT_URL = os.getenv("EVENT_BUS_ENDPOINT_URL", "https://sns.us-east-1.amazonaws.com")
+EVENT_BUS_SNS_ENDPOINT_URL = os.getenv("EVENT_BUS_SNS_ENDPOINT_URL", "")
+EVENT_BUS_SQS_ENDPOINT_URL = os.getenv("EVENT_BUS_SQS_ENDPOINT_URL", "")
+EVENT_BUS_TOPIC_ARN = os.getenv("EVENT_BUS_TOPIC_ARN", "")
+EVENT_BUS_DLQ_URL = os.getenv("EVENT_BUS_DLQ_URL", "")
+EVENT_BUS_REQUEST_TIMEOUT_SECONDS = float(os.getenv("EVENT_BUS_REQUEST_TIMEOUT_SECONDS", "5"))
+EVENT_BUS_SDK_MAX_ATTEMPTS = int(os.getenv("EVENT_BUS_SDK_MAX_ATTEMPTS", "2"))
+if not 0 < EVENT_BUS_REQUEST_TIMEOUT_SECONDS <= 10:
+    raise ValueError("EVENT_BUS_REQUEST_TIMEOUT_SECONDS must be between 0 and 10 seconds.")
+if EVENT_BUS_SDK_MAX_ATTEMPTS not in {1, 2, 3}:
+    raise ValueError("EVENT_BUS_SDK_MAX_ATTEMPTS must be one, two, or three.")
 EVENT_BUS_MAX_RECEIVE_COUNT = int(os.getenv("EVENT_BUS_MAX_RECEIVE_COUNT", "5"))
 EVENT_BUS_VISIBILITY_TIMEOUT_SECONDS = int(os.getenv("EVENT_BUS_VISIBILITY_TIMEOUT_SECONDS", "60"))
 EVENT_BUS_RETRY_BACKOFF_SECONDS = tuple(
@@ -208,6 +218,37 @@ EVENT_BUS_RETRY_BACKOFF_SECONDS = tuple(
     for value in os.getenv("EVENT_BUS_RETRY_BACKOFF_SECONDS", "30,120,300").split(",")
     if value.strip()
 )
+EVENT_OUTBOX_BATCH_SIZE = int(os.getenv("EVENT_OUTBOX_BATCH_SIZE", "25"))
+EVENT_OUTBOX_MAX_PUBLISH_ATTEMPTS = int(
+    os.getenv("EVENT_OUTBOX_MAX_PUBLISH_ATTEMPTS", "3")
+)
+EVENT_OUTBOX_LEASE_SECONDS = int(os.getenv("EVENT_OUTBOX_LEASE_SECONDS", "120"))
+EVENT_OUTBOX_RETRY_BACKOFF_SECONDS = tuple(
+    int(value.strip())
+    for value in os.getenv("EVENT_OUTBOX_RETRY_BACKOFF_SECONDS", "10,30,120").split(",")
+    if value.strip()
+)
+EVENT_OUTBOX_DISPATCH_INTERVAL_SECONDS = float(
+    os.getenv("EVENT_OUTBOX_DISPATCH_INTERVAL_SECONDS", "5")
+)
+if not EVENT_OUTBOX_RETRY_BACKOFF_SECONDS:
+    raise ValueError("EVENT_OUTBOX_RETRY_BACKOFF_SECONDS must contain at least one value.")
+if not 1 <= EVENT_OUTBOX_BATCH_SIZE <= 1_000:
+    raise ValueError("EVENT_OUTBOX_BATCH_SIZE must be between 1 and 1000.")
+if not 1 <= EVENT_OUTBOX_MAX_PUBLISH_ATTEMPTS <= 10:
+    raise ValueError("EVENT_OUTBOX_MAX_PUBLISH_ATTEMPTS must be between 1 and 10.")
+if EVENT_OUTBOX_LEASE_SECONDS < 30:
+    raise ValueError("EVENT_OUTBOX_LEASE_SECONDS must be at least 30 seconds.")
+if any(delay < 0 for delay in EVENT_OUTBOX_RETRY_BACKOFF_SECONDS):
+    raise ValueError("EVENT_OUTBOX_RETRY_BACKOFF_SECONDS cannot contain negative values.")
+if not 1 <= EVENT_OUTBOX_DISPATCH_INTERVAL_SECONDS <= 300:
+    raise ValueError("EVENT_OUTBOX_DISPATCH_INTERVAL_SECONDS must be between 1 and 300 seconds.")
+CELERY_BEAT_SCHEDULE = {
+    "publish-integration-outbox": {
+        "task": "api.tasks.publish_integration_outbox",
+        "schedule": EVENT_OUTBOX_DISPATCH_INTERVAL_SECONDS,
+    }
+}
 
 OTEL_SERVICE_NAME = os.getenv("OTEL_SERVICE_NAME", "night-owl-api")
 OTEL_EXPORTER_OTLP_ENDPOINT = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://otel-collector:4317")
@@ -258,6 +299,16 @@ SCHOOL_SYSTEMS_ALLOWED_RESOURCE_ORIGINS = tuple(
     for origin in os.getenv("SCHOOL_SYSTEMS_ALLOWED_RESOURCE_ORIGINS", "").split(",")
     if origin.strip()
 )
+SCHOOL_SYSTEMS_SNAPSHOT_TTL_SECONDS = int(
+    os.getenv("SCHOOL_SYSTEMS_SNAPSHOT_TTL_SECONDS", "900")
+)
+SCHOOL_SYSTEMS_CIRCUIT_FAILURE_THRESHOLD = int(
+    os.getenv("SCHOOL_SYSTEMS_CIRCUIT_FAILURE_THRESHOLD", "3")
+)
+SCHOOL_SYSTEMS_CIRCUIT_OPEN_SECONDS = int(
+    os.getenv("SCHOOL_SYSTEMS_CIRCUIT_OPEN_SECONDS", "60")
+)
+OPEN_EDX_ADAPTER_BASE_URL = os.getenv("OPEN_EDX_ADAPTER_BASE_URL", "")
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = env_bool("NIGHT_OWL_ENFORCE_HTTPS", not DEBUG)

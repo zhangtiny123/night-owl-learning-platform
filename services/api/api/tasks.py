@@ -3,6 +3,7 @@ from typing import Any
 from celery import shared_task
 
 from api.v1.assessment.processing import mark_processing_failed, process_submission
+from api.v1.integration.outbox import publish_outbox_batch
 
 
 @shared_task(  # type: ignore[misc]
@@ -22,3 +23,8 @@ def process_assessment_submission(self: Any, job_id: int) -> dict[str, int | str
         "status": "completed",
         "task_id": str(self.request.id or ""),
     }
+
+
+@shared_task(name="api.tasks.publish_integration_outbox")  # type: ignore[misc]
+def publish_integration_outbox() -> dict[str, int]:
+    return publish_outbox_batch()

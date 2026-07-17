@@ -378,7 +378,9 @@ Implementation evidence:
 
 ## Milestone 7 — Reliable integrations and events
 
-Status: planned
+Status: complete
+
+Implementation contract: [Milestone 7 Reliable Integrations and Events](./milestone-7-reliable-integrations-events.md)
 
 - Extend and generalize the Milestone 5 SIS/LMS HTTP adapters across proctoring/assessment, CRM, and
   signed callbacks.
@@ -395,6 +397,30 @@ Exit evidence:
 - Dependency failures produce controlled, observable behavior.
 - Failed events reach the DLQ and can be replayed safely.
 - Replacing a mock adapter does not require frontend changes.
+
+Completion evidence:
+
+- SIS and LMS reads use one bounded JSON transport behind encrypted Redis snapshots, hashed cache
+  keys, shared circuits, explicit stale state, and current-policy resource-link validation. Typed
+  proctoring and CRM adapters use the same transport; mutation retries require a payload-bound
+  idempotency key. Open edX remains an optional normalized adapter override.
+- Signed canonical callbacks and assessment decisions atomically create one immutable learning
+  event and one outbox row. Lease-based Celery beat dispatch uses bounded AWS client deadlines and
+  retries, distinct native SNS/SQS endpoint discovery, stable event identity, safe error codes,
+  content-free DLQ pointers, and audited idempotent replay commands.
+- `docker compose up --build -d --wait` is healthy across the API, web, PostgreSQL, Redis, MinIO,
+  LocalStack, Keycloak, Mailpit, school mock, worker, scheduler, and telemetry. The live Milestone 7
+  acceptance forces SNS failure, observes the real SQS DLQ, replays it, receives the event from the
+  consumer queue, and proves one domain event/outbox row remains.
+- Final gates pass: TypeScript, strict mypy across 122 backend source files, ESLint, Ruff, 425
+  frontend tests, 315 PostgreSQL backend tests, 8 school-mock tests, production build, OpenAPI
+  1.3.0 and event contracts, migration drift/system checks, security scan over 731 source files,
+  Compose validation, all 27 Compose smoke checks, focused LocalStack replay, and diff validation.
+- External `codex review --uncommitted` was attempted twice, but Codex CLI 0.139 rejected the
+  configured model as requiring a newer client and rejected the compatible override for this
+  account. The policy-safe in-session read-only review found and fixed distinct native AWS
+  endpoints, mock idempotency-key payload binding, and cached-link policy revalidation. No
+  unresolved P0-P2 finding remains.
 
 ## Milestone 8 — Mentor and operational workflows
 
@@ -498,3 +524,4 @@ Final acceptance:
 | 2026-07-17 | Milestone 4 | Route-owned frontend, PKCE identity, typed persisted dashboard, full gates, live Compose acceptance, and isolated review completed |
 | 2026-07-17 | Milestone 5 | Student learning slice, SIS/LMS mock boundary, degraded behavior, full gates, live Compose acceptance, and isolated review completed |
 | 2026-07-17 | Milestone 6 | Assessment/evaluation slice, encrypted private artifacts, restart-safe processing, full gates, live Compose acceptance, and policy-safe local review completed |
+| 2026-07-17 | Milestone 7 | Reliable adapters, encrypted stale snapshots, transactional outbox, real SNS/SQS DLQ replay, full gates, and policy-safe local review completed |

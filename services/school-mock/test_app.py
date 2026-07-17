@@ -131,12 +131,18 @@ class SchoolMockContractTests(unittest.TestCase):
 
     def test_mutation_contracts_are_deterministic_and_validate_input(self):
         payload = {"student_ref": "student:Avery", "assessment_ref": "assessment:D567"}
-        first_status, first = route_request("POST", "/api/v1/proctoring/sessions", payload)
-        second_status, second = route_request("POST", "/api/v1/proctoring/sessions", payload)
+        headers = {"Idempotency-Key": "m7-proctoring-schedule"}
+        first_status, first = route_request(
+            "POST", "/api/v1/proctoring/sessions", payload, headers
+        )
+        second_status, second = route_request(
+            "POST", "/api/v1/proctoring/sessions", payload, headers
+        )
         invalid_status, invalid = route_request(
             "POST",
             "/api/v1/proctoring/sessions",
             {"student_ref": "student:Avery"},
+            headers,
         )
 
         self.assertEqual(first_status, HTTPStatus.CREATED)
@@ -144,6 +150,35 @@ class SchoolMockContractTests(unittest.TestCase):
         self.assertEqual(first["session_ref"], second["session_ref"])
         self.assertEqual(invalid_status, HTTPStatus.BAD_REQUEST)
         self.assertIn("assessment_ref", invalid["error"])
+
+    def test_mutations_require_idempotency_keys(self):
+        status, payload = route_request(
+            "POST",
+            "/api/v1/crm/cases",
+            {"student_ref": "student:Avery", "summary": "Needs help"},
+        )
+
+        self.assertEqual(status, HTTPStatus.BAD_REQUEST)
+        self.assertEqual(payload, {"error": "idempotency_key_required"})
+
+    def test_idempotency_key_cannot_be_reused_for_a_different_payload(self):
+        headers = {"Idempotency-Key": "m7-crm-case-create"}
+        first_status, _ = route_request(
+            "POST",
+            "/api/v1/crm/cases",
+            {"student_ref": "student:Avery", "summary": "First summary"},
+            headers,
+        )
+        conflict_status, conflict = route_request(
+            "POST",
+            "/api/v1/crm/cases",
+            {"student_ref": "student:Avery", "summary": "Different summary"},
+            headers,
+        )
+
+        self.assertEqual(first_status, HTTPStatus.CREATED)
+        self.assertEqual(conflict_status, HTTPStatus.CONFLICT)
+        self.assertEqual(conflict, {"error": "idempotency_key_payload_mismatch"})
 
 
 if __name__ == "__main__":
