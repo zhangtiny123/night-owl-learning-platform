@@ -862,6 +862,14 @@ class AssessmentAttempt(TimestampedModel):
     result_status = models.CharField(max_length=40, blank=True)
     result_recorded_at = models.DateTimeField(null=True, blank=True)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["assessment", "student", "attempt_number"],
+                name="unique_student_assessment_attempt_number",
+            )
+        ]
+
 
 class ImmutableAssessmentAttemptHistoryQuerySet(models.QuerySet):
     def update(self, **kwargs):
@@ -1029,7 +1037,11 @@ class SubmissionVersion(TimestampedModel):
             models.UniqueConstraint(
                 fields=["attempt", "version_number"],
                 name="unique_submission_version_per_attempt",
-            )
+            ),
+            models.UniqueConstraint(
+                fields=["attempt", "correlation_id"],
+                name="unique_submission_idempotency_per_attempt",
+            ),
         ]
 
     @classmethod
@@ -1590,3 +1602,14 @@ class AuditEvent(models.Model):
             new_state=new_state or {},
             reason=reason,
         )
+
+
+from .assessment_models import (  # noqa: E402,F401
+    AssessmentArtifact,
+    AssessmentArtifactState,
+    AssessmentProcessingJob,
+    AssessmentProcessingState,
+    EvaluationDecision,
+    StudentNotification,
+    StudentNotificationState,
+)

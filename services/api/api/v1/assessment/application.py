@@ -22,6 +22,25 @@ class AssessmentSummary:
 
 
 @dataclass(frozen=True, slots=True)
+class ArtifactSummary:
+    id: str
+    display_name: str
+    content_type: str
+    byte_size: int
+    state: str
+
+
+@dataclass(frozen=True, slots=True)
+class SubmissionSummary:
+    id: int
+    version_number: int
+    state: str
+    submitted_at: str
+    processing_state: str
+    artifacts: tuple[ArtifactSummary, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class AssessmentAttemptDetail:
     id: int
     assessment_id: int
@@ -34,6 +53,9 @@ class AssessmentAttemptDetail:
     result_status: str
     result_recorded_at: str | None
     feedback_summary: str | None
+    latest_submission: SubmissionSummary | None
+    competency_state: str | None
+    notification_state: str | None
 
 
 class AssessmentRepository(Protocol):

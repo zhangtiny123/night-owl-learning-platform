@@ -25,3 +25,13 @@ export type {
   StudentLearningContext,
   StudentMastery
 } from "./learningContracts";
+export type {
+  AssessmentAttempt,
+  AssessmentList,
+  AttemptMutation,
+  EvaluationDecision,
+  EvaluationDecisionInput,
+  EvaluationQueue,
+  EvaluationSubmission,
+  SubmissionMutation
+} from "./assessmentContracts";

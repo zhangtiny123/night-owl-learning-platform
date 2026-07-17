@@ -8,6 +8,7 @@ from django.db import transaction
 from api.models import (
     Assessment,
     AssessmentAttempt,
+    AssessmentRubricDimension,
     Course,
     DegreePlan,
     DegreePlanItem,
@@ -143,3 +144,12 @@ class Command(BaseCommand):
             attempt_number=1,
             defaults={"state": "eligible"},
         )
+        dimension, _ = AssessmentRubricDimension.objects.update_or_create(
+            assessment=assessment,
+            key="evidence-quality",
+            defaults={
+                "label": "Evidence quality",
+                "description": "The evidence clearly demonstrates the required competency.",
+            },
+        )
+        dimension.competencies.set(assessment.competencies.all())

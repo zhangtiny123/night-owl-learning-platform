@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Night Owl Learning Platform API
-  version: 1.1.0
+  version: 1.2.0
   description: Stable Release 1 API for rescued Night Owl workflows.
   contact:
     name: Night Owl Platform Team
@@ -159,6 +159,27 @@ paths:
         "401": { $ref: "#/components/responses/AuthenticationError" }
         "403": { $ref: "#/components/responses/PermissionError" }
         "404": { $ref: "#/components/responses/NotFoundError" }
+  /assessments/{assessment_id}/attempts:
+    post:
+      operationId: createOrContinueAssessmentAttempt
+      tags: [Assessment]
+      summary: Create or return the current student's active assessment attempt
+      parameters:
+        - $ref: "#/components/parameters/AssessmentId"
+      responses:
+        "200":
+          description: Existing active attempt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AttemptMutationEnvelope" }
+        "201":
+          description: New assessment attempt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AttemptMutationEnvelope" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
   /me/assessment-attempts/{attempt_id}:
     get:
       operationId: readOwnedAssessmentAttempt
@@ -176,6 +197,70 @@ paths:
         "401": { $ref: "#/components/responses/AuthenticationError" }
         "403": { $ref: "#/components/responses/PermissionError" }
         "404": { $ref: "#/components/responses/NotFoundError" }
+  /me/assessment-attempts/{attempt_id}/submissions:
+    post:
+      operationId: submitAssessmentEvidence
+      tags: [Assessment]
+      summary: Upload private evidence and accept one durable processing job
+      parameters:
+        - $ref: "#/components/parameters/AttemptId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files:
+                  type: array
+                  minItems: 1
+                  maxItems: 3
+                  items: { type: string, format: binary }
+              additionalProperties: false
+      responses:
+        "200":
+          description: Original accepted submission returned for an idempotent replay
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SubmissionMutationEnvelope" }
+        "202":
+          description: Submission persisted and processing accepted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SubmissionMutationEnvelope" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+  /assessment-artifacts/{artifact_id}:
+    get:
+      operationId: downloadAssignedAssessmentArtifact
+      tags: [Assessment]
+      summary: Stream one private artifact to its student owner or currently assigned evaluator
+      parameters:
+        - $ref: "#/components/parameters/ArtifactId"
+      responses:
+        "200":
+          description: Private artifact bytes
+          headers:
+            Cache-Control:
+              schema: { type: string, const: "private, no-store" }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+            application/pdf:
+              schema: { type: string, format: binary }
+            text/plain:
+              schema: { type: string }
+            image/png:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
   /evaluation/queue:
     get:
       operationId: readEvaluatorQueue
@@ -190,6 +275,51 @@ paths:
                 $ref: "#/components/schemas/EvaluationQueueEnvelope"
         "401": { $ref: "#/components/responses/AuthenticationError" }
         "403": { $ref: "#/components/responses/PermissionError" }
+  /evaluation/submissions/{submission_id}:
+    get:
+      operationId: readAssignedEvaluationSubmission
+      tags: [Evaluation]
+      summary: Read private evidence and rubric for the currently assigned evaluator
+      parameters:
+        - $ref: "#/components/parameters/SubmissionId"
+      responses:
+        "200":
+          description: Assigned evidence and rubric
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EvaluationSubmissionEnvelope" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+  /evaluation/submissions/{submission_id}/decision:
+    post:
+      operationId: recordAssignedEvaluationDecision
+      tags: [Evaluation]
+      summary: Atomically record one final rubric decision and notification intent
+      parameters:
+        - $ref: "#/components/parameters/SubmissionId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EvaluationDecisionInput" }
+      responses:
+        "200":
+          description: Original decision returned for an idempotent replay
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EvaluationDecisionEnvelope" }
+        "201":
+          description: Evaluator decision recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EvaluationDecisionEnvelope" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+        "409": { $ref: "#/components/responses/ConflictError" }
   /me/mentor-interactions:
     get:
       operationId: listStudentSharedMentorInteractions
@@ -300,6 +430,30 @@ components:
       in: path
       required: true
       schema: { type: integer, minimum: 1 }
+    AssessmentId:
+      name: assessment_id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    SubmissionId:
+      name: submission_id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    ArtifactId:
+      name: artifact_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 120
+        pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{7,119}$"
     Limit:
       name: limit
       in: query
@@ -323,6 +477,11 @@ components:
           schema: { $ref: "#/components/schemas/ErrorEnvelope" }
     ValidationError:
       description: Request contract or idempotency validation failed
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    ConflictError:
+      description: The requested final mutation conflicts with persisted state
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ErrorEnvelope" }
@@ -554,7 +713,7 @@ components:
       additionalProperties: false
     AssessmentAttempt:
       type: object
-      required: [id, assessment_id, assessment_title, course_id, course_code, state, attempt_number, normalized_score, result_status, result_recorded_at, feedback_summary]
+      required: [id, assessment_id, assessment_title, course_id, course_code, state, attempt_number, normalized_score, result_status, result_recorded_at, feedback_summary, latest_submission, competency_state, notification_state]
       properties:
         id: { type: integer }
         assessment_id: { type: integer }
@@ -569,18 +728,136 @@ components:
         result_status: { type: string }
         result_recorded_at: { type: [string, "null"], format: date-time }
         feedback_summary: { type: [string, "null"] }
+        latest_submission:
+          oneOf:
+            - $ref: "#/components/schemas/SubmissionSummary"
+            - type: "null"
+        competency_state: { type: [string, "null"] }
+        notification_state: { type: [string, "null"] }
+      additionalProperties: false
+    AssessmentArtifactSummary:
+      type: object
+      required: [id, display_name, content_type, byte_size, state]
+      properties:
+        id: { type: string, format: uuid }
+        display_name: { type: string }
+        content_type: { type: string }
+        byte_size: { type: integer, minimum: 1 }
+        state: { type: string }
+      additionalProperties: false
+    SubmissionSummary:
+      type: object
+      required: [id, version_number, state, submitted_at, processing_state, artifacts]
+      properties:
+        id: { type: integer }
+        version_number: { type: integer, minimum: 1 }
+        state: { type: string }
+        submitted_at: { type: string, format: date-time }
+        processing_state: { type: string }
+        artifacts:
+          type: array
+          items: { $ref: "#/components/schemas/AssessmentArtifactSummary" }
+      additionalProperties: false
+    AttemptMutation:
+      type: object
+      required: [id, assessment_id, state, attempt_number]
+      properties:
+        id: { type: integer }
+        assessment_id: { type: integer }
+        state: { type: string }
+        attempt_number: { type: integer, minimum: 1 }
+      additionalProperties: false
+    SubmissionMutation:
+      type: object
+      required: [id, attempt_id, state, processing_state, artifact_ids, submitted_at]
+      properties:
+        id: { type: integer }
+        attempt_id: { type: integer }
+        state: { type: string }
+        processing_state: { type: string }
+        artifact_ids:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items: { type: string, format: uuid }
+        submitted_at: { type: string, format: date-time }
       additionalProperties: false
     AssignedEvidence:
       type: object
-      required: [evidence_id, source_ref, student_ref, assessment_title, course_code, state, updated_at]
+      required: [evidence_id, submission_id, source_ref, student_ref, assessment_title, course_code, state, updated_at, artifact_count, decision_outcome]
       properties:
         evidence_id: { type: integer }
+        submission_id: { type: integer }
         source_ref: { type: string }
         student_ref: { type: string }
         assessment_title: { type: string }
         course_code: { type: string }
         state: { type: string }
         updated_at: { type: string, format: date-time }
+        artifact_count: { type: integer, minimum: 0 }
+        decision_outcome: { type: [string, "null"] }
+      additionalProperties: false
+    EvaluationArtifact:
+      type: object
+      required: [id, display_name, content_type, byte_size, download_url]
+      properties:
+        id: { type: string, format: uuid }
+        display_name: { type: string }
+        content_type: { type: string }
+        byte_size: { type: integer, minimum: 1 }
+        download_url: { type: string, pattern: "^/api/v1/assessment-artifacts/" }
+      additionalProperties: false
+    EvaluationRubricDimension:
+      type: object
+      required: [key, label, description]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        description: { type: string }
+      additionalProperties: false
+    EvaluationSubmission:
+      type: object
+      required: [submission_id, evidence_id, student_ref, assessment_title, course_code, state, artifacts, rubric, decision_outcome, decision_score, feedback]
+      properties:
+        submission_id: { type: integer }
+        evidence_id: { type: integer }
+        student_ref: { type: string }
+        assessment_title: { type: string }
+        course_code: { type: string }
+        state: { type: string }
+        artifacts: { type: array, items: { $ref: "#/components/schemas/EvaluationArtifact" } }
+        rubric: { type: array, minItems: 1, items: { $ref: "#/components/schemas/EvaluationRubricDimension" } }
+        decision_outcome: { type: [string, "null"] }
+        decision_score: { type: [string, "null"], pattern: "^\\d{1,3}\\.\\d{2}$" }
+        feedback: { type: [string, "null"] }
+      additionalProperties: false
+    RubricRating:
+      type: object
+      required: [key, status]
+      properties:
+        key: { type: string }
+        status: { type: string, enum: [met, not_met] }
+      additionalProperties: false
+    EvaluationDecisionInput:
+      type: object
+      required: [outcome, normalized_score, feedback, rubric]
+      properties:
+        outcome: { type: string, enum: [passed, not_passed, revision_needed] }
+        normalized_score: { type: string, pattern: "^\\d{1,3}(?:\\.\\d{1,2})?$" }
+        feedback: { type: string, minLength: 10, maxLength: 4000 }
+        rubric: { type: array, minItems: 1, items: { $ref: "#/components/schemas/RubricRating" } }
+      additionalProperties: false
+    EvaluationDecision:
+      type: object
+      required: [id, evidence_id, outcome, normalized_score, feedback, decided_at, notification_state]
+      properties:
+        id: { type: integer }
+        evidence_id: { type: integer }
+        outcome: { type: string }
+        normalized_score: { type: string, pattern: "^\\d{1,3}\\.\\d{2}$" }
+        feedback: { type: string }
+        decided_at: { type: string, format: date-time }
+        notification_state: { type: string }
       additionalProperties: false
     SharedInteraction:
       type: object
@@ -808,6 +1085,26 @@ components:
       type: object
       required: [api_version, data]
       properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/AssessmentAttempt" } }
+      additionalProperties: false
+    AttemptMutationEnvelope:
+      type: object
+      required: [api_version, data]
+      properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/AttemptMutation" } }
+      additionalProperties: false
+    SubmissionMutationEnvelope:
+      type: object
+      required: [api_version, data]
+      properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/SubmissionMutation" } }
+      additionalProperties: false
+    EvaluationSubmissionEnvelope:
+      type: object
+      required: [api_version, data]
+      properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/EvaluationSubmission" } }
+      additionalProperties: false
+    EvaluationDecisionEnvelope:
+      type: object
+      required: [api_version, data]
+      properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/EvaluationDecision" } }
       additionalProperties: false
     PlatformHealthEnvelope:
       type: object

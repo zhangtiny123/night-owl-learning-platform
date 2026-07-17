@@ -45,6 +45,10 @@ class IsEvaluator(RolePermission):
     allowed_roles = frozenset({"evaluator"})
 
 
+class IsStudentOrEvaluator(RolePermission):
+    allowed_roles = frozenset({"student", "evaluator"})
+
+
 class IsAdministrator(RolePermission):
     allowed_roles = frozenset({"admin"})
 

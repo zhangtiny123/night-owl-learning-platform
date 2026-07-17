@@ -59,7 +59,9 @@ test("real Keycloak login completes the owned student learning slice and survive
   await expect(page.getByRole("heading", { name: "Competency progress" })).toBeVisible();
   await expect(page.getByText("Load seed platform data")).toBeVisible();
   await expect(
-    page.getByLabel("Active-plan competencies").getByText("Not started", { exact: true })
+    page
+      .getByLabel("Active-plan competencies")
+      .getByText(/^(Not started|Under review|Demonstrated)$/)
   ).toBeVisible();
 
   await page.evaluate(() => {

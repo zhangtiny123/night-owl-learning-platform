@@ -328,7 +328,9 @@ Implementation evidence:
 
 ## Milestone 6 — Assessment submission and evaluation
 
-Status: planned
+Status: complete
+
+Implementation contract: [Milestone 6 Assessment Submission and Evaluation Slice](./milestone-6-assessment-evaluation-slice.md)
 
 - Create assessment attempts and upload evidence to MinIO.
 - Validate content and store artifact metadata in PostgreSQL.
@@ -344,6 +346,35 @@ Exit evidence:
 - Unauthorized artifact access fails.
 - Worker restart does not lose accepted work.
 - Duplicate callbacks and retries are idempotent.
+
+Implementation evidence:
+
+- Added OpenAPI `1.2.0` assessment-attempt, multipart submission, private artifact download,
+  evaluator-detail, and decision operations. The validated contract has 20 paths and 21 operations;
+  strict frontend decoders and role-owned routes consume only the rescued v1 boundary.
+- Added migration `0028` with private artifact metadata, one durable processing job per submission,
+  immutable evaluator decisions, notification intents, and database uniqueness for attempt,
+  submission, processing, decision, and notification idempotency.
+- File validation rejects empty, excess, oversized, extension/MIME/signature-mismatched, duplicate,
+  missing-key, and cross-student requests. Local MinIO bytes use authenticated AES-GCM with a
+  required key; production defaults to KMS-backed S3 encryption. Anonymous object access returns
+  403 and API artifact access is owner/latest-assignment scoped with enumeration-safe 404s.
+- A stopped-worker submission persisted as one pending database job and one Redis message. After
+  worker restart it completed as exactly one evidence record and one evaluator assignment, with an
+  empty queue; replaying processing, submission, and evaluator decisions did not duplicate effects.
+- The real Keycloak student/evaluator journey accepts a 1.001 MiB same-origin upload through the
+  bounded Nginx proxy, processes it through Celery, downloads it through the authenticated API,
+  records the rubric result transactionally, updates mastery, sends one content-free Mailpit
+  notification, and reloads the persisted student result. Both Compose Playwright journeys and axe
+  checks pass.
+- Final gates pass: TypeScript, strict mypy across 111 backend source files, ESLint, Ruff, 425
+  frontend tests, 300 PostgreSQL backend tests, 6 school-mock tests, production build, security scan
+  over 717 source files, contract validation, migration/system checks, Compose validation, all 24
+  Compose smoke checks, and diff validation.
+- Tenant policy blocked disclosure of private uncommitted code to the external reviewer. The safer
+  in-session Codex read-only inspection reviewed the complete local diff and found four P2 issues;
+  stable manual-retry idempotency, fail-closed local encryption, the proxy upload envelope, and ORM
+  decision immutability were fixed and regressed. No unresolved P0-P2 finding remains.
 
 ## Milestone 7 — Reliable integrations and events
 
@@ -466,3 +497,4 @@ Final acceptance:
 | 2026-07-17 | Milestone 3 | Stable v1 backend contract, migration 0027, full gates, live Compose acceptance, and external review completed |
 | 2026-07-17 | Milestone 4 | Route-owned frontend, PKCE identity, typed persisted dashboard, full gates, live Compose acceptance, and isolated review completed |
 | 2026-07-17 | Milestone 5 | Student learning slice, SIS/LMS mock boundary, degraded behavior, full gates, live Compose acceptance, and isolated review completed |
+| 2026-07-17 | Milestone 6 | Assessment/evaluation slice, encrypted private artifacts, restart-safe processing, full gates, live Compose acceptance, and policy-safe local review completed |

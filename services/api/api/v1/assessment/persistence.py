@@ -1,7 +1,9 @@
 from typing import cast
 
+from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Prefetch
 
+from api.assessment_models import AssessmentArtifact
 from api.models import (
     Assessment,
     AssessmentAttempt,
@@ -9,10 +11,17 @@ from api.models import (
     Competency,
     DegreePlan,
     StudentProfile,
+    SubmissionVersion,
 )
 from api.reporting_security import redact_assessment_item_detail_text
 
-from .application import AssessmentAttemptDetail, AssessmentSummary, AttemptSummary
+from .application import (
+    ArtifactSummary,
+    AssessmentAttemptDetail,
+    AssessmentSummary,
+    AttemptSummary,
+    SubmissionSummary,
+)
 
 
 class DjangoAssessmentRepository:
@@ -90,6 +99,20 @@ class DjangoAssessmentRepository:
             return None
         attempt = (
             AssessmentAttempt.objects.select_related("assessment", "assessment__course")
+            .prefetch_related(
+                Prefetch(
+                    "submission_versions",
+                    queryset=SubmissionVersion.objects.select_related(
+                        "processing_job__evidence__evaluation_decision__notification"
+                    ).prefetch_related(
+                        Prefetch(
+                            "artifacts",
+                            queryset=AssessmentArtifact.objects.order_by("created_at", "id"),
+                        )
+                    ),
+                    to_attr="student_submissions",
+                )
+            )
             .filter(
                 pk=attempt_id,
                 student__external_ref=actor_id,
@@ -103,6 +126,47 @@ class DjangoAssessmentRepository:
             feedback_summary = redact_assessment_item_detail_text(attempt.coaching_report.summary)
         except CoachingReport.DoesNotExist:
             feedback_summary = None
+        submissions = cast(
+            list[SubmissionVersion],
+            attempt.student_submissions,  # type: ignore[attr-defined]
+        )
+        latest_submission = max(
+            submissions,
+            key=lambda submission: (submission.version_number, submission.pk),
+            default=None,
+        )
+        submission_summary = None
+        competency_state = None
+        notification_state = None
+        if latest_submission is not None:
+            try:
+                processing_state = latest_submission.processing_job.state
+                evidence = latest_submission.processing_job.evidence
+                if evidence is not None:
+                    competency_state = evidence.state
+                    try:
+                        notification_state = evidence.evaluation_decision.notification.state
+                    except ObjectDoesNotExist:
+                        notification_state = None
+            except ObjectDoesNotExist:
+                processing_state = "unavailable"
+            submission_summary = SubmissionSummary(
+                id=latest_submission.pk,
+                version_number=latest_submission.version_number,
+                state=latest_submission.state,
+                submitted_at=latest_submission.submitted_at.isoformat(),
+                processing_state=processing_state,
+                artifacts=tuple(
+                    ArtifactSummary(
+                        id=str(artifact.pk),
+                        display_name=artifact.display_name,
+                        content_type=artifact.content_type,
+                        byte_size=artifact.byte_size,
+                        state=artifact.state,
+                    )
+                    for artifact in latest_submission.artifacts.all()
+                ),
+            )
         return AssessmentAttemptDetail(
             id=attempt.pk,
             assessment_id=attempt.assessment_id,
@@ -117,4 +181,7 @@ class DjangoAssessmentRepository:
                 attempt.result_recorded_at.isoformat() if attempt.result_recorded_at else None
             ),
             feedback_summary=feedback_summary,
+            latest_submission=submission_summary,
+            competency_state=competency_state,
+            notification_state=notification_state,
         )
