@@ -44,6 +44,28 @@ variable "artifact_bucket_name" {
   description = "Globally unique S3 bucket name for encrypted learning artifact storage."
 }
 
+variable "artifact_retention_days" {
+  type        = number
+  default     = 2555
+  description = "Days to retain current encrypted learning artifact versions."
+
+  validation {
+    condition     = var.artifact_retention_days >= 365
+    error_message = "artifact_retention_days must be at least 365."
+  }
+}
+
+variable "artifact_noncurrent_retention_days" {
+  type        = number
+  default     = 90
+  description = "Days to retain noncurrent encrypted artifact versions after replacement."
+
+  validation {
+    condition     = var.artifact_noncurrent_retention_days >= 30
+    error_message = "artifact_noncurrent_retention_days must be at least 30."
+  }
+}
+
 variable "artifact_object_storage_endpoint_url" {
   type        = string
   default     = "https://s3.amazonaws.com"
@@ -131,6 +153,17 @@ variable "waf_rate_limit_requests_per_5_minutes" {
 variable "postgres_database_name" {
   type    = string
   default = "night_owl"
+}
+
+variable "database_backup_retention_days" {
+  type        = number
+  default     = 35
+  description = "Automated database backup retention window."
+
+  validation {
+    condition     = var.database_backup_retention_days >= 7 && var.database_backup_retention_days <= 35
+    error_message = "database_backup_retention_days must be between 7 and 35."
+  }
 }
 
 variable "database_engine" {

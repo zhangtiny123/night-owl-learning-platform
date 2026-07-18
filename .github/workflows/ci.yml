@@ -63,3 +63,25 @@ jobs:
         run: ruff check .
       - name: Run Python type validation (REQ-383, REQ-422)
         run: mypy .
+
+  production-hardening:
+    name: Production hardening gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Validate Compose resource and shutdown policy
+        run: npm run hardening:check
+      - name: Scan application container images
+        run: npm run container:scan
+      - name: Audit JavaScript and Python dependencies
+        run: npm run dependency:scan
+      - name: Verify supported legacy database migration
+        run: npm run migration:legacy

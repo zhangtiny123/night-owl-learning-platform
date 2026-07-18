@@ -130,6 +130,36 @@ resource "aws_s3_bucket" "learning_artifacts" {
   bucket = var.artifact_bucket_name
 }
 
+resource "aws_s3_bucket_versioning" "learning_artifacts" {
+  bucket = aws_s3_bucket.learning_artifacts.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "learning_artifacts" {
+  bucket = aws_s3_bucket.learning_artifacts.id
+
+  rule {
+    id     = "night-owl-artifact-retention"
+    status = "Enabled"
+
+    filter {}
+
+    expiration {
+      days = var.artifact_retention_days
+    }
+
+    noncurrent_version_expiration {
+      newer_noncurrent_versions = 2
+      noncurrent_days           = var.artifact_noncurrent_retention_days
+    }
+  }
+
+  depends_on = [aws_s3_bucket_versioning.learning_artifacts]
+}
+
 resource "aws_s3_bucket_server_side_encryption_configuration" "learning_artifacts" {
   bucket = aws_s3_bucket.learning_artifacts.id
 
@@ -202,31 +232,38 @@ resource "aws_sqs_queue_policy" "platform_events" {
 resource "aws_db_instance" "primary_transactional" {
   count = var.database_engine == "postgres" ? 1 : 0
 
-  allocated_storage      = 20
-  db_name                = var.postgres_database_name
-  deletion_protection    = var.enable_deletion_protection
-  engine                 = "postgres"
-  engine_version         = var.postgres_engine_version
-  identifier             = "${var.project_name}-postgres"
-  instance_class         = var.postgres_instance_class
-  password               = var.postgres_password
-  skip_final_snapshot    = false
-  username               = var.postgres_username
-  vpc_security_group_ids = var.postgres_security_group_ids
+  allocated_storage       = 20
+  backup_retention_period = var.database_backup_retention_days
+  backup_window           = "03:00-04:00"
+  copy_tags_to_snapshot   = true
+  db_name                 = var.postgres_database_name
+  deletion_protection     = var.enable_deletion_protection
+  engine                  = "postgres"
+  engine_version          = var.postgres_engine_version
+  identifier              = "${var.project_name}-postgres"
+  instance_class          = var.postgres_instance_class
+  password                = var.postgres_password
+  skip_final_snapshot     = false
+  storage_encrypted       = true
+  username                = var.postgres_username
+  vpc_security_group_ids  = var.postgres_security_group_ids
 }
 
 resource "aws_rds_cluster" "primary_transactional_aurora" {
   count = var.database_engine == "aurora-postgresql" ? 1 : 0
 
-  cluster_identifier     = "${var.project_name}-aurora-postgres"
-  database_name          = var.postgres_database_name
-  deletion_protection    = var.enable_deletion_protection
-  engine                 = "aurora-postgresql"
-  engine_version         = var.aurora_postgres_engine_version
-  master_password        = var.postgres_password
-  master_username        = var.postgres_username
-  skip_final_snapshot    = false
-  vpc_security_group_ids = var.postgres_security_group_ids
+  backup_retention_period = var.database_backup_retention_days
+  cluster_identifier      = "${var.project_name}-aurora-postgres"
+  copy_tags_to_snapshot   = true
+  database_name           = var.postgres_database_name
+  deletion_protection     = var.enable_deletion_protection
+  engine                  = "aurora-postgresql"
+  engine_version          = var.aurora_postgres_engine_version
+  master_password         = var.postgres_password
+  master_username         = var.postgres_username
+  skip_final_snapshot     = false
+  storage_encrypted       = true
+  vpc_security_group_ids  = var.postgres_security_group_ids
 }
 
 resource "aws_rds_cluster_instance" "primary_transactional_aurora" {

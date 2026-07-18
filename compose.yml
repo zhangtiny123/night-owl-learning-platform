@@ -43,6 +43,7 @@ x-api-environment: &api-environment
   NIGHT_OWL_DATA_AT_REST_ENCRYPTION_KEY: ${NIGHT_OWL_DATA_AT_REST_ENCRYPTION_KEY:-night-owl-local-data-key-not-for-production}
   NIGHT_OWL_DEMO_PASSWORD: ${NIGHT_OWL_DEMO_PASSWORD:-NightOwl123!}
   NIGHT_OWL_ENFORCE_HTTPS: "false"
+  NIGHT_OWL_ENVIRONMENT: local
   NIGHT_OWL_SERVICE_AUDIENCE: night-owl-api
   NIGHT_OWL_SERVICE_SIGNING_KEYS: ${NIGHT_OWL_SERVICE_SIGNING_KEYS:-{}}
   OBJECT_STORAGE_HEALTH_URL: http://object-storage:9000/minio/health/ready
@@ -70,6 +71,10 @@ x-api-environment: &api-environment
 services:
   postgres:
     image: postgres:16.3-alpine3.20
+    init: true
+    cpus: "1.0"
+    mem_limit: 512m
+    pids_limit: 200
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-night_owl}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-night_owl_dev_only}
@@ -89,6 +94,10 @@ services:
 
   redis:
     image: redis:7.2.5-alpine3.20
+    init: true
+    cpus: "0.50"
+    mem_limit: 256m
+    pids_limit: 100
     command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
     volumes:
       - redis-data:/data
@@ -103,8 +112,14 @@ services:
 
   object-storage:
     image: minio/minio:RELEASE.2024-07-16T23-46-41Z
+    init: true
+    cpus: "1.0"
+    mem_limit: 512m
+    pids_limit: 200
     command: server /data --console-address ":9001"
     environment:
+      ARTIFACT_NONCURRENT_RETENTION_DAYS: ${ARTIFACT_NONCURRENT_RETENTION_DAYS:-90}
+      ARTIFACT_RETENTION_DAYS: ${ARTIFACT_RETENTION_DAYS:-2555}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-night_owl_minio_dev_only}
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-night_owl_minio}
     ports:
@@ -136,6 +151,10 @@ services:
 
   event-bus:
     image: localstack/localstack:3.5.0
+    init: true
+    cpus: "1.0"
+    mem_limit: 768m
+    pids_limit: 300
     environment:
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test
@@ -185,6 +204,10 @@ services:
 
   identity:
     image: quay.io/keycloak/keycloak:25.0.2
+    init: true
+    cpus: "1.0"
+    mem_limit: 768m
+    pids_limit: 300
     command: ["start-dev", "--import-realm"]
     environment:
       KC_HEALTH_ENABLED: "true"
@@ -233,6 +256,10 @@ services:
     build:
       context: .
       dockerfile: infra/docker/school-mock.Dockerfile
+    init: true
+    cpus: "0.25"
+    mem_limit: 128m
+    pids_limit: 80
     environment:
       PORT: "8081"
     ports:
@@ -254,6 +281,10 @@ services:
 
   mailpit:
     image: axllent/mailpit:v1.20.3
+    init: true
+    cpus: "0.50"
+    mem_limit: 256m
+    pids_limit: 100
     environment:
       MP_DATABASE: /data/mailpit.db
       MP_MAX_MESSAGES: "500"
@@ -269,11 +300,16 @@ services:
       retries: 20
       start_period: 5s
     restart: unless-stopped
+    stop_grace_period: 20s
 
   otel-collector:
     build:
       context: .
       dockerfile: infra/docker/otel.Dockerfile
+    init: true
+    cpus: "0.50"
+    mem_limit: 256m
+    pids_limit: 100
     command: ["--config=/etc/otelcol/config.yaml"]
     ports:
       - "${OTEL_HEALTH_PORT:-13133}:13133"
@@ -309,6 +345,10 @@ services:
 
   api:
     build: *api-build
+    init: true
+    cpus: "1.0"
+    mem_limit: 512m
+    pids_limit: 200
     environment: *api-environment
     ports:
       - "${API_PORT:-8000}:8000"
@@ -342,10 +382,14 @@ services:
       retries: 20
       start_period: 20s
     restart: unless-stopped
-    stop_grace_period: 30s
+    stop_grace_period: 45s
 
   worker:
     build: *api-build
+    init: true
+    cpus: "1.0"
+    mem_limit: 512m
+    pids_limit: 200
     command:
       - celery
       - -A
@@ -353,6 +397,9 @@ services:
       - worker
       - --loglevel=INFO
       - --hostname=worker@%h
+      - --concurrency=2
+      - --max-tasks-per-child=500
+      - --prefetch-multiplier=1
     environment:
       <<: *api-environment
       OTEL_SERVICE_NAME: night-owl-worker
@@ -368,12 +415,17 @@ services:
       retries: 10
       start_period: 20s
     restart: unless-stopped
-    stop_grace_period: 60s
+    stop_grace_period: 90s
 
   scheduler:
     build: *api-build
+    init: true
+    cpus: "0.50"
+    mem_limit: 256m
+    pids_limit: 100
     command:
-      - celery
+      - /bin/sh
+      - /app/scheduler-entrypoint.sh
       - -A
       - night_owl_api
       - beat
@@ -398,7 +450,7 @@ services:
       retries: 10
       start_period: 20s
     restart: unless-stopped
-    stop_grace_period: 30s
+    stop_grace_period: 45s
 
   web:
     build:
@@ -407,6 +459,10 @@ services:
       args:
         VITE_OIDC_CLIENT_ID: ${VITE_OIDC_CLIENT_ID:-night-owl-web}
         VITE_OIDC_ISSUER_URL: ${VITE_OIDC_ISSUER_URL:-http://localhost:8082/realms/night-owl}
+    init: true
+    cpus: "0.50"
+    mem_limit: 128m
+    pids_limit: 100
     ports:
       - "${WEB_PORT:-8080}:8080"
     depends_on:

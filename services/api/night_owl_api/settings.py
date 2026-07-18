@@ -19,6 +19,9 @@ def env_bool(name, default):
 
 
 DEBUG = env_bool("DJANGO_DEBUG", True)
+DEPLOYMENT_ENVIRONMENT = os.getenv("NIGHT_OWL_ENVIRONMENT", "local").strip().lower()
+if DEPLOYMENT_ENVIRONMENT not in {"local", "staging", "production"}:
+    raise ValueError("NIGHT_OWL_ENVIRONMENT must be local, staging, or production.")
 ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,0.0.0.0").split(",")
 
 OIDC_ISSUER_URL = os.getenv("KEYCLOAK_ISSUER_URL", "")
@@ -256,6 +259,7 @@ OTEL_TRACES_EXPORTER = os.getenv("OTEL_TRACES_EXPORTER", "otlp")
 OTEL_METRICS_EXPORTER = os.getenv("OTEL_METRICS_EXPORTER", "otlp")
 OTEL_PROPAGATORS = os.getenv("OTEL_PROPAGATORS", "tracecontext,baggage")
 OTEL_PYTHON_LOG_CORRELATION = env_bool("OTEL_PYTHON_LOG_CORRELATION", True)
+OTEL_SDK_DISABLED = env_bool("OTEL_SDK_DISABLED", False)
 OBSERVABILITY_LOG_PROVIDER = os.getenv("OBSERVABILITY_LOG_PROVIDER", "CloudWatch")
 OBSERVABILITY_LOG_GROUP_PREFIX = os.getenv("OBSERVABILITY_LOG_GROUP_PREFIX", "/aws/ecs/night-owl")
 OBSERVABILITY_METRICS_PROVIDER = os.getenv("OBSERVABILITY_METRICS_PROVIDER", "Prometheus")

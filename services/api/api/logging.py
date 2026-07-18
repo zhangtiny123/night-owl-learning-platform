@@ -2,8 +2,11 @@ import json
 import logging
 import re
 from collections.abc import Mapping, Sequence
+from contextvars import ContextVar, Token
 from datetime import UTC, datetime
 from typing import Any
+
+from opentelemetry import trace
 
 REDACTED_LOG_VALUE = "[REDACTED]"
 STANDARD_LOG_RECORD_ATTRIBUTES = frozenset(logging.makeLogRecord({}).__dict__) | {
@@ -33,6 +36,32 @@ CREDENTIAL_ASSIGNMENT_PATTERN = re.compile(
 EMAIL_ADDRESS_PATTERN = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE)
 SOCIAL_SECURITY_NUMBER_PATTERN = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
 PHONE_NUMBER_PATTERN = re.compile(r"(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b")
+CORRELATION_ID_PATTERN = re.compile(r"[A-Za-z0-9._:-]{1,120}")
+TRACE_ID_PATTERN = re.compile(r"[0-9a-f]{32}")
+SPAN_ID_PATTERN = re.compile(r"[0-9a-f]{16}")
+_CORRELATION_ID: ContextVar[str] = ContextVar("night_owl_correlation_id", default="")
+
+
+def bind_log_correlation_id(correlation_id: str) -> Token[str]:
+    return _CORRELATION_ID.set(correlation_id)
+
+
+def reset_log_correlation_id(token: Token[str]) -> None:
+    _CORRELATION_ID.reset(token)
+
+
+def current_log_correlation_id() -> str:
+    return _CORRELATION_ID.get()
+
+
+def _active_trace_fields() -> dict[str, str]:
+    span_context = trace.get_current_span().get_span_context()
+    if not span_context.is_valid:
+        return {}
+    return {
+        "trace_id": format(span_context.trace_id, "032x"),
+        "span_id": format(span_context.span_id, "016x"),
+    }
 
 
 def normalize_log_field_name(field_name: str) -> str:
@@ -58,11 +87,26 @@ def redact_sensitive_log_text(value: str) -> str:
     return PHONE_NUMBER_PATTERN.sub(REDACTED_LOG_VALUE, redacted)
 
 
+def is_safe_log_identifier(field_name: str, value: str) -> bool:
+    normalized_field = normalize_log_field_name(field_name).lower()
+    if normalized_field == "trace_id":
+        return TRACE_ID_PATTERN.fullmatch(value) is not None
+    if normalized_field == "span_id":
+        return SPAN_ID_PATTERN.fullmatch(value) is not None
+    if normalized_field != "correlation_id" or CORRELATION_ID_PATTERN.fullmatch(value) is None:
+        return False
+    if re.fullmatch(r"corr-[0-9a-f]{24,32}", value):
+        return True
+    return redact_sensitive_log_text(value) == value
+
+
 def redact_log_value(field_name: str, value: Any) -> Any:
     if is_sensitive_log_field(field_name) or is_direct_pii_field(field_name):
         return REDACTED_LOG_VALUE
 
     if isinstance(value, str):
+        if is_safe_log_identifier(field_name, value):
+            return value
         return redact_sensitive_log_text(value)
 
     if value is None or isinstance(value, bool | int | float):
@@ -120,6 +164,11 @@ class StructuredJsonFormatter(logging.Formatter):
                 if key not in STANDARD_LOG_RECORD_ATTRIBUTES and not key.startswith("_")
             }
         )
+        correlation_id = current_log_correlation_id()
+        if correlation_id and "correlation_id" not in payload:
+            payload["correlation_id"] = correlation_id
+        for key, value in _active_trace_fields().items():
+            payload.setdefault(key, value)
 
         if record.exc_info:
             payload["exception"] = self.formatException(record.exc_info)

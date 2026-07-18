@@ -469,7 +469,9 @@ Completion evidence:
 
 ## Milestone 9 — Production hardening
 
-Status: planned
+Status: complete
+
+Implementation contract: [Milestone 9 Production Hardening](./milestone-9-production-hardening.md)
 
 - Complete tracing, structured logging, correlation, and PII redaction.
 - Define correct liveness and readiness semantics.
@@ -484,6 +486,31 @@ Exit evidence:
 - Backup restore and graceful restart are demonstrated.
 - No critical security findings remain.
 - Dependency failures are diagnosable through health, logs, and traces.
+
+Completion evidence:
+
+- Added dependency-free liveness and one-budget concurrent readiness; correlation-aware structured
+  logging; PII/credential/query redaction; Django, requests, PostgreSQL, Celery, and logging traces;
+  and fail-closed non-local deployment checks. A real request produced matching safe log/trace
+  context with no protected query value.
+- Bounded all 12 long-running Compose services, hardened Gunicorn/Celery shutdown and work limits,
+  enabled private versioned artifact retention, and added encrypted/versioned Terraform storage and
+  database backup controls. Compose starts the entire system and school dependencies with one
+  `docker compose up --build -d --wait` command.
+- Demonstrated a checksummed PostgreSQL/object backup and isolated restore at migration leaf `0030`
+  with five objects/1,049,979 bytes. Demonstrated an 11.622-second API/worker/scheduler graceful
+  restart with database, outbox, and object evidence unchanged.
+- Added source, JavaScript, Python, and digest-pinned container vulnerability gates. Source scanning
+  checked 780 files; dependency audits found no known vulnerability; Trivy 0.72.0 reported zero
+  critical findings across the API, web, school mock, and collector application images.
+- Migrated the supported schema `0025` fixture through current `0030` without drift. Concurrent
+  liveness/readiness checks completed with zero errors at 43.331 ms and 164.069 ms p95 respectively.
+- Final gates pass: TypeScript, strict mypy across 128 backend files, ESLint, Ruff, 437 frontend
+  tests, 337 backend tests plus 35 subtests, eight school-mock tests, production build, OpenAPI 1.4
+  with 25 paths, Terraform/Compose/YAML/JSON validation, and all 27 Compose smoke checks.
+- Tenant policy blocked sending the uncommitted private diff to external Codex. The policy-safe
+  in-session read-only review found and fixed six focused production-hardening issues and left no
+  unresolved P0-P2 finding. The legacy bundle-size warning remains explicitly owned by Milestone 10.
 
 ## Milestone 10 — Legacy removal
 

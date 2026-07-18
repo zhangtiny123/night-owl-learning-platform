@@ -52,4 +52,7 @@ class ReadinessClassificationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "ready")
         check = response.json()["checks"]["school_systems"]
-        self.assertEqual(check, {"status": "down", "status_code": 302})
+        self.assertEqual(
+            check,
+            {"status": "down", "status_code": 302, "critical": False},
+        )
