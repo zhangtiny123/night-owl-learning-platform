@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests",
-  testMatch: ["compose.spec.ts", "milestone6.compose.spec.ts"],
+  testMatch: ["compose.spec.ts", "milestone6.compose.spec.ts", "release.compose.spec.ts"],
   timeout: 30_000,
   workers: 1,
   use: {

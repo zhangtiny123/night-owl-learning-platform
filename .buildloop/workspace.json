@@ -53,6 +53,12 @@
         "requirement": "R1-REL-02",
         "command": "pnpm bundle:check",
         "scope": "frontend"
+      },
+      {
+        "id": "platform-release-gate",
+        "requirement": "R1-REL-03",
+        "command": "pnpm release:gate",
+        "scope": "platform"
       }
     ]
   }

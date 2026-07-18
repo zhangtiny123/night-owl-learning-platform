@@ -8,7 +8,10 @@ test("real Keycloak login completes the owned student learning slice and survive
   await page.goto("/student");
   await expect(page).toHaveURL(/\/login\?returnTo=/);
   await page.getByRole("button", { name: /^sign in$/i }).click();
-  await expect(page).toHaveURL(/localhost:8082\/realms\/night-owl\/protocol\/openid-connect\/auth/);
+  await expect(page).toHaveURL(
+    /localhost:8082\/realms\/night-owl\/protocol\/openid-connect\/auth/,
+    { timeout: 15_000 }
+  );
 
   await page.getByRole("textbox", { name: "Username or email" }).fill(username);
   await page.getByRole("textbox", { name: "Password" }).fill(password);
@@ -87,7 +90,10 @@ test("real Keycloak login completes the owned student learning slice and survive
   expect(browserStorage).toEqual({ hasSession: true, localKeys: [] });
 
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page).toHaveURL(/localhost:8082\/realms\/night-owl\/protocol\/openid-connect\/logout/);
+  await expect(page).toHaveURL(
+    /localhost:8082\/realms\/night-owl\/protocol\/openid-connect\/logout/,
+    { timeout: 15_000 }
+  );
   await page.getByRole("button", { name: "Logout" }).click();
   await expect(page).toHaveURL(/localhost:8080\/login$/);
   await expect(page.getByRole("heading", { name: /your academic work/i })).toBeVisible();

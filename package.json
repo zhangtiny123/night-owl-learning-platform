@@ -13,8 +13,9 @@
     "lint": "pnpm --filter @night-owl/web lint && npm run lint:backend",
     "lint:backend": "if [ -x .venv/bin/python ]; then .venv/bin/python scripts/backend_lint.py; else python3 scripts/backend_lint.py; fi",
     "security:scan": "if [ -x .venv/bin/python ]; then .venv/bin/python scripts/security_scan.py; else python3 scripts/security_scan.py; fi",
-    "test": "pnpm --filter @night-owl/web test && npm run test:backend",
+    "test": "pnpm --filter @night-owl/web test && npm run test:backend && npm run test:release",
     "test:backend": "if [ -x .venv/bin/python ]; then .venv/bin/python scripts/backend_test.py; else python3 scripts/backend_test.py; fi",
+    "test:release": "python3 -m unittest scripts.test_release_gate",
     "test:a11y": "pnpm --filter @night-owl/web test:a11y",
     "test:e2e": "pnpm --filter @night-owl/web test:e2e",
     "test:school-mock": "python3 -m unittest discover -s services/school-mock -p 'test_*.py'",
@@ -31,6 +32,7 @@
     "container:scan": "python3 scripts/container_scan.py",
     "architecture:check": "node scripts/frontend_architecture_check.mjs",
     "bundle:check": "node scripts/frontend_bundle_check.mjs",
+    "release:gate": "python3 scripts/release_gate.py",
     "test:milestone7": "python3 scripts/milestone7_event_smoke.py",
     "build": "pnpm --filter @night-owl/web build"
   },

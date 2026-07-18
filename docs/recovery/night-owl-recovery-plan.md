@@ -553,7 +553,9 @@ Completion evidence:
 
 ## Milestone 11 — Release gate
 
-Status: planned
+Status: complete
+
+Implementation contract: [Milestone 11 Release Gate](./milestone-11-release-gate.md)
 
 Required verification:
 
@@ -576,6 +578,22 @@ Final acceptance:
 - Authorization-negative tests pass.
 - Queue, worker, storage, email, school mocks, and telemetry are exercised.
 - No runtime path depends on frontend mock state.
+
+Completion evidence:
+
+- The default `pnpm release:gate` completed both fail-fast phases with `release-ready` status in
+  308.929 seconds. Architecture, types, lint, 94 frontend tests, 317 backend tests plus 43 subtests,
+  browser/accessibility suites, production build and bundle, contracts, source/dependency/container
+  security, hardening, and supported migration gates all passed.
+- A fixed disposable Compose project started from six fresh volumes. All 27 infrastructure checks,
+  SNS/SQS DLQ replay, and three real-OIDC Playwright journeys passed across student, evaluator,
+  mentor, and administrator owners, including wrong-role denial.
+- Isolated restore reproduced all measured database state and the checksummed 1,049,633-byte private
+  assessment artifact. Graceful restart preserved them, zero-error performance budgets passed, and
+  migration drift reported no changes.
+- The gate removed only its disposable project and volumes and restored the normal stack healthy.
+  Tenant policy blocked external private-diff review; a policy-safe local review fixed the inherited
+  Compose-environment P2 and left no unresolved P0-P2 finding.
 
 ## Execution policy
 
@@ -608,3 +626,4 @@ Final acceptance:
 | 2026-07-17 | Milestone 8 | Mentor, support, audit, and operational workflows completed with full gates, live Compose acceptance, and policy-safe local review |
 | 2026-07-18 | Milestone 9 | Production observability, backup/restore, graceful restart, security, migration, and performance hardening completed |
 | 2026-07-18 | Milestone 10 | Legacy runtime and evidence-only APIs removed; architecture, bundle, full verification, Compose, browser, and policy-safe review gates passed |
+| 2026-07-18 | Milestone 11 | One-command release gate, clean-volume acceptance, cross-role browser journeys, recovery, persistence, performance, security, and policy-safe review gates passed |

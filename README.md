@@ -148,9 +148,22 @@ pnpm restart:verify
 pnpm performance:check
 ```
 
+Run the final fail-fast release decision from a dependency-installed checkout with:
+
+```bash
+pnpm release:gate
+```
+
+The command runs the complete static gate, then rebuilds and accepts a fixed disposable Compose
+project from fresh volumes. It temporarily stops a running normal Night Owl stack to free the
+documented ports, preserves its volumes, removes only the disposable release volumes, and restores
+the normal stack before returning. Do not approve a release from either partial `--phase` alone.
+The full contract and exclusions are recorded in
+[`docs/recovery/milestone-11-release-gate.md`](docs/recovery/milestone-11-release-gate.md).
+
 `.buildloop/workspace.json` marks typecheck, lint, unit, accessibility, browser, build,
-architecture, and bundle validation as required for feature completion. A failed required gate is
-a release blocker unless an explicit human override is recorded.
+architecture, bundle, and final platform release validation as required for feature completion. A
+failed required gate is a release blocker unless an explicit human override is recorded.
 
 ## Configuration and operations
 

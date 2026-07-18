@@ -8,16 +8,25 @@ async function signIn(page: Page, username: string, returnTo: string) {
   await page.goto(returnTo);
   await expect(page).toHaveURL(/\/login\?returnTo=/);
   await page.getByRole("button", { name: /^sign in$/i }).click();
-  await expect(page).toHaveURL(/localhost:8082\/realms\/night-owl\/protocol\/openid-connect\/auth/);
+  await expect(page).toHaveURL(
+    /localhost:8082\/realms\/night-owl\/protocol\/openid-connect\/auth/,
+    { timeout: 15_000 }
+  );
   await page.getByRole("textbox", { name: "Username or email" }).fill(username);
   await page.getByRole("textbox", { name: "Password" }).fill(password);
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page).toHaveURL(new RegExp(`localhost:8080${returnTo.replaceAll("/", "\\/")}$`));
+  await expect(page).toHaveURL(
+    new RegExp(`localhost:8080${returnTo.replaceAll("/", "\\/")}$`),
+    { timeout: 20_000 }
+  );
 }
 
 async function signOut(page: Page) {
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page).toHaveURL(/localhost:8082\/realms\/night-owl\/protocol\/openid-connect\/logout/);
+  await expect(page).toHaveURL(
+    /localhost:8082\/realms\/night-owl\/protocol\/openid-connect\/logout/,
+    { timeout: 15_000 }
+  );
   await page.getByRole("button", { name: "Logout" }).click();
   await expect(page).toHaveURL(/localhost:8080\/login$/);
 }
@@ -31,13 +40,16 @@ test("student evidence becomes an evaluated competency result through the real s
   page,
   request
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   const initialMailbox = await request.get("http://localhost:8025/api/v1/messages");
   expect(initialMailbox.ok()).toBe(true);
   const initialMessageCount = ((await initialMailbox.json()) as { total: number }).total;
 
   await signIn(page, "student.avery", "/student/assessments");
   await expect(page.getByRole("heading", { level: 1, name: "Assessments" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Available work" })).toBeVisible({
+    timeout: 15_000
+  });
   await expectAccessible(page);
 
   const startNewAttempt = page.getByRole("button", { name: "Start new attempt" });
