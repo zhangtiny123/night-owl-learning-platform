@@ -16,13 +16,27 @@ class AuditRecord:
     reason: str
 
 
+@dataclass(frozen=True, slots=True)
+class AuditFilters:
+    query: str = ""
+    action: str = ""
+    source_system: str = ""
+
+
 class AuditRepository(Protocol):
-    def latest(self, limit: int) -> tuple[AuditRecord, ...]: ...
+    def latest(self, limit: int, filters: AuditFilters) -> tuple[AuditRecord, ...]: ...
 
 
 class AuditUseCases:
     def __init__(self, repository: AuditRepository) -> None:
         self._repository = repository
 
-    def latest_events(self, limit: int) -> tuple[AuditRecord, ...]:
-        return self._repository.latest(max(1, min(limit, 100)))
+    def latest_events(
+        self,
+        limit: int,
+        filters: AuditFilters | None = None,
+    ) -> tuple[AuditRecord, ...]:
+        return self._repository.latest(
+            max(1, min(limit, 100)),
+            filters or AuditFilters(),
+        )

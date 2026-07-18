@@ -1,21 +1,39 @@
 import type { ZodType } from "zod"
 import {
   principalEnvelopeSchema,
-  type CourseWorkspace,
+  type AuditFilters,
+  type AuditList,
   type AssessmentAttempt,
   type AssessmentList,
   type AttemptMutation,
+  type CourseWorkspace,
+  type DeadLetterReplay,
   type EvaluationDecision,
   type EvaluationDecisionInput,
   type EvaluationQueue,
   type EvaluationSubmission,
+  type MentorInteractionInput,
+  type MentorInteractionMutation,
+  type MentorInteractions,
+  type MentorRoster,
+  type MentorStudent,
+  type OutboxRetry,
+  type PlatformHealth,
   type Principal,
+  type SharedSupport,
+  type StudentDashboard,
   type StudentLearningContext,
   type StudentMastery,
-  type StudentDashboard,
   type SubmissionMutation
 } from "./contracts"
+import {
+  loadAssessmentContracts,
+  loadLearningContracts,
+  loadMentorContracts,
+  loadOperationsContracts
+} from "./contractLoaders"
 import { ApiError, type ApiErrorKind } from "./errors"
+import { readErrorMessage, readJson } from "./response"
 
 type AccessTokenProvider = () => Promise<string | null>
 export type AccessFailureKind = "unauthenticated" | "forbidden"
@@ -141,6 +159,90 @@ export class NightOwlApiClient {
     )
   }
 
+  async readMentorRoster(): Promise<MentorRoster> {
+    const { mentorRosterEnvelopeSchema } = await loadMentorContracts()
+    return this.request("/api/v1/mentor/roster", mentorRosterEnvelopeSchema)
+  }
+
+  async readMentorStudent(studentId: number): Promise<MentorStudent> {
+    requirePositiveId(studentId, "student")
+    const { mentorStudentEnvelopeSchema } = await loadMentorContracts()
+    return this.request(`/api/v1/mentor/students/${studentId}`, mentorStudentEnvelopeSchema)
+  }
+
+  async readMentorInteractions(studentId: number): Promise<MentorInteractions> {
+    requirePositiveId(studentId, "student")
+    const { mentorInteractionListEnvelopeSchema } = await loadMentorContracts()
+    return this.request(
+      `/api/v1/mentor/students/${studentId}/interactions`,
+      mentorInteractionListEnvelopeSchema
+    )
+  }
+
+  async recordMentorInteraction(
+    studentId: number,
+    input: MentorInteractionInput,
+    idempotencyKey: string
+  ): Promise<MentorInteractionMutation> {
+    requirePositiveId(studentId, "student")
+    const { mentorInteractionMutationEnvelopeSchema } = await loadMentorContracts()
+    return this.request(
+      `/api/v1/mentor/students/${studentId}/interactions`,
+      mentorInteractionMutationEnvelopeSchema,
+      {
+        body: JSON.stringify(input),
+        headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
+        method: "POST"
+      }
+    )
+  }
+
+  async readStudentSupport(): Promise<SharedSupport> {
+    const { sharedSupportEnvelopeSchema } = await loadMentorContracts()
+    return this.request("/api/v1/me/mentor-interactions", sharedSupportEnvelopeSchema)
+  }
+
+  async readPlatformHealth(): Promise<PlatformHealth> {
+    const { platformHealthEnvelopeSchema } = await loadOperationsContracts()
+    return this.request("/api/v1/admin/platform-health", platformHealthEnvelopeSchema)
+  }
+
+  async retryOutbox(
+    outboxId: number,
+    reason: string,
+    idempotencyKey: string
+  ): Promise<OutboxRetry> {
+    requirePositiveId(outboxId, "integration event")
+    const { outboxRetryEnvelopeSchema } = await loadOperationsContracts()
+    return this.request(
+      `/api/v1/admin/integration-outbox/${outboxId}/retry`,
+      outboxRetryEnvelopeSchema,
+      {
+        body: JSON.stringify({ reason }),
+        headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
+        method: "POST"
+      }
+    )
+  }
+
+  async replayDeadLetters(reason: string, limit = 10): Promise<DeadLetterReplay> {
+    const { deadLetterReplayEnvelopeSchema } = await loadOperationsContracts()
+    return this.request("/api/v1/admin/integration-dlq/replay", deadLetterReplayEnvelopeSchema, {
+      body: JSON.stringify({ limit, reason }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST"
+    })
+  }
+
+  async readAuditEvents(filters: AuditFilters = {}): Promise<AuditList> {
+    const { auditListEnvelopeSchema } = await loadOperationsContracts()
+    const parameters = new URLSearchParams({ limit: "50" })
+    if (filters.q) parameters.set("q", filters.q)
+    if (filters.action) parameters.set("action", filters.action)
+    if (filters.sourceSystem) parameters.set("source_system", filters.sourceSystem)
+    return this.request(`/api/v1/admin/audit-events?${parameters}`, auditListEnvelopeSchema)
+  }
+
   async downloadAssessmentArtifact(artifactId: string): Promise<Blob> {
     if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(artifactId)) {
       throw new ApiError("not-found", "The requested assessment artifact was not found.", 404)
@@ -210,52 +312,8 @@ export class NightOwlApiClient {
   }
 }
 
-async function loadLearningContracts(): Promise<typeof import("./learningContracts")> {
-  try {
-    return await import("./learningContracts")
-  } catch {
-    throw new ApiError("offline", "Night Owl could not load the learning workspace.")
-  }
-}
-
-async function loadAssessmentContracts(): Promise<typeof import("./assessmentContracts")> {
-  try {
-    return await import("./assessmentContracts")
-  } catch {
-    throw new ApiError("offline", "Night Owl could not load the assessment workspace.")
-  }
-}
-
 function requirePositiveId(value: number, resource: string) {
   if (!Number.isSafeInteger(value) || value < 1) {
     throw new ApiError("not-found", `The requested ${resource} was not found.`, 404)
-  }
-}
-
-async function readJson(response: Response): Promise<unknown> {
-  try {
-    return await response.json()
-  } catch {
-    throw new ApiError("contract", "The learning service returned unreadable data.")
-  }
-}
-
-async function readErrorMessage(response: Response, kind: ApiErrorKind): Promise<string> {
-  const fallback = {
-    unauthenticated: "Your session has ended. Sign in again.",
-    forbidden: "You do not have permission to open this workspace.",
-    "not-found": "The requested academic record was not found.",
-    offline: "Night Owl could not reach the learning service.",
-    server: "The learning service is temporarily unavailable.",
-    contract: "The learning service returned an invalid response."
-  }[kind]
-
-  try {
-    const body = (await response.json()) as { error?: { message?: unknown } }
-    return typeof body.error?.message === "string" && body.error.message.trim()
-      ? body.error.message
-      : fallback
-  } catch {
-    return fallback
   }
 }

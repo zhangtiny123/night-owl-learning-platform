@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Night Owl Learning Platform API
-  version: 1.3.0
+  version: 1.4.0
   description: Stable Release 1 API for rescued Night Owl workflows.
   contact:
     name: Night Owl Platform Team
@@ -335,6 +335,79 @@ paths:
         "401": { $ref: "#/components/responses/AuthenticationError" }
         "403": { $ref: "#/components/responses/PermissionError" }
         "404": { $ref: "#/components/responses/NotFoundError" }
+  /mentor/roster:
+    get:
+      operationId: readMentorRoster
+      tags: [Support]
+      summary: Read the current mentor's assigned roster and explainable risk queue
+      responses:
+        "200":
+          description: Assignment-scoped mentor roster
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MentorRosterEnvelope" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+  /mentor/students/{student_id}:
+    get:
+      operationId: readAssignedMentorStudent
+      tags: [Support]
+      summary: Read one student assigned to the current mentor
+      parameters:
+        - $ref: "#/components/parameters/StudentId"
+      responses:
+        "200":
+          description: Assigned student context
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MentorStudentContextEnvelope" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+  /mentor/students/{student_id}/interactions:
+    get:
+      operationId: listAssignedMentorInteractions
+      tags: [Support]
+      summary: List interactions recorded by the current mentor for an assigned student
+      parameters:
+        - $ref: "#/components/parameters/StudentId"
+      responses:
+        "200":
+          description: Mentor-visible interaction history
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MentorInteractionListEnvelope" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+    post:
+      operationId: recordAssignedMentorInteraction
+      tags: [Support]
+      summary: Idempotently record a privacy-classified interaction for an assigned student
+      parameters:
+        - $ref: "#/components/parameters/StudentId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MentorInteractionInput" }
+      responses:
+        "200":
+          description: Original interaction returned for an idempotent replay
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MentorInteractionMutationEnvelope" }
+        "201":
+          description: Mentor interaction recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MentorInteractionMutationEnvelope" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+        "409": { $ref: "#/components/responses/ConflictError" }
   /admin/audit-events:
     get:
       operationId: listAuditEvents
@@ -342,6 +415,9 @@ paths:
       summary: List recent immutable audit events
       parameters:
         - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/AuditQuery"
+        - $ref: "#/components/parameters/AuditAction"
+        - $ref: "#/components/parameters/AuditSourceSystem"
       responses:
         "200":
           description: Immutable audit records
@@ -363,6 +439,49 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PlatformHealthEnvelope"
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+  /admin/integration-outbox/{outbox_id}/retry:
+    post:
+      operationId: retryFailedIntegrationOutbox
+      tags: [Operations]
+      summary: Idempotently retry one failed integration outbox item
+      parameters:
+        - $ref: "#/components/parameters/OutboxId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperationalReasonInput" }
+      responses:
+        "200":
+          description: Persisted retry result and immutable audit reference
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutboxRetryEnvelope" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/PermissionError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+        "409": { $ref: "#/components/responses/ConflictError" }
+  /admin/integration-dlq/replay:
+    post:
+      operationId: replayIntegrationDeadLetters
+      tags: [Operations]
+      summary: Replay a bounded batch of valid integration dead-letter pointers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeadLetterReplayInput" }
+      responses:
+        "200":
+          description: Replay counts and immutable audit references
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeadLetterReplayEnvelope" }
+        "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/AuthenticationError" }
         "403": { $ref: "#/components/responses/PermissionError" }
   /integrations/activity-events:
@@ -445,6 +564,16 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    StudentId:
+      name: student_id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    OutboxId:
+      name: outbox_id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -459,6 +588,33 @@ components:
       in: query
       required: false
       schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    AuditQuery:
+      name: q
+      in: query
+      required: false
+      schema:
+        type: string
+        minLength: 2
+        maxLength: 120
+        pattern: "^[A-Za-z0-9][A-Za-z0-9 ._:-]{1,119}$"
+    AuditAction:
+      name: action
+      in: query
+      required: false
+      schema:
+        type: string
+        minLength: 3
+        maxLength: 120
+        pattern: "^[a-z][a-z0-9._-]{1,118}[a-z0-9]$"
+    AuditSourceSystem:
+      name: source_system
+      in: query
+      required: false
+      schema:
+        type: string
+        minLength: 3
+        maxLength: 80
+        pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{1,78}[A-Za-z0-9]$"
   responses:
     AuthenticationError:
       description: Authentication is missing or invalid
@@ -871,6 +1027,71 @@ components:
         summary: { type: string }
         delivery_status: { type: string }
       additionalProperties: false
+    MentorRosterStudent:
+      type: object
+      required: [student_id, student_ref, display_name, program_name, risk_level, risk_reasons, active_course_code, active_course_title, assessment_state, last_activity_at, last_contact_at]
+      properties:
+        student_id: { type: integer }
+        student_ref: { type: string }
+        display_name: { type: string }
+        program_name: { type: string }
+        risk_level: { type: string, enum: [critical, high, watch, stable] }
+        risk_reasons: { type: array, items: { type: string } }
+        active_course_code: { type: [string, "null"] }
+        active_course_title: { type: [string, "null"] }
+        assessment_state: { type: [string, "null"] }
+        last_activity_at: { type: [string, "null"], format: date-time }
+        last_contact_at: { type: [string, "null"], format: date-time }
+      additionalProperties: false
+    MentorCourseContext:
+      type: object
+      required: [id, code, title, status, term_label]
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        title: { type: string }
+        status: { type: string }
+        term_label: { type: string }
+      additionalProperties: false
+    MentorStudentContext:
+      type: object
+      required: [student, courses]
+      properties:
+        student: { $ref: "#/components/schemas/MentorRosterStudent" }
+        courses: { type: array, items: { $ref: "#/components/schemas/MentorCourseContext" } }
+      additionalProperties: false
+    MentorInteractionInput:
+      type: object
+      required: [interaction_type, channel, note, visibility]
+      properties:
+        interaction_type: { type: string, enum: [check_in, study_plan, outreach, escalation] }
+        channel: { type: string, enum: [internal, student_portal] }
+        note: { type: string, minLength: 10, maxLength: 4000 }
+        student_summary: { type: string, maxLength: 1000, default: "" }
+        visibility: { type: string, enum: [mentor_private, student_shared] }
+      additionalProperties: false
+    MentorInteractionRecord:
+      type: object
+      required: [id, student_id, mentor_name, interaction_type, channel, occurred_at, note, student_summary, visibility, delivery_status]
+      properties:
+        id: { type: integer }
+        student_id: { type: integer }
+        mentor_name: { type: string }
+        interaction_type: { type: string }
+        channel: { type: string }
+        occurred_at: { type: string, format: date-time }
+        note: { type: string }
+        student_summary: { type: string }
+        visibility: { type: string, enum: [mentor_private, student_shared] }
+        delivery_status: { type: string }
+      additionalProperties: false
+    MentorInteractionMutation:
+      type: object
+      required: [interaction, replayed]
+      properties:
+        interaction: { $ref: "#/components/schemas/MentorInteractionRecord" }
+        replayed: { type: boolean }
+      additionalProperties: false
     AuditRecord:
       type: object
       required: [id, actor_id, subject_id, action, timestamp, source_system, correlation_id, previous_state, new_state, reason]
@@ -894,12 +1115,76 @@ components:
         status: { type: string, enum: [up, down] }
         status_code: { type: [integer, "null"] }
       additionalProperties: false
+    OperationalOutboxItem:
+      type: object
+      required: [outbox_id, event_id, event_type, state, attempt_count, replay_count, next_attempt_at, last_error_code]
+      properties:
+        outbox_id: { type: integer }
+        event_id: { type: string, format: uuid }
+        event_type: { type: string }
+        state: { type: string, enum: [pending, publishing, failed, dead_lettered, published] }
+        attempt_count: { type: integer }
+        replay_count: { type: integer }
+        next_attempt_at: { type: string, format: date-time }
+        last_error_code: { type: string }
+      additionalProperties: false
+    EventDeliveryCounts:
+      type: object
+      required: [pending, publishing, failed, dead_lettered, published]
+      properties:
+        pending: { type: integer }
+        publishing: { type: integer }
+        failed: { type: integer }
+        dead_lettered: { type: integer }
+        published: { type: integer }
+      additionalProperties: false
+    EventDeliveryHealth:
+      type: object
+      required: [status, counts, actionable]
+      properties:
+        status: { type: string, enum: [healthy, degraded] }
+        counts: { $ref: "#/components/schemas/EventDeliveryCounts" }
+        actionable: { type: array, items: { $ref: "#/components/schemas/OperationalOutboxItem" } }
+      additionalProperties: false
     PlatformHealth:
       type: object
-      required: [status, checks]
+      required: [status, checked_at, checks, event_delivery]
       properties:
         status: { type: string, enum: [ready, degraded] }
+        checked_at: { type: string, format: date-time }
         checks: { type: array, items: { $ref: "#/components/schemas/DependencyHealth" } }
+        event_delivery: { $ref: "#/components/schemas/EventDeliveryHealth" }
+      additionalProperties: false
+    OperationalReasonInput:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 10, maxLength: 500 }
+      additionalProperties: false
+    DeadLetterReplayInput:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 10, maxLength: 500 }
+        limit: { type: integer, minimum: 1, maximum: 10, default: 10 }
+      additionalProperties: false
+    OutboxRetryResult:
+      type: object
+      required: [outbox, audit_id, replayed]
+      properties:
+        outbox: { $ref: "#/components/schemas/OperationalOutboxItem" }
+        audit_id: { type: integer }
+        replayed: { type: boolean }
+      additionalProperties: false
+    DeadLetterReplayResult:
+      type: object
+      required: [received, requeued, discarded, invalid, audit_ids]
+      properties:
+        received: { type: integer }
+        requeued: { type: integer }
+        discarded: { type: integer }
+        invalid: { type: integer }
+        audit_ids: { type: array, items: { type: integer } }
       additionalProperties: false
     CanonicalEventType:
       type: string
@@ -1111,6 +1396,26 @@ components:
       required: [api_version, data]
       properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/PlatformHealth" } }
       additionalProperties: false
+    MentorStudentContextEnvelope:
+      type: object
+      required: [api_version, data]
+      properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/MentorStudentContext" } }
+      additionalProperties: false
+    MentorInteractionMutationEnvelope:
+      type: object
+      required: [api_version, data]
+      properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/MentorInteractionMutation" } }
+      additionalProperties: false
+    OutboxRetryEnvelope:
+      type: object
+      required: [api_version, data]
+      properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/OutboxRetryResult" } }
+      additionalProperties: false
+    DeadLetterReplayEnvelope:
+      type: object
+      required: [api_version, data]
+      properties: { api_version: { $ref: "#/components/schemas/ApiVersion" }, data: { $ref: "#/components/schemas/DeadLetterReplayResult" } }
+      additionalProperties: false
     CanonicalEventEnvelope:
       type: object
       required: [api_version, data]
@@ -1171,6 +1476,33 @@ components:
           type: object
           required: [items, count]
           properties: { items: { type: array, items: { $ref: "#/components/schemas/SharedInteraction" } }, count: { type: integer } }
+          additionalProperties: false
+      additionalProperties: false
+    MentorRosterEnvelope:
+      type: object
+      required: [api_version, data]
+      properties:
+        api_version: { $ref: "#/components/schemas/ApiVersion" }
+        data:
+          type: object
+          required: [items, count, queue_count]
+          properties:
+            items: { type: array, items: { $ref: "#/components/schemas/MentorRosterStudent" } }
+            count: { type: integer }
+            queue_count: { type: integer }
+          additionalProperties: false
+      additionalProperties: false
+    MentorInteractionListEnvelope:
+      type: object
+      required: [api_version, data]
+      properties:
+        api_version: { $ref: "#/components/schemas/ApiVersion" }
+        data:
+          type: object
+          required: [items, count]
+          properties:
+            items: { type: array, items: { $ref: "#/components/schemas/MentorInteractionRecord" } }
+            count: { type: integer }
           additionalProperties: false
       additionalProperties: false
     AuditListEnvelope:

@@ -32,9 +32,9 @@ class V1MachineContractTests(AuthenticatedTestCase):
         contract = validate_openapi_v1()
 
         self.assertEqual(contract["openapi"], "3.1.0")
-        self.assertEqual(contract["info"]["version"], "1.3.0")
+        self.assertEqual(contract["info"]["version"], "1.4.0")
         self.assertEqual(openapi_v1_operations(contract), django_v1_operations())
-        self.assertEqual(len(openapi_v1_operations(contract)), 21)
+        self.assertEqual(len(openapi_v1_operations(contract)), 27)
 
     def test_canonical_event_schema_is_valid_and_accepts_a_v1_example(self) -> None:
         schema = load_event_schema_v1()
@@ -212,7 +212,7 @@ class V1ForwardMigrationTests(AuthenticatedTransactionTestCase):
     def test_release_one_rows_survive_forward_migration_and_feed_v1_repository(self) -> None:
         executor = MigrationExecutor(connection)
         before_target = [("api", "0025_assessment_type_lab_external_vendor")]
-        after_target = [("api", "0029_integration_outbox")]
+        after_target = [("api", "0030_mentor_student_assignment")]
         executor.migrate(before_target)
         before_apps = executor.loader.project_state(before_target).apps
 

@@ -12,6 +12,9 @@ from api.models import (
     Course,
     DegreePlan,
     DegreePlanItem,
+    MentorInteraction,
+    MentorInteractionVisibility,
+    MentorStudentAssignment,
     Program,
     StudentProfile,
 )
@@ -79,12 +82,13 @@ class Command(BaseCommand):
                 for role in ("student", "evaluator", "mentor", "support", "admin")
             }
             users = self._upsert_users(groups, password, options["reset_passwords"])
-            self._upsert_student_data(users["student.avery"])
+            student = self._upsert_student_data(users["student.avery"])
+            self._upsert_mentor_data(student)
 
         self.stdout.write(
             self.style.SUCCESS(
                 "Demo bootstrap complete: 5 identities, 1 student profile, "
-                "1 degree plan, and 1 assessment attempt are available."
+                "1 degree plan, 1 assessment attempt, and 1 mentor assignment are available."
             )
         )
 
@@ -153,3 +157,31 @@ class Command(BaseCommand):
             },
         )
         dimension.competencies.set(assessment.competencies.all())
+        return student
+
+    @staticmethod
+    def _upsert_mentor_data(student):
+        MentorStudentAssignment.objects.update_or_create(
+            mentor_id="mentor:Morgan",
+            student=student,
+            defaults={
+                "mentor_name": "Morgan Lee",
+                "active": True,
+                "source_system": "night-owl-bootstrap",
+            },
+        )
+        if not MentorInteraction.objects.filter(
+            correlation_id="demo-mentor-avery-welcome"
+        ).exists():
+            MentorInteraction.record_interaction(
+                student=student,
+                mentor_id="mentor:Morgan",
+                mentor_name="Morgan Lee",
+                interaction_type="check_in",
+                channel="student_portal",
+                body="Confirmed the recovery plan and the next assessment step.",
+                student_summary="Morgan confirmed your recovery plan and next assessment step.",
+                visibility=MentorInteractionVisibility.STUDENT_SHARED,
+                correlation_id="demo-mentor-avery-welcome",
+                source_system="night-owl-bootstrap",
+            )

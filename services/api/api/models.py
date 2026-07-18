@@ -4,7 +4,7 @@ import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 
 from .artifact_storage import build_encrypted_artifact_storage_records
@@ -364,6 +364,42 @@ class MentorInteractionDeliveryStatus(models.TextChoices):
     FAILED = "failed", "Failed"
 
 
+class MentorStudentAssignment(TimestampedModel):
+    student = models.ForeignKey(
+        StudentProfile,
+        on_delete=models.PROTECT,
+        related_name="mentor_assignments",
+    )
+    mentor_id = models.CharField(max_length=120)
+    mentor_name = models.CharField(max_length=160)
+    active = models.BooleanField(default=True)
+    assigned_at = models.DateTimeField(default=timezone.now)
+    source_system = models.CharField(max_length=80, default="night-owl-api")
+
+    class Meta:
+        ordering = ["mentor_id", "student_id"]
+        indexes = [
+            models.Index(fields=["mentor_id", "active"], name="mentor_assignment_scope_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["mentor_id", "student"],
+                name="unique_mentor_student_assignment",
+            )
+        ]
+
+    def clean(self):
+        self.mentor_id = self.mentor_id.strip()
+        self.mentor_name = self.mentor_name.strip()
+        self.source_system = self.source_system.strip()
+        if not self.mentor_id:
+            raise ValidationError("Mentor identity is required.")
+        if not self.mentor_name:
+            raise ValidationError("Mentor display name is required.")
+        if not self.source_system:
+            raise ValidationError("Mentor assignment source system is required.")
+
+
 class MentorInteraction(TimestampedModel):
     student = models.ForeignKey(
         StudentProfile,
@@ -408,6 +444,7 @@ class MentorInteraction(TimestampedModel):
         ordering = ["-occurred_at", "-id"]
 
     @classmethod
+    @transaction.atomic
     def record_interaction(
         cls,
         *,
@@ -470,7 +507,6 @@ class MentorInteraction(TimestampedModel):
                 "access_scope": interaction.access_scope,
                 "retention_policy": interaction.retention_policy,
                 "delivery_status": interaction.delivery_status,
-                "delivery_failure_reason": interaction.delivery_failure_reason,
                 "delivery_status_trace": "REQ-316:service-records-delivery-status",
                 "trace": interaction.trace,
             },
@@ -495,7 +531,6 @@ class MentorInteraction(TimestampedModel):
                 "access_scope": interaction.access_scope,
                 "retention_policy": interaction.retention_policy,
                 "delivery_status": interaction.delivery_status,
-                "delivery_failure_reason": interaction.delivery_failure_reason,
                 "delivery_status_trace": "REQ-316:service-records-delivery-status",
                 "previous_state": {},
                 "new_state": {
@@ -508,6 +543,7 @@ class MentorInteraction(TimestampedModel):
                 "trace": "REQ-313:mentor-interaction-events",
             },
         )
+        IntegrationOutboxEvent.objects.create(event=interaction.mentor_interaction_event)
         return interaction
 
     def clean(self):

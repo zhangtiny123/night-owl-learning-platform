@@ -86,7 +86,7 @@ class DatabaseMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         api_leaf_targets = executor.loader.graph.leaf_nodes("api")
 
-        self.assertEqual(api_leaf_targets, [("api", "0029_integration_outbox")])
+        self.assertEqual(api_leaf_targets, [("api", "0030_mentor_student_assignment")])
 
         executor.migrate([("api", None)])
         executor.loader.build_graph()
@@ -1166,7 +1166,7 @@ class OpenApiTests(TestCase):
 
         contract = validate_openapi_v1()
         self.assertEqual(openapi_v1_operations(contract), django_v1_operations())
-        self.assertEqual(len(openapi_v1_operations(contract)), 21)
+        self.assertEqual(len(openapi_v1_operations(contract)), 27)
 
     def test_api_contract_trace_evidence_exposes_req_577(self):
         evidence_traces = [item["trace"] for item in openapi_trace_evidence()]

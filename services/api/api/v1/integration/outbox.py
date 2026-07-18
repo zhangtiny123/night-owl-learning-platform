@@ -1,3 +1,4 @@
+import hashlib
 import json
 import logging
 import re
@@ -17,6 +18,14 @@ from api.models import AuditEvent
 
 logger = logging.getLogger(__name__)
 SAFE_ERROR_CODE = re.compile(r"[^a-z0-9_.-]+")
+
+
+class OutboxRetryNotAllowed(ValueError):
+    pass
+
+
+class OutboxRetryIdempotencyConflict(ValueError):
+    pass
 
 
 class EventPublisher(Protocol):
@@ -146,9 +155,16 @@ def replay_dead_letters(
     actor_id: str,
     publisher: EventPublisher | None = None,
     limit: int = 10,
-) -> dict[str, int]:
+    reason: str = "Operator replayed a dead-lettered integration event.",
+) -> dict[str, Any]:
     active_publisher = publisher or SnsSqsEventPublisher.from_settings()
-    stats = {"received": 0, "requeued": 0, "discarded": 0, "invalid": 0}
+    stats: dict[str, Any] = {
+        "received": 0,
+        "requeued": 0,
+        "discarded": 0,
+        "invalid": 0,
+        "audit_ids": [],
+    }
     for message in active_publisher.receive_dead_letters(limit):
         stats["received"] += 1
         receipt_handle = message.get("receipt_handle", "")
@@ -187,20 +203,77 @@ def replay_dead_letters(
                         "updated_at",
                     ]
                 )
-                AuditEvent.record_admin_action(
+                audit = AuditEvent.record_admin_action(
                     actor_id=actor_id,
                     subject_id=f"integration-outbox:{row.pk}",
                     source_system="night-owl-operator",
                     correlation_id=f"outbox-replay-{row.pk}-{row.replay_count}",
                     previous_state={"state": previous_state},
                     new_state={"state": row.state, "replay_count": row.replay_count},
-                    reason="Operator replayed a dead-lettered integration event.",
+                    reason=reason,
                 )
+                stats["audit_ids"].append(audit.pk)
                 stats["requeued"] += 1
             else:
                 stats["discarded"] += 1
         active_publisher.delete_dead_letter(receipt_handle)
     return stats
+
+
+def retry_failed_outbox(
+    *,
+    actor_id: str,
+    outbox_id: int,
+    idempotency_key: str,
+    reason: str,
+    publisher: EventPublisher | None = None,
+) -> tuple[IntegrationOutboxEvent, AuditEvent, bool]:
+    correlation_id = _retry_correlation(actor_id, outbox_id, idempotency_key)
+    with transaction.atomic():
+        row = (
+            IntegrationOutboxEvent.objects.select_for_update()
+            .select_related("event")
+            .filter(pk=outbox_id)
+            .first()
+        )
+        if row is None:
+            raise LookupError("Integration outbox event was not found.")
+        existing_audit = AuditEvent.objects.filter(
+            action="admin.action_recorded",
+            subject_id=f"integration-outbox:{row.pk}",
+            correlation_id=correlation_id,
+        ).first()
+        if existing_audit is not None:
+            if existing_audit.reason != reason:
+                raise OutboxRetryIdempotencyConflict(
+                    "Idempotency-Key is already bound to another retry request."
+                )
+            replayed = True
+            audit = existing_audit
+        else:
+            if row.state != IntegrationOutboxState.FAILED:
+                raise OutboxRetryNotAllowed(
+                    "Only a failed integration outbox event can be retried."
+                )
+            replayed = False
+            audit = AuditEvent.record_admin_action(
+                actor_id=actor_id,
+                subject_id=f"integration-outbox:{row.pk}",
+                source_system="night-owl-operations",
+                correlation_id=correlation_id,
+                previous_state={"state": row.state, "attempt_count": row.attempt_count},
+                new_state={"retry_requested": True},
+                reason=reason,
+            )
+    row.refresh_from_db()
+    if row.state == IntegrationOutboxState.FAILED:
+        publish_outbox_batch(
+            publisher=publisher or SnsSqsEventPublisher.from_settings(),
+            outbox_id=row.pk,
+            force=True,
+        )
+        row.refresh_from_db()
+    return row, audit, replayed
 
 
 @transaction.atomic
@@ -330,6 +403,11 @@ def _parse_dead_letter(body: str) -> dict[str, Any] | None:
     if not isinstance(payload["error_code"], str) or not isinstance(payload["attempts"], int):
         return None
     return payload
+
+
+def _retry_correlation(actor_id: str, outbox_id: int, idempotency_key: str) -> str:
+    digest = hashlib.sha256(f"{actor_id}:{idempotency_key}".encode()).hexdigest()[:40]
+    return f"admin-outbox-retry:{outbox_id}:{digest}"
 
 
 def _safe_error_code(exc: Exception) -> str:

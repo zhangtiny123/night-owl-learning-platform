@@ -25,6 +25,11 @@ const AssessmentResultRoute = lazy(
 )
 const EvaluationQueueRoute = lazy(() => import("@/features/evaluation/EvaluationQueueRoute"))
 const EvaluationReviewRoute = lazy(() => import("@/features/evaluation/EvaluationReviewRoute"))
+const MentorRosterRoute = lazy(() => import("@/features/mentor/MentorRosterRoute"))
+const MentorStudentRoute = lazy(() => import("@/features/mentor/MentorStudentRoute"))
+const StudentSupportRoute = lazy(() => import("@/features/student-support/StudentSupportRoute"))
+const AdminOperationsRoute = lazy(() => import("@/features/operations/AdminOperationsRoute"))
+const AdminAuditRoute = lazy(() => import("@/features/operations/AdminAuditRoute"))
 const LegacyRoute = lazy(() => import("@/legacy/LegacyRoute"))
 
 export function AppRouter() {
@@ -131,6 +136,45 @@ export function AppRouter() {
         <NotFoundRoute />
       )
       break
+    case "mentor-roster":
+      content = (
+        <SessionGate requiredRole="mentor">
+          {(principal) => <MentorRosterRoute principal={principal} />}
+        </SessionGate>
+      )
+      break
+    case "mentor-student":
+      content = route.studentId ? (
+        <SessionGate requiredRole="mentor">
+          {(principal) => (
+            <MentorStudentRoute principal={principal} studentId={route.studentId as number} />
+          )}
+        </SessionGate>
+      ) : (
+        <NotFoundRoute />
+      )
+      break
+    case "student-support":
+      content = (
+        <SessionGate requiredRole="student">
+          {(principal) => <StudentSupportRoute principal={principal} />}
+        </SessionGate>
+      )
+      break
+    case "admin-operations":
+      content = (
+        <SessionGate requiredRole="admin">
+          {(principal) => <AdminOperationsRoute principal={principal} />}
+        </SessionGate>
+      )
+      break
+    case "admin-audit":
+      content = (
+        <SessionGate requiredRole="admin">
+          {(principal) => <AdminAuditRoute principal={principal} />}
+        </SessionGate>
+      )
+      break
     case "student-learning-redirect":
     case "student-degree-plan-redirect":
       content = <Redirect to="/student/courses" />
@@ -189,6 +233,10 @@ function LandingRoute() {
           <Redirect to="/student" />
         ) : principal.role === "evaluator" ? (
           <Redirect to="/evaluator" />
+        ) : principal.role === "mentor" ? (
+          <Redirect to="/mentor" />
+        ) : principal.role === "admin" ? (
+          <Redirect to="/admin/operations" />
         ) : (
           <Redirect to={`/legacy/${encodeURIComponent(principal.role)}`} />
         )

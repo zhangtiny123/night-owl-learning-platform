@@ -36,6 +36,40 @@
     sans-serif;
 }
 
+@keyframes route-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.route-enter {
+  animation: route-enter 220ms ease-out both;
+}
+
+.route-row {
+  transition: background-color 160ms ease;
+}
+
+.route-row:hover,
+.route-row:focus-within {
+  background-color: rgb(255 255 255 / 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-enter {
+    animation: none;
+  }
+
+  .route-row {
+    transition: none;
+  }
+}
+
 * {
   box-sizing: border-box;
 }

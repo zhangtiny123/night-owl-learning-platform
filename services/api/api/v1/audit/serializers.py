@@ -5,6 +5,24 @@ from rest_framework import serializers
 
 class AuditQuerySerializer(serializers.Serializer[Any]):
     limit = serializers.IntegerField(default=50, min_value=1, max_value=100)
+    q = serializers.RegexField(
+        regex=r"^[A-Za-z0-9][A-Za-z0-9 ._:-]{1,119}$",
+        required=False,
+        default="",
+        max_length=120,
+    )
+    action = serializers.RegexField(
+        regex=r"^[a-z][a-z0-9._-]{1,118}[a-z0-9]$",
+        required=False,
+        default="",
+        max_length=120,
+    )
+    source_system = serializers.RegexField(
+        regex=r"^[A-Za-z0-9][A-Za-z0-9._:-]{1,78}[A-Za-z0-9]$",
+        required=False,
+        default="",
+        max_length=80,
+    )
 
 
 class AuditRecordSerializer(serializers.Serializer[Any]):

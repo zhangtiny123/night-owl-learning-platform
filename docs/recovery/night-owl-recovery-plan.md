@@ -424,7 +424,9 @@ Completion evidence:
 
 ## Milestone 8 — Mentor and operational workflows
 
-Status: planned
+Status: complete
+
+Implementation contract: [Milestone 8 Mentor and Operational Workflows](./milestone-8-mentor-operational-workflows.md)
 
 - Add mentor roster, student-risk queue, interaction recording, and student-visible history.
 - Add administrator integration health and audit-event search.
@@ -435,6 +437,35 @@ Exit evidence:
 - Mentor and administrator permissions are distinct.
 - Operational actions produce immutable audit records.
 - Every route has a focused primary action.
+
+Completion evidence:
+
+- Added active mentor assignments, deterministic explainable risk projection, assignment-scoped
+  roster/student/interaction repositories, and atomic interaction persistence across the encrypted
+  record, immutable audit, canonical learning event, and transactional outbox. Exact idempotent
+  replays return the original interaction; request mismatches return `409`.
+- Student support responses and the rescued `/student/support` route expose only explicitly shared
+  summaries. Focused API tests, DOM tests, and a real Keycloak browser journey prove a newly
+  persisted mentor-private note remains absent from the student transport and screen.
+- Extended administrator health with safe dependency checks, bounded outbox counts, and payload-free
+  actionable rows. Failed retry and DLQ replay require explicit bounded reasons, preserve safe
+  Milestone 7 publication behavior, and create immutable administrator audit references.
+- Added bounded administrator audit search over actor, subject, action, source, and correlation
+  identifiers only. The `/admin/audit` route does not display encrypted previous/new state and a
+  real browser search reduced 26 records to the one matching seeded correlation.
+- OpenAPI `1.4.0` validates with 25 paths and 27 operations; migration `0030` has no model drift.
+  Final automated gates pass: strict TypeScript and mypy across 125 backend files, ESLint, Ruff, 437
+  frontend tests, 322 PostgreSQL backend tests, 8 school-mock tests, production build, security scan
+  over 747 source files, contract validation, Compose validation, all 27 Compose smoke checks, and
+  the Milestone 7 LocalStack DLQ/replay regression smoke.
+- `docker compose up --build -d --wait` is healthy across the web, API, PostgreSQL, Redis, MinIO,
+  LocalStack, Keycloak, Mailpit, school mock, worker, scheduler, and telemetry. Real desktop and
+  390px browser evidence covers mentor roster/detail/private interaction, student-safe history,
+  administrator health, bounded audit search, focus ownership, and mobile role navigation.
+- Tenant policy blocked sending uncommitted private workspace code to the external Codex service.
+  The safer in-session read-only review inspected the complete local diff, found and regressed one
+  P2 misleading retry-success state plus two lower-severity contract/validation inconsistencies,
+  and left no unresolved P0-P2 finding.
 
 ## Milestone 9 — Production hardening
 

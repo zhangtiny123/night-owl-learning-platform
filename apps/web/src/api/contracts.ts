@@ -35,3 +35,18 @@ export type {
   EvaluationSubmission,
   SubmissionMutation
 } from "./assessmentContracts";
+export type {
+  MentorInteractionInput,
+  MentorInteractionMutation,
+  MentorInteractions,
+  MentorRoster,
+  MentorStudent,
+  SharedSupport
+} from "./mentorContracts";
+export type {
+  AuditFilters,
+  AuditList,
+  DeadLetterReplay,
+  OutboxRetry,
+  PlatformHealth
+} from "./operationsContracts";

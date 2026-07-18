@@ -1,12 +1,16 @@
 import {
   BookOpen,
   ClipboardCheck,
+  HeartHandshake,
+  History,
   Gauge,
   GraduationCap,
   ListChecks,
   LogOut,
   Menu,
   MoonStar,
+  Radar,
+  UsersRound,
   X
 } from "lucide-react"
 import { type ReactNode, useState } from "react"
@@ -19,20 +23,34 @@ const studentNavItems = [
   { href: "/student", label: "Overview", icon: Gauge },
   { href: "/student/courses", label: "Courses", icon: BookOpen },
   { href: "/student/progress", label: "Progress", icon: GraduationCap },
-  { href: "/student/assessments", label: "Assessments", icon: ClipboardCheck }
+  { href: "/student/assessments", label: "Assessments", icon: ClipboardCheck },
+  { href: "/student/support", label: "Support", icon: HeartHandshake }
 ]
 
 const evaluatorNavItems = [{ href: "/evaluator", label: "Evaluation queue", icon: ListChecks }]
+const mentorNavItems = [{ href: "/mentor", label: "Roster", icon: UsersRound }]
+const adminNavItems = [
+  { href: "/admin/operations", label: "Operations", icon: Radar },
+  { href: "/admin/audit", label: "Audit trail", icon: History }
+]
+
+const navigationByRole = {
+  admin: adminNavItems,
+  evaluator: evaluatorNavItems,
+  mentor: mentorNavItems,
+  student: studentNavItems
+} as const
 
 export function AppShell({ children, principal }: { children: ReactNode; principal: Principal }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const { pathname } = useNavigation()
   const { signOut } = useAuth()
-  const navItems = principal.role === "evaluator" ? evaluatorNavItems : studentNavItems
+  const navItems =
+    navigationByRole[principal.role as keyof typeof navigationByRole] ?? studentNavItems
 
   const navigation = (
     <nav
-      aria-label={`${principal.role === "evaluator" ? "Evaluator" : "Student"} workspace`}
+      aria-label={`${principal.role.charAt(0).toUpperCase()}${principal.role.slice(1)} workspace`}
       className="space-y-1"
     >
       {navItems.map(({ href, icon: Icon, label }) => {

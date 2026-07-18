@@ -20,6 +20,11 @@ describe("route ownership", () => {
     ["/student/assessments/42/result", "student-assessment-result"],
     ["/evaluator", "evaluator-queue"],
     ["/evaluator/submissions/8", "evaluator-submission"],
+    ["/mentor", "mentor-roster"],
+    ["/mentor/students/1", "mentor-student"],
+    ["/student/support", "student-support"],
+    ["/admin/operations", "admin-operations"],
+    ["/admin/audit", "admin-audit"],
     ["/student/learning", "student-learning-redirect"],
     ["/student/degree-plan", "student-degree-plan-redirect"],
     ["/legacy/student/courses/12", "legacy"],
@@ -33,6 +38,13 @@ describe("route ownership", () => {
     expect(matchRoute("/student/courses/12").courseId).toBe(12)
     expect(matchRoute("/student/courses/0").id).toBe("not-found")
     expect(matchRoute(`/student/courses/${Number.MAX_SAFE_INTEGER}0`).id).toBe("not-found")
+  })
+
+  it("keeps invalid mentor detail addresses inside the mentor story boundary", () => {
+    expect(matchRoute("/mentor/students/not-an-id")).toMatchObject({
+      id: "not-found",
+      story: "R1-MEN-01"
+    })
   })
 
   it("places incomplete destinations below the legacy boundary", () => {

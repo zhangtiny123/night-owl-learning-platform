@@ -11,6 +11,11 @@ export type RouteId =
   | "student-assessment-result"
   | "evaluator-queue"
   | "evaluator-submission"
+  | "mentor-roster"
+  | "mentor-student"
+  | "student-support"
+  | "admin-operations"
+  | "admin-audit"
   | "student-learning-redirect"
   | "student-degree-plan-redirect"
   | "forbidden"
@@ -26,6 +31,7 @@ export type MatchedRoute = {
   courseId?: number
   attemptId?: number
   submissionId?: number
+  studentId?: number
 }
 
 export const ownedRoutes = [
@@ -76,6 +82,26 @@ export const ownedRoutes = [
     path: "/evaluator/submissions/:submissionId",
     story: "R1-EVA-01"
   },
+  { id: "mentor-roster", owner: "mentor-support", path: "/mentor", story: "R1-MEN-01" },
+  {
+    id: "mentor-student",
+    owner: "mentor-support",
+    path: "/mentor/students/:studentId",
+    story: "R1-MEN-01"
+  },
+  {
+    id: "student-support",
+    owner: "student-support",
+    path: "/student/support",
+    story: "R1-STU-05"
+  },
+  {
+    id: "admin-operations",
+    owner: "operations",
+    path: "/admin/operations",
+    story: "R1-OPS-02"
+  },
+  { id: "admin-audit", owner: "operations", path: "/admin/audit", story: "R1-OPS-03" },
   {
     id: "student-learning-redirect",
     owner: "app-router",
@@ -152,10 +178,23 @@ export function matchRoute(pathname: string): MatchedRoute {
       return { id: "evaluator-submission", owner: "evaluation", story: "R1-EVA-01", submissionId }
     }
   }
+  const mentorStudentMatch = /^\/mentor\/students\/([1-9]\d*)$/.exec(pathname)
+  if (mentorStudentMatch) {
+    const studentId = Number(mentorStudentMatch[1])
+    if (Number.isSafeInteger(studentId)) {
+      return { id: "mentor-student", owner: "mentor-support", story: "R1-MEN-01", studentId }
+    }
+  }
   if (pathname.startsWith("/student/courses/")) {
     return { id: "not-found", owner: "app-router", story: "R1-STU-02" }
   }
-  if (pathname.startsWith("/student/assessments/") || pathname.startsWith("/evaluator/")) {
+  if (pathname.startsWith("/mentor/")) {
+    return { id: "not-found", owner: "app-router", story: "R1-MEN-01" }
+  }
+  if (
+    pathname.startsWith("/student/assessments/") ||
+    pathname.startsWith("/evaluator/")
+  ) {
     return { id: "not-found", owner: "app-router", story: "R1-STU-03" }
   }
   if (pathname === "/legacy" || pathname.startsWith("/legacy/")) {
