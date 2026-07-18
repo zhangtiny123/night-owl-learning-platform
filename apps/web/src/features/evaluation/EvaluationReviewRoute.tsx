@@ -16,7 +16,8 @@ import {
 } from "@/features/student-shared/StudentRouteState"
 import { humanize, statusTone } from "@/features/student-shared/presentation"
 import { useProtectedQueryGuard } from "@/features/student-shared/useProtectedQueryGuard"
-import { formatBytes, newIdempotencyKey } from "@/features/student-assessment/presentation"
+import { formatBytes } from "@/lib/format"
+import { newIdempotencyKey } from "@/lib/idempotency"
 
 export default function EvaluationReviewRoute({
   principal,

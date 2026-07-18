@@ -1,7 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach, beforeEach } from "vitest";
-import { resetPlatformServerState } from "../data/platformServerState";
+import { afterEach } from "vitest";
 
 if (typeof window.localStorage?.clear !== "function") {
   const values = new Map<string, string>();
@@ -31,10 +30,6 @@ if (typeof window.localStorage?.clear !== "function") {
     value: storage
   });
 }
-
-beforeEach(() => {
-  resetPlatformServerState();
-});
 
 afterEach(() => {
   cleanup();

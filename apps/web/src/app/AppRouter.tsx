@@ -3,7 +3,7 @@ import { useAuth } from "@/auth/AuthProvider"
 import { safeReturnPath } from "@/auth/session"
 import { FoundationState, primaryLinkClasses, secondaryDarkLinkClasses } from "./FoundationState"
 import { Link, Redirect, useNavigation } from "./navigation"
-import { legacyPath, matchRoute } from "./routes"
+import { matchRoute } from "./routes"
 import { SessionGate } from "./SessionGate"
 
 const LoginRoute = lazy(() => import("@/features/identity/LoginRoute"))
@@ -30,7 +30,6 @@ const MentorStudentRoute = lazy(() => import("@/features/mentor/MentorStudentRou
 const StudentSupportRoute = lazy(() => import("@/features/student-support/StudentSupportRoute"))
 const AdminOperationsRoute = lazy(() => import("@/features/operations/AdminOperationsRoute"))
 const AdminAuditRoute = lazy(() => import("@/features/operations/AdminAuditRoute"))
-const LegacyRoute = lazy(() => import("@/legacy/LegacyRoute"))
 
 export function AppRouter() {
   const location = useNavigation()
@@ -185,20 +184,6 @@ export function AppRouter() {
     case "offline":
       content = <OfflineRoute />
       break
-    case "legacy":
-      content = (
-        <SessionGate>
-          {(principal) => (
-            <AuthorizedLegacyRoute pathname={location.pathname} role={principal.role} />
-          )}
-        </SessionGate>
-      )
-      break
-    case "legacy-redirect":
-      content = (
-        <Redirect to={`${legacyPath(location.pathname)}${location.search}${location.hash}`} />
-      )
-      break
     default:
       content = <NotFoundRoute />
   }
@@ -214,17 +199,6 @@ export function AppRouter() {
   )
 }
 
-function AuthorizedLegacyRoute({ pathname, role }: { pathname: string; role: string }) {
-  const legacyRoot = pathname.slice("/legacy".length).split("/").filter(Boolean)[0]
-  if (!legacyRoot) {
-    return <Redirect to={`/legacy/${encodeURIComponent(role)}`} />
-  }
-  if (legacyRoot !== role) {
-    return <Redirect to="/forbidden" />
-  }
-  return <LegacyRoute />
-}
-
 function LandingRoute() {
   return (
     <SessionGate>
@@ -238,7 +212,7 @@ function LandingRoute() {
         ) : principal.role === "admin" ? (
           <Redirect to="/admin/operations" />
         ) : (
-          <Redirect to={`/legacy/${encodeURIComponent(principal.role)}`} />
+          <Redirect to="/forbidden" />
         )
       }
     </SessionGate>

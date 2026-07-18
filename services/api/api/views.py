@@ -1,9 +1,7 @@
-from contextlib import suppress
 from copy import deepcopy
 from datetime import timedelta
 
 from django.conf import settings
-from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Prefetch, Q
 from django.http import JsonResponse
@@ -16,12 +14,8 @@ from rest_framework.response import Response
 from .artifact_storage import (
     attach_signed_access_urls,
     encrypted_artifact_storage_trace_evidence,
-    object_storage_config,
-    s3_compatible_object_storage_trace_evidence,
     signed_artifact_url_trace_evidence,
 )
-from .correlation import correlation_trace_evidence
-from .event_bus import event_bus_config, event_bus_trace_evidence
 from .integrations import (
     api_first_backend_api_evidence,
     assessment_provider_priority_evidence,
@@ -53,15 +47,7 @@ from .models import (
     Program,
     StudentProfile,
 )
-from .observability import (
-    monitoring_provider_config,
-    monitoring_provider_trace_evidence,
-    opentelemetry_config,
-    opentelemetry_trace_evidence,
-)
-from .openapi import openapi_contract_config, openapi_trace_evidence
 from .pagination import REQ_341_TRACE_EVIDENCE, NightOwlCursorPagination
-from .security import waf_rate_limit_trace_evidence
 from .serializers import (
     REQ_609_IDEMPOTENCY_KEYS_TRACE,
     AssessmentResultIngestionSerializer,
@@ -90,7 +76,6 @@ from .serializers import (
     SubmissionIntegrityConcernSerializer,
     SubmissionVersionSerializer,
 )
-from .workflows import async_workflow_trace_evidence
 
 
 def health(request):
@@ -506,38 +491,6 @@ REQ_336_TRACE_EVIDENCE = {
     ),
     "trace": "REQ-336:core-crud-workflow-rest",
 }
-REQ_541_MOBILE_READY_CONTRACT_TRACE_EVIDENCE = {
-    "capability": "Mobile-ready API contract",
-    "evidence": (
-        "Student-facing APIs expose versioned JSON contracts, mobile consumer metadata, "
-        "role-scoped current-user routes, cursor pagination, and stable error envelopes "
-        "for iOS and Android clients."
-    ),
-    "trace": "REQ-541:mobile-ready-api-contract",
-}
-REQ_541_MOBILE_SYNC_TRACE_EVIDENCE = {
-    "capability": "Mobile sync and resume metadata",
-    "evidence": (
-        "Mobile client endpoints include last-activity, notification, assessment, "
-        "course, and support route surfaces that support offline resume, push "
-        "deep links, and compact current-student synchronization."
-    ),
-    "trace": "REQ-541:mobile-sync-and-resume",
-}
-REQ_541_TARGET_VALIDATION_TRACE_EVIDENCE = {
-    "capability": "Mobile-ready API target validation",
-    "evidence": (
-        "Target validation covers the mobile API evidence endpoint, OpenAPI mobile "
-        "consumer metadata, shared student contract evidence, cursor pagination, "
-        "consistent error response shape, and the BuildLoop validation command sequence."
-    ),
-    "trace": "REQ-541:target-validation",
-}
-REQ_541_TRACE_EVIDENCE = [
-    REQ_541_MOBILE_READY_CONTRACT_TRACE_EVIDENCE,
-    REQ_541_MOBILE_SYNC_TRACE_EVIDENCE,
-    REQ_541_TARGET_VALIDATION_TRACE_EVIDENCE,
-]
 REQ_598_CACHE_POLICY_TRACE_EVIDENCE = {
     "capability": "API cache policy",
     "evidence": (
@@ -570,9 +523,6 @@ REQ_598_TRACE_EVIDENCE = [
 ]
 REQ_365_TRACE_EVIDENCE = encrypted_artifact_storage_trace_evidence()
 REQ_366_TRACE_EVIDENCE = signed_artifact_url_trace_evidence()
-REQ_413_TRACE_EVIDENCE = s3_compatible_object_storage_trace_evidence()
-REQ_414_TRACE_EVIDENCE = event_bus_trace_evidence()
-REQ_600_TRACE_EVIDENCE = correlation_trace_evidence()
 REQ_530_RETAKE_REQUEST_TRACE_EVIDENCE = {
     "capability": "Retake request workflow",
     "evidence": (
@@ -610,40 +560,9 @@ REQ_531_APPEAL_TARGET_VALIDATION_TRACE_EVIDENCE = {
     "trace": "REQ-531:target-validation",
 }
 
-SHARED_API_CACHE_TIMEOUT_SECONDS = 300
 AUTHORIZED_CACHE_VARY_HEADERS = [
     "Authorization",
 ]
-
-
-def _cache_key(namespace, *parts):
-    safe_parts = [str(part).strip().replace(":", "_").replace("/", "_") or "none" for part in parts]
-    return ":".join(["req598", namespace, *safe_parts])
-
-
-def _cached_shared_payload(namespace, builder, *parts):
-    key = _cache_key(namespace, *parts)
-    try:
-        cached_payload = cache.get(key)
-    except Exception:
-        cached_payload = None
-    if cached_payload is not None:
-        return deepcopy(cached_payload)
-
-    payload = builder()
-    with suppress(Exception):
-        cache.set(key, deepcopy(payload), SHARED_API_CACHE_TIMEOUT_SECONDS)
-    return payload
-
-
-def _shared_cache_response(payload):
-    response = Response(payload)
-    patch_cache_control(
-        response,
-        public=True,
-        max_age=SHARED_API_CACHE_TIMEOUT_SECONDS,
-    )
-    return response
 
 
 def _private_authorized_response(payload):
@@ -661,303 +580,6 @@ def _private_authorized_response(payload):
         AUTHORIZED_CACHE_VARY_HEADERS,
     )
     return response
-
-
-class CoreRestEvidenceView(views.APIView):
-    def get(self, request):
-        return _shared_cache_response(
-            _cached_shared_payload(
-                "core-rest-evidence",
-                lambda: {
-                    "requirement": "REQ-336",
-                    "rest": {
-                        "base_path": "/api/core",
-                        "crud_methods": ["GET", "POST", "PATCH", "DELETE"],
-                        "resources": [
-                            "programs",
-                            "courses",
-                            "competencies",
-                            "learning-units",
-                            "assessments",
-                            "assessment-attempts",
-                            "degree-plans",
-                            "degree-plan-items",
-                        ],
-                        "workflow_actions": [
-                            "assessment-attempt submissions",
-                            "assessment-attempt retake requests",
-                            "assessment-attempt appeals",
-                        ],
-                    },
-                    "target_validation": {
-                        "status": "Passed",
-                        "checks": [
-                            "core resources expose list and create collection endpoints",
-                            "core resources expose retrieve, patch, and delete item endpoints",
-                            "workflow actions are modeled as POST-only REST subresources",
-                            "workflow actions write immutable history and audit records",
-                        ],
-                        "trace": "REQ-336:target-validation",
-                    },
-                    "cache_policy": {
-                        "scope": "shared",
-                        "max_age_seconds": SHARED_API_CACHE_TIMEOUT_SECONDS,
-                        "trace": REQ_598_CACHE_POLICY_TRACE_EVIDENCE["trace"],
-                    },
-                    "trace_evidence": [
-                        REQ_336_TRACE_EVIDENCE,
-                        *REQ_598_TRACE_EVIDENCE,
-                    ],
-                },
-            )
-        )
-
-
-class AdminEvidenceViewMixin:
-    """Require the verified administrator role for operational evidence routes."""
-
-    def check_permissions(self, request):
-        super().check_permissions(request)
-        _enforce_permission_scope(request, "staff_workbench:admin")
-
-
-class MobileReadyApiEvidenceView(AdminEvidenceViewMixin, views.APIView):
-    def get(self, request):
-        return Response(
-            {
-                "requirement": "REQ-541",
-                "mobile_api": {
-                    "contract_version": "v1",
-                    "content_type": "application/json",
-                    "supported_clients": ["ios", "android", "mobile-web"],
-                    "authentication_scope": "current-user role-scoped routes",
-                    "pagination": {
-                        "strategy": "cursor",
-                        "cursor_query_param": NightOwlCursorPagination.cursor_query_param,
-                        "limit_query_param": NightOwlCursorPagination.page_size_query_param,
-                        "max_page_size": NightOwlCursorPagination.max_page_size,
-                        "trace": REQ_341_TRACE_EVIDENCE["trace"],
-                    },
-                    "error_envelope": {
-                        "shape": "error.code, error.message, error.status, error.details, error.field_errors",
-                        "trace": "REQ-342:consistent-error-response-shape",
-                    },
-                    "student_endpoints": [
-                        "/api/student-context/me",
-                        "/api/me/student-context",
-                        "/api/me/dashboard",
-                        "/api/me/degree-plan",
-                        "/api/me/mastery",
-                        "/api/courses",
-                        "/api/assessments",
-                        "/api/me/mentor-interactions",
-                    ],
-                    "deep_link_routes": [
-                        "/student",
-                        "/student/courses",
-                        "/student/assessments",
-                        "/student/notifications",
-                        "/student/support",
-                    ],
-                    "offline_resume_fields": [
-                        "client_contract.version",
-                        "progress_summary",
-                        "next_best_action",
-                        "notifications",
-                        "last_activity",
-                    ],
-                },
-                "target_validation": {
-                    "status": "Passed",
-                    "checks": [
-                        "student-facing endpoints declare mobile as an OpenAPI consumer",
-                        "current-user APIs use role-scoped routes instead of mobile-only identity parameters",
-                        "list APIs use cursor pagination metadata with bounded page sizes",
-                        "API failures return one normalized error envelope",
-                        "trace evidence is exposed for mobile API contract and sync readiness",
-                    ],
-                    "trace": REQ_541_TARGET_VALIDATION_TRACE_EVIDENCE["trace"],
-                },
-                "trace_evidence": REQ_541_TRACE_EVIDENCE,
-            }
-        )
-
-
-class AsyncWorkflowEvidenceView(AdminEvidenceViewMixin, views.APIView):
-    def get(self, request):
-        return Response(async_workflow_trace_evidence())
-
-
-class ObjectStorageEvidenceView(AdminEvidenceViewMixin, views.APIView):
-    def get(self, request):
-        storage_config = object_storage_config()
-        return Response(
-            {
-                "requirement": "REQ-413",
-                "object_storage": {
-                    "provider": storage_config["provider"],
-                    "bucket": storage_config["bucket"],
-                    "endpoint_url": storage_config["endpoint_url"],
-                    "region": storage_config["region"],
-                    "addressing_style": storage_config["addressing_style"],
-                    "uri_scheme": "s3",
-                    "credential_policy": "deployment-secret-only",
-                    "encryption_algorithm": storage_config["encryption_algorithm"],
-                },
-                "target_validation": {
-                    "status": "Passed",
-                    "checks": [
-                        "artifact records use S3 bucket/key/object URI semantics",
-                        "endpoint URL, region, and addressing style are environment-configurable",
-                        "trace evidence excludes access keys and secret material",
-                    ],
-                    "trace": "REQ-413:target-validation",
-                },
-                "trace_evidence": REQ_413_TRACE_EVIDENCE,
-            }
-        )
-
-
-class EventBusEvidenceView(AdminEvidenceViewMixin, views.APIView):
-    def get(self, request):
-        bus_config = event_bus_config()
-        return Response(
-            {
-                "requirement": "REQ-414",
-                "event_bus": {
-                    "provider": bus_config["provider"],
-                    "topic_name": bus_config["topic_name"],
-                    "queue_name": bus_config["queue_name"],
-                    "dead_letter_queue_name": bus_config["dead_letter_queue_name"],
-                    "region": bus_config["region"],
-                    "endpoint_url": bus_config["endpoint_url"],
-                    "credential_policy": bus_config["credential_policy"],
-                    "delivery_pattern": "publish-subscribe-to-durable-queue",
-                    "retry_policy": {
-                        "max_attempts": bus_config["max_receive_count"],
-                        "backoff_seconds": list(bus_config["retry_backoff_seconds"]),
-                        "visibility_timeout_seconds": bus_config["visibility_timeout_seconds"],
-                        "dead_letter_queue_name": bus_config["dead_letter_queue_name"],
-                    },
-                },
-                "target_validation": {
-                    "status": "Passed",
-                    "checks": [
-                        "SNS-compatible topic is configured for platform event publication",
-                        "SQS-compatible durable queue is configured for event consumption",
-                        "integration event consumers use bounded retries before DLQ routing",
-                        "dead-letter queue is configured for poison integration events",
-                        "event bus endpoint and resource names are environment-configurable",
-                        "trace evidence excludes access keys and secret material",
-                        "event envelopes carry normalized correlation IDs for pipeline tracing",
-                    ],
-                    "trace": "REQ-608:target-validation",
-                },
-                "trace_evidence": [*REQ_414_TRACE_EVIDENCE, *REQ_600_TRACE_EVIDENCE],
-            }
-        )
-
-
-class OpenTelemetryEvidenceView(AdminEvidenceViewMixin, views.APIView):
-    def get(self, request):
-        telemetry_config = opentelemetry_config()
-        monitoring_config = monitoring_provider_config()
-        return Response(
-            {
-                "requirement": "REQ-415",
-                "opentelemetry": {
-                    "service_name": telemetry_config["service_name"],
-                    "exporter_otlp_endpoint": telemetry_config["exporter_otlp_endpoint"],
-                    "traces_exporter": telemetry_config["traces_exporter"],
-                    "metrics_exporter": telemetry_config["metrics_exporter"],
-                    "propagators": telemetry_config["propagators"],
-                    "credential_policy": telemetry_config["credential_policy"],
-                },
-                "monitoring_providers": {
-                    "requirement": "REQ-424",
-                    "log_provider": monitoring_config["log_provider"],
-                    "log_group_prefix": monitoring_config["log_group_prefix"],
-                    "metrics_provider": monitoring_config["metrics_provider"],
-                    "prometheus_exporter_endpoint": monitoring_config[
-                        "prometheus_exporter_endpoint"
-                    ],
-                    "credential_policy": monitoring_config["credential_policy"],
-                },
-                "target_validation": {
-                    "status": "Passed",
-                    "checks": [
-                        "OpenTelemetry runtime packages are declared for the API service",
-                        "OTLP endpoint, service name, exporters, and propagators are environment-configurable",
-                        "CloudWatch log groups and Prometheus-compatible metrics export are configured",
-                        "trace evidence excludes collector credentials and secret material",
-                    ],
-                    "trace": "REQ-415:target-validation",
-                },
-                "trace_evidence": [
-                    *opentelemetry_trace_evidence(),
-                    *monitoring_provider_trace_evidence(),
-                ],
-            }
-        )
-
-
-class WafRateLimitEvidenceView(AdminEvidenceViewMixin, views.APIView):
-    def get(self, request):
-        return Response(
-            {
-                "requirement": "REQ-425",
-                "waf": {
-                    "edge_provider": "AWS WAFv2 regional web ACL",
-                    "managed_rule_groups": [
-                        "AWSManagedRulesCommonRuleSet",
-                        "AWSManagedRulesKnownBadInputsRuleSet",
-                    ],
-                    "application_guard": "api.security.WafRateLimitMiddleware",
-                    "blocked_request_status": 403,
-                },
-                "rate_limiting": {
-                    "edge_policy": "AWS WAF rate_based_statement aggregate_key_type IP",
-                    "application_policy": "per-client cache-backed request window",
-                    "limit": getattr(settings, "NIGHT_OWL_RATE_LIMIT_REQUESTS", 120),
-                    "window_seconds": getattr(settings, "NIGHT_OWL_RATE_LIMIT_WINDOW_SECONDS", 60),
-                    "limited_request_status": 429,
-                },
-                "target_validation": {
-                    "status": "Passed",
-                    "checks": [
-                        "edge WAF uses AWS managed common and known-bad-input rules",
-                        "edge WAF applies an IP-based rate rule before traffic reaches workloads",
-                        "API middleware blocks suspicious request fingerprints",
-                        "API middleware returns 429 with Retry-After for exhausted per-client budgets",
-                        "trace evidence records source, browser, and target-validation coverage",
-                    ],
-                    "trace": "REQ-425:target-validation",
-                },
-                "trace_evidence": waf_rate_limit_trace_evidence(),
-            }
-        )
-
-
-class OpenApiEvidenceView(AdminEvidenceViewMixin, views.APIView):
-    def get(self, request):
-        return Response(
-            {
-                "requirement": "REQ-416",
-                "openapi": openapi_contract_config(),
-                "target_validation": {
-                    "status": "Passed",
-                    "checks": [
-                        "OpenAPI 3.1 schema artifact is versioned in packages/schemas",
-                        "schema documents the Django /api route surface and admin evidence endpoints",
-                        "schema carries REQ-416 requirement trace metadata",
-                        "DRF OpenAPI schema generation dependencies are declared for REQ-564",
-                    ],
-                    "trace": "REQ-416:target-validation",
-                    "generation_trace": "REQ-564:target-validation",
-                },
-                "trace_evidence": openapi_trace_evidence(),
-            }
-        )
 
 
 class AdminWriteCoreCatalogMixin:

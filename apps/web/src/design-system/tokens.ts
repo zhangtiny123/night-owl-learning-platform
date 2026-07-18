@@ -34,41 +34,10 @@ export const designSystemTokens = {
     "2xl": ["1.5rem", { lineHeight: "2rem" }],
     "3xl": ["1.875rem", { lineHeight: "2.25rem" }]
   },
-  spacing: {
-    18: "4.5rem"
-  },
-  radius: {
-    sm: "0.125rem",
-    md: "0.375rem",
-    lg: "0.5rem"
-  },
-  shadow: {
-    soft: "0 12px 34px rgb(31 41 55 / 0.08)"
-  }
-} as const;
-
-export const semanticToneTokens = {
-  neutral: {
-    background: "muted",
-    foreground: "mutedForeground"
-  },
-  success: {
-    background: "successMuted",
-    foreground: "success"
-  },
-  warning: {
-    background: "warningMuted",
-    foreground: "warning"
-  },
-  danger: {
-    background: "dangerMuted",
-    foreground: "danger"
-  },
-  info: {
-    background: "infoMuted",
-    foreground: "info"
-  }
-} as const;
+  spacing: { 18: "4.5rem" },
+  radius: { sm: "0.125rem", md: "0.375rem", lg: "0.5rem" },
+  shadow: { soft: "0 12px 34px rgb(31 41 55 / 0.08)" }
+} as const
 
 export const cssColorVariableNames = {
   border: "--color-border",
@@ -95,7 +64,4 @@ export const cssColorVariableNames = {
   info: "--color-info",
   infoMuted: "--color-info-muted",
   infoForeground: "--color-info-foreground"
-} as const;
-
-export type DesignSystemColorToken = keyof typeof designSystemTokens.color;
-export type SemanticToneToken = keyof typeof semanticToneTokens;
+} as const

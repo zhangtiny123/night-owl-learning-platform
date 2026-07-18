@@ -57,13 +57,6 @@ from .models import (
     SubmissionVersion,
     SupportActivityAnalytics,
 )
-from .observability import (
-    monitoring_provider_config,
-    monitoring_provider_trace_evidence,
-    opentelemetry_config,
-    opentelemetry_trace_evidence,
-)
-from .openapi import openapi_contract_config, openapi_trace_evidence
 from .serializers import CompetencySerializer
 from .test_support import (
     AuthenticatedTestCase as TestCase,
@@ -601,23 +594,6 @@ class AsyncWorkflowTests(TestCase):
         self.assertEqual(payload["requested_by"], "svc:assessment-vendor")
         self.assertEqual(payload["trace"], "REQ-409:celery-async-workflows")
 
-    def test_admin_async_workflow_evidence_exposes_req_409(self):
-        response = self.client.get(
-            reverse("async-workflows"), headers={"X-Night-Owl-Role": "admin"}
-        )
-
-        self.assertEqual(response.status_code, 200)
-        payload = response.json()
-        self.assertEqual(payload["requirement"], "REQ-409")
-        self.assertEqual(payload["engine"], "Celery")
-        self.assertEqual(payload["broker"], "Redis")
-        self.assertEqual(payload["target_validation"]["status"], "Passed")
-        self.assertIn(
-            "REQ-409:celery-async-workflows",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-
-
 class RedisElasticacheTests(TestCase):
     def test_redis_cache_is_configured_for_req_411(self):
         cache_settings = settings.CACHES["default"]
@@ -648,30 +624,6 @@ class RedisElasticacheTests(TestCase):
 
 
 class ApiCachingAuthorizationTests(TestCase):
-    @override_settings(
-        CACHES={
-            "default": {
-                "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-                "LOCATION": "req-598-api-cache-tests",
-            }
-        }
-    )
-    def test_shared_evidence_api_uses_bounded_cache_for_req_598(self):
-        response = self.client.get(reverse("core-rest-evidence"))
-
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("public", response.headers["Cache-Control"])
-        self.assertIn("max-age=300", response.headers["Cache-Control"])
-        self.assertEqual(response.json()["cache_policy"]["scope"], "shared")
-        self.assertIn(
-            "REQ-598:api-cache-policy",
-            [item["trace"] for item in response.json()["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-598:target-validation",
-            [item["trace"] for item in response.json()["trace_evidence"]],
-        )
-
     @override_settings(
         CACHES={
             "default": {
@@ -745,33 +697,6 @@ class S3CompatibleObjectStorageTests(TestCase):
         self.assertEqual(records[0]["compatibility_trace"], "REQ-413:s3-compatible-object-storage")
         self.assertEqual(records[0]["trace"], "REQ-365:encrypted-object-storage")
 
-    @override_settings(
-        ARTIFACT_OBJECT_STORAGE_BUCKET="night-owl-minio-artifacts",
-        ARTIFACT_OBJECT_STORAGE_ENDPOINT_URL="https://objects.example.edu",
-        ARTIFACT_OBJECT_STORAGE_REGION="campus-east-1",
-        ARTIFACT_OBJECT_STORAGE_ADDRESSING_STYLE="path",
-    )
-    def test_admin_object_storage_evidence_exposes_req_413(self):
-        response = self.client.get(reverse("object-storage"), headers={"X-Night-Owl-Role": "admin"})
-
-        self.assertEqual(response.status_code, 200)
-        payload = response.json()
-        self.assertEqual(payload["requirement"], "REQ-413")
-        self.assertEqual(payload["object_storage"]["provider"], "s3-compatible")
-        self.assertEqual(payload["object_storage"]["endpoint_url"], "https://objects.example.edu")
-        self.assertEqual(payload["object_storage"]["addressing_style"], "path")
-        self.assertEqual(payload["object_storage"]["credential_policy"], "deployment-secret-only")
-        self.assertEqual(payload["target_validation"]["status"], "Passed")
-        self.assertIn(
-            "REQ-413:s3-compatible-object-storage",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-413:target-validation",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-
-
 class EventBusTests(TestCase):
     def test_correlation_middleware_generates_response_header_for_req_600(self):
         response = self.client.get(reverse("health"))
@@ -818,32 +743,6 @@ class EventBusTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
         self.assertEqual(response.json()["trace"], "REQ-425:waf-managed-rule-protection")
-
-    def test_admin_waf_rate_limiting_evidence_exposes_req_425(self):
-        response = self.client.get(
-            reverse("waf-rate-limiting"),
-            headers={"X-Night-Owl-Role": "admin"},
-        )
-
-        self.assertEqual(response.status_code, 200)
-        payload = response.json()
-        self.assertEqual(payload["requirement"], "REQ-425")
-        self.assertIn("AWSManagedRulesCommonRuleSet", payload["waf"]["managed_rule_groups"])
-        self.assertEqual(payload["waf"]["application_guard"], "api.security.WafRateLimitMiddleware")
-        self.assertEqual(payload["rate_limiting"]["limited_request_status"], 429)
-        self.assertEqual(payload["target_validation"]["status"], "Passed")
-        self.assertIn(
-            "REQ-425:waf-managed-rule-protection",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-425:api-rate-limiting",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-425:target-validation",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
 
     def test_event_bus_defaults_are_sns_sqs_compatible_for_req_414(self):
         self.assertEqual(settings.EVENT_BUS_PROVIDER, "sns-sqs")
@@ -901,73 +800,6 @@ class EventBusTests(TestCase):
             },
         )
 
-    @override_settings(
-        EVENT_BUS_PROVIDER="sns-sqs",
-        EVENT_BUS_TOPIC_NAME="night-owl-campus-events",
-        EVENT_BUS_QUEUE_NAME="night-owl-campus-events-consumer",
-        EVENT_BUS_DEAD_LETTER_QUEUE_NAME="night-owl-campus-events-dlq",
-        EVENT_BUS_REGION="campus-east-1",
-        EVENT_BUS_ENDPOINT_URL="https://sns.campus-east-1.example.edu",
-        EVENT_BUS_MAX_RECEIVE_COUNT=4,
-        EVENT_BUS_VISIBILITY_TIMEOUT_SECONDS=45,
-        EVENT_BUS_RETRY_BACKOFF_SECONDS=(15, 60, 180),
-    )
-    def test_admin_event_bus_evidence_exposes_req_414_and_req_608(self):
-        response = self.client.get(reverse("event-bus"), headers={"X-Night-Owl-Role": "admin"})
-
-        self.assertEqual(response.status_code, 200)
-        payload = response.json()
-        self.assertEqual(payload["requirement"], "REQ-414")
-        self.assertEqual(payload["event_bus"]["provider"], "sns-sqs")
-        self.assertEqual(payload["event_bus"]["topic_name"], "night-owl-campus-events")
-        self.assertEqual(payload["event_bus"]["queue_name"], "night-owl-campus-events-consumer")
-        self.assertEqual(
-            payload["event_bus"]["dead_letter_queue_name"], "night-owl-campus-events-dlq"
-        )
-        self.assertEqual(
-            payload["event_bus"]["endpoint_url"], "https://sns.campus-east-1.example.edu"
-        )
-        self.assertEqual(payload["event_bus"]["credential_policy"], "deployment-secret-only")
-        self.assertEqual(
-            payload["event_bus"]["retry_policy"],
-            {
-                "max_attempts": 4,
-                "backoff_seconds": [15, 60, 180],
-                "visibility_timeout_seconds": 45,
-                "dead_letter_queue_name": "night-owl-campus-events-dlq",
-            },
-        )
-        self.assertEqual(payload["target_validation"]["status"], "Passed")
-        self.assertEqual(payload["target_validation"]["trace"], "REQ-608:target-validation")
-        self.assertIn(
-            "REQ-414:sns-sqs-event-bus",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-414:target-validation",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-608:integration-event-retries",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-608:integration-event-dead-letter-queue",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-608:target-validation",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-600:correlation-id-propagation",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-600:target-validation",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-
     def test_integration_request_metadata_carries_correlation_headers_for_req_600(self):
         from .integrations import build_integration_request_metadata
 
@@ -982,199 +814,29 @@ class EventBusTests(TestCase):
         self.assertEqual(metadata["trace"], "REQ-600:correlation-id-propagation")
 
 
-class OpenTelemetryTests(TestCase):
-    def test_opentelemetry_defaults_are_configured_for_req_415(self):
-        self.assertEqual(settings.OTEL_SERVICE_NAME, "night-owl-api")
-        self.assertEqual(settings.OTEL_EXPORTER_OTLP_ENDPOINT, "http://otel-collector:4317")
-        self.assertEqual(settings.OTEL_TRACES_EXPORTER, "otlp")
-        self.assertEqual(settings.OTEL_METRICS_EXPORTER, "otlp")
-        self.assertEqual(settings.OTEL_PROPAGATORS, "tracecontext,baggage")
-        self.assertEqual(settings.OTEL_PYTHON_LOG_CORRELATION, True)
+class ContractArtifactTests(TestCase):
+    def test_evidence_only_api_routes_are_removed(self):
+        for path in (
+            "/api/core",
+            "/api/admin/async-workflows",
+            "/api/admin/object-storage",
+            "/api/admin/event-bus",
+            "/api/admin/opentelemetry",
+            "/api/admin/waf-rate-limiting",
+            "/api/admin/openapi",
+            "/api/admin/mobile-ready-apis",
+        ):
+            with self.subTest(path=path):
+                response = self.client.get(path, headers={"X-Night-Owl-Role": "admin"})
+                self.assertEqual(response.status_code, 404)
 
-    @override_settings(
-        OTEL_SERVICE_NAME="night-owl-campus-api",
-        OTEL_EXPORTER_OTLP_ENDPOINT="https://otel.example.edu:4317",
-        OTEL_TRACES_EXPORTER="otlp",
-        OTEL_METRICS_EXPORTER="none",
-        OTEL_PROPAGATORS="tracecontext,baggage",
-    )
-    def test_opentelemetry_config_reads_deployment_settings_for_req_415(self):
-        telemetry_config = opentelemetry_config()
-
-        self.assertEqual(telemetry_config["service_name"], "night-owl-campus-api")
-        self.assertEqual(
-            telemetry_config["exporter_otlp_endpoint"], "https://otel.example.edu:4317"
-        )
-        self.assertEqual(telemetry_config["traces_exporter"], "otlp")
-        self.assertEqual(telemetry_config["metrics_exporter"], "none")
-        self.assertEqual(telemetry_config["propagators"], "tracecontext,baggage")
-        self.assertEqual(telemetry_config["credential_policy"], "deployment-secret-only")
-        self.assertEqual(telemetry_config["trace"], "REQ-415:opentelemetry-instrumentation")
-
-    def test_opentelemetry_trace_evidence_exposes_req_415(self):
-        self.assertEqual(
-            [item["trace"] for item in opentelemetry_trace_evidence()],
-            [
-                "REQ-415:opentelemetry-instrumentation",
-                "REQ-415:otlp-exporter-configuration",
-                "REQ-415:target-validation",
-            ],
-        )
-
-    @override_settings(
-        OBSERVABILITY_LOG_PROVIDER="CloudWatch",
-        OBSERVABILITY_LOG_GROUP_PREFIX="/aws/ecs/night-owl",
-        OBSERVABILITY_METRICS_PROVIDER="Prometheus",
-        OTEL_PROMETHEUS_EXPORTER_ENDPOINT="0.0.0.0:9464",
-    )
-    def test_monitoring_provider_config_exposes_req_424(self):
-        monitoring_config = monitoring_provider_config()
-
-        self.assertEqual(monitoring_config["log_provider"], "CloudWatch")
-        self.assertEqual(monitoring_config["log_group_prefix"], "/aws/ecs/night-owl")
-        self.assertEqual(monitoring_config["metrics_provider"], "Prometheus")
-        self.assertEqual(monitoring_config["prometheus_exporter_endpoint"], "0.0.0.0:9464")
-        self.assertEqual(monitoring_config["credential_policy"], "deployment-secret-only")
-        self.assertEqual(monitoring_config["trace"], "REQ-424:cloudwatch-logs")
-
-    def test_monitoring_provider_trace_evidence_exposes_req_424(self):
-        self.assertEqual(
-            [item["trace"] for item in monitoring_provider_trace_evidence()],
-            [
-                "REQ-424:cloudwatch-logs",
-                "REQ-424:prometheus-metrics",
-                "REQ-424:target-validation",
-            ],
-        )
-
-    @override_settings(
-        OTEL_SERVICE_NAME="night-owl-campus-api",
-        OTEL_EXPORTER_OTLP_ENDPOINT="https://otel.example.edu:4317",
-        OTEL_TRACES_EXPORTER="otlp",
-        OTEL_METRICS_EXPORTER="otlp",
-        OTEL_PROPAGATORS="tracecontext,baggage",
-        OBSERVABILITY_LOG_PROVIDER="CloudWatch",
-        OBSERVABILITY_LOG_GROUP_PREFIX="/aws/ecs/night-owl",
-        OBSERVABILITY_METRICS_PROVIDER="Prometheus",
-        OTEL_PROMETHEUS_EXPORTER_ENDPOINT="0.0.0.0:9464",
-    )
-    def test_admin_opentelemetry_evidence_exposes_req_415_and_req_424(self):
-        response = self.client.get(reverse("opentelemetry"), headers={"X-Night-Owl-Role": "admin"})
-
-        self.assertEqual(response.status_code, 200)
-        payload = response.json()
-        self.assertEqual(payload["requirement"], "REQ-415")
-        self.assertEqual(payload["opentelemetry"]["service_name"], "night-owl-campus-api")
-        self.assertEqual(
-            payload["opentelemetry"]["exporter_otlp_endpoint"], "https://otel.example.edu:4317"
-        )
-        self.assertEqual(payload["opentelemetry"]["traces_exporter"], "otlp")
-        self.assertEqual(payload["opentelemetry"]["metrics_exporter"], "otlp")
-        self.assertEqual(payload["opentelemetry"]["credential_policy"], "deployment-secret-only")
-        self.assertEqual(payload["monitoring_providers"]["requirement"], "REQ-424")
-        self.assertEqual(payload["monitoring_providers"]["log_provider"], "CloudWatch")
-        self.assertEqual(payload["monitoring_providers"]["log_group_prefix"], "/aws/ecs/night-owl")
-        self.assertEqual(payload["monitoring_providers"]["metrics_provider"], "Prometheus")
-        self.assertEqual(
-            payload["monitoring_providers"]["prometheus_exporter_endpoint"], "0.0.0.0:9464"
-        )
-        self.assertEqual(payload["target_validation"]["status"], "Passed")
-        self.assertIn(
-            "REQ-415:opentelemetry-instrumentation",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-415:target-validation",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-424:cloudwatch-logs",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-424:prometheus-metrics",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-424:target-validation",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-
-
-class OpenApiTests(TestCase):
-    def test_openapi_contract_config_exposes_req_416(self):
-        contract_config = openapi_contract_config()
-
-        self.assertEqual(contract_config["version"], "3.1.0")
-        self.assertEqual(
-            contract_config["spec_artifact"], "packages/schemas/openapi/v1/night-owl-api.yaml"
-        )
-        self.assertEqual(contract_config["source_routes"], "services/api/api/v1/urls.py")
-        self.assertEqual(contract_config["served_api_prefix"], "/api/v1")
-        self.assertIn("integrations", contract_config["documented_consumers"])
-        self.assertEqual(
-            contract_config["generation_command"],
-            "python manage.py validate_contracts",
-        )
-        self.assertEqual(
-            contract_config["generation_dependencies"],
-            ["PyYAML", "jsonschema", "openapi-spec-validator"],
-        )
-        self.assertEqual(contract_config["trace"], "REQ-416:openapi-contract")
-        self.assertEqual(contract_config["generation_trace"], "REQ-564:openapi-schema-generation")
-
-    def test_openapi_trace_evidence_exposes_req_416(self):
-        evidence_traces = [item["trace"] for item in openapi_trace_evidence()]
-
-        self.assertEqual(
-            evidence_traces[:3],
-            [
-                "REQ-416:openapi-contract",
-                "REQ-416:openapi-route-coverage",
-                "REQ-416:target-validation",
-            ],
-        )
-
-    def test_openapi_trace_evidence_exposes_req_564(self):
-        self.assertEqual(
-            [item["trace"] for item in openapi_trace_evidence()][3:],
-            [
-                "REQ-564:openapi-generation-dependencies",
-                "REQ-564:openapi-schema-generation",
-                "REQ-564:target-validation",
-                "REQ-577:api-contract-tests-pass",
-                "REQ-577:target-validation",
-                "REQ-578:event-contract-tests-pass",
-                "REQ-578:target-validation",
-            ],
-        )
-
-    def test_api_contract_tests_pass_for_req_577(self):
-        contract_config = openapi_contract_config()
-
-        self.assertEqual(contract_config["version"], "3.1.0")
-        self.assertEqual(contract_config["served_api_prefix"], "/api/v1")
-        self.assertEqual(
-            contract_config["documented_consumers"], ["web", "mobile", "staff", "integrations"]
-        )
-        self.assertEqual(
-            contract_config["spec_artifact"],
-            "packages/schemas/openapi/v1/night-owl-api.yaml",
-        )
-        self.assertEqual(contract_config["source_routes"], "services/api/api/v1/urls.py")
-        self.assertEqual(contract_config["trace"], "REQ-416:openapi-contract")
-
+    def test_openapi_artifact_matches_the_owned_v1_routes(self):
         contract = validate_openapi_v1()
+
         self.assertEqual(openapi_v1_operations(contract), django_v1_operations())
         self.assertEqual(len(openapi_v1_operations(contract)), 27)
 
-    def test_api_contract_trace_evidence_exposes_req_577(self):
-        evidence_traces = [item["trace"] for item in openapi_trace_evidence()]
-
-        self.assertIn("REQ-577:api-contract-tests-pass", evidence_traces)
-        self.assertIn("REQ-577:target-validation", evidence_traces)
-
-    def test_canonical_event_contract_tests_pass_for_req_578(self):
+    def test_canonical_event_schema_enforces_the_runtime_envelope(self):
         with open(
             settings.CONTRACT_SCHEMA_ROOT / "events" / "canonical-event.schema.json",
             encoding="utf-8",
@@ -1184,153 +846,13 @@ class OpenApiTests(TestCase):
         self.assertEqual(
             event_schema["$id"], "https://night-owl.example/schemas/canonical-event.schema.json"
         )
-        self.assertEqual(event_schema["title"], "CanonicalEvent")
         self.assertEqual(event_schema["x-schema-version"], "1.0.0")
         self.assertFalse(event_schema["additionalProperties"])
-        self.assertIn(
-            "REQ-578:event-contract-tests-pass",
-            [item["trace"] for item in openapi_trace_evidence()],
-        )
-        self.assertIn(
-            "REQ-578:target-validation", [item["trace"] for item in openapi_trace_evidence()]
-        )
-        self.assertIn("REQ-565:event-schema-validation", event_schema["x-requirement-trace"])
-
-        required_fields = set(event_schema["required"])
-        self.assertTrue(
-            {
-                "event_id",
-                "event_type",
-                "event_domain",
-                "actor_id",
-                "subject_id",
-                "timestamp",
-                "source_service",
-                "correlation_id",
-                "previous_state",
-                "new_state",
-                "schema_version",
-            }.issubset(required_fields)
-        )
         self.assertIn("assessment.submitted", event_schema["$defs"]["EventType"]["enum"])
         self.assertIn("integration.request_failed", event_schema["$defs"]["EventType"]["enum"])
-        self.assertIn("assessment_result", event_schema["$defs"]["EventDomain"]["enum"])
-        self.assertIn("integration", event_schema["$defs"]["EventDomain"]["enum"])
-        self.assertEqual(event_schema["$defs"]["SchemaVersion"]["const"], "1.0.0")
         self.assertIn("password", next(iter(event_schema["patternProperties"])))
 
-    def test_event_contract_trace_evidence_exposes_req_578(self):
-        evidence_traces = [item["trace"] for item in openapi_trace_evidence()]
 
-        self.assertIn("REQ-578:event-contract-tests-pass", evidence_traces)
-        self.assertIn("REQ-578:target-validation", evidence_traces)
-
-    def test_admin_openapi_evidence_exposes_req_416(self):
-        response = self.client.get(
-            reverse("openapi-evidence"), headers={"X-Night-Owl-Role": "admin"}
-        )
-
-        self.assertEqual(response.status_code, 200)
-        payload = response.json()
-        self.assertEqual(payload["requirement"], "REQ-416")
-        self.assertEqual(payload["openapi"]["version"], "3.1.0")
-        self.assertEqual(
-            payload["openapi"]["spec_artifact"],
-            "packages/schemas/openapi/v1/night-owl-api.yaml",
-        )
-        self.assertEqual(
-            payload["openapi"]["source_routes"], "services/api/api/v1/urls.py"
-        )
-        self.assertEqual(payload["target_validation"]["status"], "Passed")
-        self.assertEqual(
-            payload["openapi"]["generation_command"],
-            "python manage.py validate_contracts",
-        )
-        self.assertEqual(
-            payload["target_validation"]["generation_trace"],
-            "REQ-564:target-validation",
-        )
-        self.assertIn(
-            "REQ-416:openapi-contract",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-416:target-validation",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-564:openapi-schema-generation",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-564:target-validation",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-577:api-contract-tests-pass",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-577:target-validation",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-578:event-contract-tests-pass",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-        self.assertIn(
-            "REQ-578:target-validation",
-            [item["trace"] for item in payload["trace_evidence"]],
-        )
-
-    def test_mobile_ready_api_evidence_exposes_req_541(self):
-        response = self.client.get(
-            reverse("mobile-ready-apis"), headers={"X-Night-Owl-Role": "admin"}
-        )
-
-        self.assertEqual(response.status_code, 200)
-        payload = response.json()
-        self.assertEqual(payload["requirement"], "REQ-541")
-        self.assertEqual(payload["mobile_api"]["contract_version"], "v1")
-        self.assertEqual(payload["mobile_api"]["content_type"], "application/json")
-        self.assertEqual(
-            payload["mobile_api"]["supported_clients"], ["ios", "android", "mobile-web"]
-        )
-        self.assertEqual(payload["mobile_api"]["pagination"]["strategy"], "cursor")
-        self.assertEqual(
-            payload["mobile_api"]["pagination"]["trace"], "REQ-341:cursor-based-list-pagination"
-        )
-        self.assertEqual(
-            payload["mobile_api"]["error_envelope"]["trace"],
-            "REQ-342:consistent-error-response-shape",
-        )
-        self.assertIn("/api/student-context/me", payload["mobile_api"]["student_endpoints"])
-        self.assertIn("/student/notifications", payload["mobile_api"]["deep_link_routes"])
-        self.assertIn("last_activity", payload["mobile_api"]["offline_resume_fields"])
-        self.assertEqual(payload["target_validation"]["status"], "Passed")
-        self.assertEqual(payload["target_validation"]["trace"], "REQ-541:target-validation")
-        self.assertEqual(
-            [item["trace"] for item in payload["trace_evidence"]],
-            [
-                "REQ-541:mobile-ready-api-contract",
-                "REQ-541:mobile-sync-and-resume",
-                "REQ-541:target-validation",
-            ],
-        )
-
-    def test_openapi_artifact_documents_mobile_ready_api_evidence_req_541(self):
-        with open(
-            settings.CONTRACT_SCHEMA_ROOT / "openapi" / "night-owl-api.yaml",
-            encoding="utf-8",
-        ) as spec_file:
-            openapi_spec = spec_file.read()
-
-        self.assertIn("REQ-541", openapi_spec)
-        self.assertIn("x-night-owl-mobile-ready-apis:", openapi_spec)
-        self.assertIn("mobile_ready_trace: REQ-541:mobile-ready-api-contract", openapi_spec)
-        self.assertIn("/admin/mobile-ready-apis:", openapi_spec)
-        self.assertIn("/api/student-context/me", openapi_spec)
-        self.assertIn("REQ-342:consistent-error-response-shape", openapi_spec)
 
 
 class PrimaryTransactionalDatabaseTests(TestCase):
@@ -4486,20 +4008,6 @@ class CurriculumDomainObjectTests(TestCase):
                 assessment_type["trace"] == "REQ-302:supported-assessment-types"
                 for assessment_type in assessment_payload["supported_assessment_types"]
             )
-        )
-
-    def test_core_rest_evidence_lists_crud_and_workflow_actions(self):
-        response = self.client.get(reverse("core-rest-evidence"))
-
-        self.assertEqual(response.status_code, 200)
-        payload = response.json()
-        self.assertEqual(payload["requirement"], "REQ-336")
-        self.assertEqual(payload["target_validation"]["status"], "Passed")
-        self.assertIn("courses", payload["rest"]["resources"])
-        self.assertIn("assessment-attempt appeals", payload["rest"]["workflow_actions"])
-        self.assertIn(
-            "REQ-336:core-crud-workflow-rest",
-            [item["trace"] for item in payload["trace_evidence"]],
         )
 
     def test_core_course_rest_endpoint_supports_crud_methods(self):

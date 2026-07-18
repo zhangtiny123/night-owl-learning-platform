@@ -7,30 +7,6 @@ urlpatterns = [
     path("health/", views.health, name="health"),
     path("health/live/", liveness, name="health-live"),
     path("health/ready/", readiness, name="health-ready"),
-    path("core", views.CoreRestEvidenceView.as_view(), name="core-rest-evidence"),
-    path(
-        "admin/async-workflows",
-        views.AsyncWorkflowEvidenceView.as_view(),
-        name="async-workflows",
-    ),
-    path("admin/object-storage", views.ObjectStorageEvidenceView.as_view(), name="object-storage"),
-    path("admin/event-bus", views.EventBusEvidenceView.as_view(), name="event-bus"),
-    path(
-        "admin/opentelemetry",
-        views.OpenTelemetryEvidenceView.as_view(),
-        name="opentelemetry",
-    ),
-    path(
-        "admin/waf-rate-limiting",
-        views.WafRateLimitEvidenceView.as_view(),
-        name="waf-rate-limiting",
-    ),
-    path("admin/openapi", views.OpenApiEvidenceView.as_view(), name="openapi-evidence"),
-    path(
-        "admin/mobile-ready-apis",
-        views.MobileReadyApiEvidenceView.as_view(),
-        name="mobile-ready-apis",
-    ),
     path("core/programs", views.CoreProgramListCreateView.as_view(), name="core-programs"),
     path(
         "core/programs/<int:pk>",

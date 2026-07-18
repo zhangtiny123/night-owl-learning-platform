@@ -20,8 +20,6 @@ export type RouteId =
   | "student-degree-plan-redirect"
   | "forbidden"
   | "offline"
-  | "legacy"
-  | "legacy-redirect"
   | "not-found"
 
 export type MatchedRoute = {
@@ -115,20 +113,8 @@ export const ownedRoutes = [
     story: "R1-STU-02"
   },
   { id: "forbidden", owner: "app-router", path: "/forbidden", story: "R1-STU-01" },
-  { id: "offline", owner: "app-router", path: "/offline", story: "R1-STU-01" },
-  { id: "legacy", owner: "legacy-adapter", path: "/legacy/*", story: "compatibility" }
+  { id: "offline", owner: "app-router", path: "/offline", story: "R1-STU-01" }
 ] as const
-
-const legacyRouteRoots = new Set([
-  "admin",
-  "author",
-  "demo",
-  "evaluator",
-  "instructor",
-  "mentor",
-  "student",
-  "support"
-])
 
 export function matchRoute(pathname: string): MatchedRoute {
   const exact = ownedRoutes.find((route) => !route.path.includes(":") && route.path === pathname)
@@ -197,16 +183,5 @@ export function matchRoute(pathname: string): MatchedRoute {
   ) {
     return { id: "not-found", owner: "app-router", story: "R1-STU-03" }
   }
-  if (pathname === "/legacy" || pathname.startsWith("/legacy/")) {
-    return { id: "legacy", owner: "legacy-adapter", story: "compatibility" }
-  }
-  const root = pathname.split("/").filter(Boolean)[0]
-  if (root && legacyRouteRoots.has(root)) {
-    return { id: "legacy-redirect", owner: "legacy-adapter", story: "compatibility" }
-  }
   return { id: "not-found", owner: "app-router", story: "R1-STU-01" }
-}
-
-export function legacyPath(path: string) {
-  return path.startsWith("/legacy") ? path : `/legacy${path.startsWith("/") ? path : `/${path}`}`
 }

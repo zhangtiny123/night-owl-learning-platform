@@ -41,6 +41,18 @@
         "requirement": "REQ-558",
         "command": "pnpm build",
         "scope": "frontend"
+      },
+      {
+        "id": "frontend-architecture",
+        "requirement": "R1-MAINT-02",
+        "command": "pnpm architecture:check",
+        "scope": "frontend"
+      },
+      {
+        "id": "frontend-bundle",
+        "requirement": "R1-REL-02",
+        "command": "pnpm bundle:check",
+        "scope": "frontend"
       }
     ]
   }

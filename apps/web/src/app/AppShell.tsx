@@ -147,12 +147,6 @@ function Account({ principal, signOut }: { principal: Principal; signOut: () => 
       >
         <LogOut aria-hidden="true" size={16} /> Sign out
       </button>
-      <Link
-        className="mt-3 flex min-h-10 items-center gap-2 text-xs font-medium text-slate-400 hover:text-white"
-        href={`/legacy/${encodeURIComponent(principal.role)}`}
-      >
-        <MoonStar aria-hidden="true" size={15} /> Legacy preview
-      </Link>
     </div>
   )
 }

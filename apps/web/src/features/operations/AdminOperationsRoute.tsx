@@ -9,7 +9,7 @@ import { RouteHeading } from "@/app/FoundationState"
 import { Redirect } from "@/app/navigation"
 import { Alert, Badge, Button, Field, Input, StatusState } from "@/components/ui"
 import { protectedQueryKey } from "@/queryClient"
-import { newIdempotencyKey } from "@/features/student-assessment/presentation"
+import { newIdempotencyKey } from "@/lib/idempotency"
 import {
   Eyebrow,
   StudentRouteError,

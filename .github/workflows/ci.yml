@@ -19,6 +19,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile=false
+      - name: Enforce frontend architecture boundaries
+        run: pnpm architecture:check
       - name: Install Chromium for browser validation
         run: pnpm --filter @night-owl/web exec playwright install --with-deps chromium
       - name: Run TypeScript validation (REQ-383, REQ-422)
@@ -33,10 +35,10 @@ jobs:
         run: pnpm test:a11y
       - name: Run end-to-end validation (REQ-383, REQ-422)
         run: pnpm test:e2e
-      - name: Run rescued frontend journey validation
-        run: pnpm --filter @night-owl/web test:e2e:foundation
       - name: Run production build validation (REQ-383, REQ-422)
         run: pnpm build
+      - name: Enforce production JavaScript budgets
+        run: pnpm bundle:check
 
   api:
     name: API automated validation (REQ-383, REQ-422)

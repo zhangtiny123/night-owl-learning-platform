@@ -15,7 +15,7 @@ import {
 } from "@/features/student-shared/StudentRouteState"
 import { humanize, statusTone } from "@/features/student-shared/presentation"
 import { useProtectedQueryGuard } from "@/features/student-shared/useProtectedQueryGuard"
-import { formatAssessmentDate } from "./presentation"
+import { formatAssessmentDate } from "@/lib/format"
 
 export default function AssessmentResultRoute({
   attemptId,

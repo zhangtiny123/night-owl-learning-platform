@@ -185,7 +185,7 @@ describe("Milestone 5 student learning routes", () => {
     expect(screen.getByRole("progressbar", { name: "Competencies completed" })).toHaveAttribute("aria-valuenow", "0");
   });
 
-  it("redirects owned legacy aliases without loading the generated runtime", async () => {
+  it("redirects retained student aliases into their owned course route", async () => {
     window.history.replaceState({}, "", "/student/learning");
     installApi();
 

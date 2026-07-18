@@ -9,12 +9,6 @@ export default defineConfig({
         manualChunks(id) {
           const moduleId = id.replaceAll("\\", "/");
 
-          if (moduleId.endsWith("/src/data/mockPlatform.ts")) {
-            return "legacy-fixtures";
-          }
-          if (moduleId.endsWith("/src/data/platformServerState.ts")) {
-            return "legacy-state";
-          }
           if (
             moduleId.includes("/node_modules/react/") ||
             moduleId.includes("/node_modules/react-dom/") ||
@@ -30,12 +24,6 @@ export default defineConfig({
           }
           if (moduleId.includes("/node_modules/zod/")) {
             return "validation";
-          }
-          if (
-            moduleId.includes("/node_modules/react-hook-form/") ||
-            moduleId.includes("/node_modules/@hookform/")
-          ) {
-            return "forms";
           }
           if (moduleId.includes("/node_modules/@radix-ui/")) {
             return "radix";

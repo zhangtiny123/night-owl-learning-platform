@@ -514,7 +514,9 @@ Completion evidence:
 
 ## Milestone 10 — Legacy removal
 
-Status: planned
+Status: complete
+
+Implementation contract: [Milestone 10 Legacy Removal](./milestone-10-legacy-removal.md)
 
 - Remove the giant frontend application module and in-memory platform state after route replacement.
 - Remove non-operational frontend integration facades.
@@ -528,6 +530,26 @@ Exit evidence:
 - No runtime route references legacy state.
 - Dead-code and dependency checks pass.
 - Architectural checks prevent a return to monolithic modules.
+
+Completion evidence:
+
+- Deleted nearly 79,000 lines of generated frontend runtime, process-wide mock state, integration
+  facades, trace/source-string tests, redundant generated documentation, and response-only backend
+  evidence code. Removed legacy URLs now render the standard not-found state and all eight retired
+  evidence-only API routes return `404`.
+- The enforced runtime graph contains 52 reachable modules, nine used production dependencies, no
+  forbidden dependency crossing, no tracked generated output, and no runtime TypeScript/TSX file
+  above 500 lines. CI and the BuildLoop manifest now require this architecture gate.
+- The production build contains 33 JavaScript chunks totaling 406,284 raw bytes; the largest is
+  143,344 bytes against 225 KiB per-chunk and 650 KiB aggregate budgets enforced after every CI
+  build.
+- Full gates pass: TypeScript, strict mypy across 126 backend files, ESLint, Ruff, 94 frontend tests,
+  317 backend tests plus 43 subtests, eight school-mock tests, OpenAPI 1.4 with 25 paths, migration
+  drift and supported migration checks, a 767-file source scan, all 27 Compose smoke checks, two
+  accessibility tests, ten foundation browser tests, and two real-OIDC Compose journeys.
+- Tenant policy blocked export of the private uncommitted diff to external Codex. The policy-safe
+  local read-only review found and fixed one P2 boundary-gate bypass and left no unresolved P0-P2
+  finding. Milestone 11 retains ownership of clean-volume final acceptance.
 
 ## Milestone 11 — Release gate
 
@@ -583,3 +605,6 @@ Final acceptance:
 | 2026-07-17 | Milestone 5 | Student learning slice, SIS/LMS mock boundary, degraded behavior, full gates, live Compose acceptance, and isolated review completed |
 | 2026-07-17 | Milestone 6 | Assessment/evaluation slice, encrypted private artifacts, restart-safe processing, full gates, live Compose acceptance, and policy-safe local review completed |
 | 2026-07-17 | Milestone 7 | Reliable adapters, encrypted stale snapshots, transactional outbox, real SNS/SQS DLQ replay, full gates, and policy-safe local review completed |
+| 2026-07-17 | Milestone 8 | Mentor, support, audit, and operational workflows completed with full gates, live Compose acceptance, and policy-safe local review |
+| 2026-07-18 | Milestone 9 | Production observability, backup/restore, graceful restart, security, migration, and performance hardening completed |
+| 2026-07-18 | Milestone 10 | Legacy runtime and evidence-only APIs removed; architecture, bundle, full verification, Compose, browser, and policy-safe review gates passed |

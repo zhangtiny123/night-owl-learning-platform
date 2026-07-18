@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { legacyPath, matchRoute, ownedRoutes } from "./routes"
+import { matchRoute, ownedRoutes } from "./routes"
 
 describe("route ownership", () => {
   it("assigns every rescued route to one named owner and story", () => {
@@ -27,7 +27,7 @@ describe("route ownership", () => {
     ["/admin/audit", "admin-audit"],
     ["/student/learning", "student-learning-redirect"],
     ["/student/degree-plan", "student-degree-plan-redirect"],
-    ["/legacy/student/courses/12", "legacy"],
+    ["/legacy/student/courses/12", "not-found"],
     ["/student/courses/not-an-id", "not-found"],
     ["/unknown", "not-found"]
   ] as const)("matches %s as %s", (pathname, routeId) => {
@@ -47,8 +47,9 @@ describe("route ownership", () => {
     })
   })
 
-  it("places incomplete destinations below the legacy boundary", () => {
-    expect(legacyPath("/student/courses/12")).toBe("/legacy/student/courses/12")
-    expect(legacyPath("/legacy/admin")).toBe("/legacy/admin")
+  it("does not route unowned role roots into a compatibility runtime", () => {
+    expect(matchRoute("/admin").id).toBe("not-found")
+    expect(matchRoute("/author").id).toBe("not-found")
+    expect(matchRoute("/support").id).toBe("not-found")
   })
 })

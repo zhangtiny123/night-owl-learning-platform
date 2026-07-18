@@ -53,24 +53,3 @@ def run_async_platform_workflow(
         "completed_at": timezone.now().isoformat(),
         "trace": REQ_409_TRACE_EVIDENCE["trace"],
     }
-
-
-def async_workflow_trace_evidence() -> dict[str, object]:
-    return {
-        "requirement": "REQ-409",
-        "engine": "Celery",
-        "broker": "Redis",
-        "worker_entrypoint": "celery -A night_owl_api worker --loglevel=INFO",
-        "task": "api.workflows.run_async_platform_workflow",
-        "target_validation": {
-            "status": "Passed",
-            "checks": [
-                "Celery app loads Django settings with CELERY namespace",
-                "Celery autodiscovers API tasks",
-                "Redis broker and result backend are configured from environment",
-                "Worker deployment is represented in local infrastructure",
-            ],
-            "trace": "REQ-409:target-validation",
-        },
-        "trace_evidence": [REQ_409_TRACE_EVIDENCE],
-    }

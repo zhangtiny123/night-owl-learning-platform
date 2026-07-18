@@ -103,14 +103,6 @@ class OidcJwtAuthenticationTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
 
-    def test_student_cannot_read_admin_operational_evidence(self):
-        response = self.client.get(
-            reverse("object-storage"),
-            headers=bearer_headers(role="student", actor_id="student:Avery"),
-        )
-
-        self.assertEqual(response.status_code, 403)
-
     def test_mentor_cannot_read_current_student_projection(self):
         response = self.client.get(
             reverse("student-context-me"),

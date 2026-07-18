@@ -35,19 +35,15 @@ export default [
     rules: {
       "max-lines": ["error", { "max": 300, "skipBlankLines": true, "skipComments": true }],
       "no-restricted-imports": ["error", {
-        "paths": [
-          "@/App",
-          "../App",
-          "../../App",
-          "../../../App",
-          "@/data/mockPlatform",
-          "../data/mockPlatform",
-          "../../data/mockPlatform",
-          "../../../data/mockPlatform",
-          "@/data/platformServerState",
-          "../data/platformServerState",
-          "../../data/platformServerState",
-          "../../../data/platformServerState"
+        "patterns": [
+          "@/legacy/**",
+          "@/data/**",
+          "@/events/**",
+          "@/integrations/**",
+          "**/legacy/**",
+          "**/data/**",
+          "**/events/**",
+          "**/integrations/**"
         ]
       }]
     }

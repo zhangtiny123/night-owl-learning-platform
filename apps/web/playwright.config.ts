@@ -2,13 +2,13 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests",
-  testIgnore: ["compose.spec.ts", "foundation.spec.ts"],
+  testMatch: "a11y.spec.ts",
   use: {
     baseURL: "http://127.0.0.1:53173",
     trace: "on-first-retry"
   },
   webServer: {
-    command: "pnpm dev:test",
+    command: "pnpm dev:browser:test",
     url: "http://127.0.0.1:53173",
     reuseExistingServer: false
   },

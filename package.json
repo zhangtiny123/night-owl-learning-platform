@@ -29,6 +29,8 @@
     "migration:legacy": "python3 scripts/legacy_migration_check.py",
     "dependency:scan": "python3 scripts/dependency_scan.py",
     "container:scan": "python3 scripts/container_scan.py",
+    "architecture:check": "node scripts/frontend_architecture_check.mjs",
+    "bundle:check": "node scripts/frontend_bundle_check.mjs",
     "test:milestone7": "python3 scripts/milestone7_event_smoke.py",
     "build": "pnpm --filter @night-owl/web build"
   },

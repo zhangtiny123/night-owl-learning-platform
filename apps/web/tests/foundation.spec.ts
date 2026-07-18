@@ -236,7 +236,7 @@ test("anonymous sign-in is focused, accessible, and starts S256 PKCE", async ({ 
   expect(authorizationUrl.searchParams.get("state")?.length).toBeGreaterThan(30);
 });
 
-test("dashboard next action opens the rescued workspace and legacy stays explicit", async ({ page }) => {
+test("dashboard next action stays in the recovered runtime and legacy URLs are gone", async ({ page }) => {
   await installAuthenticatedApi(page);
 
   await page.goto("/student");
@@ -253,15 +253,16 @@ test("dashboard next action opens the rescued workspace and legacy stays explici
   await expect(page.getByRole("heading", { name: "Seed Data Validation" })).toBeVisible();
   await expectNoSeriousAccessibilityViolations(page);
 
-  await page.getByRole("link", { exact: true, name: "Legacy preview" }).click();
+  await expect(page.getByRole("link", { name: /legacy preview/i })).toHaveCount(0);
+
+  await page.goto("/legacy/student");
   await expect(page).toHaveURL(/\/legacy\/student$/);
-  await expect(page.getByText(/this generated workflow is retained for reference/i)).toBeVisible();
-  await expect(page.getByRole("heading", { exact: true, name: "Legacy preview" })).toBeFocused();
-  await expect(page.getByRole("link", { name: /return to the rescued workspace/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /could not find that page/i })).toBeFocused();
+  await expect(page.locator("body")).not.toContainText(/generated workflow|legacy preview/i);
 
   await page.goto("/legacy/admin");
-  await expect(page).toHaveURL(/\/forbidden$/);
-  await expect(page.getByRole("heading", { name: /workspace is not available/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /could not find that page/i })).toBeFocused();
+  await expectNoSeriousAccessibilityViolations(page);
 });
 
 test("courses lead through an owned workspace and safe resource to progress", async ({ context, page }) => {

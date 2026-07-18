@@ -8,42 +8,11 @@ from django.http import HttpRequest, HttpResponseBase, JsonResponse
 
 REQ_425_WAF_TRACE = "REQ-425:waf-managed-rule-protection"
 REQ_425_RATE_LIMIT_TRACE = "REQ-425:api-rate-limiting"
-REQ_425_TARGET_VALIDATION_TRACE = "REQ-425:target-validation"
 
 _DEFAULT_BLOCKED_QUERY_PATTERN = (
     r"(?i)(<script|union(?:\s|\+|%20)+select|/\*|\*/|"
     r"\bor\b(?:\s|\+|%20)+1=1|drop(?:\s|\+|%20)+table)"
 )
-
-
-def waf_rate_limit_trace_evidence() -> list[dict[str, str]]:
-    return [
-        {
-            "capability": "Edge WAF managed rules",
-            "evidence": (
-                "AWS WAFv2 managed common and known-bad-input rule groups are associated "
-                "with the public ALB ingress before requests reach the application."
-            ),
-            "trace": REQ_425_WAF_TRACE,
-        },
-        {
-            "capability": "Per-client API rate limiting",
-            "evidence": (
-                "The API middleware applies an environment-configured per-client request "
-                "budget and returns HTTP 429 with Retry-After when the budget is exceeded."
-            ),
-            "trace": REQ_425_RATE_LIMIT_TRACE,
-        },
-        {
-            "capability": "WAF and rate limiting target validation",
-            "evidence": (
-                "Target validation verifies backend blocking behavior, rate-limit "
-                "responses, edge infrastructure configuration, browser-visible evidence, "
-                "and requirement traceability."
-            ),
-            "trace": REQ_425_TARGET_VALIDATION_TRACE,
-        },
-    ]
 
 
 def _client_identifier(request: HttpRequest) -> str:
